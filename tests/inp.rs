@@ -1,21 +1,11 @@
 //! INP fixture replays and round-trip, sizing, error-order and unit checks.
 mod common;
+use FlowUnits::{Afd, Cfs, Cmd, Cmh, Gpm, Imgd, Lpm, Lps, Mgd, Mld};
 use ricemath_fluid_network::inp::{
     FlowUnits, HeadlossFormula, InpTables, flow_unit_factor, inp_counts, inp_read,
 };
 use ricemath_fluid_network::{Error, FixedHead, Float, Junction};
-const UNITS: [FlowUnits; 10] = [
-    FlowUnits::Cfs,
-    FlowUnits::Gpm,
-    FlowUnits::Mgd,
-    FlowUnits::Imgd,
-    FlowUnits::Afd,
-    FlowUnits::Lps,
-    FlowUnits::Lpm,
-    FlowUnits::Mld,
-    FlowUnits::Cmh,
-    FlowUnits::Cmd,
-];
+const UNITS: [FlowUnits; 10] = [Cfs, Gpm, Mgd, Imgd, Afd, Lps, Lpm, Mld, Cmh, Cmd];
 fn n<T: Float>(c: usize) -> T {
     T::from_f64(f64::from(u32::try_from(c).unwrap()))
 }
@@ -69,14 +59,11 @@ fn pick<T: Float>(text: &str, kind: usize, i: usize) -> Result<T, Error> {
             13 => t.pipes[i].minor_loss,
             14 => n(usize::from(t.pipes[i].open)),
             15 => n(UNITS.iter().position(|u| *u == o.units).unwrap()),
-            _ => n([
-                HeadlossFormula::HazenWilliams,
-                HeadlossFormula::DarcyWeisbach,
-                HeadlossFormula::ChezyManning,
-            ]
-            .iter()
-            .position(|h| *h == o.headloss)
-            .unwrap()),
+            _ => n(match o.headloss {
+                HeadlossFormula::HazenWilliams => 0,
+                HeadlossFormula::DarcyWeisbach => 1,
+                HeadlossFormula::ChezyManning => 2,
+            }),
         })
     })
 }
