@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: pump
 module: pump
-status: planned
+status: implemented
 row: PUMP-CURVES
 functions: [pump_curve_one_point, pump_curve_three_points, pump_gain]
 signatures: |
