@@ -63,22 +63,48 @@ use ricemath_fluid_network::{
 
 fn main() -> Result<(), Error> {
     let junctions = [
-        Junction { elevation: 0.0_f64, demand: 0.01 },
-        Junction { elevation: 0.0, demand: 0.02 },
+        Junction {
+            elevation: 0.0_f64,
+            demand: 0.01,
+        },
+        Junction {
+            elevation: 0.0,
+            demand: 0.02,
+        },
     ];
     let reservoirs = [FixedHead { head: 50.0 }];
     let pipe = Pipe {
-        start: 2, end: 0, length: 100.0, diameter: 0.3,
-        roughness: 130.0, minor_loss: 0.0, open: true,
+        start: 2,
+        end: 0,
+        length: 100.0,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 0.0,
+        open: true,
     };
-    let pipes = [pipe, Pipe { start: 0, end: 1, ..pipe }];
-    let network = Network { junctions: &junctions, fixed: &reservoirs, pipes: &pipes };
+    let pipes = [
+        pipe,
+        Pipe {
+            start: 0,
+            end: 1,
+            ..pipe
+        },
+    ];
+    let network = Network {
+        junctions: &junctions,
+        fixed: &reservoirs,
+        pipes: &pipes,
+    };
     // work_len(2, 2) = 2 * (2 + 1) + 2 * 2 = 10.
     let mut work = [0.0; 10];
     let (mut heads, mut flows) = ([0.0; 2], [0.0; 2]);
     gga_solve(
-        &network, |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
-        &Options::standard(), &mut work, &mut heads, &mut flows,
+        &network,
+        |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
+        &Options::standard(),
+        &mut work,
+        &mut heads,
+        &mut flows,
     )?;
     assert!((flows[0] - 0.03).abs() < 1e-12);
     assert!((flows[1] - 0.02).abs() < 1e-12);
