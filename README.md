@@ -1,39 +1,57 @@
 # ricemath-fluid-network
 
-Hydraulics of water pipe networks in Rust for `f32` and `f64`: Hazen-Williams, Darcy-Weisbach and
-Chezy-Manning head losses with their derivatives, minor losses, pump curves (one point, three points, speed
-by the affinity laws), emitters and pressure-driven demand, the steady-state solve of a network of
-junctions, fixed-head nodes and pipes by the global gradient method of Todini and Pilati, tanks and demand
-patterns for an extended-period run, and a reader for the core sections of the EPANET input format.
-`no_std`, no allocation (the solvers work in caller slices), no unsafe code, results bit-identical on every
-platform (all transcendental math through `libm`).
+Compute water pipe network hydraulics in Rust: head loss and head in m of water, flow in
+m^3/s, and tank level in m. Methods include Hazen-Williams, Darcy-Weisbach, Chezy-Manning
+and the Todini-Pilati global gradient method.
 
-## Pure mechanics, no design check
-
-The crate computes a hydraulic model. It does not check a pipe, a pump or a pressure against a design
-standard or a utility rule, and it holds no such limit. Network data (pipes, demands, curves, patterns) are
-inputs from the caller. The results are only as correct as the model and the data; an engineer checks every
-result that is used for a real system.
+The numerical modules are implemented. This checkout is version `0.1.0`, with publishing
+disabled (`publish = false`). It supports `f32` and `f64`, uses caller-owned slices without
+allocation, and forbids unsafe code. Its only dependency is `libm`.
 
 ## Status: 0.1 ready for the owner
 
 Release 0.1 is ready for the owner's decision. Nothing is on crates.io yet; the crate keeps
 `publish = false`. See the [release checklist](docs/release-checklist-0.1.md).
 
-Every function is checked against mpmath at 60 digits and an independent second calculation at 100
-digits, and, where an independent package gives the value, against `fluids`, numpy and scipy in float64.
+## Add the crate to a Rust project
 
-```rust
-use ricemath_fluid_network::headloss::hazen_williams_loss;
+Use a local checkout dependency until a package is published. Replace the path below with
+the checkout path on your machine:
 
-// Test numbers: 0.1 m^3/s in 1000 m of 0.3 m pipe, C = 130.
-let [h, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0).unwrap();
-assert!((h - 6.43258).abs() < 1e-5);
-assert!(slope > 0.0);
+```toml
+[dependencies]
+ricemath-fluid-network = { path = "/path/to/checkout" }
 ```
 
-Units: SI (m, m^3/s, s; heads in m of water). The input file reader gives the values of the file in the
-units that the file names; `inp::flow_unit_factor` converts flows.
+For `no_std`, set `default-features = false` on that dependency. The default feature is
+`std`. The declared minimum Rust version is `1.85`; this is not a claim of a tested build
+on that toolchain. Transcendental math goes through `libm` via the sealed `Float` trait.
+
+## Compute Hazen-Williams head loss and its derivative
+
+Import functions directly from the crate root or from their modules. This example uses
+synthetic test inputs. Head loss follows the sign of flow; the derivative is even in flow.
+
+```rust
+use ricemath_fluid_network::{Error, hazen_williams_loss};
+
+fn main() -> Result<(), Error> {
+    // Test inputs: flow in m^3/s, length and inner diameter in m; C is dimensionless.
+    let [head_loss, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
+    let [reverse_loss, reverse_slope] = hazen_williams_loss(-0.1_f64, 1000.0, 0.3, 130.0)?;
+    assert!(head_loss > 0.0); // m of water
+    assert!(slope > 0.0); // m / (m^3/s)
+    assert_eq!(reverse_loss.to_bits(), (-head_loss).to_bits());
+    assert_eq!(reverse_slope.to_bits(), slope.to_bits());
+    Ok(())
+}
+```
+
+The exact example runs in [tests/doc_examples.rs](tests/doc_examples.rs). Change the flow
+suffix to `_f32` to select single precision. Lengths and diameters are in m; kinematic
+viscosity is in m^2/s. Pressure arguments are pressure heads in m, not pressures in Pa.
+
+## Solve a two-junction network
 
 A reservoir (node 2) supplies two junctions (nodes 0 and 1) through two pipes. All values
 below are test numbers, not network design guidance. Work and result buffers belong to the caller.
@@ -45,22 +63,48 @@ use ricemath_fluid_network::{
 
 fn main() -> Result<(), Error> {
     let junctions = [
-        Junction { elevation: 0.0_f64, demand: 0.01 },
-        Junction { elevation: 0.0, demand: 0.02 },
+        Junction {
+            elevation: 0.0_f64,
+            demand: 0.01,
+        },
+        Junction {
+            elevation: 0.0,
+            demand: 0.02,
+        },
     ];
     let reservoirs = [FixedHead { head: 50.0 }];
     let pipe = Pipe {
-        start: 2, end: 0, length: 100.0, diameter: 0.3,
-        roughness: 130.0, minor_loss: 0.0, open: true,
+        start: 2,
+        end: 0,
+        length: 100.0,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 0.0,
+        open: true,
     };
-    let pipes = [pipe, Pipe { start: 0, end: 1, ..pipe }];
-    let network = Network { junctions: &junctions, fixed: &reservoirs, pipes: &pipes };
+    let pipes = [
+        pipe,
+        Pipe {
+            start: 0,
+            end: 1,
+            ..pipe
+        },
+    ];
+    let network = Network {
+        junctions: &junctions,
+        fixed: &reservoirs,
+        pipes: &pipes,
+    };
     // work_len(2, 2) = 2 * (2 + 1) + 2 * 2 = 10.
     let mut work = [0.0; 10];
     let (mut heads, mut flows) = ([0.0; 2], [0.0; 2]);
     gga_solve(
-        &network, |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
-        &Options::standard(), &mut work, &mut heads, &mut flows,
+        &network,
+        |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
+        &Options::standard(),
+        &mut work,
+        &mut heads,
+        &mut flows,
     )?;
     assert!((flows[0] - 0.03).abs() < 1e-12);
     assert!((flows[1] - 0.02).abs() < 1e-12);
@@ -106,6 +150,114 @@ positive value. These are measured fixture results, not bounds for arbitrary inp
 | `pipe_loss` | Pipe head loss plus minor loss and dh/dq | L, d, roughness > 0; minor >= 0; q finite | Selected loss law plus minor loss | 1.176e1 | 3.546e0 |
 | `eps_run` | Heads, flows and tank levels over time | valid model; pattern; positive steps; steps >= 1 | Gradient solves and explicit tank steps | 9.646e0 | 1.159e1 |
 
-## Licence
+## Find a function by quantity and method
 
-MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
+All functions below are available at the crate root. Links open their source documentation;
+run `cargo doc --offline --locked --no-deps --open` for signatures, domains and errors.
+For head loss functions, `[h, dh/dq]` has units `[m, m/(m^3/s)]`.
+
+| Function | Compute / method | Inputs and output units |
+|---|---|---|
+| [`hazen_williams_resistance`](src/headloss.rs) | Hazen-Williams resistance, SI velocity form | Length/diameter m, C dimensionless; r in m/(m^3/s)^n, n = 1/0.54 |
+| [`hazen_williams_loss`](src/headloss.rs) | Signed Hazen-Williams loss and slope | Flow m^3/s, length/diameter m, C dimensionless; [h, dh/dq] |
+| [`reynolds`](src/darcy.rs) | Reynolds number from pipe flow | Flow m^3/s, diameter m, viscosity m^2/s; dimensionless Re |
+| [`darcy_friction_factor`](src/darcy.rs) | Darcy friction factor: laminar, Hermite transition, Swamee-Jain | Re and relative roughness dimensionless; dimensionless factor |
+| [`darcy_weisbach_loss`](src/darcy.rs) | Darcy-Weisbach loss and slope | Flow m^3/s, length/diameter/absolute roughness m, viscosity m^2/s; [h, dh/dq] |
+| [`manning_loss`](src/manning.rs) | Chezy-Manning full circular pipe loss | Flow m^3/s, length/diameter m, n in s/m^(1/3); [h, dh/dq] |
+| [`minor_loss`](src/minor.rs) | Fitting loss from coefficient K | Flow m^3/s, diameter m, K dimensionless; [h, dh/dq] |
+| [`pump_curve_one_point`](src/pump.rs) | Quadratic pump curve from one operating point | Flow m^3/s, head m; [h0 in m, r in m/(m^3/s)^c, c dimensionless] |
+| [`pump_curve_three_points`](src/pump.rs) | Power-law pump curve from shutoff and two operating points | Points [m^3/s, m]; [h0 in m, r in m/(m^3/s)^c, c dimensionless] |
+| [`pump_gain`](src/pump.rs) | Pump gain and slope using speed affinity laws | Curve as above, relative speed dimensionless, flow m^3/s; [m, m/(m^3/s)] |
+| [`emitter_flow`](src/demand.rs) | Power-law emitter flow and pressure derivative | Head m, coefficient (m^3/s)/m^exponent, exponent dimensionless; [m^3/s, (m^3/s)/m] |
+| [`pressure_demand`](src/demand.rs) | Wagner-Shamir-Marks pressure-driven demand | Demand m^3/s, heads m, exponent dimensionless; [m^3/s, (m^3/s)/m] |
+| [`tank_area`](src/tank.rs) | Cylindrical tank cross-section | Tank dimensions m; area m^2 |
+| [`tank_volume`](src/tank.rs) | Cylindrical tank water volume | Tank dimensions and level m; volume m^3 |
+| [`tank_step`](src/tank.rs) | Explicit mass balance with level clamp | Level m, net inflow m^3/s, duration s; level m |
+| [`pattern_factor`](src/tank.rs) | Repeating piecewise constant demand multiplier | Factors dimensionless, step/time s; dimensionless factor |
+| [`pipe_loss`](src/law.rs) | Select head loss law and add minor loss | Pipe data in selected law's units, flow m^3/s; [h, dh/dq] |
+| [`gga_solve`](src/gga.rs) | Todini-Pilati global gradient steady-state solve | SI network and loss closure; heads m, flows m^3/s, dimensionless convergence change |
+| [`eps_run`](src/eps.rs) | Fixed-step extended-period hydraulic simulation | SI model, time steps s; heads/levels m, flows m^3/s |
+| [`inp_counts`](src/inp.rs) | Count supported EPANET .inp records | Text; dimensionless record counts |
+| [`inp_read`](src/inp.rs) | Read supported EPANET .inp records into slices | Text; values retain file units, options identify flow units and loss law |
+| [`flow_unit_factor`](src/inp.rs) | Convert a flow unit to SI | FlowUnits enum; factor in (m^3/s) per file flow unit |
+| [`work_len`](src/model.rs) | Size steady-state solver workspace | Junction/pipe counts; dimensionless count of float slots |
+| [`check_slices`](src/model.rs) | Validate workspace and result lengths | Network and slices; unitless length checks |
+
+Root types include `Junction`, `FixedHead`, `Pipe`, `Tank`, `Network`, `Options`, `Stats`,
+`Law`, `EpsModel`, `EpsBuffers`, `EpsResults`, `FlowUnits`, `HeadlossFormula`, `InpCounts`,
+`InpOptions`, `InpTables`, `Float` and `Error`. `GRAVITY` is in m/s^2.
+`Network::check`, `Tank::check` and `Options::check` validate inputs;
+`Network::nodes` counts nodes; `Options::standard` supplies solver defaults.
+The module-only [`linalg::ldlt_solve`](src/linalg.rs) solves a dense symmetric positive
+definite system in place; its units follow the caller's matrix and right-hand side.
+
+## Solve steady-state flows or step tank levels
+
+Build borrowed `Junction`, `FixedHead` and `Pipe` slices, then a `Network`. Number junctions
+first and fixed-head nodes after them. Positive pipe flow runs from `start` to `end`.
+Positive demand leaves a junction; negative demand is an inflow. Pressure head is total
+head minus elevation.
+
+For `gga_solve`, supply a loss closure returning `[h, dh/dq]`, solver `Options`, and mutable
+work, head and flow slices. `pipe_loss` selects a `Law` and includes each pipe's minor loss.
+Use `work_len(junctions, pipes)` for workspace, one head per junction and one flow per pipe.
+See [tests/gga.rs](tests/gga.rs) for complete model construction and solver calls.
+The solver uses dense LDL^T factorisation with O(n^3) work; it targets small and medium
+networks. No speed benchmark or maximum supported network size is claimed.
+
+For `eps_run`, provide `EpsModel`, `EpsBuffers` and `EpsResults`. Demands use the pattern
+factor at each step's start. Tank head is bottom elevation plus level. Results store heads
+and flows by step; levels include initial and final values. See [src/eps.rs](src/eps.rs)
+for buffer sizes and [tests/eps.rs](tests/eps.rs) for runnable models.
+Tank updates use fixed steps and clamp levels to caller limits. Pipes stay open at tank
+limits; no intermediate tank event step is taken.
+
+## Read an EPANET input file without changing its units
+
+Call `inp_counts`, prepare `InpTables` slices of exactly those lengths, then call
+`inp_read`. IDs borrow the input text. The reader supports JUNCTIONS, RESERVOIRS, TANKS,
+PIPES and the UNITS and HEADLOSS options; TITLE is accepted. Other sections are skipped.
+Patterns, tank volume curves and extra record fields are not applied. The full accepted
+subset is defined in [src/inp.rs](src/inp.rs); examples are in [tests/inp.rs](tests/inp.rs).
+
+Values keep file units. `flow_unit_factor` converts flows only. Convert all other dimensions
+and law-specific roughness values to SI before solving; reading a file is not a complete
+unit conversion. This reader is not a full EPANET simulator or compatibility claim.
+
+## Interpret results and handle errors
+
+Functions return `Result` where validation or computation can fail. `InvalidInput` names
+the first invalid argument; `NoValue` reports a result not finite in the selected type.
+`Singular` identifies a failed pivot, including a junction without a path to a fixed head.
+`NoConvergence` records exhausted iterations. `Parse` gives an input line and reason.
+See [src/error.rs](src/error.rs) for the complete error enum.
+
+Pump curves, emitters and pressure-driven demand are standalone calculations. The built-in
+network runs do not integrate pumps, valves, emitters, pressure-driven demand, controls or
+water quality. The crate computes hydraulic quantities from caller data. It does not assess
+network adequacy or contain design limits. Check the model and results before real use.
+
+## Check numerical agreement and validation coverage
+
+[The validation report](docs/validation-report.json) records fixture replay for `f32` and
+`f64`. Each record gives `rows`, `error_rows`, `x_rows` and `worst`. `worst` is error divided
+by `eps * scale + tiny`; it is not a relative error, percentage or physical accuracy bound.
+Each fixture's multiplier `k` defines its acceptance bound. See [PLAN.md](PLAN.md) for the
+scale definition, methods, fixture domains and validation limits.
+
+Route O uses mpmath at 60 digits; route S uses independent forms at 100 digits. Route X
+uses independent float64 calculations from fluids, numpy or scipy where available.
+Zero `x_rows` means no package comparison for that record. Input parsing and extended-period
+runs have no package route X; property tests form route P. Fixture agreement does not
+establish accuracy for arbitrary real networks. No source paper or solver code was read;
+citations retain their recorded status in [PROVENANCE.md](PROVENANCE.md) and [spec/](spec/).
+
+Run `nice -n 10 tools/gate.sh` for fixture integrity, specs, formatting, lints, Rust tests,
+report reproduction, host `no_std` tests and documentation checks. A passing run ends with
+`GATE GREEN`; optional tools or targets can be reported as skipped.
+
+## Use the licence and provenance records
+
+Licensed under MIT OR Apache-2.0; choose either [MIT](LICENSE-MIT) or
+[Apache-2.0](LICENSE-APACHE). [NOTICE](NOTICE) records third-party material used in design
+and validation. No upstream network solver code was ported.
