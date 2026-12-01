@@ -3,7 +3,7 @@ mod common;
 use ricemath_fluid_network::inp::{
     FlowUnits, HeadlossFormula, InpTables, flow_unit_factor, inp_counts, inp_read,
 };
-use ricemath_fluid_network::{Error, FixedHead, Float, Junction, Pipe, Tank};
+use ricemath_fluid_network::{Error, FixedHead, Float, Junction};
 const UNITS: [FlowUnits; 10] = [
     FlowUnits::Cfs,
     FlowUnits::Gpm,
@@ -28,36 +28,10 @@ fn tables<'a, T: Float, R>(
     let mut ri = vec![""; c.reservoirs];
     let mut ti = vec![""; c.tanks];
     let mut pi = vec![""; c.pipes];
-    let mut j = vec![
-        Junction {
-            elevation: T::ZERO,
-            demand: T::ZERO
-        };
-        c.junctions
-    ];
+    let mut j = vec![Junction { elevation: T::ZERO, demand: T::ZERO }; c.junctions];
     let mut r = vec![FixedHead { head: T::ZERO }; c.reservoirs];
-    let mut t = vec![
-        Tank {
-            elevation: T::ZERO,
-            init_level: T::ZERO,
-            min_level: T::ZERO,
-            max_level: T::ZERO,
-            diameter: T::ZERO
-        };
-        c.tanks
-    ];
-    let mut p = vec![
-        Pipe {
-            start: 0,
-            end: 0,
-            length: T::ZERO,
-            diameter: T::ZERO,
-            roughness: T::ZERO,
-            minor_loss: T::ZERO,
-            open: false
-        };
-        c.pipes
-    ];
+    let mut t = vec![common::tank(&[T::ZERO; 5]); c.tanks];
+    let mut p = vec![common::loss_pipe(&[T::ZERO; 4]); c.pipes];
     run(&mut InpTables {
         junction_ids: &mut ji,
         junctions: &mut j,
@@ -101,34 +75,16 @@ fn pick<T: Float>(text: &str, kind: usize, i: usize) -> Result<T, Error> {
     })
 }
 fn replays<T: Float>() {
-    assert_eq!(
-        common::replay::<T, _>("inp_counts", |a| {
-            inp_counts(&common::inp_text(a[0]))
-                .map(|c| n([c.junctions, c.reservoirs, c.tanks, c.pipes][common::int(a[1])]))
-        })
-        .counts(),
-        (29, 1, 0)
-    );
-    assert_eq!(
-        common::replay::<T, _>("inp_read", |a| pick(
-            &common::inp_text(a[0]),
-            common::int(a[1]),
-            common::int(a[2])
-        ))
-        .counts(),
-        (60, 6, 0)
-    );
-    assert_eq!(
-        common::replay::<T, _>("flow_unit_factor", |a| UNITS
-            .get(common::int(a[0]))
-            .map(|u| flow_unit_factor::<T>(*u))
-            .ok_or(Error::InvalidInput {
-                name: "code",
-                reason: "test"
-            }))
-        .counts(),
-        (11, 1, 0)
-    );
+    macro_rules! replay {
+        ($name:literal, $counts:expr, $run:expr) => {
+            assert_eq!(common::replay::<T, _>($name, $run).counts(), $counts);
+        };
+    }
+    replay!("inp_counts", (29, 1, 0), |a| {
+        inp_counts(&common::inp_text(a[0])).map(|c| n([c.junctions, c.reservoirs, c.tanks, c.pipes][common::int(a[1])]))
+    });
+    replay!("inp_read", (60, 6, 0), |a| pick(&common::inp_text(a[0]), common::int(a[1]), common::int(a[2])));
+    replay!("flow_unit_factor", (11, 1, 0), |a| UNITS.get(common::int(a[0])).map(|u| flow_unit_factor::<T>(*u)).ok_or(Error::InvalidInput { name: "code", reason: "test" }));
 }
 #[test]
 fn replay_f64() {
@@ -140,26 +96,8 @@ fn replay_f32() {
 }
 const TEXT: &str = "; test numbers\n[title]\nround trip\n[junctions]\nJ\t1.23456789 -0.01234567 ignored\n[PIPES]\nP T J 12.3456789 0.123456789 123.456789 0.23456789 cLoSeD\n[reservoirs]\nR 45.6789123 ignored\n[TANKS]\nT 2.3456789 3.4567891 0.4567891 5.6789123 6.7891234 unused unused\n[OPTIONS]\nuNiTs lPs\nheadloss d-w\n[ignored]\nanything\n[END]\ninvalid after end";
 fn round_trip<T: Float>() {
-    let expected = [
-        "1.23456789",
-        "-0.01234567",
-        "45.6789123",
-        "2.3456789",
-        "3.4567891",
-        "0.4567891",
-        "5.6789123",
-        "6.7891234",
-        "2",
-        "0",
-        "12.3456789",
-        "0.123456789",
-        "123.456789",
-        "0.23456789",
-        "0",
-        "5",
-        "1",
-    ];
-    for (kind, token) in expected.iter().enumerate() {
+    let expected = "1.23456789 -0.01234567 45.6789123 2.3456789 3.4567891 0.4567891 5.6789123 6.7891234 2 0 12.3456789 0.123456789 123.456789 0.23456789 0 5 1";
+    for (kind, token) in expected.split_whitespace().enumerate() {
         let want = T::from_f64(token.parse::<f64>().unwrap())
             .to_f64()
             .to_bits();
@@ -189,44 +127,25 @@ fn round_trips_both_types_and_line_endings() {
 }
 #[test]
 fn wrong_slice_lengths() {
-    for field in 0..8 {
-        tables::<f64, _>(TEXT, |t| {
-            match field {
-                0 => t.junction_ids = &mut [],
-                1 => t.junctions = &mut [],
-                2 => t.reservoir_ids = &mut [],
-                3 => t.reservoirs = &mut [],
-                4 => t.tank_ids = &mut [],
-                5 => t.tanks = &mut [],
-                6 => t.pipe_ids = &mut [],
-                _ => t.pipes = &mut [],
-            }
-            assert!(matches!(
-                inp_read(TEXT, t),
-                Err(Error::InvalidInput { name: "tables", .. })
-            ));
-            Ok(())
-        })
-        .unwrap();
+    macro_rules! wrong {
+        ($($field:ident),*) => {$(
+            tables::<f64, _>(TEXT, |t| {
+                t.$field = &mut [];
+                assert!(matches!(inp_read(TEXT, t), Err(Error::InvalidInput { name: "tables", .. })));
+                Ok(())
+            }).unwrap();
+        )*};
     }
+    wrong!(junction_ids, junctions, reservoir_ids, reservoirs, tank_ids, tanks, pipe_ids, pipes);
+}
+fn parse_line<T>(result: Result<T, Error>) -> usize {
+    match result { Err(Error::Parse { line, .. }) => line, _ => 0 }
 }
 #[test]
 fn planted_error_lines() {
-    for row in common::rows::<f64>()
-        .iter()
-        .filter(|r| r.function == "inp_read" && r.error.is_some())
-    {
-        let line = row
-            .error
-            .as_ref()
-            .unwrap()
-            .strip_prefix("Parse:")
-            .unwrap()
-            .parse::<usize>()
-            .unwrap();
-        assert!(
-            matches!(pick::<f64>(&common::inp_text(row.args[0]), 0, 0), Err(Error::Parse { line: actual, .. }) if actual == line)
-        );
+    for row in common::rows::<f64>().iter().filter(|r| r.function == "inp_read" && r.error.is_some()) {
+        let line = row.error.as_ref().unwrap().strip_prefix("Parse:").unwrap().parse::<usize>().unwrap();
+        assert_eq!(parse_line(pick::<f64>(&common::inp_text(row.args[0]), 0, 0)), line);
     }
 }
 #[test]
@@ -247,28 +166,14 @@ fn exact_unit_definitions() {
 #[test]
 fn defaults_numbers_and_pass_order() {
     let text = "[PIPES]\np missing j bad 1 1\n[JUNCTIONS]\nj NaN";
-    assert!(matches!(
-        pick::<f64>(text, 0, 0),
-        Err(Error::Parse { line: 4, .. })
-    ));
+    assert_eq!(parse_line(pick::<f64>(text, 0, 0)), 4);
     for bad in ["NaN", "inf", "1e999", "bad"] {
-        assert!(matches!(
-            pick::<f64>(&format!("[JUNCTIONS]\nj {bad}"), 0, 0),
-            Err(Error::Parse { line: 2, .. })
-        ));
+        let text = format!("[JUNCTIONS]\nj {bad}");
+        assert_eq!(parse_line(pick::<f64>(&text, 0, 0)), 2);
     }
-    assert!(matches!(
-        pick::<f32>("[JUNCTIONS]\nj 1e100", 0, 0),
-        Err(Error::Parse { line: 2, .. })
-    ));
-    assert!(matches!(
-        inp_counts("[JUNCTIONS"),
-        Err(Error::Parse { line: 1, .. })
-    ));
+    assert_eq!(parse_line(pick::<f32>("[JUNCTIONS]\nj 1e100", 0, 0)), 2);
+    assert_eq!(parse_line(inp_counts("[JUNCTIONS")), 1);
     for (kind, want) in [(1, 0.0_f64), (15, 1.0), (16, 0.0)] {
-        assert_eq!(
-            pick::<f64>("[JUNCTIONS]\nj -0", kind, 0).unwrap().to_bits(),
-            want.to_bits()
-        );
+        assert_eq!(pick::<f64>("[JUNCTIONS]\nj -0", kind, 0).unwrap().to_bits(), want.to_bits());
     }
 }
