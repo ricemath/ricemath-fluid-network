@@ -10,12 +10,18 @@ fn loss<T: Float>(a: &[T]) -> Result<T, Error> {
 
 #[test]
 fn replays_f64() {
-    assert_eq!(common::replay::<f64, _>("manning_loss", loss).counts(), (52, 4, 24));
+    assert_eq!(
+        common::replay::<f64, _>("manning_loss", loss).counts(),
+        (52, 4, 24)
+    );
 }
 
 #[test]
 fn replays_f32() {
-    assert_eq!(common::replay::<f32, _>("manning_loss", loss).counts(), (52, 4, 24));
+    assert_eq!(
+        common::replay::<f32, _>("manning_loss", loss).counts(),
+        (52, 4, 24)
+    );
 }
 
 fn pipe(q: f64) -> [f64; 2] {
