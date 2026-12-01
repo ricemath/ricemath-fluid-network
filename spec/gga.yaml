@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: gga
 module: gga
-status: planned
+status: implemented
 row: GGA-SOLVE
 functions: [gga_solve]
 signatures: |

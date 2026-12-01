@@ -1,8 +1,8 @@
 //! The steady-state solve of a pipe network by the global gradient method (Todini and
 //! Pilati): the junction heads and the pipe flows.
 //!
-//! Status: planned. Row `GGA-SOLVE` writes this module and its test file `tests/gga.rs`, and
-//! sets `status: implemented` in `spec/gga.yaml`. Nothing else is in this file yet.
+//! Status: implemented. Row `GGA-SOLVE`; tests are in `tests/gga.rs` and the spec is
+//! `spec/gga.yaml`.
 //!
 //! Function to write (keep the signature exactly; the spec file holds the equations, the
 //! input rules, the citations and the routes):
@@ -62,3 +62,182 @@
 //! The update of step d is Newton's method on `h_k(q_k) = H_s - H_e` with the junction
 //! continuity `inflow - outflow = demand` kept exact by the linear solve of step c. The
 //! floor of step a only changes the path of the iteration, not its fixed point.
+
+use crate::error::{Error, values};
+use crate::float::Float;
+use crate::linalg::ldlt_solve;
+use crate::model::{Network, Options, Stats, area, check_slices};
+
+fn get<T: Float>(v: &[T], i: usize) -> T {
+    v.get(i).copied().unwrap_or(T::ZERO)
+}
+
+fn add<T: Float>(v: &mut [T], i: usize, x: T) {
+    if let Some(value) = v.get_mut(i) {
+        *value = *value + x;
+    }
+}
+
+fn head<T: Float>(net: &Network<'_, T>, heads: &[T], node: usize) -> T {
+    if node < heads.len() {
+        get(heads, node)
+    } else {
+        net.fixed
+            .get(node - heads.len())
+            .map_or(T::ZERO, |f| f.head)
+    }
+}
+
+fn assemble<T: Float>(net: &Network<'_, T>, a: &mut [T], f: &mut [T], p: &[T], y: &[T], q: &[T]) {
+    let n = f.len();
+    a.fill(T::ZERO);
+    for (rhs, j) in f.iter_mut().zip(net.junctions) {
+        *rhs = -j.demand;
+    }
+    for (k, pipe) in net.pipes.iter().enumerate().filter(|(_, pipe)| pipe.open) {
+        let (s, e) = (pipe.start, pipe.end);
+        let (pk, c) = (get(p, k), get(q, k) - get(y, k));
+        if s < n {
+            add(a, s * n + s, pk);
+            add(f, s, -c);
+        }
+        if e < n {
+            add(a, e * n + e, pk);
+            add(f, e, c);
+        }
+        if s < n && e < n {
+            add(a, s * n + e, -pk);
+            add(a, e * n + s, -pk);
+        } else if s >= n && e < n {
+            add(f, e, pk * head(net, f, s));
+        } else if e >= n && s < n {
+            add(f, s, pk * head(net, f, e));
+        }
+    }
+}
+
+fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
+    net: &Network<'_, T>,
+    loss: &mut F,
+    q: &[T],
+    p: &mut [T],
+    y: &mut [T],
+) -> Result<(), Error> {
+    let mut largest = T::ZERO;
+    for (k, ((pipe, slope), h)) in net
+        .pipes
+        .iter()
+        .zip(p.iter_mut())
+        .zip(y.iter_mut())
+        .enumerate()
+    {
+        if pipe.open {
+            let [hk, g] = values(loss(k, get(q, k))?)?;
+            *slope = g;
+            *h = hk;
+            if g > largest {
+                largest = g;
+            }
+        }
+    }
+    let floor = largest * T::EPSILON.sqrt();
+    let floor = if floor > T::MIN_POSITIVE {
+        floor
+    } else {
+        T::MIN_POSITIVE
+    };
+    for ((pipe, slope), h) in net.pipes.iter().zip(p).zip(y) {
+        if pipe.open {
+            *slope = T::ONE / if *slope > floor { *slope } else { floor };
+            *h = *slope * *h;
+        }
+    }
+    Ok(())
+}
+
+/// Solves `h_k(q_k) = H_start - H_end` and junction continuity by `A H = F`.
+///
+/// Checks the network, options, then work and output lengths in that order. Open pipes
+/// start at 1 m/s; closed pipes carry zero. Uses caller storage only and the iteration
+/// order and derivative floor of the module documentation.
+///
+/// # Errors
+///
+/// Returns input errors from the network, options and slice checks, loss closure errors
+/// unchanged, `Singular` for a failed head-system pivot, `NoValue` for nonfinite results,
+/// or `NoConvergence` when the iteration limit is reached.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::{FixedHead, Junction, Network, Options, Pipe};
+/// use ricemath_fluid_network::gga::gga_solve;
+/// let j = [Junction { elevation: 0.0, demand: 0.125_f64 }];
+/// let f = [FixedHead { head: 1.0 }];
+/// let p = [Pipe { start: 1, end: 0, length: 1.0, diameter: 1.0,
+///     roughness: 1.0, minor_loss: 0.0, open: true }];
+/// let net = Network { junctions: &j, fixed: &f, pipes: &p };
+/// let (mut work, mut heads, mut flows) = ([0.0; 4], [0.0; 1], [0.0; 1]);
+/// gga_solve(&net, |_, q| Ok([q, 1.0]), &Options::standard(),
+///     &mut work, &mut heads, &mut flows).unwrap();
+/// assert!((flows[0] - 0.125).abs() < 1e-15);
+/// assert!((heads[0] - 0.875).abs() < 1e-15);
+/// ```
+pub fn gga_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
+    net: &Network<'_, T>,
+    mut loss: F,
+    options: &Options<T>,
+    work: &mut [T],
+    heads: &mut [T],
+    flows: &mut [T],
+) -> Result<Stats<T>, Error> {
+    net.check()?;
+    options.check()?;
+    check_slices(net, work, heads, flows)?;
+    let n = heads.len();
+    let (a, rest) = work.split_at_mut(n * n);
+    let (f, rest) = rest.split_at_mut(n);
+    let (p, rest) = rest.split_at_mut(flows.len());
+    let (y, _) = rest.split_at_mut(flows.len());
+    for (q, pipe) in flows.iter_mut().zip(net.pipes) {
+        *q = if pipe.open {
+            area(pipe.diameter)
+        } else {
+            T::ZERO
+        };
+        values([*q])?;
+    }
+    let mut last = T::from_f64(f64::INFINITY);
+    for iterations in 1..=options.max_iterations {
+        slopes(net, &mut loss, flows, p, y)?;
+        assemble(net, a, f, p, y, flows);
+        ldlt_solve(a, f)?;
+        for h in f.iter().copied() {
+            values([h])?;
+        }
+        let (mut dsum, mut qsum) = (T::ZERO, T::ZERO);
+        for (k, (pipe, q)) in net.pipes.iter().zip(flows.iter_mut()).enumerate() {
+            if pipe.open {
+                let [qn] = values([(*q - get(y, k))
+                    + get(p, k) * (head(net, f, pipe.start) - head(net, f, pipe.end))])?;
+                dsum = dsum + (qn - *q).abs();
+                qsum = qsum + qn.abs();
+                *q = qn;
+            }
+        }
+        let [change] = values([dsum
+            / if qsum > T::MIN_POSITIVE {
+                qsum
+            } else {
+                T::MIN_POSITIVE
+            }])?;
+        if change <= options.tolerance && last <= options.tolerance {
+            heads.copy_from_slice(f);
+            return Ok(Stats { iterations, change });
+        }
+        last = change;
+    }
+    Err(Error::NoConvergence {
+        iterations: options.max_iterations,
+    })
+}
