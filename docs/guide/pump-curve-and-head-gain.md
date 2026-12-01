@@ -1,13 +1,13 @@
 # Fit a pump curve and compute head gain
 
-Fit a power-law pump curve h = h0 - r q^c from one or three points, then compute
-pump head gain in m and its flow derivative with `pump_gain` using the speed
-affinity laws. Flow is in m^3/s; relative speed is dimensionless.
+Fit a power-law pump curve h = h0 - r q^c from one or three points, then compute pump head gain in m and its
+flow derivative with `pump_gain` using the speed affinity laws. Flow is in m^3/s; relative speed is
+dimensionless.
 
 ## Fit a curve and evaluate head gain
 
-Synthetic test points follow. The one-point rule uses shutoff head 4/3 of the supplied head
-and zero head at twice its flow. Use three points when those data are available.
+Synthetic test points follow. The one-point rule uses shutoff head 4/3 of the supplied head and zero head at
+twice its flow. Use three points when those data are available.
 
 ```rust
 fn main() -> Result<(), ricemath_fluid_network::Error> {
@@ -38,14 +38,10 @@ All values must be finite. These are API domains, not operating limits.
 
 ## Handle input and result errors
 
-Use `?` as shown, or correct the argument named by `Error::InvalidInput { name, reason }`.
-Validation follows signature order. `Error::NoValue` means a nonfinite result, including a steep
-curve coefficient or the zero-flow slope when c < 1. Check units and the evaluation point;
-consider f64 for f32 overflow. See [the error enum](../../src/error.rs).
-
+Use `?` as shown, or correct the argument named by `Error::InvalidInput { name, reason }`. Validation follows
+signature order. `Error::NoValue` means a nonfinite result, including a steep curve coefficient or the
+zero-flow slope when c < 1. Check units and the evaluation point; consider f64 for f32 overflow.
 ## Interpret measured accuracy
-
-[Validation report](../validation-report.json) route O worst values:
 
 | Function | f64 | f32 |
 |---|---:|---:|
@@ -53,17 +49,17 @@ consider f64 for f32 overflow. See [the error enum](../../src/error.rs).
 | pump_curve_three_points | 1.081e1 | 1.230e1 |
 | pump_gain | 1.166e0 | 1.108e0 |
 
-Values are error / (eps * scale + tiny): machine epsilon, fixture scale and
-smallest normal positive value. These fixture measurements are not relative errors
-or bounds for arbitrary inputs. See [validation routes](../../PLAN.md#sources-and-validation-routes).
+[Report](../validation-report.json) route O worst values are error / (eps * scale + tiny): machine epsilon, fixture scale and smallest normal positive value.
+These fixture measurements are not relative errors or bounds for arbitrary inputs. See [validation
+routes](../../PLAN.md#sources-and-validation-routes).
 
 ## Avoid unit and edge-input mistakes
 
-Speed is a ratio, not rpm. Reverse flow and zero speed are rejected. Gain can be negative
-beyond zero-head flow; it is not clamped. The gain slope is nonpositive. Nearly equal flows
-can round together in f32 and fail ordering checks; the fit uses ln_1p to reduce cancellation.
-Nonfinite f32 inputs give InvalidInput; nonfinite results give NoValue. Pumps are standalone
-calculations, not links in the network solve; see [the spec](../../spec/pump.yaml).
+Speed is a ratio, not rpm. Reverse flow and zero speed are rejected. Gain can be negative beyond zero-head
+flow; it is not clamped. The gain slope is nonpositive. Nearly equal flows can round together in f32 and fail
+ordering checks; the fit uses ln_1p to reduce cancellation. Nonfinite f32 inputs give InvalidInput; nonfinite
+results give NoValue. Pumps are standalone calculations, not links in the network solve; see [the
+spec](../../spec/pump.yaml).
 
 ## Related
 

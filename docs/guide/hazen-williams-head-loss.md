@@ -1,8 +1,8 @@
 # Compute Hazen-Williams pipe head loss
 
-Compute Hazen-Williams head loss in m of water and its flow derivative from pipe
-flow in m^3/s with `hazen_williams_loss`. The SI velocity form uses C and the
-exact exponent 1/0.54. `hazen_williams_resistance` gives r for h = r |q|^n at positive q.
+Compute Hazen-Williams head loss in m of water and its flow derivative from pipe flow in m^3/s with
+`hazen_williams_loss`. The SI velocity form uses C and the exact exponent 1/0.54. `hazen_williams_resistance`
+gives r for h = r |q|^n at positive q.
 
 ## Compute loss and resistance
 
@@ -20,9 +20,7 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
 }
 ```
 
-## Supply inputs in SI units
-
-All inputs must be finite. These are API domains, not design limits.
+## Supply finite inputs in SI units
 
 | Input | Unit | Valid range | Outside range |
 |---|---|---|---|
@@ -33,38 +31,31 @@ All inputs must be finite. These are API domains, not design limits.
 
 ## Handle input and result errors
 
-The example propagates errors with `?`. On `Error::InvalidInput { name, reason }`,
-correct the named argument; the first invalid argument in signature order is reported.
-`Error::NoValue` means a result is not finite in the selected type. Check input
-magnitudes and units; consider f64 if a valid calculation exceeds f32 range.
-See [the error enum](../../src/error.rs).
+The example propagates errors with `?`. On `Error::InvalidInput { name, reason }`, correct the named argument;
+the first invalid argument in signature order is reported. `Error::NoValue` means a result is not finite in
+the selected type. Check input magnitudes and units; consider f64 if a valid calculation exceeds f32 range.
 
 ## Interpret measured accuracy
-
-[Validation report](../validation-report.json) route O worst values:
 
 | Function | f64 | f32 |
 |---|---:|---:|
 | hazen_williams_loss | 2.781e1 | 7.305e0 |
 | hazen_williams_resistance | 3.610e1 | 6.008e0 |
 
-Each value is error / (eps * scale + tiny), not a relative error or percentage.
-Here eps is machine epsilon, scale is the fixture scale, and tiny is the smallest
-normal positive value. These are fixture measurements, not bounds for arbitrary inputs.
-See [validation routes and scales](../../PLAN.md#sources-and-validation-routes).
+[Report](../validation-report.json) route O worst values are error / (eps * scale + tiny), not a relative error or percentage. Here eps is machine epsilon,
+scale is the fixture scale, and tiny is the smallest normal positive value. These are fixture measurements,
+not bounds for arbitrary inputs. See [validation routes and
+scales](../../PLAN.md#sources-and-validation-routes).
 
 ## Avoid unit and edge-input mistakes
 
-Use m for diameter, not mm. C is not Manning n or absolute roughness.
-Loss follows the sign of q; slope is even. At zero flow both are zero.
-The rounded Hazen-Williams form differs from this velocity form; see
-[the spec](../../spec/headloss.yaml). For small diameters, f32 resistance can
-overflow even when the direct loss calculation succeeds. A nonfinite f32 input
-is InvalidInput; a nonfinite result is NoValue.
+Use m for diameter, not mm. C is not Manning n or absolute roughness. Loss follows the sign of q; slope is
+even. At zero flow both are zero. The rounded Hazen-Williams form differs from this velocity form; see [the
+spec](../../spec/headloss.yaml). For small diameters, f32 resistance can overflow even when the direct loss
+calculation succeeds. A nonfinite f32 input is InvalidInput; a nonfinite result is NoValue.
 
 ## Related
 
 Use [Darcy-Weisbach](darcy-weisbach-head-loss.md) when supplying viscosity,
-[Chezy-Manning](manning-full-pipe-head-loss.md) for n, or
-[minor loss](minor-loss-from-coefficient.md) for fittings.
-[`pipe_loss`](../../src/law.rs) combines a pipe law with fitting loss.
+[Chezy-Manning](manning-full-pipe-head-loss.md) for n, or [minor loss](minor-loss-from-coefficient.md) for
+fittings. [`pipe_loss`](../../src/law.rs) combines a pipe law with fitting loss.
