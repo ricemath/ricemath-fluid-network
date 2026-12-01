@@ -1,6 +1,6 @@
 //! The minor loss of a fitting (`K v^2 / 2g`) and its derivative.
 //!
-//! Status: planned. Row `MANNING-AND-MINOR-LOSS` writes this module and its test file
+//! Status: implemented. Row `MANNING-AND-MINOR-LOSS` writes this module and its test file
 //! `tests/minor.rs`, and sets `status: implemented` in `spec/minor.yaml`. Nothing else is in
 //! this file yet.
 //!
@@ -29,3 +29,39 @@
 //! ```
 //!
 //! The result is `[h, dh/dq]`; `h` has the sign of `q`, and both are 0 at `q = 0`.
+
+use crate::error::{Error, check_finite, check_non_negative, check_positive, values};
+use crate::float::Float;
+use crate::model::{GRAVITY, area};
+
+/// The minor loss of a fitting and its flow derivative: `[h, dh/dq]`.
+///
+/// With `A = pi d^2 / 4` and `v = q/A`, `h = k v |v| / (2 g)` and
+/// `dh/dq = k |v| / (g A)`. SI units: flow in m^3/s, diameter and head in m.
+/// `q` must be finite, `diameter` finite and positive, and `k` finite and nonnegative.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] names the first invalid argument in signature order.
+/// [`Error::NoValue`] means a result is not finite in the type.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::minor::minor_loss;
+/// // Test numbers: q = A gives velocity 1; k = 2g gives head 1.
+/// let [h, g] = minor_loss(core::f64::consts::PI, 2.0, 19.6133).unwrap();
+/// assert!((h - 1.0).abs() < 1e-14);
+/// assert!((g - 2.0 / core::f64::consts::PI).abs() < 1e-14);
+/// ```
+pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error> {
+    check_finite("q", q)?;
+    check_positive("diameter", diameter)?;
+    check_non_negative("k", k)?;
+    let a = area(diameter);
+    let v = q / a;
+    let gravity = T::from_f64(GRAVITY);
+    let h = k * (v * v.abs()) / (T::TWO * gravity);
+    let g = k * v.abs() / (gravity * a);
+    values([h, g])
+}
