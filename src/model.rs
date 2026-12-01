@@ -321,7 +321,7 @@ pub struct Stats<T> {
 /// Size caller-owned scratch storage for [`crate::gga_solve`]; use [`check_slices`]
 /// to validate existing buffers. Inputs are dimensionless counts, including closed
 /// pipes; fixed-head nodes are not junctions. Zero counts are allowed. Counts must
-/// be small enough that the expression above fits in `usize`; arithmetic is unchecked.
+/// be small enough that the expression above fits in `usize`; this function does not validate counts.
 ///
 /// # Examples
 ///

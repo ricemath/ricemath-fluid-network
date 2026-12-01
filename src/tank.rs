@@ -104,7 +104,7 @@ fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] with the name of the first bad field of `tank`;
+/// [`Error::InvalidInput`] for a field rejected by [`Tank::check`];
 /// [`Error::NoValue`] when the area is not finite in the type.
 ///
 /// # Examples
@@ -142,8 +142,8 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] with the name of the first bad field of `tank`, or `level`
-/// when it is not finite and inside the level limits; [`Error::NoValue`] when the volume
+/// [`Error::InvalidInput`] for a field rejected by [`Tank::check`], or `level`
+/// when non-finite or outside the level limits; [`Error::NoValue`] when the volume
 /// is not finite in the type.
 ///
 /// # Examples
@@ -184,9 +184,9 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] with the name of the first bad field of `tank`; `level` when
-/// it is not finite and in `[min_level, max_level]`; `inflow` when it is not finite;
-/// `dt` when it is not finite and greater than 0; [`Error::NoValue`] when the level is
+/// [`Error::InvalidInput`] for a field rejected by [`Tank::check`]; `level` when
+/// non-finite or outside `[min_level, max_level]`; `inflow` when non-finite;
+/// `dt` when non-finite or nonpositive; [`Error::NoValue`] when the level is
 /// not finite in the type.
 ///
 /// # Examples

@@ -84,7 +84,7 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] `flow` or `head` when it is not finite and greater than 0;
+/// [`Error::InvalidInput`] `flow` or `head` when non-finite or nonpositive;
 /// [`Error::NoValue`] when a result is not finite in the type.
 ///
 /// # Examples
@@ -128,7 +128,7 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
 /// # Errors
 ///
 /// [`Error::InvalidInput`] `points` when a value is not finite, the first flow is not 0,
-/// or not `0 < q1 < q2` and `h0 > h1 > h2 >= 0`; [`Error::NoValue`] when `r` or `c` is
+/// or either ordering `0 < q1 < q2` or `h0 > h1 > h2 >= 0` fails; [`Error::NoValue`] when `r` or `c` is
 /// not finite in the type.
 ///
 /// # Examples
@@ -161,7 +161,7 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 /// # Usage
 ///
 /// Evaluate a fitted curve; use [`pump_curve_one_point`] or [`pump_curve_three_points`]
-/// to obtain it. `curve = [h0, r, c]` must be finite with `h0 > 0`, `r >= 0`, `c > 0`;
+/// to obtain it. `curve = [h0, r, c]` is finite: head `h0 > 0` in m, `r >= 0`, `c > 0`;
 /// `r` has units m/(m^3/s)^c. `speed > 0` is a finite ratio, not a speed in rpm.
 /// Flow `q >= 0` is finite in m^3/s; reverse flow is unsupported.
 /// The affinity laws give `h(q, s) = s^2 h(q / s, 1)` in m and a nonpositive slope.
@@ -169,9 +169,8 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] `curve` when `h0` is not finite and greater than 0, `r` is not
-/// finite and not less than 0, or `c` is not finite and greater than 0; `speed` when it
-/// is not finite and greater than 0; `q` when it is not finite and not less than 0;
+/// [`Error::InvalidInput`] `curve` when any entry is non-finite, `h0 <= 0`, `r < 0`,
+/// or `c <= 0`; `speed` when non-finite or nonpositive; `q` when non-finite or negative;
 /// [`Error::NoValue`] when a result is not finite (the slope at `q = 0` when `c < 1`).
 ///
 /// # Examples
