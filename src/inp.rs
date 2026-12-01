@@ -173,8 +173,18 @@ pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
     })?;
     Ok(c)
 }
-fn required<'a>(fields: &mut impl Iterator<Item = &'a str>, line: usize) -> Result<&'a str, Error> {
-    fields.next().ok_or(parse_error(line, "too few fields"))
+fn fields(text: &str, line: usize, minimum: usize) -> Result<[&str; 8], Error> {
+    let mut out = [""; 8];
+    let mut count = 0;
+    for (slot, word) in out.iter_mut().zip(text.split_ascii_whitespace()) {
+        *slot = word;
+        count += 1;
+    }
+    if count < minimum {
+        Err(parse_error(line, "too few fields"))
+    } else {
+        Ok(out)
+    }
 }
 fn number<T: Float>(word: &str, line: usize) -> Result<T, Error> {
     let value = word
@@ -200,12 +210,11 @@ fn put<'a, V>(
     Ok(())
 }
 fn option(data: &str, line: usize, o: &mut InpOptions) -> Result<(), Error> {
-    let mut fields = data.split_ascii_whitespace();
-    let key = required(&mut fields, line)?;
+    let [key, word, ..] = fields(data, line, 1)?;
     if key.eq_ignore_ascii_case("UNITS") {
-        o.units = FlowUnits::parse(required(&mut fields, line)?, line)?;
+        o.units = FlowUnits::parse(word, line)?;
     } else if key.eq_ignore_ascii_case("HEADLOSS") {
-        o.headloss = HeadlossFormula::parse(required(&mut fields, line)?, line)?;
+        o.headloss = HeadlossFormula::parse(word, line)?;
     }
     Ok(())
 }
@@ -220,20 +229,18 @@ fn node<T>(tables: &InpTables<'_, '_, T>, id: &str, line: usize) -> Result<usize
         .position(|name| *name == id)
         .ok_or(parse_error(line, "unknown node"))
 }
-fn pipe<T: Float>(
-    data: &str,
+fn pipe<'a, T: Float>(
+    data: &'a str,
     line: usize,
-    tables: &mut InpTables<'_, '_, T>,
+    tables: &mut InpTables<'_, 'a, T>,
     i: usize,
 ) -> Result<(), Error> {
-    let mut fields = data.split_ascii_whitespace();
-    let id = required(&mut fields, line)?;
-    let start = node(tables, required(&mut fields, line)?, line)?;
-    let end = node(tables, required(&mut fields, line)?, line)?;
-    let mut next = || number(required(&mut fields, line)?, line);
-    let (length, diameter, roughness) = (next()?, next()?, next()?);
-    let minor_loss = fields.next().map_or(Ok(T::ZERO), |s| number(s, line))?;
-    let status = fields.next().unwrap_or("OPEN");
+    let [id, first, last, a, b, c, d, status] = fields(data, line, 6)?;
+    let start = node(tables, first, line)?;
+    let end = node(tables, last, line)?;
+    let (length, diameter, roughness) = (number(a, line)?, number(b, line)?, number(c, line)?);
+    let minor_loss = number(if d.is_empty() { "0" } else { d }, line)?;
+    let status = if status.is_empty() { "OPEN" } else { status };
     let open = status.eq_ignore_ascii_case("OPEN");
     if !open && !status.eq_ignore_ascii_case("CLOSED") {
         return Err(parse_error(line, "bad status"));
@@ -299,12 +306,12 @@ pub fn inp_read<'a, T: Float>(
         if section >= 3 {
             return Ok(());
         }
-        let mut fields = data.split_ascii_whitespace();
-        let id = required(&mut fields, line)?;
-        let elevation = number(required(&mut fields, line)?, line)?;
+        let minimum = if section == 2 { 6 } else { 2 };
+        let [id, a, b, c, d, e, ..] = fields(data, line, minimum)?;
+        let elevation = number(a, line)?;
         match section {
             0 => {
-                let demand = fields.next().map_or(Ok(T::ZERO), |s| number(s, line))?;
+                let demand = number(if b.is_empty() { "0" } else { b }, line)?;
                 put(
                     tables.junction_ids,
                     tables.junctions,
@@ -325,13 +332,12 @@ pub fn inp_read<'a, T: Float>(
                 r += 1;
             }
             _ => {
-                let mut next = || number(required(&mut fields, line)?, line);
                 let tank = Tank {
                     elevation,
-                    init_level: next()?,
-                    min_level: next()?,
-                    max_level: next()?,
-                    diameter: next()?,
+                    init_level: number(b, line)?,
+                    min_level: number(c, line)?,
+                    max_level: number(d, line)?,
+                    diameter: number(e, line)?,
                 };
                 put(tables.tank_ids, tables.tanks, t, id, tank)?;
                 t += 1;
