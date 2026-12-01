@@ -7,3 +7,4 @@ Added replay and property tests; focused test fails on missing INP symbols as ex
 All seven focused Rust tests pass, including both fixture replays. Clippy requires a shorter inp_read; reducing duplication and total added lines before the gate.
 Parser and tests pass clippy after helper refactoring. Full gate is running; checking final scope and the row line limit.
 - 2026-12-01T10:09:18Z launcher: no commit for 60 s; 510 s elapsed. Files changed so far: docs/worker-notes/demand-0d16f69d4eec4c2d9e3294c9af59e51f.md, spec/inp.yaml, src/inp.rs, tests/inp.rs.
+Final: Implemented reader, unit factors, fixture replays and route P checks; full gate passes with GATE GREEN, including no_std and the microcontroller build.
