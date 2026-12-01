@@ -1,7 +1,7 @@
 //! The head loss law of a pipe network: Hazen-Williams, Darcy-Weisbach or Chezy-Manning, plus
 //! the minor loss of the pipe, for one pipe at one flow.
 //!
-//! Status: planned. Row `PIPE-LAW` writes this module and its test file `tests/law.rs`, and
+//! Status: implemented. Row `PIPE-LAW` writes this module and its test file `tests/law.rs`, and
 //! sets `status: implemented` in `spec/law.yaml`. Nothing else is in this file yet.
 //!
 //! Type and function to write (keep them exactly; the spec file holds the formula, the input
@@ -37,3 +37,77 @@
 //! when minor_loss > 0: [hm, gm] = crate::minor::minor_loss(q, d, minor_loss);
 //!   [h + hm, g + gm]
 //! ```
+
+use crate::darcy::darcy_weisbach_loss;
+use crate::error::{Error, check_finite, check_non_negative, check_positive, values};
+use crate::float::Float;
+use crate::headloss::hazen_williams_loss;
+use crate::manning::manning_loss;
+use crate::minor::minor_loss;
+use crate::model::Pipe;
+
+/// The major head loss law and its additional fluid parameter, if any.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Law<T> {
+    /// Hazen-Williams, with `pipe.roughness` giving C.
+    HazenWilliams,
+    /// Darcy-Weisbach, with `pipe.roughness` giving absolute roughness in m.
+    DarcyWeisbach {
+        /// The finite, positive kinematic viscosity in m^2/s.
+        viscosity: T,
+    },
+    /// Chezy-Manning, with `pipe.roughness` giving n in s/m^(1/3).
+    ChezyManning,
+}
+
+/// The pipe's major and minor head losses and their derivative: `[h, dh/dq]`.
+///
+/// The selected law gives `[h_major, g_major]`. For `K = pipe.minor_loss > 0`,
+/// add `[K v |v| / (2 g), K |v| / (g A)]`, where `A = pi d^2 / 4` and
+/// `v = q / A`; for `K = 0`, return the major law unchanged. SI units: flow in
+/// m^3/s, lengths and head in m. Node indices and open status are not read.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] names `law` for a nonpositive or nonfinite Darcy
+/// viscosity; then `pipe` for nonpositive or nonfinite length, diameter or roughness,
+/// or negative or nonfinite minor loss; then `q` for nonfinite flow, in that order.
+/// [`Error::NoValue`] means a component or the sum is not finite in the type.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::law::{Law, pipe_loss};
+/// use ricemath_fluid_network::Pipe;
+/// // Test numbers: zero flow gives exactly zero loss and slope for this law.
+/// let pipe = Pipe {
+///     start: 0, end: 1, length: 80.0_f64, diameter: 0.2,
+///     roughness: 110.0, minor_loss: 2.0, open: true,
+/// };
+/// let result = pipe_loss(Law::HazenWilliams, &pipe, 0.0).unwrap();
+/// assert_eq!(result.map(f64::to_bits), [0, 0]);
+/// ```
+pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], Error> {
+    if let Law::DarcyWeisbach { viscosity } = law {
+        check_positive("law", viscosity)?;
+    }
+    check_positive("pipe", pipe.length)?;
+    check_positive("pipe", pipe.diameter)?;
+    check_positive("pipe", pipe.roughness)?;
+    check_non_negative("pipe", pipe.minor_loss)?;
+    check_finite("q", q)?;
+    let [h, g] = match law {
+        Law::HazenWilliams => hazen_williams_loss(q, pipe.length, pipe.diameter, pipe.roughness),
+        Law::DarcyWeisbach { viscosity } => {
+            darcy_weisbach_loss(q, pipe.length, pipe.diameter, pipe.roughness, viscosity)
+        }
+        Law::ChezyManning => manning_loss(q, pipe.length, pipe.diameter, pipe.roughness),
+    }?;
+    if pipe.minor_loss > T::ZERO {
+        let [hm, gm] = minor_loss(q, pipe.diameter, pipe.minor_loss)?;
+        values([h + hm, g + gm])
+    } else {
+        Ok([h, g])
+    }
+}
