@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Require Usage, Examples, See also, and (for Result returns) Errors on public functions.
 
 Scan Rust source tokens, retaining outer line docs and ignoring comments and literals.
@@ -9,8 +8,11 @@ macro-generated items are outside its scope. Restricted pub(...) items are inter
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 ROOT = Path(__file__).resolve().parents[2]
 TOKEN = re.compile(
@@ -47,7 +49,7 @@ def tokens(source: str) -> list[tuple[str, int]]:
     return result
 
 
-def doc_headings(items: list[str], index: int) -> set[str]:
+def attached_docs(items: list[str], index: int) -> list[str]:
     """Read the attached /// block through any intervening outer attributes."""
     lines = []
     index -= 1
@@ -66,11 +68,16 @@ def doc_headings(items: list[str], index: int) -> set[str]:
             index -= 1
         else:
             break
+    return list(reversed(lines))
+
+
+def doc_headings(items: list[str], index: int) -> set[str]:
+    """Collect section headings outside Markdown code fences."""
     headings = set()
     fence = ""
-    for line in reversed(lines):
+    for line in attached_docs(items, index):
         if fence:
-            if re.fullmatch(re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*", line):
+            if re.fullmatch(rf"{re.escape(fence[0])}{{{len(fence)},}}\s*", line):
                 fence = ""
         elif opening := re.match(r"(`{3,}|~{3,})", line):
             fence = opening.group()
@@ -140,7 +147,8 @@ def main() -> int:
     """Check every Rust source file recursively and fail on any missing section."""
     faults = []
     for path in sorted((ROOT / "src").rglob("*.rs")):
-        faults.extend(check_source(path.read_text(encoding="utf-8"), path.relative_to(ROOT).as_posix()))
+        name = path.relative_to(ROOT).as_posix()
+        faults.extend(check_source(path.read_text(encoding="utf-8"), name))
     if faults:
         print("\n".join(faults))
         return 1
