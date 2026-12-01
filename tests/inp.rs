@@ -1,6 +1,7 @@
 //! INP fixture replays and round-trip, sizing, error-order and unit checks.
 mod common;
 use FlowUnits::{Afd, Cfs, Cmd, Cmh, Gpm, Imgd, Lpm, Lps, Mgd, Mld};
+use common::int;
 use ricemath_fluid_network::inp::{FlowUnits, InpTables, flow_unit_factor, inp_counts, inp_read};
 use ricemath_fluid_network::{Error, FixedHead, Float, Junction};
 const UNITS: [FlowUnits; 10] = [Cfs, Gpm, Mgd, Imgd, Afd, Lps, Lpm, Mld, Cmh, Cmd];
@@ -12,7 +13,6 @@ fn tables<'a, T: Float, R>(
     run: impl FnOnce(&mut InpTables<'_, 'a, T>) -> Result<R, Error>,
 ) -> Result<R, Error> {
     let c = inp_counts(text)?;
-    // One schema binds each count to its identifier slice and value slice.
     macro_rules! storage {
         ($($ids:ident, $records:ident, $initial:expr);+) => {{
             $(let mut $ids = vec![""; c.$records];
@@ -56,15 +56,15 @@ fn replays<T: Float>() {
     }
     replay!("inp_counts", (29, 1, 0), |a| {
         inp_counts(&common::inp_text(a[0]))
-            .map(|c| n([c.junctions, c.reservoirs, c.tanks, c.pipes][common::int(a[1])]))
+            .map(|c| n([c.junctions, c.reservoirs, c.tanks, c.pipes][int(a[1])]))
     });
     replay!("inp_read", (60, 6, 0), |a| pick(
         &common::inp_text(a[0]),
-        common::int(a[1]),
-        common::int(a[2])
+        int(a[1]),
+        int(a[2])
     ));
     replay!("flow_unit_factor", (11, 1, 0), |a| UNITS
-        .get(common::int(a[0]))
+        .get(int(a[0]))
         .map(|u| flow_unit_factor::<T>(*u))
         .ok_or(Error::InvalidInput {
             name: "code",
