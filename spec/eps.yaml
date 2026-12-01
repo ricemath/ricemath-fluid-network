@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: eps
 module: eps
-status: planned
+status: implemented
 row: EXTENDED-PERIOD
 functions: [eps_run]
 signatures: |
