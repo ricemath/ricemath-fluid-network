@@ -9,26 +9,10 @@
 //! Levels in m, flows in m^3/s, times in s.
 //!
 //! ```text
-//! ///
-/// # See also
-///
-/// [`tank_volume`]: stored volume; [`tank_step`]: advance the water level.
-pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error>
-//! ///
-/// # See also
-///
-/// [`tank_area`]: horizontal area; [`tank_step`]: advance the water level.
-pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error>
-//! ///
-/// # See also
-///
-/// [`tank_volume`]: stored volume at a level; [`crate::eps_run`]: repeated network steps.
-pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result<T, Error>
-//! ///
-/// # See also
-///
-/// [`crate::eps_run`]: apply a pattern; [`tank_step`]: advance a tank over a time interval.
-pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Error>
+//! pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error>
+//! pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error>
+//! pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result<T, Error>
+//! pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Error>
 //! ```
 //!
 //! | Spec | Functions | Fixture |
@@ -135,6 +119,10 @@ fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 /// let area = tank_area(&tank).unwrap();
 /// assert_eq!(area.to_bits(), core::f64::consts::PI.to_bits());
 /// ```
+///
+/// # See also
+///
+/// [`tank_volume`]: stored volume; [`tank_step`]: advance the water level.
 pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
     tank.check()?;
     let [a] = values([area(tank.diameter)])?;
@@ -170,6 +158,10 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 /// let volume = tank_volume(&tank, 2.0).unwrap();
 /// assert_eq!(volume.to_bits(), (2.0 * core::f64::consts::PI).to_bits());
 /// ```
+///
+/// # See also
+///
+/// [`tank_area`]: horizontal area; [`tank_step`]: advance the water level.
 pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
     tank.check()?;
     check_level(tank, level)?;
@@ -212,6 +204,10 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 /// let full = tank_step(&tank, 1.0, 100.0, 100.0).unwrap();
 /// assert_eq!(full.to_bits(), 4.0_f64.to_bits());
 /// ```
+///
+/// # See also
+///
+/// [`tank_volume`]: stored volume at a level; [`crate::eps_run`]: repeated network steps.
 pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result<T, Error> {
     tank.check()?;
     check_level(tank, level)?;
@@ -251,6 +247,10 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
 /// let again = pattern_factor(&factors, 10.0, 55.0).unwrap();
 /// assert_eq!(again.to_bits(), factor.to_bits());
 /// ```
+///
+/// # See also
+///
+/// [`crate::eps_run`]: apply a pattern; [`tank_step`]: advance a tank over a time interval.
 pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Error> {
     check_factors(factors)?;
     check_positive("step", step)?;

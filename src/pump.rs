@@ -10,21 +10,9 @@
 //! `q >= 0`: the pump does not run backwards in release 0.1).
 //!
 //! ```text
-//! ///
-/// # See also
-///
-/// [`pump_curve_three_points`]: fit three supplied points; [`pump_gain`]: evaluate the curve.
-pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
-//! ///
-/// # See also
-///
-/// [`pump_curve_one_point`]: fit one design point; [`pump_gain`]: evaluate the curve.
-pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error>
-//! ///
-/// # See also
-///
-/// [`pump_curve_one_point`]: build a quadratic; [`pump_curve_three_points`]: fit an exponent.
-pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error>
+//! pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
+//! pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error>
+//! pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error>
 //! ```
 //!
 //! | Spec | Functions | Fixture |
@@ -110,6 +98,10 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
 ///     (4.0_f64.to_bits(), 1.0_f64.to_bits(), 2.0_f64.to_bits())
 /// );
 /// ```
+///
+/// # See also
+///
+/// [`pump_curve_three_points`]: fit three supplied points; [`pump_gain`]: evaluate the curve.
 pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error> {
     check_positive("flow", flow)?;
     check_positive("head", head)?;
@@ -150,6 +142,10 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
 ///     (3.0_f64.to_bits(), 1.0_f64.to_bits(), 1.0_f64.to_bits())
 /// );
 /// ```
+///
+/// # See also
+///
+/// [`pump_curve_one_point`]: fit one design point; [`pump_gain`]: evaluate the curve.
 pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error> {
     check_points(points)?;
     let [[_, shutoff], [flow_mid, head_mid], [flow_end, head_end]] = points;
@@ -187,6 +183,10 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 /// assert_eq!(h.to_bits(), 4.0_f64.to_bits());
 /// assert_eq!(g.abs().to_bits(), 0);
 /// ```
+///
+/// # See also
+///
+/// [`pump_curve_one_point`]: build a quadratic; [`pump_curve_three_points`]: fit an exponent.
 pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error> {
     let [shutoff, coefficient, exponent] = curve;
     check_positive("curve", shutoff)?;
