@@ -1,0 +1,130 @@
+//! INP fixture replays and round-trip, sizing, error-order and unit checks.
+mod common;
+use FlowUnits::{Afd, Cfs, Cmd, Cmh, Gpm, Imgd, Lpm, Lps, Mgd, Mld};
+use common::int;
+use ricemath_fluid_network::inp::{FlowUnits, InpTables, flow_unit_factor, inp_counts, inp_read};
+use ricemath_fluid_network::{Error, FixedHead, Float, Junction};
+const UNITS: [FlowUnits; 10] = [Cfs, Gpm, Mgd, Imgd, Afd, Lps, Lpm, Mld, Cmh, Cmd];
+fn n<T: Float>(c: usize) -> T {
+    T::from_f64(f64::from(u32::try_from(c).unwrap()))
+}
+fn tables<'a, T: Float, R>(
+    text: &'a str,
+    run: impl FnOnce(&mut InpTables<'_, 'a, T>) -> Result<R, Error>,
+) -> Result<R, Error> {
+    let c = inp_counts(text)?;
+    macro_rules! storage {
+        ($($ids:ident, $records:ident, $initial:expr);+) => {{
+            $(let mut $ids = vec![""; c.$records];
+              let mut $records = vec![$initial; c.$records];)+
+            run(&mut InpTables { $($ids: &mut $ids, $records: &mut $records),+ })
+        }};
+    }
+    storage!(
+        junction_ids, junctions, Junction { elevation: T::ZERO, demand: T::ZERO };
+        reservoir_ids, reservoirs, FixedHead { head: T::ZERO };
+        tank_ids, tanks, common::tank(&[T::ZERO; 5]);
+        pipe_ids, pipes, common::loss_pipe(&[T::ZERO; 4])
+    )
+}
+fn pick<T: Float>(text: &str, kind: usize, i: usize) -> Result<T, Error> {
+    tables(text, |t| {
+        let o = inp_read(text, t)?;
+        macro_rules! select {
+            ($($k:literal => $records:ident.$field:ident),+) => {
+                match kind {
+                    $($k => t.$records[i].$field,)+
+                    8 => n(t.pipes[i].start), 9 => n(t.pipes[i].end),
+                    14 => n(usize::from(t.pipes[i].open)),
+                    15 => n(o.units as usize), _ => n(o.headloss as usize),
+                }
+            };
+        }
+        Ok(
+            select!(0 => junctions.elevation, 1 => junctions.demand, 2 => reservoirs.head,
+            3 => tanks.elevation, 4 => tanks.init_level, 5 => tanks.min_level,
+            6 => tanks.max_level, 7 => tanks.diameter, 10 => pipes.length,
+            11 => pipes.diameter, 12 => pipes.roughness, 13 => pipes.minor_loss),
+        )
+    })
+}
+fn replays<T: Float>() {
+    macro_rules! replay {
+        ($name:literal, $counts:expr, $run:expr) => {
+            assert_eq!(common::replay::<T, _>($name, $run).counts(), $counts);
+        };
+    }
+    replay!("inp_counts", (29, 1, 0), |a| {
+        inp_counts(&common::inp_text(a[0]))
+            .map(|c| n([c.junctions, c.reservoirs, c.tanks, c.pipes][int(a[1])]))
+    });
+    replay!("inp_read", (60, 6, 0), |a| pick(
+        &common::inp_text(a[0]),
+        int(a[1]),
+        int(a[2])
+    ));
+    replay!("flow_unit_factor", (11, 1, 0), |a| UNITS
+        .get(int(a[0]))
+        .map(|u| flow_unit_factor::<T>(*u))
+        .ok_or(Error::InvalidInput {
+            name: "code",
+            reason: "test"
+        }));
+}
+#[test]
+fn replay_f64() {
+    replays::<f64>();
+    round_trip::<f64>();
+}
+#[test]
+fn replay_f32() {
+    replays::<f32>();
+    round_trip::<f32>();
+}
+const TEXT: &str = "; test numbers\n[title]\nround trip\n[junctions]\nJ\t1.23456789 -0.01234567 ignored\n[PIPES]\nP T J 12.3456789 0.123456789 123.456789 0.23456789 cLoSeD\n[reservoirs]\nR 45.6789123 ignored\n[TANKS]\nT 2.3456789 3.4567891 0.4567891 5.6789123 6.7891234 unused unused\n[OPTIONS]\nuNiTs lPs\nheadloss d-w\n[ignored]\nanything\n[END]\ninvalid after end";
+fn round_trip<T: Float>() {
+    let expected = "1.23456789 -0.01234567 45.6789123 2.3456789 3.4567891 0.4567891 5.6789123 6.7891234 2 0 12.3456789 0.123456789 123.456789 0.23456789 0 5 1";
+    for (kind, token) in expected.split_whitespace().enumerate() {
+        let want = T::from_f64(token.parse::<f64>().unwrap())
+            .to_f64()
+            .to_bits();
+        for text in [TEXT.to_owned(), TEXT.replace('\n', "\r\n")] {
+            let got = pick::<T>(&text, kind, 0).unwrap().to_f64().to_bits();
+            assert_eq!(got, want);
+        }
+    }
+}
+#[test]
+fn wrong_slice_lengths() {
+    macro_rules! wrong {
+        ($($field:ident);*) => {$(
+            tables::<f64, _>(TEXT, |t| {
+                t.$field = &mut [];
+                assert!(matches!(inp_read(TEXT, t), Err(Error::InvalidInput { name: "tables", .. })));
+                Ok(())
+            }).unwrap();
+        )*};
+    }
+    wrong!(junction_ids; junctions; reservoir_ids; reservoirs; tank_ids; tanks; pipe_ids; pipes);
+}
+#[test]
+fn planted_error_lines() {
+    for row in common::rows::<f64>()
+        .iter()
+        .filter(|r| r.function == "inp_read" && r.error.is_some())
+    {
+        assert!(matches!(pick::<f64>(&common::inp_text(row.args[0]), 0, 0),
+            Err(Error::Parse { line, .. }) if row.error.as_deref() == Some(format!("Parse:{line}").as_str())));
+    }
+}
+#[test]
+fn exact_unit_definitions() {
+    for (unit, want, ulps) in [
+        (Cfs, 0.3048_f64.powi(3), 1),
+        (Lps, 0.001, 1),
+        (Mld, 1000.0 / 86400.0, 2),
+    ] {
+        let got = flow_unit_factor::<f64>(unit).to_bits();
+        assert!(got.abs_diff(want.to_bits()) <= ulps);
+    }
+}

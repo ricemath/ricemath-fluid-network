@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: inp
 module: inp
-status: planned
+status: implemented
 row: INP-READER
 functions: [inp_counts, inp_read, flow_unit_factor]
 signatures: |
