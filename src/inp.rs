@@ -110,7 +110,6 @@ record!(#[derive(Debug)] InpTables [<'t, 'a, T>], "Caller storage; IDs borrow te
 fn parse_error(line: usize, reason: &'static str) -> Error {
     Error::Parse { line, reason }
 }
-/// Visit rows: junction, reservoir, tank, pipe, options, other.
 fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Parsed<()> {
     let mut section = None;
     for (i, raw) in text.lines().enumerate() {
@@ -241,9 +240,8 @@ fn pipe<'a, T: Float>(
 /// ```
 /// use ricemath_fluid_network::inp::{InpTables, inp_read, FlowUnits};
 /// let mut t = InpTables::<f64> {
-///     junction_ids: &mut [], junctions: &mut [], reservoir_ids: &mut [],
-///     reservoirs: &mut [], tank_ids: &mut [], tanks: &mut [],
-///     pipe_ids: &mut [], pipes: &mut [],
+///     junction_ids: &mut [], junctions: &mut [], reservoir_ids: &mut [], reservoirs: &mut [],
+///     tank_ids: &mut [], tanks: &mut [], pipe_ids: &mut [], pipes: &mut [],
 /// };
 /// assert_eq!(inp_read("[OPTIONS]\nUNITS LPS", &mut t).unwrap().units, FlowUnits::Lps);
 /// ```
