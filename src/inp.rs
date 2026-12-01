@@ -230,9 +230,8 @@ fn pipe<'a, T: Float>(
     };
     put(tables.pipe_ids, tables.pipes, i, (id, p))
 }
-/// Reads finite decimal numbers rounded from f64 to T, without conversion.
-/// All slice lengths must equal `inp_counts`; IDs borrow text.
-/// Nodes/options precede pipes. On error, storage may be partially written.
+/// Reads finite f64 decimals rounded to T, retaining units; IDs borrow text.
+/// Slice lengths equal `inp_counts`. Nodes/options precede pipes; errors may leave partial writes.
 /// # Errors
 /// Returns `Error::InvalidInput` named `tables` for incorrect slice lengths,
 /// or `Error::Parse` for format errors in the module doc, in pass order.
@@ -300,8 +299,7 @@ pub fn inp_read<'a, T: Float>(
     })?;
     Ok(options)
 }
-/// Returns m³/s per flow unit from the exact unit definitions in the module doc.
-/// Multiply flow by this factor. Arithmetic uses f64 before rounding to T.
+/// Returns m³/s per unit from exact definitions above, using f64 arithmetic rounded to T.
 /// # Errors
 /// None: every variant gives a finite positive factor.
 /// # Examples
