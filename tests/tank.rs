@@ -26,51 +26,51 @@ fn factor_of<T: Float>(a: &[T]) -> Result<T, Error> {
 }
 
 #[test]
-fn tank_area_replays_f64() {
-    let r = common::replay::<f64, _>("tank_area", area_of);
-    assert_eq!(r.counts(), (8, 5, 3));
+fn tank_area_replays_both_types() {
+    assert_eq!(
+        common::replay::<f64, _>("tank_area", area_of).counts(),
+        (8, 5, 3)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("tank_area", area_of).counts(),
+        (8, 5, 3)
+    );
 }
 
 #[test]
-fn tank_area_replays_f32() {
-    let r = common::replay::<f32, _>("tank_area", area_of);
-    assert_eq!(r.counts(), (8, 5, 3));
+fn tank_volume_replays_both_types() {
+    assert_eq!(
+        common::replay::<f64, _>("tank_volume", volume_of).counts(),
+        (9, 1, 0)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("tank_volume", volume_of).counts(),
+        (9, 1, 0)
+    );
 }
 
 #[test]
-fn tank_volume_replays_f64() {
-    let r = common::replay::<f64, _>("tank_volume", volume_of);
-    assert_eq!(r.counts(), (9, 1, 0));
+fn tank_step_replays_both_types() {
+    assert_eq!(
+        common::replay::<f64, _>("tank_step", step_of).counts(),
+        (122, 2, 0)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("tank_step", step_of).counts(),
+        (122, 2, 0)
+    );
 }
 
 #[test]
-fn tank_volume_replays_f32() {
-    let r = common::replay::<f32, _>("tank_volume", volume_of);
-    assert_eq!(r.counts(), (9, 1, 0));
-}
-
-#[test]
-fn tank_step_replays_f64() {
-    let r = common::replay::<f64, _>("tank_step", step_of);
-    assert_eq!(r.counts(), (122, 2, 0));
-}
-
-#[test]
-fn tank_step_replays_f32() {
-    let r = common::replay::<f32, _>("tank_step", step_of);
-    assert_eq!(r.counts(), (122, 2, 0));
-}
-
-#[test]
-fn pattern_factor_replays_f64() {
-    let r = common::replay::<f64, _>("pattern_factor", factor_of);
-    assert_eq!(r.counts(), (29, 4, 0));
-}
-
-#[test]
-fn pattern_factor_replays_f32() {
-    let r = common::replay::<f32, _>("pattern_factor", factor_of);
-    assert_eq!(r.counts(), (29, 4, 0));
+fn pattern_factor_replays_both_types() {
+    assert_eq!(
+        common::replay::<f64, _>("pattern_factor", factor_of).counts(),
+        (29, 4, 0)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("pattern_factor", factor_of).counts(),
+        (29, 4, 0)
+    );
 }
 
 fn rel(a: f64, b: f64) -> f64 {
