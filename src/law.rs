@@ -91,7 +91,7 @@ pub enum Law<T> {
 ///     roughness: 130.0, minor_loss: 0.0, open: true,
 /// };
 /// let [h, _] = pipe_loss(Law::HazenWilliams, &pipe, 0.1).unwrap();
-/// let [major, _] = hazen_williams_loss(0.1, 1000.0, 0.3, 130.0).unwrap();
+/// let [major, _] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0).unwrap();
 /// assert_eq!(h.to_bits(), major.to_bits());
 /// ```
 ///
