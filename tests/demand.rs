@@ -123,10 +123,14 @@ fn demand_is_continuous_at_both_limits() {
                 for (n, neighbor) in [next_down(p), next_up(p)].into_iter().enumerate() {
                     let [qn, _] =
                         pressure_demand(required, p_min, p_required, neighbor, exponent).unwrap();
-                    assert!((q - qn).abs() <= limit, "{exponent} {p} {neighbor} {q} {qn}");
+                    assert!(
+                        (q - qn).abs() <= limit,
+                        "{exponent} {p} {neighbor} {q} {qn}"
+                    );
                     samples[n + 1] = qn;
                 }
-                let span = samples.into_iter().fold(q, f64::max) - samples.into_iter().fold(q, f64::min);
+                let span =
+                    samples.into_iter().fold(q, f64::max) - samples.into_iter().fold(q, f64::min);
                 assert!(span <= limit, "{exponent} {p} span {span:e}");
             }
         }
@@ -225,21 +229,45 @@ fn input_errors_name_the_argument() {
     assert_eq!(name(emitter_flow(1.0, 0.5, f64::NAN)), "pressure");
     assert_eq!(name(emitter_flow(-1.0, -2.0, f64::NAN)), "coefficient");
     assert_eq!(name(pressure_demand(-0.1, 0.0, 10.0, 5.0, 0.5)), "required");
-    assert_eq!(name(pressure_demand(0.1, f64::NAN, 10.0, 5.0, 0.5)), "p_min");
+    assert_eq!(
+        name(pressure_demand(0.1, f64::NAN, 10.0, 5.0, 0.5)),
+        "p_min"
+    );
     assert_eq!(name(pressure_demand(0.1, 5.0, 5.0, 5.0, 0.5)), "p_required");
     assert_eq!(name(pressure_demand(0.1, 6.0, 5.0, 5.0, 0.5)), "p_required");
-    assert_eq!(name(pressure_demand(0.1, 0.0, f64::INFINITY, 5.0, 0.5)), "p_required");
-    assert_eq!(name(pressure_demand(0.1, 0.0, 10.0, f64::INFINITY, 0.5)), "pressure");
+    assert_eq!(
+        name(pressure_demand(0.1, 0.0, f64::INFINITY, 5.0, 0.5)),
+        "p_required"
+    );
+    assert_eq!(
+        name(pressure_demand(0.1, 0.0, 10.0, f64::INFINITY, 0.5)),
+        "pressure"
+    );
     assert_eq!(name(pressure_demand(0.1, 0.0, 10.0, 5.0, 0.0)), "exponent");
-    assert_eq!(name(pressure_demand(-1.0, f64::NAN, 1.0, f64::NAN, 0.0)), "required");
+    assert_eq!(
+        name(pressure_demand(-1.0, f64::NAN, 1.0, f64::NAN, 0.0)),
+        "required"
+    );
     let [q, slope] = emitter_flow(0.0_f64, 1.0, 3.0).unwrap();
-    assert_eq!((q.to_bits(), slope.to_bits()), (0.0_f64.to_bits(), 0.0_f64.to_bits()));
+    assert_eq!(
+        (q.to_bits(), slope.to_bits()),
+        (0.0_f64.to_bits(), 0.0_f64.to_bits())
+    );
     let [q, slope] = pressure_demand(0.0_f64, 0.0, 1.0, 0.25, 2.0).unwrap();
-    assert_eq!((q.to_bits(), slope.to_bits()), (0.0_f64.to_bits(), 0.0_f64.to_bits()));
-    assert!(matches!(emitter_flow(1.0e200_f64, 2.0, 1.0e200), Err(Error::NoValue { .. })));
+    assert_eq!(
+        (q.to_bits(), slope.to_bits()),
+        (0.0_f64.to_bits(), 0.0_f64.to_bits())
+    );
+    assert!(matches!(
+        emitter_flow(1.0e200_f64, 2.0, 1.0e200),
+        Err(Error::NoValue { .. })
+    ));
     assert!(matches!(
         pressure_demand(1.0e300_f64, 0.0, 1.0, 1.0e-300, 0.5),
         Err(Error::NoValue { .. })
     ));
-    assert!(matches!(emitter_flow(1.0e20_f32, 2.0, 1.0e20), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        emitter_flow(1.0e20_f32, 2.0, 1.0e20),
+        Err(Error::NoValue { .. })
+    ));
 }
