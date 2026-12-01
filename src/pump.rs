@@ -47,7 +47,7 @@ use crate::float::Float;
 
 /// True for +0 and -0. Both are the shutoff flow of a three-point curve.
 fn is_zero<T: Float>(v: T) -> bool {
-    v <= T::ZERO && v >= T::ZERO
+    v.abs().to_f64().to_bits() == 0
 }
 
 /// Checks the three points in signature order. The error name is always `points`.
