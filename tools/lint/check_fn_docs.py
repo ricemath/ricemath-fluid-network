@@ -49,8 +49,8 @@ def tokens(source: str) -> list[tuple[str, int]]:
     return result
 
 
-def attached_docs(items: list[str], index: int) -> list[str]:
-    """Read the attached /// block through any intervening outer attributes."""
+def doc_headings(items: list[str], index: int) -> set[str]:
+    """Read attached docs through outer attributes; collect headings outside fences."""
     lines = []
     index -= 1
     while index >= 0:
@@ -68,14 +68,9 @@ def attached_docs(items: list[str], index: int) -> list[str]:
             index -= 1
         else:
             break
-    return list(reversed(lines))
-
-
-def doc_headings(items: list[str], index: int) -> set[str]:
-    """Collect section headings outside Markdown code fences."""
     headings = set()
     fence = ""
-    for line in attached_docs(items, index):
+    for line in reversed(lines):
         if fence:
             if re.fullmatch(rf"{re.escape(fence[0])}{{{len(fence)},}}\s*", line):
                 fence = ""
