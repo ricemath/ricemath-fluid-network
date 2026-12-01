@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: darcy
 module: darcy
-status: planned
+status: implemented
 row: DARCY-WEISBACH
 functions: [reynolds, darcy_friction_factor, darcy_weisbach_loss]
 signatures: |

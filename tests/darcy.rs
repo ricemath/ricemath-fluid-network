@@ -18,16 +18,34 @@ fn friction<T: Float>(a: &[T]) -> Result<T, Error> {
 
 #[test]
 fn replay_f64() {
-    assert_eq!(common::replay::<f64, _>("reynolds", re).counts(), (56, 2, 54));
-    assert_eq!(common::replay::<f64, _>("darcy_friction_factor", friction).counts(), (92, 2, 32));
-    assert_eq!(common::replay::<f64, _>("darcy_weisbach_loss", loss).counts(), (71, 5, 21));
+    assert_eq!(
+        common::replay::<f64, _>("reynolds", re).counts(),
+        (56, 2, 54)
+    );
+    assert_eq!(
+        common::replay::<f64, _>("darcy_friction_factor", friction).counts(),
+        (92, 2, 32)
+    );
+    assert_eq!(
+        common::replay::<f64, _>("darcy_weisbach_loss", loss).counts(),
+        (71, 5, 21)
+    );
 }
 
 #[test]
 fn replay_f32() {
-    assert_eq!(common::replay::<f32, _>("reynolds", re).counts(), (56, 2, 54));
-    assert_eq!(common::replay::<f32, _>("darcy_friction_factor", friction).counts(), (92, 2, 32));
-    assert_eq!(common::replay::<f32, _>("darcy_weisbach_loss", loss).counts(), (71, 5, 21));
+    assert_eq!(
+        common::replay::<f32, _>("reynolds", re).counts(),
+        (56, 2, 54)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("darcy_friction_factor", friction).counts(),
+        (92, 2, 32)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("darcy_weisbach_loss", loss).counts(),
+        (71, 5, 21)
+    );
 }
 
 fn rel(a: f64, b: f64) -> f64 {
@@ -39,7 +57,8 @@ fn friction_continuous_at_knots() {
     for roughness in [0.0, 1e-4, 0.01] {
         for knot in [2000.0, 4000.0] {
             let left = darcy_friction_factor(knot * (1.0 - 2.0 * f64::EPSILON), roughness).unwrap();
-            let right = darcy_friction_factor(knot * (1.0 + 2.0 * f64::EPSILON), roughness).unwrap();
+            let right =
+                darcy_friction_factor(knot * (1.0 + 2.0 * f64::EPSILON), roughness).unwrap();
             assert!(rel(left, right) <= 1e-12);
         }
     }
@@ -98,7 +117,14 @@ fn loss_f32_agrees_with_f64() {
         [-0.2, 400.0, 0.5, 1e-5, 1e-6],
     ] {
         let small = darcy_weisbach_loss(q, l, d, r, nu).unwrap();
-        let large = darcy_weisbach_loss(f64::from(q), f64::from(l), f64::from(d), f64::from(r), f64::from(nu)).unwrap();
+        let large = darcy_weisbach_loss(
+            f64::from(q),
+            f64::from(l),
+            f64::from(d),
+            f64::from(r),
+            f64::from(nu),
+        )
+        .unwrap();
         for (a, b) in small.into_iter().zip(large) {
             assert!(rel(f64::from(a), b) <= 1e-5);
         }
