@@ -29,7 +29,7 @@ fn diagnostics(source: &str) -> String {
     let output = child
         .wait_with_output()
         .expect("finish documentation checker");
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
     String::from_utf8(output.stdout).expect("UTF-8 diagnostics")
 }
 
@@ -56,13 +56,9 @@ fn result_returns_require_errors_even_across_lines_and_attributes() {
     let errors = diagnostics(&source);
     assert!(errors.contains("checked") && errors.contains("# Errors"));
     assert_eq!(errors.lines().count(), 1);
-    assert!(
-        diagnostics(&format!("/// # Errors\n{source}"))
-            .trim()
-            .is_empty()
-    );
+    assert_eq!(diagnostics(&format!("/// # Errors\n{source}")).trim(), "");
     let source = format!("{SECTIONS}pub fn callback<F: Fn() -> Result<(), E>>(f: F) {{}}");
-    assert!(diagnostics(&source).trim().is_empty());
+    assert_eq!(diagnostics(&source).trim(), "");
 }
 
 #[test]
@@ -77,7 +73,7 @@ pub(crate) fn internal() -> Result<(), E> { todo!() }
 pub(super) fn parent() {}
 fn private() {}
 "####;
-    assert!(diagnostics(source).trim().is_empty());
+    assert_eq!(diagnostics(source).trim(), "");
     let source = format!("{source}\npub fn real() {{}}");
     assert!(diagnostics(&source).contains("real"));
 }
@@ -92,7 +88,7 @@ fn methods_and_qualified_functions_keep_their_own_docs() {
     assert!(!errors.contains("complete"));
     assert_eq!(errors.lines().count(), 1);
     let source = format!("{SECTIONS}pub unsafe extern \"C\" fn foreign() {{}}");
-    assert!(diagnostics(&source).trim().is_empty());
+    assert_eq!(diagnostics(&source).trim(), "");
 }
 
 #[test]
@@ -110,8 +106,32 @@ fn crate_passes_checker_and_gate_enforces_docs() {
         .args(["-I", CHECKER])
         .output()
         .expect("run documentation checker on crate");
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
     let gate = include_str!("../tools/gate.sh");
     assert!(gate.contains("python3 -I tools/lint/check_fn_docs.py"));
     assert!(gate.contains("RUSTDOCFLAGS=\"-D warnings\" cargo doc"));
+}
+
+#[test]
+fn cli_rejects_missing_sections_in_nested_source_files() {
+    let output = Command::new("python3")
+        .args([
+            "-I",
+            "-c",
+            r"import pathlib, runpy, sys, tempfile
+module = runpy.run_path(sys.argv[1])
+with tempfile.TemporaryDirectory() as directory:
+    root = pathlib.Path(directory)
+    source = root / 'src' / 'nested' / 'probe.rs'
+    source.parent.mkdir(parents=True)
+    source.write_text('pub fn undocumented() {}', encoding='utf-8')
+    module['main'].__globals__['ROOT'] = root
+    sys.exit(module['main']())",
+            CHECKER,
+        ])
+        .output()
+        .expect("run checker CLI against nested source");
+    assert_eq!(output.status.code(), Some(1));
+    let errors = String::from_utf8(output.stdout).expect("UTF-8 diagnostics");
+    assert!(errors.contains("src/nested/probe.rs:1: undocumented: missing # Usage"));
 }
