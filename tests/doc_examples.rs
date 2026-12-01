@@ -92,7 +92,7 @@ fn given_package_when_searching_then_metadata_is_bounded_and_discoverable() {
         }
     }
     let categories = strings(value(cargo, "categories"));
-    assert!(!categories.is_empty());
+    assert_ne!(categories.len(), 0);
     for category in categories {
         assert!(["science", "mathematics", "no-std"].contains(&category));
     }
