@@ -45,11 +45,6 @@
 use crate::error::{Error, check_finite, check_non_negative, check_positive, invalid, values};
 use crate::float::Float;
 
-/// True for +0 and -0. Both are the shutoff flow of a three-point curve.
-fn is_zero<T: Float>(v: T) -> bool {
-    v.abs().to_f64().to_bits() == 0
-}
-
 /// Checks the three points in signature order. The error name is always `points`.
 fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
     let [
@@ -57,13 +52,10 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
         [flow_mid, head_mid],
         [flow_end, head_end],
     ] = points;
-    check_finite("points", flow_shut)?;
-    check_finite("points", head_shut)?;
-    check_finite("points", flow_mid)?;
-    check_finite("points", head_mid)?;
-    check_finite("points", flow_end)?;
-    check_finite("points", head_end)?;
-    let ordered = is_zero(flow_shut)
+    for value in points.into_iter().flatten() {
+        check_finite("points", value)?;
+    }
+    let ordered = flow_shut.abs().to_f64().to_bits() == 0
         && flow_mid > T::ZERO
         && flow_mid < flow_end
         && head_shut > head_mid
