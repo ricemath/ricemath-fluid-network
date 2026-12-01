@@ -7,3 +7,4 @@ Why: the stub holds signatures, input rules, and the method; fixtures already ex
 Next: read `src/tank.rs`, `spec/tank.yaml`, `tests/headloss.rs`, and the tank decoders in `tests/common/mod.rs`, then write the tests.
 - 2026-12-01T09:46:57Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
 - 2026-12-01T09:47:57Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
+- 2026-12-01T09:48:57Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
