@@ -195,7 +195,7 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 ///
 /// - [`eps_run`](crate::eps_run): repeats this solve over time.
 /// - [`pipe_loss`](crate::pipe_loss): the loss of one pipe, for the closure.
-/// - [`ldlt_solve`](crate::linalg::ldlt_solve): the linear solve inside.
+/// - [`ldlt_solve`]: the linear solve inside.
 pub fn gga_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
     net: &Network<'_, T>,
     mut loss: F,

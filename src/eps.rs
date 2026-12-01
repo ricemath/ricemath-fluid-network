@@ -234,8 +234,8 @@ fn check_lengths<T: Float>(
 /// # See also
 ///
 /// - [`gga_solve`]: one steady solve.
-/// - [`tank_step`](crate::tank_step): one explicit level step of one tank.
-/// - [`pattern_factor`](crate::pattern_factor): the demand multiplier at a time.
+/// - [`tank_step`]: one explicit level step of one tank.
+/// - [`pattern_factor`]: the demand multiplier at a time.
 pub fn eps_run<T: Float>(
     model: &EpsModel<'_, T>,
     options: &Options<T>,
