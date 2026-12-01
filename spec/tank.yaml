@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: tank
 module: tank
-status: planned
+status: implemented
 row: TANKS-AND-PATTERNS
 functions: [tank_area, tank_volume, tank_step, pattern_factor]
 signatures: |
