@@ -10,9 +10,21 @@
 //! `q >= 0`: the pump does not run backwards in release 0.1).
 //!
 //! ```text
-//! pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
-//! pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error>
-//! pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error>
+//! ///
+/// # See also
+///
+/// [`pump_curve_three_points`]: fit three supplied points; [`pump_gain`]: evaluate the curve.
+pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
+//! ///
+/// # See also
+///
+/// [`pump_curve_one_point`]: fit one design point; [`pump_gain`]: evaluate the curve.
+pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error>
+//! ///
+/// # See also
+///
+/// [`pump_curve_one_point`]: build a quadratic; [`pump_curve_three_points`]: fit an exponent.
+pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error>
 //! ```
 //!
 //! | Spec | Functions | Fixture |
@@ -73,6 +85,11 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
 
 /// The power-law curve `h = h0 - r q^2` through one design point.
 ///
+/// # Usage
+///
+/// Use a single design point when three measured points are unavailable; otherwise use
+/// [`pump_curve_three_points`]. Both inputs must be finite and positive: `flow` in
+/// m^3/s, `head` in m. Convert flow units before fitting; zero flow is not a design point.
 /// The shutoff head is `4/3` of the design head and the head is 0 at twice the design
 /// flow: `[h0, r, c] = [4 head / 3, head / flow / flow / 3, 2]`. `flow` is in m^3/s and
 /// `head` is in m.
@@ -85,7 +102,7 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::pump::pump_curve_one_point;
+/// use ricemath_fluid_network::pump_curve_one_point;
 /// // Test numbers: 1 m^3/s at 3 m. The three results are exact.
 /// let [h0, r, c] = pump_curve_one_point(1.0_f64, 3.0).unwrap();
 /// assert_eq!(
@@ -106,6 +123,11 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
 
 /// The power-law curve `h = h0 - r q^c` through three points.
 ///
+/// # Usage
+///
+/// Fit measured points including shutoff; use [`pump_curve_one_point`] for one point.
+/// All values must be finite, with `0 < q1 < q2` and `h0 > h1 > h2 >= 0`.
+/// Keep points in increasing flow order and supply head in m, not pressure units.
 /// `points` is `[[0, h0], [q1, h1], [q2, h2]]` (flow in m^3/s, head in m). The exponent
 /// uses `ln_1p` of the small ratios, so nearly equal flows keep their digits:
 /// `c = ln_1p((h1 - h2) / (h0 - h1)) / ln_1p((q2 - q1) / q1)`,
@@ -120,7 +142,7 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::pump::pump_curve_three_points;
+/// use ricemath_fluid_network::pump_curve_three_points;
 /// // Test numbers: (0, 3), (1, 2), (2, 1). The ratios are equal, so c = 1 exactly.
 /// let [h0, r, c] = pump_curve_three_points([[0.0_f64, 3.0], [1.0, 2.0], [2.0, 1.0]]).unwrap();
 /// assert_eq!(
@@ -140,10 +162,14 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 
 /// The head gain of a pump at a relative speed, and its derivative: `[h, dh/dq]`.
 ///
-/// Affinity laws: `h(q, s) = s^2 h(q / s, 1)` with `h(q, 1) = h0 - r q^c`. In the order
-/// the fixture rows were measured: `s2 = s * s`, `u = s^(2 - c)`, `t = q^(c - 1)`,
-/// `h = s2 * h0 - r * u * (t * q)`, `dh/dq = -(c * r * u * t)`. The slope is not more
-/// than 0. `q` is in m^3/s and `h` is in m.
+/// # Usage
+///
+/// Evaluate a fitted curve; use [`pump_curve_one_point`] or [`pump_curve_three_points`]
+/// to obtain it. `curve = [h0, r, c]` must be finite with `h0 > 0`, `r >= 0`, `c > 0`;
+/// `r` has units m/(m^3/s)^c. `speed > 0` is a finite ratio, not a speed in rpm.
+/// Flow `q >= 0` is finite in m^3/s; reverse flow is unsupported.
+/// The affinity laws give `h(q, s) = s^2 h(q / s, 1)` in m and a nonpositive slope.
+/// At zero flow, an exponent below 1 gives a non-finite slope.
 ///
 /// # Errors
 ///
@@ -155,7 +181,7 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::pump::pump_gain;
+/// use ricemath_fluid_network::pump_gain;
 /// // Test numbers: h = 4 - q^2 at speed 1 and q = 0. The head is the shutoff head.
 /// let [h, g] = pump_gain([4.0_f64, 1.0, 2.0], 1.0, 0.0).unwrap();
 /// assert_eq!(h.to_bits(), 4.0_f64.to_bits());

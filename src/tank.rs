@@ -9,10 +9,26 @@
 //! Levels in m, flows in m^3/s, times in s.
 //!
 //! ```text
-//! pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error>
-//! pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error>
-//! pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result<T, Error>
-//! pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Error>
+//! ///
+/// # See also
+///
+/// [`tank_volume`]: stored volume; [`tank_step`]: advance the water level.
+pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error>
+//! ///
+/// # See also
+///
+/// [`tank_area`]: horizontal area; [`tank_step`]: advance the water level.
+pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error>
+//! ///
+/// # See also
+///
+/// [`tank_volume`]: stored volume at a level; [`crate::eps_run`]: repeated network steps.
+pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result<T, Error>
+//! ///
+/// # See also
+///
+/// [`crate::eps_run`]: apply a pattern; [`tank_step`]: advance a tank over a time interval.
+pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Error>
 //! ```
 //!
 //! | Spec | Functions | Fixture |
@@ -94,7 +110,13 @@ fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 
 /// The horizontal area of a cylindrical tank, `pi d^2 / 4` (m^2).
 ///
-/// `d` is [`Tank::diameter`]. Checked first: [`Tank::check`].
+/// # Usage
+///
+/// Use for horizontal area in m^2; use [`tank_volume`] for stored water in m^3.
+/// Supply a valid [`Tank`]: finite elevation and levels in m, with
+/// `0 <= min_level <= init_level <= max_level`, and finite diameter in m greater than 0.
+/// `d` is [`Tank::diameter`], not radius. All fields are checked by [`Tank::check`],
+/// even though only the diameter enters the area.
 ///
 /// # Errors
 ///
@@ -104,8 +126,8 @@ fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::model::Tank;
-/// use ricemath_fluid_network::tank::tank_area;
+/// use ricemath_fluid_network::Tank;
+/// use ricemath_fluid_network::tank_area;
 /// // Test numbers: diameter 2 m, so the area is pi.
 /// let tank = Tank::<f64> {
 ///     elevation: 0.0, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0,
@@ -121,8 +143,14 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 
 /// The water volume of a cylindrical tank, `A * level` (m^3), with `A = pi d^2 / 4`.
 ///
-/// Checked first, in order: [`Tank::check`], then `level` finite and in
-/// `[min_level, max_level]`.
+/// # Usage
+///
+/// Use for stored volume in m^3; use [`tank_area`] for horizontal area alone.
+/// Supply a valid [`Tank`] as checked by [`Tank::check`]: finite elevation and levels
+/// in m, `0 <= min_level <= init_level <= max_level`, and finite positive diameter in m.
+/// `level` must be finite in m and in `[min_level, max_level]`.
+/// Pass depth above the tank bottom, not elevation plus depth; minimum level is not
+/// subtracted from the volume.
 ///
 /// # Errors
 ///
@@ -133,8 +161,8 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::model::Tank;
-/// use ricemath_fluid_network::tank::tank_volume;
+/// use ricemath_fluid_network::Tank;
+/// use ricemath_fluid_network::tank_volume;
 /// // Test numbers: diameter 2 m and level 2 m, so the volume is 2 pi.
 /// let tank = Tank::<f64> {
 ///     elevation: 0.0, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0,
@@ -152,9 +180,15 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 /// One explicit step of the tank level: `level + inflow * dt / A`, then clamped to
 /// `[min_level, max_level]`.
 ///
-/// `A = pi d^2 / 4`. `inflow` is in m^3/s (positive fills the tank) and `dt` is in s.
-/// The level stays at a limit when the unclamped step would pass it. Checked first, in
-/// order: [`Tank::check`], `level`, `inflow`, `dt`.
+/// # Usage
+///
+/// Advance one level; use [`crate::eps_run`] to also solve the network at each step.
+/// Supply a valid [`Tank`] as checked by [`Tank::check`]: finite elevation and levels
+/// in m, `0 <= min_level <= init_level <= max_level`, and finite positive diameter in m.
+/// `level` is finite in m within those limits; finite `inflow` is in m^3/s (positive
+/// fills, negative drains); `dt` is finite in s and greater than 0. `A = pi d^2 / 4`.
+/// Pass depth, not total head. A step beyond a limit is clamped; it does not locate
+/// the time at which that limit was reached.
 ///
 /// # Errors
 ///
@@ -166,8 +200,8 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::model::Tank;
-/// use ricemath_fluid_network::tank::tank_step;
+/// use ricemath_fluid_network::Tank;
+/// use ricemath_fluid_network::tank_step;
 /// // Test numbers: diameter 2 m (area = pi), level 1 m, inflow = pi m^3/s, dt = 1 s.
 /// // 1 + pi * 1 / pi = 2, inside [0, 4]. A large inflow stops at the top level.
 /// let tank = Tank::<f64> {
@@ -190,11 +224,15 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
 
 /// The demand multiplier at `time`: `factors[floor(time / step) mod len]`.
 ///
-/// The index is `i = floor(time / step)`, then `m = i - len * floor(i / len)`. `m` is
-/// exact for `i` below 2^24 in `f32` and 2^53 in `f64`. The factor is the value reached
-/// by counting down `m` with a float (no cast and no slice index). Checked first, in
-/// order: `factors` (not empty, each finite and not less than 0), `step` finite and
-/// greater than 0, `time` finite and not less than 0.
+/// # Usage
+///
+/// Select a repeating, piecewise constant demand multiplier; use [`crate::eps_run`]
+/// to apply it during a network simulation. `factors` is nonempty, dimensionless,
+/// finite and nonnegative; `step` is finite and positive in s, `time` finite and >= 0 in s.
+/// Do not mix hours and seconds. A boundary selects the next factor, starting at time 0.
+/// The index `i = floor(time / step)` is reduced modulo the number of factors.
+/// Integer indices are exact below 2^24 in `f32` and 2^53 in `f64`; use `f64` for
+/// longer runs that need individual steps resolved.
 ///
 /// # Errors
 ///
@@ -204,7 +242,7 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::tank::pattern_factor;
+/// use ricemath_fluid_network::pattern_factor;
 /// // Test numbers: floor(25 / 10) = 2, and 2 mod 3 = 2, so the factor is 4.
 /// // One period later (30 s) repeats it.
 /// let factors = [1.0_f64, 2.0, 4.0];
