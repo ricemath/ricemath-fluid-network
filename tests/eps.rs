@@ -29,14 +29,10 @@ fn lengths<T: Float>(m: &EpsModel<'_, T>) -> [usize; 6] {
 
 /// Runs the model with slices of the lengths `n`: `[heads, flows, levels]`.
 fn run_with<T: Float>(m: &EpsModel<'_, T>, n: [usize; 6]) -> Result<[Vec<T>; 3], Error> {
-    let zero = T::ZERO;
-    let junction = Junction {
-        elevation: zero,
-        demand: zero,
-    };
     let [mut work, mut heads, mut flows, mut levels] =
-        [n[0], n[3], n[4], n[5]].map(|len| vec![zero; len]);
-    let (mut junctions, mut fixed) = (vec![junction; n[1]], vec![FixedHead { head: zero }; n[2]]);
+        [n[0], n[3], n[4], n[5]].map(|len| vec![T::ZERO; len]);
+    let mut junctions = vec![m.junctions[0]; n[1]];
+    let mut fixed = vec![FixedHead { head: T::ZERO }; n[2]];
     let buffers = EpsBuffers {
         work: &mut work,
         junctions: &mut junctions,
@@ -75,10 +71,9 @@ fn bits(v: &[f64]) -> Vec<u64> {
 
 #[test]
 fn replays_both_types() {
-    let counts = common::replay::<f64, _>("eps_run", run).counts();
-    assert_eq!(counts, (96, 2, 0));
-    let counts = common::replay::<f32, _>("eps_run", run).counts();
-    assert_eq!(counts, (96, 2, 0));
+    let double = common::replay::<f64, _>("eps_run", run).counts();
+    let single = common::replay::<f32, _>("eps_run", run).counts();
+    assert_eq!([double, single], [(96, 2, 0); 2]);
 }
 
 #[test]
