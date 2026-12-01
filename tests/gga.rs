@@ -23,15 +23,8 @@ fn solve<T: Float>(a: &[T]) -> Result<T, Error> {
     let (nj, np) = (d.junctions.len(), d.pipes.len());
     let mut w = vec![T::ZERO; work_len(nj, np)];
     let (mut h, mut q) = (vec![T::ZERO; nj], vec![T::ZERO; np]);
-    gga_solve(
-        &net,
-        |k, x| loss(&d.pipes[k], x),
-        &Options::standard(),
-        &mut w,
-        &mut h,
-        &mut q,
-    )
-    .map(|_| d.pick(&h, &q))
+    let law = |k: usize, x| loss(&d.pipes[k], x);
+    gga_solve(&net, law, &Options::standard(), &mut w, &mut h, &mut q).map(|_| d.pick(&h, &q))
 }
 
 #[test]
@@ -60,15 +53,8 @@ fn fixture_networks_conserve_flow_and_head() {
         let net = d.network();
         let (mut h, mut q) = (vec![0.0; d.junctions.len()], vec![0.0; d.pipes.len()]);
         let mut w = vec![0.0; work_len(h.len(), q.len())];
-        gga_solve(
-            &net,
-            |k, x| loss(&d.pipes[k], x),
-            &Options::standard(),
-            &mut w,
-            &mut h,
-            &mut q,
-        )
-        .unwrap();
+        let law = |k: usize, x| loss(&d.pipes[k], x);
+        gga_solve(&net, law, &Options::standard(), &mut w, &mut h, &mut q).unwrap();
         let qscale = q.iter().fold(f64::MIN_POSITIVE, |m, v| m.max(v.abs()));
         let hscale = h
             .iter()
@@ -135,15 +121,8 @@ fn tree_flows_within_eight_ulps() {
         pipes: &p,
     };
     let (mut w, mut h, mut q) = ([0.0_f64; 18], [0.0; 3], [0.0; 3]);
-    let stats = gga_solve(
-        &net,
-        |k, x| loss(&p[k], x),
-        &Options::standard(),
-        &mut w,
-        &mut h,
-        &mut q,
-    )
-    .unwrap();
+    let law = |k: usize, x| loss(&p[k], x);
+    let stats = gga_solve(&net, law, &Options::standard(), &mut w, &mut h, &mut q).unwrap();
     assert!(stats.iterations >= 2 && stats.change <= Options::<f64>::standard().tolerance);
     for (got, want) in q.into_iter().zip([0.03_f64, 0.02, 0.01]) {
         assert!(
