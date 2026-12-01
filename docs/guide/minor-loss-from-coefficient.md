@@ -6,8 +6,6 @@ circular pipe area.
 
 ## Compute fitting loss and its derivative
 
-These are synthetic test inputs, not a suggested fitting coefficient.
-
 ```rust
 fn main() -> Result<(), ricemath_fluid_network::Error> {
     use ricemath_fluid_network::minor_loss;
@@ -38,7 +36,8 @@ magnitudes; consider f64 if f32 cannot represent the result.
 |---|---:|---:|
 | minor_loss | 1.846e0 | 1.763e0 |
 
-[Report](../validation-report.json) route O worst values are error / (eps * scale + tiny): machine epsilon, fixture scale and smallest normal positive value.
+[Report](../validation-report.json) route O worst values measure error / (eps * scale + tiny):
+machine epsilon, fixture scale and smallest normal positive value.
 These fixture measurements are not relative errors, percentages or bounds for arbitrary inputs. See
 [validation routes](../../PLAN.md#sources-and-validation-routes).
 

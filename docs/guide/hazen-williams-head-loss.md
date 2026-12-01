@@ -6,8 +6,6 @@ gives r for h = r |q|^n at positive q.
 
 ## Compute loss and resistance
 
-These are synthetic test inputs, not suggested pipe properties.
-
 ```rust
 fn main() -> Result<(), ricemath_fluid_network::Error> {
     use ricemath_fluid_network::{hazen_williams_loss, hazen_williams_resistance};
@@ -42,10 +40,10 @@ the selected type. Check input magnitudes and units; consider f64 if a valid cal
 | hazen_williams_loss | 2.781e1 | 7.305e0 |
 | hazen_williams_resistance | 3.610e1 | 6.008e0 |
 
-[Report](../validation-report.json) route O worst values are error / (eps * scale + tiny), not a relative error or percentage. Here eps is machine epsilon,
-scale is the fixture scale, and tiny is the smallest normal positive value. These are fixture measurements,
-not bounds for arbitrary inputs. See [validation routes and
-scales](../../PLAN.md#sources-and-validation-routes).
+[Report](../validation-report.json) route O worst values measure error / (eps * scale + tiny).
+Here eps is machine epsilon, scale is the fixture scale, and tiny is the smallest normal positive value.
+These are fixture measurements, not relative errors or bounds for arbitrary inputs; see
+[validation routes and scales](../../PLAN.md#sources-and-validation-routes).
 
 ## Avoid unit and edge-input mistakes
 
