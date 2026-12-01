@@ -221,7 +221,7 @@ fn close_flows_keep_the_exponent() {
 }
 
 #[test]
-fn input_errors_name_the_argument() {
+fn one_point_input_errors_name_the_argument() {
     let name3 = |r: Result<[f64; 3], Error>| match r {
         Err(Error::InvalidInput { name, .. }) => name,
         other => panic!("expected InvalidInput, got {other:?}"),
@@ -232,7 +232,14 @@ fn input_errors_name_the_argument() {
     assert_eq!(name3(pump_curve_one_point(0.1, f64::NAN)), "head");
     assert_eq!(name3(pump_curve_one_point(0.1, 0.0)), "head");
     assert_eq!(name3(pump_curve_one_point(0.1, f64::NEG_INFINITY)), "head");
+}
 
+#[test]
+fn three_point_input_errors_name_the_argument() {
+    let name3 = |r: Result<[f64; 3], Error>| match r {
+        Err(Error::InvalidInput { name, .. }) => name,
+        other => panic!("expected InvalidInput, got {other:?}"),
+    };
     let bad_points = [
         [[0.1, 50.0], [0.05, 40.0], [0.1, 10.0]],
         [[0.0, 50.0], [0.1, 40.0], [0.05, 10.0]],
@@ -246,7 +253,10 @@ fn input_errors_name_the_argument() {
     for points in bad_points {
         assert_eq!(name3(pump_curve_three_points(points)), "points");
     }
+}
 
+#[test]
+fn gain_input_errors_name_the_argument() {
     let name2 = |r: Result<[f64; 2], Error>| match r {
         Err(Error::InvalidInput { name, .. }) => name,
         other => panic!("expected InvalidInput, got {other:?}"),
