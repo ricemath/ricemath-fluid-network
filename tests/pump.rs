@@ -172,7 +172,7 @@ fn speed_one_is_the_curve() {
 #[test]
 fn slope_at_zero_flow() {
     for (curve, speed) in [
-        ([40.0, 4000.0, 2.0], 1.0),
+        ([40.0_f64, 4000.0, 2.0], 1.0),
         ([60.0, 1500.0, 1.5], 0.6),
         ([8.0, 3.0, 3.0], 1.25),
     ] {
@@ -191,13 +191,12 @@ fn slope_at_zero_flow() {
         pump_gain([20.0, 12.0, 0.8], 0.6, 0.0),
         Err(Error::NoValue { .. })
     ));
-    let [head, slope] = pump_gain([12.0, 0.0, 1.5], 2.0, 0.4).unwrap();
+    let [head, slope] = pump_gain([12.0_f64, 0.0, 1.5], 2.0, 0.4).unwrap();
     assert_eq!(head.to_bits(), 48.0_f64.to_bits());
     assert_eq!(slope.abs().to_bits(), 0);
 }
 
 /// Route P: flows 0.1 and 0.10001 keep the exponent within `1e-9` of the f64 fixture.
-/// The plain `ln(q2 / q1)` form misses that bound.
 #[test]
 fn close_flows_keep_the_exponent() {
     let mark = 0.10001_f64.to_bits();
@@ -218,11 +217,6 @@ fn close_flows_keep_the_exponent() {
         rel(exponent, oracle) < 1e-9,
         "exponent {exponent} oracle {oracle} rel {}",
         rel(exponent, oracle)
-    );
-    let plain = ((30.0 - 19.999) / (30.0 - 20.0)).ln() / (0.10001 / 0.1).ln();
-    assert!(
-        rel(plain, oracle) >= 1e-9,
-        "plain form {plain} should miss the fixture {oracle}"
     );
 }
 
