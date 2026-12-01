@@ -297,7 +297,11 @@ fn given_readme_and_guides_when_following_links_then_local_targets_exist() {
         let text = std::fs::read_to_string(&path).unwrap();
         for link in text.split("](").skip(1) {
             let target = link.split_once(')').unwrap().0;
-            assert!(!target.contains("://"), "external link in {}", path.display());
+            assert!(
+                !target.contains("://"),
+                "external link in {}",
+                path.display()
+            );
             let file = target.split('#').next().unwrap();
             let resolved = path.parent().unwrap().join(file);
             assert!(resolved.exists(), "{}: {target}", path.display());
@@ -318,8 +322,17 @@ fn given_task_groups_when_reading_guide_index_then_every_page_is_discoverable() 
         }
     }
     for function in [
-        "emitter_flow", "pressure_demand", "tank_area", "tank_volume", "tank_step",
-        "pattern_factor", "pipe_loss", "gga_solve", "eps_run", "inp_counts", "inp_read",
+        "emitter_flow",
+        "pressure_demand",
+        "tank_area",
+        "tank_volume",
+        "tank_step",
+        "pattern_factor",
+        "pipe_loss",
+        "gga_solve",
+        "eps_run",
+        "inp_counts",
+        "inp_read",
         "flow_unit_factor",
     ] {
         assert!(index.contains(function), "missing task group: {function}");
@@ -343,14 +356,20 @@ fn tank_levels_and_demand_patterns_block_1() -> Result<(), Error> {
     use ricemath_fluid_network::{Tank, pattern_factor, tank_area, tank_step, tank_volume};
     // Synthetic dimensions in m, inflow in m^3/s and time in s.
     let tank = Tank {
-        elevation: 30.0_f64, init_level: 2.0, min_level: 0.5,
-        max_level: 5.0, diameter: 10.0,
+        elevation: 30.0_f64,
+        init_level: 2.0,
+        min_level: 0.5,
+        max_level: 5.0,
+        diameter: 10.0,
     };
     let area = tank_area(&tank)?;
     let volume = tank_volume(&tank, tank.init_level)?;
     let level = tank_step(&tank, tank.init_level, 0.01, 60.0)?;
     assert!(area > 0.0 && volume > 0.0 && level > tank.init_level);
-    assert_eq!(pattern_factor(&[1.0_f64, 2.0], 60.0, 120.0)?.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(
+        pattern_factor(&[1.0_f64, 2.0], 60.0, 120.0)?.to_bits(),
+        1.0_f64.to_bits()
+    );
     Ok(())
 }
 
@@ -359,8 +378,13 @@ fn select_pipe_head_loss_law_block_1() -> Result<(), Error> {
     use ricemath_fluid_network::{Law, Pipe, hazen_williams_loss, pipe_loss};
     // Synthetic pipe: length/diameter in m; C and fitting K dimensionless.
     let pipe = Pipe {
-        start: 0, end: 1, length: 100.0_f64, diameter: 0.3,
-        roughness: 130.0, minor_loss: 2.0, open: true,
+        start: 0,
+        end: 1,
+        length: 100.0_f64,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 2.0,
+        open: true,
     };
     let [total, slope] = pipe_loss(Law::HazenWilliams, &pipe, 0.1)?;
     let [major, _] = hazen_williams_loss(0.1, pipe.length, pipe.diameter, pipe.roughness)?;
@@ -374,17 +398,35 @@ fn solve_steady_state_network_block_1() -> Result<(), Error> {
         FixedHead, Junction, Law, Network, Options, Pipe, gga_solve, pipe_loss, work_len,
     };
     // Synthetic SI model: junction 0, reservoir 1, positive flow toward junction.
-    let junctions = [Junction { elevation: 0.0_f64, demand: 0.01 }];
+    let junctions = [Junction {
+        elevation: 0.0_f64,
+        demand: 0.01,
+    }];
     let fixed = [FixedHead { head: 50.0 }];
     let pipes = [Pipe {
-        start: 1, end: 0, length: 100.0, diameter: 0.3,
-        roughness: 130.0, minor_loss: 0.0, open: true,
+        start: 1,
+        end: 0,
+        length: 100.0,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 0.0,
+        open: true,
     }];
-    let net = Network { junctions: &junctions, fixed: &fixed, pipes: &pipes };
+    let net = Network {
+        junctions: &junctions,
+        fixed: &fixed,
+        pipes: &pipes,
+    };
     let mut work = vec![0.0; work_len(junctions.len(), pipes.len())];
     let (mut heads, mut flows) = ([0.0; 1], [0.0; 1]);
-    gga_solve(&net, |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
-        &Options::standard(), &mut work, &mut heads, &mut flows)?;
+    gga_solve(
+        &net,
+        |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
+        &Options::standard(),
+        &mut work,
+        &mut heads,
+        &mut flows,
+    )?;
     assert!((flows[0] - junctions[0].demand).abs() < 1e-12);
     assert!(heads[0] < fixed[0].head);
     Ok(())
@@ -396,19 +438,50 @@ fn read_epanet_input_file_block_1() -> Result<(), Error> {
         FixedHead, InpTables, Junction, Pipe, Tank, flow_unit_factor, inp_counts, inp_read,
     };
     // Use a generated repository input; replace text with your own file contents.
-    let text = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/net_1.inp"));
+    let text = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/net_1.inp"
+    ));
     let counts = inp_counts(text)?;
-    let mut junctions = vec![Junction { elevation: 0.0_f64, demand: 0.0 }; counts.junctions];
+    let mut junctions = vec![
+        Junction {
+            elevation: 0.0_f64,
+            demand: 0.0
+        };
+        counts.junctions
+    ];
     let mut reservoirs = vec![FixedHead { head: 0.0 }; counts.reservoirs];
-    let mut tanks = vec![Tank { elevation: 0.0, init_level: 0.0, min_level: 0.0,
-        max_level: 0.0, diameter: 1.0 }; counts.tanks];
-    let mut pipes = vec![Pipe { start: 0, end: 1, length: 1.0, diameter: 1.0,
-        roughness: 1.0, minor_loss: 0.0, open: true }; counts.pipes];
+    let mut tanks = vec![
+        Tank {
+            elevation: 0.0,
+            init_level: 0.0,
+            min_level: 0.0,
+            max_level: 0.0,
+            diameter: 1.0
+        };
+        counts.tanks
+    ];
+    let mut pipes = vec![
+        Pipe {
+            start: 0,
+            end: 1,
+            length: 1.0,
+            diameter: 1.0,
+            roughness: 1.0,
+            minor_loss: 0.0,
+            open: true
+        };
+        counts.pipes
+    ];
     let mut tables = InpTables {
-        junction_ids: &mut vec![""; counts.junctions], junctions: &mut junctions,
-        reservoir_ids: &mut vec![""; counts.reservoirs], reservoirs: &mut reservoirs,
-        tank_ids: &mut vec![""; counts.tanks], tanks: &mut tanks,
-        pipe_ids: &mut vec![""; counts.pipes], pipes: &mut pipes,
+        junction_ids: &mut vec![""; counts.junctions],
+        junctions: &mut junctions,
+        reservoir_ids: &mut vec![""; counts.reservoirs],
+        reservoirs: &mut reservoirs,
+        tank_ids: &mut vec![""; counts.tanks],
+        tanks: &mut tanks,
+        pipe_ids: &mut vec![""; counts.pipes],
+        pipes: &mut pipes,
     };
     let options = inp_read(text, &mut tables)?;
     let factor = flow_unit_factor::<f64>(options.units);
@@ -420,25 +493,59 @@ fn read_epanet_input_file_block_1() -> Result<(), Error> {
 #[test]
 fn run_extended_period_simulation_block_1() -> Result<(), Error> {
     use ricemath_fluid_network::{
-        EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options, Pipe, Tank,
-        eps_run, work_len,
+        EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options, Pipe, Tank, eps_run,
+        work_len,
     };
     // Synthetic SI model: junction 0 and supplying tank 1; two hydraulic steps.
-    let junctions = [Junction { elevation: 0.0_f64, demand: 0.01 }];
-    let tanks = [Tank { elevation: 30.0, init_level: 2.0, min_level: 0.5,
-        max_level: 5.0, diameter: 10.0 }];
-    let pipes = [Pipe { start: 1, end: 0, length: 100.0, diameter: 0.3,
-        roughness: 130.0, minor_loss: 0.0, open: true }];
-    let model = EpsModel { junctions: &junctions, reservoirs: &[], tanks: &tanks,
-        pipes: &pipes, law: Law::HazenWilliams, pattern: &[1.0, 2.0],
-        pattern_step: 60.0, hydraulic_step: 60.0, steps: 2 };
+    let junctions = [Junction {
+        elevation: 0.0_f64,
+        demand: 0.01,
+    }];
+    let tanks = [Tank {
+        elevation: 30.0,
+        init_level: 2.0,
+        min_level: 0.5,
+        max_level: 5.0,
+        diameter: 10.0,
+    }];
+    let pipes = [Pipe {
+        start: 1,
+        end: 0,
+        length: 100.0,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 0.0,
+        open: true,
+    }];
+    let model = EpsModel {
+        junctions: &junctions,
+        reservoirs: &[],
+        tanks: &tanks,
+        pipes: &pipes,
+        law: Law::HazenWilliams,
+        pattern: &[1.0, 2.0],
+        pattern_step: 60.0,
+        hydraulic_step: 60.0,
+        steps: 2,
+    };
     let mut work = vec![0.0; work_len(junctions.len(), pipes.len())];
     let mut scratch_junctions = junctions;
     let mut fixed = [FixedHead { head: 0.0 }; 1];
     let (mut heads, mut flows, mut levels) = ([0.0; 2], [0.0; 2], [0.0; 3]);
-    eps_run(&model, &Options::standard(), EpsBuffers { work: &mut work,
-        junctions: &mut scratch_junctions, fixed: &mut fixed },
-        EpsResults { heads: &mut heads, flows: &mut flows, levels: &mut levels })?;
+    eps_run(
+        &model,
+        &Options::standard(),
+        EpsBuffers {
+            work: &mut work,
+            junctions: &mut scratch_junctions,
+            fixed: &mut fixed,
+        },
+        EpsResults {
+            heads: &mut heads,
+            flows: &mut flows,
+            levels: &mut levels,
+        },
+    )?;
     assert!(flows[1] > flows[0]);
     assert!(levels[2] < levels[1] && levels[1] < levels[0]);
     Ok(())

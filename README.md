@@ -150,7 +150,7 @@ positive value. These are measured fixture results, not bounds for arbitrary inp
 | `pipe_loss` | Pipe head loss plus minor loss and dh/dq | L, d, roughness > 0; minor >= 0; q finite | Selected loss law plus minor loss | 1.176e1 | 3.546e0 |
 | `eps_run` | Heads, flows and tank levels over time | valid model; pattern; positive steps; steps >= 1 | Gradient solves and explicit tank steps | 9.646e0 | 1.159e1 |
 
-## Find a function by quantity and method
+## [Find a function by quantity and method](docs/guide/index.md)
 
 All functions below are available at the crate root. Links open their source documentation;
 run `cargo doc --offline --locked --no-deps --open` for signatures, domains and errors.
