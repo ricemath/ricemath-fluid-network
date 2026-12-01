@@ -25,7 +25,7 @@ fn given_readme_when_example_runs_then_loss_and_reverse_flow_agree() -> Result<(
     let blocks: Vec<_> = readme.split("```rust\n").skip(1).collect();
     assert_eq!(
         blocks.len(),
-        1,
+        2,
         "each Rust block must have an executable test"
     );
     let block = blocks.first().unwrap().split_once("```").unwrap().0;
@@ -56,7 +56,7 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
             .lines()
             .filter(|line| line.starts_with("## "))
             .count(),
-        8
+        11
     );
 }
 
@@ -99,4 +99,95 @@ fn given_package_when_searching_then_metadata_is_bounded_and_discoverable() {
     let phrases = strings(value(metadata, "search_phrases"));
     assert!((10..=20).contains(&phrases.len()));
     assert!(phrases.iter().all(|phrase| !phrase.trim().is_empty()));
+}
+
+mod network_example {
+    // README network example begins
+    use ricemath_fluid_network::{
+        Error, FixedHead, Junction, Law, Network, Options, Pipe, gga_solve, pipe_loss,
+    };
+
+    fn main() -> Result<(), Error> {
+        let junctions = [
+            Junction {
+                elevation: 0.0_f64,
+                demand: 0.01,
+            },
+            Junction {
+                elevation: 0.0,
+                demand: 0.02,
+            },
+        ];
+        let reservoirs = [FixedHead { head: 50.0 }];
+        let pipe = Pipe {
+            start: 2,
+            end: 0,
+            length: 100.0,
+            diameter: 0.3,
+            roughness: 130.0,
+            minor_loss: 0.0,
+            open: true,
+        };
+        let pipes = [
+            pipe,
+            Pipe {
+                start: 0,
+                end: 1,
+                ..pipe
+            },
+        ];
+        let network = Network {
+            junctions: &junctions,
+            fixed: &reservoirs,
+            pipes: &pipes,
+        };
+        // work_len(2, 2) = 2 * (2 + 1) + 2 * 2 = 10.
+        let mut work = [0.0; 10];
+        let (mut heads, mut flows) = ([0.0; 2], [0.0; 2]);
+        gga_solve(
+            &network,
+            |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
+            &Options::standard(),
+            &mut work,
+            &mut heads,
+            &mut flows,
+        )?;
+        assert!((flows[0] - 0.03).abs() < 1e-12);
+        assert!((flows[1] - 0.02).abs() < 1e-12);
+        let [loss, _] = pipe_loss(Law::HazenWilliams, &pipes[0], flows[0])?;
+        assert!((heads[0] - (50.0 - loss)).abs() < 1e-10);
+        Ok(())
+    }
+    // README network example ends
+
+    #[test]
+    fn given_readme_when_network_runs_then_flows_and_heads_agree() -> Result<(), Error> {
+        main()?;
+        let source = include_str!("doc_examples.rs");
+        let example = source
+            .split_once("// README network example begins\n")
+            .unwrap()
+            .1;
+        let example = example
+            .split_once("// README network example ends")
+            .unwrap()
+            .0;
+        // rustfmt indents the module contents by four spaces.
+        let example = example
+            .lines()
+            .map(|line| line.strip_prefix("    ").unwrap_or(line))
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let readme = include_str!("../README.md");
+        let block = readme
+            .split("```rust\n")
+            .nth(2)
+            .unwrap()
+            .split_once("```")
+            .unwrap()
+            .0;
+        assert_eq!(block, example);
+        Ok(())
+    }
 }
