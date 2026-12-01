@@ -232,11 +232,6 @@ pub fn eps_run<T: Float>(
     check_model(model, options)?;
     check_lengths(model, &buffers, &results)?;
     let (nj, nt, np) = (model.junctions.len(), model.tanks.len(), model.pipes.len());
-    let EpsBuffers {
-        work,
-        junctions,
-        fixed,
-    } = buffers;
     let (mut heads, mut flows) = (results.heads, results.flows);
     let (mut level, mut later) = results.levels.split_at_mut(nt);
     for (value, tank) in level.iter_mut().zip(model.tanks) {
@@ -246,20 +241,20 @@ pub fn eps_run<T: Float>(
     for _ in 0..model.steps {
         let [time] = values([model.hydraulic_step * counter])?;
         let factor = pattern_factor(model.pattern, model.pattern_step, time)?;
-        for (now, base) in junctions.iter_mut().zip(model.junctions) {
+        for (now, base) in buffers.junctions.iter_mut().zip(model.junctions) {
             let [demand] = values([base.demand * factor])?;
             *now = Junction { demand, ..*base };
         }
         let tank_heads = model.tanks.iter().zip(level.iter());
         let all_heads = (model.reservoirs.iter().map(|r| r.head))
             .chain(tank_heads.map(|(t, &l)| t.elevation + l));
-        for (node, head) in fixed.iter_mut().zip(all_heads) {
+        for (node, head) in buffers.fixed.iter_mut().zip(all_heads) {
             let [head] = values([head])?;
             *node = FixedHead { head };
         }
         let network = Network {
-            junctions,
-            fixed,
+            junctions: buffers.junctions,
+            fixed: buffers.fixed,
             pipes: model.pipes,
         };
         let (head_row, head_rest) = heads.split_at_mut(nj);
@@ -269,7 +264,7 @@ pub fn eps_run<T: Float>(
             let pipe = pipe.ok_or_else(|| invalid("pipes", "no pipe with this index"))?;
             pipe_loss(model.law, pipe, q)
         };
-        gga_solve(&network, loss, options, work, head_row, flow_row)?;
+        gga_solve(&network, loss, options, buffers.work, head_row, flow_row)?;
         let (next, rest) = later.split_at_mut(nt);
         let tanks = model.tanks.iter().zip(level.iter()).zip(next.iter_mut());
         for (node, ((tank, &old), new)) in (nj + model.reservoirs.len()..).zip(tanks) {
