@@ -71,100 +71,49 @@ use crate::error::{Error, invalid};
 use crate::float::Float;
 use crate::model::{FixedHead, Junction, Pipe, Tank};
 
-/// Flow unit codes; values in a file retain these units.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FlowUnits {
-    /// Cubic feet per second.
-    Cfs,
-    /// US gallons per minute.
-    Gpm,
-    /// Million US gallons per day.
-    Mgd,
-    /// Million imperial gallons per day.
-    Imgd,
-    /// Acre-feet per day.
-    Afd,
-    /// Litres per second.
-    Lps,
-    /// Litres per minute.
-    Lpm,
-    /// Million litres per day.
-    Mld,
-    /// Cubic metres per hour.
-    Cmh,
-    /// Cubic metres per day.
-    Cmd,
+// Keep enum spellings, documentation and case-insensitive decoding together.
+macro_rules! codes {
+    ($name:ident, $doc:literal; $($variant:ident => $code:literal),+) => {
+        #[doc = $doc]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum $name { $(#[doc = $code] $variant),+ }
+        impl $name {
+            fn parse(word: &str, line: usize) -> Result<Self, Error> {
+                [$(( $code, Self::$variant )),+].into_iter()
+                    .find(|(code, _)| word.eq_ignore_ascii_case(code))
+                    .map(|(_, value)| value).ok_or(parse_error(line, "unknown option value"))
+            }
+        }
+    };
 }
-/// Head loss option; the reader does not evaluate it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HeadlossFormula {
-    /// Hazen-Williams.
-    HazenWilliams,
-    /// Darcy-Weisbach.
-    DarcyWeisbach,
-    /// Chezy-Manning.
-    ChezyManning,
+codes!(FlowUnits, "Flow units; factors are defined by the module's exact unit definitions.";
+    Cfs => "CFS", Gpm => "GPM", Mgd => "MGD", Imgd => "IMGD", Afd => "AFD",
+    Lps => "LPS", Lpm => "LPM", Mld => "MLD", Cmh => "CMH", Cmd => "CMD");
+codes!(HeadlossFormula, "Head loss formula selected by the file.";
+    HazenWilliams => "H-W", DarcyWeisbach => "D-W", ChezyManning => "C-M");
+
+// These records share public field documentation and their specified derives.
+macro_rules! record {
+    ($(#[$attr:meta])* $name:ident [$($params:tt)*], $doc:literal; $($field:ident: $ty:ty => $description:literal),+) => {
+        #[doc = $doc]
+        $(#[$attr])*
+        pub struct $name $($params)* { $(#[doc = $description] pub $field: $ty),+ }
+    };
 }
-/// Numbers of records required in the caller slices.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct InpCounts {
-    /// Junction records.
-    pub junctions: usize,
-    /// Reservoir records.
-    pub reservoirs: usize,
-    /// Tank records.
-    pub tanks: usize,
-    /// Pipe records.
-    pub pipes: usize,
-}
-/// Options read from the file, defaulting to GPM and H-W.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct InpOptions {
-    /// Flow units.
-    pub units: FlowUnits,
-    /// Head loss formula.
-    pub headloss: HeadlossFormula,
-}
-/// Caller storage; identifiers borrow the input text. Values retain file units.
-#[derive(Debug)]
-pub struct InpTables<'t, 'a, T> {
-    /// Junction identifiers.
-    pub junction_ids: &'t mut [&'a str],
-    /// Junction values.
-    pub junctions: &'t mut [Junction<T>],
-    /// Reservoir identifiers.
-    pub reservoir_ids: &'t mut [&'a str],
-    /// Reservoir values.
-    pub reservoirs: &'t mut [FixedHead<T>],
-    /// Tank identifiers.
-    pub tank_ids: &'t mut [&'a str],
-    /// Tank values.
-    pub tanks: &'t mut [Tank<T>],
-    /// Pipe identifiers.
-    pub pipe_ids: &'t mut [&'a str],
-    /// Pipe values.
-    pub pipes: &'t mut [Pipe<T>],
-}
-const UNIT_CODES: [&str; 10] = [
-    "CFS", "GPM", "MGD", "IMGD", "AFD", "LPS", "LPM", "MLD", "CMH", "CMD",
-];
-const UNITS: [FlowUnits; 10] = [
-    FlowUnits::Cfs,
-    FlowUnits::Gpm,
-    FlowUnits::Mgd,
-    FlowUnits::Imgd,
-    FlowUnits::Afd,
-    FlowUnits::Lps,
-    FlowUnits::Lpm,
-    FlowUnits::Mld,
-    FlowUnits::Cmh,
-    FlowUnits::Cmd,
-];
+record!(#[derive(Clone, Copy, Debug, PartialEq, Eq)] InpCounts [], "Core section record counts.";
+    junctions: usize => "Junction count.", reservoirs: usize => "Reservoir count.",
+    tanks: usize => "Tank count.", pipes: usize => "Pipe count.");
+record!(#[derive(Clone, Copy, Debug, PartialEq, Eq)] InpOptions [], "Options, defaulting to GPM and H-W.";
+    units: FlowUnits => "Flow units.", headloss: HeadlossFormula => "Head loss formula.");
+record!(#[derive(Debug)] InpTables [<'t, 'a, T>], "Caller storage; IDs borrow text and values retain file units.";
+    junction_ids: &'t mut [&'a str] => "Junction identifiers.", junctions: &'t mut [Junction<T>] => "Junction values.",
+    reservoir_ids: &'t mut [&'a str] => "Reservoir identifiers.", reservoirs: &'t mut [FixedHead<T>] => "Reservoir values.",
+    tank_ids: &'t mut [&'a str] => "Tank identifiers.", tanks: &'t mut [Tank<T>] => "Tank values.",
+    pipe_ids: &'t mut [&'a str] => "Pipe identifiers.", pipes: &'t mut [Pipe<T>] => "Pipe values.");
 fn parse_error(line: usize, reason: &'static str) -> Error {
     Error::Parse { line, reason }
 }
-
-/// Visit data lines with a section code: junction, reservoir, tank, pipe, options, other.
+/// Visit rows: junction, reservoir, tank, pipe, options, other.
 fn visit<'a>(
     text: &'a str,
     mut row: impl FnMut(usize, usize, &'a str) -> Result<(), Error>,
@@ -183,25 +132,23 @@ fn visit<'a>(
             if name.eq_ignore_ascii_case("END") {
                 break;
             }
+            let names = ["JUNCTIONS", "RESERVOIRS", "TANKS", "PIPES", "OPTIONS"];
             section = Some(
-                ["JUNCTIONS", "RESERVOIRS", "TANKS", "PIPES", "OPTIONS"]
+                names
                     .iter()
                     .position(|s| name.eq_ignore_ascii_case(s))
                     .unwrap_or(5),
             );
         } else {
-            row(
-                line,
-                section.ok_or(parse_error(line, "data before section"))?,
-                data,
-            )?;
+            let section = section.ok_or(parse_error(line, "data before section"))?;
+            row(line, section, data)?;
         }
     }
     Ok(())
 }
-/// Counts data lines in each core section; no numeric parsing or unit conversion.
+/// Counts data lines in core sections, without numeric parsing or conversion.
 /// # Errors
-/// Returns `Error::Parse` for a bad section header or data before a section.
+/// Returns `Error::Parse` for bad section headers or data before a section.
 /// # Examples
 /// ```
 /// use ricemath_fluid_network::inp::inp_counts;
@@ -240,53 +187,74 @@ fn number<T: Float>(word: &str, line: usize) -> Result<T, Error> {
         Err(parse_error(line, "bad number"))
     }
 }
-fn store<V>(slots: &mut [V], index: usize, value: V) -> Result<(), Error> {
-    *slots
-        .get_mut(index)
-        .ok_or(invalid("tables", "incorrect slice length"))? = value;
+fn put<'a, V>(
+    ids: &mut [&'a str],
+    values: &mut [V],
+    i: usize,
+    id: &'a str,
+    value: V,
+) -> Result<(), Error> {
+    let error = || invalid("tables", "incorrect slice length");
+    *ids.get_mut(i).ok_or_else(error)? = id;
+    *values.get_mut(i).ok_or_else(error)? = value;
     Ok(())
 }
-fn option(data: &str, line: usize, options: &mut InpOptions) -> Result<(), Error> {
+fn option(data: &str, line: usize, o: &mut InpOptions) -> Result<(), Error> {
     let mut fields = data.split_ascii_whitespace();
     let key = required(&mut fields, line)?;
     if key.eq_ignore_ascii_case("UNITS") {
-        let word = required(&mut fields, line)?;
-        options.units = UNIT_CODES
-            .iter()
-            .zip(UNITS)
-            .find(|(code, _)| word.eq_ignore_ascii_case(code))
-            .map(|(_, unit)| unit)
-            .ok_or(parse_error(line, "unknown units"))?;
+        o.units = FlowUnits::parse(required(&mut fields, line)?, line)?;
     } else if key.eq_ignore_ascii_case("HEADLOSS") {
-        let word = required(&mut fields, line)?;
-        options.headloss = ["H-W", "D-W", "C-M"]
-            .iter()
-            .zip([
-                HeadlossFormula::HazenWilliams,
-                HeadlossFormula::DarcyWeisbach,
-                HeadlossFormula::ChezyManning,
-            ])
-            .find(|(code, _)| word.eq_ignore_ascii_case(code))
-            .map(|(_, law)| law)
-            .ok_or(parse_error(line, "unknown headloss"))?;
+        o.headloss = HeadlossFormula::parse(required(&mut fields, line)?, line)?;
     }
     Ok(())
 }
 fn node<T>(tables: &InpTables<'_, '_, T>, id: &str, line: usize) -> Result<usize, Error> {
-    tables
+    let nodes = tables
         .junction_ids
         .iter()
         .chain(tables.reservoir_ids.iter())
-        .chain(tables.tank_ids.iter())
+        .chain(tables.tank_ids.iter());
+    nodes
+        .into_iter()
         .position(|name| *name == id)
         .ok_or(parse_error(line, "unknown node"))
 }
-/// Reads finite decimal numbers rounded from f64 to T, without unit conversion.
-/// Each slice must match `inp_counts`. IDs borrow `text`; nodes/options precede pipes.
-/// On error, storage may contain the records already read.
+fn pipe<T: Float>(
+    data: &str,
+    line: usize,
+    tables: &mut InpTables<'_, '_, T>,
+    i: usize,
+) -> Result<(), Error> {
+    let mut fields = data.split_ascii_whitespace();
+    let id = required(&mut fields, line)?;
+    let start = node(tables, required(&mut fields, line)?, line)?;
+    let end = node(tables, required(&mut fields, line)?, line)?;
+    let mut next = || number(required(&mut fields, line)?, line);
+    let (length, diameter, roughness) = (next()?, next()?, next()?);
+    let minor_loss = fields.next().map_or(Ok(T::ZERO), |s| number(s, line))?;
+    let status = fields.next().unwrap_or("OPEN");
+    let open = status.eq_ignore_ascii_case("OPEN");
+    if !open && !status.eq_ignore_ascii_case("CLOSED") {
+        return Err(parse_error(line, "bad status"));
+    }
+    let p = Pipe {
+        start,
+        end,
+        length,
+        diameter,
+        roughness,
+        minor_loss,
+        open,
+    };
+    put(tables.pipe_ids, tables.pipes, i, id, p)
+}
+/// Reads finite decimal numbers rounded from f64 to T, without conversion.
+/// All slice lengths must equal `inp_counts`; IDs borrow text.
+/// Nodes/options precede pipes. On error, storage may be partially written.
 /// # Errors
-/// Returns `Error::InvalidInput` named `tables` for incorrect slice lengths.
-/// Returns `Error::Parse` for the format errors defined in this module, in pass order.
+/// Returns `Error::InvalidInput` named `tables` for incorrect slice lengths,
+/// or `Error::Parse` for format errors in the module doc, in pass order.
 /// # Examples
 /// ```
 /// use ricemath_fluid_network::inp::{InpTables, inp_read, FlowUnits};
@@ -302,36 +270,34 @@ pub fn inp_read<'a, T: Float>(
     tables: &mut InpTables<'_, 'a, T>,
 ) -> Result<InpOptions, Error> {
     let c = inp_counts(text)?;
-    for (expected, ids, values) in [
-        (
-            c.junctions,
-            tables.junction_ids.len(),
-            tables.junctions.len(),
-        ),
-        (
-            c.reservoirs,
-            tables.reservoir_ids.len(),
-            tables.reservoirs.len(),
-        ),
-        (c.tanks, tables.tank_ids.len(), tables.tanks.len()),
-        (c.pipes, tables.pipe_ids.len(), tables.pipes.len()),
-    ] {
-        if expected != ids || expected != values {
-            return Err(invalid("tables", "incorrect slice length"));
-        }
+    macro_rules! lengths {
+        ($($count:ident, $ids:ident),+) => { $(
+            if tables.$count.len() != c.$count || tables.$ids.len() != c.$count {
+                return Err(invalid("tables", "incorrect slice length"));
+            }
+        )+ };
     }
+    lengths!(
+        junctions,
+        junction_ids,
+        reservoirs,
+        reservoir_ids,
+        tanks,
+        tank_ids,
+        pipes,
+        pipe_ids
+    );
     let mut options = InpOptions {
         units: FlowUnits::Gpm,
         headloss: HeadlossFormula::HazenWilliams,
     };
     let (mut j, mut r, mut t, mut p) = (0, 0, 0, 0);
     visit(text, |line, section, data| {
+        if section == 4 {
+            return option(data, line, &mut options);
+        }
         if section >= 3 {
-            return if section == 4 {
-                option(data, line, &mut options)
-            } else {
-                Ok(())
-            };
+            return Ok(());
         }
         let mut fields = data.split_ascii_whitespace();
         let id = required(&mut fields, line)?;
@@ -339,13 +305,23 @@ pub fn inp_read<'a, T: Float>(
         match section {
             0 => {
                 let demand = fields.next().map_or(Ok(T::ZERO), |s| number(s, line))?;
-                store(tables.junction_ids, j, id)?;
-                store(tables.junctions, j, Junction { elevation, demand })?;
+                put(
+                    tables.junction_ids,
+                    tables.junctions,
+                    j,
+                    id,
+                    Junction { elevation, demand },
+                )?;
                 j += 1;
             }
             1 => {
-                store(tables.reservoir_ids, r, id)?;
-                store(tables.reservoirs, r, FixedHead { head: elevation })?;
+                put(
+                    tables.reservoir_ids,
+                    tables.reservoirs,
+                    r,
+                    id,
+                    FixedHead { head: elevation },
+                )?;
                 r += 1;
             }
             _ => {
@@ -357,56 +333,25 @@ pub fn inp_read<'a, T: Float>(
                     max_level: next()?,
                     diameter: next()?,
                 };
-                store(tables.tank_ids, t, id)?;
-                store(tables.tanks, t, tank)?;
+                put(tables.tank_ids, tables.tanks, t, id, tank)?;
                 t += 1;
             }
         }
         Ok(())
     })?;
     visit(text, |line, section, data| {
-        if section != 3 {
-            return Ok(());
+        if section == 3 {
+            pipe(data, line, tables, p)?;
+            p += 1;
         }
-        let mut fields = data.split_ascii_whitespace();
-        let id = required(&mut fields, line)?;
-        let start = node(tables, required(&mut fields, line)?, line)?;
-        let end = node(tables, required(&mut fields, line)?, line)?;
-        let length = number(required(&mut fields, line)?, line)?;
-        let diameter = number(required(&mut fields, line)?, line)?;
-        let roughness = number(required(&mut fields, line)?, line)?;
-        let minor_loss = fields.next().map_or(Ok(T::ZERO), |s| number(s, line))?;
-        let status = fields.next().unwrap_or("OPEN");
-        let open = if status.eq_ignore_ascii_case("OPEN") {
-            true
-        } else if status.eq_ignore_ascii_case("CLOSED") {
-            false
-        } else {
-            return Err(parse_error(line, "bad status"));
-        };
-        store(tables.pipe_ids, p, id)?;
-        store(
-            tables.pipes,
-            p,
-            Pipe {
-                start,
-                end,
-                length,
-                diameter,
-                roughness,
-                minor_loss,
-                open,
-            },
-        )?;
-        p += 1;
         Ok(())
     })?;
     Ok(options)
 }
-/// Returns m³/s per flow unit from the exact definitions in the module doc.
-/// Arithmetic uses f64 before rounding to T; multiply a flow by this factor.
+/// Returns m³/s per flow unit from the exact unit definitions in the module doc.
+/// Multiply flow by this factor. Arithmetic uses f64 before rounding to T.
 /// # Errors
-/// None: every enum value has a finite positive factor.
+/// None: every variant gives a finite positive factor.
 /// # Examples
 /// ```
 /// use ricemath_fluid_network::inp::{FlowUnits, flow_unit_factor};
