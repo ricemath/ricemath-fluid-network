@@ -112,7 +112,7 @@ fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 /// use ricemath_fluid_network::model::Tank;
 /// use ricemath_fluid_network::tank::tank_area;
 /// // Test numbers: diameter 2 m, so the area is pi.
-/// let tank = Tank {
+/// let tank: Tank<f64> = Tank {
 ///     elevation: 0.0,
 ///     init_level: 1.0,
 ///     min_level: 0.0,
@@ -120,7 +120,7 @@ fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 ///     diameter: 2.0,
 /// };
 /// let area = tank_area(&tank).unwrap();
-/// assert_eq!(area.to_bits(), f64::consts::PI.to_bits());
+/// assert_eq!(area.to_bits(), core::f64::consts::PI.to_bits());
 /// ```
 pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
     tank.check()?;
@@ -145,7 +145,7 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 /// use ricemath_fluid_network::model::Tank;
 /// use ricemath_fluid_network::tank::tank_volume;
 /// // Test numbers: diameter 2 m and level 2 m, so the volume is 2 pi.
-/// let tank = Tank {
+/// let tank: Tank<f64> = Tank {
 ///     elevation: 0.0,
 ///     init_level: 1.0,
 ///     min_level: 0.0,
@@ -153,7 +153,7 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 ///     diameter: 2.0,
 /// };
 /// let volume = tank_volume(&tank, 2.0).unwrap();
-/// assert_eq!(volume.to_bits(), (2.0 * f64::consts::PI).to_bits());
+/// assert_eq!(volume.to_bits(), (2.0 * core::f64::consts::PI).to_bits());
 /// ```
 pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
     tank.check()?;
@@ -183,14 +183,14 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 /// use ricemath_fluid_network::tank::tank_step;
 /// // Test numbers: diameter 2 m (area = pi), level 1 m, inflow = pi m^3/s, dt = 1 s.
 /// // 1 + pi * 1 / pi = 2, inside [0, 4]. A large inflow stops at the top level.
-/// let tank = Tank {
+/// let tank: Tank<f64> = Tank {
 ///     elevation: 0.0,
 ///     init_level: 1.0,
 ///     min_level: 0.0,
 ///     max_level: 4.0,
 ///     diameter: 2.0,
 /// };
-/// let level = tank_step(&tank, 1.0, f64::consts::PI, 1.0).unwrap();
+/// let level = tank_step(&tank, 1.0, core::f64::consts::PI, 1.0).unwrap();
 /// assert_eq!(level.to_bits(), 2.0_f64.to_bits());
 /// let full = tank_step(&tank, 1.0, 100.0, 100.0).unwrap();
 /// assert_eq!(full.to_bits(), 4.0_f64.to_bits());
