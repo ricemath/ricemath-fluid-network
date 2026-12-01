@@ -1,6 +1,7 @@
 # Compute emitter flow and pressure-driven demand
 
-Compute emitter (orifice) flow and Wagner-Shamir-Marks pressure-driven demand in m^3/s from pressure head in m, with derivatives in (m^3/s)/m.
+Compute emitter (orifice) flow and Wagner-Shamir-Marks pressure-driven demand in m^3/s from pressure
+head in m, with derivatives in (m^3/s)/m.
 
 ## Compute outflow and its pressure derivative
 
@@ -27,7 +28,8 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
 
 ## Handle input and result errors
 
-`InvalidInput` names the first invalid argument. `NoValue` reports a nonfinite result. The example propagates errors with `?`.
+`InvalidInput` names the first invalid argument. `NoValue` reports a nonfinite result. The example
+propagates errors with `?`.
 
 ## Interpret measured accuracy
 
@@ -38,12 +40,17 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
 
 [Report](../validation-report.json) route O worst values measure error / (eps * scale + tiny), using
 machine epsilon, fixture scale and smallest normal positive value. These are fixture measurements,
-not relative errors or bounds for arbitrary inputs. See [validation routes](../../PLAN.md#sources-and-validation-routes).
+not relative errors or bounds for arbitrary inputs. See [validation
+routes](../../PLAN.md#sources-and-validation-routes).
 
 ## Avoid unit and edge-input mistakes
 
-Use head minus elevation, not pressure in Pa. Emitters return zero flow and slope at nonpositive head. Demand is zero at or below p_min, full at or above p_required; endpoint slopes are zero. These functions are standalone; built-in network solves do not integrate them. See [the spec](../../spec/demand.yaml) and [API documentation](../../src/demand.rs).
+Use head minus elevation, not pressure in Pa. Emitters return zero flow and slope at nonpositive
+head. Demand is zero at or below p_min, full at or above p_required; endpoint slopes are zero. These
+functions are standalone; built-in network solves do not integrate them. See [the
+spec](../../spec/demand.yaml) and [API documentation](../../src/demand.rs).
 
 ## Related
 
-See [steady-state solve](solve-steady-state-network.md), or choose another task in the [guide index](index.md).
+See [steady-state solve](solve-steady-state-network.md), or choose another task in the [guide
+index](index.md).

@@ -1,6 +1,7 @@
 # Select a pipe head loss law and include fittings
 
-Compute combined pipe and fitting head loss in m of water and dh/dq in m/(m^3/s) with Hazen-Williams, Darcy-Weisbach or Chezy-Manning using pipe_loss.
+Compute combined pipe and fitting head loss in m of water and dh/dq in m/(m^3/s) with
+Hazen-Williams, Darcy-Weisbach or Chezy-Manning using pipe_loss.
 
 ## Add major and minor head loss
 
@@ -9,8 +10,13 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
     use ricemath_fluid_network::{Law, Pipe, hazen_williams_loss, pipe_loss};
     // Synthetic pipe: length/diameter in m; C and fitting K dimensionless.
     let pipe = Pipe {
-        start: 0, end: 1, length: 100.0_f64, diameter: 0.3,
-        roughness: 130.0, minor_loss: 2.0, open: true,
+        start: 0,
+        end: 1,
+        length: 100.0_f64,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 2.0,
+        open: true,
     };
     let [total, slope] = pipe_loss(Law::HazenWilliams, &pipe, 0.1)?;
     let [major, _] = hazen_williams_loss(0.1, pipe.length, pipe.diameter, pipe.roughness)?;
@@ -30,7 +36,8 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
 
 ## Handle input and result errors
 
-`InvalidInput` names law for invalid viscosity, pipe for invalid dimensions or coefficients, or q for nonfinite flow. `NoValue` reports a nonfinite result. The example propagates errors with `?`.
+`InvalidInput` names law for invalid viscosity, pipe for invalid dimensions or coefficients, or q
+for nonfinite flow. `NoValue` reports a nonfinite result. The example propagates errors with `?`.
 
 ## Interpret measured accuracy
 
@@ -40,12 +47,18 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
 
 [Report](../validation-report.json) route O worst values measure error / (eps * scale + tiny), using
 machine epsilon, fixture scale and smallest normal positive value. These are fixture measurements,
-not relative errors or bounds for arbitrary inputs. See [validation routes](../../PLAN.md#sources-and-validation-routes).
+not relative errors or bounds for arbitrary inputs. See [validation
+routes](../../PLAN.md#sources-and-validation-routes).
 
 ## Avoid unit and edge-input mistakes
 
-Change roughness units when changing Law. This wrapper requires positive roughness even though the standalone Darcy function accepts zero. It ignores node indices and open status: a closed pipe is handled by the solver. K = 0 returns the major law unchanged. See [the spec](../../spec/law.yaml) and [API documentation](../../src/law.rs).
+Change roughness units when changing Law. This wrapper requires positive roughness even though the
+standalone Darcy function accepts zero. It ignores node indices and open status: a closed pipe is
+handled by the solver. K = 0 returns the major law unchanged. See [the spec](../../spec/law.yaml)
+and [API documentation](../../src/law.rs).
 
 ## Related
 
-See [Hazen-Williams](hazen-williams-head-loss.md), [Darcy-Weisbach](darcy-weisbach-head-loss.md), [Chezy-Manning](manning-full-pipe-head-loss.md) and [fittings](minor-loss-from-coefficient.md), or choose another task in the [guide index](index.md).
+See [Hazen-Williams](hazen-williams-head-loss.md), [Darcy-Weisbach](darcy-weisbach-head-loss.md),
+[Chezy-Manning](manning-full-pipe-head-loss.md) and [fittings](minor-loss-from-coefficient.md), or
+choose another task in the [guide index](index.md).
