@@ -70,9 +70,33 @@ impl<T: Float> Tank<T> {
     /// Checks the tank: `elevation` finite; `0 <= min_level <= init_level <= max_level`,
     /// all finite; `diameter` finite and greater than 0. The error names the field.
     ///
+    /// # Usage
+    ///
+    /// Validate tank data without calculating a result; [`crate::tank_area`] and the
+    /// other tank functions already perform this check. Elevation, levels and diameter
+    /// are in m, with the finite ranges above. Levels are depths above the bottom,
+    /// not total heads. Equal minimum, initial and maximum levels are accepted.
+    ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`] with the name of the first bad field.
+    /// [`Error::InvalidInput`] names `elevation` if non-finite, `min_level` if non-finite
+    /// or negative, `init_level` if non-finite or below the minimum, `max_level` if
+    /// non-finite or below the initial level, or `diameter` if non-finite or nonpositive.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::Tank;
+    /// let tank = Tank {
+    ///     elevation: 30.0_f64, init_level: 2.0, min_level: 0.5,
+    ///     max_level: 5.0, diameter: 10.0,
+    /// };
+    /// assert_eq!(Tank::check(&tank), Ok(()));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`crate::tank_area`]: checked area; [`crate::tank_step`]: checked level update.
     pub fn check(&self) -> Result<(), Error> {
         check_finite("elevation", self.elevation)?;
         check_non_negative("min_level", self.min_level)?;
@@ -101,6 +125,26 @@ pub struct Network<'a, T> {
 
 impl<T: Float> Network<'_, T> {
     /// The number of nodes: junctions plus fixed-head nodes.
+    ///
+    /// # Usage
+    ///
+    /// Use this dimensionless count for node indexing; use [`work_len`] for scratch
+    /// storage. Junction indices come first, then fixed-head indices. The slices may
+    /// be empty: counting does not validate a network or establish connectivity.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::{FixedHead, Junction, Network};
+    /// let junctions = [Junction { elevation: 10.0_f64, demand: 0.01 }];
+    /// let fixed = [FixedHead { head: 50.0 }];
+    /// let net = Network { junctions: &junctions, fixed: &fixed, pipes: &[] };
+    /// assert_eq!(Network::nodes(&net), 2);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Network::check`]: validate model data; [`work_len`]: required scratch length.
     #[must_use]
     pub fn nodes(&self) -> usize {
         self.junctions.len() + self.fixed.len()
@@ -112,9 +156,39 @@ impl<T: Float> Network<'_, T> {
     /// [`Network::nodes`] and different, `length`, `diameter` and `roughness` finite and
     /// greater than 0, and `minor_loss` finite and not less than 0 (`pipes`).
     ///
+    /// # Usage
+    ///
+    /// Validate model data before use; use [`check_slices`] separately for buffers.
+    /// Elevations, heads, lengths and diameters are in m; demands in m^3/s may be
+    /// negative for inflow. Roughness units follow the chosen law; minor loss is
+    /// dimensionless. Use the finite ranges above and indices below [`Network::nodes`].
+    /// Zero junctions are allowed. A successful check does not establish a path to a
+    /// fixed head; [`crate::gga_solve`] detects singular networks during the solve.
+    ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`] with the slice name of the first bad part.
+    /// [`Error::InvalidInput`] names `junctions` for a non-finite elevation or demand;
+    /// `fixed` for an empty slice or non-finite head; `pipes` for an empty slice,
+    /// invalid endpoints, non-finite or nonpositive length, diameter or roughness,
+    /// or non-finite or negative minor loss. Closed pipes are checked too.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::{FixedHead, Junction, Network, Pipe};
+    /// let junctions = [Junction { elevation: 10.0_f64, demand: 0.01 }];
+    /// let fixed = [FixedHead { head: 50.0 }];
+    /// let pipes = [Pipe {
+    ///     start: 1, end: 0, length: 100.0, diameter: 0.2,
+    ///     roughness: 120.0, minor_loss: 0.0, open: true,
+    /// }];
+    /// let net = Network { junctions: &junctions, fixed: &fixed, pipes: &pipes };
+    /// assert_eq!(Network::check(&net), Ok(()));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`check_slices`]: check buffer sizes; [`crate::gga_solve`]: solve and test connectivity.
     pub fn check(&self) -> Result<(), Error> {
         let finite = |v: T| v.is_finite();
         if !self
@@ -165,6 +239,26 @@ pub struct Options<T> {
 impl<T: Float> Options<T> {
     /// The standard options: `tolerance = sqrt(eps)` of the type, `max_iterations = 100`.
     /// The fixtures use these options.
+    ///
+    /// # Usage
+    ///
+    /// Start a solve with type-specific defaults; construct [`Options`] directly to
+    /// choose a finite positive dimensionless tolerance and at least one iteration.
+    /// The `f32` tolerance is coarser than `f64` because each uses its own epsilon.
+    /// This tolerance measures relative flow change, not an absolute head error in m.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::Options;
+    /// let options = Options::<f64>::standard();
+    /// assert_eq!(options.max_iterations, 100);
+    /// assert_eq!(options.check(), Ok(()));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Options::check`]: validate custom options; [`crate::gga_solve`]: use the options.
     #[must_use]
     pub fn standard() -> Self {
         Self {
@@ -175,10 +269,29 @@ impl<T: Float> Options<T> {
 
     /// Checks the options (name `options`).
     ///
+    /// # Usage
+    ///
+    /// Validate custom solve options; use [`Options::standard`] for defaults.
+    /// `tolerance` is finite, dimensionless and greater than 0; `max_iterations` is
+    /// an integer count of at least 1. Zero tolerance is invalid, even when an exact
+    /// solution is expected; this check does not guarantee convergence.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] `options` when `tolerance` is not finite and greater than 0
     /// or `max_iterations` is 0.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::Options;
+    /// let options = Options { tolerance: 1e-6_f64, max_iterations: 100 };
+    /// assert_eq!(Options::check(&options), Ok(()));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Options::standard`]: type-specific defaults; [`crate::gga_solve`]: iterative solve.
     pub fn check(&self) -> Result<(), Error> {
         if check_positive("options", self.tolerance).is_ok() && self.max_iterations > 0 {
             Ok(())
@@ -202,6 +315,24 @@ pub struct Stats<T> {
 
 /// The length of the `work` slice that a solve of a network with `junctions` junctions and
 /// `pipes` pipes needs: `junctions * (junctions + 1) + 2 * pipes`.
+///
+/// # Usage
+///
+/// Size caller-owned scratch storage for [`crate::gga_solve`]; use [`check_slices`]
+/// to validate existing buffers. Inputs are dimensionless counts, including closed
+/// pipes; fixed-head nodes are not junctions. Zero counts are allowed. Counts must
+/// be small enough that the expression above fits in `usize`; arithmetic is unchecked.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::work_len;
+/// assert_eq!(work_len(1, 1), 4);
+/// ```
+///
+/// # See also
+///
+/// [`check_slices`]: validate buffer sizes; [`crate::gga_solve`]: consume scratch storage.
 #[must_use]
 pub fn work_len(junctions: usize, pipes: usize) -> usize {
     junctions * (junctions + 1) + 2 * pipes
@@ -210,9 +341,38 @@ pub fn work_len(junctions: usize, pipes: usize) -> usize {
 /// Checks the caller slices of a solve: `work.len() >= work_len(..)` (name `work`),
 /// `heads.len() == junctions` (`heads`), `flows.len() == pipes` (`flows`).
 ///
+/// # Usage
+///
+/// Validate buffer lengths before solving; use [`Network::check`] for model data.
+/// `net` supplies dimensionless counts; the required scratch length must fit in
+/// `usize` as for [`work_len`]. Buffers hold scratch values, junction heads in m,
+/// and pipe flows in m^3/s respectively; their contents are not checked here.
+/// Include closed pipes in `flows`, but exclude fixed heads from `heads`.
+/// Extra scratch space is accepted; extra head or flow entries are rejected.
+///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] with the name of the first bad slice.
+/// [`Error::InvalidInput`] names `work` if shorter than [`work_len`], `heads` if
+/// its length differs from the junction count, or `flows` if its length differs
+/// from the pipe count, in that order.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::{FixedHead, Junction, Network, Pipe, check_slices};
+/// let junctions = [Junction { elevation: 10.0_f64, demand: 0.01 }];
+/// let fixed = [FixedHead { head: 50.0 }];
+/// let pipes = [Pipe {
+///     start: 1, end: 0, length: 100.0, diameter: 0.2,
+///     roughness: 120.0, minor_loss: 0.0, open: true,
+/// }];
+/// let net = Network { junctions: &junctions, fixed: &fixed, pipes: &pipes };
+/// assert_eq!(check_slices(&net, &[0.0; 4], &[0.0], &[0.0]), Ok(()));
+/// ```
+///
+/// # See also
+///
+/// [`work_len`]: scratch length; [`Network::check`]: model data validation.
 pub fn check_slices<T: Float>(
     net: &Network<'_, T>,
     work: &[T],
