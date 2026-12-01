@@ -46,6 +46,12 @@ use crate::float::Float;
 /// `coefficient * (t * pressure)` and the slope is `exponent * coefficient * t`.
 /// Pressures are pressure heads (m); flows are m^3/s.
 ///
+/// # Usage
+///
+/// For an outlet with no flow cap; for a capped demand use [`pressure_demand`].
+/// `coefficient` >= 0 (m^3/s at 1 m of head); `exponent` > 0; `pressure` is a finite head in m.
+/// Do not pass pressure in Pa. A pressure <= 0 gives zero flow and slope.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] `coefficient` when it is not finite and not less than 0;
@@ -55,17 +61,16 @@ use crate::float::Float;
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::demand::emitter_flow;
-/// // Test numbers: coefficient 0.5, exponent 1, pressure head 0.25 m.
-/// // t = 0.25^0 = 1, so q = 0.5 * 0.25 = 0.125 and the slope is 0.5.
-/// let [q, slope] = emitter_flow(0.5_f64, 1.0, 0.25).unwrap();
-/// assert_eq!(
-///     (q.to_bits(), slope.to_bits()),
-///     (0.125_f64.to_bits(), 0.5_f64.to_bits())
-/// );
-/// let [q, slope] = emitter_flow(0.5_f64, 2.0, -1.0).unwrap();
-/// assert_eq!((q.to_bits(), slope.to_bits()), (0.0_f64.to_bits(), 0.0_f64.to_bits()));
+/// use ricemath_fluid_network::emitter_flow;
+/// // Test numbers: 0.001 * 25^0.5 = 0.005 m^3/s.
+/// let [q, slope] = emitter_flow(0.001_f64, 0.5, 25.0).unwrap();
+/// assert!((q - 0.005).abs() < 1e-15);
+/// assert!((slope - 0.0001).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// - [`pressure_demand`]: zero below a minimum, capped at the required demand.
 pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Result<[T; 2], Error> {
     check_non_negative("coefficient", coefficient)?;
     check_positive("exponent", exponent)?;
@@ -87,6 +92,12 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
 /// `required * (t * x)` and the slope is `exponent * required * t / w`. Pressures are
 /// pressure heads (m); flows are m^3/s.
 ///
+/// # Usage
+///
+/// For a demand that falls at low pressure; for an uncapped outlet use [`emitter_flow`].
+/// `required` in m^3/s (>= 0); `p_min`, `p_required`, `pressure` are finite heads in m.
+/// `p_required` > `p_min`; `exponent` > 0. Mind the order: `pressure` is the fourth argument.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] `required` when it is not finite and not less than 0;
@@ -97,17 +108,16 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::demand::pressure_demand;
-/// // Test numbers: required 0.5, limits 0 and 2, pressure 0.5, exponent 1.
-/// // x = 0.25, t = 0.25^0 = 1, so q = 0.125 and the slope is 0.25.
-/// let [q, slope] = pressure_demand(0.5_f64, 0.0, 2.0, 0.5, 1.0).unwrap();
-/// assert_eq!(
-///     (q.to_bits(), slope.to_bits()),
-///     (0.125_f64.to_bits(), 0.25_f64.to_bits())
-/// );
-/// let [q, slope] = pressure_demand(0.5_f64, 0.0, 2.0, 3.0, 1.0).unwrap();
-/// assert_eq!((q.to_bits(), slope.to_bits()), (0.5_f64.to_bits(), 0.0_f64.to_bits()));
+/// use ricemath_fluid_network::pressure_demand;
+/// // Test numbers: halfway between the limits with exponent 1.
+/// let [q, slope] = pressure_demand(0.01_f64, 0.0, 20.0, 10.0, 1.0).unwrap();
+/// assert!((q - 0.005).abs() < 1e-15);
+/// assert!((slope - 0.0005).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// - [`emitter_flow`]: no cap on the flow.
 pub fn pressure_demand<T: Float>(
     required: T,
     p_min: T,

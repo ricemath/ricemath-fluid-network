@@ -51,6 +51,12 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
 /// `r = L / B^n` with `B = K C (pi d^2 / 4) (d / 4)^0.63`, `K = 0.849` (SI units: `length`
 /// and `diameter` in m, `r` in s^n / m^(3n - 1)).
 ///
+/// # Usage
+///
+/// For `r` in `h = r |q|^n`; for the loss at a flow use [`hazen_williams_loss`].
+/// `length`, `diameter` in m and `c`: finite and > 0.
+/// In `f32`, `r` can overflow for a very small pipe (`NoValue`).
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] `length`, `diameter` or `c` when it is not finite and greater
@@ -59,11 +65,15 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::headloss::hazen_williams_resistance;
+/// use ricemath_fluid_network::hazen_williams_resistance;
 /// // Test numbers: 1000 m of 0.3 m pipe, C = 130.
 /// let r = hazen_williams_resistance(1000.0_f64, 0.3, 130.0).unwrap();
 /// assert!((r - 457.338).abs() < 1e-3);
 /// ```
+///
+/// # See also
+///
+/// - [`hazen_williams_loss`]: loss and slope at a flow.
 pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
     let b = base(length, diameter, c)?;
     let [r] = values([length / b.powf(T::from_f64(HW_EXPONENT))])?;
@@ -77,6 +87,13 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 /// flow); `dh/dq` is not less than 0. SI units: `q` in m^3/s, `length` and `diameter` in
 /// m, `h` in m.
 ///
+/// # Usage
+///
+/// For a C value; with viscosity use [`darcy_weisbach_loss`](crate::darcy_weisbach_loss).
+/// `q` in m^3/s (finite, either sign); `length`, `diameter` in m and `c`: finite and > 0.
+/// No minor loss: see [`pipe_loss`](crate::pipe_loss). Do not pass a diameter in mm.
+/// In `f32`, use this function, not `r |q|^n`: `r` can overflow for a very small pipe.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] `q` when it is not finite; `length`, `diameter` or `c` when it
@@ -86,7 +103,7 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::headloss::hazen_williams_loss;
+/// use ricemath_fluid_network::hazen_williams_loss;
 /// // Test numbers: 0.1 m^3/s in 1000 m of 0.3 m pipe, C = 130.
 /// let [h, g] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0).unwrap();
 /// assert!((h - 6.43258).abs() < 1e-5);
@@ -94,6 +111,13 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 /// let [hn, gn] = hazen_williams_loss(-0.1_f64, 1000.0, 0.3, 130.0).unwrap();
 /// assert_eq!((hn.to_bits(), gn.to_bits()), ((-h).to_bits(), g.to_bits()));
 /// ```
+///
+/// # See also
+///
+/// - [`hazen_williams_resistance`]: the factor `r` alone.
+/// - [`darcy_weisbach_loss`](crate::darcy_weisbach_loss): viscosity-based law.
+/// - [`manning_loss`](crate::manning_loss): Manning n law.
+/// - [`pipe_loss`](crate::pipe_loss): any law plus minor loss.
 pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     let b = base(length, diameter, c)?;
