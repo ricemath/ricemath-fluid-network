@@ -127,17 +127,23 @@ fn zero_inflow_keeps_the_level() {
 #[test]
 fn unclamped_step_changes_the_volume_by_inflow_dt() {
     let tank: Tank<f64> = cylinder(4.0, 0.0, 5.0, 10.0);
-    let level = 5.0_f64;
     let area = tank_area(&tank).unwrap();
-    for inflow in [-0.02_f64, -1e-6, 1e-6, 0.02, 0.1] {
-        for dt in [1.0_f64, 10.0, 60.0] {
-            let new = tank_step(&tank, level, inflow, dt).unwrap();
-            assert!(
-                new > tank.min_level && new < tank.max_level,
-                "{inflow} {dt} {new}"
-            );
-            let change = area * (new - level);
-            assert!(rel(change, inflow * dt) < 1e-12, "{inflow} {dt} {change}");
+    // Match the starting level to the flow scale so subtracting nearly equal levels
+    // does not dominate the relative error of the volume change for tiny inflows.
+    for (level, inflows) in [
+        (5.0_f64, [-0.02_f64, 0.02, 0.1]),
+        (1e-5, [-1e-6, 1e-6, 2e-6]),
+    ] {
+        for inflow in inflows {
+            for dt in [1.0_f64, 10.0, 60.0] {
+                let new = tank_step(&tank, level, inflow, dt).unwrap();
+                assert!(
+                    new > tank.min_level && new < tank.max_level,
+                    "{inflow} {dt} {new}"
+                );
+                let change = area * (new - level);
+                assert!(rel(change, inflow * dt) < 1e-12, "{inflow} {dt} {change}");
+            }
         }
     }
 }
