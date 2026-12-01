@@ -151,7 +151,7 @@ fn wrong_slice_lengths() {
         pipes
     );
 }
-fn parse_line<T>(result: Result<T, Error>) -> usize {
+fn parse_line<T: Copy>(result: Result<T, Error>) -> usize {
     match result {
         Err(Error::Parse { line, .. }) => line,
         _ => 0,
@@ -180,9 +180,9 @@ fn planted_error_lines() {
 #[test]
 fn exact_unit_definitions() {
     for (unit, want, ulps) in [
-        (FlowUnits::Cfs, 0.3048_f64.powi(3), 1),
-        (FlowUnits::Lps, 0.001, 1),
-        (FlowUnits::Mld, 1000.0 / 86400.0, 2),
+        (Cfs, 0.3048_f64.powi(3), 1),
+        (Lps, 0.001, 1),
+        (Mld, 1000.0 / 86400.0, 2),
     ] {
         assert!(
             flow_unit_factor::<f64>(unit)
