@@ -42,6 +42,10 @@ fn rel(a: f64, b: f64) -> f64 {
     (a - b).abs() / a.abs().max(b.abs()).max(f64::MIN_POSITIVE)
 }
 
+fn narrow(v: f64) -> f32 {
+    Float::from_f64(v)
+}
+
 /// The next `f64` toward `+∞`. MSRV 1.85 has no [`f64::next_up`].
 fn next_up(x: f64) -> f64 {
     let bits = if x >= 0.0 {
@@ -181,7 +185,8 @@ fn f32_agrees_with_f64() {
         (0.5, 1.5, 1.0),
     ] {
         let [q, slope] = emitter_flow(coefficient, exponent, pressure).unwrap();
-        let [q32, slope32] = emitter_flow(coefficient as f32, exponent as f32, pressure as f32).unwrap();
+        let [q32, slope32] =
+            emitter_flow(narrow(coefficient), narrow(exponent), narrow(pressure)).unwrap();
         assert!(rel(f64::from(q32), q) < 1e-5, "{q32} {q}");
         assert!(rel(f64::from(slope32), slope) < 1e-5, "{slope32} {slope}");
     }
@@ -195,11 +200,11 @@ fn f32_agrees_with_f64() {
     ] {
         let [q, slope] = pressure_demand(required, p_min, p_required, pressure, exponent).unwrap();
         let [q32, slope32] = pressure_demand(
-            required as f32,
-            p_min as f32,
-            p_required as f32,
-            pressure as f32,
-            exponent as f32,
+            narrow(required),
+            narrow(p_min),
+            narrow(p_required),
+            narrow(pressure),
+            narrow(exponent),
         )
         .unwrap();
         assert!(rel(f64::from(q32), q) < 1e-5, "{q32} {q}");
