@@ -27,50 +27,34 @@ fn factor_of<T: Float>(a: &[T]) -> Result<T, Error> {
 
 #[test]
 fn tank_area_replays_both_types() {
-    assert_eq!(
-        common::replay::<f64, _>("tank_area", area_of).counts(),
-        (8, 5, 3)
-    );
-    assert_eq!(
-        common::replay::<f32, _>("tank_area", area_of).counts(),
-        (8, 5, 3)
-    );
+    let r64 = common::replay::<f64, _>("tank_area", area_of);
+    let r32 = common::replay::<f32, _>("tank_area", area_of);
+    assert_eq!(r64.counts(), (8, 5, 3));
+    assert_eq!(r32.counts(), (8, 5, 3));
 }
 
 #[test]
 fn tank_volume_replays_both_types() {
-    assert_eq!(
-        common::replay::<f64, _>("tank_volume", volume_of).counts(),
-        (9, 1, 0)
-    );
-    assert_eq!(
-        common::replay::<f32, _>("tank_volume", volume_of).counts(),
-        (9, 1, 0)
-    );
+    let r64 = common::replay::<f64, _>("tank_volume", volume_of);
+    let r32 = common::replay::<f32, _>("tank_volume", volume_of);
+    assert_eq!(r64.counts(), (9, 1, 0));
+    assert_eq!(r32.counts(), (9, 1, 0));
 }
 
 #[test]
 fn tank_step_replays_both_types() {
-    assert_eq!(
-        common::replay::<f64, _>("tank_step", step_of).counts(),
-        (122, 2, 0)
-    );
-    assert_eq!(
-        common::replay::<f32, _>("tank_step", step_of).counts(),
-        (122, 2, 0)
-    );
+    let r64 = common::replay::<f64, _>("tank_step", step_of);
+    let r32 = common::replay::<f32, _>("tank_step", step_of);
+    assert_eq!(r64.counts(), (122, 2, 0));
+    assert_eq!(r32.counts(), (122, 2, 0));
 }
 
 #[test]
 fn pattern_factor_replays_both_types() {
-    assert_eq!(
-        common::replay::<f64, _>("pattern_factor", factor_of).counts(),
-        (29, 4, 0)
-    );
-    assert_eq!(
-        common::replay::<f32, _>("pattern_factor", factor_of).counts(),
-        (29, 4, 0)
-    );
+    let r64 = common::replay::<f64, _>("pattern_factor", factor_of);
+    let r32 = common::replay::<f32, _>("pattern_factor", factor_of);
+    assert_eq!(r64.counts(), (29, 4, 0));
+    assert_eq!(r32.counts(), (29, 4, 0));
 }
 
 fn rel(a: f64, b: f64) -> f64 {
