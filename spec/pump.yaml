@@ -1,0 +1,29 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: pump
+module: pump
+status: planned
+row: PUMP-CURVES
+functions: [pump_curve_one_point, pump_curve_three_points, pump_gain]
+signatures: |
+  pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
+  pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error>
+  pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error>
+summary: "pump head curves h = h0 - r q^c from one design point or from three points, and the head gain at a relative speed (affinity laws) with its derivative"
+fixture: values.tsv pump_gain
+formula: "one point: [4/3 h, h/(3 q^2), 2]; three points: c = ln_1p((h1-h2)/(h0-h1)) / ln_1p((q2-q1)/q1), r = (h0-h1)/q1^c; gain: s^2 h0 - r s^(2-c) q^c, slope -c r s^(2-c) q^(c-1)"
+range_note: "flow, head, speed > 0; q >= 0; points ordered (0 < q1 < q2, h0 > h1 > h2 >= 0); curve h0 > 0, r >= 0, c > 0; fixtures: c from 0.8 to 3, speeds 0.6 to 1.25, nearly equal flows of a three-point curve, the slope at q = 0 (NoValue for c < 1)"
+citations:
+  - source: "Pump affinity laws and power-law pump curves (textbook pump hydraulics); the one-point rule (shutoff 4/3 of the design head, zero head at twice the design flow) is a rule of this crate; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the fixture header (mpmath at 60 digits; route S, an independent calculation at 100 digits, agrees), values.tsv and its _f32 twin; the bound k (eps scale + tiny); the error rows (InvalidInput with its name, NoValue, Singular, Parse with its line)"
+    test: tests/pump.rs
+  - route: X
+    what: "the x column: an independent float64 value (fluids for the Reynolds number, friction factor, Manning velocity and minor loss; numpy for the other closed forms), kept where it agrees with the oracle within 1e-9 of the scale"
+    test: tests/pump.rs
+  - route: P
+    what: "the curve passes through its points; the gain falls with q; speed 1 gives the curve; the plain three-point exponent is rejected (tests/replay_guard.rs)"
+    test: tests/pump.rs
+types: [f32, f64]

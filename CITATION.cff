@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-fluid-network"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Hydraulics of water pipe networks for f32 and f64: head loss laws with derivatives, pump curves, emitters and pressure-driven demand, the global gradient method of Todini and Pilati, tanks and patterns for an extended-period run, and a reader for the core sections of the EPANET input format. no_std and no allocation."

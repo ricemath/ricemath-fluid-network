@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: demand
+module: demand
+status: planned
+row: EMITTERS-AND-PRESSURE-DEMAND
+functions: [emitter_flow, pressure_demand]
+signatures: |
+  pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Result<[T; 2], Error>
+  pub fn pressure_demand<T: Float>(required: T, p_min: T, p_required: T, pressure: T, exponent: T) -> Result<[T; 2], Error>
+summary: "the flow of an emitter C p^gamma and the pressure-driven demand of a junction (zero below p_min, full above p_required, a power law between), each with its derivative"
+fixture: values.tsv pressure_demand
+formula: "emitter: C p^g for p > 0, else 0; demand: d_req ((p - p_min)/(p_req - p_min))^e between the limits"
+range_note: "coefficient, required >= 0; exponent > 0; p_required > p_min; fixtures: pressures below, at and above the limits, exponents 0.5 to 2"
+citations:
+  - source: "Wagner, Shamir and Marks (1988), pressure-driven demand; written from the formula; no source text was read"
+    locator: "missing"
+    read: none
+  - source: "Emitter (orifice) law q = C p^gamma (textbook hydraulics); no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the fixture header (mpmath at 60 digits; route S, an independent calculation at 100 digits, agrees), values.tsv and its _f32 twin; the bound k (eps scale + tiny); the error rows (InvalidInput with its name, NoValue, Singular, Parse with its line)"
+    test: tests/demand.rs
+  - route: X
+    what: "the x column: an independent float64 value (fluids for the Reynolds number, friction factor, Manning velocity and minor loss; numpy for the other closed forms), kept where it agrees with the oracle within 1e-9 of the scale"
+    test: tests/demand.rs
+  - route: P
+    what: "the demand rises with the pressure and stays in [0, required]; it is continuous at both limits; the emitter flow is 0 for p <= 0"
+    test: tests/demand.rs
+types: [f32, f64]

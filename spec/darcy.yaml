@@ -1,0 +1,32 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: darcy
+module: darcy
+status: planned
+row: DARCY-WEISBACH
+functions: [reynolds, darcy_friction_factor, darcy_weisbach_loss]
+signatures: |
+  pub fn reynolds<T: Float>(q: T, diameter: T, viscosity: T) -> Result<T, Error>
+  pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error>
+  pub fn darcy_weisbach_loss<T: Float>(q: T, length: T, diameter: T, roughness: T, viscosity: T) -> Result<[T; 2], Error>
+summary: "the Reynolds number of a full pipe, the Darcy friction factor (laminar 64/Re, cubic Hermite transition from 2000 to 4000, Swamee-Jain turbulent) and the Darcy-Weisbach head loss with its derivative"
+fixture: values.tsv darcy_weisbach_loss
+formula: "Re = 4|q|/(pi d nu); f = 64/Re, Hermite cubic, or 0.25/log10(e/3.7 + 5.74/Re^0.9)^2; h = 128 nu L q/(g pi d^4) for Re <= 2000, else f (L/d) v|v|/(2g); dh/dq = (L/d)|v|/(2 g A) (2 f + Re f')"
+range_note: "re > 0; rel_roughness >= 0; fixtures: Re from 1 to 1e8 with the knots 2000 and 4000, relative roughness 0 to 0.05, q = 0 (laminar branch), both signs"
+citations:
+  - source: "Swamee and Jain (1976), explicit friction factor; written from the formula; no source text was read"
+    locator: "missing"
+    read: none
+  - source: "Hagen-Poiseuille laminar flow and the Darcy-Weisbach equation (textbook fluid mechanics); no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the fixture header (mpmath at 60 digits; route S, an independent calculation at 100 digits, agrees), values.tsv and its _f32 twin; the bound k (eps scale + tiny); the error rows (InvalidInput with its name, NoValue, Singular, Parse with its line)"
+    test: tests/darcy.rs
+  - route: X
+    what: "the x column: an independent float64 value (fluids for the Reynolds number, friction factor, Manning velocity and minor loss; numpy for the other closed forms), kept where it agrees with the oracle within 1e-9 of the scale"
+    test: tests/darcy.rs
+  - route: P
+    what: "f is continuous at Re = 2000 and 4000; the loss is odd in q and continuous at q = 0; the laminar loss is linear in q; f falls with Re in the laminar range and rises with the roughness in the turbulent range"
+    test: tests/darcy.rs
+types: [f32, f64]
