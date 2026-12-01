@@ -180,20 +180,21 @@ fn errors_and_slice_names() {
             matches!(gga_solve(&net, |k, x| loss(&p[k], x), &opts, &mut w[..nw], &mut hh, &mut qq), Err(Error::InvalidInput { name: n, .. }) if n == name)
         );
     }
-    assert_eq!(
-        gga_solve(
-            &net,
-            |k, x| loss(&p[k], x),
-            &Options {
-                max_iterations: 1,
-                ..opts
-            },
-            &mut w,
-            &mut h,
-            &mut q
-        ),
-        Err(Error::NoConvergence { iterations: 1 })
+    let once = Options {
+        max_iterations: 1,
+        ..opts
+    };
+    let result = gga_solve(&net, |k, x| loss(&p[k], x), &once, &mut w, &mut h, &mut q);
+    assert_eq!(result, Err(Error::NoConvergence { iterations: 1 }));
+    let result = gga_solve(
+        &net,
+        |_, _| Ok([f64::INFINITY, 1.0]),
+        &opts,
+        &mut w,
+        &mut h,
+        &mut q,
     );
+    assert!(matches!(result, Err(Error::NoValue { .. })));
     let error = Error::Parse {
         line: 7,
         reason: "test closure",
@@ -206,18 +207,10 @@ fn errors_and_slice_names() {
         open: false,
         ..p[0]
     }];
-    assert_eq!(
-        gga_solve(
-            &Network {
-                pipes: &closed,
-                ..net
-            },
-            |_, _| Err(error),
-            &opts,
-            &mut w,
-            &mut h,
-            &mut q
-        ),
-        Err(Error::Singular { junction: 0 })
-    );
+    let island = Network {
+        pipes: &closed,
+        ..net
+    };
+    let result = gga_solve(&island, |_, _| Err(error), &opts, &mut w, &mut h, &mut q);
+    assert_eq!(result, Err(Error::Singular { junction: 0 }));
 }
