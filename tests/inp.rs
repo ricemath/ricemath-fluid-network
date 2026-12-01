@@ -107,7 +107,7 @@ fn round_trip<T: Float>() {
 #[test]
 fn wrong_slice_lengths() {
     macro_rules! wrong {
-        ($($field:ident),*) => {$(
+        ($($field:ident);*) => {$(
             tables::<f64, _>(TEXT, |t| {
                 t.$field = &mut [];
                 assert!(matches!(inp_read(TEXT, t), Err(Error::InvalidInput { name: "tables", .. })));
@@ -115,16 +115,7 @@ fn wrong_slice_lengths() {
             }).unwrap();
         )*};
     }
-    wrong!(
-        junction_ids,
-        junctions,
-        reservoir_ids,
-        reservoirs,
-        tank_ids,
-        tanks,
-        pipe_ids,
-        pipes
-    );
+    wrong!(junction_ids; junctions; reservoir_ids; reservoirs; tank_ids; tanks; pipe_ids; pipes);
 }
 fn parse_line<T: Copy>(result: Result<T, Error>) -> usize {
     match result {

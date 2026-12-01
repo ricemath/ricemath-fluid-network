@@ -289,39 +289,22 @@ pub fn inp_read<'a, T: Float>(
         }
         let [id, a, b, c, d, e, ..] = fields(data, line, if section == 2 { 6 } else { 2 })?;
         let elevation = number(a, line)?;
+        macro_rules! save {
+            ($ids:ident $records:ident $index:ident $ty:ident { $($field:ident: $value:expr),* }) => {{
+                let value = $ty { $($field: $value),* };
+                put(tables.$ids, tables.$records, $index, (id, value))?;
+                $index += 1;
+            }};
+        }
         match section {
-            0 => {
-                let demand = number(if b.is_empty() { "0" } else { b }, line)?;
-                put(
-                    tables.junction_ids,
-                    tables.junctions,
-                    j,
-                    id,
-                    Junction { elevation, demand },
-                )?;
-                j += 1;
-            }
-            1 => {
-                put(
-                    tables.reservoir_ids,
-                    tables.reservoirs,
-                    r,
-                    id,
-                    FixedHead { head: elevation },
-                )?;
-                r += 1;
-            }
-            _ => {
-                let tank = Tank {
-                    elevation,
-                    init_level: number(b, line)?,
-                    min_level: number(c, line)?,
-                    max_level: number(d, line)?,
-                    diameter: number(e, line)?,
-                };
-                put(tables.tank_ids, tables.tanks, t, id, tank)?;
-                t += 1;
-            }
+            0 => save!(junction_ids junctions j Junction {
+                elevation: elevation, demand: number(if b.is_empty() { "0" } else { b }, line)?
+            }),
+            1 => save!(reservoir_ids reservoirs r FixedHead { head: elevation }),
+            _ => save!(tank_ids tanks t Tank {
+                elevation: elevation, init_level: number(b, line)?, min_level: number(c, line)?,
+                max_level: number(d, line)?, diameter: number(e, line)?
+            }),
         }
         Ok(())
     })?;
