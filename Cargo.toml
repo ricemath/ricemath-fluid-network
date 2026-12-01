@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-fluid-network"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Steady-state and extended-period hydraulics of water pipe networks for f32 and f64: Hazen-Williams, Darcy-Weisbach and Manning head loss, minor losses, pump curves, emitters and pressure-driven demand, the global gradient method of Todini and Pilati, tanks and demand patterns, and a reader for the core sections of the EPANET input format. no_std, no allocation (caller work slices), bit-identical on every platform through libm."

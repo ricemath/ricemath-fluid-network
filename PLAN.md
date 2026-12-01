@@ -1,9 +1,7 @@
 # PLAN: ricemath-fluid-network
 
-Status: seeded. The seed holds the shared API (float trait, error type, model types and their checks, the
-LDL^T solver), the Hazen-Williams module, the oracle fixtures of every planned function, the specs, the stubs
-and the gate. The SkyBuild factory writes the other modules row by row (section "Rows"). Nothing is
-published; the crate has `publish = false`.
+Status: all rows of release 0.1 are done. The owner decides on the release and then publishes.
+Nothing is published yet; the crate keeps `publish = false`.
 
 Plan row: FLUID-5 (`ricemathplan/domains/fluid-fluids-aero.md`): "Pipe network hydraulics (gradient method,
 Todini-Pilati), EPANET .inp reader, extended period". Port source named by the plan: EPANET
@@ -150,7 +148,35 @@ one kind in file order. The decoders are in `tests/common/mod.rs` (`int`, `at`, 
 
 ## Accuracy table
 
-ACCURACY: the release row fills this table from `docs/validation-report.json`.
+Errors are the largest route O `worst` values from [the validation report](docs/validation-report.json),
+in units of each fixture row's `eps * scale + tiny` (not relative errors or percentages).
+`eps` is the type's machine epsilon, `scale` is the row scale and `tiny` is its smallest normal
+positive value. These are measured fixture results, not bounds for arbitrary inputs.
+
+| Function | f64 error | f32 error |
+|---|---:|---:|
+| `hazen_williams_resistance` | 3.610e1 | 6.008e0 |
+| `hazen_williams_loss` | 2.781e1 | 7.305e0 |
+| `reynolds` | 9.651e-1 | 9.168e-1 |
+| `darcy_friction_factor` | 1.852e0 | 1.723e0 |
+| `darcy_weisbach_loss` | 1.508e0 | 1.655e0 |
+| `manning_loss` | 3.484e0 | 3.277e0 |
+| `minor_loss` | 1.846e0 | 1.763e0 |
+| `pump_curve_one_point` | 9.600e-1 | 5.798e-1 |
+| `pump_curve_three_points` | 1.081e1 | 1.230e1 |
+| `pump_gain` | 1.166e0 | 1.108e0 |
+| `emitter_flow` | 9.273e-1 | 6.941e-1 |
+| `pressure_demand` | 1.172e0 | 8.906e-1 |
+| `tank_area` | 0.000e0 | 3.200e-1 |
+| `tank_volume` | 0.000e0 | 3.200e-1 |
+| `tank_step` | 1.667e-1 | 4.501e-1 |
+| `pattern_factor` | 0.000e0 | 0.000e0 |
+| `gga_solve` | 2.279e3 | 7.155e2 |
+| `inp_counts` | 0.000e0 | 0.000e0 |
+| `inp_read` | 0.000e0 | 0.000e0 |
+| `flow_unit_factor` | 7.133e-1 | 0.000e0 |
+| `pipe_loss` | 1.176e1 | 3.546e0 |
+| `eps_run` | 9.646e0 | 1.159e1 |
 
 ## Fixture rule for the rows
 
