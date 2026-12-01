@@ -55,6 +55,12 @@ use crate::model::{GRAVITY, area};
 ///
 /// SI units: `q` in m^3/s, `diameter` in m, `viscosity` in m^2/s.
 ///
+/// # Usage
+///
+/// To find the flow regime of a full pipe, for example before [`darcy_friction_factor`].
+/// `q` in m^3/s (finite, either sign); `diameter` in m and `viscosity` in m^2/s (finite, > 0).
+/// Do not pass dynamic viscosity (Pa s) or a diameter in mm.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for nonfinite `q`, or nonpositive or nonfinite `diameter`
@@ -63,9 +69,16 @@ use crate::model::{GRAVITY, area};
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::darcy::reynolds;
-/// assert_eq!(reynolds(0.0_f64, 0.2, 1e-6).unwrap().to_bits(), 0);
+/// use ricemath_fluid_network::reynolds;
+/// // Test numbers: velocity 1 m/s in a 0.2 m pipe.
+/// let re = reynolds(0.01 * core::f64::consts::PI, 0.2, 1e-6).unwrap();
+/// assert!((re - 200_000.0).abs() < 1e-6);
 /// ```
+///
+/// # See also
+///
+/// - [`darcy_friction_factor`]: takes this number as `re`.
+/// - [`darcy_weisbach_loss`]: computes it itself.
 pub fn reynolds<T: Float>(q: T, diameter: T, viscosity: T) -> Result<T, Error> {
     check_finite("q", q)?;
     check_positive("diameter", diameter)?;
@@ -121,6 +134,12 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
 /// and the cubic Hermite transition defined in the module documentation between them.
 /// Swamee-Jain is `0.25 / log10(rel_roughness / 3.7 + 5.74 / Re^0.9)^2`.
 ///
+/// # Usage
+///
+/// For the factor alone; for a head loss use [`darcy_weisbach_loss`].
+/// `re` is finite and > 0; `rel_roughness` (roughness / diameter) is finite and >= 0.
+/// Do not pass the absolute roughness in m. This is the Darcy factor, not the Fanning factor.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for nonpositive or nonfinite `re`, then negative or
@@ -129,9 +148,16 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::darcy::darcy_friction_factor;
-/// assert_eq!(darcy_friction_factor(64.0_f64, 0.0).unwrap().to_bits(), 1.0_f64.to_bits());
+/// use ricemath_fluid_network::darcy_friction_factor;
+/// // Laminar range: f = 64 / Re.
+/// let f = darcy_friction_factor(1000.0_f64, 0.0).unwrap();
+/// assert!((f - 0.064).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// - [`reynolds`]: gives `re` from a flow.
+/// - [`darcy_weisbach_loss`]: applies the factor to a pipe.
 pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
     check_positive("re", re)?;
     check_non_negative("rel_roughness", rel_roughness)?;
@@ -147,6 +173,12 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 /// `dh/dq = (length / diameter) |v| (2 f + Re df/dRe) / (2 g A)`.
 /// Here `v = q / A`, and `f` follows [`darcy_friction_factor`].
 ///
+/// # Usage
+///
+/// When viscosity matters. No minor loss: for that see [`pipe_loss`](crate::pipe_loss).
+/// `q` in m^3/s (finite, either sign); `length`, `diameter` in m (> 0); `viscosity` in m^2/s (> 0).
+/// `roughness` is absolute, in m (>= 0): not relative, not in mm.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for nonfinite `q`; nonpositive or nonfinite `length`
@@ -156,11 +188,17 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::darcy::darcy_weisbach_loss;
-/// let [h, slope] = darcy_weisbach_loss(0.0_f64, 80.0, 0.2, 1e-4, 1e-6).unwrap();
-/// assert_eq!(h.to_bits(), 0);
-/// assert!(slope > 0.0);
+/// use ricemath_fluid_network::darcy_weisbach_loss;
+/// // Test numbers: laminar flow, so the loss is linear in q.
+/// let [h, g] = darcy_weisbach_loss(1e-5_f64, 80.0, 0.2, 1e-4, 1e-6).unwrap();
+/// assert!(h > 0.0 && (h - g * 1e-5).abs() <= 1e-12 * h);
 /// ```
+///
+/// # See also
+///
+/// - [`hazen_williams_loss`](crate::hazen_williams_loss): empirical law with a C value.
+/// - [`manning_loss`](crate::manning_loss): law with a Manning n.
+/// - [`darcy_friction_factor`]: the factor alone.
 pub fn darcy_weisbach_loss<T: Float>(
     q: T,
     length: T,

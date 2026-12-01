@@ -161,6 +161,13 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 /// start at 1 m/s; closed pipes carry zero. Uses caller storage only and the iteration
 /// order and derivative floor of the module documentation.
 ///
+/// # Usage
+///
+/// For one steady state; for patterns and tanks over time use [`eps_run`](crate::eps_run).
+/// `net` in m and m^3/s; `loss(k, q)` returns `[h, dh/dq]`, as [`pipe_loss`](crate::pipe_loss) does.
+/// `work` needs [`work_len`](crate::work_len) values; `heads` one per junction, `flows` one per pipe.
+/// Each junction needs a path through open pipes to a fixed head. Node numbers: junctions first.
+///
 /// # Errors
 ///
 /// Returns input errors from the network, options and slice checks, loss closure errors
@@ -171,7 +178,7 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 ///
 /// ```
 /// use ricemath_fluid_network::{FixedHead, Junction, Network, Options, Pipe};
-/// use ricemath_fluid_network::gga::gga_solve;
+/// use ricemath_fluid_network::gga_solve;
 /// let j = [Junction { elevation: 0.0, demand: 0.125_f64 }];
 /// let f = [FixedHead { head: 1.0 }];
 /// let p = [Pipe { start: 1, end: 0, length: 1.0, diameter: 1.0,
@@ -183,6 +190,12 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 /// assert!((flows[0] - 0.125).abs() < 1e-15);
 /// assert!((heads[0] - 0.875).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// - [`eps_run`](crate::eps_run): repeats this solve over time.
+/// - [`pipe_loss`](crate::pipe_loss): the loss of one pipe, for the closure.
+/// - [`ldlt_solve`]: the linear solve inside.
 pub fn gga_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
     net: &Network<'_, T>,
     mut loss: F,

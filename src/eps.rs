@@ -195,6 +195,13 @@ fn check_lengths<T: Float>(
 /// the lengths `work`, `junctions`, `fixed`, `heads`, `flows`, `levels` (see
 /// [`EpsBuffers`] and [`EpsResults`]).
 ///
+/// # Usage
+///
+/// For heads, flows and tank levels over time; for one steady state use [`gga_solve`].
+/// SI: m, m^3/s, s. `steps` >= 1; both time steps > 0; `pattern` not empty, values >= 0.
+/// Size the slices as [`EpsBuffers`] and [`EpsResults`] say. Do not give time steps in hours.
+/// A full or empty tank keeps its level at the limit and its pipes stay open.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] with a name above. Errors of [`gga_solve`] and of the law come
@@ -204,7 +211,7 @@ fn check_lengths<T: Float>(
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
+/// use ricemath_fluid_network::{EpsBuffers, EpsModel, EpsResults, eps_run};
 /// use ricemath_fluid_network::law::Law;
 /// use ricemath_fluid_network::{FixedHead, Junction, Options, Pipe, Tank};
 /// // Test numbers: a tank of area pi feeds a demand of 0.01 pi for 10 s: 0.1 m less.
@@ -223,6 +230,12 @@ fn check_lengths<T: Float>(
 ///     EpsResults { heads: &mut heads, flows: &mut flows, levels: &mut levels }).unwrap();
 /// assert!((levels[1] - 2.9).abs() < 1e-12);
 /// ```
+///
+/// # See also
+///
+/// - [`gga_solve`]: one steady solve.
+/// - [`tank_step`]: one explicit level step of one tank.
+/// - [`pattern_factor`]: the demand multiplier at a time.
 pub fn eps_run<T: Float>(
     model: &EpsModel<'_, T>,
     options: &Options<T>,
