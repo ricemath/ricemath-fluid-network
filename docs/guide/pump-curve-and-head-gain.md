@@ -24,9 +24,7 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
 }
 ```
 
-## Supply inputs in SI units
-
-All values must be finite. These are API domains, not operating limits.
+## Supply finite inputs in SI units
 
 | Input | Unit | Valid range | Outside range |
 |---|---|---|---|
@@ -41,6 +39,7 @@ All values must be finite. These are API domains, not operating limits.
 Use `?` as shown, or correct the argument named by `Error::InvalidInput { name, reason }`. Validation follows
 signature order. `Error::NoValue` means a nonfinite result, including a steep curve coefficient or the
 zero-flow slope when c < 1. Check units and the evaluation point; consider f64 for f32 overflow.
+
 ## Interpret measured accuracy
 
 | Function | f64 | f32 |
@@ -49,7 +48,8 @@ zero-flow slope when c < 1. Check units and the evaluation point; consider f64 f
 | pump_curve_three_points | 1.081e1 | 1.230e1 |
 | pump_gain | 1.166e0 | 1.108e0 |
 
-[Report](../validation-report.json) route O worst values are error / (eps * scale + tiny): machine epsilon, fixture scale and smallest normal positive value.
+[Report](../validation-report.json) route O worst values measure error / (eps * scale + tiny):
+machine epsilon, fixture scale and smallest normal positive value.
 These fixture measurements are not relative errors or bounds for arbitrary inputs. See [validation
 routes](../../PLAN.md#sources-and-validation-routes).
 

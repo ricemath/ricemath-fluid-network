@@ -5,8 +5,6 @@ Compute Chezy-Manning (Manning) head loss in m of water and its flow derivative 
 
 ## Compute loss from Manning n
 
-These are synthetic test inputs, not suggested pipe properties.
-
 ```rust
 fn main() -> Result<(), ricemath_fluid_network::Error> {
     use ricemath_fluid_network::manning_loss;
@@ -38,7 +36,8 @@ magnitudes; consider f64 when f32 cannot represent the result.
 |---|---:|---:|
 | manning_loss | 3.484e0 | 3.277e0 |
 
-[Report](../validation-report.json) route O worst values are error / (eps * scale + tiny): machine epsilon, fixture scale and smallest normal positive value.
+[Report](../validation-report.json) route O worst values measure error / (eps * scale + tiny):
+machine epsilon, fixture scale and smallest normal positive value.
 These fixture measurements are not relative errors, percentages or bounds for arbitrary inputs. See
 [validation routes](../../PLAN.md#sources-and-validation-routes).
 

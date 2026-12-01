@@ -6,8 +6,6 @@ Swamee-Jain.
 
 ## Compute Reynolds number, friction factor and loss
 
-The inputs below are synthetic test numbers.
-
 ```rust
 fn main() -> Result<(), ricemath_fluid_network::Error> {
     use ricemath_fluid_network::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
@@ -46,7 +44,8 @@ Use `?` as shown, or correct the first invalid argument named by `Error::Invalid
 | darcy_friction_factor | 1.852e0 | 1.723e0 |
 | darcy_weisbach_loss | 1.508e0 | 1.655e0 |
 
-[Report](../validation-report.json) route O worst values are error / (eps * scale + tiny): machine epsilon, fixture scale and smallest normal positive value.
+[Report](../validation-report.json) route O worst values measure error / (eps * scale + tiny):
+machine epsilon, fixture scale and smallest normal positive value.
 These fixture measurements are not relative errors or bounds for arbitrary inputs. See [validation
 routes](../../PLAN.md#sources-and-validation-routes).
 
