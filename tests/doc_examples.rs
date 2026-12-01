@@ -254,11 +254,26 @@ fn pump_curve_and_head_gain_block_1() -> Result<(), Error> {
 fn given_guides_when_reading_rust_blocks_then_each_matches_a_running_test() {
     let source = include_str!("doc_examples.rs");
     for (page, test) in [
-        ("hazen-williams-head-loss", "hazen_williams_head_loss_block_1"),
-        ("darcy-weisbach-head-loss", "darcy_weisbach_head_loss_block_1"),
-        ("manning-full-pipe-head-loss", "manning_full_pipe_head_loss_block_1"),
-        ("minor-loss-from-coefficient", "minor_loss_from_coefficient_block_1"),
-        ("pump-curve-and-head-gain", "pump_curve_and_head_gain_block_1"),
+        (
+            "hazen-williams-head-loss",
+            "hazen_williams_head_loss_block_1",
+        ),
+        (
+            "darcy-weisbach-head-loss",
+            "darcy_weisbach_head_loss_block_1",
+        ),
+        (
+            "manning-full-pipe-head-loss",
+            "manning_full_pipe_head_loss_block_1",
+        ),
+        (
+            "minor-loss-from-coefficient",
+            "minor_loss_from_coefficient_block_1",
+        ),
+        (
+            "pump-curve-and-head-gain",
+            "pump_curve_and_head_gain_block_1",
+        ),
     ] {
         let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
         let guide = std::fs::read_to_string(path).unwrap();
@@ -269,6 +284,10 @@ fn given_guides_when_reading_rust_blocks_then_each_matches_a_running_test() {
         let signature = format!("fn {test}() -> Result<(), Error> {{\n");
         let tested = source.split_once(&signature).unwrap().1;
         let tested = tested.split_once("\n}\n").unwrap().0;
-        assert_eq!(body.trim_end(), format!("{tested}\n}}").trim_end(), "{page}");
+        assert_eq!(
+            body.trim_end(),
+            format!("{tested}\n}}").trim_end(),
+            "{page}"
+        );
     }
 }
