@@ -115,9 +115,8 @@ pub struct EpsResults<'r, T> {
     pub levels: &'r mut [T],
 }
 
-/// The checks of [`Network::check`] for the network of step 0. The reservoirs and tanks are
-/// not yet in one slice (the buffer lengths are checked later), so the node count and the
-/// heads are checked here; [`Network::check`] checks the fields of each pipe.
+/// The rules of [`Network::check`] for the network of step 0, applied here because the
+/// buffer that joins reservoirs and tanks is not yet checked.
 fn check_network<T: Float>(model: &EpsModel<'_, T>) -> Result<(), Error> {
     let mut junctions = model.junctions.iter();
     if !junctions.all(|j| j.elevation.is_finite() && j.demand.is_finite()) {
@@ -130,19 +129,11 @@ fn check_network<T: Float>(model: &EpsModel<'_, T>) -> Result<(), Error> {
         return Err(invalid("fixed", "needs a node, each with a finite head"));
     }
     let nodes = model.junctions.len() + fixed;
-    let two = [FixedHead { head: T::ZERO }; 2];
     let pipe_ok = |p: &Pipe<T>| {
-        let alone = [Pipe {
-            start: 0,
-            end: 1,
-            ..*p
-        }];
-        let net = Network {
-            junctions: &[],
-            fixed: &two,
-            pipes: &alone,
-        };
-        p.start < nodes && p.end < nodes && p.start != p.end && net.check().is_ok()
+        let shape = [p.length, p.diameter, p.roughness];
+        let positive = shape.iter().all(|&v| v.is_finite() && v > T::ZERO);
+        let minor = p.minor_loss.is_finite() && p.minor_loss >= T::ZERO;
+        p.start < nodes && p.end < nodes && p.start != p.end && positive && minor
     };
     if model.pipes.is_empty() || !model.pipes.iter().all(pipe_ok) {
         return Err(invalid("pipes", "needs a pipe, each with valid fields"));
@@ -156,11 +147,9 @@ fn check_model<T: Float>(model: &EpsModel<'_, T>, options: &Options<T>) -> Resul
         return Err(invalid("tanks", "each tank must pass Tank::check"));
     }
     check_network(model)?;
-    if model.pattern.is_empty() {
-        return Err(invalid("pattern", "must hold at least one value"));
-    }
-    for &factor in model.pattern {
-        check_non_negative("pattern", factor)?;
+    let factor_ok = |&f: &T| check_non_negative("pattern", f).is_ok();
+    if model.pattern.is_empty() || !model.pattern.iter().all(factor_ok) {
+        return Err(invalid("pattern", "needs values, finite and not below 0"));
     }
     check_positive("hydraulic_step", model.hydraulic_step)?;
     check_positive("pattern_step", model.pattern_step)?;
@@ -264,8 +253,8 @@ pub fn eps_run<T: Float>(
             *node = FixedHead { head };
         }
         let network = Network {
-            junctions: buffers.junctions,
-            fixed: buffers.fixed,
+            junctions,
+            fixed,
             pipes: model.pipes,
         };
         let (head_row, head_rest) = heads.split_at_mut(nj);
