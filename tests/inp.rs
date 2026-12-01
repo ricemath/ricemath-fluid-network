@@ -1,9 +1,7 @@
 //! INP fixture replays and round-trip, sizing, error-order and unit checks.
 mod common;
 use FlowUnits::{Afd, Cfs, Cmd, Cmh, Gpm, Imgd, Lpm, Lps, Mgd, Mld};
-use ricemath_fluid_network::inp::{
-    FlowUnits, HeadlossFormula, InpTables, flow_unit_factor, inp_counts, inp_read,
-};
+use ricemath_fluid_network::inp::{FlowUnits, InpTables, flow_unit_factor, inp_counts, inp_read};
 use ricemath_fluid_network::{Error, FixedHead, Float, Junction};
 const UNITS: [FlowUnits; 10] = [Cfs, Gpm, Mgd, Imgd, Afd, Lps, Lpm, Mld, Cmh, Cmd];
 fn n<T: Float>(c: usize) -> T {
@@ -32,29 +30,22 @@ fn tables<'a, T: Float, R>(
 fn pick<T: Float>(text: &str, kind: usize, i: usize) -> Result<T, Error> {
     tables(text, |t| {
         let o = inp_read(text, t)?;
-        Ok(match kind {
-            0 => t.junctions[i].elevation,
-            1 => t.junctions[i].demand,
-            2 => t.reservoirs[i].head,
-            3 => t.tanks[i].elevation,
-            4 => t.tanks[i].init_level,
-            5 => t.tanks[i].min_level,
-            6 => t.tanks[i].max_level,
-            7 => t.tanks[i].diameter,
-            8 => n(t.pipes[i].start),
-            9 => n(t.pipes[i].end),
-            10 => t.pipes[i].length,
-            11 => t.pipes[i].diameter,
-            12 => t.pipes[i].roughness,
-            13 => t.pipes[i].minor_loss,
-            14 => n(usize::from(t.pipes[i].open)),
-            15 => n(UNITS.iter().position(|u| *u == o.units).unwrap()),
-            _ => n(match o.headloss {
-                HeadlossFormula::HazenWilliams => 0,
-                HeadlossFormula::DarcyWeisbach => 1,
-                HeadlossFormula::ChezyManning => 2,
-            }),
-        })
+        macro_rules! select {
+            ($($k:literal => $records:ident.$field:ident),+) => {
+                match kind {
+                    $($k => t.$records[i].$field,)+
+                    8 => n(t.pipes[i].start), 9 => n(t.pipes[i].end),
+                    14 => n(usize::from(t.pipes[i].open)),
+                    15 => n(o.units as usize), _ => n(o.headloss as usize),
+                }
+            };
+        }
+        Ok(
+            select!(0 => junctions.elevation, 1 => junctions.demand, 2 => reservoirs.head,
+            3 => tanks.elevation, 4 => tanks.init_level, 5 => tanks.min_level,
+            6 => tanks.max_level, 7 => tanks.diameter, 10 => pipes.length,
+            11 => pipes.diameter, 12 => pipes.roughness, 13 => pipes.minor_loss),
+        )
     })
 }
 fn replays<T: Float>() {
@@ -103,7 +94,6 @@ fn round_trip<T: Float>() {
         }
     }
 }
-
 #[test]
 fn wrong_slice_lengths() {
     macro_rules! wrong {

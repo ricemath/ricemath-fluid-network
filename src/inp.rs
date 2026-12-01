@@ -66,14 +66,11 @@
 //!   pass 2 reads PIPES (so a pipe may name a node of a later section); the first error
 //!   in this order is returned.
 //! ```
-
 use crate::error::{Error, invalid};
 use crate::float::Float;
 use crate::model::{FixedHead, Junction, Pipe, Tank};
-
 type Parsed<T> = Result<T, Error>;
 type Record<'a> = (usize, usize, &'a str);
-// Keep enum spellings, documentation and case-insensitive decoding together.
 macro_rules! codes {
     ($name:ident, $doc:literal; $($variant:ident => $code:literal),+) => {
         #[doc = $doc]
@@ -93,8 +90,6 @@ codes!(FlowUnits, "Flow units; factors are defined by the module's exact unit de
     Lps => "LPS", Lpm => "LPM", Mld => "MLD", Cmh => "CMH", Cmd => "CMD");
 codes!(HeadlossFormula, "Head loss formula selected by the file.";
     HazenWilliams => "H-W", DarcyWeisbach => "D-W", ChezyManning => "C-M");
-
-// These records share public field documentation and their specified derives.
 macro_rules! record {
     ($(#[$attr:meta])* $name:ident [$($params:tt)*], $doc:literal; $($field:ident: $ty:ty => $description:literal),+) => {
         #[doc = $doc]
@@ -125,19 +120,14 @@ fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Pa
             continue;
         }
         if let Some(header) = data.strip_prefix('[') {
-            let (name, _) = header
-                .split_once(']')
-                .ok_or(parse_error(line, "bad section header"))?;
+            let error = parse_error(line, "bad section header");
+            let (name, _) = header.split_once(']').ok_or(error)?;
             if name.eq_ignore_ascii_case("END") {
                 break;
             }
             let names = ["JUNCTIONS", "RESERVOIRS", "TANKS", "PIPES", "OPTIONS"];
-            section = Some(
-                names
-                    .iter()
-                    .position(|s| name.eq_ignore_ascii_case(s))
-                    .unwrap_or(5),
-            );
+            let index = names.iter().position(|s| name.eq_ignore_ascii_case(s));
+            section = Some(index.unwrap_or(5));
         } else {
             let section = section.ok_or(parse_error(line, "data before section"))?;
             row((line, section, data))?;
@@ -176,22 +166,18 @@ fn fields(text: &str, line: usize, minimum: usize) -> Parsed<[&str; 8]> {
         *slot = word;
         count += 1;
     }
-    if count < minimum {
-        Err(parse_error(line, "too few fields"))
-    } else {
-        Ok(out)
-    }
+    (count >= minimum)
+        .then_some(out)
+        .ok_or(parse_error(line, "too few fields"))
 }
 fn number<T: Float>(word: &str, line: usize) -> Parsed<T> {
     let value = word
         .parse::<f64>()
         .map_err(|_| parse_error(line, "bad number"))?;
     let rounded = T::from_f64(value);
-    if value.is_finite() && rounded.is_finite() {
-        Ok(rounded)
-    } else {
-        Err(parse_error(line, "bad number"))
-    }
+    (value.is_finite() && rounded.is_finite())
+        .then_some(rounded)
+        .ok_or(parse_error(line, "bad number"))
 }
 fn put<'a, V>(ids: &mut [&'a str], dst: &mut [V], i: usize, row: (&'a str, V)) -> Parsed<()> {
     let error = || invalid("tables", "incorrect slice length");
@@ -230,8 +216,7 @@ fn pipe<'a, T: Float>(
     let end = node(tables, last, line)?;
     let (length, diameter, roughness) = (number(a, line)?, number(b, line)?, number(c, line)?);
     let minor_loss = number(if d.is_empty() { "0" } else { d }, line)?;
-    let status = if status.is_empty() { "OPEN" } else { status };
-    let open = status.eq_ignore_ascii_case("OPEN");
+    let open = status.is_empty() || status.eq_ignore_ascii_case("OPEN");
     if !open && !status.eq_ignore_ascii_case("CLOSED") {
         return Err(parse_error(line, "bad status"));
     }
