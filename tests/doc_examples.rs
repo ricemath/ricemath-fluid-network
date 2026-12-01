@@ -253,27 +253,12 @@ fn pump_curve_and_head_gain_block_1() -> Result<(), Error> {
 #[test]
 fn given_guides_when_reading_rust_blocks_then_each_matches_a_running_test() {
     let source = include_str!("doc_examples.rs");
-    for (page, test) in [
-        (
-            "hazen-williams-head-loss",
-            "hazen_williams_head_loss_block_1",
-        ),
-        (
-            "darcy-weisbach-head-loss",
-            "darcy_weisbach_head_loss_block_1",
-        ),
-        (
-            "manning-full-pipe-head-loss",
-            "manning_full_pipe_head_loss_block_1",
-        ),
-        (
-            "minor-loss-from-coefficient",
-            "minor_loss_from_coefficient_block_1",
-        ),
-        (
-            "pump-curve-and-head-gain",
-            "pump_curve_and_head_gain_block_1",
-        ),
+    for page in [
+        "hazen-williams-head-loss",
+        "darcy-weisbach-head-loss",
+        "manning-full-pipe-head-loss",
+        "minor-loss-from-coefficient",
+        "pump-curve-and-head-gain",
     ] {
         let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
         let guide = std::fs::read_to_string(path).unwrap();
@@ -281,7 +266,8 @@ fn given_guides_when_reading_rust_blocks_then_each_matches_a_running_test() {
         assert_eq!(blocks.len(), 1, "{page}: each Rust block needs a test");
         let block = blocks[0].split_once("```").unwrap().0;
         let body = block.split_once("{\n").unwrap().1;
-        let signature = format!("fn {test}() -> Result<(), Error> {{\n");
+        let test = page.replace('-', "_");
+        let signature = format!("fn {test}_block_1() -> Result<(), Error> {{\n");
         let tested = source.split_once(&signature).unwrap().1;
         let tested = tested.split_once("\n}\n").unwrap().0;
         assert_eq!(

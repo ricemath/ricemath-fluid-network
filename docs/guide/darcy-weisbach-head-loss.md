@@ -1,8 +1,8 @@
 # Compute Darcy-Weisbach pipe head loss
 
-Compute Darcy-Weisbach head loss in m of water and its flow derivative from flow in m^3/s,
-absolute roughness in m and kinematic viscosity in m^2/s.
-It uses Hagen-Poiseuille laminar flow, a cubic Hermite transition and Swamee-Jain.
+Compute Darcy-Weisbach head loss in m of water and its flow derivative from flow in m^3/s, absolute roughness
+in m and kinematic viscosity in m^2/s. It uses Hagen-Poiseuille laminar flow, a cubic Hermite transition and
+Swamee-Jain.
 
 ## Compute Reynolds number, friction factor and loss
 
@@ -22,9 +22,7 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
 }
 ```
 
-## Supply inputs in SI units
-
-All inputs must be finite. These are API domains, not design limits.
+## Supply finite inputs in SI units
 
 | Input | Unit | Valid range | Outside range |
 |---|---|---|---|
@@ -39,11 +37,8 @@ All inputs must be finite. These are API domains, not design limits.
 
 Use `?` as shown, or correct the first invalid argument named by `Error::InvalidInput { name, reason }`.
 `Error::NoValue` means a nonfinite result; check units and consider f64 for f32 overflow.
-See [the error enum](../../src/error.rs).
 
 ## Interpret measured accuracy
-
-[Validation report](../validation-report.json) route O worst values:
 
 | Function | f64 | f32 |
 |---|---:|---:|
@@ -51,22 +46,19 @@ See [the error enum](../../src/error.rs).
 | darcy_friction_factor | 1.852e0 | 1.723e0 |
 | darcy_weisbach_loss | 1.508e0 | 1.655e0 |
 
-Values are error / (eps * scale + tiny): machine epsilon, fixture scale and smallest normal
-positive value. These fixture measurements are not relative errors or bounds for arbitrary inputs.
-See [validation routes](../../PLAN.md#sources-and-validation-routes).
+[Report](../validation-report.json) route O worst values are error / (eps * scale + tiny): machine epsilon, fixture scale and smallest normal positive value.
+These fixture measurements are not relative errors or bounds for arbitrary inputs. See [validation
+routes](../../PLAN.md#sources-and-validation-routes).
 
 ## Avoid unit and edge-input mistakes
 
-Use kinematic viscosity, not dynamic viscosity in Pa s. Pass absolute roughness
-to the loss call and roughness / diameter to the factor call. Use the Darcy factor.
-The Fanning factor differs. The laminar branch includes Re <= 2000 and zero flow;
-Swamee-Jain starts at Re >= 4000. The transition is a rule of this crate.
-At zero flow `reynolds` returns zero and the loss call works; the factor call rejects zero Re.
-For f32, nonfinite inputs give InvalidInput; nonfinite results give NoValue.
-See [the spec](../../spec/darcy.yaml).
+Use kinematic viscosity, not dynamic viscosity in Pa s. Pass absolute roughness to the loss call and roughness
+/ diameter to the factor call. Use the Darcy factor. The Fanning factor differs. The laminar branch includes
+Re <= 2000 and zero flow; Swamee-Jain starts at Re >= 4000. The transition is a rule of this crate. At zero
+flow `reynolds` returns zero and the loss call works; the factor call rejects zero Re. For f32, nonfinite
+inputs give InvalidInput; nonfinite results give NoValue. See [the spec](../../spec/darcy.yaml).
 
 ## Related
 
-Compare [Hazen-Williams](hazen-williams-head-loss.md) and
-[Chezy-Manning](manning-full-pipe-head-loss.md); add
+Compare [Hazen-Williams](hazen-williams-head-loss.md) and [Chezy-Manning](manning-full-pipe-head-loss.md); add
 [fitting loss](minor-loss-from-coefficient.md) with [`pipe_loss`](../../src/law.rs).
