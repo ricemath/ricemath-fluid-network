@@ -4,7 +4,8 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 const CHECKER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_fn_docs.py");
-const SECTIONS: &str = "/// # Usage\n/// Text.\n/// # Examples\n/// Text.\n/// # See also\n/// Text.\n";
+const SECTIONS: &str =
+    "/// # Usage\n/// Text.\n/// # Examples\n/// Text.\n/// # See also\n/// Text.\n";
 
 fn diagnostics(source: &str) -> String {
     let mut child = Command::new("python3")
@@ -25,7 +26,9 @@ fn diagnostics(source: &str) -> String {
         .expect("checker stdin")
         .write_all(source.as_bytes())
         .expect("write Rust source");
-    let output = child.wait_with_output().expect("finish documentation checker");
+    let output = child
+        .wait_with_output()
+        .expect("finish documentation checker");
     assert!(output.status.success(), "{:?}", output);
     String::from_utf8(output.stdout).expect("UTF-8 diagnostics")
 }
@@ -36,7 +39,10 @@ fn missing_sections_report_function_line_and_each_heading() {
     assert!(errors.contains("src/probe.rs:2"));
     for heading in ["# Usage", "# Examples", "# See also"] {
         assert!(errors.contains(heading), "{errors}");
-        let source = format!("{}pub fn incomplete() {{}}", SECTIONS.replace(heading, "Other"));
+        let source = format!(
+            "{}pub fn incomplete() {{}}",
+            SECTIONS.replace(heading, "Other")
+        );
         assert!(diagnostics(&source).contains(heading));
     }
     assert!(!errors.contains("# Errors"));
@@ -50,7 +56,11 @@ fn result_returns_require_errors_even_across_lines_and_attributes() {
     let errors = diagnostics(&source);
     assert!(errors.contains("checked") && errors.contains("# Errors"));
     assert_eq!(errors.lines().count(), 1);
-    assert!(diagnostics(&format!("/// # Errors\n{source}")).trim().is_empty());
+    assert!(
+        diagnostics(&format!("/// # Errors\n{source}"))
+            .trim()
+            .is_empty()
+    );
     let source = format!("{SECTIONS}pub fn callback<F: Fn() -> Result<(), E>>(f: F) {{}}");
     assert!(diagnostics(&source).trim().is_empty());
 }
@@ -87,7 +97,8 @@ fn methods_and_qualified_functions_keep_their_own_docs() {
 
 #[test]
 fn fenced_headings_and_docs_of_other_items_do_not_satisfy_sections() {
-    let fenced = "/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn missing() {}";
+    let fenced =
+        "/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn missing() {}";
     assert!(diagnostics(fenced).contains("# Usage"));
     let detached = format!("{SECTIONS}pub struct Other;\npub fn missing() {{}}");
     assert!(diagnostics(&detached).contains("# Usage"));
