@@ -88,7 +88,13 @@ fn curve_passes_through_its_points() {
             );
         }
     }
-    for (flow, head) in [(1e-4, 0.5), (0.01, 30.0), (0.05, 120.0), (2.0, 0.5), (1.0, 3.0)] {
+    for (flow, head) in [
+        (1e-4, 0.5),
+        (0.01, 30.0),
+        (0.05, 120.0),
+        (2.0, 0.5),
+        (1.0, 3.0),
+    ] {
         let [shutoff, coefficient, exponent] = pump_curve_one_point(flow, head).unwrap();
         let on_curve = shutoff - coefficient * flow.powf(exponent);
         assert!(
@@ -113,7 +119,10 @@ fn gain_falls_with_flow() {
     let mut previous = f64::MAX;
     for _ in 0..20 {
         let [head, slope] = pump_gain([40.0, 4000.0, 2.0], 1.0, flow).unwrap();
-        assert!(head < previous, "q={flow}: {head} then not below {previous}");
+        assert!(
+            head < previous,
+            "q={flow}: {head} then not below {previous}"
+        );
         assert!(slope <= 0.0, "q={flow}: slope {slope}");
         previous = head;
         flow += 0.005;
@@ -162,10 +171,17 @@ fn speed_one_is_the_curve() {
 /// Route P: the slope at `q = 0` is 0 when `c > 1`, and `Error::NoValue` when `c < 1`.
 #[test]
 fn slope_at_zero_flow() {
-    for (curve, speed) in [([40.0, 4000.0, 2.0], 1.0), ([60.0, 1500.0, 1.5], 0.6), ([8.0, 3.0, 3.0], 1.25)]
-    {
+    for (curve, speed) in [
+        ([40.0, 4000.0, 2.0], 1.0),
+        ([60.0, 1500.0, 1.5], 0.6),
+        ([8.0, 3.0, 3.0], 1.25),
+    ] {
         let [_, slope] = pump_gain(curve, speed, 0.0).unwrap();
-        assert_eq!(slope.abs().to_bits(), 0, "{curve:?} speed {speed} slope {slope}");
+        assert_eq!(
+            slope.abs().to_bits(),
+            0,
+            "{curve:?} speed {speed} slope {slope}"
+        );
     }
     assert!(matches!(
         pump_gain([20.0, 12.0, 0.8], 1.0, 0.0),
@@ -246,7 +262,10 @@ fn input_errors_name_the_argument() {
     assert_eq!(name2(pump_gain([10.0, -1.0, 2.0], 1.0, 0.1)), "curve");
     assert_eq!(name2(pump_gain([10.0, f64::NAN, 2.0], 1.0, 0.1)), "curve");
     assert_eq!(name2(pump_gain([10.0, 1.0, 0.0], 1.0, 0.1)), "curve");
-    assert_eq!(name2(pump_gain([10.0, 1.0, f64::INFINITY], 1.0, 0.1)), "curve");
+    assert_eq!(
+        name2(pump_gain([10.0, 1.0, f64::INFINITY], 1.0, 0.1)),
+        "curve"
+    );
     assert_eq!(name2(pump_gain([10.0, 1.0, 2.0], 0.0, 0.1)), "speed");
     assert_eq!(name2(pump_gain([10.0, 1.0, 2.0], f64::NAN, 0.1)), "speed");
     assert_eq!(name2(pump_gain([10.0, 1.0, 2.0], 1.0, -0.1)), "q");
