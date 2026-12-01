@@ -192,7 +192,10 @@ fn check_lengths<T: Float>(
         return Err(invalid("junctions", "must hold one value per junction"));
     }
     if buffers.fixed.len() != model.reservoirs.len() + nt {
-        return Err(invalid("fixed", "must hold one value per reservoir and tank"));
+        return Err(invalid(
+            "fixed",
+            "must hold one value per reservoir and tank",
+        ));
     }
     if Some(results.heads.len()) != steps.checked_mul(nj) {
         return Err(invalid("heads", "must hold steps * junctions values"));

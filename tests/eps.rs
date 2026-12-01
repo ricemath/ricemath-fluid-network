@@ -25,7 +25,14 @@ fn lengths<T: Float>(m: &EpsModel<'_, T>) -> [usize; 6] {
     let (nj, nt, np) = (m.junctions.len(), m.tanks.len(), m.pipes.len());
     let fixed = m.reservoirs.len() + nt;
     let (heads, flows) = (m.steps * nj, m.steps * np);
-    [work_len(nj, np), nj, fixed, heads, flows, (m.steps + 1) * nt]
+    [
+        work_len(nj, np),
+        nj,
+        fixed,
+        heads,
+        flows,
+        (m.steps + 1) * nt,
+    ]
 }
 
 type Out<T> = [Vec<T>; 3];
@@ -123,7 +130,10 @@ fn tank_volumes_balance_and_levels_stay_in_limits() {
                 }
                 let volume = core::f64::consts::PI * t.diameter * t.diameter / 4.0 * (new - old);
                 let want = inflow * d.hydraulic_step;
-                assert!((volume - want).abs() <= 1e-9 * want.abs(), "{volume} {want}");
+                assert!(
+                    (volume - want).abs() <= 1e-9 * want.abs(),
+                    "{volume} {want}"
+                );
                 balanced += 1;
             }
         }
@@ -178,7 +188,7 @@ fn steady() -> common::EpsData<f64> {
 fn constant_pattern_without_tanks_repeats_each_step() {
     let d = steady();
     let [heads, flows, levels] = all(&model(&d)).unwrap();
-    assert!(levels.is_empty());
+    assert_eq!(levels.len(), 0);
     for (values, n) in [(heads, d.junctions.len()), (flows, d.pipes.len())] {
         for step in values.chunks_exact(n) {
             assert_eq!(bits(step), bits(&values[..n]));
@@ -186,8 +196,8 @@ fn constant_pattern_without_tanks_repeats_each_step() {
     }
 }
 
-fn name<T>(r: Result<T, Error>) -> &'static str {
-    match r {
+fn name<T>(r: &Result<T, Error>) -> &'static str {
+    match *r {
         Err(Error::InvalidInput { name, .. }) => name,
         _ => "none",
     }
@@ -203,11 +213,11 @@ fn wrong_slice_lengths_are_named() {
     for (i, want) in names.into_iter().enumerate() {
         let mut short = good;
         short[i] -= 1;
-        assert_eq!(name(run_with(&m, &o, short)), want);
+        assert_eq!(name(&run_with(&m, &o, short)), want);
         if i > 0 {
             let mut long = good;
             long[i] += 1;
-            assert_eq!(name(run_with(&m, &o, long)), want);
+            assert_eq!(name(&run_with(&m, &o, long)), want);
         }
     }
 }
@@ -224,31 +234,31 @@ fn inputs_are_checked_in_order() {
     };
     // Each stage keeps the faults of the later stages, so the order is visible.
     let mut m = EpsModel { steps: 0, ..good };
-    assert_eq!(name(run_with(&m, &bad_options, none)), "steps");
+    assert_eq!(name(&run_with(&m, &bad_options, none)), "steps");
     m.pattern_step = 0.0;
-    assert_eq!(name(run_with(&m, &o, none)), "pattern_step");
+    assert_eq!(name(&run_with(&m, &o, none)), "pattern_step");
     m.hydraulic_step = f64::INFINITY;
-    assert_eq!(name(run_with(&m, &o, none)), "hydraulic_step");
+    assert_eq!(name(&run_with(&m, &o, none)), "hydraulic_step");
     for pattern in [&[][..], &[1.0, -1.0][..], &[f64::NAN][..]] {
         m.pattern = pattern;
-        assert_eq!(name(run_with(&m, &o, none)), "pattern");
+        assert_eq!(name(&run_with(&m, &o, none)), "pattern");
     }
     m.pipes = &[];
-    assert_eq!(name(run_with(&m, &o, none)), "pipes");
+    assert_eq!(name(&run_with(&m, &o, none)), "pipes");
     m.reservoirs = &[];
     m.tanks = &[];
-    assert_eq!(name(run_with(&m, &o, none)), "fixed");
+    assert_eq!(name(&run_with(&m, &o, none)), "fixed");
     let junctions = [Junction {
         elevation: 0.0,
         demand: f64::NAN,
     }];
     m.junctions = &junctions;
-    assert_eq!(name(run_with(&m, &o, none)), "junctions");
+    assert_eq!(name(&run_with(&m, &o, none)), "junctions");
     let tanks = [Tank {
         diameter: 0.0,
         ..d.tanks[0]
     }];
     m.tanks = &tanks;
-    assert_eq!(name(run_with(&m, &o, none)), "tanks");
-    assert_eq!(name(run_with(&good, &bad_options, none)), "options");
+    assert_eq!(name(&run_with(&m, &o, none)), "tanks");
+    assert_eq!(name(&run_with(&good, &bad_options, none)), "options");
 }
