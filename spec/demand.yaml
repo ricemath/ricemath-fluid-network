@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: demand
 module: demand
-status: planned
+status: implemented
 row: EMITTERS-AND-PRESSURE-DEMAND
 functions: [emitter_flow, pressure_demand]
 signatures: |
