@@ -79,13 +79,13 @@ fn demand_rises_with_pressure_and_stays_in_range() {
     let p_min = 2.0_f64;
     let p_required = 10.0_f64;
     let start = p_min - 1.0;
-    let stop = p_required + 1.0;
-    let step = (stop - start) / 39.0;
+    let end = p_required + 1.0;
+    let spacing = (end - start) / 39.0;
     let slack = 4.0 * ulp(required);
     for exponent in [0.5_f64, 1.0, 2.0] {
         let mut previous: Option<f64> = None;
         for i in 0_u32..40 {
-            let pressure = start + f64::from(i) * step;
+            let pressure = start + f64::from(i) * spacing;
             let [q, _] = pressure_demand(required, p_min, p_required, pressure, exponent).unwrap();
             assert!(q >= 0.0, "{exponent} {pressure} {q}");
             assert!(q <= required + slack, "{exponent} {pressure} {q}");
@@ -216,58 +216,44 @@ fn f32_agrees_with_f64() {
     }
 }
 
-#[test]
-fn input_errors_name_the_argument() {
-    let name = |r: Result<[f64; 2], Error>| match r {
+fn invalid_name(r: Result<[f64; 2], Error>) -> &'static str {
+    match r {
         Err(Error::InvalidInput { name, .. }) => name,
         _ => "none",
-    };
-    assert_eq!(name(emitter_flow(-1.0, 0.5, 1.0)), "coefficient");
-    assert_eq!(name(emitter_flow(f64::INFINITY, 1.0, 1.0)), "coefficient");
-    assert_eq!(name(emitter_flow(1.0, 0.0, 1.0)), "exponent");
-    assert_eq!(name(emitter_flow(1.0, f64::NAN, 1.0)), "exponent");
-    assert_eq!(name(emitter_flow(1.0, 0.5, f64::NAN)), "pressure");
-    assert_eq!(name(emitter_flow(-1.0, -2.0, f64::NAN)), "coefficient");
-    assert_eq!(name(pressure_demand(-0.1, 0.0, 10.0, 5.0, 0.5)), "required");
+    }
+}
+
+#[test]
+fn emitter_errors_name_the_argument() {
+    assert_eq!(invalid_name(emitter_flow(-1.0, 0.5, 1.0)), "coefficient");
+    assert_eq!(invalid_name(emitter_flow(f64::INFINITY, 1.0, 1.0)), "coefficient");
+    assert_eq!(invalid_name(emitter_flow(1.0, 0.0, 1.0)), "exponent");
+    assert_eq!(invalid_name(emitter_flow(1.0, f64::NAN, 1.0)), "exponent");
+    assert_eq!(invalid_name(emitter_flow(1.0, 0.5, f64::NAN)), "pressure");
+    assert_eq!(invalid_name(emitter_flow(-1.0, -2.0, f64::NAN)), "coefficient");
+    let [q, slope] = emitter_flow(0.0_f64, 1.0, 3.0).unwrap();
+    assert_eq!((q.to_bits(), slope.to_bits()), (0.0_f64.to_bits(), 0.0_f64.to_bits()));
+    assert!(matches!(emitter_flow(1.0e200_f64, 2.0, 1.0e200), Err(Error::NoValue { .. })));
+    assert!(matches!(emitter_flow(1.0e20_f32, 2.0, 1.0e20), Err(Error::NoValue { .. })));
+}
+
+#[test]
+fn demand_errors_name_the_argument() {
+    assert_eq!(invalid_name(pressure_demand(-0.1, 0.0, 10.0, 5.0, 0.5)), "required");
+    assert_eq!(invalid_name(pressure_demand(0.1, f64::NAN, 10.0, 5.0, 0.5)), "p_min");
+    assert_eq!(invalid_name(pressure_demand(0.1, 5.0, 5.0, 5.0, 0.5)), "p_required");
+    assert_eq!(invalid_name(pressure_demand(0.1, 6.0, 5.0, 5.0, 0.5)), "p_required");
     assert_eq!(
-        name(pressure_demand(0.1, f64::NAN, 10.0, 5.0, 0.5)),
-        "p_min"
-    );
-    assert_eq!(name(pressure_demand(0.1, 5.0, 5.0, 5.0, 0.5)), "p_required");
-    assert_eq!(name(pressure_demand(0.1, 6.0, 5.0, 5.0, 0.5)), "p_required");
-    assert_eq!(
-        name(pressure_demand(0.1, 0.0, f64::INFINITY, 5.0, 0.5)),
+        invalid_name(pressure_demand(0.1, 0.0, f64::INFINITY, 5.0, 0.5)),
         "p_required"
     );
-    assert_eq!(
-        name(pressure_demand(0.1, 0.0, 10.0, f64::INFINITY, 0.5)),
-        "pressure"
-    );
-    assert_eq!(name(pressure_demand(0.1, 0.0, 10.0, 5.0, 0.0)), "exponent");
-    assert_eq!(
-        name(pressure_demand(-1.0, f64::NAN, 1.0, f64::NAN, 0.0)),
-        "required"
-    );
-    let [q, slope] = emitter_flow(0.0_f64, 1.0, 3.0).unwrap();
-    assert_eq!(
-        (q.to_bits(), slope.to_bits()),
-        (0.0_f64.to_bits(), 0.0_f64.to_bits())
-    );
+    assert_eq!(invalid_name(pressure_demand(0.1, 0.0, 10.0, f64::INFINITY, 0.5)), "pressure");
+    assert_eq!(invalid_name(pressure_demand(0.1, 0.0, 10.0, 5.0, 0.0)), "exponent");
+    assert_eq!(invalid_name(pressure_demand(-1.0, f64::NAN, 1.0, f64::NAN, 0.0)), "required");
     let [q, slope] = pressure_demand(0.0_f64, 0.0, 1.0, 0.25, 2.0).unwrap();
-    assert_eq!(
-        (q.to_bits(), slope.to_bits()),
-        (0.0_f64.to_bits(), 0.0_f64.to_bits())
-    );
-    assert!(matches!(
-        emitter_flow(1.0e200_f64, 2.0, 1.0e200),
-        Err(Error::NoValue { .. })
-    ));
+    assert_eq!((q.to_bits(), slope.to_bits()), (0.0_f64.to_bits(), 0.0_f64.to_bits()));
     assert!(matches!(
         pressure_demand(1.0e300_f64, 0.0, 1.0, 1.0e-300, 0.5),
-        Err(Error::NoValue { .. })
-    ));
-    assert!(matches!(
-        emitter_flow(1.0e20_f32, 2.0, 1.0e20),
         Err(Error::NoValue { .. })
     ));
 }
