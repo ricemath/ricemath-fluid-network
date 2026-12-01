@@ -1,0 +1,27 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: manning
+module: manning
+status: planned
+row: MANNING-AND-MINOR-LOSS
+functions: [manning_loss]
+signatures: |
+  pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 2], Error>
+summary: "the Chezy-Manning head loss of a full circular pipe and its derivative"
+fixture: values.tsv manning_loss
+formula: "h = L n^2 q|q| / (A^2 R^(4/3)), R = d/4; dh/dq = 2 L n^2 |q| / (A^2 R^(4/3))"
+range_note: "q finite; length, diameter, n finite and > 0; fixtures: q from 0 to 5 m^3/s, both signs, d from 0.1 mm to 1.5 m"
+citations:
+  - source: "Manning formula for a full pipe (textbook open-channel and pipe hydraulics); written from the formula; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the fixture header (mpmath at 60 digits; route S, an independent calculation at 100 digits, agrees), values.tsv and its _f32 twin; the bound k (eps scale + tiny); the error rows (InvalidInput with its name, NoValue, Singular, Parse with its line)"
+    test: tests/manning.rs
+  - route: X
+    what: "the x column: an independent float64 value (fluids for the Reynolds number, friction factor, Manning velocity and minor loss; numpy for the other closed forms), kept where it agrees with the oracle within 1e-9 of the scale"
+    test: tests/manning.rs
+  - route: P
+    what: "odd in q; dh/dq = 2 h / q; quadratic in q (a factor 2 of q gives 4 h); h scales with n^2"
+    test: tests/manning.rs
+types: [f32, f64]

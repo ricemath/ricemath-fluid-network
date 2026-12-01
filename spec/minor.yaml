@@ -1,0 +1,27 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: minor
+module: minor
+status: planned
+row: MANNING-AND-MINOR-LOSS
+functions: [minor_loss]
+signatures: |
+  pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error>
+summary: "the minor loss K v^2/(2g) of the fittings of a pipe and its derivative"
+fixture: values.tsv minor_loss
+formula: "v = q/A; h = K v|v|/(2g); dh/dq = K |v|/(g A)"
+range_note: "q finite; diameter > 0; k >= 0; fixtures: K from 0 to 10, d from 0.02 to 2 m, both signs"
+citations:
+  - source: "Minor (local) loss coefficient form K v^2/2g (textbook fluid mechanics); written from the formula; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the fixture header (mpmath at 60 digits; route S, an independent calculation at 100 digits, agrees), values.tsv and its _f32 twin; the bound k (eps scale + tiny); the error rows (InvalidInput with its name, NoValue, Singular, Parse with its line)"
+    test: tests/minor.rs
+  - route: X
+    what: "the x column: an independent float64 value (fluids for the Reynolds number, friction factor, Manning velocity and minor loss; numpy for the other closed forms), kept where it agrees with the oracle within 1e-9 of the scale"
+    test: tests/minor.rs
+  - route: P
+    what: "odd in q; linear in K; dh/dq = 2 h / q; K = 0 gives exactly 0"
+    test: tests/minor.rs
+types: [f32, f64]

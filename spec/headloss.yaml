@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: headloss
+module: headloss
+status: implemented
+row: seed
+functions: [hazen_williams_resistance, hazen_williams_loss]
+signatures: |
+  pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error>
+  pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Result<[T; 2], Error>
+summary: "the Hazen-Williams resistance of a pipe and the head loss with its derivative dh/dq (SI velocity form, K = 0.849, n = 1/0.54)"
+fixture: values.tsv hazen_williams_loss
+formula: "B = K C (pi d^2/4) (d/4)^0.63; h = L (|q|/B)^n sign(q); dh/dq = n L (|q|/B)^(n-1) / B; r = L / B^n"
+range_note: "q finite; length, diameter, c finite and > 0; fixtures: q from 1e-19 to 40 m^3/s, both signs, pipes from 50 nm (numeric hard case) to 2.5 m, lengths to 1e7 m; NoValue when r overflows"
+citations:
+  - source: "Hazen-Williams formula, velocity form in SI units (textbook hydraulics, for example the EPANET 2.2 user manual); written from the formula; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the fixture header (mpmath at 60 digits; route S, an independent calculation at 100 digits, agrees), values.tsv and its _f32 twin; the bound k (eps scale + tiny); the error rows (InvalidInput with its name, NoValue, Singular, Parse with its line)"
+    test: tests/headloss.rs
+  - route: X
+    what: "the x column: an independent float64 value (fluids for the Reynolds number, friction factor, Manning velocity and minor loss; numpy for the other closed forms), kept where it agrees with the oracle within 1e-9 of the scale"
+    test: tests/headloss.rs
+  - route: P
+    what: "odd in q (bit for bit); linear in the length; equals r |q|^n; the slope is n h / q; a larger C or diameter gives a smaller loss; the plain r |q|^n is rejected in f32 (tests/replay_guard.rs)"
+    test: tests/headloss.rs
+types: [f32, f64]

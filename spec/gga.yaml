@@ -1,0 +1,27 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: gga
+module: gga
+status: planned
+row: GGA-SOLVE
+functions: [gga_solve]
+signatures: |
+  pub fn gga_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(net: &Network<'_, T>, loss: F, options: &Options<T>, work: &mut [T], heads: &mut [T], flows: &mut [T]) -> Result<Stats<T>, Error>
+summary: "the junction heads and the pipe flows of a network of junctions, fixed-head nodes and pipes by the global gradient method"
+fixture: values.tsv gga_solve
+formula: "Newton on h_k(q_k) = H_s - H_e with exact continuity: A H = F with A_jj = sum p, A_jo = -p, p = 1/(dh/dq); q' = q - p h + p (H_s - H_e)"
+range_note: "a valid Network; fixtures: a branch, a tree, two loops, two reservoirs, high heads (1000 m) with small losses, a closed pipe, a pipe between two fixed heads, minor losses, an inflow; Singular for a junction island"
+citations:
+  - source: "Todini and Pilati (1988), a gradient algorithm for the analysis of pipe networks; written from the method as recalled; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the fixture header (mpmath at 60 digits; route S, an independent calculation at 100 digits, agrees), values.tsv and its _f32 twin; the bound k (eps scale + tiny); the error rows (InvalidInput with its name, NoValue, Singular, Parse with its line)"
+    test: tests/gga.rs
+  - route: X
+    what: "the x column: scipy.optimize.root of the node-head continuity in float64 (networks without minor losses), kept where it agrees within 1e-9 of the scale"
+    test: tests/gga.rs
+  - route: P
+    what: "continuity at each junction within the bound; the head losses equal the head differences; a tree network gives the flows of continuity; Singular for a junction without a path to a fixed head; NoConvergence with max_iterations = 1"
+    test: tests/gga.rs
+types: [f32, f64]
