@@ -52,7 +52,11 @@ fn is_zero<T: Float>(v: T) -> bool {
 
 /// Checks the three points in signature order. The error name is always `points`.
 fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
-    let [[flow_shut, head_shut], [flow_mid, head_mid], [flow_end, head_end]] = points;
+    let [
+        [flow_shut, head_shut],
+        [flow_mid, head_mid],
+        [flow_end, head_end],
+    ] = points;
     check_finite("points", flow_shut)?;
     check_finite("points", head_shut)?;
     check_finite("points", flow_mid)?;
@@ -101,7 +105,11 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
     check_positive("flow", flow)?;
     check_positive("head", head)?;
     let three = T::from_f64(3.0);
-    values([T::from_f64(4.0) * head / three, head / flow / flow / three, T::TWO])
+    values([
+        T::from_f64(4.0) * head / three,
+        head / flow / flow / three,
+        T::TWO,
+    ])
 }
 
 /// The power-law curve `h = h0 - r q^c` through three points.
