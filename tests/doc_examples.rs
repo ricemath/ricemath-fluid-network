@@ -23,9 +23,14 @@ fn given_readme_when_example_runs_then_loss_and_reverse_flow_agree() -> Result<(
     let example = example.split_once("// README example ends").unwrap().0;
     let readme = include_str!("../README.md");
     let blocks: Vec<_> = readme.split("```rust\n").skip(1).collect();
-    assert_eq!(blocks.len(), 1, "each Rust block must have an executable test");
+    assert_eq!(
+        blocks.len(),
+        1,
+        "each Rust block must have an executable test"
+    );
     let block = blocks.first().unwrap().split_once("```").unwrap().0;
-    let expected = format!("use ricemath_fluid_network::{{Error, hazen_williams_loss}};\n\n{example}");
+    let expected =
+        format!("use ricemath_fluid_network::{{Error, hazen_williams_loss}};\n\n{example}");
     assert_eq!(block, expected);
     Ok(())
 }
@@ -46,12 +51,20 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
             }
         }
     }
-    assert_eq!(readme.lines().filter(|line| line.starts_with("## ")).count(), 8);
+    assert_eq!(
+        readme
+            .lines()
+            .filter(|line| line.starts_with("## "))
+            .count(),
+        8
+    );
 }
 
 fn value<'a>(text: &'a str, key: &str) -> &'a str {
     let prefix = format!("{key} = ");
-    text.lines().find_map(|line| line.strip_prefix(&prefix)).unwrap()
+    text.lines()
+        .find_map(|line| line.strip_prefix(&prefix))
+        .unwrap()
 }
 
 fn strings(value: &str) -> Vec<&str> {
@@ -71,7 +84,11 @@ fn given_package_when_searching_then_metadata_is_bounded_and_discoverable() {
         let entries = strings(value(text, key));
         assert!(!entries.is_empty() && entries.len() <= max);
         for entry in entries {
-            assert!(entry.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'));
+            assert!(
+                entry
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+            );
         }
     }
     let categories = strings(value(cargo, "categories"));
