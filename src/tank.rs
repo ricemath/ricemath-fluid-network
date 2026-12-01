@@ -66,11 +66,6 @@ fn check_factors<T: Float>(factors: &[T]) -> Result<(), Error> {
     Ok(())
 }
 
-/// The length of `factors` as a float. A counter, not a cast.
-fn len_as_float<T: Float>(factors: &[T]) -> T {
-    factors.iter().fold(T::ZERO, |n, _| n + T::ONE)
-}
-
 /// The value whose float index is `index`. `index` counts down by 1: no slice index.
 ///
 /// A non-finite `index` selects nothing (`0`), and the caller reports [`Error::NoValue`].
@@ -223,7 +218,7 @@ pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Er
     check_positive("step", step)?;
     check_non_negative("time", time)?;
     let i = (time / step).floor();
-    let n = len_as_float(factors);
+    let n = factors.iter().fold(T::ZERO, |n, _| n + T::ONE);
     let m = i - n * (i / n).floor();
     // `m` is in the pair so a non-finite index is `NoValue`, not the factor 0.
     let [_, factor] = values([m, factor_at(factors, m)])?;
