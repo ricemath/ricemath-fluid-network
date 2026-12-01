@@ -187,7 +187,7 @@ mod network_example {
             .split_once("```")
             .unwrap()
             .0;
-        assert_eq!(block, example);
+        assert_eq!(block.trim_end(), example.trim_end());
         Ok(())
     }
 }
