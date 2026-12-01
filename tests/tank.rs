@@ -132,38 +132,22 @@ fn unclamped_step_changes_the_volume_by_inflow_dt() {
     }
 }
 
-/// Route P: `time` and `time + len * step` give the same factor, over ten periods.
+/// Route P: ten times spanning all pattern slots repeat after `len * step`.
 #[test]
 fn pattern_repeats_with_its_period() {
     let factors = [1.0_f64, 1.4, 0.6, 0.25];
     let step = 3_600.0_f64;
     let period = 4.0 * step;
-    let base = 1_234.0_f64;
-    let first = pattern_factor(&factors, step, base).unwrap();
-    let mut time = base;
-    for _ in 0..10 {
+    for i in 0..10 {
+        let time = f64::from(i) * step / 2.0;
+        let first = pattern_factor(&factors, step, time).unwrap();
         let next = pattern_factor(&factors, step, time + period).unwrap();
-        assert_eq!(
-            next.to_bits(),
-            pattern_factor(&factors, step, time).unwrap().to_bits(),
-            "{time}"
-        );
-        time += period;
+        assert_eq!(first.to_bits(), next.to_bits(), "{time}");
     }
-    assert_eq!(
-        pattern_factor(&factors, step, time).unwrap().to_bits(),
-        first.to_bits()
-    );
-    assert_eq!(
-        pattern_factor(&factors, step, 0.0).unwrap().to_bits(),
-        1.0_f64.to_bits()
-    );
-    assert_eq!(
-        pattern_factor(&[2.0_f64], step, 50_000.0)
-            .unwrap()
-            .to_bits(),
-        2.0_f64.to_bits()
-    );
+    let first = pattern_factor(&factors, step, 0.0).unwrap();
+    assert_eq!(first.to_bits(), 1.0_f64.to_bits());
+    let single = pattern_factor(&[2.0_f64], step, 50_000.0).unwrap();
+    assert_eq!(single.to_bits(), 2.0_f64.to_bits());
 }
 
 /// Route P: the `f32` values agree with `f64` within `1e-5` relative.
