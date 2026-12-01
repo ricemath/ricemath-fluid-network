@@ -71,6 +71,8 @@ use crate::error::{Error, invalid};
 use crate::float::Float;
 use crate::model::{FixedHead, Junction, Pipe, Tank};
 
+type Parsed<T> = Result<T, Error>;
+type Record<'a> = (usize, usize, &'a str);
 // Keep enum spellings, documentation and case-insensitive decoding together.
 macro_rules! codes {
     ($name:ident, $doc:literal; $($variant:ident => $code:literal),+) => {
@@ -114,10 +116,7 @@ fn parse_error(line: usize, reason: &'static str) -> Error {
     Error::Parse { line, reason }
 }
 /// Visit rows: junction, reservoir, tank, pipe, options, other.
-fn visit<'a>(
-    text: &'a str,
-    mut row: impl FnMut(usize, usize, &'a str) -> Result<(), Error>,
-) -> Result<(), Error> {
+fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Parsed<()> {
     let mut section = None;
     for (i, raw) in text.lines().enumerate() {
         let line = i + 1;
@@ -141,7 +140,7 @@ fn visit<'a>(
             );
         } else {
             let section = section.ok_or(parse_error(line, "data before section"))?;
-            row(line, section, data)?;
+            row((line, section, data))?;
         }
     }
     Ok(())
@@ -156,7 +155,7 @@ fn visit<'a>(
 /// ```
 pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
     let mut counts = [0; 4];
-    visit(text, |_, section, _| {
+    visit(text, |(_, section, _)| {
         if let Some(count) = counts.get_mut(section) {
             *count += 1;
         }
@@ -170,7 +169,7 @@ pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
         pipes,
     })
 }
-fn fields(text: &str, line: usize, minimum: usize) -> Result<[&str; 8], Error> {
+fn fields(text: &str, line: usize, minimum: usize) -> Parsed<[&str; 8]> {
     let mut out = [""; 8];
     let mut count = 0;
     for (slot, word) in out.iter_mut().zip(text.split_ascii_whitespace()) {
@@ -183,7 +182,7 @@ fn fields(text: &str, line: usize, minimum: usize) -> Result<[&str; 8], Error> {
         Ok(out)
     }
 }
-fn number<T: Float>(word: &str, line: usize) -> Result<T, Error> {
+fn number<T: Float>(word: &str, line: usize) -> Parsed<T> {
     let value = word
         .parse::<f64>()
         .map_err(|_| parse_error(line, "bad number"))?;
@@ -194,19 +193,13 @@ fn number<T: Float>(word: &str, line: usize) -> Result<T, Error> {
         Err(parse_error(line, "bad number"))
     }
 }
-fn put<'a, V>(
-    ids: &mut [&'a str],
-    values: &mut [V],
-    i: usize,
-    id: &'a str,
-    value: V,
-) -> Result<(), Error> {
+fn put<'a, V>(ids: &mut [&'a str], dst: &mut [V], i: usize, row: (&'a str, V)) -> Parsed<()> {
     let error = || invalid("tables", "incorrect slice length");
-    *ids.get_mut(i).ok_or_else(error)? = id;
-    *values.get_mut(i).ok_or_else(error)? = value;
+    *ids.get_mut(i).ok_or_else(error)? = row.0;
+    *dst.get_mut(i).ok_or_else(error)? = row.1;
     Ok(())
 }
-fn option(data: &str, line: usize, o: &mut InpOptions) -> Result<(), Error> {
+fn option(data: &str, line: usize, o: &mut InpOptions) -> Parsed<()> {
     let [key, word, ..] = fields(data, line, 1)?;
     if key.eq_ignore_ascii_case("UNITS") {
         o.units = FlowUnits::parse(word, line)?;
@@ -215,7 +208,7 @@ fn option(data: &str, line: usize, o: &mut InpOptions) -> Result<(), Error> {
     }
     Ok(())
 }
-fn node<T>(tables: &InpTables<'_, '_, T>, id: &str, line: usize) -> Result<usize, Error> {
+fn node<T>(tables: &InpTables<'_, '_, T>, id: &str, line: usize) -> Parsed<usize> {
     let nodes = tables
         .junction_ids
         .iter()
@@ -231,7 +224,7 @@ fn pipe<'a, T: Float>(
     line: usize,
     tables: &mut InpTables<'_, 'a, T>,
     i: usize,
-) -> Result<(), Error> {
+) -> Parsed<()> {
     let [id, first, last, a, b, c, d, status] = fields(data, line, 6)?;
     let start = node(tables, first, line)?;
     let end = node(tables, last, line)?;
@@ -251,7 +244,7 @@ fn pipe<'a, T: Float>(
         minor_loss,
         open,
     };
-    put(tables.pipe_ids, tables.pipes, i, id, p)
+    put(tables.pipe_ids, tables.pipes, i, (id, p))
 }
 /// Reads finite decimal numbers rounded from f64 to T, without conversion.
 /// All slice lengths must equal `inp_counts`; IDs borrow text.
@@ -287,7 +280,7 @@ pub fn inp_read<'a, T: Float>(
         headloss: HeadlossFormula::HazenWilliams,
     };
     let (mut j, mut r, mut t, mut p) = (0, 0, 0, 0);
-    visit(text, |line, section, data| {
+    visit(text, |(line, section, data)| {
         if section == 4 {
             return option(data, line, &mut options);
         }
@@ -332,7 +325,7 @@ pub fn inp_read<'a, T: Float>(
         }
         Ok(())
     })?;
-    visit(text, |line, section, data| {
+    visit(text, |(line, section, data)| {
         if section == 3 {
             pipe(data, line, tables, p)?;
             p += 1;
