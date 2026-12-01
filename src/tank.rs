@@ -201,8 +201,8 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
     check_finite("inflow", inflow)?;
     check_positive("dt", dt)?;
     let new = level + inflow * dt / area(tank.diameter);
-    let [level] = values([clamp_level(new, tank.min_level, tank.max_level)])?;
-    Ok(level)
+    let [clamped] = values([clamp_level(new, tank.min_level, tank.max_level)])?;
+    Ok(clamped)
 }
 
 /// The demand multiplier at `time`: `factors[floor(time / step) mod len]`.
@@ -237,7 +237,7 @@ pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Er
     let i = (time / step).floor();
     let n = len_as_float(factors);
     let m = i - n * (i / n).floor();
-    let [m, factor] = values([m, factor_at(factors, m)])?;
-    let _ = m;
+    // `m` is in the pair so a non-finite index is `NoValue`, not the factor 0.
+    let [_, factor] = values([m, factor_at(factors, m)])?;
     Ok(factor)
 }

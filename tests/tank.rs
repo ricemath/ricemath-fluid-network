@@ -132,12 +132,12 @@ fn unclamped_step_changes_the_volume_by_inflow_dt() {
     for inflow in [-0.02_f64, -1e-6, 1e-6, 0.02, 0.1] {
         for dt in [1.0_f64, 10.0, 60.0] {
             let new = tank_step(&tank, level, inflow, dt).unwrap();
-            assert!(new > tank.min_level && new < tank.max_level, "{inflow} {dt} {new}");
-            let change = area * (new - level);
             assert!(
-                rel(change, inflow * dt) < 1e-12,
-                "{inflow} {dt} {change}"
+                new > tank.min_level && new < tank.max_level,
+                "{inflow} {dt} {new}"
             );
+            let change = area * (new - level);
+            assert!(rel(change, inflow * dt) < 1e-12, "{inflow} {dt} {change}");
         }
     }
 }
@@ -169,7 +169,9 @@ fn pattern_repeats_with_its_period() {
         1.0_f64.to_bits()
     );
     assert_eq!(
-        pattern_factor(&[2.0_f64], step, 50_000.0).unwrap().to_bits(),
+        pattern_factor(&[2.0_f64], step, 50_000.0)
+            .unwrap()
+            .to_bits(),
         2.0_f64.to_bits()
     );
 }

@@ -7,6 +7,8 @@ Why: the stub holds signatures, input rules, and the method; fixtures already ex
 Next: read `src/tank.rs`, `spec/tank.yaml`, `tests/headloss.rs`, and the tank decoders in `tests/common/mod.rs`, then write the tests.
 
 Read the module doc, spec, headloss model, replay helper and oracle formulas. Method is `area`, `a * level`, `level + inflow * dt / a` then clamp, and `floor(time/step)` with `m = i - len * floor(i/len)` walked by a float counter (no cast, no indexing). Writing tests and the functions next.
+
+Tests failed to compile before the functions existed (unresolved imports). Functions and `status: implemented` are written. Next: `cargo test --test tank`, then `tools/gate.sh`.
 - 2026-12-01T09:46:57Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
 - 2026-12-01T09:47:57Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
 - 2026-12-01T09:48:57Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
