@@ -11,11 +11,18 @@
 //! input file reader. Every function is generic over the sealed trait [`Float`] and returns
 //! a value or an [`Error`].
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
-//! Today the modules [`headloss`], [`model`] and [`linalg`] are written. Each other
-//! function module holds the description of the functions that a row writes; functions are
-//! called by their module path, for example
-//! `ricemath_fluid_network::headloss::hazen_williams_loss`.
+//! Every public function and public type of the function modules is also re-exported at the
+//! crate root:
+//!
+//! ```
+//! use ricemath_fluid_network::{
+//!     darcy_friction_factor, darcy_weisbach_loss, emitter_flow, eps_run, flow_unit_factor,
+//!     gga_solve, hazen_williams_loss, hazen_williams_resistance, inp_counts, inp_read,
+//!     manning_loss, minor_loss, pattern_factor, pipe_loss, pressure_demand,
+//!     pump_curve_one_point, pump_curve_three_points, pump_gain, reynolds, tank_area, tank_step,
+//!     tank_volume,
+//! };
+//! ```
 //!
 //! Units are SI: lengths and heads in m, flows in m^3/s, times in s (the input file reader
 //! gives the values of the file as they are written, with the units that the file names).
