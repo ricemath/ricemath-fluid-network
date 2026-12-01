@@ -10,3 +10,4 @@ Next: read `src/tank.rs`, `spec/tank.yaml`, `tests/headloss.rs`, and the tank de
 - 2026-12-01T09:48:57Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
 - 2026-12-01T09:49:57Z launcher: no commit for 60 s; 270 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
 - 2026-12-01T09:50:57Z launcher: no commit for 60 s; 330 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
+- 2026-12-01T09:51:57Z launcher: no commit for 60 s; 390 s elapsed. Files changed so far: docs/worker-notes/demand-2ad7c862e8f743758e3737bcc9fccbc8.md.
