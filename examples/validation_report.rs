@@ -180,8 +180,8 @@ fn line<T: Float>(out: &mut Vec<String>, function: &str, f: impl Fn(&[T]) -> Res
 /// Adds the f64 line and then the f32 line of one function.
 macro_rules! both {
     ($out:ident, $name:literal, $f:expr) => {
-        line::<f64>(&mut $out, $name, $f);
-        line::<f32>(&mut $out, $name, $f);
+        line::<f64>($out, $name, $f);
+        line::<f32>($out, $name, $f);
     };
 }
 
@@ -193,7 +193,7 @@ fn report() -> Vec<String> {
     out
 }
 
-fn darcy_to_law(mut out: &mut Vec<String>) {
+fn darcy_to_law(out: &mut Vec<String>) {
     // darcy
     both!(out, "reynolds", |a| {
         let [q, d, nu] = args(a)?;
@@ -252,7 +252,7 @@ fn darcy_to_law(mut out: &mut Vec<String>) {
     });
 }
 
-fn manning_to_tank(mut out: &mut Vec<String>) {
+fn manning_to_tank(out: &mut Vec<String>) {
     // manning, minor
     both!(out, "manning_loss", |a| {
         let [i, q, l, d, n] = args(a)?;
