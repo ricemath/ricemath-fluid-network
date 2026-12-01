@@ -64,7 +64,7 @@ fn main() -> Result<(), ricemath_fluid_network::Error> {
 }
 ```
 
-## Supply finite inputs in SI units
+## Supply text and tables in file units
 
 | Input | Unit | Valid range |
 |---|---|---|
