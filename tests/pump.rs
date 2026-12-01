@@ -159,7 +159,7 @@ fn speed_one_is_the_curve() {
     }
 }
 
-/// Route P: the slope at `q = 0` is 0 when `c > 1`, and [`Error::NoValue`] when `c < 1`.
+/// Route P: the slope at `q = 0` is 0 when `c > 1`, and `Error::NoValue` when `c < 1`.
 #[test]
 fn slope_at_zero_flow() {
     for (curve, speed) in [([40.0, 4000.0, 2.0], 1.0), ([60.0, 1500.0, 1.5], 0.6), ([8.0, 3.0, 3.0], 1.25)]
