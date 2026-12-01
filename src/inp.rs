@@ -134,13 +134,20 @@ fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Pa
     Ok(())
 }
 /// Counts data lines in core sections, without numeric parsing or conversion.
+/// # Usage
+/// Call first to size the [`InpTables`] slices; then call [`inp_read`].
+/// `text` is the content of the file (UTF-8), not a path.
+/// It does not check numbers, node names or options: success does not mean [`inp_read`] succeeds.
 /// # Errors
 /// Returns `Error::Parse` for bad section headers or data before a section.
 /// # Examples
 /// ```
-/// use ricemath_fluid_network::inp::inp_counts;
-/// assert_eq!(inp_counts("[JUNCTIONS]\nj 2").unwrap().junctions, 1);
+/// use ricemath_fluid_network::inp_counts;
+/// let c = inp_counts("[JUNCTIONS]\nj 2\n[RESERVOIRS]\nr 50").unwrap();
+/// assert_eq!((c.junctions, c.reservoirs, c.pipes), (1, 1, 0));
 /// ```
+/// # See also
+/// - [`inp_read`]: parses the values into slices.
 pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
     let mut counts = [0; 4];
     visit(text, |(_, section, _)| {
@@ -232,18 +239,25 @@ fn pipe<'a, T: Float>(
 }
 /// Reads finite f64 decimals rounded to T, retaining units; IDs borrow text.
 /// Slice lengths equal `inp_counts`. Nodes/options precede pipes; errors may leave partial writes.
+/// # Usage
+/// To load a network; call [`inp_counts`] first and give slices of exactly those lengths.
+/// `text` is the file content. `T` is `f32` or `f64`; each number must be finite in `T`.
+/// Values are not converted: apply [`flow_unit_factor`] to flows. The default units are GPM, not SI.
 /// # Errors
 /// Returns `Error::InvalidInput` named `tables` for incorrect slice lengths,
 /// or `Error::Parse` for format errors in the module doc, in pass order.
 /// # Examples
 /// ```
-/// use ricemath_fluid_network::inp::{InpTables, inp_read, FlowUnits};
+/// use ricemath_fluid_network::{InpTables, inp_read, FlowUnits};
 /// let mut t = InpTables::<f64> {
 ///     junction_ids: &mut [], junctions: &mut [], reservoir_ids: &mut [], reservoirs: &mut [],
 ///     tank_ids: &mut [], tanks: &mut [], pipe_ids: &mut [], pipes: &mut [],
 /// };
 /// assert_eq!(inp_read("[OPTIONS]\nUNITS LPS", &mut t).unwrap().units, FlowUnits::Lps);
 /// ```
+/// # See also
+/// - [`inp_counts`]: slice lengths only.
+/// - [`flow_unit_factor`]: converts file flows to m^3/s.
 pub fn inp_read<'a, T: Float>(
     text: &'a str,
     tables: &mut InpTables<'_, 'a, T>,
@@ -300,13 +314,20 @@ pub fn inp_read<'a, T: Float>(
     Ok(options)
 }
 /// Returns m³/s per unit from exact definitions above, using f64 arithmetic rounded to T.
+/// # Usage
+/// To convert a file flow to m^3/s: multiply it by this factor.
+/// `units` is the value that [`inp_read`] returns. Only flows: not lengths or diameters.
+/// Do not divide by the factor to get m^3/s.
 /// # Errors
 /// None: every variant gives a finite positive factor.
 /// # Examples
 /// ```
-/// use ricemath_fluid_network::inp::{FlowUnits, flow_unit_factor};
-/// assert_eq!(flow_unit_factor::<f64>(FlowUnits::Lps).to_bits(), 0.001_f64.to_bits());
+/// use ricemath_fluid_network::{FlowUnits, flow_unit_factor};
+/// let q = 20.0 * flow_unit_factor::<f64>(FlowUnits::Lps);
+/// assert!((q - 0.02).abs() < 1e-15);
 /// ```
+/// # See also
+/// - [`inp_read`]: gives the file units.
 #[must_use]
 pub fn flow_unit_factor<T: Float>(units: FlowUnits) -> T {
     let foot3 = 0.3048 * 0.3048 * 0.3048;

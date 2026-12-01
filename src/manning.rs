@@ -43,6 +43,12 @@ use crate::model::area;
 /// lengths and head in m, and `n` in s/m^(1/3).
 /// `q` must be finite; `length`, `diameter` and `n` must be finite and positive.
 ///
+/// # Usage
+///
+/// For a Manning n; with viscosity use [`darcy_weisbach_loss`](crate::darcy_weisbach_loss).
+/// `q` in m^3/s (finite, either sign); `length`, `diameter` in m and `n` in s/m^(1/3): > 0.
+/// Do not pass a Hazen-Williams C as `n`. No minor loss: see [`pipe_loss`](crate::pipe_loss).
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] names the first invalid argument in signature order.
@@ -51,12 +57,18 @@ use crate::model::area;
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::manning::manning_loss;
+/// use ricemath_fluid_network::manning_loss;
 /// // Test numbers: a 4 m diameter gives R = 1, and q = A gives velocity 1.
 /// let [h, g] = manning_loss(4.0 * core::f64::consts::PI, 2.0, 4.0, 1.0).unwrap();
 /// assert!((h - 2.0).abs() < 1e-14);
 /// assert!((g - 1.0 / core::f64::consts::PI).abs() < 1e-14);
 /// ```
+///
+/// # See also
+///
+/// - [`hazen_williams_loss`](crate::hazen_williams_loss): C value law.
+/// - [`darcy_weisbach_loss`](crate::darcy_weisbach_loss): viscosity-based law.
+/// - [`pipe_loss`](crate::pipe_loss): any law plus minor loss.
 pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     check_positive("length", length)?;
