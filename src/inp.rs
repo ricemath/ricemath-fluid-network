@@ -155,47 +155,20 @@ fn visit<'a>(
 /// assert_eq!(inp_counts("[JUNCTIONS]\nj 2").unwrap().junctions, 1);
 /// ```
 pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
-    let mut c = InpCounts {
-        junctions: 0,
-        reservoirs: 0,
-        tanks: 0,
-        pipes: 0,
-    };
+    let mut counts = [0; 4];
     visit(text, |_, section, _| {
-        macro_rules! save {
-            ($ids:ident, $records:ident, $index:ident, $value:expr) => {{
-                let value = $value;
-                put(tables.$ids, tables.$records, $index, id, value)?;
-                $index += 1;
-            }};
-        }
-        match section {
-            0 => save!(
-                junction_ids,
-                junctions,
-                j,
-                Junction {
-                    elevation,
-                    demand: number(if b.is_empty() { "0" } else { b }, line)?
-                }
-            ),
-            1 => save!(reservoir_ids, reservoirs, r, FixedHead { head: elevation }),
-            _ => save!(
-                tank_ids,
-                tanks,
-                t,
-                Tank {
-                    elevation,
-                    init_level: number(b, line)?,
-                    min_level: number(c, line)?,
-                    max_level: number(d, line)?,
-                    diameter: number(e, line)?
-                }
-            ),
+        if let Some(count) = counts.get_mut(section) {
+            *count += 1;
         }
         Ok(())
     })?;
-    Ok(c)
+    let [junctions, reservoirs, tanks, pipes] = counts;
+    Ok(InpCounts {
+        junctions,
+        reservoirs,
+        tanks,
+        pipes,
+    })
 }
 fn fields(text: &str, line: usize, minimum: usize) -> Result<[&str; 8], Error> {
     let mut out = [""; 8];
@@ -302,22 +275,13 @@ pub fn inp_read<'a, T: Float>(
 ) -> Result<InpOptions, Error> {
     let c = inp_counts(text)?;
     macro_rules! lengths {
-        ($($count:ident, $ids:ident),+) => { $(
+        ($($count:ident $ids:ident);+) => { $(
             if tables.$count.len() != c.$count || tables.$ids.len() != c.$count {
                 return Err(invalid("tables", "incorrect slice length"));
             }
         )+ };
     }
-    lengths!(
-        junctions,
-        junction_ids,
-        reservoirs,
-        reservoir_ids,
-        tanks,
-        tank_ids,
-        pipes,
-        pipe_ids
-    );
+    lengths!(junctions junction_ids; reservoirs reservoir_ids; tanks tank_ids; pipes pipe_ids);
     let mut options = InpOptions {
         units: FlowUnits::Gpm,
         headloss: HeadlossFormula::HazenWilliams,
