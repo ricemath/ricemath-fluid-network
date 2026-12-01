@@ -4,48 +4,55 @@ Compute water pipe network hydraulics in Rust: head loss and head in m of water,
 m^3/s, and tank level in m. Methods include Hazen-Williams, Darcy-Weisbach, Chezy-Manning
 and the Todini-Pilati global gradient method.
 
-The numerical modules are implemented. This checkout is version `0.0.0`, with publishing
+The numerical modules are implemented. This checkout is version `0.1.0`, with publishing
 disabled (`publish = false`). It supports `f32` and `f64`, uses caller-owned slices without
 allocation, and forbids unsafe code. Its only dependency is `libm`.
 
+## Status: 0.1 ready for the owner
+
+Release 0.1 is ready for the owner's decision. Nothing is on crates.io yet; the crate keeps
+`publish = false`. See the [release checklist](docs/release-checklist-0.1.md).
+
 ## Add the crate to a Rust project
 
-<<<<<<< HEAD
 Use a local checkout dependency until a package is published. Replace the path below with
 the checkout path on your machine:
 
 ```toml
 [dependencies]
 ricemath-fluid-network = { path = "/path/to/checkout" }
-=======
-## Status: 0.1 ready for the owner
-
-Release 0.1 is ready for the owner's decision. Nothing is on crates.io yet; the crate keeps
-`publish = false`. See the [release checklist](docs/release-checklist-0.1.md).
-
-Every function is checked against mpmath at 60 digits and an independent second calculation at 100
-digits, and, where an independent package gives the value, against `fluids`, numpy and scipy in float64.
-
-```rust
-use ricemath_fluid_network::headloss::hazen_williams_loss;
-
-// Test numbers: 0.1 m^3/s in 1000 m of 0.3 m pipe, C = 130.
-let [h, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0).unwrap();
-assert!((h - 6.43258).abs() < 1e-5);
-assert!(slope > 0.0);
->>>>>>> origin/dev-001
 ```
 
 For `no_std`, set `default-features = false` on that dependency. The default feature is
 `std`. The declared minimum Rust version is `1.85`; this is not a claim of a tested build
 on that toolchain. Transcendental math goes through `libm` via the sealed `Float` trait.
 
-<<<<<<< HEAD
 ## Compute Hazen-Williams head loss and its derivative
 
 Import functions directly from the crate root or from their modules. This example uses
 synthetic test inputs. Head loss follows the sign of flow; the derivative is even in flow.
-=======
+
+```rust
+use ricemath_fluid_network::{Error, hazen_williams_loss};
+
+fn main() -> Result<(), Error> {
+    // Test inputs: flow in m^3/s, length and inner diameter in m; C is dimensionless.
+    let [head_loss, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
+    let [reverse_loss, reverse_slope] = hazen_williams_loss(-0.1_f64, 1000.0, 0.3, 130.0)?;
+    assert!(head_loss > 0.0); // m of water
+    assert!(slope > 0.0); // m / (m^3/s)
+    assert_eq!(reverse_loss.to_bits(), (-head_loss).to_bits());
+    assert_eq!(reverse_slope.to_bits(), slope.to_bits());
+    Ok(())
+}
+```
+
+The exact example runs in [tests/doc_examples.rs](tests/doc_examples.rs). Change the flow
+suffix to `_f32` to select single precision. Lengths and diameters are in m; kinematic
+viscosity is in m^2/s. Pressure arguments are pressure heads in m, not pressures in Pa.
+
+## Solve a two-junction network
+
 A reservoir (node 2) supplies two junctions (nodes 0 and 1) through two pipes. All values
 below are test numbers, not network design guidance. Work and result buffers belong to the caller.
 
@@ -116,26 +123,6 @@ positive value. These are measured fixture results, not bounds for arbitrary inp
 | `flow_unit_factor` | m^3/s per input flow unit | FlowUnits enum (ten units) | Exact unit definitions | 7.133e-1 | 0.000e0 |
 | `pipe_loss` | Pipe head loss plus minor loss and dh/dq | L, d, roughness > 0; minor >= 0; q finite | Selected loss law plus minor loss | 1.176e1 | 3.546e0 |
 | `eps_run` | Heads, flows and tank levels over time | valid model; pattern; positive steps; steps >= 1 | Gradient solves and explicit tank steps | 9.646e0 | 1.159e1 |
->>>>>>> origin/dev-001
-
-```rust
-use ricemath_fluid_network::{Error, hazen_williams_loss};
-
-fn main() -> Result<(), Error> {
-    // Test inputs: flow in m^3/s, length and inner diameter in m; C is dimensionless.
-    let [head_loss, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
-    let [reverse_loss, reverse_slope] = hazen_williams_loss(-0.1_f64, 1000.0, 0.3, 130.0)?;
-    assert!(head_loss > 0.0); // m of water
-    assert!(slope > 0.0); // m / (m^3/s)
-    assert_eq!(reverse_loss.to_bits(), (-head_loss).to_bits());
-    assert_eq!(reverse_slope.to_bits(), slope.to_bits());
-    Ok(())
-}
-```
-
-The exact example runs in [tests/doc_examples.rs](tests/doc_examples.rs). Change the flow
-suffix to `_f32` to select single precision. Lengths and diameters are in m; kinematic
-viscosity is in m^2/s. Pressure arguments are pressure heads in m, not pressures in Pa.
 
 ## Find a function by quantity and method
 
