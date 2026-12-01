@@ -194,3 +194,23 @@ fn topology_and_status_are_not_read() {
         );
     }
 }
+
+/// Given finite major and minor components, an overflowing sum gives `NoValue`.
+#[test]
+fn overflowing_sum_has_no_value() {
+    let p = Pipe {
+        length: 1.0,
+        diameter: 4.0,
+        roughness: 1.0,
+        minor_loss: 1.0,
+        ..cases()[0].1
+    };
+    let q = 4.0 * core::f64::consts::PI * (f64::MAX * 0.99).sqrt();
+    let [h, _] = major(Law::ChezyManning, &p, q);
+    let [hm, _] = minor_loss(q, p.diameter, p.minor_loss).unwrap();
+    assert!(h.is_finite() && hm.is_finite() && !(h + hm).is_finite());
+    assert!(matches!(
+        pipe_loss(Law::ChezyManning, &p, q),
+        Err(Error::NoValue { .. })
+    ));
+}
