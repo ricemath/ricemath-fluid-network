@@ -68,6 +68,12 @@ pub enum Law<T> {
 /// `v = q / A`; for `K = 0`, return the major law unchanged. SI units: flow in
 /// m^3/s, lengths and head in m. Node indices and open status are not read.
 ///
+/// # Usage
+///
+/// For the total loss of a [`Pipe`] by a chosen [`Law`].
+/// `q` in m^3/s (finite); `length`, `diameter`, `roughness` > 0; `minor_loss` >= 0.
+/// `roughness` means C, absolute roughness in m, or Manning n, as `law` says: do not mix them.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] names `law` for a nonpositive or nonfinite Darcy
@@ -78,16 +84,24 @@ pub enum Law<T> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::law::{Law, pipe_loss};
-/// use ricemath_fluid_network::Pipe;
-/// // Test numbers: zero flow gives exactly zero loss and slope for this law.
+/// use ricemath_fluid_network::{Law, Pipe, hazen_williams_loss, pipe_loss};
+/// // Test numbers; with no minor loss the result is the law alone.
 /// let pipe = Pipe {
-///     start: 0, end: 1, length: 80.0_f64, diameter: 0.2,
-///     roughness: 110.0, minor_loss: 2.0, open: true,
+///     start: 0, end: 1, length: 1000.0_f64, diameter: 0.3,
+///     roughness: 130.0, minor_loss: 0.0, open: true,
 /// };
-/// let result = pipe_loss(Law::HazenWilliams, &pipe, 0.0).unwrap();
-/// assert_eq!(result.map(f64::to_bits), [0, 0]);
+/// let [h, _] = pipe_loss(Law::HazenWilliams, &pipe, 0.1).unwrap();
+/// let [major, _] = hazen_williams_loss(0.1, 1000.0, 0.3, 130.0).unwrap();
+/// assert_eq!(h.to_bits(), major.to_bits());
 /// ```
+///
+/// # See also
+///
+/// - [`hazen_williams_loss`]: Hazen-Williams only.
+/// - [`darcy_weisbach_loss`]: Darcy-Weisbach only.
+/// - [`manning_loss`]: Manning only.
+/// - [`minor_loss`]: fitting loss only.
+/// - [`gga_solve`](crate::gga_solve): solves a network with such losses.
 pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], Error> {
     if let Law::DarcyWeisbach { viscosity } = law {
         check_positive("law", viscosity)?;

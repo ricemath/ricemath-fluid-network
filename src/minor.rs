@@ -40,6 +40,12 @@ use crate::model::{GRAVITY, area};
 /// `dh/dq = k |v| / (g A)`. SI units: flow in m^3/s, diameter and head in m.
 /// `q` must be finite, `diameter` finite and positive, and `k` finite and nonnegative.
 ///
+/// # Usage
+///
+/// For fittings alone; for pipe plus fittings use [`pipe_loss`](crate::pipe_loss).
+/// `q` in m^3/s (finite, either sign); `diameter` in m (> 0); `k` has no unit (>= 0).
+/// `k` is a loss coefficient, not an equivalent length.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] names the first invalid argument in signature order.
@@ -48,12 +54,16 @@ use crate::model::{GRAVITY, area};
 /// # Examples
 ///
 /// ```
-/// use ricemath_fluid_network::minor::minor_loss;
+/// use ricemath_fluid_network::minor_loss;
 /// // Test numbers: q = A gives velocity 1; k = 2g gives head 1.
 /// let [h, g] = minor_loss(core::f64::consts::PI, 2.0, 19.6133).unwrap();
 /// assert!((h - 1.0).abs() < 1e-14);
 /// assert!((g - 2.0 / core::f64::consts::PI).abs() < 1e-14);
 /// ```
+///
+/// # See also
+///
+/// - [`pipe_loss`](crate::pipe_loss): adds this to a major loss law.
 pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     check_positive("diameter", diameter)?;
