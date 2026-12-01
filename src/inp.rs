@@ -195,13 +195,13 @@ fn option(data: &str, line: usize, o: &mut InpOptions) -> Parsed<()> {
     Ok(())
 }
 fn node<T>(tables: &InpTables<'_, '_, T>, id: &str, line: usize) -> Parsed<usize> {
-    let nodes = tables
-        .junction_ids
-        .iter()
-        .chain(tables.reservoir_ids.iter())
-        .chain(tables.tank_ids.iter());
-    nodes
-        .into_iter()
+    let ids = [
+        &*tables.junction_ids,
+        &*tables.reservoir_ids,
+        &*tables.tank_ids,
+    ];
+    ids.into_iter()
+        .flatten()
         .position(|name| *name == id)
         .ok_or(parse_error(line, "unknown node"))
 }

@@ -107,20 +107,14 @@ fn wrong_slice_lengths() {
     }
     wrong!(junction_ids; junctions; reservoir_ids; reservoirs; tank_ids; tanks; pipe_ids; pipes);
 }
-fn parse_line<T: Copy>(result: Result<T, Error>) -> usize {
-    match result {
-        Err(Error::Parse { line, .. }) => line,
-        _ => 0,
-    }
-}
 #[test]
 fn planted_error_lines() {
     for row in common::rows::<f64>()
         .iter()
         .filter(|r| r.function == "inp_read" && r.error.is_some())
     {
-        let line = parse_line(pick::<f64>(&common::inp_text(row.args[0]), 0, 0));
-        assert_eq!(row.error.as_ref().unwrap(), &format!("Parse:{line}"));
+        assert!(matches!(pick::<f64>(&common::inp_text(row.args[0]), 0, 0),
+            Err(Error::Parse { line, .. }) if row.error.as_deref() == Some(format!("Parse:{line}").as_str())));
     }
 }
 #[test]
