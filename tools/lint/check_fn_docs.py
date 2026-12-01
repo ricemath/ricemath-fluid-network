@@ -9,10 +9,6 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
 
 ROOT = Path(__file__).resolve().parents[2]
 TOKEN = re.compile(
@@ -49,8 +45,8 @@ def tokens(source: str) -> list[tuple[str, int]]:
     return result
 
 
-def doc_headings(items: list[str], index: int) -> set[str]:
-    """Read attached docs through outer attributes; collect headings outside fences."""
+def attached_docs(items: list[str], index: int) -> list[str]:
+    """Read the attached /// block through any intervening outer attributes."""
     lines = []
     index -= 1
     while index >= 0:
@@ -68,9 +64,14 @@ def doc_headings(items: list[str], index: int) -> set[str]:
             index -= 1
         else:
             break
+    return list(reversed(lines))
+
+
+def doc_headings(items: list[str], index: int) -> set[str]:
+    """Collect section headings outside Markdown code fences."""
     headings = set()
     fence = ""
-    for line in reversed(lines):
+    for line in attached_docs(items, index):
         if fence:
             if re.fullmatch(rf"{re.escape(fence[0])}{{{len(fence)},}}\s*", line):
                 fence = ""
@@ -105,26 +106,21 @@ def returns_result(items: list[str], index: int) -> bool:
     return items[index : index + 2] == ["Result", "<"]
 
 
-def public_functions(items: list[str]) -> Iterator[tuple[int, int]]:
-    """Yield pub and fn token positions, including methods and qualified functions."""
-    for index, value in enumerate(items):
-        if value != "pub":
-            continue
-        cursor = index + 1
-        while cursor < len(items) and items[cursor] in {
-            "const", "async", "unsafe", "extern", "LITERAL",
-        }:
-            cursor += 1
-        if items[cursor : cursor + 1] == ["fn"]:
-            yield index, cursor
-
-
 def check_source(source: str, name: str) -> list[str]:
     """Return file:line diagnostics for all missing public-function sections."""
     lexed = tokens(source)
     items = [value for value, _ in lexed]
     faults = []
-    for public, function in public_functions(items):
+    for public, value in enumerate(items):
+        if value != "pub":
+            continue
+        function = public + 1
+        while function < len(items) and items[function] in {
+            "const", "async", "unsafe", "extern", "LITERAL",
+        }:
+            function += 1
+        if items[function : function + 1] != ["fn"]:
+            continue
         required = ["# Usage", "# Examples", "# See also"]
         if returns_result(items, function + 2):
             required.append("# Errors")
