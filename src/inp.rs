@@ -88,8 +88,7 @@ macro_rules! codes {
 codes!(FlowUnits, "Flow units; factors are defined by the module's exact unit definitions.";
     Cfs => "CFS", Gpm => "GPM", Mgd => "MGD", Imgd => "IMGD", Afd => "AFD",
     Lps => "LPS", Lpm => "LPM", Mld => "MLD", Cmh => "CMH", Cmd => "CMD");
-codes!(HeadlossFormula, "Head loss formula selected by the file.";
-    HazenWilliams => "H-W", DarcyWeisbach => "D-W", ChezyManning => "C-M");
+codes!(HeadlossFormula, "Head loss formula selected by the file."; HazenWilliams => "H-W", DarcyWeisbach => "D-W", ChezyManning => "C-M");
 macro_rules! record {
     ($(#[$attr:meta])* $name:ident [$($params:tt)*], $doc:literal; $($field:ident: $ty:ty => $description:literal),+) => {
         #[doc = $doc]
@@ -98,8 +97,7 @@ macro_rules! record {
     };
 }
 record!(#[derive(Clone, Copy, Debug, PartialEq, Eq)] InpCounts [], "Core section record counts.";
-    junctions: usize => "Junction count.", reservoirs: usize => "Reservoir count.",
-    tanks: usize => "Tank count.", pipes: usize => "Pipe count.");
+    junctions: usize => "Junction count.", reservoirs: usize => "Reservoir count.", tanks: usize => "Tank count.", pipes: usize => "Pipe count.");
 record!(#[derive(Clone, Copy, Debug, PartialEq, Eq)] InpOptions [], "Options, defaulting to GPM and H-W.";
     units: FlowUnits => "Flow units.", headloss: HeadlossFormula => "Head loss formula.");
 record!(#[derive(Debug)] InpTables [<'t, 'a, T>], "Caller storage; IDs borrow text and values retain file units.";
@@ -114,7 +112,8 @@ fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Pa
     let mut section = None;
     for (i, raw) in text.lines().enumerate() {
         let line = i + 1;
-        let data = raw.split(';').next().unwrap_or("").trim();
+        let data = raw.split(';').next().unwrap_or("");
+        let data = data.trim_matches([' ', '\t']);
         if data.is_empty() {
             continue;
         }
@@ -161,7 +160,8 @@ pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
 fn fields(text: &str, line: usize, minimum: usize) -> Parsed<[&str; 8]> {
     let mut out = [""; 8];
     let mut count = 0;
-    for (slot, word) in out.iter_mut().zip(text.split_ascii_whitespace()) {
+    let words = text.split([' ', '\t']).filter(|s| !s.is_empty());
+    for (slot, word) in out.iter_mut().zip(words) {
         *slot = word;
         count += 1;
     }
