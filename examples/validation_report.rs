@@ -4,10 +4,15 @@
 //! helper panics on a failed row, so a written report means that every row passed.
 
 #[path = "../tests/common/mod.rs"]
+#[expect(
+    clippy::panic,
+    clippy::indexing_slicing,
+    reason = "shared test helper reused by the validation report example"
+)]
 mod common;
 
 use ricemath_fluid_network::{
-    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, FlowUnits, Float, GRAVITY, InpTables,
+    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Float, FlowUnits, GRAVITY, InpTables,
     Junction, Law, Options, Pipe, darcy_friction_factor, darcy_weisbach_loss, emitter_flow,
     eps_run, flow_unit_factor, gga_solve, hazen_williams_loss, hazen_williams_resistance,
     inp_counts, inp_read, manning_loss, minor_loss, pattern_factor, pipe_loss, pressure_demand,
@@ -183,6 +188,12 @@ macro_rules! both {
 /// The report lines, in the order of the modules in `src/lib.rs`, f64 before f32.
 fn report() -> Vec<String> {
     let mut out = Vec::new();
+    darcy_to_law(&mut out);
+    manning_to_tank(&mut out);
+    out
+}
+
+fn darcy_to_law(mut out: &mut Vec<String>) {
     // darcy
     both!(out, "reynolds", |a| {
         let [q, d, nu] = args(a)?;
@@ -202,8 +213,8 @@ fn report() -> Vec<String> {
         emitter_flow(c, g, p).map(|v| common::at(v, i))
     });
     both!(out, "pressure_demand", |a| {
-        let [i, d, p, lo, hi] = args(a)?;
-        pressure_demand(d, p, lo, hi).map(|v| common::at(v, i))
+        let [i, d, p, lo, hi, e] = args(a)?;
+        pressure_demand(d, p, lo, hi, e).map(|v| common::at(v, i))
     });
     // eps, gga
     both!(out, "eps_run", eps);
@@ -239,6 +250,9 @@ fn report() -> Vec<String> {
         };
         pipe_loss(law, &common::loss_pipe(&[l, d, r, k]), q).map(|v| common::at(v, i))
     });
+}
+
+fn manning_to_tank(mut out: &mut Vec<String>) {
     // manning, minor
     both!(out, "manning_loss", |a| {
         let [i, q, l, d, n] = args(a)?;
@@ -278,7 +292,6 @@ fn report() -> Vec<String> {
         let factors = a.get(1..=n).ok_or_else(missing)?;
         pattern_factor(factors, get(a, n + 1)?, get(a, n + 2)?)
     });
-    out
 }
 
 fn main() -> std::io::Result<()> {

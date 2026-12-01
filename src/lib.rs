@@ -65,9 +65,21 @@ pub use model::{
     FixedHead, GRAVITY, Junction, Network, Options, Pipe, Stats, Tank, check_slices, work_len,
 };
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the functions that the other rows wrote.
+// Root-level re-exports of the functions and types of the function modules.
+pub use darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
+pub use demand::{emitter_flow, pressure_demand};
+pub use eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
+pub use gga::gga_solve;
 pub use headloss::{hazen_williams_loss, hazen_williams_resistance};
+pub use inp::{
+    FlowUnits, HeadlossFormula, InpCounts, InpOptions, InpTables, flow_unit_factor, inp_counts,
+    inp_read,
+};
+pub use law::{Law, pipe_loss};
+pub use manning::manning_loss;
+pub use minor::minor_loss;
+pub use pump::{pump_curve_one_point, pump_curve_three_points, pump_gain};
+pub use tank::{pattern_factor, tank_area, tank_step, tank_volume};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
