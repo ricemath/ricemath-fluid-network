@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: law
 module: law
-status: planned
+status: implemented
 row: PIPE-LAW
 functions: [pipe_loss]
 signatures: |

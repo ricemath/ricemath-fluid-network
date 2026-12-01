@@ -19,12 +19,18 @@ fn loss<T: Float>(a: &[T]) -> Result<T, Error> {
 
 #[test]
 fn pipe_loss_replays_f64() {
-    assert_eq!(common::replay::<f64, _>("pipe_loss", loss).counts(), (63, 3, 0));
+    assert_eq!(
+        common::replay::<f64, _>("pipe_loss", loss).counts(),
+        (63, 3, 0)
+    );
 }
 
 #[test]
 fn pipe_loss_replays_f32() {
-    assert_eq!(common::replay::<f32, _>("pipe_loss", loss).counts(), (63, 3, 0));
+    assert_eq!(
+        common::replay::<f32, _>("pipe_loss", loss).counts(),
+        (63, 3, 0)
+    );
 }
 
 fn cases() -> [(Law<f64>, Pipe<f64>); 3] {
@@ -41,9 +47,18 @@ fn cases() -> [(Law<f64>, Pipe<f64>); 3] {
         (Law::HazenWilliams, pipe),
         (
             Law::DarcyWeisbach { viscosity: 1e-6 },
-            Pipe { roughness: 1e-4, ..pipe },
+            Pipe {
+                roughness: 1e-4,
+                ..pipe
+            },
         ),
-        (Law::ChezyManning, Pipe { roughness: 0.012, ..pipe }),
+        (
+            Law::ChezyManning,
+            Pipe {
+                roughness: 0.012,
+                ..pipe
+            },
+        ),
     ]
 }
 
@@ -81,7 +96,10 @@ fn positive_minor_loss_is_the_sum_of_parts() {
                 let [h, g] = major(law, &p, q);
                 let [hm, gm] = minor_loss(q, p.diameter, k).unwrap();
                 let got = pipe_loss(law, &p, q).unwrap();
-                assert_eq!(got.map(f64::to_bits), [(h + hm).to_bits(), (g + gm).to_bits()]);
+                assert_eq!(
+                    got.map(f64::to_bits),
+                    [(h + hm).to_bits(), (g + gm).to_bits()]
+                );
             }
         }
     }
@@ -116,7 +134,11 @@ fn invalid_inputs_and_check_order() {
     let bad_pipe = Pipe { length: 0.0, ..p };
     for viscosity in [0.0, -1e-6, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert_eq!(
-            name(pipe_loss(Law::DarcyWeisbach { viscosity }, &bad_pipe, f64::NAN)),
+            name(pipe_loss(
+                Law::DarcyWeisbach { viscosity },
+                &bad_pipe,
+                f64::NAN
+            )),
             "law"
         );
     }
@@ -125,18 +147,34 @@ fn invalid_inputs_and_check_order() {
             for bad_pipe in [
                 Pipe { length: bad, ..p },
                 Pipe { diameter: bad, ..p },
-                Pipe { roughness: bad, ..p },
+                Pipe {
+                    roughness: bad,
+                    ..p
+                },
             ] {
                 assert_eq!(name(pipe_loss(law, &bad_pipe, f64::NAN)), "pipe");
             }
         }
         for bad in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert_eq!(name(pipe_loss(law, &Pipe { minor_loss: bad, ..p }, f64::NAN)), "pipe");
+            assert_eq!(
+                name(pipe_loss(
+                    law,
+                    &Pipe {
+                        minor_loss: bad,
+                        ..p
+                    },
+                    f64::NAN
+                )),
+                "pipe"
+            );
         }
         for q in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
             assert_eq!(name(pipe_loss(law, &p, q)), "q");
         }
-        assert!(matches!(pipe_loss(law, &p, f64::MAX), Err(Error::NoValue { .. })));
+        assert!(matches!(
+            pipe_loss(law, &p, f64::MAX),
+            Err(Error::NoValue { .. })
+        ));
     }
 }
 
@@ -144,7 +182,12 @@ fn invalid_inputs_and_check_order() {
 #[test]
 fn topology_and_status_are_not_read() {
     for (law, p) in cases() {
-        let other = Pipe { start: usize::MAX, end: usize::MAX, open: false, ..p };
+        let other = Pipe {
+            start: usize::MAX,
+            end: usize::MAX,
+            open: false,
+            ..p
+        };
         assert_eq!(
             pipe_loss(law, &p, 0.03).unwrap().map(f64::to_bits),
             pipe_loss(law, &other, 0.03).unwrap().map(f64::to_bits)
