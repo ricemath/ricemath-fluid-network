@@ -2,9 +2,8 @@
 //! the junction demands scaled by a demand pattern and the tank levels moved by one explicit
 //! step between the solves.
 //!
-//! Status: planned. Row `EXTENDED-PERIOD` writes this module and its test file
-//! `tests/eps.rs`, and sets `status: implemented` in `spec/eps.yaml`. Nothing else is in this
-//! file yet.
+//! Status: implemented. Row `EXTENDED-PERIOD`; tests are in `tests/eps.rs` and the spec is
+//! `spec/eps.yaml`.
 //!
 //! Types and function to write (keep them exactly; the spec file holds the equations, the
 //! input rules, the citations and the routes):
