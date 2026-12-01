@@ -259,6 +259,12 @@ fn given_guides_when_reading_rust_blocks_then_each_matches_a_running_test() {
         "manning-full-pipe-head-loss",
         "minor-loss-from-coefficient",
         "pump-curve-and-head-gain",
+        "emitter-flow-and-pressure-demand",
+        "tank-levels-and-demand-patterns",
+        "select-pipe-head-loss-law",
+        "solve-steady-state-network",
+        "read-epanet-input-file",
+        "run-extended-period-simulation",
     ] {
         let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
         let guide = std::fs::read_to_string(path).unwrap();
@@ -275,5 +281,47 @@ fn given_guides_when_reading_rust_blocks_then_each_matches_a_running_test() {
             format!("{tested}\n}}").trim_end(),
             "{page}"
         );
+    }
+}
+
+#[test]
+fn given_readme_and_guides_when_following_links_then_local_targets_exist() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut paths = vec![root.join("README.md")];
+    paths.extend(
+        std::fs::read_dir(root.join("docs/guide"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path()),
+    );
+    for path in paths {
+        let text = std::fs::read_to_string(&path).unwrap();
+        for link in text.split("](").skip(1) {
+            let target = link.split_once(')').unwrap().0;
+            assert!(!target.contains("://"), "external link in {}", path.display());
+            let file = target.split('#').next().unwrap();
+            let resolved = path.parent().unwrap().join(file);
+            assert!(resolved.exists(), "{}: {target}", path.display());
+            assert!(resolved.canonicalize().unwrap().starts_with(root));
+        }
+    }
+}
+
+#[test]
+fn given_task_groups_when_reading_guide_index_then_every_page_is_discoverable() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    assert!(index.contains("## Which function do I need?"));
+    for entry in std::fs::read_dir(root.join("docs/guide")).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        if name != "index.md" {
+            assert!(index.contains(&format!("]({name})")), "{name}");
+        }
+    }
+    for function in [
+        "emitter_flow", "pressure_demand", "tank_area", "tank_volume", "tank_step",
+        "pattern_factor", "pipe_loss", "gga_solve", "eps_run", "inp_counts", "inp_read",
+        "flow_unit_factor",
+    ] {
+        assert!(index.contains(function), "missing task group: {function}");
     }
 }
