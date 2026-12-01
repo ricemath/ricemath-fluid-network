@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: manning
 module: manning
-status: planned
+status: implemented
 row: MANNING-AND-MINOR-LOSS
 functions: [manning_loss]
 signatures: |
