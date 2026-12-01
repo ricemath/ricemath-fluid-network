@@ -4,7 +4,7 @@ mod common;
 use ricemath_fluid_network::eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
 use ricemath_fluid_network::gga::gga_solve;
 use ricemath_fluid_network::law::{Law, pipe_loss};
-use ricemath_fluid_network::{Error, FixedHead, Float, Junction, Network, Options, work_len};
+use ricemath_fluid_network::{Error, FixedHead, Float, Network, Options, work_len};
 
 fn model<T: Float>(d: &common::EpsData<T>) -> EpsModel<'_, T> {
     EpsModel {
@@ -109,7 +109,9 @@ fn step_zero_is_one_gradient_solve() {
     for (d, [heads, flows, _]) in solved() {
         // The factor at time 0 is the first of the pattern.
         let mut junctions = d.junctions.clone();
-        junctions.iter_mut().for_each(|j| j.demand *= d.pattern[0]);
+        for j in &mut junctions {
+            j.demand *= d.pattern[0];
+        }
         let mut fixed = d.reservoirs.clone();
         fixed.extend(d.tanks.iter().map(|t| FixedHead {
             head: t.elevation + t.init_level,
