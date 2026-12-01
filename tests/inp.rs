@@ -14,30 +14,20 @@ fn tables<'a, T: Float, R>(
     run: impl FnOnce(&mut InpTables<'_, 'a, T>) -> Result<R, Error>,
 ) -> Result<R, Error> {
     let c = inp_counts(text)?;
-    let mut ji = vec![""; c.junctions];
-    let mut ri = vec![""; c.reservoirs];
-    let mut ti = vec![""; c.tanks];
-    let mut pi = vec![""; c.pipes];
-    let mut j = vec![
-        Junction {
-            elevation: T::ZERO,
-            demand: T::ZERO
-        };
-        c.junctions
-    ];
-    let mut r = vec![FixedHead { head: T::ZERO }; c.reservoirs];
-    let mut t = vec![common::tank(&[T::ZERO; 5]); c.tanks];
-    let mut p = vec![common::loss_pipe(&[T::ZERO; 4]); c.pipes];
-    run(&mut InpTables {
-        junction_ids: &mut ji,
-        junctions: &mut j,
-        reservoir_ids: &mut ri,
-        reservoirs: &mut r,
-        tank_ids: &mut ti,
-        tanks: &mut t,
-        pipe_ids: &mut pi,
-        pipes: &mut p,
-    })
+    // One schema binds each count to its identifier slice and value slice.
+    macro_rules! storage {
+        ($($ids:ident, $records:ident, $initial:expr);+) => {{
+            $(let mut $ids = vec![""; c.$records];
+              let mut $records = vec![$initial; c.$records];)+
+            run(&mut InpTables { $($ids: &mut $ids, $records: &mut $records),+ })
+        }};
+    }
+    storage!(
+        junction_ids, junctions, Junction { elevation: T::ZERO, demand: T::ZERO };
+        reservoir_ids, reservoirs, FixedHead { head: T::ZERO };
+        tank_ids, tanks, common::tank(&[T::ZERO; 5]);
+        pipe_ids, pipes, common::loss_pipe(&[T::ZERO; 4])
+    )
 }
 fn pick<T: Float>(text: &str, kind: usize, i: usize) -> Result<T, Error> {
     tables(text, |t| {
@@ -93,10 +83,12 @@ fn replays<T: Float>() {
 #[test]
 fn replay_f64() {
     replays::<f64>();
+    round_trip::<f64>();
 }
 #[test]
 fn replay_f32() {
     replays::<f32>();
+    round_trip::<f32>();
 }
 const TEXT: &str = "; test numbers\n[title]\nround trip\n[junctions]\nJ\t1.23456789 -0.01234567 ignored\n[PIPES]\nP T J 12.3456789 0.123456789 123.456789 0.23456789 cLoSeD\n[reservoirs]\nR 45.6789123 ignored\n[TANKS]\nT 2.3456789 3.4567891 0.4567891 5.6789123 6.7891234 unused unused\n[OPTIONS]\nuNiTs lPs\nheadloss d-w\n[ignored]\nanything\n[END]\ninvalid after end";
 fn round_trip<T: Float>() {
@@ -105,14 +97,10 @@ fn round_trip<T: Float>() {
         let want = T::from_f64(token.parse::<f64>().unwrap())
             .to_f64()
             .to_bits();
-        assert_eq!(pick::<T>(TEXT, kind, 0).unwrap().to_f64().to_bits(), want);
-        assert_eq!(
-            pick::<T>(&TEXT.replace('\n', "\r\n"), kind, 0)
-                .unwrap()
-                .to_f64()
-                .to_bits(),
-            want
-        );
+        for text in [TEXT.to_owned(), TEXT.replace('\n', "\r\n")] {
+            let got = pick::<T>(&text, kind, 0).unwrap().to_f64().to_bits();
+            assert_eq!(got, want);
+        }
     }
     tables::<T, _>(TEXT, |t| {
         inp_read(TEXT, t)?;
@@ -123,11 +111,6 @@ fn round_trip<T: Float>() {
         Ok(())
     })
     .unwrap();
-}
-#[test]
-fn round_trips_both_types_and_line_endings() {
-    round_trip::<f64>();
-    round_trip::<f32>();
 }
 #[test]
 fn wrong_slice_lengths() {
@@ -163,10 +146,8 @@ fn planted_error_lines() {
         .iter()
         .filter(|r| r.function == "inp_read" && r.error.is_some())
     {
-        let line = row
-            .error
-            .as_ref()
-            .unwrap()
+        let error = row.error.as_ref().unwrap();
+        let line = error
             .strip_prefix("Parse:")
             .unwrap()
             .parse::<usize>()
@@ -184,12 +165,8 @@ fn exact_unit_definitions() {
         (Lps, 0.001, 1),
         (Mld, 1000.0 / 86400.0, 2),
     ] {
-        assert!(
-            flow_unit_factor::<f64>(unit)
-                .to_bits()
-                .abs_diff(want.to_bits())
-                <= ulps
-        );
+        let got = flow_unit_factor::<f64>(unit).to_bits();
+        assert!(got.abs_diff(want.to_bits()) <= ulps);
     }
 }
 #[test]

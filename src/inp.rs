@@ -162,12 +162,36 @@ pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
         pipes: 0,
     };
     visit(text, |_, section, _| {
+        macro_rules! save {
+            ($ids:ident, $records:ident, $index:ident, $value:expr) => {{
+                let value = $value;
+                put(tables.$ids, tables.$records, $index, id, value)?;
+                $index += 1;
+            }};
+        }
         match section {
-            0 => c.junctions += 1,
-            1 => c.reservoirs += 1,
-            2 => c.tanks += 1,
-            3 => c.pipes += 1,
-            _ => {}
+            0 => save!(
+                junction_ids,
+                junctions,
+                j,
+                Junction {
+                    elevation,
+                    demand: number(if b.is_empty() { "0" } else { b }, line)?
+                }
+            ),
+            1 => save!(reservoir_ids, reservoirs, r, FixedHead { head: elevation }),
+            _ => save!(
+                tank_ids,
+                tanks,
+                t,
+                Tank {
+                    elevation,
+                    init_level: number(b, line)?,
+                    min_level: number(c, line)?,
+                    max_level: number(d, line)?,
+                    diameter: number(e, line)?
+                }
+            ),
         }
         Ok(())
     })?;
@@ -306,8 +330,7 @@ pub fn inp_read<'a, T: Float>(
         if section >= 3 {
             return Ok(());
         }
-        let minimum = if section == 2 { 6 } else { 2 };
-        let [id, a, b, c, d, e, ..] = fields(data, line, minimum)?;
+        let [id, a, b, c, d, e, ..] = fields(data, line, if section == 2 { 6 } else { 2 })?;
         let elevation = number(a, line)?;
         match section {
             0 => {
