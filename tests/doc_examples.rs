@@ -191,3 +191,89 @@ mod network_example {
         Ok(())
     }
 }
+
+#[test]
+fn hazen_williams_head_loss_block_1() -> Result<(), Error> {
+    use ricemath_fluid_network::{hazen_williams_loss, hazen_williams_resistance};
+    // Synthetic inputs: q = 0.1 m^3/s, length = 1000 m, diameter = 0.3 m, C = 130.
+    let [h, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
+    let r = hazen_williams_resistance(1000.0_f64, 0.3, 130.0)?;
+    println!("loss = {h} m; dh/dq = {slope} m/(m^3/s); resistance = {r}");
+    assert!(h > 0.0 && slope > 0.0 && r > 0.0);
+    Ok(())
+}
+
+#[test]
+fn darcy_weisbach_head_loss_block_1() -> Result<(), Error> {
+    use ricemath_fluid_network::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
+    // Synthetic inputs: q in m^3/s; length, diameter, absolute roughness in m.
+    let (q, length, diameter, roughness, viscosity) = (0.01_f64, 100.0, 0.2, 0.0001, 1e-6);
+    let re = reynolds(q, diameter, viscosity)?; // Kinematic viscosity in m^2/s.
+    let f = darcy_friction_factor(re, roughness / diameter)?;
+    let [h, slope] = darcy_weisbach_loss(q, length, diameter, roughness, viscosity)?;
+    println!("Re = {re}; Darcy f = {f}; loss = {h} m; dh/dq = {slope} m/(m^3/s)");
+    assert!(re > 0.0 && f > 0.0 && h > 0.0 && slope > 0.0);
+    Ok(())
+}
+
+#[test]
+fn manning_full_pipe_head_loss_block_1() -> Result<(), Error> {
+    use ricemath_fluid_network::manning_loss;
+    // Synthetic inputs: q = 0.1 m^3/s, length = 100 m, diameter = 0.3 m.
+    let [h, slope] = manning_loss(0.1_f64, 100.0, 0.3, 0.013)?; // n in s/m^(1/3).
+    println!("loss = {h} m; dh/dq = {slope} m/(m^3/s)");
+    assert!(h > 0.0 && slope > 0.0);
+    Ok(())
+}
+
+#[test]
+fn minor_loss_from_coefficient_block_1() -> Result<(), Error> {
+    use ricemath_fluid_network::minor_loss;
+    // Synthetic inputs: q = 0.1 m^3/s, diameter = 0.3 m, dimensionless K = 2.
+    let [h, slope] = minor_loss(0.1_f64, 0.3, 2.0)?;
+    println!("fitting loss = {h} m; dh/dq = {slope} m/(m^3/s)");
+    assert!(h > 0.0 && slope > 0.0);
+    Ok(())
+}
+
+#[test]
+fn pump_curve_and_head_gain_block_1() -> Result<(), Error> {
+    use ricemath_fluid_network::{pump_curve_one_point, pump_curve_three_points, pump_gain};
+    // Synthetic points [flow in m^3/s, head in m]; speed is a dimensionless ratio.
+    let curve = pump_curve_one_point(1.0_f64, 3.0)?;
+    let fitted = pump_curve_three_points([[0.0_f64, 4.0], [1.0, 3.0], [2.0, 0.0]])?;
+    let [head, slope] = pump_gain(fitted, 1.0, 1.0)?;
+    println!("one-point curve = {curve:?}; fitted curve = {fitted:?}");
+    println!("gain = {head} m; dh/dq = {slope} m/(m^3/s)");
+    assert_eq!(head.to_bits(), 3.0_f64.to_bits());
+    assert!(slope < 0.0);
+    Ok(())
+}
+
+#[test]
+fn given_guides_when_reading_rust_blocks_then_each_matches_a_running_test() {
+    let source = include_str!("doc_examples.rs");
+    for page in [
+        "hazen-williams-head-loss",
+        "darcy-weisbach-head-loss",
+        "manning-full-pipe-head-loss",
+        "minor-loss-from-coefficient",
+        "pump-curve-and-head-gain",
+    ] {
+        let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
+        let guide = std::fs::read_to_string(path).unwrap();
+        let blocks: Vec<_> = guide.split("```rust\n").skip(1).collect();
+        assert_eq!(blocks.len(), 1, "{page}: each Rust block needs a test");
+        let block = blocks[0].split_once("```").unwrap().0;
+        let body = block.split_once("{\n").unwrap().1;
+        let test = page.replace('-', "_");
+        let signature = format!("fn {test}_block_1() -> Result<(), Error> {{\n");
+        let tested = source.split_once(&signature).unwrap().1;
+        let tested = tested.split_once("\n}\n").unwrap().0;
+        assert_eq!(
+            body.trim_end(),
+            format!("{tested}\n}}").trim_end(),
+            "{page}"
+        );
+    }
+}
