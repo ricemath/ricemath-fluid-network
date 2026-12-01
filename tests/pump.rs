@@ -196,7 +196,7 @@ fn close_flows_keep_the_exponent() {
     );
 }
 
-fn error_name<const N: usize>(result: Result<[f64; N], Error>) -> &'static str {
+fn name<const N: usize>(result: Result<[f64; N], Error>) -> &'static str {
     match result {
         Err(Error::InvalidInput { name, .. }) => name,
         other => panic!("expected InvalidInput, got {other:?}"),
@@ -205,15 +205,12 @@ fn error_name<const N: usize>(result: Result<[f64; N], Error>) -> &'static str {
 
 #[test]
 fn one_point_input_errors_name_the_argument() {
-    assert_eq!(error_name(pump_curve_one_point(0.0, 10.0)), "flow");
-    assert_eq!(error_name(pump_curve_one_point(-1.0, 10.0)), "flow");
-    assert_eq!(error_name(pump_curve_one_point(f64::INFINITY, 1.0)), "flow");
-    assert_eq!(error_name(pump_curve_one_point(0.1, f64::NAN)), "head");
-    assert_eq!(error_name(pump_curve_one_point(0.1, 0.0)), "head");
-    assert_eq!(
-        error_name(pump_curve_one_point(0.1, f64::NEG_INFINITY)),
-        "head"
-    );
+    assert_eq!(name(pump_curve_one_point(0.0, 10.0)), "flow");
+    assert_eq!(name(pump_curve_one_point(-1.0, 10.0)), "flow");
+    assert_eq!(name(pump_curve_one_point(f64::INFINITY, 1.0)), "flow");
+    assert_eq!(name(pump_curve_one_point(0.1, f64::NAN)), "head");
+    assert_eq!(name(pump_curve_one_point(0.1, 0.0)), "head");
+    assert_eq!(name(pump_curve_one_point(0.1, f64::NEG_INFINITY)), "head");
 }
 
 #[test]
@@ -229,31 +226,25 @@ fn three_point_input_errors_name_the_argument() {
         [[-0.0, 4.0], [0.0, 3.0], [1.0, 1.0]],
     ];
     for points in bad_points {
-        assert_eq!(error_name(pump_curve_three_points(points)), "points");
+        assert_eq!(name(pump_curve_three_points(points)), "points");
     }
 }
 
 #[test]
 fn gain_input_errors_name_the_argument() {
-    assert_eq!(error_name(pump_gain([0.0, 1.0, 2.0], 1.0, 0.1)), "curve");
-    assert_eq!(error_name(pump_gain([-1.0, 1.0, 2.0], 1.0, 0.1)), "curve");
-    assert_eq!(error_name(pump_gain([10.0, -1.0, 2.0], 1.0, 0.1)), "curve");
+    assert_eq!(name(pump_gain([0.0, 1.0, 2.0], 1.0, 0.1)), "curve");
+    assert_eq!(name(pump_gain([-1.0, 1.0, 2.0], 1.0, 0.1)), "curve");
+    assert_eq!(name(pump_gain([10.0, -1.0, 2.0], 1.0, 0.1)), "curve");
+    assert_eq!(name(pump_gain([10.0, f64::NAN, 2.0], 1.0, 0.1)), "curve");
+    assert_eq!(name(pump_gain([10.0, 1.0, 0.0], 1.0, 0.1)), "curve");
     assert_eq!(
-        error_name(pump_gain([10.0, f64::NAN, 2.0], 1.0, 0.1)),
+        name(pump_gain([10.0, 1.0, f64::INFINITY], 1.0, 0.1)),
         "curve"
     );
-    assert_eq!(error_name(pump_gain([10.0, 1.0, 0.0], 1.0, 0.1)), "curve");
-    assert_eq!(
-        error_name(pump_gain([10.0, 1.0, f64::INFINITY], 1.0, 0.1)),
-        "curve"
-    );
-    assert_eq!(error_name(pump_gain([10.0, 1.0, 2.0], 0.0, 0.1)), "speed");
-    assert_eq!(
-        error_name(pump_gain([10.0, 1.0, 2.0], f64::NAN, 0.1)),
-        "speed"
-    );
-    assert_eq!(error_name(pump_gain([10.0, 1.0, 2.0], 1.0, -0.1)), "q");
-    assert_eq!(error_name(pump_gain([10.0, 1.0, 2.0], 1.0, f64::NAN)), "q");
-    assert_eq!(error_name(pump_gain([0.0, -1.0, 0.0], 0.0, -1.0)), "curve");
-    assert_eq!(error_name(pump_gain([10.0, 1.0, 2.0], -2.0, -1.0)), "speed");
+    assert_eq!(name(pump_gain([10.0, 1.0, 2.0], 0.0, 0.1)), "speed");
+    assert_eq!(name(pump_gain([10.0, 1.0, 2.0], f64::NAN, 0.1)), "speed");
+    assert_eq!(name(pump_gain([10.0, 1.0, 2.0], 1.0, -0.1)), "q");
+    assert_eq!(name(pump_gain([10.0, 1.0, 2.0], 1.0, f64::NAN)), "q");
+    assert_eq!(name(pump_gain([0.0, -1.0, 0.0], 0.0, -1.0)), "curve");
+    assert_eq!(name(pump_gain([10.0, 1.0, 2.0], -2.0, -1.0)), "speed");
 }
