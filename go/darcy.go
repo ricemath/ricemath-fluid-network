@@ -2,15 +2,10 @@ package fluidnetwork
 
 import "math"
 
-// Reynolds returns Re = (|q|/A) diameter/viscosity, a dimensionless number.
-// SI: q in m^3/s, diameter in m, viscosity in m^2/s.
-// Errors: InvalidInputError (finite q, then positive finite diameter, viscosity); NoValueError (nonfinite result).
+// Reynolds returns dimensionless Re = (|q|/A) diameter/viscosity (SI: m^3/s, m, m^2/s).
+// Errors: InvalidInputError (finite q, positive finite diameter, viscosity); NoValueError (nonfinite result).
 func Reynolds[T Float](q, diameter, viscosity T) (T, error) {
-	if err := firstError(checkFinite("q", q), checkPositive("diameter", diameter), checkPositive("viscosity", viscosity)); err != nil {
-		return 0, err
-	}
-	v := abs(q) / area(diameter)
-	return scalarValue(v * diameter / viscosity)
+	return scalarValue(abs(q)/area(diameter)*diameter/viscosity, checkFinite("q", q), checkPositive("diameter", diameter), checkPositive("viscosity", viscosity))
 }
 
 func turbulent[T Float](re, rel T) (T, T) {
@@ -48,41 +43,29 @@ func friction[T Float](re, rel T) (T, T) {
 	return f, s / knot
 }
 
-// DarcyFrictionFactor returns dimensionless 64/Re through 2000, Swamee-Jain
-// 0.25/log10(rel/3.7+5.74/Re^0.9)^2 from 4000, and cubic Hermite between.
-// Errors: InvalidInputError (positive finite re, then nonnegative finite rel_roughness); NoValueError (nonfinite result).
+// DarcyFrictionFactor returns dimensionless 64/Re through 2000, Swamee-Jain 0.25/log10(rel/3.7+5.74/Re^0.9)^2 from 4000, with cubic Hermite between.
+// Errors: InvalidInputError (positive finite re, nonnegative finite rel_roughness); NoValueError (nonfinite result).
 func DarcyFrictionFactor[T Float](re, relRoughness T) (T, error) {
-	if err := firstError(checkPositive("re", re), checkNonNegative("rel_roughness", relRoughness)); err != nil {
-		return 0, err
-	}
 	f, _ := friction(re, relRoughness)
-	return scalarValue(f)
+	return scalarValue(f, checkPositive("re", re), checkNonNegative("rel_roughness", relRoughness))
 }
 
-// DarcyWeisbachLoss returns [h, dh/dq], h = f (L/d) v |v|/(2g), using
-// Hagen-Poiseuille h = 32 viscosity (L/d) q/(g d A) through Re 2000.
-// Flow is in m^3/s, length, diameter, roughness and h in m, viscosity in m^2/s.
-// Errors: InvalidInputError (finite q, positive length, diameter, nonnegative roughness, positive viscosity, all finite);
-// NoValueError (nonfinite results).
+// DarcyWeisbachLoss returns [h, dh/dq], h = f (L/d) v |v|/(2g), or 32 viscosity (L/d) q/(g d A) through Re 2000; SI units m, m^3/s, m^2/s.
+// Errors: InvalidInputError (finite q, positive length, diameter, nonnegative roughness, positive viscosity, all finite); NoValueError (nonfinite result).
 func DarcyWeisbachLoss[T Float](q, length, diameter, roughness, viscosity T) ([2]T, error) {
-	if err := firstError(checkFinite("q", q), checkPositive("length", length), checkPositive("diameter", diameter), checkNonNegative("roughness", roughness), checkPositive("viscosity", viscosity)); err != nil {
-		return [2]T{}, err
-	}
-	re, err := Reynolds(q, diameter, viscosity)
-	if err != nil {
-		return [2]T{}, err
-	}
+	re, reErr := Reynolds(q, diameter, viscosity)
+	err := firstError(checkFinite("q", q), checkPositive("length", length), checkPositive("diameter", diameter), checkNonNegative("roughness", roughness), checkPositive("viscosity", viscosity), reErr)
 	w := length / diameter
 	a := area(diameter)
 	if re <= 2000 {
 		g := 32 * viscosity * w / (T(gravity) * diameter * a)
-		return values([2]T{g * q, g})
+		return checkedValues([2]T{g * q, g}, err)
 	}
 	f, s := friction(re, roughness/diameter)
 	v := q / a
 	h := f * w * T(v*abs(v)) / (2 * T(gravity))
 	g := w * abs(v) / (2 * T(gravity) * a) * T(T(2*f)+T(re*s))
-	return values([2]T{h, g})
+	return checkedValues([2]T{h, g}, err)
 }
 
 func relativeRoughness[T Float](rel T) error {
@@ -92,10 +75,8 @@ func relativeRoughness[T Float](rel T) error {
 	return nil
 }
 
-// ColebrookFrictionFactor returns dimensionless [f, df/dRe] by Newton iteration
-// on y + (2/ln(10)) ln(rel/3.7 + 2.51 y/Re) = 0, where y = 1/sqrt(f).
-// InvalidInputError names re (finite, >=4000), then rel_roughness (finite, [0,1]).
-// NoConvergenceError reports 30 iterations; NoValueError means nonfinite results.
+// ColebrookFrictionFactor returns dimensionless [f, df/dRe] using Newton on y + (2/ln(10)) ln(rel/3.7+2.51 y/Re) = 0, y = 1/sqrt(f).
+// Errors: InvalidInputError (finite re >=4000, finite rel_roughness in [0,1]); NoConvergenceError (30 iterations); NoValueError (nonfinite result).
 func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 	if !isFinite(re) || re < 4000 {
 		return [2]T{}, &InvalidInputError{"re", "must be finite and at least 4000"}
@@ -131,15 +112,9 @@ func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 	return values([2]T{f, s})
 }
 
-// ChurchillFrictionFactor returns dimensionless f = 8 ((8/Re)^12 +
-// (a^16+b^16)^(-3/2))^(1/12), a = |2.457 ln(1/((7/Re)^0.9+0.27 rel))|,
-// b = 37530/Re, evaluated with logarithmic scaling.
-// InvalidInputError checks positive finite re, then finite rel_roughness in [0,1].
-// NoValueError indicates a nonfinite result.
+// ChurchillFrictionFactor returns dimensionless 8 ((8/Re)^12+(a^16+b^16)^(-3/2))^(1/12), a = |2.457 ln(1/((7/Re)^0.9+0.27 rel))|, b = 37530/Re, with logarithmic scaling.
+// Errors: InvalidInputError (positive finite re, finite rel_roughness in [0,1]); NoValueError (nonfinite result).
 func ChurchillFrictionFactor[T Float](re, relRoughness T) (T, error) {
-	if err := firstError(checkPositive("re", re), relativeRoughness(relRoughness)); err != nil {
-		return 0, err
-	}
 	w := T(powf(7/re, T(0.9)) + T(T(0.27)*relRoughness))
 	a := abs(T(2.457) * ln(1/w))
 	b := 37530 / re
@@ -153,20 +128,16 @@ func ChurchillFrictionFactor[T Float](re, relRoughness T) (T, error) {
 	if u > v {
 		h, l = u, v
 	}
-	return scalarValue(8 * exp(T(h+ln1p(exp(l-h)))/12))
+	return scalarValue(8*exp(T(h+ln1p(exp(l-h)))/12), checkPositive("re", re), relativeRoughness(relRoughness))
 }
 
-// HaalandFrictionFactor returns dimensionless f = 1/t^2,
-// t = -1.8 log10((rel/3.7)^1.11 + 6.9/Re).
-// InvalidInputError checks positive finite re, then finite rel_roughness in [0,1].
-// NoValueError indicates t <= 0 or a nonfinite result.
+// HaalandFrictionFactor returns dimensionless 1/t^2, t = -1.8 log10((rel/3.7)^1.11+6.9/Re).
+// Errors: InvalidInputError (positive finite re, finite rel_roughness in [0,1]); NoValueError (t <=0 or nonfinite result).
 func HaalandFrictionFactor[T Float](re, relRoughness T) (T, error) {
-	if err := firstError(checkPositive("re", re), relativeRoughness(relRoughness)); err != nil {
-		return 0, err
-	}
+	err := firstError(checkPositive("re", re), relativeRoughness(relRoughness))
 	t := T(-1.8) * log10(T(powf(relRoughness/T(3.7), T(1.11))+T(T(6.9)/re)))
 	if t <= 0 {
-		return 0, &NoValueError{"Haaland inverse square root must be positive"}
+		return scalarValue(T(0), err, &NoValueError{"Haaland inverse square root must be positive"})
 	}
-	return scalarValue(1 / (t * t))
+	return scalarValue(1/(t*t), err)
 }
