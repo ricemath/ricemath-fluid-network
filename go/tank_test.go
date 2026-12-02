@@ -6,11 +6,11 @@ import (
 )
 
 func TestTankStepProperties(t *testing.T) {
+	value := tankResult[float64](t)
 	tank := Tank[float64]{10, 2, .5, 5, 10}
 	sawMin, sawMax := false, false
 	for i := 0; i < 50; i++ {
-		n, err := TankStep(&tank, 2, (float64(i)-24.5)*.2, 3600)
-		pumpTankOK(t, err)
+		n := value(TankStep(&tank, 2, (float64(i)-24.5)*.2, 3600))
 		if n < tank.MinLevel || n > tank.MaxLevel {
 			t.Fatal(n)
 		}
@@ -22,26 +22,22 @@ func TestTankStepProperties(t *testing.T) {
 	}
 	flat := Tank[float64]{10, 1, 1, 1, 1}
 	for _, q := range []float64{-4, 0, 4} {
-		n, err := TankStep(&flat, 1, q, 600)
-		pumpTankOK(t, err)
+		n := value(TankStep(&flat, 1, q, 600))
 		pumpTankClose(t, n, 1, 0)
 	}
 	for _, p := range [][3]float64{{0, 0, 12}, {.5, 2, 5}, {.5, 5, 5}} {
 		c := Tank[float64]{10, p[1], p[0], p[2], 8}
 		for _, dt := range []float64{1, 60, 3600} {
-			n, err := TankStep(&c, p[1], 0, dt)
-			pumpTankOK(t, err)
+			n := value(TankStep(&c, p[1], 0, dt))
 			pumpTankClose(t, n, p[1], 0)
 		}
 	}
 	c := Tank[float64]{10, 5, 0, 10, 4}
-	a, err := TankArea(&c)
-	pumpTankOK(t, err)
+	a := value(TankArea(&c))
 	for _, p := range [][4]float64{{5, -.02, .02, .1}, {1e-5, -1e-6, 1e-6, 2e-6}} {
 		for _, q := range p[1:] {
 			for _, dt := range []float64{1, 10, 60} {
-				n, err := TankStep(&c, p[0], q, dt)
-				pumpTankOK(t, err)
+				n := value(TankStep(&c, p[0], q, dt))
 				pumpTankClose(t, a*(n-p[0]), q*dt, 1e-12*math.Abs(q*dt))
 			}
 		}
@@ -49,17 +45,15 @@ func TestTankStepProperties(t *testing.T) {
 }
 
 func TestPatternFactorRepeatsWithPeriod(t *testing.T) {
+	value := tankResult[float64](t)
 	f := []float64{1, 1.4, .6, .25}
 	for i := 0; i < 10; i++ {
 		time := float64(i) * 1800
-		a, err := PatternFactor(f, 3600, time)
-		pumpTankOK(t, err)
-		b, err := PatternFactor(f, 3600, time+14400)
-		pumpTankOK(t, err)
+		a := value(PatternFactor(f, 3600, time))
+		b := value(PatternFactor(f, 3600, time+14400))
 		pumpTankClose(t, a, b, 0)
 	}
-	a, err := PatternFactor(f, 3600, 0)
-	pumpTankOK(t, err)
+	a := value(PatternFactor(f, 3600, 0))
 	pumpTankClose(t, a, 1, 0)
 	a, err = PatternFactor([]float64{2}, 3600, 50000)
 	pumpTankOK(t, err)
@@ -99,16 +93,15 @@ func TestCurveTankLevelVolumeProperties(t *testing.T) {
 }
 
 func tankCurveProperties[T Float](t *testing.T) {
+	value := tankResult[T](t)
 	t.Helper()
 	for _, a := range []T{.3, 1, 17.3} {
 		h := T(7.1)
 		c := [][2]T{{0, 0}, {h, a * h}}
 		for _, f := range []T{0, .1, .5, .9, 1} {
 			level := f * h
-			v, err := CurveTankVolume(c, level)
-			pumpTankOK(t, err)
-			back, err := CurveTankLevel(c, v)
-			pumpTankOK(t, err)
+			v := value(CurveTankVolume(c, level))
+			back := value(CurveTankLevel(c, v))
 			pumpTankClose(t, back, level, 4*epsilon[T]()*level)
 		}
 	}
@@ -128,20 +121,17 @@ func TestCurveTankFillTimeStepMassBalance(t *testing.T) {
 }
 
 func tankTimeProperties[T Float](t *testing.T) {
+	value := tankResult[T](t)
 	t.Helper()
 	cylinder := Tank[T]{0, 2, 0, 4, 2}
-	a, err := TankArea(&cylinder)
-	pumpTankOK(t, err)
+	a := value(TankArea(&cylinder))
 	for _, c := range [][][2]T{{{0, 0}, {4, a * 4}}, {{.5, 1}, {1.7, 3}, {4, 9}}} {
 		for _, h := range []T{c[0][0], 2, 4} {
-			v, err := CurveTankVolume(c, h)
-			pumpTankOK(t, err)
-			unchanged, err := CurveTankStep(c, h, 0, 60)
-			pumpTankOK(t, err)
+			v := value(CurveTankVolume(c, h))
+			unchanged := value(CurveTankStep(c, h, 0, 60))
 			pumpTankClose(t, unchanged, h, 64*epsilon[T]()*h)
 			for _, q := range []T{-.3, .02, 1} {
-				time, err := CurveTankFillTime(c, h, q)
-				pumpTankOK(t, err)
+				time := value(CurveTankFillTime(c, h, q))
 				end := c[0]
 				if q > 0 {
 					end = c[len(c)-1]
@@ -149,25 +139,26 @@ func tankTimeProperties[T Float](t *testing.T) {
 				gap := abs(end[1] - v)
 				pumpTankClose(t, time*abs(q), gap, 64*epsilon[T]()*gap)
 				if time > 0 {
-					n, err := CurveTankStep(c, h, q, time)
-					pumpTankOK(t, err)
+					n := value(CurveTankStep(c, h, q, time))
 					pumpTankClose(t, n, end[0], 64*epsilon[T]()*max(end[0], 1))
 				}
 				if c[0][0] == 0 {
-					time2, err := TankFillTime(&cylinder, h, q)
-					pumpTankOK(t, err)
+					time2 := value(TankFillTime(&cylinder, h, q))
 					pumpTankClose(t, time, time2, 64*epsilon[T]()*time2)
 					for _, dt := range []T{60, 3600} {
-						n, err := CurveTankStep(c, h, q, dt)
-						pumpTankOK(t, err)
-						want, err := TankStep(&cylinder, h, q, dt)
-						pumpTankOK(t, err)
+						n := value(CurveTankStep(c, h, q, dt))
+						want := value(TankStep(&cylinder, h, q, dt))
 						pumpTankClose(t, n, want, 64*epsilon[T]()*want)
 					}
 				}
 			}
 		}
 	}
+}
+
+func tankResult[T Float](t *testing.T) func(T, error) T {
+	t.Helper()
+	return func(v T, err error) T { t.Helper(); pumpTankOK(t, err); return v }
 }
 
 func decodedTank[T Float](a []T) *Tank[T] { return &Tank[T]{a[0], a[1], a[2], a[3], a[4]} }

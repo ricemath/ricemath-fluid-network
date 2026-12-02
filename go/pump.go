@@ -42,22 +42,12 @@ func PumpCurveThreePoints[T Float](points [3][2]T) ([3]T, error) {
 }
 
 func checkPump[T Float](curve [3]T, speed T, inverse bool) error {
-	if err := checkPositive("curve", curve[0]); err != nil {
-		return err
-	}
-	var err error
+	coefficientError := checkNonNegative("curve", curve[1])
 	if inverse {
-		err = checkPositive("curve", curve[1])
-	} else {
-		err = checkNonNegative("curve", curve[1])
+		coefficientError = checkPositive("curve", curve[1])
 	}
-	if err != nil {
-		return err
-	}
-	if err := checkPositive("curve", curve[2]); err != nil {
-		return err
-	}
-	return checkPositive("speed", speed)
+	return firstError(checkPositive("curve", curve[0]), coefficientError,
+		checkPositive("curve", curve[2]), checkPositive("speed", speed))
 }
 
 // PumpGain returns [h,dh/dq] for h = speed^2*h0 - r*speed^(2-c)*q^c,
