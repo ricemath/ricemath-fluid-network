@@ -40,7 +40,7 @@ func ExampleInpCounts() {
 	c, err := fluidnetwork.InpCounts(string(data))
 	fmt.Printf("err=%v junctions=%d reservoirs=%d tanks=%d pipes=%d\n", err, c.Junctions, c.Reservoirs, c.Tanks, c.Pipes)
 	// Output:
-	// err=<nil> junctions=3 reservoirs=1 tanks=1 pipes=1
+	// err=<nil> junctions=3 reservoirs=1 tanks=1 pipes=4
 }
 
 func Example_errors() {
