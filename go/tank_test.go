@@ -6,11 +6,7 @@ func decodedTank[T Float](a []T) *Tank[T] { return &Tank[T]{a[0], a[1], a[2], a[
 
 func decodedCurve[T Float](a []T) ([][2]T, []T) {
 	n := intOf(a[0])
-	curve := make([][2]T, n)
-	for i := range curve {
-		curve[i] = [2]T{a[1+2*i], a[2+2*i]}
-	}
-	return curve, a[1+2*n:]
+	return chunks(a[1:1+2*n], 2, func(p []T) [2]T { return [2]T{p[0], p[1]} }), a[1+2*n:]
 }
 
 func TestTankAreaTankVolumeTankStepPatternFactorCurveTankVolumeCurveTankLevelCurveTankFillTimeCurveTankStepReplays(t *testing.T) {

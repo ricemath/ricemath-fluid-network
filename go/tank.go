@@ -20,9 +20,8 @@ func clampLevel[T Float](value, low, high T) T {
 	return value
 }
 
-// TankArea returns pi*diameter^2/4 in m^2. tank must be non-nil.
-// InvalidInputError names the first field rejected by Tank.Check;
-// NoValueError reports a nonfinite area.
+// TankArea returns pi*diameter^2/4 in m^2; tank must be non-nil.
+// InvalidInputError names a Tank.Check field; NoValueError reports nonfinite results.
 func TankArea[T Float](tank *Tank[T]) (T, error) {
 	if err := tank.Check(); err != nil {
 		return 0, err
@@ -30,9 +29,8 @@ func TankArea[T Float](tank *Tank[T]) (T, error) {
 	return scalarValue(area(tank.Diameter))
 }
 
-// TankVolume returns area*level in m^3, level in m above the bottom.
-// tank must be non-nil. InvalidInputError names a Tank.Check field then level
-// (finite, within limits); NoValueError reports a nonfinite volume.
+// TankVolume returns area*level in m^3 for non-nil tank and level in m above bottom.
+// InvalidInputError names a Tank.Check field then level (finite, within limits); NoValueError reports nonfinite results.
 func TankVolume[T Float](tank *Tank[T], level T) (T, error) {
 	if err := checkTankLevel(tank, level); err != nil {
 		return 0, err
@@ -40,10 +38,8 @@ func TankVolume[T Float](tank *Tank[T], level T) (T, error) {
 	return scalarValue(area(tank.Diameter) * level)
 }
 
-// TankStep returns clamp(level+inflow*dt/area,min,max) in m, with inflow
-// in m^3/s and dt in s. tank must be non-nil. InvalidInputError names a tank
-// field, level (within limits), inflow (finite), then dt (finite, >0).
-// NoValueError reports a nonfinite result after clamping.
+// TankStep returns clamp(level+inflow*dt/area,min,max) in m (inflow m^3/s, dt s); tank must be non-nil.
+// InvalidInputError names a tank field, level (within limits), inflow (finite), dt (finite, >0); NoValueError reports nonfinite results.
 func TankStep[T Float](tank *Tank[T], level, inflow, dt T) (T, error) {
 	if err := firstError(checkTankLevel(tank, level), checkFinite("inflow", inflow), checkPositive("dt", dt)); err != nil {
 		return 0, err
@@ -52,10 +48,8 @@ func TankStep[T Float](tank *Tank[T], level, inflow, dt T) (T, error) {
 	return scalarValue(clampLevel(newLevel, tank.MinLevel, tank.MaxLevel))
 }
 
-// PatternFactor returns factors[floor(time/step) mod len], dimensionless,
-// with step and time in s. InvalidInputError names factors (nonempty, finite,
-// >=0), step (finite, >0), then time (finite, >=0). NoValueError means a
-// nonfinite index or factor. Floating indices have the precision of T.
+// PatternFactor returns dimensionless factors[floor(time/step) mod len], step and time in s, with indices at precision T.
+// InvalidInputError names factors (nonempty, finite, >=0), step (finite, >0), time (finite, >=0); NoValueError reports nonfinite indices or factors.
 func PatternFactor[T Float](factors []T, step, time T) (T, error) {
 	if len(factors) == 0 {
 		return 0, &InvalidInputError{"factors", "must hold at least one value, each finite and not less than 0"}
@@ -124,26 +118,20 @@ func tankCurveValue[T Float](curve [][2]T, x T, name string) (T, error) {
 	return 0, &InvalidInputError{name, "must be within the curve"}
 }
 
-// CurveTankVolume interpolates v=v0+(level-h0)*(v1-v0)/(h1-h0), in m^3.
-// InvalidInputError names curve (>=2 finite, nonnegative, strictly increasing
-// level/volume points), then level (finite m, within curve).
-// NoValueError reports a nonfinite interpolated result.
+// CurveTankVolume interpolates v=v0+(level-h0)*(v1-v0)/(h1-h0) in m^3 from levels in m.
+// InvalidInputError names curve (>=2 finite, nonnegative, strictly increasing points), level (finite, within curve); NoValueError reports nonfinite results.
 func CurveTankVolume[T Float](curve [][2]T, level T) (T, error) {
 	return tankCurveValue(curve, level, "level")
 }
 
-// CurveTankLevel interpolates h=h0+(volume-v0)*(h1-h0)/(v1-v0), in m.
-// InvalidInputError names curve (>=2 finite, nonnegative, strictly increasing
-// level/volume points), then volume (finite m^3, within curve).
-// NoValueError reports a nonfinite interpolated result.
+// CurveTankLevel interpolates h=h0+(volume-v0)*(h1-h0)/(v1-v0) in m from volumes in m^3.
+// InvalidInputError names curve (>=2 finite, nonnegative, strictly increasing points), volume (finite, within curve); NoValueError reports nonfinite results.
 func CurveTankLevel[T Float](curve [][2]T, volume T) (T, error) {
 	return tankCurveValue(curve, volume, "volume")
 }
 
-// TankFillTime returns abs(end-level)*area/abs(inflow) in s, choosing the
-// upper limit for positive inflow (m^3/s), otherwise the lower limit.
-// tank must be non-nil. InvalidInputError names a tank field, level, then
-// nonfinite inflow. NoValueError reports zero inflow or a nonfinite result.
+// TankFillTime returns abs(end-level)*area/abs(inflow) in s; end is max for inflow>0 (m^3/s), otherwise min; tank must be non-nil.
+// InvalidInputError names a tank field, level, nonfinite inflow; NoValueError reports zero inflow or nonfinite results.
 func TankFillTime[T Float](tank *Tank[T], level, inflow T) (T, error) {
 	if err := firstError(checkTankLevel(tank, level), checkFinite("inflow", inflow)); err != nil {
 		return 0, err
@@ -155,10 +143,8 @@ func TankFillTime[T Float](tank *Tank[T], level, inflow T) (T, error) {
 	return scalarValue(abs(end-level) * area(tank.Diameter) / abs(inflow))
 }
 
-// CurveTankFillTime returns abs(endVolume-volume(level))/abs(inflow) in s,
-// choosing the last endpoint for positive inflow (m^3/s), otherwise the first.
-// InvalidInputError names curve, level, then nonfinite inflow.
-// NoValueError reports nonfinite interpolation, zero inflow or nonfinite time.
+// CurveTankFillTime returns abs(endVolume-volume(level))/abs(inflow) in s; end is last for inflow>0 (m^3/s), otherwise first.
+// InvalidInputError names curve, level, nonfinite inflow; NoValueError reports zero inflow or nonfinite results.
 func CurveTankFillTime[T Float](curve [][2]T, level, inflow T) (T, error) {
 	volume, err := CurveTankVolume(curve, level)
 	if err != nil {
@@ -174,10 +160,8 @@ func CurveTankFillTime[T Float](curve [][2]T, level, inflow T) (T, error) {
 	return scalarValue(abs(end-volume) / abs(inflow))
 }
 
-// CurveTankStep returns level(clamp(volume(level)+inflow*dt,v0,vLast)) in m,
-// with inflow in m^3/s and dt in s. InvalidInputError names curve, level,
-// inflow (finite), then dt (finite, >0); interpolation may also reject volume.
-// NoValueError reports a nonfinite interpolated result.
+// CurveTankStep returns level(clamp(volume(level)+inflow*dt,v0,vLast)) in m (inflow m^3/s, dt s).
+// InvalidInputError names curve, level, inflow (finite), dt (finite, >0), or interpolated volume; NoValueError reports nonfinite results.
 func CurveTankStep[T Float](curve [][2]T, level, inflow, dt T) (T, error) {
 	volume, err := CurveTankVolume(curve, level)
 	if err != nil {
