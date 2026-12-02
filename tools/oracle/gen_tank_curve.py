@@ -7,11 +7,10 @@ import math
 import pathlib
 import platform
 from fractions import Fraction
+from importlib.metadata import version
+from itertools import chain
 
-import fluids
-import mpmath
 import numpy as np
-import scipy
 
 CURVES = [((0.7, 1.3), (2.1, 6.8), (5.9, 10.2)),
           ((1.2, 0.4), (1.8, 3.7), (4.3, 7.1), (5.6, 16.2), (9.1, 23.8))]
@@ -21,7 +20,7 @@ Dtype = type[np.float32] | type[np.float64]
 
 def row(curve: list[tuple[float, float]], query: float, function: str) -> str:
     """Encode the count, coordinate pairs and query as exact float arguments."""
-    args = [len(curve), *(v for pair in curve for v in pair), query]
+    args = [len(curve), *chain.from_iterable(curve), query]
     return function + "\t" + ",".join(repr(v) for v in args)
 
 
@@ -38,7 +37,8 @@ def value_row(points: list[tuple[float, float]], x: float, dtype: Dtype) -> str:
         mirrored += (dtype(x) - dtype(a)) * ((dtype(d) - dtype(b)) / (dtype(c) - dtype(a)))
     oracle = float(dtype(float(exact)))
     scale = abs(oracle)
-    bound = float(np.finfo(dtype).eps) * scale + float(np.finfo(dtype).tiny)
+    info = np.finfo("float32" if dtype is np.float32 else "float64")
+    bound = float(info.eps) * scale + float(info.tiny)
     ratio = abs(float(mirrored) - oracle) / bound
     k = 2 ** math.ceil(math.log2(max(16.0, 4 * ratio)))
     xs, ys = zip(*points, strict=True)
@@ -49,8 +49,8 @@ def generate(dtype: Dtype, date: str) -> str:
     """Build ordered value groups and the six named error rows."""
     lines = [
         (f"# generator: tools/oracle/gen_tank_curve.py 1.0; date {date}; "
-        f"python {platform.python_version()}; mpmath {mpmath.__version__}; "
-        f"numpy {np.__version__}; scipy {scipy.__version__}; fluids {fluids.__version__}"),
+        f"python {platform.python_version()}; mpmath {version('mpmath')}; "
+        f"numpy {np.__version__}; scipy {version('scipy')}; fluids {version('fluids')}"),
         f"# type: {dtype.__name__}; args: n, n (level m, volume m^3) pairs, query",
         "# O: exact Fractions rounded to type; X: numpy.interp float64",
         "# bound: k (eps scale + tiny); scale = |o|; tiny = smallest normal value",
@@ -66,14 +66,14 @@ def generate(dtype: Dtype, date: str) -> str:
                         for f in (0.23, 0.67)]
             lines.extend(row(curve, x, function) + "\t" + value_row(points, x, dtype) +
                          f"\t{group}-{function}" for x in sorted(queries))
-    for curve, query, error in [
+    for curve, query, error in (
         ([(1.0, 2.0)], 1.0, "curve"),
         ([(2.0, 2.0), (1.0, 3.0)], 2.0, "curve"),
         ([(1.0, 2.0), (2.0, math.nan)], 1.0, "curve"),
         ([(1.0, 2.0), (2.0, 3.0)], 0.0, "level"),
         ([(1.0, 2.0), (2.0, 3.0)], 4.0, "level"),
         ([(1.0, 2.0), (2.0, 3.0)], math.nan, "level"),
-    ]:
+    ):
         lines.append(row(curve, query, FUNCTIONS[0]) + f"\tInvalidInput:{error}\t-\t-\t-\t-\t-\t-")
     return "\n".join(lines) + "\n"
 
@@ -85,7 +85,7 @@ def main() -> None:
     args = parser.parse_args()
     dest = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
     dest.mkdir(exist_ok=True)
-    for suffix, dtype in [("", np.float64), ("_f32", np.float32)]:
+    for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
         (dest / f"tank_curve{suffix}.tsv").write_text(generate(dtype, args.date), encoding="utf-8")
 
 
