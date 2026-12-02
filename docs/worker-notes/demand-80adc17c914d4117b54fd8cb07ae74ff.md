@@ -1,3 +1,0 @@
-- Plan: write go/example_test.go, go/docs_test.go, docs/go.md, one README paragraph.
-- Go toolchain is not installed here: no Go test or gate run was possible. Outputs were derived from reading the source.
-- Done: all four files written. Not run: `go test`, `tools/gate.sh`.
