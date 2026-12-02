@@ -112,6 +112,54 @@ func TestTankAndOptionsChecks(t *testing.T) {
 	tankOptionsChecks[float64](t)
 }
 
+// Given multiple invalid fields, when checked, then the Rust field order wins.
+func TestTankValidationOrder(t *testing.T) {
+	tankValidationOrder[float32](t)
+	tankValidationOrder[float64](t)
+}
+
+func tankValidationOrder[T Float](t *testing.T) {
+	t.Helper()
+	v := Tank[T]{Elevation: T(math.NaN()), MinLevel: -1, InitLevel: -2, MaxLevel: -3}
+	modelError(t, v.Check(), "elevation", "must be finite")
+	v.Elevation = 0
+	modelError(t, v.Check(), "min_level", "must be finite and not less than 0")
+	v.MinLevel = 0
+	modelError(t, v.Check(), "init_level", "must not be less than min_level")
+	v.InitLevel = 0
+	modelError(t, v.Check(), "max_level", "must not be less than init_level")
+	v.MaxLevel = 0
+	modelError(t, v.Check(), "diameter", "must be finite and greater than 0")
+	v.Diameter = 1
+	if err := v.Check(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Given no junctions, when fixed heads are joined, then model and slices pass.
+func TestNetworkFixedOnly(t *testing.T) {
+	networkFixedOnly[float32](t)
+	networkFixedOnly[float64](t)
+}
+
+func networkFixedOnly[T Float](t *testing.T) {
+	t.Helper()
+	net := modelNetwork[T]()
+	net.Junctions = nil
+	net.Fixed = []FixedHead[T]{{Head: -10}, {Head: 20}}
+	if net.Nodes() != 2 {
+		t.Fatal("fixed heads must count as nodes")
+	}
+	if err := net.Check(); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckSlices(&net, make([]T, WorkLen(0, 1)), nil, make([]T, 1)); err != nil {
+		t.Fatal(err)
+	}
+	modelError(t, CheckSlices(&net, make([]T, 2), make([]T, 2), make([]T, 1)),
+		"heads", "must hold one value per junction")
+}
+
 func tankOptionsChecks[T Float](t *testing.T) {
 	t.Helper()
 	good := Tank[T]{Elevation: 30, InitLevel: 2, MinLevel: 0.5, MaxLevel: 5, Diameter: 10}
