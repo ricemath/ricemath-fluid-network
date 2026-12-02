@@ -11,7 +11,7 @@ func decodedNetwork[T Float](a []T) Network[T]{
 }
 func networkLoss[T Float](p Pipe[T],q T)([2]T,error){
  v,err:=HazenWilliamsLoss(q,p.Length,p.Diameter,p.Roughness);if err!=nil{return v,err}
- if p.MinorLoss>0{a:=area(p.Diameter);u:=q/a;v[0]+=p.MinorLoss*T(u*abs(u))/(2*T(Gravity));v[1]+=p.MinorLoss*abs(u)/(T(Gravity)*a)}
+ if p.MinorLoss>0{a:=area(p.Diameter);u:=q/a;v[0]+=p.MinorLoss*T(u*abs(u))/(2*T(gravity));v[1]+=p.MinorLoss*abs(u)/(T(gravity)*a)}
  return v,nil
 }
 func runNetwork[T Float](n *Network[T])([]T,[]T,Stats[T],error){
