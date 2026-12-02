@@ -31,37 +31,20 @@ func inpPick[T Float](text string, kind, i int) (T, error) {
 		return t.Junctions[i].Demand, nil
 	case 2:
 		return t.Reservoirs[i].Head, nil
-	case 3:
-		return t.Tanks[i].Elevation, nil
-	case 4:
-		return t.Tanks[i].InitLevel, nil
-	case 5:
-		return t.Tanks[i].MinLevel, nil
-	case 6:
-		return t.Tanks[i].MaxLevel, nil
-	case 7:
-		return t.Tanks[i].Diameter, nil
-	case 8:
-		return T(t.Pipes[i].Start), nil
-	case 9:
-		return T(t.Pipes[i].End), nil
-	case 10:
-		return t.Pipes[i].Length, nil
-	case 11:
-		return t.Pipes[i].Diameter, nil
-	case 12:
-		return t.Pipes[i].Roughness, nil
-	case 13:
-		return t.Pipes[i].MinorLoss, nil
-	case 14:
-		if t.Pipes[i].Open {
-			return 1, nil
-		}
-		return 0, nil
+	case 3, 4, 5, 6, 7:
+		v := t.Tanks[i]
+		return []T{v.Elevation, v.InitLevel, v.MinLevel, v.MaxLevel, v.Diameter}[kind-3], nil
 	case 15:
 		return T(o.Units), nil
-	default:
+	case 16:
 		return T(o.Headloss), nil
+	default:
+		v := t.Pipes[i]
+		open := T(0)
+		if v.Open {
+			open = 1
+		}
+		return []T{T(v.Start), T(v.End), v.Length, v.Diameter, v.Roughness, v.MinorLoss, open}[kind-8], nil
 	}
 }
 
@@ -173,7 +156,7 @@ func TestFlowUnitFactorExactDefinitions(t *testing.T) {
 		unit FlowUnits
 		want float64
 		ulps uint64
-	}{{CFS, math.Pow(0.3048, 3), 1}, {LPS, 0.001, 1}, {MLD, 1000.0 / 86400, 2}} {
+	}{{CFS, 0.3048 * 0.3048 * 0.3048, 1}, {LPS, 0.001, 1}, {MLD, 1000.0 / 86400, 2}} {
 		a, b := math.Float64bits(FlowUnitFactor[float64](c.unit)), math.Float64bits(c.want)
 		if a < b {
 			a, b = b, a

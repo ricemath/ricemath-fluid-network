@@ -1,7 +1,7 @@
 package fluidnetwork
 
 // LawKind selects a dimensionless major loss formula; PipeLoss rejects unknown kinds.
-type LawKind uint8
+type LawKind int
 
 // Major loss formulas; pipe roughness supplies C, absolute roughness, or n.
 const (
@@ -37,7 +37,7 @@ func ChezyManning[T Float]() Law[T] { return Law[T]{Kind: LawChezyManning} }
 // finite length/diameter/roughness or negative/nonfinite minor loss), then q
 // (nonfinite), in order. NoValueError means a nonfinite component or sum.
 func PipeLoss[T Float](law Law[T], pipe *Pipe[T], q T) ([2]T, error) {
-	if law.Kind > LawChezyManning {
+	if law.Kind < LawHazenWilliams || law.Kind > LawChezyManning {
 		return [2]T{}, &InvalidInputError{"law", "unknown kind"}
 	}
 	if law.Kind == LawDarcyWeisbach {
