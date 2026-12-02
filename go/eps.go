@@ -27,30 +27,17 @@ type EpsBuffers[T Float] struct {
 // Index = step*count+item. EpsRun returns InvalidInputError for wrong lengths.
 type EpsResults[T Float] struct{ Heads, Flows, Levels []T }
 
-func checkEpsNetwork[T Float](m *EpsModel[T]) error {
-	fixed := append([]FixedHead[T](nil), m.Reservoirs...)
-	for _, t := range m.Tanks {
-		fixed = append(fixed, FixedHead[T]{t.Elevation + t.InitLevel})
-	}
-	err := (Network[T]{m.Junctions, fixed, m.Pipes}).Check()
-	if in, ok := err.(*InvalidInputError); ok {
-		switch in.Name {
-		case "fixed":
-			return &InvalidInputError{"fixed", "needs a node, each with a finite head"}
-		case "pipes":
-			return &InvalidInputError{"pipes", "needs a pipe, each with valid fields"}
-		}
-	}
-	return err
-}
-
 func checkEpsModel[T Float](m *EpsModel[T], o *Options[T]) error {
 	for _, t := range m.Tanks {
 		if t.Check() != nil {
 			return &InvalidInputError{"tanks", "each tank must pass Tank::check"}
 		}
 	}
-	if err := checkEpsNetwork(m); err != nil {
+	fixed := append([]FixedHead[T](nil), m.Reservoirs...)
+	for _, t := range m.Tanks {
+		fixed = append(fixed, FixedHead[T]{t.Elevation + t.InitLevel})
+	}
+	if err := (Network[T]{m.Junctions, fixed, m.Pipes}).Check(); err != nil {
 		return err
 	}
 	if _, err := PatternFactor(m.Pattern, 1, 0); err != nil {
@@ -75,20 +62,18 @@ func epsProductFits(actual, rows, width int) bool {
 
 func checkEpsLengths[T Float](m *EpsModel[T], b EpsBuffers[T], r EpsResults[T]) error {
 	nj, nt, np := len(m.Junctions), len(m.Tanks), len(m.Pipes)
-	fits := []struct {
-		name string
-		ok   bool
-	}{
-		{"work", len(b.Work) >= WorkLen(nj, np)},
-		{"junctions", len(b.Junctions) == nj},
-		{"fixed", len(b.Fixed) == len(m.Reservoirs)+nt},
-		{"heads", epsProductFits(len(r.Heads), m.Steps, nj)},
-		{"flows", epsProductFits(len(r.Flows), m.Steps, np)},
-		{"levels", m.Steps < int(^uint(0)>>1) && epsProductFits(len(r.Levels), m.Steps+1, nt)},
+	names := []string{"work", "junctions", "fixed", "heads", "flows", "levels"}
+	fits := []bool{
+		len(b.Work) >= WorkLen(nj, np),
+		len(b.Junctions) == nj,
+		len(b.Fixed) == len(m.Reservoirs)+nt,
+		epsProductFits(len(r.Heads), m.Steps, nj),
+		epsProductFits(len(r.Flows), m.Steps, np),
+		m.Steps < int(^uint(0)>>1) && epsProductFits(len(r.Levels), m.Steps+1, nt),
 	}
-	for _, fit := range fits {
-		if !fit.ok {
-			return &InvalidInputError{fit.name, "wrong length"}
+	for i, fit := range fits {
+		if !fit {
+			return &InvalidInputError{names[i], "wrong length"}
 		}
 	}
 	return nil
@@ -154,10 +139,7 @@ func advanceEpsTanks[T Float](m *EpsModel[T], old, next, flows []T) error {
 // NoValueError reports nonfinite time, scaled demand, tank head or inflow.
 // Buffers and results can hold partial values after an error.
 func EpsRun[T Float](model *EpsModel[T], options *Options[T], buffers EpsBuffers[T], results EpsResults[T]) error {
-	if err := checkEpsModel(model, options); err != nil {
-		return err
-	}
-	if err := checkEpsLengths(model, buffers, results); err != nil {
+	if err := firstError(checkEpsModel(model, options), checkEpsLengths(model, buffers, results)); err != nil {
 		return err
 	}
 	nj, nt, np := len(model.Junctions), len(model.Tanks), len(model.Pipes)
