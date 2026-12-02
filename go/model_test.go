@@ -17,8 +17,8 @@ func modelError(t *testing.T, err error, name, reason string) {
 func modelNetwork[T Float]() Network[T] {
 	return Network[T]{
 		Junctions: []Junction[T]{{Elevation: 10, Demand: 0.01}},
-		Fixed:    []FixedHead[T]{{Head: 50}},
-		Pipes:    []Pipe[T]{{Start: 1, End: 0, Length: 100, Diameter: 0.2, Roughness: 120, Open: true}},
+		Fixed:     []FixedHead[T]{{Head: 50}},
+		Pipes:     []Pipe[T]{{Start: 1, End: 0, Length: 100, Diameter: 0.2, Roughness: 120, Open: true}},
 	}
 }
 
@@ -85,7 +85,7 @@ func checkModelSlices[T Float](t *testing.T) {
 		t.Fatal("scratch dimensions")
 	}
 	for _, c := range []struct {
-		w, h, q int
+		w, h, q      int
 		name, reason string
 	}{
 		{3, 0, 0, "work", "must hold at least work_len values"},
@@ -119,7 +119,7 @@ func tankOptionsChecks[T Float](t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {
-		name string
+		name   string
 		change func(*Tank[T])
 	}{
 		{"init_level", func(v *Tank[T]) { v.InitLevel = 0.1 }},
