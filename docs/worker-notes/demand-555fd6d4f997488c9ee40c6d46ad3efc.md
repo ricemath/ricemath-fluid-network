@@ -1,5 +1,0 @@
-- Plan: gate fails with check_specs: spec/pump_inverse.yaml fixture pump_inverse.tsv missing. Inspect tests/data and generator, regenerate or fix fixture path, run gate.
-- Fixed spec fixture path to ../data/pump_inverse.tsv (checker resolves under tests/fixtures). Running gate.
-- Rewrote gen_pump_inverse.py ruff clean (was 10 ruff errors, lint failing). Checking output unchanged.
-- Gate GREEN (exit 0), cargo test pump_inverse 4 passed. Committing.
-- Final: spec fixture path fixed, generator ruff clean (output unchanged), gate GREEN, pump_inverse 4 tests pass. Done.
