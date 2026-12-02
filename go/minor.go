@@ -5,10 +5,8 @@ package fluidnetwork
 // Errors: InvalidInputError for finite q, positive finite diameter, nonnegative
 // finite k, checked in that order; NoValueError for a nonfinite result.
 func MinorLoss[T Float](q, diameter, k T) ([2]T, error) {
-	if err := firstError(checkFinite("q", q), checkPositive("diameter", diameter), checkNonNegative("k", k)); err != nil {
-		return [2]T{}, err
-	}
+
 	a := area(diameter)
 	v := q / a
-	return values([2]T{k * (v * abs(v)) / (2 * T(gravity)), k * abs(v) / (T(gravity) * a)})
+	return checkedValues([2]T{k * (v * abs(v)) / (2 * T(gravity)), k * abs(v) / (T(gravity) * a)}, checkFinite("q", q), checkPositive("diameter", diameter), checkNonNegative("k", k))
 }

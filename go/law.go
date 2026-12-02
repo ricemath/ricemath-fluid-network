@@ -1,6 +1,6 @@
 package fluidnetwork
 
-// LawKind selects a dimensionless major loss formula; PipeLoss rejects unknown kinds.
+// LawKind selects the major loss formula; PipeLoss rejects unknown kinds.
 type LawKind int
 
 // Major loss formulas; pipe roughness supplies C, absolute roughness, or n.
@@ -18,7 +18,7 @@ type Law[T Float] struct {
 }
 
 // HazenWilliams constructs the C-based law, h = L (|q|/B)^(1/0.54) sign(q).
-// SI units are used by PipeLoss; construction has no errors.
+// PipeLoss uses SI units; construction has no errors.
 func HazenWilliams[T Float]() Law[T] { return Law[T]{Kind: LawHazenWilliams} }
 
 // DarcyWeisbach constructs h = f L v |v|/(2gd), with viscosity in m²/s.
@@ -28,7 +28,7 @@ func DarcyWeisbach[T Float](viscosity T) Law[T] {
 }
 
 // ChezyManning constructs h = L n² q |q|/(A² R^(4/3)).
-// SI units are used by PipeLoss; construction has no errors.
+// PipeLoss uses SI units; construction has no errors.
 func ChezyManning[T Float]() Law[T] { return Law[T]{Kind: LawChezyManning} }
 
 // PipeLoss returns [h, dh/dq] for the selected major law plus k v |v|/(2g).
@@ -61,15 +61,9 @@ func PipeLoss[T Float](law Law[T], pipe *Pipe[T], q T) ([2]T, error) {
 	case LawChezyManning:
 		v, err = ManningLoss(q, pipe.Length, pipe.Diameter, pipe.Roughness)
 	}
-	if err != nil {
-		return [2]T{}, err
+	if pipe.MinorLoss == 0 {
+		return v, err
 	}
-	if pipe.MinorLoss > 0 {
-		m, e := MinorLoss(q, pipe.Diameter, pipe.MinorLoss)
-		if e != nil {
-			return [2]T{}, e
-		}
-		return values([2]T{v[0] + m[0], v[1] + m[1]})
-	}
-	return v, nil
+	m, minorErr := MinorLoss(q, pipe.Diameter, pipe.MinorLoss)
+	return checkedValues([2]T{v[0] + m[0], v[1] + m[1]}, err, minorErr)
 }
