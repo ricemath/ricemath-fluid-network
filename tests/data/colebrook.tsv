@@ -7,7 +7,6 @@
 # route X bound: |y-x| <= bound+|x-o|; slope has no x
 # route P: f falls, negative df/dRe rises over re per group; reversal <= 2*bound
 # error: InvalidInput:<argument name>
-# k by function: colebrook_friction_factor 16
 function	args	error	o	scale	k	x	mono	group
 colebrook_friction_factor	0.0,4000.0,0.0	-	0.0399070140556349	0.0399070140556349	16	0.0399070140556349	down	colebrook(0.0):0
 colebrook_friction_factor	1.0,4000.0,0.0	-	-2.950320767156336e-06	2.950320767156336e-06	16	-	up	colebrook(0.0):1

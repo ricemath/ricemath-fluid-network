@@ -36,7 +36,6 @@ BAD = [
 
 
 def f_of(r: mpmath.mpf, rel: float) -> mpmath.mpf:
-    """Return f at 60 digits for Reynolds number r."""
     a, b = mpmath.mpf(rel) / mpmath.mpf("3.7"), mpmath.mpf("2.51")
     y = mpmath.findroot(
         lambda y: y + 2 * mpmath.log10(a + b / r * y),
@@ -47,7 +46,6 @@ def f_of(r: mpmath.mpf, rel: float) -> mpmath.mpf:
 
 
 def mirror(f: type, re: object, rel: object) -> list:
-    """Return [f, df/dRe] of the float Newton method of the crate."""
     ac, bc = rel / f(3.7), f(2.51) / re
     a = f(2) / f(math.log(10))
     y = f(1) / np.sqrt(mi.turbulent(f, re, rel)[0])
@@ -62,7 +60,6 @@ def mirror(f: type, re: object, rel: object) -> list:
 
 
 def build(tname: str) -> list[str]:
-    """Return the data rows of one type."""
     f, eps = TYPES[tname]
     tiny = float(np.finfo(f).tiny)
     rows = []
@@ -99,13 +96,11 @@ def build(tname: str) -> list[str]:
 
 
 def header(tname: str, date: str, rows: list[str]) -> list[str]:
-    """Return the generator, environment and validation rules."""
     versions = "; ".join(
         f"{name} {module.__version__}"
         for name, module in zip(("mpmath", "numpy", "scipy", "fluids"),
                                 (mpmath, np, scipy, fluids), strict=True)
     )
-    k = max(int(r.split("\t")[5]) for r in rows if r.split("\t")[2] == "-")
     return [
         (f"# generator: tools/oracle/gen_colebrook.py {VERSION}; date {date}; "
          f"python {sys.version.split()[0]}; {versions}"),
@@ -117,13 +112,11 @@ def header(tname: str, date: str, rows: list[str]) -> list[str]:
         "# route X bound: |y-x| <= bound+|x-o|; slope has no x",
         "# route P: f falls, negative df/dRe rises over re per group; reversal <= 2*bound",
         "# error: InvalidInput:<argument name>",
-        f"# k by function: {NAME} {k}",
         "function\targs\terror\to\tscale\tk\tx\tmono\tgroup",
     ]
 
 
 def main() -> int:
-    """Write both data files."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
     date = ap.parse_args().date
