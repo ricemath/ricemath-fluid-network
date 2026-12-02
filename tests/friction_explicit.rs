@@ -15,12 +15,15 @@ fn laws<T: Float>(name: &str, re: T, rel: T) -> Result<T, Error> {
 fn replay<T: Float>(text: &str) {
     let num = |s: &str| s.parse::<f64>().unwrap();
     let mut last: Vec<(&str, f64, f64)> = Vec::new();
+    let header = text.lines().find(|l| !l.starts_with('#')).unwrap();
+    assert_eq!(header, "function\targs\terror\to\tscale\tk\tx\tmono\tgroup");
     let mut errors = 0;
     let mut rows = 0;
     for line in text.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let f: Vec<_> = line.split('\t').collect();
         assert_eq!(f.len(), 9);
         let a: Vec<_> = f[1].split(',').map(num).map(T::from_f64).collect();
+        assert_eq!(a.len(), 2);
         let got = laws(f[0], a[0], a[1]);
         rows += 1;
         if let Some(name) = f[2].strip_prefix("InvalidInput:") {

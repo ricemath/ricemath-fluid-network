@@ -3,9 +3,7 @@
 # O: defining forms, mpmath 60 digits; X: fluids float64; gap <= 1e-12 relative
 # bound: |y-o| <= k*(eps*scale+tiny); scale=|o|; X bound adds |x-o|
 # k: least power of two >= 4 times mirror error in bound units, at least 16
-# P: down with Re >= 1e4 per group (reversal <= 2*bound); up with roughness
 # G: 0.026579838708203875
-# G = 1.25 * largest relative Colebrook gap; Re and roughness grid in generator
 function	args	error	o	scale	k	x	mono	group
 churchill_friction_factor	1.0,0.0	-	64.0	64.0	16	63.99999999999999	-	churchill_friction_factor:0.0
 churchill_friction_factor	500.0,0.0	-	0.128	0.128	16	0.12800000000000003	-	churchill_friction_factor:0.0

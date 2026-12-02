@@ -1,6 +1,4 @@
 """Generate explicit friction data with independent O, X and float mirror routes."""
-from __future__ import annotations
-
 import argparse
 import importlib
 import math
@@ -88,7 +86,7 @@ def rows(f: type) -> list[str]:
     return result
 
 
-def main() -> int:
+def main() -> None:
     """Write the two data files with reproducible environment and rule headers."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
@@ -103,14 +101,11 @@ def main() -> int:
                   "# O: defining forms, mpmath 60 digits; X: fluids float64; gap <= 1e-12 relative",
                   "# bound: |y-o| <= k*(eps*scale+tiny); scale=|o|; X bound adds |x-o|",
                   "# k: least power of two >= 4 times mirror error in bound units, at least 16",
-                  "# P: down with Re >= 1e4 per group (reversal <= 2*bound); up with roughness",
                   "# G: " + repr(gap),
-                  "# G = 1.25 * largest relative Colebrook gap; Re and roughness grid in generator",
                   "function\targs\terror\to\tscale\tk\tx\tmono\tgroup"]
         (DATA / f"friction_explicit{suffix}.tsv").write_text(
             "\n".join([*header, *rows(f)]) + "\n", encoding="utf-8")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
