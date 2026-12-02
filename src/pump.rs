@@ -200,3 +200,47 @@ pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Erro
     let slope = -(exponent * coefficient * u * t);
     values([head, slope])
 }
+
+/// The flow at a requested pump head gain and its derivative: `[q, dq/dh]`.
+///
+/// # Usage
+///
+/// Invert the power-law curve `[h0, r, c]` at a relative speed. The curve entries
+/// must be finite with `h0 > 0`, `r > 0`, and `c > 0`; speed must be finite and
+/// positive and head must be finite and nonnegative. The returned flow is in m^3/s.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] names the first invalid argument (`curve`, `speed`, or
+/// `head`). [`Error::NoValue`] is returned at or above shutoff, or when a result is
+/// not finite in the type.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::pump::pump_flow_at_head;
+/// let [q, dq_dh] = pump_flow_at_head([4.0_f64, 1.0, 2.0], 1.0, 3.0).unwrap();
+/// assert!((q - 1.0).abs() < 1e-14);
+/// assert!((dq_dh + 0.5).abs() < 1e-14);
+/// ```
+///
+/// # See also
+///
+/// [`pump_gain`]: evaluate the head gain and its flow derivative.
+pub fn pump_flow_at_head<T: Float>(curve: [T; 3], speed: T, head: T) -> Result<[T; 2], Error> {
+    let [shutoff, coefficient, exponent] = curve;
+    check_positive("curve", shutoff)?;
+    check_positive("curve", coefficient)?;
+    check_positive("curve", exponent)?;
+    check_positive("speed", speed)?;
+    check_non_negative("head", head)?;
+    let s2 = speed * speed;
+    let u = speed.powf(T::TWO - exponent);
+    let d = s2 * shutoff - head;
+    if d <= T::ZERO {
+        return Err(Error::NoValue { reason: "head is at or above pump shutoff" });
+    }
+    let q = (d / (coefficient * u)).powf(T::ONE / exponent);
+    let slope = -(q / (exponent * d));
+    values([q, slope])
+}
