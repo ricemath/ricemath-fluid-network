@@ -3,6 +3,7 @@ package fluidnetwork
 import (
 	"errors"
 	"math"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -172,4 +173,59 @@ func TestReynoldsErrors(t *testing.T) {
 	if _, e := Reynolds(float32(math.MaxFloat32), 1, 1e-20); !errors.Is(e, ErrNoValue) {
 		t.Fatal(e)
 	}
+}
+
+func explicitProperties[T Float](t *testing.T) {
+	t.Helper()
+	suffix := ".tsv"
+	if is32[T]() {
+		suffix = "_f32.tsv"
+	}
+	text, e := os.ReadFile(filepath.Join("..", "tests", "data", "friction_explicit"+suffix))
+	if e != nil {
+		t.Fatal(e)
+	}
+	gap := 0.0
+	for _, l := range strings.Split(string(text), "\n") {
+		if g, ok := strings.CutPrefix(l, "# G: "); ok {
+			gap = num(g)
+		}
+	}
+	if gap <= 0 {
+		t.Fatal("missing gap")
+	}
+	for _, name := range []string{"churchill_friction_factor", "haaland_friction_factor"} {
+		for _, re := range []float64{1e4, 3e4, 1e5, 1e6, 1e7, 1e8} {
+			prev := T(0)
+			for _, r := range []float64{1e-6, 1e-5, 1e-4, 1e-3, 1e-2} {
+				v, e := explicitLaw(name, T(re), T(r))
+				c, ce := ColebrookFrictionFactor(T(re), T(r))
+				if e != nil || ce != nil || v <= prev || float64(abs(v-c[0])/c[0]) > gap {
+					t.Fatal(name, re, r, v, c, e, ce)
+				}
+				prev = v
+			}
+		}
+		if _, e := explicitLaw(name, T(0), T(-1)); invalidName(e) != "re" {
+			t.Fatal(e)
+		}
+		if _, e := explicitLaw(name, T(1), T(math.NaN())); invalidName(e) != "rel_roughness" {
+			t.Fatal(e)
+		}
+	}
+	for _, re := range []float64{0.1, 1, 10, 100} {
+		for _, r := range []float64{0, 1e-4, 0.05, 1} {
+			v, e := ChurchillFrictionFactor(T(re), T(r))
+			if e != nil || math.Abs(float64(v)/(64/re)-1) > 1e-3 {
+				t.Fatal(re, r, v, e)
+			}
+		}
+	}
+	if _, e := HaalandFrictionFactor(T(1), T(0)); !errors.Is(e, ErrNoValue) {
+		t.Fatal(e)
+	}
+}
+func TestChurchillFrictionFactorHaalandFrictionFactorProperties(t *testing.T) {
+	explicitProperties[float64](t)
+	explicitProperties[float32](t)
 }
