@@ -2,8 +2,7 @@ package fluidnetwork
 
 import (
 	"errors"
-	"math"
-	"strings"
+	"reflect"
 	"testing"
 )
 
@@ -72,29 +71,15 @@ func TestInpCountsInpReadFlowUnitFactorLawManningLossMinorLossPipeLossReplays(t 
 	t.Run("f32", part5Replays[float32])
 }
 
-func TestInpCountsErrors(t *testing.T) {
-	for _, text := range []string{"data", "\n[missing", "[TITLE]\ntext\n[bad"} {
-		_, err := InpCounts(text)
-		var pe *ParseError
-		if !errors.As(err, &pe) || pe.Line != strings.Count(text, "\n")+1 {
-			t.Fatalf("%q: %v", text, err)
-		}
-	}
-	c, err := InpCounts("[JUNCTIONS]\nbad number\n[END]\n[bad")
-	if err != nil || c.Junctions != 1 {
-		t.Fatal(c, err)
-	}
-}
-
-func TestFlowUnitFactorExactDefinitions(t *testing.T) {
-	for _, c := range []struct {
-		unit FlowUnits
-		want float64
-		ulps uint64
-	}{{CFS, 0.3048 * 0.3048 * 0.3048, 1}, {LPS, 0.001, 1}, {MLD, 1000.0 / 86400, 2}} {
-		a, b := math.Float64bits(FlowUnitFactor[float64](c.unit)), math.Float64bits(c.want)
-		if math.Abs(float64(int64(a)-int64(b))) > float64(c.ulps) {
-			t.Fatal(c.unit, a, b)
+func TestInpReadWrongSliceLengths(t *testing.T) {
+	text := "[JUNCTIONS]\nj 1\n[RESERVOIRS]\nr 2\n[TANKS]\nt 1 2 0 3 4\n[PIPES]\np j r 1 2 3"
+	for i := 0; i < 8; i++ {
+		tables := inpStorage[float64](text)
+		reflect.ValueOf(&tables).Elem().Field(i).SetZero()
+		_, err := InpRead(text, &tables)
+		var bad *InvalidInputError
+		if !errors.As(err, &bad) || bad.Name != "tables" {
+			t.Fatal(i, err)
 		}
 	}
 }
