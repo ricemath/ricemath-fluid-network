@@ -70,7 +70,7 @@ func PatternFactor[T Float](factors []T, step, time T) (T, error) {
 	}
 	i, n := floor(time/step), T(0)
 	for range factors {
-		n += 1
+		n++
 	}
 	m := i - T(n*floor(i/n))
 	left, chosen := m, T(0)
@@ -78,7 +78,7 @@ func PatternFactor[T Float](factors []T, step, time T) (T, error) {
 		if left >= 0 && left < 1 {
 			chosen = factor
 		}
-		left -= 1
+		left--
 	}
 	v, err := values([2]T{m, chosen})
 	return v[1], err

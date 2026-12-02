@@ -8,3 +8,4 @@ All fixture replays pass with race detection: 321 main rows plus 42 pump inverse
 All replay counts match the files. Property ports now cover pump fits, slopes, inverses, tank clamps, conservation and pattern periods; checking lint and line budget.
 Focused race tests pass, including property ports. Started full tools/gate.sh; reduced duplicated validation while preserving first-error precedence.
 Full gate passed Rust checks but staticcheck cache is read-only. Rerunning with caches under /tmp; no configuration files changed.
+Fixed lint findings without exceptions; added exact curve knots and fixture round trips. Full gate retry uses writable temporary caches.

@@ -18,7 +18,7 @@ func pumpTankOK(t *testing.T, err error) {
 
 func pumpTankClose[T Float](t *testing.T, got, want, bound T) {
 	t.Helper()
-	if !(abs(got-want) <= bound) {
+	if !isFinite(got) || abs(got-want) > bound {
 		t.Fatalf("got %v, want %v, bound %v", got, want, bound)
 	}
 }
@@ -215,7 +215,7 @@ func extraReplay[T Float](t *testing.T, name string, count, errors int, f func(s
 	if is32[T]() {
 		name += "_f32"
 	}
-	data, err := os.ReadFile(filepath.Join("..", "tests", "data", name+".tsv"))
+	data, err := os.ReadFile(filepath.Clean(filepath.Join("..", "tests", "data", name+".tsv")))
 	if err != nil {
 		t.Fatal(err)
 	}
