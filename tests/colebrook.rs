@@ -39,7 +39,12 @@ fn replay<T: Float>(text: &str) -> (usize, usize) {
             continue;
         }
         let pair = got.unwrap_or_else(|e| panic!("{line}: {e:?}"));
-        let y = pair[a[0] as usize].to_f64();
+        let entry = match a[0] {
+            0.0 => 0,
+            1.0 => 1,
+            other => panic!("bad result entry {other}"),
+        };
+        let y = pair[entry].to_f64();
         let (o, scale, k) = (num(f[3]), num(f[4]), num(f[5]));
         let bound = k * (eps * scale + tiny);
         assert!((y - o).abs() <= bound, "{line}: route O: got {y:e}");
@@ -51,7 +56,11 @@ fn replay<T: Float>(text: &str) -> (usize, usize) {
             );
         }
         if let Some(entry) = last.iter_mut().find(|e| e.0 == f[8]) {
-            let step = if f[7] == "up" { y - entry.1 } else { entry.1 - y };
+            let step = if f[7] == "up" {
+                y - entry.1
+            } else {
+                entry.1 - y
+            };
             assert!(
                 -step <= 2.0 * bound.max(entry.2),
                 "{line}: route P: not {}",
@@ -102,7 +111,10 @@ fn slope_matches_central_difference() {
             let [hi, _] = colebrook_friction_factor(re * (1.0 + 1e-4), rel).unwrap();
             let [lo, _] = colebrook_friction_factor(re * (1.0 - 1e-4), rel).unwrap();
             let d = (hi - lo) / (2.0 * 1e-4 * re);
-            assert!(((s - d) / s).abs() <= 1e-5, "re {re} rel {rel}: {s:e} {d:e}");
+            assert!(
+                ((s - d) / s).abs() <= 1e-5,
+                "re {re} rel {rel}: {s:e} {d:e}"
+            );
         }
     }
 }
