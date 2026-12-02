@@ -212,7 +212,7 @@ func EpsRun[T Float](model *EpsModel[T], options *Options[T], buffers EpsBuffers
 		if err := advanceEpsTanks(model, level, next, flows); err != nil {
 			return err
 		}
-		counter += 1
+		counter++
 	}
 	return nil
 }
