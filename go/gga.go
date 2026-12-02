@@ -102,8 +102,7 @@ func updateGga[T Float](net *Network[T], f, p, y, q []T) (T, error) {
 // InvalidInputError checks network, options, then work, heads and flows in order.
 // Loss errors pass through; SingularError identifies a failed head-system pivot,
 // NoValueError a nonfinite result, NoConvergenceError the exhausted iteration limit.
-// net and options must be non-nil. Convergence requires two successive changes
-// at or below tolerance; only a successful solve copies heads to the output.
+// net and options must be non-nil; two successive changes must meet tolerance.
 func GgaSolve[T Float](net *Network[T], loss func(int, T) ([2]T, error), options *Options[T], work, heads, flows []T) (Stats[T], error) {
 	if err := net.Check(); err != nil {
 		return Stats[T]{}, err

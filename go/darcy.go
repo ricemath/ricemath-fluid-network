@@ -142,7 +142,7 @@ func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 	done := false
 	for range 30 {
 		w := T(ac + T(bc*y))
-		if w <= 0 || w != w {
+		if w <= 0 || math.IsNaN(float64(w)) {
 			break
 		}
 		step := T(y+T(a*ln(w))) / T(1+T(a*bc/w))
@@ -153,7 +153,7 @@ func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 		}
 	}
 	w := T(ac + T(bc*y))
-	if !done || w <= 0 || w != w || y <= 0 {
+	if !done || w <= 0 || math.IsNaN(float64(w)) || y <= 0 {
 		return [2]T{}, &NoConvergenceError{30}
 	}
 	f := 1 / (y * y)
