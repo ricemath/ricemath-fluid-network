@@ -3,3 +3,6 @@ Write Go tests first and verify that missing model symbols fail on the base.
 Cover Rust unit cases, slice errors, and both floating-point types; run the project gate.
 The supplied head already contains model.go and model_test.go; CodeGraph has zero indexed files, so direct source reads are necessary.
 Rust model tests use no fixture files and no model functions occur in values.tsv; checking the existing port and gate before targeted fixes.
+Focused race tests are running; checked the implementation against Rust and formatted the authorized files.
+Added edge tests for exact tank error precedence and valid networks with only fixed heads; no fixture replay exists in the Rust model tests.
+Initial focused race tests passed. The gate passed Rust lint, tests, no_std tests, docs, and fixture checks; Go checks are next.
