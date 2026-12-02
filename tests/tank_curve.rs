@@ -4,16 +4,16 @@ use ricemath_fluid_network::{Error, Float};
 fn number<T: Float>(text: &str) -> T {
     T::from_f64(text.parse().unwrap())
 }
+fn same<T: Float>(actual: Result<T, Error>, expected: T) {
+    assert_eq!(
+        actual.unwrap().to_f64().to_bits(),
+        expected.to_f64().to_bits()
+    );
+}
 fn knots<T: Float>(curve: &[[T; 2]]) {
     for &[h, v] in curve {
-        assert_eq!(
-            curve_tank_volume(curve, h).unwrap().to_f64().to_bits(),
-            v.to_f64().to_bits()
-        );
-        assert_eq!(
-            curve_tank_level(curve, v).unwrap().to_f64().to_bits(),
-            h.to_f64().to_bits()
-        );
+        same(curve_tank_volume(curve, h), v);
+        same(curve_tank_level(curve, v), h);
     }
 }
 fn replay<T: Float>(data: &str) {
