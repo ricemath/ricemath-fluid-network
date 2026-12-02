@@ -8,8 +8,9 @@ import math
 import pathlib
 import sys
 
+import mpmath
+
 fluids = importlib.import_module("fluids")
-mpmath = importlib.import_module("mpmath")
 np = importlib.import_module("numpy")
 scipy = importlib.import_module("scipy")
 
