@@ -268,7 +268,7 @@ fn check_curve<T: Float>(curve: &[[T; 2]]) -> Result<(), Error> {
     if curve.len() < 2 {
         return Err(invalid("curve", "must contain at least two points"));
     }
-    let mut previous = None;
+    let mut previous: Option<[T; 2]> = None;
     for &[level, volume] in curve {
         check_non_negative("curve", level)?;
         check_non_negative("curve", volume)?;
@@ -286,7 +286,7 @@ fn check_curve<T: Float>(curve: &[[T; 2]]) -> Result<(), Error> {
 fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T, Error> {
     check_curve(curve)?;
     check_finite(name, x)?;
-    let mut previous = None;
+    let mut previous: Option<[T; 2]> = None;
     for &[level, volume] in curve {
         let [next_x, next_y] = if name == "level" {
             [level, volume]
