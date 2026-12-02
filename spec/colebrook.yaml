@@ -1,0 +1,27 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: colebrook
+module: darcy
+status: implemented
+row: FNET-COLEBROOK-WHITE-FRICTION
+functions: [colebrook_friction_factor]
+signatures: |
+  pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T; 2], Error>
+summary: "the Colebrook-White friction factor by Newton's method on 1/sqrt(f), with its slope df/dRe"
+fixture: ../data/colebrook.tsv colebrook_friction_factor
+formula: "1/sqrt(f) = -2 log10(e/3.7 + 2.51/(Re sqrt(f))); df/dRe = -2 a B / (y^2 Re (A + B y + a B)), y = 1/sqrt(f), A = e/3.7, B = 2.51/Re, a = 2/ln 10"
+range_note: "re finite and >= 4000; rel_roughness finite in [0, 1]; fixtures: Re from 4000 to 1e8, relative roughness 0 to 0.05"
+citations:
+  - source: "Colebrook (1939), the friction factor law of turbulent flow in pipes; written from the formula; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath.findroot at 60 digits, the slope by mpmath.diff; the bound k (eps scale + tiny); the error rows (InvalidInput with its name)"
+    test: tests/colebrook.rs
+  - route: X
+    what: "fluids.friction.Colebrook in float64 for the factor, kept where it agrees with the oracle within 1e-9 of the scale"
+    test: tests/colebrook.rs
+  - route: P
+    what: "within 5 percent of darcy_friction_factor for Re 1e4 to 1e8 and relative roughness 1e-6 to 1e-2; df/dRe < 0; the slope matches a central difference within 1e-5 relative; f falls with Re"
+    test: tests/colebrook.rs
+types: [f32, f64]
