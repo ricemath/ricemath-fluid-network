@@ -19,7 +19,6 @@ from formulas import area
 
 CURVES = [((0.5, 1.3), (2.1, 6.8), (4.0, 10.2)),
           ((0.5, 0.4), (1.0, 3.7), (2.3, 7.1), (3.6, 16.2), (4.0, 23.8))]
-Dtype = type[np.float32] | type[np.float64]
 Scalar = TypeVar("Scalar", Fraction, np.floating)
 Floating = TypeVar("Floating", bound=np.floating)
 
@@ -71,7 +70,8 @@ if __name__ == "__main__":
     dest = pathlib.Path(__file__).resolve().parents[2]/"tests"/"data"
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
         lines = [(f"# generator: tools/oracle/gen_tank_time.py 1.0; date {date}; python "
-                  f"{platform.python_version()}; mpmath {version('mpmath')}; numpy {np.__version__}; "
+                  f"{platform.python_version()}; mpmath {version('mpmath')}; "
+                  f"numpy {np.__version__}; "
                   f"scipy {version('scipy')}; fluids {version('fluids')}"),
                  f"# {dtype.__name__}; O: exact Fractions, pi 60 digits; X: numpy float64/interp",
                  ("# args: tank (elevation,init,min,max,diameter),level,inflow; "
