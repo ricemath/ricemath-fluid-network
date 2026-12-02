@@ -226,39 +226,32 @@ pub fn darcy_weisbach_loss<T: Float>(
     values([h, g])
 }
 
-/// The Colebrook-White friction factor and its slope `[f, df/dRe]`, by Newton's method.
-///
-/// With `y = 1 / sqrt(f)`, the law is `y = -2 log10(rel_roughness / 3.7 + 2.51 y / Re)`.
-/// Newton's method solves `y + a ln(A + B y) = 0`, with `A = rel_roughness / 3.7`,
-/// `B = 2.51 / Re` and `a = 2 / ln 10`, from the Swamee-Jain value. The slope follows by
-/// implicit differentiation: `df/dRe = -2 a B / (y^2 Re (A + B y + a B))`.
+/// Colebrook-White friction and slope `[f, df/dRe]`, using Newton on `y = 1/sqrt(f)`.
+/// Solves `y + a ln(A + B y) = 0`: `A = rel/3.7`, `B = 2.51/Re`, `a = 2/ln(10)`.
+/// Starts from Swamee-Jain; implicit slope is `-2 a B / (y^2 Re (A + B y + a B))`.
 ///
 /// # Usage
 ///
-/// For the turbulent friction factor when the explicit Swamee-Jain form is not exact enough.
-/// `re` is finite and >= 4000; `rel_roughness` (roughness / diameter) is finite in [0, 1].
-/// Do not pass the absolute roughness in m. Reach it by the module path.
+/// `re` is finite and >= 4000; relative roughness is finite in [0, 1].
+/// Use the module path; roughness is dimensionless. Returns the Darcy friction factor.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for `re` that is nonfinite or below 4000, then `rel_roughness`
-/// that is nonfinite or outside [0, 1]. [`Error::NoConvergence`] when the iteration needs
-/// more than 30 steps, or when `A + B y` is not positive. [`Error::NoValue`] for a
-/// nonfinite result.
+/// [`Error::InvalidInput`] names the first invalid argument, in signature order.
+/// [`Error::NoConvergence`] after 30 steps or a nonpositive `A + B y`;
+/// [`Error::NoValue`] for nonfinite results.
 ///
 /// # Examples
 ///
 /// ```
 /// use ricemath_fluid_network::darcy::colebrook_friction_factor;
-/// // Test numbers: a smooth pipe at Re = 1e5.
-/// let [f, s] = colebrook_friction_factor(1e5_f64, 0.0).unwrap();
-/// assert!(f > 0.017 && f < 0.019 && s < 0.0);
+/// let [f, slope] = colebrook_friction_factor(1e5_f64, 0.0).unwrap();
+/// assert!(f > 0.017 && f < 0.019 && slope < 0.0);
 /// ```
 ///
 /// # See also
 ///
-/// - [`darcy_friction_factor`]: the explicit Swamee-Jain form with the laminar range.
-/// - [`darcy_weisbach_loss`]: applies a friction factor to a pipe.
+/// [`darcy_friction_factor`] for Swamee-Jain; [`darcy_weisbach_loss`] for pipe loss.
 pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T; 2], Error> {
     if !(re.is_finite() && re >= T::from_f64(4000.0)) {
         return Err(invalid("re", "must be finite and at least 4000"));
