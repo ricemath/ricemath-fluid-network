@@ -277,3 +277,76 @@ pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T
     let s = -(T::TWO * a * b_coef) / (y * y * re * (w + a * b_coef));
     values([f, s])
 }
+
+/// Churchill (1977) Darcy friction factor over all flow regimes.
+///
+/// Uses `A = a^16`, `B = b^16`, `a = 2.457 ln(1/((7/Re)^0.9 + 0.27 rel))`,
+/// `b = 37530/Re`, and `f = 8 ((8/Re)^12 + (A+B)^(-3/2))^(1/12)`.
+/// Powers of sixteen and the final sum are evaluated with logarithmic scaling.
+/// # Usage
+/// `re` is finite and positive; relative roughness is finite in [0, 1].
+/// # Errors
+/// [`Error::InvalidInput`] names the first invalid argument in signature order.
+/// [`Error::NoValue`] indicates a nonfinite result.
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::darcy::churchill_friction_factor;
+/// assert!((churchill_friction_factor(100.0_f64, 0.0).unwrap() - 0.64).abs() < 1e-12);
+/// ```
+/// # See also
+/// [`haaland_friction_factor`], [`colebrook_friction_factor`].
+pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
+    explicit_inputs(re, rel_roughness)?;
+    let a = (T::from_f64(2.457)
+        * (T::ONE
+            / ((T::from_f64(7.0) / re).powf(T::from_f64(0.9))
+                + T::from_f64(0.27) * rel_roughness))
+            .ln())
+    .abs();
+    let b = T::from_f64(37530.0) / re;
+    let (m, s) = if a > b { (a, b) } else { (b, a) };
+    let v =
+        -T::from_f64(24.0) * m.ln() - T::from_f64(1.5) * (s / m).powf(T::from_f64(16.0)).ln_1p();
+    let u = T::from_f64(12.0) * (T::from_f64(8.0).ln() - re.ln());
+    let (h, l) = if u > v { (u, v) } else { (v, u) };
+    let [f] = values([T::from_f64(8.0) * ((h + (l - h).exp().ln_1p()) / T::from_f64(12.0)).exp()])?;
+    Ok(f)
+}
+
+/// Haaland (1983) explicit turbulent Darcy friction factor.
+///
+/// `t = -1.8 log10((rel/3.7)^1.11 + 6.9/Re)`; `f = 1/(t*t)` for `t > 0`.
+/// # Usage
+/// `re` is finite and positive; relative roughness is finite in [0, 1].
+/// # Errors
+/// [`Error::InvalidInput`] names the first invalid argument in signature order.
+/// [`Error::NoValue`] for `t <= 0` or a nonfinite result.
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::darcy::haaland_friction_factor;
+/// assert!(haaland_friction_factor(1e5_f32, 1e-4).unwrap() > 0.0);
+/// ```
+/// # See also
+/// [`churchill_friction_factor`], [`colebrook_friction_factor`].
+pub fn haaland_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
+    explicit_inputs(re, rel_roughness)?;
+    let t = -T::from_f64(1.8)
+        * ((rel_roughness / T::from_f64(3.7)).powf(T::from_f64(1.11)) + T::from_f64(6.9) / re)
+            .log10();
+    if t <= T::ZERO {
+        return Err(Error::NoValue {
+            reason: "Haaland inverse square root must be positive",
+        });
+    }
+    let [f] = values([T::ONE / (t * t)])?;
+    Ok(f)
+}
+
+/// Validate explicit-law arguments in signature order.
+fn explicit_inputs<T: Float>(re: T, rel: T) -> Result<(), Error> {
+    check_positive("re", re)?;
+    if !(rel.is_finite() && rel >= T::ZERO && rel <= T::ONE) {
+        return Err(invalid("rel_roughness", "must be finite and in [0, 1]"));
+    }
+    Ok(())
+}
