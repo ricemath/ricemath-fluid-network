@@ -41,20 +41,11 @@ BAD = [
 ]
 
 
-def oracle(re: float, rel: float) -> list:
-    """Return [f, df/dRe] at 60 digits."""
-    with mpmath.workdps(60):
-        a, b = mpmath.mpf(rel) / mpmath.mpf("3.7"), mpmath.mpf("2.51")
-
-        def f_of(r: mpmath.mpf) -> mpmath.mpf:
-            def g(y: mpmath.mpf) -> mpmath.mpf:
-                return y + 2 * mpmath.log10(a + b / r * y)
-
-            y = mpmath.findroot(g, mpmath.mpf(7), tol=mpmath.mpf(10) ** -55)
-            return 1 / y**2
-
-        r0 = mpmath.mpf(re)
-        return [f_of(r0), mpmath.diff(f_of, r0)]
+def f_of(r: object, rel: float) -> object:
+    """Return f at 60 digits for Reynolds number r."""
+    a, b = mpmath.mpf(rel) / mpmath.mpf("3.7"), mpmath.mpf("2.51")
+    y = mpmath.findroot(lambda y: y + 2 * mpmath.log10(a + b / r * y), mpmath.mpf(7), tol=mpmath.mpf(10) ** -55)
+    return 1 / y**2
 
 
 def mirror(f: type, re: object, rel: object) -> list:
@@ -72,14 +63,6 @@ def mirror(f: type, re: object, rel: object) -> list:
     return [f(1) / (y * y), -(f(2) * a * bc) / (y * y * re * (w + a * bc))]
 
 
-def pow2_k(err_units: float) -> int:
-    """Return the smallest power of two at least 4 times the error, at least 16."""
-    k = K_MIN
-    while k < 4 * err_units:
-        k *= 2
-    return k
-
-
 def build(tname: str) -> list[str]:
     """Return the data rows of one type."""
     f, eps = TYPES[tname]
@@ -88,21 +71,23 @@ def build(tname: str) -> list[str]:
     for rel in ROUGHNESS:
         for re in REYNOLDS:
             a = [float(f(re)), float(f(rel))]
-            of = [float(v) for v in oracle(*a)]
+            with mpmath.workdps(60):
+                r0 = mpmath.mpf(a[0])
+                of = [float(f_of(r0, a[1])), float(mpmath.diff(lambda r, rl=a[1]: f_of(r, rl), r0))]
             sc = [abs(v) for v in of]
             m = mirror(f, f(a[0]), f(a[1]))
             units = [abs(float(mv) - ov) / (eps * s + tiny) for mv, ov, s in zip(m, of, sc, strict=True)]
-            k = pow2_k(max(units))
+            k = max(K_MIN, 2 ** math.ceil(math.log2(4 * max(units))))
             xv = float(fluids.friction.Colebrook(a[0], a[1]))
             for i in range(2):
                 x = xv if i == 0 and abs(xv - of[0]) <= X_REL * sc[0] + tiny else None
                 xs = repr(x) if x is not None else "-"
                 mono = "down" if i == 0 else "up"
-                args = ",".join(repr(v) for v in [float(i), *a])
+                args = ",".join(repr(v) for v in (float(i), *a))
                 group = f"colebrook({a[1]!r}):{i}"
                 rows.append(f"{NAME}\t{args}\t-\t{of[i]!r}\t{sc[i]!r}\t{k}\t{xs}\t{mono}\t{group}")
     for re, rel, name in BAD:
-        args = ",".join(repr(float(v)) for v in [0.0, float(f(re)), float(f(rel))])
+        args = ",".join(repr(v) for v in (0.0, float(f(re)), float(f(rel))))
         rows.append(f"{NAME}\t{args}\tInvalidInput:{name}\t-\t-\t-\t-\t-\t-")
     return rows
 
