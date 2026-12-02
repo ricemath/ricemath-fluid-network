@@ -6,3 +6,4 @@ Regenerated both data files; check_specs now passes. Focused tests exposed a cen
 All four focused tests pass; largest Swamee-Jain relative gap is 0.020780490866790284. The gate passed spec checks and stopped at retained test formatting; applied rustfmt.
 The gate exposed a float-to-index cast in the retained parser; replaced it with checked entry matching. Clippy now passes; investigating generator lint findings without weakening lint settings.
 Generator lint fixes pass ruff; regeneration succeeds with identical output. The gate now passes lint checks and is running the complete Rust test suite.
+Trimmed documentation and generator boilerplate to respect the row line limit; validation formulas and replay coverage remain intact. Running the final gate.

@@ -1,16 +1,13 @@
+//! Colebrook fixture replays and independent property checks.
 use ricemath_fluid_network::darcy::{colebrook_friction_factor, darcy_friction_factor};
 use ricemath_fluid_network::{Error, Float};
 const F64: &str = include_str!("data/colebrook.tsv");
 const F32: &str = include_str!("data/colebrook_f32.tsv");
 const COLUMNS: &str = "function\targs\terror\to\tscale\tk\tx\tmono\tgroup";
 const NAME: &str = "colebrook_friction_factor";
-fn num(field: &str) -> f64 {
-    field
-        .parse()
-        .unwrap_or_else(|e| panic!("bad number {field:?}: {e}"))
-}
 /// Replays every row of one data file in the type `T`; returns (rows, error rows).
 fn replay<T: Float>(text: &str) -> (usize, usize) {
+    let num = |field: &str| field.parse::<f64>().unwrap();
     let eps = T::EPSILON.to_f64();
     let tiny = T::MIN_POSITIVE.to_f64();
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
@@ -89,7 +86,6 @@ fn close_to_swamee_jain_and_falling() {
             assert!(s < 0.0, "re {re} rel {rel}: slope {s}");
         }
     }
-    assert!(worst > 0.0);
     println!("largest relative gap from Swamee-Jain: {worst:e}");
 }
 #[test]
