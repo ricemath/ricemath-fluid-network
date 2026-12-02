@@ -55,36 +55,26 @@ func TestPatternFactorRepeatsWithPeriod(t *testing.T) {
 	}
 	a := value(PatternFactor(f, 3600, 0))
 	pumpTankClose(t, a, 1, 0)
-	a, err = PatternFactor([]float64{2}, 3600, 50000)
-	pumpTankOK(t, err)
+	a = value(PatternFactor([]float64{2}, 3600, 50000))
 	pumpTankClose(t, a, 2, 0)
 }
 
 func TestTankF32AgreesWithF64(t *testing.T) {
-	a := Tank[float32]{10, 2, .5, 5, 10}
-	b := Tank[float64]{10, 2, .5, 5, 10}
-	x, e := TankArea(&a)
-	pumpTankOK(t, e)
-	y, e := TankArea(&b)
-	pumpTankOK(t, e)
-	pumpTankClose(t, float64(x), y, 1e-5*y)
-	x, e = TankVolume(&a, 2)
-	pumpTankOK(t, e)
-	y, e = TankVolume(&b, 2)
-	pumpTankOK(t, e)
-	pumpTankClose(t, float64(x), y, 1e-5*y)
-	for _, p := range [][2]float64{{.02, 60}, {3, 3600}} {
-		x, e = TankStep(&a, 2, float32(p[0]), float32(p[1]))
-		pumpTankOK(t, e)
-		y, e = TankStep(&b, 2, p[0], p[1])
-		pumpTankOK(t, e)
-		pumpTankClose(t, float64(x), y, 1e-5*y)
+	narrow, wide := tankAgreement[float32](t), tankAgreement[float64](t)
+	for i, x := range narrow {
+		pumpTankClose(t, float64(x), wide[i], 1e-5*wide[i])
 	}
-	x, e = PatternFactor([]float32{1, 1.4, .6, .25}, .5, 1e6)
-	pumpTankOK(t, e)
-	y, e = PatternFactor([]float64{1, 1.4, .6, .25}, .5, 1e6)
-	pumpTankOK(t, e)
-	pumpTankClose(t, float64(x), y, 1e-5*y)
+}
+
+func tankAgreement[T Float](t *testing.T) [5]T {
+	t.Helper()
+	value := tankResult[T](t)
+	c := Tank[T]{10, 2, .5, 5, 10}
+	return [5]T{
+		value(TankArea(&c)), value(TankVolume(&c, 2)),
+		value(TankStep(&c, 2, .02, 60)), value(TankStep(&c, 2, 3, 3600)),
+		value(PatternFactor([]T{1, 1.4, .6, .25}, .5, 1e6)),
+	}
 }
 
 func TestCurveTankLevelVolumeProperties(t *testing.T) {
@@ -206,8 +196,25 @@ func tankCurveReplay[T Float](t *testing.T) {
 	t.Helper()
 	extraReplay(t, "tank_curve", 30, 6, func(name string, a []T) (T, error) {
 		c, q := decodedCurve(a)
+		if err := checkTankCurve(c); err == nil {
+			value := tankResult[T](t)
+			for _, p := range c {
+				pumpTankClose(t, value(CurveTankVolume(c, p[0])), p[1], 0)
+				pumpTankClose(t, value(CurveTankLevel(c, p[1])), p[0], 0)
+			}
+		}
 		if name == "curve_tank_volume" {
-			return CurveTankVolume(c, q[0])
+			v, err := CurveTankVolume(c, q[0])
+			if err == nil {
+				back := tankResult[T](t)(CurveTankLevel(c, v))
+				for i := 1; i < len(c); i++ {
+					if q[0] >= c[i-1][0] && q[0] <= c[i][0] {
+						slope := (c[i][1] - c[i-1][1]) / (c[i][0] - c[i-1][0])
+						pumpTankClose(t, back, q[0], 64*epsilon[T]()*(abs(q[0])+v/slope))
+					}
+				}
+			}
+			return v, err
 		}
 		return CurveTankLevel(c, q[0])
 	})
