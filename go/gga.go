@@ -29,12 +29,13 @@ func assembleGga[T Float](net *Network[T], a, f, p, y, q []T) {
 			a[e*n+e] += pk
 			f[e] += c
 		}
-		if s < n && e < n {
+		switch {
+		case s < n && e < n:
 			a[s*n+e] -= pk
 			a[e*n+s] -= pk
-		} else if s >= n && e < n {
+		case s >= n && e < n:
 			f[e] += T(pk * nodeHead(net, f, s))
-		} else if e >= n && s < n {
+		case e >= n && s < n:
 			f[s] += T(pk * nodeHead(net, f, e))
 		}
 	}

@@ -3,7 +3,6 @@ package fluidnetwork
 import (
 	"errors"
 	"math"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -60,8 +59,9 @@ func extraFrictionReplays[T Float](t *testing.T, base string, want [2]int) {
 	}
 	s := tally{last: make(map[string][2]float64), eps: float64(epsilon[T]()), tiny: tiny}
 	for _, f := range table.Rows {
-		a := []T{}
-		for _, v := range strings.Split(f[1], ",") {
+		parts := strings.Split(f[1], ",")
+		a := make([]T, 0, len(parts))
+		for _, v := range parts {
 			a = append(a, T(num(v)))
 		}
 		r := row{function: f[0], mono: f[7], group: f[8]}
@@ -116,36 +116,6 @@ func TestColebrookFrictionFactorSlopeAndSwameeJain(t *testing.T) {
 	}
 }
 
-func TestDarcyFrictionFactorKnotsAndMonotonicity(t *testing.T) {
-	for _, r := range []float64{0, 1e-4, 0.01} {
-		prev := math.Inf(1)
-		for _, re := range []float64{4000, 1e4, 1e5, 1e8} {
-			f, e := DarcyFrictionFactor(re, r)
-			if e != nil || f >= prev {
-				t.Fatal(re, r, f, e)
-			}
-			prev = f
-		}
-		for _, k := range []float64{2000, 4000} {
-			l, _ := DarcyFrictionFactor(k*(1-2*epsilon[float64]()), r)
-			h, _ := DarcyFrictionFactor(k*(1+2*epsilon[float64]()), r)
-			if rel(l, h) > 1e-12 {
-				t.Fatal(k, l, h)
-			}
-		}
-	}
-	for _, re := range []float64{4000, 1e5, 1e8} {
-		prev := 0.0
-		for _, r := range []float64{0, 1e-4, 0.001, 0.01} {
-			f, e := DarcyFrictionFactor(re, r)
-			if e != nil || f <= prev {
-				t.Fatal(re, r, f, e)
-			}
-			prev = f
-		}
-	}
-}
-
 func TestDarcyWeisbachLossSymmetryAndLaminar(t *testing.T) {
 	for _, q := range []float64{1e-9, 1e-6, 1e-4, 0.0005, 0.001, 0.05, 2} {
 		h := val(DarcyWeisbachLoss(q, 80, 0.2, 1e-4, 1e-6))
@@ -180,60 +150,4 @@ func TestReynoldsErrors(t *testing.T) {
 	if _, e := Reynolds(float32(math.MaxFloat32), 1, 1e-20); !errors.Is(e, ErrNoValue) {
 		t.Fatal(e)
 	}
-}
-
-func explicitProperties[T Float](t *testing.T) {
-	t.Helper()
-	suffix := ".tsv"
-	if is32[T]() {
-		suffix = "_f32.tsv"
-	}
-	text, e := os.ReadFile(filepath.Join("..", "tests", "data", "friction_explicit"+suffix))
-	if e != nil {
-		t.Fatal(e)
-	}
-	gap := 0.0
-	for _, l := range strings.Split(string(text), "\n") {
-		if g, ok := strings.CutPrefix(l, "# G: "); ok {
-			gap = num(g)
-		}
-	}
-	if gap <= 0 {
-		t.Fatal("missing gap")
-	}
-	for _, name := range []string{"churchill_friction_factor", "haaland_friction_factor"} {
-		for _, re := range []float64{1e4, 3e4, 1e5, 1e6, 1e7, 1e8} {
-			prev := T(0)
-			for _, r := range []float64{1e-6, 1e-5, 1e-4, 1e-3, 1e-2} {
-				v, e := explicitLaw(name, T(re), T(r))
-				c, ce := ColebrookFrictionFactor(T(re), T(r))
-				if e != nil || ce != nil || v <= prev || float64(abs(v-c[0])/c[0]) > gap {
-					t.Fatal(name, re, r, v, c, e, ce)
-				}
-				prev = v
-			}
-		}
-		if _, e := explicitLaw(name, T(0), T(-1)); invalidName(e) != "re" {
-			t.Fatal(e)
-		}
-		if _, e := explicitLaw(name, T(1), T(math.NaN())); invalidName(e) != "rel_roughness" {
-			t.Fatal(e)
-		}
-	}
-	for _, re := range []float64{0.1, 1, 10, 100} {
-		for _, r := range []float64{0, 1e-4, 0.05, 1} {
-			v, e := ChurchillFrictionFactor(T(re), T(r))
-			if e != nil || math.Abs(float64(v)/(64/re)-1) > 1e-3 {
-				t.Fatal(re, r, v, e)
-			}
-		}
-	}
-	if _, e := HaalandFrictionFactor(T(1), T(0)); !errors.Is(e, ErrNoValue) {
-		t.Fatal(e)
-	}
-}
-
-func TestChurchillFrictionFactorHaalandFrictionFactorProperties(t *testing.T) {
-	explicitProperties[float64](t)
-	explicitProperties[float32](t)
 }

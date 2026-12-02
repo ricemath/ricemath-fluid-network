@@ -109,7 +109,7 @@ func DarcyWeisbachLoss[T Float](q, length, diameter, roughness, viscosity T) ([2
 }
 
 func relativeRoughness[T Float](rel T) error {
-	if !(isFinite(rel) && rel >= 0 && rel <= 1) {
+	if !isFinite(rel) || rel < 0 || rel > 1 {
 		return &InvalidInputError{"rel_roughness", "must be finite and in [0, 1]"}
 	}
 	return nil
@@ -127,7 +127,7 @@ func explicitInputs[T Float](re, rel T) error {
 // InvalidInputError names re (finite, >=4000), then rel_roughness (finite, [0,1]).
 // NoConvergenceError reports 30 iterations; NoValueError means nonfinite results.
 func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
-	if !(isFinite(re) && re >= 4000) {
+	if !isFinite(re) || re < 4000 {
 		return [2]T{}, &InvalidInputError{"re", "must be finite and at least 4000"}
 	}
 	if err := relativeRoughness(relRoughness); err != nil {
@@ -142,7 +142,7 @@ func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 	done := false
 	for range 30 {
 		w := T(ac + T(bc*y))
-		if !(w > 0) {
+		if w <= 0 || w != w {
 			break
 		}
 		step := T(y+T(a*ln(w))) / T(1+T(a*bc/w))
@@ -153,7 +153,7 @@ func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 		}
 	}
 	w := T(ac + T(bc*y))
-	if !done || !(w > 0) || y <= 0 {
+	if !done || w <= 0 || w != w || y <= 0 {
 		return [2]T{}, &NoConvergenceError{30}
 	}
 	f := 1 / (y * y)
