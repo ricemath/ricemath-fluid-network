@@ -7,19 +7,13 @@ import (
 	"testing"
 )
 
-func inpStorage[T Float](text string) (InpTables[T], error) {
-	c, err := InpCounts(text)
-	if err != nil {
-		return InpTables[T]{}, err
-	}
-	return InpTables[T]{JunctionIDs: make([]string, c.Junctions), Junctions: make([]Junction[T], c.Junctions), ReservoirIDs: make([]string, c.Reservoirs), Reservoirs: make([]FixedHead[T], c.Reservoirs), TankIDs: make([]string, c.Tanks), Tanks: make([]Tank[T], c.Tanks), PipeIDs: make([]string, c.Pipes), Pipes: make([]Pipe[T], c.Pipes)}, nil
+func inpStorage[T Float](text string) InpTables[T] {
+	c, _ := InpCounts(text)
+	return InpTables[T]{JunctionIDs: make([]string, c.Junctions), Junctions: make([]Junction[T], c.Junctions), ReservoirIDs: make([]string, c.Reservoirs), Reservoirs: make([]FixedHead[T], c.Reservoirs), TankIDs: make([]string, c.Tanks), Tanks: make([]Tank[T], c.Tanks), PipeIDs: make([]string, c.Pipes), Pipes: make([]Pipe[T], c.Pipes)}
 }
 
 func inpPick[T Float](text string, kind, i int) (T, error) {
-	t, err := inpStorage[T](text)
-	if err != nil {
-		return 0, err
-	}
+	t := inpStorage[T](text)
 	o, err := InpRead(text, &t)
 	if err != nil {
 		return 0, err
@@ -99,11 +93,8 @@ func TestFlowUnitFactorExactDefinitions(t *testing.T) {
 		ulps uint64
 	}{{CFS, 0.3048 * 0.3048 * 0.3048, 1}, {LPS, 0.001, 1}, {MLD, 1000.0 / 86400, 2}} {
 		a, b := math.Float64bits(FlowUnitFactor[float64](c.unit)), math.Float64bits(c.want)
-		if a < b {
-			a, b = b, a
-		}
-		if a-b > c.ulps {
-			t.Fatal(c.unit, a-b)
+		if math.Abs(float64(int64(a)-int64(b))) > float64(c.ulps) {
+			t.Fatal(c.unit, a, b)
 		}
 	}
 }

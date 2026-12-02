@@ -91,9 +91,7 @@ func inpVisit(text string, row func(int, int, string) error) error {
 	return nil
 }
 
-// InpCounts counts data records in four core sections; no units are converted.
-// It returns ParseError for bad section headers or data before a section.
-// Numbers, node references and options are checked only by InpRead.
+// InpCounts counts data records in four core sections; no units are converted. It returns ParseError for bad section headers or data before a section. Numbers, node references and options are checked only by InpRead.
 func InpCounts(text string) (Counts, error) {
 	c := [4]int{}
 	err := inpVisit(text, func(_ int, s int, _ string) error {
@@ -201,11 +199,7 @@ func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) erro
 	return nil
 }
 
-// InpRead parses finite f64 decimal numbers rounded to T; values retain file units.
-// Nodes and options precede pipes, so later nodes may be referenced. Errors can
-// leave partial writes. IDs share text storage; defaults are GPM and H-W.
-// Errors: ParseError from counting first, InvalidInputError named tables for
-// incorrect slice lengths, then ParseError in node/option pass before pipe pass.
+// InpRead parses finite f64 decimal numbers rounded to T; values retain file units. Nodes and options precede pipes, so later nodes may be referenced. Errors can leave partial writes. IDs share text storage; defaults are GPM and H-W. Errors: ParseError from counting first, InvalidInputError named tables for incorrect slice lengths, then ParseError in node/option pass before pipe pass.
 func InpRead[T Float](text string, t *InpTables[T]) (InpOptions, error) {
 	c, err := InpCounts(text)
 	if err != nil {
@@ -241,10 +235,7 @@ func InpRead[T Float](text string, t *InpTables[T]) (InpOptions, error) {
 	return o, nil
 }
 
-// FlowUnitFactor returns m³/s per file flow unit, using f64 rounded to T.
-// Definitions: ft = 0.3048 m, US gal = 0.003785411784 m³, imperial gal =
-// 0.00454609 m³, acre-ft = 43560 ft³, day = 86400 s. No errors for valid units;
-// unknown Go enum values return NaN. Multiply file flows by the result.
+// FlowUnitFactor returns m³/s per file flow unit, using f64 rounded to T. Definitions: ft = 0.3048 m, US gal = 0.003785411784 m³, imperial gal = 0.00454609 m³, acre-ft = 43560 ft³, day = 86400 s. No errors for valid units; unknown Go enum values return NaN. Multiply file flows by the result.
 func FlowUnitFactor[T Float](units FlowUnits) T {
 	foot, gallon, imperial := 0.3048, 0.003785411784, 0.00454609
 	foot3 := foot * foot * foot
