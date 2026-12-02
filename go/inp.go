@@ -44,17 +44,13 @@ type InpOptions struct {
 	Headloss HeadlossFormula
 }
 
-// InpTables holds caller storage of exactly the lengths returned by InpCounts.
-// IDs refer to input text; values retain file units. InpRead validates lengths.
+// InpTables holds caller storage sized by InpCounts; values retain file units.
 type InpTables[T Float] struct {
-	JunctionIDs  []string
-	Junctions    []Junction[T]
-	ReservoirIDs []string
-	Reservoirs   []FixedHead[T]
-	TankIDs      []string
-	Tanks        []Tank[T]
-	PipeIDs      []string
-	Pipes        []Pipe[T]
+	JunctionIDs, ReservoirIDs, TankIDs, PipeIDs []string
+	Junctions                                   []Junction[T]
+	Reservoirs                                  []FixedHead[T]
+	Tanks                                       []Tank[T]
+	Pipes                                       []Pipe[T]
 }
 
 func inpEqual(a, b string) bool              { return len(a) == len(b) && strings.EqualFold(a, b) }
@@ -79,12 +75,9 @@ func inpVisit(text string, row func(int, int, string) error) error {
 			if inpEqual(name, "END") {
 				break
 			}
-			section = 5
-			for j, s := range []string{"JUNCTIONS", "RESERVOIRS", "TANKS", "PIPES", "OPTIONS"} {
-				if inpEqual(name, s) {
-					section = j
-					break
-				}
+			section = slices.IndexFunc([]string{"JUNCTIONS", "RESERVOIRS", "TANKS", "PIPES", "OPTIONS"}, func(s string) bool { return inpEqual(name, s) })
+			if section < 0 {
+				section = 5
 			}
 		} else {
 			if section < 0 {
@@ -123,10 +116,8 @@ func inpFields(data string, line, minimum int) ([8]string, error) {
 }
 
 func inpNumber[T Float](word string, line int) (T, error) {
-	for _, c := range word {
-		if !strings.ContainsRune("0123456789+-.eE", c) {
-			return 0, inpParse(line, "bad number")
-		}
+	if strings.Trim(word, "0123456789+-.eE") != "" {
+		return 0, inpParse(line, "bad number")
 	}
 	v, err := strconv.ParseFloat(word, 64)
 	if err != nil || !isFinite(v) || !isFinite(T(v)) {
@@ -157,29 +148,12 @@ func inpOption(data string, line int, o *InpOptions) error {
 	return nil
 }
 
-func inpNumbers[T Float](words []string, line int) ([5]T, error) {
-	var v [5]T
-	for j, word := range words {
-		value, err := inpNumber[T](word, line)
-		if err != nil {
-			return v, err
-		}
-		v[j] = value
-	}
-	return v, nil
-}
-
 func inpNode[T Float](t *InpTables[T], id string, line int) (int, error) {
-	offset := 0
-	for _, ids := range [][]string{t.JunctionIDs, t.ReservoirIDs, t.TankIDs} {
-		for i, name := range ids {
-			if name == id {
-				return offset + i, nil
-			}
-		}
-		offset += len(ids)
+	i := slices.Index(slices.Concat(t.JunctionIDs, t.ReservoirIDs, t.TankIDs), id)
+	if i < 0 {
+		return 0, inpParse(line, "unknown node")
 	}
-	return 0, inpParse(line, "unknown node")
+	return i, nil
 }
 
 func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) error {
@@ -190,11 +164,9 @@ func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) erro
 	start, end := 0, 0
 	if section == 3 {
 		start, err = inpNode(t, f[1], line)
-		if err != nil {
-			return err
-		}
-		end, err = inpNode(t, f[2], line)
-		if err != nil {
+		last, e := inpNode(t, f[2], line)
+		end = last
+		if err = firstError(err, e); err != nil {
 			return err
 		}
 	}
@@ -205,9 +177,12 @@ func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) erro
 		f[6] = cmp.Or(f[6], "0")
 	}
 	offset, count := []int{1, 1, 1, 3}[section], []int{2, 1, 5, 4}[section]
-	v, err := inpNumbers[T](f[offset:offset+count], line)
-	if err != nil {
-		return err
+	var v [5]T
+	for j, word := range f[offset : offset+count] {
+		v[j], err = inpNumber[T](word, line)
+		if err != nil {
+			return err
+		}
 	}
 	switch section {
 	case 0:
