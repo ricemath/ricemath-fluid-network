@@ -83,11 +83,13 @@ func TestFixtureTables(t *testing.T) {
 		}
 	}
 	path := filepath.Join(t.TempDir(), "bad.tsv")
-	if err := os.WriteFile(path, []byte("# comment\na\tb\n1\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := fixture.Read(path); err == nil {
-		t.Fatal("accepted missing field")
+	for _, data := range []string{"# comment\na\tb\n1\n", "a\tb\n1\t2\t3\n", "", "# no header\n"} {
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := fixture.Read(path); err == nil {
+			t.Fatal("accepted malformed table")
+		}
 	}
 	if _, err := fixture.Read(path + ".missing"); err == nil {
 		t.Fatal("accepted missing file")
