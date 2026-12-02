@@ -11,10 +11,7 @@ fixture: ../data/friction_explicit.tsv churchill_friction_factor
 formula: "Churchill: 8 ((8/Re)^12 + (a^16+b^16)^(-3/2))^(1/12), a=2.457 ln(1/((7/Re)^0.9+0.27 rel)), b=37530/Re; inner log=-24 ln(m)-1.5 ln_1p((s/m)^16), m=max(|a|,b), s=min(|a|,b); outer sum by log-sum-exp. Haaland: t=-1.8 log10((rel/3.7)^1.11+6.9/Re), f=1/(t*t), t>0"
 range_note: "re finite > 0; rel_roughness finite in [0,1], checked in signature order; nonfinite result or Haaland t<=0 gives NoValue"
 citations:
-  - source: "Churchill (1977); written from the formula; no source text read"
-    locator: "missing"
-    read: none
-  - source: "Haaland (1983); written from the formula; no source text read"
+  - source: "Churchill (1977) and Haaland (1983); written from the formula; no source text read"
     locator: "missing"
     read: none
 validation:

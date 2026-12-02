@@ -279,7 +279,6 @@ pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T
 }
 
 /// Churchill (1977) Darcy friction factor over all flow regimes.
-///
 /// Uses `A = a^16`, `B = b^16`, `a = 2.457 ln(1/((7/Re)^0.9 + 0.27 rel))`,
 /// `b = 37530/Re`, and `f = 8 ((8/Re)^12 + (A+B)^(-3/2))^(1/12)`.
 /// Powers of sixteen and the final sum are evaluated with logarithmic scaling.
@@ -297,12 +296,8 @@ pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T
 /// [`haaland_friction_factor`], [`colebrook_friction_factor`].
 pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
     explicit_inputs(re, rel_roughness)?;
-    let a = (T::from_f64(2.457)
-        * (T::ONE
-            / ((T::from_f64(7.0) / re).powf(T::from_f64(0.9))
-                + T::from_f64(0.27) * rel_roughness))
-            .ln())
-    .abs();
+    let w = (T::from_f64(7.0) / re).powf(T::from_f64(0.9)) + T::from_f64(0.27) * rel_roughness;
+    let a = (T::from_f64(2.457) * (T::ONE / w).ln()).abs();
     let b = T::from_f64(37530.0) / re;
     let (m, s) = if a > b { (a, b) } else { (b, a) };
     let v =
@@ -312,9 +307,7 @@ pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T,
     let [f] = values([T::from_f64(8.0) * ((h + (l - h).exp().ln_1p()) / T::from_f64(12.0)).exp()])?;
     Ok(f)
 }
-
 /// Haaland (1983) explicit turbulent Darcy friction factor.
-///
 /// `t = -1.8 log10((rel/3.7)^1.11 + 6.9/Re)`; `f = 1/(t*t)` for `t > 0`.
 /// # Usage
 /// `re` is finite and positive; relative roughness is finite in [0, 1].
@@ -341,7 +334,6 @@ pub fn haaland_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, E
     let [f] = values([T::ONE / (t * t)])?;
     Ok(f)
 }
-
 /// Validate explicit-law arguments in signature order.
 fn explicit_inputs<T: Float>(re: T, rel: T) -> Result<(), Error> {
     check_positive("re", re)?;
