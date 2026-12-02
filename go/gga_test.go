@@ -20,6 +20,7 @@ func decodedNetwork[T Float](a []T) Network[T] {
 	}
 	return n
 }
+
 func networkLoss[T Float](p Pipe[T], q T) ([2]T, error) {
 	v, err := HazenWilliamsLoss(q, p.Length, p.Diameter, p.Roughness)
 	if err != nil {
@@ -33,6 +34,7 @@ func networkLoss[T Float](p Pipe[T], q T) ([2]T, error) {
 	}
 	return v, nil
 }
+
 func runNetwork[T Float](n *Network[T]) ([]T, []T, Stats[T], error) {
 	h, q := make([]T, len(n.Junctions)), make([]T, len(n.Pipes))
 	w := make([]T, WorkLen(len(h), len(q)))
@@ -40,6 +42,7 @@ func runNetwork[T Float](n *Network[T]) ([]T, []T, Stats[T], error) {
 	s, e := GgaSolve(n, func(k int, x T) ([2]T, error) { return networkLoss(n.Pipes[k], x) }, &o, w, h, q)
 	return h, q, s, e
 }
+
 func ggaReplay[T Float](t *testing.T) {
 	t.Helper()
 	c := counts(replay(t, "gga_solve", func(a []T) (T, error) {
@@ -111,6 +114,7 @@ func TestGgaSolveConservesFlowAndHead(t *testing.T) {
 		}
 	}
 }
+
 func TestGgaSolveTreeAndErrors(t *testing.T) {
 	pipe := func(s, e int) Pipe[float64] { return Pipe[float64]{s, e, 80, 0.25, 115, 0, true} }
 	n := Network[float64]{[]Junction[float64]{{0, 0.01}, {0, 0.01}, {0, 0.01}}, []FixedHead[float64]{{0}}, []Pipe[float64]{pipe(3, 0), pipe(0, 1), pipe(1, 2)}}

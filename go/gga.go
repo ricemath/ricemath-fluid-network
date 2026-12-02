@@ -8,6 +8,7 @@ func nodeHead[T Float](net *Network[T], heads []T, node int) T {
 	}
 	return net.Fixed[node-len(heads)].Head
 }
+
 func assembleGga[T Float](net *Network[T], a, f, p, y, q []T) {
 	n := len(f)
 	clear(a)
@@ -38,6 +39,7 @@ func assembleGga[T Float](net *Network[T], a, f, p, y, q []T) {
 		}
 	}
 }
+
 func minPositive[T Float]() T {
 	v := math.Ldexp(1, -1022)
 	if is32[T]() {
@@ -45,6 +47,7 @@ func minPositive[T Float]() T {
 	}
 	return T(v)
 }
+
 func ggaSlopes[T Float](net *Network[T], loss func(int, T) ([2]T, error), q, p, y []T) error {
 	largest := T(0)
 	for k, pipe := range net.Pipes {
@@ -73,6 +76,7 @@ func ggaSlopes[T Float](net *Network[T], loss func(int, T) ([2]T, error), q, p, 
 	}
 	return nil
 }
+
 func updateGga[T Float](net *Network[T], f, p, y, q []T) (T, error) {
 	dsum, qsum := T(0), T(0)
 	for k, pipe := range net.Pipes {

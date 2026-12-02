@@ -19,6 +19,7 @@ func Reynolds[T Float](q, diameter, viscosity T) (T, error) {
 	v := abs(q) / area(diameter)
 	return scalarValue(v * diameter / viscosity)
 }
+
 func turbulent[T Float](re, rel T) (T, T) {
 	y := T(rel/T(3.7)) + T(T(5.74)/powf(re, T(0.9)))
 	l := log10(y)
@@ -26,6 +27,7 @@ func turbulent[T Float](re, rel T) (T, T) {
 	s := T(2.583) * powf(re, T(-1.9)) / (l * l * l * y * T(math.Ln10))
 	return f, s
 }
+
 func friction[T Float](re, rel T) (T, T) {
 	const knot = 2000
 	if re <= knot {
@@ -112,6 +114,7 @@ func relativeRoughness[T Float](rel T) error {
 	}
 	return nil
 }
+
 func explicitInputs[T Float](re, rel T) error {
 	if err := checkPositive("re", re); err != nil {
 		return err

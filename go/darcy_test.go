@@ -27,6 +27,7 @@ func darcyReplays[T Float](t *testing.T) {
 		}
 	}
 }
+
 func TestReynoldsDarcyFrictionFactorDarcyWeisbachLossReplays(t *testing.T) {
 	darcyReplays[float64](t)
 	darcyReplays[float32](t)
@@ -38,6 +39,7 @@ func explicitLaw[T Float](name string, re, rough T) (T, error) {
 	}
 	return HaalandFrictionFactor(re, rough)
 }
+
 func extraFrictionReplays[T Float](t *testing.T, base string, want [2]int) {
 	t.Helper()
 	suffix := ".tsv"
@@ -89,10 +91,12 @@ func extraFrictionReplays[T Float](t *testing.T, base string, want [2]int) {
 	}
 	t.Logf("%s: %+v", name, s.report)
 }
+
 func TestColebrookFrictionFactorReplays(t *testing.T) {
 	extraFrictionReplays[float64](t, "colebrook", [2]int{24, 6})
 	extraFrictionReplays[float32](t, "colebrook", [2]int{24, 6})
 }
+
 func TestChurchillFrictionFactorHaalandFrictionFactorReplays(t *testing.T) {
 	extraFrictionReplays[float64](t, "friction_explicit", [2]int{40, 10})
 	extraFrictionReplays[float32](t, "friction_explicit", [2]int{40, 10})
@@ -111,6 +115,7 @@ func TestColebrookFrictionFactorSlopeAndSwameeJain(t *testing.T) {
 		}
 	}
 }
+
 func TestDarcyFrictionFactorKnotsAndMonotonicity(t *testing.T) {
 	for _, r := range []float64{0, 1e-4, 0.01} {
 		prev := math.Inf(1)
@@ -140,6 +145,7 @@ func TestDarcyFrictionFactorKnotsAndMonotonicity(t *testing.T) {
 		}
 	}
 }
+
 func TestDarcyWeisbachLossSymmetryAndLaminar(t *testing.T) {
 	for _, q := range []float64{1e-9, 1e-6, 1e-4, 0.0005, 0.001, 0.05, 2} {
 		h := val(DarcyWeisbachLoss(q, 80, 0.2, 1e-4, 1e-6))
@@ -160,6 +166,7 @@ func TestDarcyWeisbachLossSymmetryAndLaminar(t *testing.T) {
 		t.Fatal(z, want)
 	}
 }
+
 func TestReynoldsErrors(t *testing.T) {
 	for _, c := range []struct {
 		a    [3]float64
@@ -225,6 +232,7 @@ func explicitProperties[T Float](t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
 func TestChurchillFrictionFactorHaalandFrictionFactorProperties(t *testing.T) {
 	explicitProperties[float64](t)
 	explicitProperties[float32](t)
