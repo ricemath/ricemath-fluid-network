@@ -11,9 +11,7 @@ func Reynolds[T Float](q, diameter, viscosity T) (T, error) {
 func turbulent[T Float](re, rel T) (T, T) {
 	y := T(rel/T(3.7)) + T(T(5.74)/powf(re, T(0.9)))
 	l := log10(y)
-	f := T(0.25) / (l * l)
-	s := T(2.583) * powf(re, T(-1.9)) / (l * l * l * y * T(math.Ln10))
-	return f, s
+	return T(0.25) / (l * l), T(2.583) * powf(re, T(-1.9)) / (l * l * l * y * T(math.Ln10))
 }
 
 func friction[T Float](re, rel T) (T, T) {
@@ -100,9 +98,7 @@ func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 	if !done || w <= 0 || math.IsNaN(float64(w)) || y <= 0 {
 		return [2]T{}, &NoConvergenceError{30}
 	}
-	f := 1 / (y * y)
-	s := -(2 * a * bc) / (y * y * re * T(w+T(a*bc)))
-	return values([2]T{f, s})
+	return values([2]T{1 / (y * y), -(2 * a * bc) / (y * y * re * T(w+T(a*bc)))})
 }
 
 // ChurchillFrictionFactor returns dimensionless 8 ((8/Re)^12+(a^16+b^16)^(-3/2))^(1/12), a = |2.457 ln(1/((7/Re)^0.9+0.27 rel))|, b = 37530/Re, with logarithmic scaling.

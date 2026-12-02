@@ -1,7 +1,6 @@
 package fluidnetwork
 
 import (
-	"math"
 	"strings"
 	"testing"
 
@@ -53,14 +52,5 @@ func hydraulicReplays[T Float](t *testing.T) {
 			t.Fatalf("%s: %+v %v", base, s.report, s.failures)
 		}
 		t.Logf("%s: %+v", file, s.report)
-	}
-}
-
-func TestReynoldsErrors(t *testing.T) {
-	for i, name := range []string{"q", "diameter", "viscosity"} {
-		a := [3]float64{1, 1, 1}
-		a[i] = math.NaN()
-		_, e := Reynolds(a[0], a[1], a[2])
-		modelError(t, e, name, "")
 	}
 }

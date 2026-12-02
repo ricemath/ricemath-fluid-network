@@ -16,21 +16,20 @@ func assembleGga[T Float](net *Network[T], a, f, p, y, q []T) {
 		f[j] = -node.Demand
 	}
 	for k, pipe := range net.Pipes {
-		if !pipe.Open {
-			continue
-		}
-		ends := [2]int{pipe.Start, pipe.End}
-		for side, s := range ends {
-			if s >= n {
-				continue
-			}
-			e := ends[1-side]
-			a[s*n+s] += p[k]
-			f[s] -= T(1-2*side) * T(q[k]-y[k])
-			if e < n {
-				a[s*n+e] -= p[k]
-			} else {
-				f[s] += T(p[k] * nodeHead(net, f, e))
+		if pipe.Open {
+			ends := [2]int{pipe.Start, pipe.End}
+			for side, s := range ends {
+				if s >= n {
+					continue
+				}
+				e := ends[1-side]
+				a[s*n+s] += p[k]
+				f[s] -= T(1-2*side) * T(q[k]-y[k])
+				if e < n {
+					a[s*n+e] -= p[k]
+				} else {
+					f[s] += T(p[k] * nodeHead(net, f, e))
+				}
 			}
 		}
 	}
@@ -46,15 +45,14 @@ func minPositive[T Float]() T {
 func ggaSlopes[T Float](net *Network[T], loss func(int, T) ([2]T, error), q, p, y []T) error {
 	largest := T(0)
 	for k, pipe := range net.Pipes {
-		if !pipe.Open {
-			continue
+		if pipe.Open {
+			v, err := checkedValues(loss(k, q[k]))
+			if err != nil {
+				return err
+			}
+			p[k], y[k] = v[1], v[0]
+			largest = max(largest, v[1])
 		}
-		v, err := checkedValues(loss(k, q[k]))
-		if err != nil {
-			return err
-		}
-		p[k], y[k] = v[1], v[0]
-		largest = max(largest, v[1])
 	}
 	floor := max(T(largest*sqrt(epsilon[T]())), minPositive[T]())
 	for k, pipe := range net.Pipes {
@@ -69,16 +67,15 @@ func ggaSlopes[T Float](net *Network[T], loss func(int, T) ([2]T, error), q, p, 
 func updateGga[T Float](net *Network[T], f, p, y, q []T) (T, error) {
 	dsum, qsum := T(0), T(0)
 	for k, pipe := range net.Pipes {
-		if !pipe.Open {
-			continue
+		if pipe.Open {
+			qn, err := scalarValue(T(q[k]-y[k]) + T(p[k]*T(nodeHead(net, f, pipe.Start)-nodeHead(net, f, pipe.End))))
+			if err != nil {
+				return 0, err
+			}
+			dsum += abs(qn - q[k])
+			qsum += abs(qn)
+			q[k] = qn
 		}
-		qn, err := scalarValue(T(q[k]-y[k]) + T(p[k]*T(nodeHead(net, f, pipe.Start)-nodeHead(net, f, pipe.End))))
-		if err != nil {
-			return 0, err
-		}
-		dsum += abs(qn - q[k])
-		qsum += abs(qn)
-		q[k] = qn
 	}
 	return scalarValue(dsum / max(qsum, minPositive[T]()))
 }
