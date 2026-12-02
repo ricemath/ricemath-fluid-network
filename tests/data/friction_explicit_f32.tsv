@@ -1,0 +1,47 @@
+# generator: tools/oracle/gen_friction_explicit.py 1.0; date 2026-12-01; python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; fluids 1.3.1
+# type: float32; args: re, rel_roughness; exact type values
+# O: defining forms, mpmath 60 digits; X: fluids float64; gap <= 1e-12 relative
+# bound: |y-o| <= k*(eps*scale+tiny); scale=|o|; X bound adds |x-o|
+# k: least power of two >= 4 times mirror error in bound units, at least 16
+# G: 0.026579838708203875
+function	args	error	o	scale	k	x	mono	group
+churchill_friction_factor	1.0,0.0	-	64.0	64.0	16	63.99999999999999	-	churchill_friction_factor:0.0
+churchill_friction_factor	500.0,0.0	-	0.128	0.128	16	0.12800000000000003	-	churchill_friction_factor:0.0
+churchill_friction_factor	2000.0,0.0	-	0.032043317428662545	0.032043317428662545	32	0.03204331742866256	-	churchill_friction_factor:0.0
+churchill_friction_factor	3000.0,0.0	-	0.04297465631774578	0.04297465631774578	16	0.042974656317745795	-	churchill_friction_factor:0.0
+churchill_friction_factor	10000.0,0.0	-	0.031002130652565116	0.031002130652565116	16	0.031002130652565126	down	churchill_friction_factor:0.0
+churchill_friction_factor	1000000.0,0.0	-	0.01161241258782148	0.01161241258782148	16	0.011612412587821485	down	churchill_friction_factor:0.0
+churchill_friction_factor	100000000.0,0.0	-	0.00602775932139154	0.00602775932139154	16	0.0060277593213915424	down	churchill_friction_factor:0.0
+churchill_friction_factor	1.0,9.999999747378752e-05	-	64.0	64.0	16	63.99999999999999	-	churchill_friction_factor:9.999999747378752e-05
+churchill_friction_factor	500.0,9.999999747378752e-05	-	0.128	0.128	16	0.12800000000000003	-	churchill_friction_factor:9.999999747378752e-05
+churchill_friction_factor	2000.0,9.999999747378752e-05	-	0.032043318759061315	0.032043318759061315	32	0.03204331875906133	-	churchill_friction_factor:9.999999747378752e-05
+churchill_friction_factor	3000.0,9.999999747378752e-05	-	0.043048992569174195	0.043048992569174195	16	0.043048992569174216	-	churchill_friction_factor:9.999999747378752e-05
+churchill_friction_factor	10000.0,9.999999747378752e-05	-	0.031178157144876314	0.031178157144876314	16	0.03117815714487633	down	churchill_friction_factor:9.999999747378752e-05
+churchill_friction_factor	1000000.0,9.999999747378752e-05	-	0.013508202709878724	0.013508202709878724	16	0.013508202709878729	down	churchill_friction_factor:9.999999747378752e-05
+churchill_friction_factor	100000000.0,9.999999747378752e-05	-	0.012005499757204403	0.012005499757204403	32	0.01200549975720441	down	churchill_friction_factor:9.999999747378752e-05
+churchill_friction_factor	1.0,0.05000000074505806	-	64.0	64.0	16	63.99999999999999	-	churchill_friction_factor:0.05000000074505806
+churchill_friction_factor	500.0,0.05000000074505806	-	0.128	0.128	16	0.12800000000000003	-	churchill_friction_factor:0.05000000074505806
+churchill_friction_factor	2000.0,0.05000000074505806	-	0.03204341345714241	0.03204341345714241	16	0.032043413457142414	-	churchill_friction_factor:0.05000000074505806
+churchill_friction_factor	3000.0,0.05000000074505806	-	0.05096878073946231	0.05096878073946231	16	0.05096878073946232	-	churchill_friction_factor:0.05000000074505806
+churchill_friction_factor	10000.0,0.05000000074505806	-	0.07500942651382685	0.07500942651382685	16	0.07500942651382689	down	churchill_friction_factor:0.05000000074505806
+churchill_friction_factor	1000000.0,0.05000000074505806	-	0.0715587500384511	0.0715587500384511	16	0.07155875003845114	down	churchill_friction_factor:0.05000000074505806
+churchill_friction_factor	100000000.0,0.05000000074505806	-	0.07150321423508553	0.07150321423508553	16	0.07150321423508559	down	churchill_friction_factor:0.05000000074505806
+churchill_friction_factor	0.0,0.0	InvalidInput:re	-	-	-	-	-	-
+churchill_friction_factor	nan,0.0	InvalidInput:re	-	-	-	-	-	-
+churchill_friction_factor	inf,0.0	InvalidInput:re	-	-	-	-	-	-
+churchill_friction_factor	10000.0,-9.999999717180685e-10	InvalidInput:rel_roughness	-	-	-	-	-	-
+churchill_friction_factor	10000.0,1.5	InvalidInput:rel_roughness	-	-	-	-	-	-
+haaland_friction_factor	10000.0,0.0	-	0.03088620373132093	0.03088620373132093	16	0.030886203731320925	down	haaland_friction_factor:0.0
+haaland_friction_factor	1000000.0,0.0	-	0.011586756340186953	0.011586756340186953	16	0.011586756340186957	down	haaland_friction_factor:0.0
+haaland_friction_factor	100000000.0,0.0	-	0.006018514872911013	0.006018514872911013	16	0.0060185148729110126	down	haaland_friction_factor:0.0
+haaland_friction_factor	10000.0,9.999999747378752e-05	-	0.03099034347796837	0.03099034347796837	16	0.030990343477968363	down	haaland_friction_factor:9.999999747378752e-05
+haaland_friction_factor	1000000.0,9.999999747378752e-05	-	0.013326159501481544	0.013326159501481544	16	0.013326159501481544	down	haaland_friction_factor:9.999999747378752e-05
+haaland_friction_factor	100000000.0,9.999999747378752e-05	-	0.012020438675288448	0.012020438675288448	16	0.012020438675288446	down	haaland_friction_factor:9.999999747378752e-05
+haaland_friction_factor	10000.0,0.05000000074505806	-	0.07411855528543573	0.07411855528543573	16	0.07411855528543573	down	haaland_friction_factor:0.05000000074505806
+haaland_friction_factor	1000000.0,0.05000000074505806	-	0.07171859034057401	0.07171859034057401	16	0.07171859034057401	down	haaland_friction_factor:0.05000000074505806
+haaland_friction_factor	100000000.0,0.05000000074505806	-	0.07169423604577879	0.07169423604577879	16	0.07169423604577878	down	haaland_friction_factor:0.05000000074505806
+haaland_friction_factor	0.0,0.0	InvalidInput:re	-	-	-	-	-	-
+haaland_friction_factor	nan,0.0	InvalidInput:re	-	-	-	-	-	-
+haaland_friction_factor	inf,0.0	InvalidInput:re	-	-	-	-	-	-
+haaland_friction_factor	10000.0,-9.999999717180685e-10	InvalidInput:rel_roughness	-	-	-	-	-	-
+haaland_friction_factor	10000.0,1.5	InvalidInput:rel_roughness	-	-	-	-	-	-
