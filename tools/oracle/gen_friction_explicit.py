@@ -10,8 +10,6 @@ np = importlib.import_module("numpy")
 fluids = importlib.import_module("fluids")
 scipy = importlib.import_module("scipy")
 NAMES = ["churchill_friction_factor", "haaland_friction_factor"]
-RE = [1.0, 500.0, 2000.0, 3000.0, 1e4, 1e6, 1e8]
-REL = [0.0, 1e-4, 0.05]
 GRID_RE = [1e4, 3e4, 1e5, 1e6, 1e7, 1e8]
 GRID_REL = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2]
 DATA = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
@@ -64,8 +62,8 @@ def rows(f: type) -> list[str]:
     eps, tiny = float(np.finfo(f).eps), float(np.finfo(f).tiny)
     for name in NAMES:
         xfun = fluids.friction.Churchill_1977 if name == NAMES[0] else fluids.friction.Haaland
-        for rel in REL:
-            for re in RE:
+        for rel in [0.0, 1e-4, 0.05]:
+            for re in [1.0, 500.0, 2000.0, 3000.0, 1e4, 1e6, 1e8]:
                 if name == NAMES[1] and re < 1e4:
                     continue
                 r, e = float(f(re)), float(f(rel))
