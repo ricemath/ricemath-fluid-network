@@ -14,6 +14,7 @@ func ExampleEmitterFlow() {
 	r, err := fluidnetwork.EmitterFlow(0.0, 0.5, -5.0)
 	fmt.Printf("err=%v q=%.10g dq=%.10g\n", err, r[0], r[1])
 	// docs:end
+
 	// Output:
 	// err=<nil> q=0 dq=0
 }
@@ -50,6 +51,7 @@ func Example_errors() {
 	fmt.Println(errors.Is(err, fluidnetwork.ErrInvalidInput), errors.As(err, &in))
 	fmt.Println(in.Name, "|", err)
 	// docs:end
+
 	// Output:
 	// true true
 	// q | invalid input q: must be finite
