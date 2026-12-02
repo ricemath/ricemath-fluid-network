@@ -114,11 +114,8 @@ func inpFields(data string, line, minimum int) ([8]string, error) {
 }
 
 func inpNumber[T Float](word string, line int) (T, error) {
-	if strings.Trim(word, "0123456789+-.eE") != "" {
-		return 0, inpParse(line, "bad number")
-	}
 	v, err := strconv.ParseFloat(word, 64)
-	if err != nil || !isFinite(v) || !isFinite(T(v)) {
+	if err != nil || strings.Trim(word, "0123456789+-.eE") != "" || !isFinite(v) || !isFinite(T(v)) {
 		return 0, inpParse(line, "bad number")
 	}
 	return T(v), nil
@@ -168,12 +165,7 @@ func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) erro
 			return err
 		}
 	}
-	if section == 0 {
-		f[2] = cmp.Or(f[2], "0")
-	}
-	if section == 3 {
-		f[6] = cmp.Or(f[6], "0")
-	}
+	f[2], f[6] = cmp.Or(f[2], "0"), cmp.Or(f[6], "0")
 	offset, count := []int{1, 1, 1, 3}[section], []int{2, 1, 5, 4}[section]
 	var v [5]T
 	for j, word := range f[offset : offset+count] {
@@ -202,11 +194,8 @@ func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) erro
 // InpRead parses finite f64 decimal numbers rounded to T; values retain file units. Nodes and options precede pipes, so later nodes may be referenced. Errors can leave partial writes. IDs share text storage; defaults are GPM and H-W. Errors: ParseError from counting first, InvalidInputError named tables for incorrect slice lengths, then ParseError in node/option pass before pipe pass.
 func InpRead[T Float](text string, t *InpTables[T]) (InpOptions, error) {
 	c, err := InpCounts(text)
-	if err != nil {
-		return InpOptions{}, err
-	}
-	if t == nil {
-		return InpOptions{}, &InvalidInputError{"tables", "incorrect slice length"}
+	if err != nil || t == nil {
+		return InpOptions{}, firstError(err, &InvalidInputError{"tables", "incorrect slice length"})
 	}
 	lengths := [][3]int{{c.Junctions, len(t.Junctions), len(t.JunctionIDs)}, {c.Reservoirs, len(t.Reservoirs), len(t.ReservoirIDs)}, {c.Tanks, len(t.Tanks), len(t.TankIDs)}, {c.Pipes, len(t.Pipes), len(t.PipeIDs)}}
 	for _, n := range lengths {
