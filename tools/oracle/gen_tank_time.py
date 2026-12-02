@@ -4,19 +4,23 @@ import argparse
 import math
 import pathlib
 import platform
+from decimal import Decimal, localcontext
 from fractions import Fraction
 from importlib.metadata import version
 from itertools import chain, pairwise
+from typing import TypeVar
 
-import mpmath
 import numpy as np
+
+from formulas import area
 
 CURVES = [((0.5, 1.3), (2.1, 6.8), (4.0, 10.2)),
           ((0.5, 0.4), (1.0, 3.7), (2.3, 7.1), (3.6, 16.2), (4.0, 23.8))]
 Dtype = type[np.float32] | type[np.float64]
+Scalar = TypeVar("Scalar", Fraction, np.float32, np.float64)
 
 
-def interp(points: list, query: Fraction | np.floating) -> Fraction | np.floating:
+def interp(points: list[tuple[Scalar, Scalar]], query: Scalar) -> Scalar:
     """Interpolate exactly in rational arithmetic, independently of numpy."""
     for (a, b), (c, d) in pairwise(points):
         if query < c:
@@ -29,8 +33,9 @@ def evaluate(function: str, args: list[float], dtype: Dtype) -> tuple:
     if function == "tank_fill_time":
         _, _, lo, hi, diameter, level, q = args
         gap = Fraction(hi)-Fraction(level) if q > 0 else Fraction(level)-Fraction(lo)
-        with mpmath.workdps(60):
-            pi = Fraction(str(mpmath.pi))
+        with localcontext() as context:
+            context.prec = 60
+            pi = Fraction(+Decimal(str(area(1)*4)))
         exact = gap*pi*Fraction(diameter)**2/4/abs(Fraction(q))
         area = dtype(math.pi)*dtype(diameter)*dtype(diameter)/dtype(4)
         mirror = (dtype(hi)-dtype(level) if q > 0 else dtype(level)-dtype(lo))*area/abs(dtype(q))
@@ -80,7 +85,7 @@ def generate(dtype: Dtype, date: str) -> str:
                   ("curve_tank_fill_time", [2, 0, 2, 1, 1, 0.5, 1], "InvalidInput:curve"),
                   ("tank_fill_time", [0, 2, 0.5, 4, 2, 2, 0], "NoValue"),
                   ("curve_tank_fill_time", [*base, 0], "NoValue")])
-    info = np.finfo(dtype)
+    info = np.finfo("float32" if dtype is np.float32 else "float64")
     for function, raw, error in cases:
         args = [float(dtype(a)) for a in raw]
         encoded = list(map(repr, args))
@@ -97,8 +102,7 @@ def generate(dtype: Dtype, date: str) -> str:
     return "\n".join(lines)+"\n"
 
 
-def main() -> None:
-    """Write both generated files with an explicit date."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
@@ -106,6 +110,3 @@ def main() -> None:
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
         (dest/f"tank_time{suffix}.tsv").write_text(generate(dtype, args.date), encoding="utf-8")
 
-
-if __name__ == "__main__":
-    main()
