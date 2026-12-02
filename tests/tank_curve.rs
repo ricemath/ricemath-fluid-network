@@ -131,9 +131,15 @@ fn edge_cases<T: Float>() {
         }
     }
     let curve = [[T::ZERO, T::ZERO], [T::MIN_POSITIVE, T::MAX]];
-    assert!(matches!(curve_tank_volume(&curve, T::MIN_POSITIVE * T::HALF), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        curve_tank_volume(&curve, T::MIN_POSITIVE * T::HALF),
+        Err(Error::NoValue { .. })
+    ));
     let inverse = [[T::ZERO, T::ZERO], [T::MAX, T::MIN_POSITIVE]];
-    assert!(matches!(curve_tank_level(&inverse, T::MIN_POSITIVE * T::HALF), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        curve_tank_level(&inverse, T::MIN_POSITIVE * T::HALF),
+        Err(Error::NoValue { .. })
+    ));
 }
 
 #[test]
