@@ -8,3 +8,4 @@ Lint found error comparisons and an unclean fixture path; corrected these withou
 Strict Go lint now reports zero issues. Added malformed-table edge cases; the full gate has passed existing lint steps and is running Rust tests.
 The missing-Go branch skips all five new steps and ends GATE GREEN. Existing Rust tests, no_std tests, and docs passed; full gate is reaching Go checks.
 Full gate reached Go lint, then staticcheck could not write its default cache. Retrying with XDG_CACHE_HOME under /tmp; no repository configuration change is needed.
+All Go build, format, lint, race-test, and benchmark steps passed. Cross builds are running; the no-cc fallback also passed its tests.
