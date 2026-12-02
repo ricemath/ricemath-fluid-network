@@ -26,9 +26,7 @@ func friction[T Float](re, rel T) (T, T) {
 		return turbulent(re, rel)
 	}
 	f1, s1 := turbulent(T(4000), rel)
-	f0 := T(0.032)
-	m0 := -f0
-	m1 := s1 * knot
+	f0, m0, m1 := T(0.032), T(-0.032), s1*knot
 	x := (re - knot) / knot
 	x2 := x * x
 	x3 := x2 * x
@@ -55,8 +53,7 @@ func DarcyFrictionFactor[T Float](re, relRoughness T) (T, error) {
 func DarcyWeisbachLoss[T Float](q, length, diameter, roughness, viscosity T) ([2]T, error) {
 	re, reErr := Reynolds(q, diameter, viscosity)
 	err := firstError(checkFinite("q", q), checkPositive("length", length), checkPositive("diameter", diameter), checkNonNegative("roughness", roughness), checkPositive("viscosity", viscosity), reErr)
-	w := length / diameter
-	a := area(diameter)
+	w, a := length/diameter, area(diameter)
 	if re <= 2000 {
 		g := 32 * viscosity * w / (T(gravity) * diameter * a)
 		return checkedValues([2]T{g * q, g}, err)
@@ -84,13 +81,9 @@ func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 	if err := relativeRoughness(relRoughness); err != nil {
 		return [2]T{}, err
 	}
-	ac := relRoughness / T(3.7)
-	bc := T(2.51) / re
-	a := T(2) / T(math.Ln10)
+	ac, bc, a := relRoughness/T(3.7), T(2.51)/re, T(2)/T(math.Ln10)
 	f0, _ := turbulent(re, relRoughness)
-	y := 1 / sqrt(f0)
-	limit := 8 * epsilon[T]()
-	done := false
+	y, limit, done := 1/sqrt(f0), 8*epsilon[T](), false
 	for range 30 {
 		w := T(ac + T(bc*y))
 		if w <= 0 || math.IsNaN(float64(w)) {
@@ -118,16 +111,10 @@ func ChurchillFrictionFactor[T Float](re, relRoughness T) (T, error) {
 	w := T(powf(7/re, T(0.9)) + T(T(0.27)*relRoughness))
 	a := abs(T(2.457) * ln(1/w))
 	b := 37530 / re
-	m, s := b, a
-	if a > b {
-		m, s = a, b
-	}
+	m, s := max(a, b), min(a, b)
 	v := T(T(-24)*ln(m)) - T(T(1.5)*ln1p(powf(s/m, T(16))))
 	u := 12 * T(ln(T(8))-ln(re))
-	h, l := v, u
-	if u > v {
-		h, l = u, v
-	}
+	h, l := max(u, v), min(u, v)
 	return scalarValue(8*exp(T(h+ln1p(exp(l-h)))/12), checkPositive("re", re), relativeRoughness(relRoughness))
 }
 
