@@ -25,8 +25,11 @@ func pumpTankClose[T Float](t *testing.T, got, want, bound T) {
 
 func TestPumpCurveThreePointsPassesThroughPoints(t *testing.T) {
 	for _, points := range [][3][2]float64{
-		{{0, 50}, {.05, 40}, {.1, 10}}, {{0, 100}, {.02, 95}, {.04, 60}},
-		{{0, 30}, {.1, 20}, {.10001, 19.999}}, {{0, 8}, {.001, 7.5}, {.003, 0}}, {{0, 60}, {.01, 30}, {.05, 20}},
+		{{0, 50}, {.05, 40}, {.1, 10}},
+		{{0, 100}, {.02, 95}, {.04, 60}},
+		{{0, 30}, {.1, 20}, {.10001, 19.999}},
+		{{0, 8}, {.001, 7.5}, {.003, 0}},
+		{{0, 60}, {.01, 30}, {.05, 20}},
 	} {
 		c, err := PumpCurveThreePoints(points)
 		pumpTankOK(t, err)
@@ -150,8 +153,14 @@ func TestPumpCurveOnePointInputErrors(t *testing.T) {
 
 func TestPumpCurveThreePointsInputErrors(t *testing.T) {
 	for _, p := range [][3][2]float64{
-		{{.1, 50}, {.05, 40}, {.1, 10}}, {{0, 50}, {.1, 40}, {.05, 10}}, {{0, 50}, {.05, 60}, {.1, 10}}, {{0, 10}, {.1, 10}, {.2, 0}},
-		{{0, 10}, {.1, 5}, {.2, -1}}, {{math.NaN(), 1}, {.1, .5}, {.2, 0}}, {{0, math.Inf(1)}, {.1, .5}, {.2, 0}}, {{0, 4}, {0, 3}, {1, 1}},
+		{{.1, 50}, {.05, 40}, {.1, 10}},
+		{{0, 50}, {.1, 40}, {.05, 10}},
+		{{0, 50}, {.05, 60}, {.1, 10}},
+		{{0, 10}, {.1, 10}, {.2, 0}},
+		{{0, 10}, {.1, 5}, {.2, -1}},
+		{{math.NaN(), 1}, {.1, .5}, {.2, 0}},
+		{{0, math.Inf(1)}, {.1, .5}, {.2, 0}},
+		{{0, 4}, {0, 3}, {1, 1}},
 	} {
 		_, err := PumpCurveThreePoints(p)
 		if !errorMatches("InvalidInput:points", err) {

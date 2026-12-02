@@ -4,10 +4,7 @@ package fluidnetwork
 // [h0,r,c] = [4*head/3, head/flow/flow/3, 2]. InvalidInputError names
 // flow then head for nonfinite or nonpositive inputs; NoValueError means overflow.
 func PumpCurveOnePoint[T Float](flow, head T) ([3]T, error) {
-	if err := checkPositive("flow", flow); err != nil {
-		return [3]T{}, err
-	}
-	if err := checkPositive("head", head); err != nil {
+	if err := firstError(checkPositive("flow", flow), checkPositive("head", head)); err != nil {
 		return [3]T{}, err
 	}
 	return pumpValues([3]T{4 * head / 3, head / flow / flow / 3, 2})
@@ -68,10 +65,7 @@ func checkPump[T Float](curve [3]T, speed T, inverse bool) error {
 // curve (h0>0,r>=0,c>0), speed (>0), then q (>=0), all finite.
 // NoValueError reports a nonfinite result, including q=0 with c<1.
 func PumpGain[T Float](curve [3]T, speed, q T) ([2]T, error) {
-	if err := checkPump(curve, speed, false); err != nil {
-		return [2]T{}, err
-	}
-	if err := checkNonNegative("q", q); err != nil {
+	if err := firstError(checkPump(curve, speed, false), checkNonNegative("q", q)); err != nil {
 		return [2]T{}, err
 	}
 	h0, r, c := curve[0], curve[1], curve[2]
@@ -85,10 +79,7 @@ func PumpGain[T Float](curve [3]T, speed, q T) ([2]T, error) {
 // curve (h0,r,c>0), speed (>0), then head (>=0), all finite.
 // NoValueError reports head at/above shutoff or a nonfinite result.
 func PumpFlowAtHead[T Float](curve [3]T, speed, head T) ([2]T, error) {
-	if err := checkPump(curve, speed, true); err != nil {
-		return [2]T{}, err
-	}
-	if err := checkNonNegative("head", head); err != nil {
+	if err := firstError(checkPump(curve, speed, true), checkNonNegative("head", head)); err != nil {
 		return [2]T{}, err
 	}
 	h0, r, c := curve[0], curve[1], curve[2]
