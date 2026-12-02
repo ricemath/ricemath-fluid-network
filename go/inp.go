@@ -1,7 +1,9 @@
 package fluidnetwork
 
 import (
+	"cmp"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -134,10 +136,7 @@ func inpNumber[T Float](word string, line int) (T, error) {
 }
 
 func inpOption(data string, line int, o *InpOptions) error {
-	f, err := inpFields(data, line, 1)
-	if err != nil {
-		return err
-	}
+	f, _ := inpFields(data, line, 1)
 	codes := []string{"H-W", "D-W", "C-M"}
 	units := inpEqual(f[0], "UNITS")
 	if units {
@@ -146,17 +145,28 @@ func inpOption(data string, line int, o *InpOptions) error {
 	if !units && !inpEqual(f[0], "HEADLOSS") {
 		return nil
 	}
-	for i, c := range codes {
-		if inpEqual(f[1], c) {
-			if units {
-				o.Units = FlowUnits(i)
-			} else {
-				o.Headloss = HeadlossFormula(i)
-			}
-			return nil
-		}
+	i := slices.IndexFunc(codes, func(c string) bool { return inpEqual(f[1], c) })
+	if i < 0 {
+		return inpParse(line, "unknown option value")
 	}
-	return inpParse(line, "unknown option value")
+	if units {
+		o.Units = FlowUnits(i)
+	} else {
+		o.Headloss = HeadlossFormula(i)
+	}
+	return nil
+}
+
+func inpNumbers[T Float](words []string, line int) ([5]T, error) {
+	var v [5]T
+	for j, word := range words {
+		value, err := inpNumber[T](word, line)
+		if err != nil {
+			return v, err
+		}
+		v[j] = value
+	}
+	return v, nil
 }
 
 func inpNode[T Float](t *InpTables[T], id string, line int) (int, error) {
@@ -172,70 +182,46 @@ func inpNode[T Float](t *InpTables[T], id string, line int) (int, error) {
 	return 0, inpParse(line, "unknown node")
 }
 
-func inpPipe[T Float](data string, line int, t *InpTables[T], i int) error {
-	f, err := inpFields(data, line, 6)
+func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) error {
+	f, err := inpFields(data, line, []int{2, 2, 6, 6}[section])
 	if err != nil {
 		return err
 	}
-	start, err := inpNode(t, f[1], line)
-	if err != nil {
-		return err
-	}
-	end, err := inpNode(t, f[2], line)
-	if err != nil {
-		return err
-	}
-	var v [4]T
-	if f[6] == "" {
-		f[6] = "0"
-	}
-	for j := range v {
-		v[j], err = inpNumber[T](f[j+3], line)
+	start, end := 0, 0
+	if section == 3 {
+		start, err = inpNode(t, f[1], line)
+		if err != nil {
+			return err
+		}
+		end, err = inpNode(t, f[2], line)
 		if err != nil {
 			return err
 		}
 	}
-	open := f[7] == "" || inpEqual(f[7], "OPEN")
-	if !open && !inpEqual(f[7], "CLOSED") {
-		return inpParse(line, "bad status")
+	if section == 0 {
+		f[2] = cmp.Or(f[2], "0")
 	}
-	t.PipeIDs[i], t.Pipes[i] = f[0], Pipe[T]{start, end, v[0], v[1], v[2], v[3], open}
-	return nil
-}
-
-func inpRecord[T Float](data string, line, s, i int, t *InpTables[T]) error {
-	minimum := 2
-	if s == 2 {
-		minimum = 6
+	if section == 3 {
+		f[6] = cmp.Or(f[6], "0")
 	}
-	f, err := inpFields(data, line, minimum)
+	offset, count := []int{1, 1, 1, 3}[section], []int{2, 1, 5, 4}[section]
+	v, err := inpNumbers[T](f[offset:offset+count], line)
 	if err != nil {
 		return err
 	}
-	var v [5]T
-	count := 1
-	switch s {
-	case 0:
-		count = 2
-		if f[2] == "" {
-			f[2] = "0"
-		}
-	case 2:
-		count = 5
-	}
-	for j, word := range f[1 : count+1] {
-		v[j], err = inpNumber[T](word, line)
-		if err != nil {
-			return err
-		}
-	}
-	switch s {
+	switch section {
 	case 0:
 		t.JunctionIDs[i], t.Junctions[i] = f[0], Junction[T]{v[0], v[1]}
 	case 1:
 		t.ReservoirIDs[i], t.Reservoirs[i] = f[0], FixedHead[T]{v[0]}
 	case 2:
 		t.TankIDs[i], t.Tanks[i] = f[0], Tank[T]{v[0], v[1], v[2], v[3], v[4]}
+	case 3:
+		open := f[7] == "" || inpEqual(f[7], "OPEN")
+		if !open && !inpEqual(f[7], "CLOSED") {
+			return inpParse(line, "bad status")
+		}
+		t.PipeIDs[i], t.Pipes[i] = f[0], Pipe[T]{start, end, v[0], v[1], v[2], v[3], open}
 	}
 	return nil
 }
@@ -260,35 +246,22 @@ func InpRead[T Float](text string, t *InpTables[T]) (InpOptions, error) {
 		}
 	}
 	o := InpOptions{GPM, HeadlossHazenWilliams}
-	var indices [4]int
-	err = inpVisit(text, func(line, s int, data string) error {
-		if s == 4 {
-			return inpOption(data, line, &o)
+	for pass := 0; pass < 2; pass++ {
+		var indices [4]int
+		err = inpVisit(text, func(line, section int, data string) error {
+			if section == 4 && pass == 0 {
+				return inpOption(data, line, &o)
+			}
+			if section >= 4 || (section == 3) != (pass == 1) {
+				return nil
+			}
+			e := inpRecord(data, line, section, indices[section], t)
+			indices[section]++
+			return e
+		})
+		if err != nil {
+			return InpOptions{}, err
 		}
-		if s >= 3 {
-			return nil
-		}
-		e := inpRecord(data, line, s, indices[s], t)
-		if e == nil {
-			indices[s]++
-		}
-		return e
-	})
-	if err != nil {
-		return InpOptions{}, err
-	}
-	err = inpVisit(text, func(line, s int, data string) error {
-		if s != 3 {
-			return nil
-		}
-		e := inpPipe(data, line, t, indices[3])
-		if e == nil {
-			indices[3]++
-		}
-		return e
-	})
-	if err != nil {
-		return InpOptions{}, err
 	}
 	return o, nil
 }
