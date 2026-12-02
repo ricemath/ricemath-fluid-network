@@ -288,7 +288,11 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
     check_finite(name, x)?;
     let mut previous = None;
     for &[level, volume] in curve {
-        let [next_x, next_y] = if name == "level" { [level, volume] } else { [volume, level] };
+        let [next_x, next_y] = if name == "level" {
+            [level, volume]
+        } else {
+            [volume, level]
+        };
         if x < next_x {
             let Some([left_x, left_y]) = previous else {
                 return Err(invalid(name, "must be within the curve"));
