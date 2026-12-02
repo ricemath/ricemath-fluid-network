@@ -238,7 +238,9 @@ pub fn pump_flow_at_head<T: Float>(curve: [T; 3], speed: T, head: T) -> Result<[
     let u = speed.powf(T::TWO - exponent);
     let d = s2 * shutoff - head;
     if d <= T::ZERO {
-        return Err(Error::NoValue { reason: "head is at or above pump shutoff" });
+        return Err(Error::NoValue {
+            reason: "head is at or above pump shutoff",
+        });
     }
     let q = (d / (coefficient * u)).powf(T::ONE / exponent);
     let slope = -(q / (exponent * d));
