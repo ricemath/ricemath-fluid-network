@@ -3,3 +3,4 @@ Write Rust-compatible Go tests first, then implement only the assigned files.
 Add all Go gate steps and the required quality rule; preserve existing gate steps.
 Run focused tests and the full gate, and record timing and remaining limitations here.
 Tests failed on the base as expected: no Go module. Added the module, error types, reader, and lint configuration.
+Focused race tests passed. Added all five Go gate steps; lint validation is running before the full gate.
