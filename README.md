@@ -8,6 +8,8 @@ The numerical modules are implemented. This checkout is version `0.1.0`, with pu
 disabled (`publish = false`). It supports `f32` and `f64`, uses caller-owned slices without
 allocation, and forbids unsafe code. Its only dependency is `libm`.
 
+A pure Go port of every function is in `go/` (package `fluidnetwork`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## Status: 0.1 ready for the owner
 
 Release 0.1 is ready for the owner's decision. Nothing is on crates.io yet; the crate keeps
