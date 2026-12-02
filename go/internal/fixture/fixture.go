@@ -2,7 +2,6 @@
 package fixture
 
 import (
-	"encoding/csv"
 	"fmt"
 	"os"
 	"strconv"
@@ -21,17 +20,26 @@ func Read(path string) (*Table, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read fixture: %w", err)
 	}
-	reader := csv.NewReader(strings.NewReader(string(data)))
-	reader.Comma, reader.Comment = '\t', '#'
-	reader.LazyQuotes = true
-	records, err := reader.ReadAll()
-	if err != nil {
-		return nil, fmt.Errorf("read fixture rows: %w", err)
+	table := &Table{}
+	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Split(line, "\t")
+		if table.Columns == nil {
+			table.Columns = fields
+			continue
+		}
+		if len(fields) != len(table.Columns) {
+			return nil, fmt.Errorf("fixture row has %d fields, want %d", len(fields), len(table.Columns))
+		}
+		table.Rows = append(table.Rows, fields)
 	}
-	if len(records) == 0 {
+	if table.Columns == nil || len(data) == 0 {
 		return nil, fmt.Errorf("fixture has no header")
 	}
-	return &Table{Columns: records[0], Rows: records[1:]}, nil
+	return table, nil
 }
 
 // Col returns the index of a column, or -1 if it is absent.
