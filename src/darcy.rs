@@ -47,7 +47,7 @@
 //!
 //! The result of `darcy_weisbach_loss` is `[h, dh/dq]`; `h` has the sign of `q`.
 
-use crate::error::{Error, check_finite, check_non_negative, check_positive, values};
+use crate::error::{Error, check_finite, check_non_negative, check_positive, invalid, values};
 use crate::float::Float;
 use crate::model::{GRAVITY, area};
 
@@ -224,4 +224,56 @@ pub fn darcy_weisbach_loss<T: Float>(
     let h = f * w * (v * v.abs()) / (T::TWO * gravity);
     let g = w * v.abs() / (T::TWO * gravity * a) * (T::TWO * f + re * s);
     values([h, g])
+}
+
+/// Colebrook-White friction and slope `[f, df/dRe]`, using Newton on `y = 1/sqrt(f)`.
+/// Solves `y + a ln(A + B y) = 0`: `A = rel/3.7`, `B = 2.51/Re`, `a = 2/ln(10)`.
+/// Starts from Swamee-Jain; implicit slope is `-2 a B / (y^2 Re (A + B y + a B))`.
+/// # Usage
+/// `re` is finite and >= 4000; relative roughness is finite in [0, 1].
+/// # Errors
+/// [`Error::InvalidInput`] names the first invalid argument, in signature order.
+/// [`Error::NoConvergence`] after 30 steps or a nonpositive `A + B y`;
+/// [`Error::NoValue`] for nonfinite results.
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::darcy::colebrook_friction_factor;
+/// let [f, slope] = colebrook_friction_factor(1e5_f64, 0.0).unwrap();
+/// assert!(f > 0.017 && f < 0.019 && slope < 0.0);
+/// ```
+/// # See also
+/// [`darcy_friction_factor`] for Swamee-Jain; [`darcy_weisbach_loss`] for pipe loss.
+pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T; 2], Error> {
+    if !(re.is_finite() && re >= T::from_f64(4000.0)) {
+        return Err(invalid("re", "must be finite and at least 4000"));
+    }
+    if !(rel_roughness.is_finite() && rel_roughness >= T::ZERO && rel_roughness <= T::ONE) {
+        return Err(invalid("rel_roughness", "must be finite and in [0, 1]"));
+    }
+    let a_coef = rel_roughness / T::from_f64(3.7);
+    let b_coef = T::from_f64(2.51) / re;
+    let a = T::TWO / T::from_f64(core::f64::consts::LN_10);
+    let (f0, _) = turbulent(re, rel_roughness);
+    let mut y = T::ONE / f0.sqrt();
+    let limit = T::from_f64(8.0) * T::EPSILON;
+    let mut done = false;
+    for _ in 0..30 {
+        let w = a_coef + b_coef * y;
+        if w.partial_cmp(&T::ZERO) != Some(core::cmp::Ordering::Greater) {
+            break;
+        }
+        let step = (y + a * w.ln()) / (T::ONE + a * b_coef / w);
+        y = y - step;
+        if step.abs() <= limit * y.abs() {
+            done = true;
+            break;
+        }
+    }
+    let w = a_coef + b_coef * y;
+    if !done || w.partial_cmp(&T::ZERO) != Some(core::cmp::Ordering::Greater) || y <= T::ZERO {
+        return Err(Error::NoConvergence { iterations: 30 });
+    }
+    let f = T::ONE / (y * y);
+    let s = -(T::TWO * a * b_coef) / (y * y * re * (w + a * b_coef));
+    values([f, s])
 }
