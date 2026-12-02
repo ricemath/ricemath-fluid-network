@@ -32,7 +32,7 @@ func hydraulicReplays[T Float](t *testing.T) {
 			if !ok {
 				continue
 			}
-			a := []T{}
+			a := make([]T, 0, strings.Count(f[1], ",")+1)
 			for _, v := range strings.Split(f[1], ",") {
 				a = append(a, T(num(v)))
 			}
