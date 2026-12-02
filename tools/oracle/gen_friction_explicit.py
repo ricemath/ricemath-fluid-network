@@ -43,27 +43,14 @@ def mirror(name: str, f: type, re: float, rel: float) -> float:
     return float(f(8) * np.exp((hi + np.log1p(np.exp(lo - hi))) / f(12)))
 
 
-def gap_bound() -> float:
-    """Measure both laws against the implicit Colebrook equation at 60 digits."""
-    worst = 0.0
-    with mp.workdps(60):
-        for re in GRID_RE:
-            for rel in GRID_REL:
-                y = mp.findroot(lambda y, r=re, e=rel: y + 2 * mp.log10(
-                    mp.mpf(e) / mp.mpf("3.7") + mp.mpf("2.51") * y / r), 7)
-                c = float(1 / y**2)
-                worst = max(worst, *(abs(oracle(n, re, rel) - c) / c for n in NAMES))
-    return 1.25 * worst
-
-
 def rows(f: type) -> list[str]:
     """Build exact-type inputs, measured bounds, independent X values, and errors."""
     result = []
     eps, tiny = float(np.finfo(f).eps), float(np.finfo(f).tiny)
     for name in NAMES:
         xfun = fluids.friction.Churchill_1977 if name == NAMES[0] else fluids.friction.Haaland
-        for rel in [0.0, 1e-4, 0.05]:
-            for re in [1.0, 500.0, 2000.0, 3000.0, 1e4, 1e6, 1e8]:
+        for rel in (0.0, 1e-4, 0.05):
+            for re in (1.0, 500.0, 2000.0, 3000.0, 1e4, 1e6, 1e8):
                 if name == NAMES[1] and re < 1e4:
                     continue
                 r, e = float(f(re)), float(f(rel))
@@ -76,9 +63,9 @@ def rows(f: type) -> list[str]:
                 mono = "down" if re >= 1e4 else "-"
                 result.append(f"{name}\t{r!r},{e!r}\t-\t{o!r}\t{abs(o)!r}\t{k}\t{x!r}"
                               f"\t{mono}\t{name}:{e!r}")
-        for re, rel, arg in [(0.0, 0.0, "re"), (math.nan, 0.0, "re"),
+        for re, rel, arg in ((0.0, 0.0, "re"), (math.nan, 0.0, "re"),
                              (math.inf, 0.0, "re"), (1e4, -1e-9, "rel_roughness"),
-                             (1e4, 1.5, "rel_roughness")]:
+                             (1e4, 1.5, "rel_roughness")):
             result.append(f"{name}\t{float(f(re))!r},{float(f(rel))!r}\tInvalidInput:{arg}"
                           "\t-\t-\t-\t-\t-\t-")
     return result
@@ -90,9 +77,18 @@ def main() -> None:
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
     versions = "; ".join(f"{n} {m.__version__}" for n, m in
-                         [("mpmath", mp), ("numpy", np), ("scipy", scipy), ("fluids", fluids)])
-    gap = gap_bound()
-    for f, suffix in [(np.float64, ""), (np.float32, "_f32")]:
+                         (("mpmath", mp), ("numpy", np), ("scipy", scipy), ("fluids", fluids)))
+    # Measure both laws against the implicit Colebrook equation at 60 digits.
+    worst = 0.0
+    with mp.workdps(60):
+        for re in GRID_RE:
+            for rel in GRID_REL:
+                y = mp.findroot(lambda y, r=re, e=rel: y + 2 * mp.log10(
+                    mp.mpf(e) / mp.mpf("3.7") + mp.mpf("2.51") * y / r), 7)
+                c = float(1 / y**2)
+                worst = max(worst, *(abs(oracle(n, re, rel) - c) / c for n in NAMES))
+    gap = 1.25 * worst
+    for f, suffix in ((np.float64, ""), (np.float32, "_f32")):
         header = [(f"# generator: tools/oracle/gen_friction_explicit.py 1.0; date {date}; "
                   f"python {sys.version.split()[0]}; {versions}"),
                   f"# type: {f.__name__}; args: re, rel_roughness; exact type values",
