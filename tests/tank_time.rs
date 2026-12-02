@@ -3,7 +3,7 @@ use ricemath_fluid_network::tank::{
     curve_tank_fill_time, curve_tank_step, curve_tank_volume, tank_area, tank_fill_time, tank_step,
 };
 use ricemath_fluid_network::{Error, Float, Tank};
-fn replay<T: Float>(data: &str) {
+fn replay_and_properties<T: Float>(data: &str) {
     let mut counts = [0; 2];
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let cols: Vec<_> = line.split('\t').collect();
@@ -53,13 +53,6 @@ fn replay<T: Float>(data: &str) {
         counts[0] += 1;
     }
     assert_eq!(counts, [21, 6]);
-}
-#[test]
-fn generated_rows_both_types() {
-    replay::<f64>(include_str!("data/tank_time.tsv"));
-    replay::<f32>(include_str!("data/tank_time_f32.tsv"));
-}
-fn properties<T: Float>() {
     let close = |got: T, expected: T| {
         let bound = T::from_f64(64.0) * (T::EPSILON * expected.abs() + T::MIN_POSITIVE);
         assert!((got - expected).abs() <= bound, "{got} != {expected}");
@@ -102,7 +95,7 @@ fn properties<T: Float>() {
     }
 }
 #[test]
-fn mass_balance_constant_area_and_end_events_both_types() {
-    properties::<f64>();
-    properties::<f32>();
+fn generated_rows_and_mass_balance_both_types() {
+    replay_and_properties::<f64>(include_str!("data/tank_time.tsv"));
+    replay_and_properties::<f32>(include_str!("data/tank_time_f32.tsv"));
 }

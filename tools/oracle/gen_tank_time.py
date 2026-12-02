@@ -37,8 +37,7 @@ def evaluate(function: str, args: list[float], dtype: type[Floating]) -> tuple:
     if function == "tank_fill_time":
         _, _, lo, hi, diameter, level, q = args
         gap = Fraction(hi)-Fraction(level) if q > 0 else Fraction(level)-Fraction(lo)
-        with localcontext() as context:
-            context.prec = 60
+        with localcontext(prec=60):
             pi = Fraction(+Decimal(str(area(1)*4)))
         exact = gap*pi*Fraction(diameter)**2/4/abs(Fraction(q))
         mirrored_area = dtype(math.pi)*dtype(diameter)*dtype(diameter)/dtype(4)
