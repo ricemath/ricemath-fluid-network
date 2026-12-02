@@ -316,8 +316,7 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
 /// increasing in both coordinates. The finite level must lie within the curve.
 ///
 /// # Errors
-/// [`Error::InvalidInput`] names `curve` for invalid points, then `level` for an
-/// invalid query. [`Error::NoValue`] means the interpolated result is not finite.
+/// [`Error::InvalidInput`]: `curve` first, then `level`; [`Error::NoValue`]: nonfinite result.
 ///
 /// # Examples
 /// ```
@@ -337,8 +336,7 @@ pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Erro
 /// The same curve rules as [`curve_tank_volume`]; finite volume within the curve.
 ///
 /// # Errors
-/// [`Error::InvalidInput`] names `curve` for invalid points, then `volume` for an
-/// invalid query. [`Error::NoValue`] means the interpolated result is not finite.
+/// [`Error::InvalidInput`]: `curve` first, then `volume`; [`Error::NoValue`]: nonfinite result.
 ///
 /// # Examples
 /// ```
