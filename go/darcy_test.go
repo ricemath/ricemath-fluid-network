@@ -1,0 +1,47 @@
+package fluidnetwork
+
+import (
+ "math"
+ "path/filepath"
+ "strings"
+ "testing"
+
+ "github.com/ricemath/ricemath-fluid-network-rust/go/internal/fixture"
+)
+
+func darcyReplays[T Float](t *testing.T) {
+ t.Helper()
+ for _, c := range []struct{name string; f func([]T)(T,error); count [3]int}{
+  {"reynolds",func(a []T)(T,error){return Reynolds(a[0],a[1],a[2])},[3]int{56,2,54}},
+  {"darcy_friction_factor",func(a []T)(T,error){return DarcyFrictionFactor(a[0],a[1])},[3]int{92,2,32}},
+  {"darcy_weisbach_loss",func(a []T)(T,error){v,e:=DarcyWeisbachLoss(a[1],a[2],a[3],a[4],a[5]);return at(v,a[0]),e},[3]int{71,5,21}},
+ } {if got:=counts(replay(t,c.name,c.f));got!=c.count{t.Fatalf("%s counts %v",c.name,got)}}
+}
+func TestReynoldsDarcyFrictionFactorDarcyWeisbachLossReplays(t *testing.T){darcyReplays[float64](t);darcyReplays[float32](t)}
+
+func explicitLaw[T Float](name string, re, rough T)(T,error){
+ if name=="churchill_friction_factor"{return ChurchillFrictionFactor(re,rough)}
+ return HaalandFrictionFactor(re,rough)
+}
+func extraFrictionReplays[T Float](t *testing.T, base string, want [2]int) {
+ t.Helper()
+ suffix:=".tsv";if is32[T](){suffix="_f32.tsv"}
+ name:=base+suffix
+ table,err:=fixture.Read(filepath.Join("..","tests","data",name));if err!=nil{t.Fatal(err)}
+ if strings.Join(table.Columns,"\t")!="function\targs\terror\to\tscale\tk\tx\tmono\tgroup"{t.Fatal("columns")}
+ tiny:=math.Ldexp(1,-1022);if is32[T](){tiny=math.Ldexp(1,-126)}
+ s:=tally{last:make(map[string][2]float64),eps:float64(epsilon[T]()),tiny:tiny}
+ for _,f:=range table.Rows{
+  a:=[]T{};for _,v:=range strings.Split(f[1],","){a=append(a,T(num(v)))}
+  r:=row{function:f[0],mono:f[7],group:f[8]};if f[2]!="-"{r.errText=f[2]}else{r.o,r.scale,r.k=num(f[3]),num(f[4]),num(f[5])}
+  if f[6]!="-"{r.x,r.hasX=num(f[6]),true}
+  var y T;var e error
+  if base=="colebrook"{v,er:=ColebrookFrictionFactor(a[1],a[2]);y,e=at(v,a[0]),er}else{y,e=explicitLaw(f[0],a[0],a[1])}
+  s.check(r,name+" "+f[1],float64(y),e)
+ }
+ if len(s.failures)>0{t.Error(strings.Join(s.failures,"\n"))}
+ if [2]int{s.rows,s.errorRows}!=want{t.Fatal(s.report)}
+ t.Logf("%s: %+v",name,s.report)
+}
+func TestColebrookFrictionFactorReplays(t *testing.T){extraFrictionReplays[float64](t,"colebrook",[2]int{24,6});extraFrictionReplays[float32](t,"colebrook",[2]int{24,6})}
+func TestChurchillFrictionFactorHaalandFrictionFactorReplays(t *testing.T){extraFrictionReplays[float64](t,"friction_explicit",[2]int{40,10});extraFrictionReplays[float32](t,"friction_explicit",[2]int{40,10})}
