@@ -3,3 +3,4 @@ Write Go replay and property tests before implementation; keep existing files un
 Use generated fixtures as read-only inputs and run focused Go tests plus tools/gate.sh.
 Read Rust APIs, tests, and replay helpers; graph index is empty, using named source files. Writing replay tests next.
 - 2026-12-02T19:50:47Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-ebfac2f814f5418bab6eb22141c52deb.md, go/pump_test.go, go/tank_test.go.
+Replay tests failed on missing APIs as expected. Implemented thirteen functions with explicit rounding and Rust validation order; running replays.
