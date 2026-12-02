@@ -14,7 +14,6 @@ import importlib
 import math
 import pathlib
 import sys
-from typing import Any
 
 fluids = importlib.import_module("fluids")
 mpmath = importlib.import_module("mpmath")
@@ -22,7 +21,7 @@ np = importlib.import_module("numpy")
 scipy = importlib.import_module("scipy")
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import mirror as mi
+mi = importlib.import_module("mirror")
 
 VERSION = "1.0"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -43,7 +42,7 @@ BAD = [
 ]
 
 
-def f_of(r: Any, rel: float) -> Any:
+def f_of(r: mpmath.mpf, rel: float) -> mpmath.mpf:
     """Return f at 60 digits for Reynolds number r."""
     a, b = mpmath.mpf(rel) / mpmath.mpf("3.7"), mpmath.mpf("2.51")
     y = mpmath.findroot(
@@ -116,7 +115,10 @@ def header(tname: str, date: str, rows: list[str]) -> list[str]:
     )
     return [
         f"# generator: tools/oracle/gen_colebrook.py {VERSION}; date {date}; {versions}",
-        f"# type: {tn}; args: entry (0 = f, 1 = df/dRe), re, rel_roughness, exact values of the type",
+        (
+            f"# type: {tn}; args: entry (0 = f, 1 = df/dRe), re, rel_roughness, "
+            "exact values of the type"
+        ),
         (
             "# route O: o = mpmath.findroot at 60 digits of the Colebrook-White law, slope by "
             "mpmath.diff, rounded to f64"
@@ -126,16 +128,16 @@ def header(tname: str, date: str, rows: list[str]) -> list[str]:
             "tiny = the smallest normal value of the type; scale = |o|"
         ),
         (
-            "# k: the smallest power of two at least 4 times the largest error of a float mirror of "
-            "the Newton method over the two entries of one call, at least 16"
+            "# k: the smallest power of two at least 4 times the largest error of a float mirror "
+            "of the Newton method over the two entries of one call, at least 16"
         ),
         (
             "# route X: x = fluids.friction.Colebrook in float64 for entry 0, where it is within "
             "1e-9 * scale of o; check |y - x| <= bound + |x - o|; the slope has no x"
         ),
         (
-            "# route P: mono down (f) or up (df/dRe, negative and rising to 0) over re in one group; "
-            "no step against the direction larger than 2 * bound"
+            "# route P: mono down (f) or up (df/dRe, negative and rising to 0) over re in one "
+            "group; no step against the direction larger than 2 * bound"
         ),
         "# error: InvalidInput:<argument name>",
         f"# k by function: {NAME} {ks}",

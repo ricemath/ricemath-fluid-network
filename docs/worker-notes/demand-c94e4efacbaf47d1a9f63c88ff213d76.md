@@ -5,3 +5,4 @@ The spec checker reproduces the review failure: generated tests/data files are a
 Regenerated both data files; check_specs now passes. Focused tests exposed a central difference below Re 4000; moved its center to 4001 and corrected the law in rustdoc.
 All four focused tests pass; largest Swamee-Jain relative gap is 0.020780490866790284. The gate passed spec checks and stopped at retained test formatting; applied rustfmt.
 The gate exposed a float-to-index cast in the retained parser; replaced it with checked entry matching. Clippy now passes; investigating generator lint findings without weakening lint settings.
+Generator lint fixes pass ruff; regeneration succeeds with identical output. The gate now passes lint checks and is running the complete Rust test suite.
