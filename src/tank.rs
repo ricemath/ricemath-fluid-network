@@ -281,7 +281,6 @@ fn check_curve<T: Float>(curve: &[[T; 2]]) -> Result<(), Error> {
     }
     Ok(())
 }
-
 /// Walk consecutive points in the selected coordinate order without indexing.
 fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T, Error> {
     check_curve(curve)?;
@@ -310,13 +309,11 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
     }
     Err(invalid(name, "must be within the curve"))
 }
-
-/// Stored volume in m^3 at a level in m, interpolated from caller points.
+/// Stored volume in m^3 at a level in m.
 ///
 /// # Usage
 /// At least two finite `(level, volume)` points, initially nonnegative and strictly
 /// increasing in both coordinates. The finite level must lie within the curve.
-/// Interpolate with the segment slope; the final point returns its volume.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] names `curve` for invalid points, then `level` for an
@@ -330,17 +327,14 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
 /// ```
 ///
 /// # See also
-/// [`curve_tank_level`]: inverse lookup; [`tank_volume`]: cylindrical tank volume.
+/// [`curve_tank_level`], [`tank_volume`].
 pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Error> {
     curve_value(curve, level, "level")
 }
-
 /// Water level in m at a volume in m^3, interpolated from caller points.
 ///
 /// # Usage
-/// The same curve rules as [`curve_tank_volume`]; the finite volume must lie within
-/// the curve. Interpolate with volume as the independent coordinate; the final
-/// point returns its level.
+/// The same curve rules as [`curve_tank_volume`]; finite volume within the curve.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] names `curve` for invalid points, then `volume` for an
@@ -354,7 +348,7 @@ pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Erro
 /// ```
 ///
 /// # See also
-/// [`curve_tank_volume`]: forward lookup; [`tank_step`]: cylindrical tank time step.
+/// [`curve_tank_volume`], [`tank_step`].
 pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Error> {
     curve_value(curve, volume, "volume")
 }

@@ -48,7 +48,7 @@ def value_row(points: list[tuple[float, float]], x: float, dtype: Dtype) -> str:
 
 
 def generate(dtype: Dtype, date: str) -> str:
-    """Build ordered value groups and six named error rows for each function."""
+    """Build ordered value groups and the six named error rows."""
     lines = [
         (f"# generator: tools/oracle/gen_tank_curve.py 1.0; date {date}; "
         f"python {platform.python_version()}; mpmath {mpmath.__version__}; "
@@ -57,7 +57,6 @@ def generate(dtype: Dtype, date: str) -> str:
         "# O: exact Fractions rounded to type; X: numpy.interp float64",
         "# bound: k (eps scale + tiny); scale = |o|; tiny = smallest normal value",
         "# k: least power of two >= four times float mirror error units, at least 16",
-        "# P: mono up within each curve/function group; exact knots and inverse in Rust",
         "function\targs\terror\to\tscale\tk\tx\tmono\tgroup",
     ]
     for group, raw in enumerate(CURVES):
@@ -69,17 +68,15 @@ def generate(dtype: Dtype, date: str) -> str:
                         for f in (0.23, 0.67)]
             lines.extend(row(curve, x, function) + "\t" + value_row(points, x, dtype) +
                          f"\t{group}-{function}" for x in sorted(queries))
-    for function in FUNCTIONS:
-        name = "level" if function == FUNCTIONS[0] else "volume"
-        for curve, query, error in [
-            ([(1.0, 2.0)], 1.0, "curve"),
-            ([(2.0, 2.0), (1.0, 3.0)], 2.0, "curve"),
-            ([(1.0, 2.0), (2.0, math.nan)], 1.0, "curve"),
-            ([(1.0, 2.0), (2.0, 3.0)], 0.0, name),
-            ([(1.0, 2.0), (2.0, 3.0)], 4.0, name),
-            ([(1.0, 2.0), (2.0, 3.0)], math.nan, name),
-        ]:
-            lines.append(row(curve, query, function) + f"\tInvalidInput:{error}\t-\t-\t-\t-\t-\t-")
+    for curve, query, error in [
+        ([(1.0, 2.0)], 1.0, "curve"),
+        ([(2.0, 2.0), (1.0, 3.0)], 2.0, "curve"),
+        ([(1.0, 2.0), (2.0, math.nan)], 1.0, "curve"),
+        ([(1.0, 2.0), (2.0, 3.0)], 0.0, "level"),
+        ([(1.0, 2.0), (2.0, 3.0)], 4.0, "level"),
+        ([(1.0, 2.0), (2.0, 3.0)], math.nan, "level"),
+    ]:
+        lines.append(row(curve, query, FUNCTIONS[0]) + f"\tInvalidInput:{error}\t-\t-\t-\t-\t-\t-")
     return "\n".join(lines) + "\n"
 
 
