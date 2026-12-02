@@ -32,36 +32,20 @@ type EpsBuffers[T Float] struct {
 type EpsResults[T Float] struct{ Heads, Flows, Levels []T }
 
 func checkEpsNetwork[T Float](m *EpsModel[T]) error {
-	for _, j := range m.Junctions {
-		if !isFinite(j.Elevation) || !isFinite(j.Demand) {
-			return &InvalidInputError{"junctions", "elevation and demand must be finite"}
-		}
-	}
-	const fixedReason = "needs a node, each with a finite head"
-	if len(m.Reservoirs)+len(m.Tanks) == 0 {
-		return &InvalidInputError{"fixed", fixedReason}
-	}
-	for _, r := range m.Reservoirs {
-		if !isFinite(r.Head) {
-			return &InvalidInputError{"fixed", fixedReason}
-		}
-	}
+	fixed := append([]FixedHead[T](nil), m.Reservoirs...)
 	for _, t := range m.Tanks {
-		if !isFinite(T(t.Elevation + t.InitLevel)) {
-			return &InvalidInputError{"fixed", fixedReason}
+		fixed = append(fixed, FixedHead[T]{t.Elevation + t.InitLevel})
+	}
+	err := (Network[T]{m.Junctions, fixed, m.Pipes}).Check()
+	if in, ok := err.(*InvalidInputError); ok {
+		switch in.Name {
+		case "fixed":
+			return &InvalidInputError{"fixed", "needs a node, each with a finite head"}
+		case "pipes":
+			return &InvalidInputError{"pipes", "needs a pipe, each with valid fields"}
 		}
 	}
-	const pipeReason = "needs a pipe, each with valid fields"
-	if len(m.Pipes) == 0 {
-		return &InvalidInputError{"pipes", pipeReason}
-	}
-	nodes := len(m.Junctions) + len(m.Reservoirs) + len(m.Tanks)
-	for _, p := range m.Pipes {
-		if !validModelPipe(p, nodes) {
-			return &InvalidInputError{"pipes", pipeReason}
-		}
-	}
-	return nil
+	return err
 }
 
 func checkEpsModel[T Float](m *EpsModel[T], o *Options[T]) error {
@@ -136,19 +120,13 @@ func prepareEpsStep[T Float](m *EpsModel[T], b EpsBuffers[T], level []T, counter
 		}
 		b.Junctions[i] = Junction[T]{base.Elevation, demand}
 	}
-	for i := range b.Fixed {
-		var head T
-		if i < len(m.Reservoirs) {
-			head = m.Reservoirs[i].Head
-		} else {
-			k := i - len(m.Reservoirs)
-			head = m.Tanks[k].Elevation + level[k]
-		}
-		head, err = scalarValue(head)
+	copy(b.Fixed, m.Reservoirs)
+	for i, tank := range m.Tanks {
+		head, err := scalarValue(tank.Elevation + level[i])
 		if err != nil {
 			return err
 		}
-		b.Fixed[i] = FixedHead[T]{head}
+		b.Fixed[len(m.Reservoirs)+i] = FixedHead[T]{head}
 	}
 	return nil
 }

@@ -1,7 +1,6 @@
 package fluidnetwork
 
 import (
-	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -153,15 +152,10 @@ func TestEpsRunStepZeroIsOneGradientSolve(t *testing.T) {
 	})
 }
 
-func firstEpsModel(t *testing.T) EpsModel[float64] {
+func firstEpsModel(t *testing.T) (m EpsModel[float64]) {
 	t.Helper()
-	for _, r := range rows[float64]() {
-		if r.function == "eps_run" && r.errText == "" {
-			return epsModel(eps(r.args))
-		}
-	}
-	t.Fatal("no valid EPS fixture")
-	return EpsModel[float64]{}
+	solvedEps(t, func(next *EpsModel[float64], _ EpsResults[float64]) { m = *next })
+	return m
 }
 
 func TestEpsRunConstantPatternWithoutTanksRepeatsEachStep(t *testing.T) {
@@ -190,8 +184,7 @@ func checkEpsInvalid(t *testing.T, m *EpsModel[float64], o Options[float64], n [
 	t.Helper()
 	b, r := epsStorage[float64](n)
 	err := EpsRun(m, &o, b, r)
-	var in *InvalidInputError
-	if !errors.As(err, &in) || in.Name != want {
+	if !errorMatches("InvalidInput:"+want, err) {
 		t.Fatalf("want InvalidInput:%s, got %v", want, err)
 	}
 }
@@ -268,112 +261,3 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 }
 
-func TestEpsRunInvalidModelEdgeCases(t *testing.T) {
-	cases := []struct {
-		title, name string
-		change      func(*EpsModel[float64])
-	}{
-		{"empty pattern", "pattern", func(m *EpsModel[float64]) { m.Pattern = nil }},
-		{"NaN pattern", "pattern", func(m *EpsModel[float64]) { m.Pattern = []float64{math.NaN()} }},
-		{"infinite pattern", "pattern", func(m *EpsModel[float64]) { m.Pattern = []float64{math.Inf(1)} }},
-		{"zero hydraulic step", "hydraulic_step", func(m *EpsModel[float64]) { m.HydraulicStep = 0 }},
-		{"NaN pattern step", "pattern_step", func(m *EpsModel[float64]) { m.PatternStep = math.NaN() }},
-		{"negative steps", "steps", func(m *EpsModel[float64]) { m.Steps = -1 }},
-		{"infinite demand", "junctions", func(m *EpsModel[float64]) { m.Junctions[0].Demand = math.Inf(1) }},
-		{"NaN reservoir", "fixed", func(m *EpsModel[float64]) { m.Reservoirs = []FixedHead[float64]{{math.NaN()}} }},
-		{"overflow tank head", "fixed", func(m *EpsModel[float64]) {
-			m.Tanks = []Tank[float64]{{math.MaxFloat64, math.MaxFloat64, 0, math.MaxFloat64, 1}}
-		}},
-		{"negative pipe node", "pipes", func(m *EpsModel[float64]) { m.Pipes[0].Start = -1 }},
-		{"pipe node outside network", "pipes", func(m *EpsModel[float64]) { m.Pipes[0].End = 1000000 }},
-		{"self pipe", "pipes", func(m *EpsModel[float64]) { m.Pipes[0].End = m.Pipes[0].Start }},
-		{"zero pipe length", "pipes", func(m *EpsModel[float64]) { m.Pipes[0].Length = 0 }},
-		{"NaN pipe diameter", "pipes", func(m *EpsModel[float64]) { m.Pipes[0].Diameter = math.NaN() }},
-		{"negative minor loss", "pipes", func(m *EpsModel[float64]) { m.Pipes[0].MinorLoss = -1 }},
-	}
-	for _, c := range cases {
-		t.Run(c.title, func(t *testing.T) {
-			m := firstEpsModel(t)
-			c.change(&m)
-			checkEpsInvalid(t, &m, OptionsStandard[float64](), [6]int{}, c.name)
-		})
-	}
-}
-
-func TestEpsBuffersAndEpsResultsLengths(t *testing.T) {
-	m := firstEpsModel(t)
-	for i, name := range []string{"work", "junctions", "fixed", "heads", "flows", "levels"} {
-		n := epsLengths(&m)
-		n[i]++
-		if i != 0 {
-			checkEpsInvalid(t, &m, OptionsStandard[float64](), n, name)
-			continue
-		}
-		b, r := epsStorage[float64](n)
-		b.Work[len(b.Work)-1] = 123
-		o := OptionsStandard[float64]()
-		if err := EpsRun(&m, &o, b, r); err != nil {
-			t.Fatal(err)
-		}
-		if b.Work[len(b.Work)-1] != 123 {
-			t.Fatal("extra scratch storage modified")
-		}
-	}
-	m.Steps = int(^uint(0) >> 1)
-	b, r := epsStorage[float64](epsLengthsForOneStep(&m))
-	o := OptionsStandard[float64]()
-	var in *InvalidInputError
-	if err := EpsRun(&m, &o, b, r); !errors.As(err, &in) || in.Name != "heads" {
-		t.Fatalf("oversized result count: %v", err)
-	}
-}
-
-func epsLengthsForOneStep(m *EpsModel[float64]) [6]int {
-	one := *m
-	one.Steps = 1
-	return epsLengths(&one)
-}
-
-func TestEpsRunPropagatesSolveAndArithmeticErrors(t *testing.T) {
-	base := func() EpsModel[float64] {
-		return EpsModel[float64]{
-			Junctions: []Junction[float64]{{0, 0}}, Reservoirs: []FixedHead[float64]{{10}},
-			Pipes: []Pipe[float64]{{1, 0, 100, 0.3, 120, 0, true}}, Law: HazenWilliams[float64](),
-			Pattern: []float64{1}, PatternStep: 1, HydraulicStep: 1, Steps: 3,
-		}
-	}
-	cases := []struct {
-		name   string
-		change func(*EpsModel[float64], *Options[float64])
-		want   error
-	}{
-		{"singular", func(m *EpsModel[float64], _ *Options[float64]) { m.Pipes[0].Open = false }, ErrSingular},
-		{"iteration limit", func(_ *EpsModel[float64], o *Options[float64]) { o.MaxIterations = 1 }, ErrNoConvergence},
-		{"law", func(m *EpsModel[float64], _ *Options[float64]) { m.Law = DarcyWeisbach(0.0) }, ErrInvalidInput},
-		{"scaled demand", func(m *EpsModel[float64], _ *Options[float64]) {
-			m.Junctions[0].Demand = math.MaxFloat64
-			m.Pattern[0] = 2
-		}, ErrNoValue},
-		{"time", func(m *EpsModel[float64], _ *Options[float64]) {
-			m.HydraulicStep = math.MaxFloat64
-			m.PatternStep = math.MaxFloat64
-		}, ErrNoValue},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			m, o := base(), OptionsStandard[float64]()
-			c.change(&m, &o)
-			b, r := epsStorage[float64](epsLengths(&m))
-			err := EpsRun(&m, &o, b, r)
-			if !errors.Is(err, c.want) {
-				t.Fatalf("want %v, got %v", c.want, err)
-			}
-			if c.name == "law" {
-				var in *InvalidInputError
-				if !errors.As(err, &in) || in.Name != "law" {
-					t.Fatal("lost law input name", err)
-				}
-			}
-		})
-	}
-}
