@@ -1,7 +1,5 @@
 """Generate tank time/step data with Fraction arithmetic and independent numpy values."""
 
-from __future__ import annotations
-
 import argparse
 import math
 import pathlib

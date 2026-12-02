@@ -366,11 +366,12 @@ pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T
     tank.check()?;
     check_level(tank, level)?;
     check_finite("inflow", inflow)?;
-    let gap = if inflow > T::ZERO {
-        tank.max_level - level
+    let end = if inflow > T::ZERO {
+        tank.max_level
     } else {
-        level - tank.min_level
+        tank.min_level
     };
+    let gap = (end - level).abs();
     let [time] = values([gap * area(tank.diameter) / inflow.abs()])?;
     Ok(time)
 }
@@ -394,11 +395,8 @@ pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> 
     let (Some(&[_, v0]), Some(&[_, v1])) = (curve.first(), curve.last()) else {
         return Err(invalid("curve", "must contain at least two points"));
     };
-    let gap = if inflow > T::ZERO {
-        v1 - volume
-    } else {
-        volume - v0
-    };
+    let end = if inflow > T::ZERO { v1 } else { v0 };
+    let gap = (end - volume).abs();
     let [time] = values([gap / inflow.abs()])?;
     Ok(time)
 }
