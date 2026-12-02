@@ -60,7 +60,7 @@ def generate(dtype: Dtype, date: str) -> str:
     lines = [(f"# generator: tools/oracle/gen_tank_time.py 1.0; date {date}; python "
               f"{platform.python_version()}; mpmath {version('mpmath')}; numpy {np.__version__}; "
               f"scipy {version('scipy')}; fluids {version('fluids')}"),
-             "# O: exact Fractions (pi at 60 digits), rounded to type; X: numpy float64/interp",
+             f"# {dtype.__name__}; O: exact Fractions, pi 60 digits; X: numpy float64/interp",
              ("# args: tank (elevation,init,min,max,diameter),level,inflow; "
              "or n,n pairs,level,inflow[,dt]"),
              ("# bound: k (eps scale + tiny); scale=|o|; "
