@@ -1,7 +1,6 @@
 package fluidnetwork
 
 func replayGga[T Float](a []T) (T, error) {
-	d := network(a)
 	g := groups(a, 5, ints(a[2], a[3], a[4]), []int{2, 1, 7})
 	n := Network[T]{
 		Junctions: chunks(g[0], 2, func(v []T) Junction[T] { return Junction[T]{v[0], v[1]} }),
