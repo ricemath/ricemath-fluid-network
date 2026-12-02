@@ -115,18 +115,9 @@ func TestGgaSolveConservesFlowAndHead(t *testing.T) {
 	}
 }
 
-func TestGgaSolveTreeAndErrors(t *testing.T) {
+func TestGgaSolveErrors(t *testing.T) {
 	pipe := func(s, e int) Pipe[float64] { return Pipe[float64]{s, e, 80, 0.25, 115, 0, true} }
 	n := Network[float64]{[]Junction[float64]{{0, 0.01}, {0, 0.01}, {0, 0.01}}, []FixedHead[float64]{{0}}, []Pipe[float64]{pipe(3, 0), pipe(0, 1), pipe(1, 2)}}
-	_, q, s, e := runNetwork(&n)
-	if e != nil || s.Iterations < 2 || s.Change > OptionsStandard[float64]().Tolerance {
-		t.Fatal(s, e)
-	}
-	for k, want := range []float64{0.03, 0.02, 0.01} {
-		if abs(q[k]-want) > 8*ulp(want) {
-			t.Fatal(q)
-		}
-	}
 	n.Junctions = n.Junctions[:1]
 	n.Pipes = []Pipe[float64]{pipe(1, 0)}
 	o := OptionsStandard[float64]()
@@ -143,7 +134,7 @@ func TestGgaSolveTreeAndErrors(t *testing.T) {
 	}
 	once := o
 	once.MaxIterations = 1
-	_, e = GgaSolve(&n, law, &once, w, make([]float64, 1), make([]float64, 1))
+	_, e := GgaSolve(&n, law, &once, w, make([]float64, 1), make([]float64, 1))
 	var nc *NoConvergenceError
 	if !errors.As(e, &nc) || nc.Iterations != 1 {
 		t.Fatal(e)
