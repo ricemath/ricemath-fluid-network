@@ -1,6 +1,8 @@
 package fluidnetwork
 
 import (
+	"errors"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -130,7 +132,7 @@ func inpNumber[T Float](word string, line int) (T, error) {
 	}
 	v, err := strconv.ParseFloat(word, 64)
 	// Rust accepts underflow to finite zero; Go also reports a range error.
-	if (err != nil && !(v == 0 && strings.ContainsAny(word, "eE"))) || !isFinite(v) || !isFinite(T(v)) {
+	if (err != nil && !(v == 0 && errors.Is(err, strconv.ErrRange))) || !isFinite(v) || !isFinite(T(v)) {
 		return 0, inpParse(line, "bad number")
 	}
 	return T(v), nil
@@ -308,7 +310,7 @@ func FlowUnitFactor[T Float](units FlowUnits) T {
 	foot3 := foot * foot * foot
 	factors := [...]float64{foot3, 0.003785411784 / 60, 0.003785411784 * 1e6 / 86400, 0.00454609 * 1e6 / 86400, 43560 * foot3 / 86400, 0.001, 0.001 / 60, 1000.0 / 86400, 1.0 / 3600, 1.0 / 86400}
 	if int(units) >= len(factors) {
-		return T(0) / T(0)
+		return T(math.NaN())
 	}
 	return T(factors[units])
 }
