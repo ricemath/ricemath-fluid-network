@@ -9,3 +9,4 @@ All replay counts match the files. Property ports now cover pump fits, slopes, i
 Focused race tests pass, including property ports. Started full tools/gate.sh; reduced duplicated validation while preserving first-error precedence.
 Full gate passed Rust checks but staticcheck cache is read-only. Rerunning with caches under /tmp; no configuration files changed.
 Fixed lint findings without exceptions; added exact curve knots and fixture round trips. Full gate retry uses writable temporary caches.
+Complete: full tools/gate.sh exited 0 with GATE GREEN; race tests, lint and cross builds pass. Only four new Go files and these required notes differ from the dependency head; no property-test ports omitted.
