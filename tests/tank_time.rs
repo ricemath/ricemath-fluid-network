@@ -3,10 +3,6 @@ use ricemath_fluid_network::tank::{
     curve_tank_fill_time, curve_tank_step, curve_tank_volume, tank_area, tank_fill_time, tank_step,
 };
 use ricemath_fluid_network::{Error, Float, Tank};
-fn close<T: Float>(got: T, expected: T) {
-    let bound = T::from_f64(64.0) * (T::EPSILON * expected.abs() + T::MIN_POSITIVE);
-    assert!((got - expected).abs() <= bound, "{got} != {expected}");
-}
 fn replay<T: Float>(data: &str) {
     let mut counts = [0; 2];
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
@@ -64,6 +60,10 @@ fn generated_rows_both_types() {
     replay::<f32>(include_str!("data/tank_time_f32.tsv"));
 }
 fn properties<T: Float>() {
+    let close = |got: T, expected: T| {
+        let bound = T::from_f64(64.0) * (T::EPSILON * expected.abs() + T::MIN_POSITIVE);
+        assert!((got - expected).abs() <= bound, "{got} != {expected}");
+    };
     let t = T::from_f64;
     let tank = Tank {
         elevation: T::ZERO,
