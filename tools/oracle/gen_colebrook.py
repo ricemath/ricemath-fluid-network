@@ -7,10 +7,10 @@ import importlib
 import math
 import pathlib
 import sys
-
-import mpmath
+from typing import SupportsFloat
 
 fluids = importlib.import_module("fluids")
+mpmath = importlib.import_module("mpmath")
 np = importlib.import_module("numpy")
 scipy = importlib.import_module("scipy")
 
@@ -36,7 +36,7 @@ BAD = [
 ]
 
 
-def f_of(r: mpmath.mpf, rel: float) -> mpmath.mpf:
+def f_of(r: SupportsFloat, rel: float) -> SupportsFloat:
     """Return the high precision friction factor."""
     a, b = mpmath.mpf(rel) / mpmath.mpf("3.7"), mpmath.mpf("2.51")
     y = mpmath.findroot(
