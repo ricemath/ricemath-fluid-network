@@ -1,6 +1,9 @@
 package fluidnetwork
 
 func checkTankLevel[T Float](tank *Tank[T], level T) error {
+	if err := tank.Check(); err != nil {
+		return err
+	}
 	if isFinite(level) && level >= tank.MinLevel && level <= tank.MaxLevel {
 		return nil
 	}
@@ -31,9 +34,6 @@ func TankArea[T Float](tank *Tank[T]) (T, error) {
 // tank must be non-nil. InvalidInputError names a Tank.Check field then level
 // (finite, within limits); NoValueError reports a nonfinite volume.
 func TankVolume[T Float](tank *Tank[T], level T) (T, error) {
-	if err := tank.Check(); err != nil {
-		return 0, err
-	}
 	if err := checkTankLevel(tank, level); err != nil {
 		return 0, err
 	}
@@ -45,16 +45,7 @@ func TankVolume[T Float](tank *Tank[T], level T) (T, error) {
 // field, level (within limits), inflow (finite), then dt (finite, >0).
 // NoValueError reports a nonfinite result after clamping.
 func TankStep[T Float](tank *Tank[T], level, inflow, dt T) (T, error) {
-	if err := tank.Check(); err != nil {
-		return 0, err
-	}
-	if err := checkTankLevel(tank, level); err != nil {
-		return 0, err
-	}
-	if err := checkFinite("inflow", inflow); err != nil {
-		return 0, err
-	}
-	if err := checkPositive("dt", dt); err != nil {
+	if err := firstError(checkTankLevel(tank, level), checkFinite("inflow", inflow), checkPositive("dt", dt)); err != nil {
 		return 0, err
 	}
 	newLevel := level + T(inflow*dt/area(tank.Diameter))
@@ -74,10 +65,7 @@ func PatternFactor[T Float](factors []T, step, time T) (T, error) {
 			return 0, err
 		}
 	}
-	if err := checkPositive("step", step); err != nil {
-		return 0, err
-	}
-	if err := checkNonNegative("time", time); err != nil {
+	if err := firstError(checkPositive("step", step), checkNonNegative("time", time)); err != nil {
 		return 0, err
 	}
 	i, n := floor(time/step), T(0)
@@ -101,10 +89,7 @@ func checkTankCurve[T Float](curve [][2]T) error {
 		return &InvalidInputError{"curve", "must contain at least two points"}
 	}
 	for i, p := range curve {
-		if err := checkNonNegative("curve", p[0]); err != nil {
-			return err
-		}
-		if err := checkNonNegative("curve", p[1]); err != nil {
+		if err := firstError(checkNonNegative("curve", p[0]), checkNonNegative("curve", p[1])); err != nil {
 			return err
 		}
 		if i > 0 && (p[0] <= curve[i-1][0] || p[1] <= curve[i-1][1]) {
@@ -115,10 +100,7 @@ func checkTankCurve[T Float](curve [][2]T) error {
 }
 
 func tankCurveValue[T Float](curve [][2]T, x T, name string) (T, error) {
-	if err := checkTankCurve(curve); err != nil {
-		return 0, err
-	}
-	if err := checkFinite(name, x); err != nil {
+	if err := firstError(checkTankCurve(curve), checkFinite(name, x)); err != nil {
 		return 0, err
 	}
 	axis := 0
@@ -163,13 +145,7 @@ func CurveTankLevel[T Float](curve [][2]T, volume T) (T, error) {
 // tank must be non-nil. InvalidInputError names a tank field, level, then
 // nonfinite inflow. NoValueError reports zero inflow or a nonfinite result.
 func TankFillTime[T Float](tank *Tank[T], level, inflow T) (T, error) {
-	if err := tank.Check(); err != nil {
-		return 0, err
-	}
-	if err := checkTankLevel(tank, level); err != nil {
-		return 0, err
-	}
-	if err := checkFinite("inflow", inflow); err != nil {
+	if err := firstError(checkTankLevel(tank, level), checkFinite("inflow", inflow)); err != nil {
 		return 0, err
 	}
 	end := tank.MinLevel
@@ -207,10 +183,7 @@ func CurveTankStep[T Float](curve [][2]T, level, inflow, dt T) (T, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := checkFinite("inflow", inflow); err != nil {
-		return 0, err
-	}
-	if err := checkPositive("dt", dt); err != nil {
+	if err := firstError(checkFinite("inflow", inflow), checkPositive("dt", dt)); err != nil {
 		return 0, err
 	}
 	newVolume := clampLevel(volume+T(inflow*dt), curve[0][1], curve[len(curve)-1][1])
