@@ -228,7 +228,7 @@ pub fn darcy_weisbach_loss<T: Float>(
 
 /// The Colebrook-White friction factor and its slope `[f, df/dRe]`, by Newton's method.
 ///
-/// With `y = 1 / sqrt(f)`, the law is `y = -2 log10(rel_roughness / 3.7 + 2.51 / (Re y))`.
+/// With `y = 1 / sqrt(f)`, the law is `y = -2 log10(rel_roughness / 3.7 + 2.51 y / Re)`.
 /// Newton's method solves `y + a ln(A + B y) = 0`, with `A = rel_roughness / 3.7`,
 /// `B = 2.51 / Re` and `a = 2 / ln 10`, from the Swamee-Jain value. The slope follows by
 /// implicit differentiation: `df/dRe = -2 a B / (y^2 Re (A + B y + a B))`.

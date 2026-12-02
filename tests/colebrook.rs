@@ -90,11 +90,13 @@ fn close_to_swamee_jain_and_falling() {
         }
     }
     assert!(worst > 0.0);
+    println!("largest relative gap from Swamee-Jain: {worst:e}");
 }
 
 #[test]
 fn slope_matches_central_difference() {
-    for re in [4000.0_f64, 1e4, 1e5, 1e7, 1e8] {
+    // Keep both central-difference samples within the turbulent input domain.
+    for re in [4001.0_f64, 1e4, 1e5, 1e7, 1e8] {
         for rel in [0.0, 1e-4, 1e-2, 0.05] {
             let [_, s] = colebrook_friction_factor(re, rel).unwrap();
             let [hi, _] = colebrook_friction_factor(re * (1.0 + 1e-4), rel).unwrap();
