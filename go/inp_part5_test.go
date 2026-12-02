@@ -1,7 +1,6 @@
 package fluidnetwork
 
 import (
-	"errors"
 	"reflect"
 	"testing"
 )
@@ -77,8 +76,7 @@ func TestInpReadWrongSliceLengths(t *testing.T) {
 		tables := inpStorage[float64](text)
 		reflect.ValueOf(&tables).Elem().Field(i).SetZero()
 		_, err := InpRead(text, &tables)
-		var bad *InvalidInputError
-		if !errors.As(err, &bad) || bad.Name != "tables" {
+		if !errorMatches("InvalidInput:tables", err) {
 			t.Fatal(i, err)
 		}
 	}
