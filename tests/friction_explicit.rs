@@ -47,6 +47,9 @@ fn replay<T: Float>(text: &str) {
         }
     }
     assert_eq!((rows, errors), (40, 10));
+}
+fn properties<T: Float>(text: &str) {
+    let num = |s: &str| s.parse::<f64>().unwrap();
     let g = text.lines().find_map(|l| l.strip_prefix("# G: ")).unwrap();
     let gap = num(g);
     for name in ["churchill_friction_factor", "haaland_friction_factor"] {
@@ -83,8 +86,10 @@ fn replay<T: Float>(text: &str) {
 #[test]
 fn replay_and_properties_f64() {
     replay::<f64>(F64);
+    properties::<f64>(F64);
 }
 #[test]
 fn replay_and_properties_f32() {
     replay::<f32>(F32);
+    properties::<f32>(F32);
 }
