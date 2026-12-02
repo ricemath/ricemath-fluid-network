@@ -63,10 +63,10 @@ def generate(dtype: Dtype, date: str) -> str:
               f"{platform.python_version()}; mpmath {version('mpmath')}; numpy {np.__version__}; "
               f"scipy {version('scipy')}; fluids {version('fluids')}"),
              "# O: exact Fractions (pi at 60 digits), rounded to type; X: numpy float64/interp",
-             "# args: tank (elevation,init,min,max,diameter),level,inflow; "
-             "or n,n pairs,level,inflow[,dt]",
-             "# bound: k (eps scale + tiny); scale=|o|; "
-             "k=least 2^n >=4 mirror error units and >=16",
+             ("# args: tank (elevation,init,min,max,diameter),level,inflow; "
+             "or n,n pairs,level,inflow[,dt]"),
+             ("# bound: k (eps scale + tiny); scale=|o|; "
+             "k=least 2^n >=4 mirror error units and >=16"),
              "function\targs\terror\to\tscale\tk\tx\tmono\tgroup"]
     cases = [("tank_fill_time", [0, 2, 0.5, 4, 2, h, q], "-")
              for h in (0.5, 2, 4) for q in (-0.3, 0.02, 1)]

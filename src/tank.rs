@@ -348,7 +348,6 @@ pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Erro
     curve_value(curve, volume, "volume")
 }
 /// Time in seconds to reach the level limit in the direction of constant inflow.
-///
 /// # Usage
 /// Positive inflow fills to `max_level`; negative inflow empties to `min_level`.
 /// # Errors
@@ -377,7 +376,6 @@ pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T
 }
 
 /// Time in seconds to reach the endpoint of a caller volume curve.
-///
 /// # Usage
 /// Positive inflow fills to the last point; negative inflow empties to the first.
 /// # Errors
@@ -406,7 +404,6 @@ pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> 
 }
 
 /// One explicit volume balance step, clamped to the caller curve endpoints.
-///
 /// # Usage
 /// Add `inflow * dt` to the stored volume and interpolate its resulting level.
 /// # Errors
