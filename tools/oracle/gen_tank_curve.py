@@ -22,7 +22,7 @@ Dtype = type[np.float32] | type[np.float64]
 
 def row(curve: list[tuple[float, float]], query: float, function: str) -> str:
     """Encode the count, coordinate pairs and query as exact float arguments."""
-    args = [float(len(curve)), *(v for pair in curve for v in pair), query]
+    args = [len(curve), *(v for pair in curve for v in pair), query]
     return function + "\t" + ",".join(repr(v) for v in args)
 
 
@@ -54,12 +54,10 @@ def generate(dtype: Dtype, date: str) -> str:
         f"python {platform.python_version()}; mpmath {mpmath.__version__}; "
         f"numpy {np.__version__}; scipy {scipy.__version__}; fluids {fluids.__version__}"),
         f"# type: {dtype.__name__}; args: n, n (level m, volume m^3) pairs, query",
-        "# O: exact Fractions of the prescribed interpolation, rounded to the type",
+        "# O: exact Fractions rounded to type; X: numpy.interp float64",
         "# bound: k (eps scale + tiny); scale = |o|; tiny = smallest normal value",
         "# k: least power of two >= four times float mirror error units, at least 16",
-        "# X: numpy.interp float64; |y-x| <= bound + |x-o|",
         "# P: mono up within each curve/function group; exact knots and inverse in Rust",
-        "# error: InvalidInput:curve, InvalidInput:level or InvalidInput:volume",
         "function\targs\terror\to\tscale\tk\tx\tmono\tgroup",
     ]
     for group, raw in enumerate(CURVES):

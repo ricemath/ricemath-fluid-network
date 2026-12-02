@@ -314,19 +314,15 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
 /// Stored volume in m^3 at a level in m, interpolated from caller points.
 ///
 /// # Usage
-///
-/// Supply at least two finite `(level, volume)` points, both coordinates
-/// nonnegative at the first point and strictly increasing throughout. The finite
-/// level must lie within the curve. Between points use the slope of that segment;
-/// the final point returns its supplied volume. No extrapolation is performed.
+/// At least two finite `(level, volume)` points, initially nonnegative and strictly
+/// increasing in both coordinates. The finite level must lie within the curve.
+/// Interpolate with the segment slope; the final point returns its volume.
 ///
 /// # Errors
-///
 /// [`Error::InvalidInput`] names `curve` for invalid points, then `level` for an
 /// invalid query. [`Error::NoValue`] means the interpolated result is not finite.
 ///
 /// # Examples
-///
 /// ```
 /// use ricemath_fluid_network::tank::curve_tank_volume;
 /// let volume = curve_tank_volume(&[[1.0_f64, 2.0], [3.0, 8.0]], 2.0).unwrap();
@@ -334,7 +330,6 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
 /// ```
 ///
 /// # See also
-///
 /// [`curve_tank_level`]: inverse lookup; [`tank_volume`]: cylindrical tank volume.
 pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Error> {
     curve_value(curve, level, "level")
@@ -343,19 +338,15 @@ pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Erro
 /// Water level in m at a volume in m^3, interpolated from caller points.
 ///
 /// # Usage
-///
-/// Supply at least two finite `(level, volume)` points with both coordinates
-/// initially nonnegative and strictly increasing. The finite volume must lie within
+/// The same curve rules as [`curve_tank_volume`]; the finite volume must lie within
 /// the curve. Interpolate with volume as the independent coordinate; the final
-/// point returns its supplied level.
+/// point returns its level.
 ///
 /// # Errors
-///
 /// [`Error::InvalidInput`] names `curve` for invalid points, then `volume` for an
 /// invalid query. [`Error::NoValue`] means the interpolated result is not finite.
 ///
 /// # Examples
-///
 /// ```
 /// use ricemath_fluid_network::tank::curve_tank_level;
 /// let level = curve_tank_level(&[[1.0_f64, 2.0], [3.0, 8.0]], 5.0).unwrap();
@@ -363,7 +354,6 @@ pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Erro
 /// ```
 ///
 /// # See also
-///
 /// [`curve_tank_volume`]: forward lookup; [`tank_step`]: cylindrical tank time step.
 pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Error> {
     curve_value(curve, volume, "volume")

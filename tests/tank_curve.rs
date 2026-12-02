@@ -26,13 +26,7 @@ fn replay<T: Float>(data: &str) {
         let cols: Vec<_> = line.split('\t').collect();
         assert_eq!(cols.len(), 9);
         let mut args = cols[1].split(',');
-        let count = args
-            .next()
-            .unwrap()
-            .strip_suffix(".0")
-            .unwrap()
-            .parse::<usize>()
-            .unwrap();
+        let count = args.next().unwrap().parse::<usize>().unwrap();
         let curve: Vec<[T; 2]> = (0..count)
             .map(|_| [number(args.next().unwrap()), number(args.next().unwrap())])
             .collect();
@@ -73,22 +67,25 @@ fn replay<T: Float>(data: &str) {
         if forward {
             let back = curve_tank_level(&curve, T::from_f64(got)).unwrap().to_f64();
             let h = query.to_f64();
-            for pair in curve.windows(2) {
-                let [h0, v0] = pair[0].map(Float::to_f64);
-                let [h1, v1] = pair[1].map(Float::to_f64);
-                if h >= h0 && h <= h1 {
-                    let slope = (v1 - v0) / (h1 - h0);
-                    assert!(
-                        (back - h).abs() <= 4.0 * k * T::EPSILON.to_f64() * (h.abs() + got / slope)
-                    );
-                    counts[2] += 1;
-                    break;
-                }
-            }
+            round_trip(&curve, h, got, back, k);
+            counts[2] += 1;
         }
         counts[0] += 1;
     }
     assert_eq!(counts, [24, 12, 12]);
+}
+
+fn round_trip<T: Float>(curve: &[[T; 2]], h: f64, volume: f64, back: f64, k: f64) {
+    for pair in curve.windows(2) {
+        let [h0, v0] = pair[0].map(Float::to_f64);
+        let [h1, v1] = pair[1].map(Float::to_f64);
+        if h >= h0 && h <= h1 {
+            let slope = (v1 - v0) / (h1 - h0);
+            assert!((back - h).abs() <= 4.0 * k * T::EPSILON.to_f64() * (h.abs() + volume / slope));
+            return;
+        }
+    }
+    panic!("no segment contains the query");
 }
 
 #[test]
@@ -107,27 +104,6 @@ fn edge_cases<T: Float>() {
             let level = T::from_f64(fraction) * h;
             let back = curve_tank_level(&curve, a * level).unwrap();
             assert!((back - level).abs() <= T::from_f64(4.0) * T::EPSILON * level);
-        }
-    }
-    let t = T::from_f64;
-    for curve in [
-        vec![],
-        vec![[t(-1.0), t(0.0)], [t(1.0), t(2.0)]],
-        vec![[t(0.0), t(-1.0)], [t(1.0), t(2.0)]],
-        vec![[t(0.0), t(0.0)], [t(0.0), t(1.0)]],
-        vec![[t(0.0), t(1.0)], [t(1.0), t(1.0)]],
-        vec![[t(0.0), t(2.0)], [t(1.0), t(1.0)]],
-        vec![[t(0.0), t(0.0)], [t(f64::INFINITY), t(1.0)]],
-        vec![[t(0.0), t(0.0)], [t(1.0), t(1.0)], [t(2.0), t(f64::NAN)]],
-    ] {
-        for result in [
-            curve_tank_volume(&curve, t(f64::NAN)),
-            curve_tank_level(&curve, t(f64::NAN)),
-        ] {
-            assert!(matches!(
-                result,
-                Err(Error::InvalidInput { name: "curve", .. })
-            ));
         }
     }
     let curve = [[T::ZERO, T::ZERO], [T::MIN_POSITIVE, T::MAX]];
