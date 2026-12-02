@@ -4,6 +4,7 @@ import argparse
 import math
 import pathlib
 import platform
+import sys
 from collections.abc import Sequence
 from decimal import Decimal, localcontext
 from fractions import Fraction
@@ -12,6 +13,8 @@ from itertools import chain, pairwise
 from typing import TypeVar
 
 import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from formulas import area
 
 CURVES = [((0.5, 1.3), (2.1, 6.8), (4.0, 10.2)),
@@ -39,7 +42,8 @@ def evaluate(function: str, args: list[float], dtype: type[Floating]) -> tuple:
             pi = Fraction(+Decimal(str(area(1)*4)))
         exact = gap*pi*Fraction(diameter)**2/4/abs(Fraction(q))
         mirrored_area = dtype(math.pi)*dtype(diameter)*dtype(diameter)/dtype(4)
-        mirror = (dtype(hi)-dtype(level) if q > 0 else dtype(level)-dtype(lo))*mirrored_area/abs(dtype(q))
+        mirror_gap = dtype(hi)-dtype(level) if q > 0 else dtype(level)-dtype(lo)
+        mirror = mirror_gap*mirrored_area/abs(dtype(q))
         return exact, mirror, float(gap)*np.pi*diameter**2/4/abs(q)
     n = int(args[0])
     points = list(zip(args[1:2*n+1:2], args[2:2*n+1:2], strict=True))
