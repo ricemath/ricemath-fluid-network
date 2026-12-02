@@ -9,7 +9,10 @@ fn value<T: Float>(s: &str) -> T {
 fn replay<T: Float>(text: &str) {
     let mut values = 0;
     let mut errors = 0;
-    for line in text.lines().filter(|line| !line.starts_with('#') && !line.is_empty()) {
+    for line in text
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.is_empty())
+    {
         let fields: Vec<_> = line.split('\t').collect();
         let a: Vec<_> = fields[1].split(',').collect();
         let entry: usize = a[0].parse().unwrap();
@@ -23,13 +26,19 @@ fn replay<T: Float>(text: &str) {
             let scale = value::<T>(fields[4]);
             let bound = T::from_f64(fields[5].parse::<f64>().unwrap())
                 * (T::EPSILON * scale + T::MIN_POSITIVE);
-            assert!((got - oracle).abs() <= bound, "{line}: got {got}, expected {oracle}, bound {bound}");
+            assert!(
+                (got - oracle).abs() <= bound,
+                "{line}: got {got}, expected {oracle}, bound {bound}"
+            );
             values += 1;
         } else {
             let error = result.unwrap_err();
             match fields[2] {
                 "NoValue" => assert!(matches!(error, Error::NoValue { .. }), "{line}: {error:?}"),
-                name => assert!(matches!(error, Error::InvalidInput { name: got, .. } if got == name), "{line}: {error:?}"),
+                name => assert!(
+                    matches!(error, Error::InvalidInput { name: got, .. } if got == name),
+                    "{line}: {error:?}"
+                ),
             }
             errors += 1;
         }
@@ -54,14 +63,22 @@ fn properties<T: Float>() {
             let mut previous = T::MAX;
             for fraction in [0.0, 0.5, 0.9] {
                 let h = T::from_f64(40.0 * speed * speed * fraction);
-                let [q, dq_dh] = pump_flow_at_head(
-                    curve.map(T::from_f64), T::from_f64(speed), h,
-                ).unwrap();
-                let [gain, dg_dq] = pump_gain(curve.map(T::from_f64), T::from_f64(speed), q).unwrap();
+                let [q, dq_dh] =
+                    pump_flow_at_head(curve.map(T::from_f64), T::from_f64(speed), h).unwrap();
+                let [gain, dg_dq] =
+                    pump_gain(curve.map(T::from_f64), T::from_f64(speed), q).unwrap();
                 let raw_scale = T::from_f64(speed * speed * 40.0) + h;
-                let scale = if raw_scale > T::ONE { raw_scale } else { T::ONE };
+                let scale = if raw_scale > T::ONE {
+                    raw_scale
+                } else {
+                    T::ONE
+                };
                 assert!((gain - h).abs() <= T::from_f64(4.0) * T::EPSILON * scale);
-                assert!((dq_dh * dg_dq - T::ONE).abs() <= T::from_f64(64.0) * T::EPSILON * scale / (T::from_f64(speed * speed * 40.0) - h));
+                assert!(
+                    (dq_dh * dg_dq - T::ONE).abs()
+                        <= T::from_f64(64.0) * T::EPSILON * scale
+                            / (T::from_f64(speed * speed * 40.0) - h)
+                );
                 assert!(q < previous);
                 previous = q;
             }
@@ -70,7 +87,11 @@ fn properties<T: Float>() {
 }
 
 #[test]
-fn inverse_properties_f64() { properties::<f64>(); }
+fn inverse_properties_f64() {
+    properties::<f64>();
+}
 
 #[test]
-fn inverse_properties_f32() { properties::<f32>(); }
+fn inverse_properties_f32() {
+    properties::<f32>();
+}
