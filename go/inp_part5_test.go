@@ -224,21 +224,12 @@ func TestManningLossMinorLossProperties(t *testing.T) {
 
 func TestManningLossMinorLossF32AgreesOnFivePipes(t *testing.T) {
 	for _, c := range [][4]float32{{1e-6, 1, 0.02, 0.01}, {-0.003, 20, 0.1, 0.02}, {0.1, 240, 0.3, 0.03}, {-2, 1200, 0.8, 0.04}, {17, 5000, 1.5, 0.05}} {
-		m, e := ManningLoss(c[0], c[1], c[2], c[3])
-		if e != nil {
-			t.Fatal(e)
-		}
-		n, e := MinorLoss(c[0], c[2], c[3])
-		if e != nil {
-			t.Fatal(e)
-		}
-		bigM, e := ManningLoss(float64(c[0]), float64(c[1]), float64(c[2]), float64(c[3]))
-		if e != nil {
-			t.Fatal(e)
-		}
-		bigN, e := MinorLoss(float64(c[0]), float64(c[2]), float64(c[3]))
-		if e != nil {
-			t.Fatal(e)
+		m, e1 := ManningLoss(c[0], c[1], c[2], c[3])
+		n, e2 := MinorLoss(c[0], c[2], c[3])
+		bigM, e3 := ManningLoss(float64(c[0]), float64(c[1]), float64(c[2]), float64(c[3]))
+		bigN, e4 := MinorLoss(float64(c[0]), float64(c[2]), float64(c[3]))
+		if err := firstError(e1, e2, e3, e4); err != nil {
+			t.Fatal(err)
 		}
 		for i := 0; i < 2; i++ {
 			if math.Abs(float64(m[i])-bigM[i]) > 1e-5*math.Abs(bigM[i]) || math.Abs(float64(n[i])-bigN[i]) > 1e-5*math.Abs(bigN[i]) {

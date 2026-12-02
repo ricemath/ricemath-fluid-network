@@ -199,8 +199,7 @@ func inpPipe[T Float](data string, line int, t *InpTables[T], i int) error {
 	if !open && !inpEqual(f[7], "CLOSED") {
 		return inpParse(line, "bad status")
 	}
-	t.PipeIDs[i] = f[0]
-	t.Pipes[i] = Pipe[T]{start, end, v[0], v[1], v[2], v[3], open}
+	t.PipeIDs[i], t.Pipes[i] = f[0], Pipe[T]{start, end, v[0], v[1], v[2], v[3], open}
 	return nil
 }
 
@@ -232,14 +231,11 @@ func inpRecord[T Float](data string, line, s, i int, t *InpTables[T]) error {
 	}
 	switch s {
 	case 0:
-		t.JunctionIDs[i] = f[0]
-		t.Junctions[i] = Junction[T]{v[0], v[1]}
+		t.JunctionIDs[i], t.Junctions[i] = f[0], Junction[T]{v[0], v[1]}
 	case 1:
-		t.ReservoirIDs[i] = f[0]
-		t.Reservoirs[i] = FixedHead[T]{v[0]}
+		t.ReservoirIDs[i], t.Reservoirs[i] = f[0], FixedHead[T]{v[0]}
 	case 2:
-		t.TankIDs[i] = f[0]
-		t.Tanks[i] = Tank[T]{v[0], v[1], v[2], v[3], v[4]}
+		t.TankIDs[i], t.Tanks[i] = f[0], Tank[T]{v[0], v[1], v[2], v[3], v[4]}
 	}
 	return nil
 }
