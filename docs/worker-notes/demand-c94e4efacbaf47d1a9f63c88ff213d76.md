@@ -7,3 +7,4 @@ All four focused tests pass; largest Swamee-Jain relative gap is 0.0207804908667
 The gate exposed a float-to-index cast in the retained parser; replaced it with checked entry matching. Clippy now passes; investigating generator lint findings without weakening lint settings.
 Generator lint fixes pass ruff; regeneration succeeds with identical output. The gate now passes lint checks and is running the complete Rust test suite.
 Trimmed documentation and generator boilerplate to respect the row line limit; validation formulas and replay coverage remain intact. Running the final gate.
+Final gate exits 0 with GATE GREEN: Colebrook and legacy Darcy tests pass in std and no_std modes, lint checks pass, validation report matches, and the microcontroller build succeeds.
