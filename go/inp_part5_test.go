@@ -265,3 +265,133 @@ func TestManningLossMinorLossF32AgreesOnFivePipes(t *testing.T) {
 		}
 	}
 }
+
+func part5Laws() []Law[float64] {
+	return []Law[float64]{HazenWilliams[float64](), DarcyWeisbach(1e-6), ChezyManning[float64]()}
+}
+
+func part5Pipe(kind LawKind) Pipe[float64] {
+	return Pipe[float64]{Start: 0, End: 1, Length: 80, Diameter: 0.2, Roughness: []float64{110, 1e-4, 0.012}[kind], Open: true}
+}
+
+func part5Major(law Law[float64], p *Pipe[float64], q float64) ([2]float64, error) {
+	switch law.Kind {
+	case LawHazenWilliams:
+		return HazenWilliamsLoss(q, p.Length, p.Diameter, p.Roughness)
+	case LawDarcyWeisbach:
+		return DarcyWeisbachLoss(q, p.Length, p.Diameter, p.Roughness, law.Viscosity)
+	case LawChezyManning:
+		return ManningLoss(q, p.Length, p.Diameter, p.Roughness)
+	}
+	panic("unknown test law")
+}
+
+func TestPipeLossLawPartsSymmetryAndTopology(t *testing.T) {
+	for _, law := range part5Laws() {
+		for _, k := range []float64{0, 0.25, 3} {
+			for _, q := range []float64{-0.3, -1e-7, math.Copysign(0, -1), 0, 1e-7, 1e-4, 0.03, 0.3, 12} {
+				p := part5Pipe(law.Kind)
+				p.MinorLoss = k
+				want, err := part5Major(law, &p, q)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if k > 0 {
+					m, e := MinorLoss(q, p.Diameter, k)
+					if e != nil {
+						t.Fatal(e)
+					}
+					want = [2]float64{want[0] + m[0], want[1] + m[1]}
+				}
+				got, err := PipeLoss(law, &p, q)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for i := range got {
+					if math.Float64bits(got[i]) != math.Float64bits(want[i]) {
+						t.Fatal(law, k, q, got, want)
+					}
+				}
+				n, err := PipeLoss(law, &p, -q)
+				if err != nil || n[0] != -got[0] || n[1] != got[1] {
+					t.Fatal("symmetry", n, err)
+				}
+				p.Start, p.End, p.Open = 123456, 123456, false
+				other, err := PipeLoss(law, &p, q)
+				if err != nil || other != got {
+					t.Fatal("topology", err)
+				}
+			}
+		}
+	}
+}
+
+func part5Invalid(t *testing.T, err error, name string) {
+	t.Helper()
+	var in *InvalidInputError
+	if !errors.As(err, &in) || in.Name != name {
+		t.Fatalf("want InvalidInput %s, got %v", name, err)
+	}
+}
+
+func TestPipeLossLawInvalidInputsAndCheckOrder(t *testing.T) {
+	for _, law := range part5Laws() {
+		p := part5Pipe(law.Kind)
+		for _, bad := range []float64{0, -1, math.NaN(), math.Inf(1), math.Inf(-1)} {
+			if law.Kind == LawDarcyWeisbach {
+				v := p
+				v.Length = 0
+				_, err := PipeLoss(DarcyWeisbach(bad), &v, math.NaN())
+				part5Invalid(t, err, "law")
+			}
+			for i := 0; i < 4; i++ {
+				v := p
+				switch i {
+				case 0:
+					v.Length = bad
+				case 1:
+					v.Diameter = bad
+				case 2:
+					v.Roughness = bad
+				case 3:
+					if bad == 0 {
+						continue
+					}
+					v.MinorLoss = bad
+				}
+				_, err := PipeLoss(law, &v, math.NaN())
+				part5Invalid(t, err, "pipe")
+			}
+		}
+		for _, q := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+			_, err := PipeLoss(law, &p, q)
+			part5Invalid(t, err, "q")
+		}
+		if _, err := PipeLoss(law, &p, math.MaxFloat64); !errors.Is(err, ErrNoValue) {
+			t.Fatal(err)
+		}
+	}
+	_, err := PipeLoss(Law[float64]{Kind: 255}, nil, math.NaN())
+	part5Invalid(t, err, "law")
+	_, err = PipeLoss(HazenWilliams[float64](), nil, 0)
+	part5Invalid(t, err, "pipe")
+}
+
+func TestPipeLossOverflowingSumHasNoValue(t *testing.T) {
+	p := Pipe[float64]{Length: 1, Diameter: 4, Roughness: 1, MinorLoss: 1}
+	q := 4 * math.Pi * math.Sqrt(math.MaxFloat64*0.99)
+	h, e := ManningLoss(q, 1, 4, 1)
+	if e != nil {
+		t.Fatal(e)
+	}
+	m, e := MinorLoss(q, 4, 1)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !isFinite(h[0]) || !isFinite(m[0]) || isFinite(h[0]+m[0]) {
+		t.Fatal("test must overflow only at sum")
+	}
+	if _, err := PipeLoss(ChezyManning[float64](), &p, q); !errors.Is(err, ErrNoValue) {
+		t.Fatal(err)
+	}
+}
