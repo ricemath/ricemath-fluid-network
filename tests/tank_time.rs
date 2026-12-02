@@ -11,10 +11,8 @@ fn replay<T: Float>(data: &str) {
     let mut counts = [0; 2];
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let cols: Vec<_> = line.split('\t').collect();
-        let args: Vec<T> = cols[1]
-            .split(',')
-            .map(|s| T::from_f64(s.parse().unwrap()))
-            .collect();
+        let number = |s: &str| T::from_f64(s.parse().unwrap());
+        let args: Vec<T> = cols[1].split(',').map(number).collect();
         let result = if cols[0] == "tank_fill_time" {
             let tank = Tank {
                 elevation: args[0],
@@ -39,15 +37,12 @@ fn replay<T: Float>(data: &str) {
             }
         };
         if cols[2] != "-" {
-            assert!(
-                match result {
-                    Err(Error::InvalidInput { name, .. }) =>
-                        Some(name) == cols[2].strip_prefix("InvalidInput:"),
-                    Err(Error::NoValue { .. }) => cols[2] == "NoValue",
-                    _ => false,
-                },
-                "{line}: {result:?}"
-            );
+            let error = match result {
+                Err(Error::InvalidInput { name, .. }) => format!("InvalidInput:{name}"),
+                Err(Error::NoValue { .. }) => "NoValue".to_owned(),
+                _ => panic!("unexpected result: {line}: {result:?}"),
+            };
+            assert_eq!(error, cols[2], "{line}");
             counts[1] += 1;
             continue;
         }
@@ -80,10 +75,8 @@ fn properties<T: Float>() {
     let a = tank_area(&tank).unwrap();
     let curve = [[T::ZERO, T::ZERO], [tank.max_level, a * tank.max_level]];
     for level in [T::ZERO, t(0.5), t(2.0), tank.max_level] {
-        close(
-            curve_tank_step(&curve, level, T::ZERO, t(60.0)).unwrap(),
-            level,
-        );
+        let unchanged = curve_tank_step(&curve, level, T::ZERO, t(60.0)).unwrap();
+        close(unchanged, level);
         for q in [t(-0.3), t(0.02), T::ONE] {
             let time = tank_fill_time(&tank, level, q).unwrap();
             close(curve_tank_fill_time(&curve, level, q).unwrap(), time);
@@ -93,10 +86,8 @@ fn properties<T: Float>() {
                 close(curve_tank_step(&curve, level, q, time).unwrap(), end);
             }
             for dt in [t(60.0), t(3600.0)] {
-                close(
-                    curve_tank_step(&curve, level, q, dt).unwrap(),
-                    tank_step(&tank, level, q, dt).unwrap(),
-                );
+                let expected = tank_step(&tank, level, q, dt).unwrap();
+                close(curve_tank_step(&curve, level, q, dt).unwrap(), expected);
             }
         }
     }
@@ -105,10 +96,8 @@ fn properties<T: Float>() {
         let level = t(2.0);
         let time = curve_tank_fill_time(&uneven, level, q).unwrap();
         let [end, volume] = if q > T::ZERO { uneven[2] } else { uneven[0] };
-        close(
-            time * q.abs(),
-            (volume - curve_tank_volume(&uneven, level).unwrap()).abs(),
-        );
+        let initial = curve_tank_volume(&uneven, level).unwrap();
+        close(time * q.abs(), (volume - initial).abs());
         close(curve_tank_step(&uneven, level, q, time).unwrap(), end);
     }
 }
