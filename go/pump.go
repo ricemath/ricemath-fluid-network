@@ -1,8 +1,7 @@
 package fluidnetwork
 
-// PumpCurveOnePoint fits h = h0 - r*q^2 to flow (m^3/s), head (m):
-// [h0,r,c] = [4*head/3, head/flow/flow/3, 2]. InvalidInputError names
-// flow then head for nonfinite or nonpositive inputs; NoValueError means overflow.
+// PumpCurveOnePoint fits [h0,r,c]=[4*head/3,head/flow/flow/3,2], flow in m^3/s, head in m.
+// InvalidInputError names flow then head (finite, >0); NoValueError reports overflow.
 func PumpCurveOnePoint[T Float](flow, head T) ([3]T, error) {
 	if err := firstError(checkPositive("flow", flow), checkPositive("head", head)); err != nil {
 		return [3]T{}, err
@@ -19,10 +18,8 @@ func pumpValues[T Float](v [3]T) ([3]T, error) {
 	return v, nil
 }
 
-// PumpCurveThreePoints fits h = h0 - r*q^c with flow in m^3/s and head in m.
-// c = log1p((h1-h2)/(h0-h1))/log1p((q2-q1)/q1), r = (h0-h1)/q1^c.
-// InvalidInputError names points unless finite, q0=0, 0<q1<q2, h0>h1>h2>=0;
-// NoValueError reports a nonfinite coefficient or exponent.
+// PumpCurveThreePoints fits h=h0-r*q^c (m, m^3/s): c=log1p((h1-h2)/(h0-h1))/log1p((q2-q1)/q1), r=(h0-h1)/q1^c.
+// InvalidInputError names points unless finite, q0=0, 0<q1<q2, h0>h1>h2>=0; NoValueError reports overflow.
 func PumpCurveThreePoints[T Float](points [3][2]T) ([3]T, error) {
 	for _, p := range points {
 		for _, v := range p {
@@ -50,10 +47,8 @@ func checkPump[T Float](curve [3]T, speed T, inverse bool) error {
 		checkPositive("curve", curve[2]), checkPositive("speed", speed))
 }
 
-// PumpGain returns [h,dh/dq] for h = speed^2*h0 - r*speed^(2-c)*q^c,
-// with h in m, q in m^3/s and dimensionless speed. InvalidInputError names
-// curve (h0>0,r>=0,c>0), speed (>0), then q (>=0), all finite.
-// NoValueError reports a nonfinite result, including q=0 with c<1.
+// PumpGain returns [h,dh/dq], h=speed^2*h0-r*speed^(2-c)*q^c (m, m^3/s, dimensionless speed).
+// InvalidInputError names curve (h0>0,r>=0,c>0), speed (>0), q (>=0), all finite; NoValueError reports nonfinite results.
 func PumpGain[T Float](curve [3]T, speed, q T) ([2]T, error) {
 	if err := firstError(checkPump(curve, speed, false), checkNonNegative("q", q)); err != nil {
 		return [2]T{}, err
@@ -64,10 +59,8 @@ func PumpGain[T Float](curve [3]T, speed, q T) ([2]T, error) {
 	return values([2]T{h, -(c * r * u * t)})
 }
 
-// PumpFlowAtHead returns [q,dq/dh], q=(d/(r*speed^(2-c)))^(1/c),
-// d=speed^2*h0-head, in m^3/s and (m^3/s)/m. InvalidInputError names
-// curve (h0,r,c>0), speed (>0), then head (>=0), all finite.
-// NoValueError reports head at/above shutoff or a nonfinite result.
+// PumpFlowAtHead returns [q,dq/dh], q=((speed^2*h0-head)/(r*speed^(2-c)))^(1/c) (m^3/s, m).
+// InvalidInputError names curve (h0,r,c>0), speed (>0), head (>=0), all finite; NoValueError reports shutoff or nonfinite results.
 func PumpFlowAtHead[T Float](curve [3]T, speed, head T) ([2]T, error) {
 	if err := firstError(checkPump(curve, speed, true), checkNonNegative("head", head)); err != nil {
 		return [2]T{}, err

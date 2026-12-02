@@ -27,7 +27,7 @@ func pumpReplays[T Float](t *testing.T) {
 	for name, f := range calls {
 		replay(t, name, f)
 	}
-	extraReplay(t, "pump_inverse", 42, 6, func(_ string, a []T) (T, error) {
+	extraReplay(t, "pump_inverse", 41, 6, func(_ string, a []T) (T, error) {
 		v, e := PumpFlowAtHead([3]T{a[1], a[2], a[3]}, a[4], a[5])
 		return at(v, a[0]), e
 	})
