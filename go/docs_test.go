@@ -29,10 +29,11 @@ func docsBlock(text, lang string) string {
 func TestDocsGoHoldsTheExample(t *testing.T) {
 	doc := docsRead(t, "../docs/go.md")
 	example := docsRead(t, "example_test.go")
-	var goBlocks []string
-	for _, part := range strings.Split(doc, "```go\n")[1:] {
+	goParts := strings.Split(doc, "```go\n")[1:]
+	goBlocks := make([]string, len(goParts))
+	for i, part := range goParts {
 		body, _, _ := strings.Cut(part, "```")
-		goBlocks = append(goBlocks, body)
+		goBlocks[i] = body
 	}
 	joined := strings.Join(goBlocks, "\n")
 	parts := regexp.MustCompile(`(?s)// docs:start\n(.*?)\s*// docs:end`).FindAllStringSubmatch(example, -1)
@@ -40,14 +41,14 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		t.Fatalf("want 2 marked code parts, found %d", len(parts))
 	}
 	for _, part := range parts {
-		var lines []string
-		for _, line := range strings.Split(part[1], "\n") {
-			lines = append(lines, strings.TrimLeft(line, "\t "))
+		lines := strings.Split(part[1], "\n")
+		for i, line := range lines {
+			lines[i] = strings.TrimLeft(line, "\t ")
 		}
 		want := strings.Join(lines, "\n")
-		var have []string
-		for _, line := range strings.Split(joined, "\n") {
-			have = append(have, strings.TrimLeft(line, "\t "))
+		have := strings.Split(joined, "\n")
+		for i, line := range have {
+			have[i] = strings.TrimLeft(line, "\t ")
 		}
 		if !strings.Contains(strings.Join(have, "\n"), want) {
 			t.Fatalf("docs/go.md has no go block with the example code:\n%s", want)
