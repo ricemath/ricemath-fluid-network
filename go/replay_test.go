@@ -320,6 +320,9 @@ func TestReplayDecodersAndFloatHelpers(t *testing.T) {
 	if !strings.Contains(inpText(1.0), "[PIPES]") || at([2]float64{0, 1}, 1) != 1 || fileOf[float32]() != "values_f32.tsv" {
 		t.Fatal("input text, entry or file name")
 	}
+}
+
+func TestReplayFloatHelpers(t *testing.T) {
 	if !is32[float32]() || is32[float64]() || epsilon[float32]() != 1.1920929e-07 || epsilon[float64]() != 2.220446049250313e-16 {
 		t.Fatal("type constants")
 	}
@@ -327,6 +330,9 @@ func TestReplayDecodersAndFloatHelpers(t *testing.T) {
 		log10(1000.0) != 3 || exp(0.0) != 1 || floor(-1.5) != -2 || isFinite(math.NaN()) || isFinite(float32(math.Inf(1))) {
 		t.Fatal("float wrappers")
 	}
+}
+
+func TestReplayChecks(t *testing.T) {
 	if checkPositive("l", 0.0) == nil || checkNonNegative("k", -1.0) == nil || checkFinite("q", math.Inf(-1)) == nil ||
 		checkPositive("l", 2.0) != nil || checkNonNegative("k", 0.0) != nil || checkFinite("q", -3.0) != nil {
 		t.Fatal("checks")

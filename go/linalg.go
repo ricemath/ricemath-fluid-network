@@ -26,7 +26,8 @@ func LdltSolve[T Float](a, b []T) error {
 			a[k*n+j] = v
 			d -= T(a[j*n+k] * v)
 		}
-		if !(d > T(limit*a[j*n+j])) { // NaN fails the test too.
+		pivotOK := d > T(limit*a[j*n+j]) // NaN fails the test too.
+		if !pivotOK {
 			return &SingularError{j}
 		}
 		a[j*n+j] = d
