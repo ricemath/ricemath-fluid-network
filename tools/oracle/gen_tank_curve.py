@@ -50,9 +50,9 @@ def value_row(points: list[tuple[float, float]], x: float, dtype: Dtype) -> str:
 def generate(dtype: Dtype, date: str) -> str:
     """Build ordered value groups and six named error rows for each function."""
     lines = [
-        f"# generator: tools/oracle/gen_tank_curve.py 1.0; date {date}; "
+        (f"# generator: tools/oracle/gen_tank_curve.py 1.0; date {date}; "
         f"python {platform.python_version()}; mpmath {mpmath.__version__}; "
-        f"numpy {np.__version__}; scipy {scipy.__version__}; fluids {fluids.__version__}",
+        f"numpy {np.__version__}; scipy {scipy.__version__}; fluids {fluids.__version__}"),
         f"# type: {dtype.__name__}; args: n, n (level m, volume m^3) pairs, query",
         "# O: exact Fractions of the prescribed interpolation, rounded to the type",
         "# bound: k (eps scale + tiny); scale = |o|; tiny = smallest normal value",
@@ -69,9 +69,8 @@ def generate(dtype: Dtype, date: str) -> str:
             queries = [p[0] for p in points]
             queries += [float(dtype(points[0][0] + f * (points[-1][0] - points[0][0])))
                         for f in (0.23, 0.67)]
-            for x in sorted(queries):
-                lines.append(row(curve, x, function) + "\t" + value_row(points, x, dtype) +
-                             f"\t{group}-{function}")
+            lines.extend(row(curve, x, function) + "\t" + value_row(points, x, dtype) +
+                         f"\t{group}-{function}" for x in sorted(queries))
     for function in FUNCTIONS:
         name = "level" if function == FUNCTIONS[0] else "volume"
         for curve, query, error in [
