@@ -9,3 +9,5 @@ Initial focused race tests passed. The gate passed Rust lint, tests, no_std test
 Gate stopped at staticcheck because its default cache is read-only; rerun with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
 All five focused race tests pass for float32 and float64. Omitting model.go produces undefined model symbols, confirming the tests require the port.
 Writable-cache gate passed Go build, vet, formatting, staticcheck, and golangci-lint with zero issues; race tests and cross builds are finishing.
+All Go race tests passed and benchmark invocation passed; the gate is compiling the required cross targets with cold temporary caches.
+Complete: tools/gate.sh exited 0 with final line GATE GREEN using writable temporary caches. Focused model race tests pass, and the missing-implementation compile check fails as expected.
