@@ -60,7 +60,6 @@ type InpTables[T Float] struct {
 
 func inpEqual(a, b string) bool              { return len(a) == len(b) && strings.EqualFold(a, b) }
 func inpParse(line int, reason string) error { return &ParseError{line, reason} }
-
 func inpVisit(text string, row func(int, int, string) error) error {
 	section := -1
 	lines := strings.Split(text, "\n")
