@@ -117,9 +117,7 @@ func TestGgaSolveConservesFlowAndHead(t *testing.T) {
 
 func TestGgaSolveErrors(t *testing.T) {
 	pipe := func(s, e int) Pipe[float64] { return Pipe[float64]{s, e, 80, 0.25, 115, 0, true} }
-	n := Network[float64]{[]Junction[float64]{{0, 0.01}, {0, 0.01}, {0, 0.01}}, []FixedHead[float64]{{0}}, []Pipe[float64]{pipe(3, 0), pipe(0, 1), pipe(1, 2)}}
-	n.Junctions = n.Junctions[:1]
-	n.Pipes = []Pipe[float64]{pipe(1, 0)}
+	n := Network[float64]{[]Junction[float64]{{0, 0.01}}, []FixedHead[float64]{{0}}, []Pipe[float64]{pipe(1, 0)}}
 	o := OptionsStandard[float64]()
 	w := make([]float64, 4)
 	law := func(k int, x float64) ([2]float64, error) { return networkLoss(n.Pipes[k], x) }
