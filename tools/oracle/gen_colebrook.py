@@ -13,6 +13,7 @@ import argparse
 import math
 import pathlib
 import sys
+from typing import Any
 
 import fluids
 import mpmath
@@ -41,10 +42,14 @@ BAD = [
 ]
 
 
-def f_of(r: object, rel: float) -> object:
+def f_of(r: Any, rel: float) -> Any:
     """Return f at 60 digits for Reynolds number r."""
     a, b = mpmath.mpf(rel) / mpmath.mpf("3.7"), mpmath.mpf("2.51")
-    y = mpmath.findroot(lambda y: y + 2 * mpmath.log10(a + b / r * y), mpmath.mpf(7), tol=mpmath.mpf(10) ** -55)
+    y = mpmath.findroot(
+        lambda y: y + 2 * mpmath.log10(a + b / r * y),
+        mpmath.mpf(7),
+        tol=mpmath.mpf(10) ** -55,
+    )
     return 1 / y**2
 
 
@@ -73,11 +78,17 @@ def build(tname: str) -> list[str]:
             a = [float(f(re)), float(f(rel))]
             with mpmath.workdps(60):
                 r0 = mpmath.mpf(a[0])
-                of = [float(f_of(r0, a[1])), float(mpmath.diff(lambda r, rl=a[1]: f_of(r, rl), r0))]
+                of = [
+                    float(f_of(r0, a[1])),
+                    float(mpmath.diff(lambda r, rl=a[1]: f_of(r, rl), r0)),
+                ]
             sc = [abs(v) for v in of]
             m = mirror(f, f(a[0]), f(a[1]))
-            units = [abs(float(mv) - ov) / (eps * s + tiny) for mv, ov, s in zip(m, of, sc, strict=True)]
-            k = max(K_MIN, 2 ** math.ceil(math.log2(4 * max(units))))
+            units = [
+                abs(float(mv) - ov) / (eps * s + tiny)
+                for mv, ov, s in zip(m, of, sc, strict=True)
+            ]
+            k = max(K_MIN, 2 ** math.ceil(math.log2(4 * max(*units, 1.0))))
             xv = float(fluids.friction.Colebrook(a[0], a[1]))
             for i in range(2):
                 x = xv if i == 0 and abs(xv - of[0]) <= X_REL * sc[0] + tiny else None
@@ -85,7 +96,9 @@ def build(tname: str) -> list[str]:
                 mono = "down" if i == 0 else "up"
                 args = ",".join(repr(v) for v in (float(i), *a))
                 group = f"colebrook({a[1]!r}):{i}"
-                rows.append(f"{NAME}\t{args}\t-\t{of[i]!r}\t{sc[i]!r}\t{k}\t{xs}\t{mono}\t{group}")
+                rows.append(
+                    f"{NAME}\t{args}\t-\t{of[i]!r}\t{sc[i]!r}\t{k}\t{xs}\t{mono}\t{group}"
+                )
     for re, rel, name in BAD:
         args = ",".join(repr(v) for v in (0.0, float(f(re)), float(f(rel))))
         rows.append(f"{NAME}\t{args}\tInvalidInput:{name}\t-\t-\t-\t-\t-\t-")
@@ -103,16 +116,26 @@ def header(tname: str, date: str, rows: list[str]) -> list[str]:
     return [
         f"# generator: tools/oracle/gen_colebrook.py {VERSION}; date {date}; {versions}",
         f"# type: {tn}; args: entry (0 = f, 1 = df/dRe), re, rel_roughness, exact values of the type",
-        "# route O: o = mpmath.findroot at 60 digits of the Colebrook-White law, slope by "
-        "mpmath.diff, rounded to f64",
-        "# bound: |y - o| <= k * (eps * scale + tiny); eps = 2^-52 (f64) or 2^-23 (f32); "
-        "tiny = the smallest normal value of the type; scale = |o|",
-        "# k: the smallest power of two at least 4 times the largest error of a float mirror of "
-        "the Newton method over the two entries of one call, at least 16",
-        "# route X: x = fluids.friction.Colebrook in float64 for entry 0, where it is within "
-        "1e-9 * scale of o; check |y - x| <= bound + |x - o|; the slope has no x",
-        "# route P: mono down (f) or up (df/dRe, negative and rising to 0) over re in one group; "
-        "no step against the direction larger than 2 * bound",
+        (
+            "# route O: o = mpmath.findroot at 60 digits of the Colebrook-White law, slope by "
+            "mpmath.diff, rounded to f64"
+        ),
+        (
+            "# bound: |y - o| <= k * (eps * scale + tiny); eps = 2^-52 (f64) or 2^-23 (f32); "
+            "tiny = the smallest normal value of the type; scale = |o|"
+        ),
+        (
+            "# k: the smallest power of two at least 4 times the largest error of a float mirror of "
+            "the Newton method over the two entries of one call, at least 16"
+        ),
+        (
+            "# route X: x = fluids.friction.Colebrook in float64 for entry 0, where it is within "
+            "1e-9 * scale of o; check |y - x| <= bound + |x - o|; the slope has no x"
+        ),
+        (
+            "# route P: mono down (f) or up (df/dRe, negative and rising to 0) over re in one group; "
+            "no step against the direction larger than 2 * bound"
+        ),
         "# error: InvalidInput:<argument name>",
         f"# k by function: {NAME} {ks}",
         "function\targs\terror\to\tscale\tk\tx\tmono\tgroup",
