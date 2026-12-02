@@ -45,7 +45,6 @@ def main() -> None:
     args = parser.parse_args()
     header = HEADER + f"# date: {args.date}; mpmath {mpmath.__version__}; numpy {np.__version__}\n"
     for name, dtype, eps in (("", np.float64, 2**-52), ("_f32", np.float32, 2**-23)):
-        del eps
         (ROOT / "tests" / "data" / f"pump_inverse{name}.tsv").write_text(header + "".join(rows(dtype, eps)), encoding="utf-8")
 
 
