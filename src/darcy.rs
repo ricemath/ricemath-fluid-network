@@ -229,28 +229,19 @@ pub fn darcy_weisbach_loss<T: Float>(
 /// Colebrook-White friction and slope `[f, df/dRe]`, using Newton on `y = 1/sqrt(f)`.
 /// Solves `y + a ln(A + B y) = 0`: `A = rel/3.7`, `B = 2.51/Re`, `a = 2/ln(10)`.
 /// Starts from Swamee-Jain; implicit slope is `-2 a B / (y^2 Re (A + B y + a B))`.
-///
 /// # Usage
-///
 /// `re` is finite and >= 4000; relative roughness is finite in [0, 1].
-/// Use the module path; roughness is dimensionless. Returns the Darcy friction factor.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] names the first invalid argument, in signature order.
 /// [`Error::NoConvergence`] after 30 steps or a nonpositive `A + B y`;
 /// [`Error::NoValue`] for nonfinite results.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_fluid_network::darcy::colebrook_friction_factor;
 /// let [f, slope] = colebrook_friction_factor(1e5_f64, 0.0).unwrap();
 /// assert!(f > 0.017 && f < 0.019 && slope < 0.0);
 /// ```
-///
 /// # See also
-///
 /// [`darcy_friction_factor`] for Swamee-Jain; [`darcy_weisbach_loss`] for pipe loss.
 pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T; 2], Error> {
     if !(re.is_finite() && re >= T::from_f64(4000.0)) {

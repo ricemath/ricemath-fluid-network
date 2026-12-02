@@ -36,6 +36,7 @@ BAD = [
 
 
 def f_of(r: mpmath.mpf, rel: float) -> mpmath.mpf:
+    """Return the high precision friction factor."""
     a, b = mpmath.mpf(rel) / mpmath.mpf("3.7"), mpmath.mpf("2.51")
     y = mpmath.findroot(
         lambda y: y + 2 * mpmath.log10(a + b / r * y),
@@ -46,6 +47,7 @@ def f_of(r: mpmath.mpf, rel: float) -> mpmath.mpf:
 
 
 def mirror(f: type, re: object, rel: object) -> list:
+    """Return the float mirror factor and slope."""
     ac, bc = rel / f(3.7), f(2.51) / re
     a = f(2) / f(math.log(10))
     y = f(1) / np.sqrt(mi.turbulent(f, re, rel)[0])
@@ -60,6 +62,7 @@ def mirror(f: type, re: object, rel: object) -> list:
 
 
 def build(tname: str) -> list[str]:
+    """Return the rows for one type."""
     f, eps = TYPES[tname]
     tiny = float(np.finfo(f).tiny)
     rows = []
@@ -95,7 +98,8 @@ def build(tname: str) -> list[str]:
     return rows
 
 
-def header(tname: str, date: str, rows: list[str]) -> list[str]:
+def header(tname: str, date: str) -> list[str]:
+    """Return the environment and validation rules."""
     versions = "; ".join(
         f"{name} {module.__version__}"
         for name, module in zip(("mpmath", "numpy", "scipy", "fluids"),
@@ -117,13 +121,14 @@ def header(tname: str, date: str, rows: list[str]) -> list[str]:
 
 
 def main() -> int:
+    """Generate both data files."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
     date = ap.parse_args().date
     DATA.mkdir(exist_ok=True)
     for tname, file in (("f64", "colebrook.tsv"), ("f32", "colebrook_f32.tsv")):
         rows = build(tname)
-        text = "\n".join([*header(tname, date, rows), *rows]) + "\n"
+        text = "\n".join([*header(tname, date), *rows]) + "\n"
         (DATA / file).write_text(text, encoding="utf-8")
     return 0
 
