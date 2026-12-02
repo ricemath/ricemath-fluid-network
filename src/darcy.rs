@@ -47,7 +47,7 @@
 //!
 //! The result of `darcy_weisbach_loss` is `[h, dh/dq]`; `h` has the sign of `q`.
 
-use crate::error::{Error, invalid, check_finite, check_non_negative, check_positive, invalid, values};
+use crate::error::{Error, check_finite, check_non_negative, check_positive, invalid, values};
 use crate::float::Float;
 use crate::model::{GRAVITY, area};
 
