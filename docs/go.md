@@ -1,0 +1,141 @@
+# Go library: package `fluidnetwork`
+
+A pure Go port of every public function of the Rust crate `ricemath-fluid-network`. The Go
+functions take the steps of the Rust code.
+
+## Status
+
+| Part | Content | State |
+|---|---|---|
+| 1 | Shared types, errors, float helpers, `HazenWilliamsLoss` | done |
+| 2 | Friction factors and Darcy-Weisbach functions | done |
+| 3 | Demand, pump and tank functions | done |
+| 4 | Linear solver and the global gradient method | done |
+| 5 | Input file reader, `ManningLoss`, `MinorLoss` | done |
+| 6 | Fixture replays | done |
+| 7 | `EpsRun` and the function-map test | done |
+| 8 | This document, the checked example, the README line | done |
+
+## Use
+
+- Module path: `github.com/ricemath/ricemath-fluid-network-rust/go`; package `fluidnetwork`.
+- Go 1.24 or newer. Standard library only: no `require` line and no `go.sum`.
+- The module is not published. Use it from a clone with a `replace` line in your `go.mod`:
+
+```text
+require github.com/ricemath/ricemath-fluid-network-rust/go v0.0.0
+replace github.com/ricemath/ricemath-fluid-network-rust/go => /path/to/clone/go
+```
+
+## API
+
+`float32` and `float64` work through the type set `Float` (`~float32 | ~float64`). Head and
+head loss are in m of water, flow is in m^3/s, length and diameter are in m, tank level is in m.
+Public types have no package name in them. A function that gives a
+value and its derivative returns `[2]T`.
+
+| Rust | Go |
+|---|---|
+| `reynolds` | `Reynolds` |
+| `darcy_friction_factor` | `DarcyFrictionFactor` |
+| `darcy_weisbach_loss` | `DarcyWeisbachLoss` |
+| `colebrook_friction_factor` | `ColebrookFrictionFactor` |
+| `churchill_friction_factor` | `ChurchillFrictionFactor` |
+| `haaland_friction_factor` | `HaalandFrictionFactor` |
+| `emitter_flow` | `EmitterFlow` |
+| `pressure_demand` | `PressureDemand` |
+| `eps_run` | `EpsRun` |
+| `gga_solve` | `GgaSolve` |
+| `hazen_williams_loss` | `HazenWilliamsLoss` |
+| `hazen_williams_resistance` | `HazenWilliamsResistance` |
+| `inp_counts` | `InpCounts` |
+| `inp_read` | `InpRead` |
+| `flow_unit_factor` | `FlowUnitFactor` |
+| `pipe_loss` | `PipeLoss` |
+| `ldlt_solve` | `LdltSolve` |
+| `manning_loss` | `ManningLoss` |
+| `minor_loss` | `MinorLoss` |
+| `work_len` | `WorkLen` |
+| `check_slices` | `CheckSlices` |
+| `pump_curve_one_point` | `PumpCurveOnePoint` |
+| `pump_curve_three_points` | `PumpCurveThreePoints` |
+| `pump_gain` | `PumpGain` |
+| `pump_flow_at_head` | `PumpFlowAtHead` |
+| `tank_area` | `TankArea` |
+| `tank_volume` | `TankVolume` |
+| `tank_step` | `TankStep` |
+| `pattern_factor` | `PatternFactor` |
+| `curve_tank_volume` | `CurveTankVolume` |
+| `curve_tank_level` | `CurveTankLevel` |
+| `tank_fill_time` | `TankFillTime` |
+| `curve_tank_fill_time` | `CurveTankFillTime` |
+| `curve_tank_step` | `CurveTankStep` |
+
+| Rust type | Go type |
+|---|---|
+| `Error` | the 5 error types of the section Errors |
+| `Law` | `Law` (with `HazenWilliams`, `DarcyWeisbach`, `ChezyManning`) |
+| `Junction`, `FixedHead`, `Pipe`, `Tank`, `Network` | `Junction`, `FixedHead`, `Pipe`, `Tank`, `Network` |
+| `Options`, `Stats` | `Options`, `Stats` |
+| `EpsModel`, `EpsBuffers`, `EpsResults` | `EpsModel`, `EpsBuffers`, `EpsResults` |
+
+## Errors
+
+| Rust variant | Go sentinel | Go type | Text (as the Rust `Display`) |
+|---|---|---|---|
+| `InvalidInput` | `ErrInvalidInput` | `InvalidInputError` | `invalid input <name>: <reason>` |
+| `Singular` | `ErrSingular` | `SingularError` | `singular: junction <n> has no path to a fixed-head node` |
+| `NoConvergence` | `ErrNoConvergence` | `NoConvergenceError` | `no convergence after <n> iterations` |
+| `NoValue` | `ErrNoValue` | `NoValueError` | `no value: <reason>` |
+| `Parse` | `ErrParse` | `ParseError` | `parse error at line <n>: <reason>` |
+
+Test a category with `errors.Is(err, fluidnetwork.ErrInvalidInput)`. Read the fields with
+`errors.As(err, &target)`, where `target` is a pointer to the error type.
+
+## Results and bits
+
+The Go functions take the steps of the Rust code, but the transcendental functions of Go's `math`
+are not the `libm` algorithms, and Go computes the `float32` ones in `float64`. A Go result can
+differ from the Rust result in the last bits. The results are not bit-identical to the Rust results.
+
+The Go tests hold every result within the tolerance of each fixture row, the same bounds as the
+Rust tests. A product that feeds a sum is written `T(x*y) + z`, so that no architecture fuses it into
+an FMA.
+
+## Tests
+
+The Go tests replay the fixture files `tests/fixtures/values.tsv` and `tests/fixtures/values_f32.tsv`.
+The Go steps of `tools/gate.sh` run these commands in `go/`:
+
+- `gofumpt -l .` and `goimports -l .` (print nothing)
+- `go vet ./...`
+- `staticcheck ./...`
+- `golangci-lint run ./...` (configuration `go/.golangci.yml`)
+- `go test -race ./...`
+- cross builds with `go build ./...` for linux/arm64, darwin/arm64, windows/amd64, js/wasm and
+  big-endian linux/s390x
+
+## Example
+
+The code of these parts is in `go/example_test.go`. The Go test `TestDocsGoHoldsTheExample` keeps
+the code and the output equal to this document.
+
+```go
+r, err := fluidnetwork.EmitterFlow(0.0, 0.5, -5.0)
+fmt.Printf("err=%v q=%.10g dq=%.10g\n", err, r[0], r[1])
+```
+
+```go
+_, err := fluidnetwork.HazenWilliamsLoss(math.NaN(), 1.0, 0.1, 100.0)
+var in *fluidnetwork.InvalidInputError
+fmt.Println(errors.Is(err, fluidnetwork.ErrInvalidInput), errors.As(err, &in))
+fmt.Println(in.Name, "|", err)
+```
+
+<!-- expected output of go/example_test.go -->
+
+```text
+err=<nil> q=0 dq=0
+true true
+q | invalid input q: must be finite
+```
