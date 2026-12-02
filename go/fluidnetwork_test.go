@@ -52,11 +52,11 @@ func TestErrors(t *testing.T) {
 			}
 			wrapped := fmt.Errorf("context: %w", tc.err)
 			for _, other := range cases {
-				if errors.Is(wrapped, other.sentinel) != (tc.sentinel == other.sentinel) {
+				if errors.Is(wrapped, other.sentinel) != errors.Is(tc.sentinel, other.sentinel) {
 					t.Fatalf("wrong sentinel match: %v", other.sentinel)
 				}
 			}
-			if !errors.As(wrapped, tc.target) || reflect.ValueOf(tc.target).Elem().Interface() != tc.err {
+			if !errors.As(wrapped, tc.target) || !reflect.DeepEqual(reflect.ValueOf(tc.target).Elem().Interface(), tc.err) {
 				t.Fatal("typed error fields lost")
 			}
 		})
