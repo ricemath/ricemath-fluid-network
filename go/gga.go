@@ -19,24 +19,19 @@ func assembleGga[T Float](net *Network[T], a, f, p, y, q []T) {
 		if !pipe.Open {
 			continue
 		}
-		s, e := pipe.Start, pipe.End
-		pk, c := p[k], q[k]-y[k]
-		if s < n {
-			a[s*n+s] += pk
-			f[s] -= c
-		}
-		if e < n {
-			a[e*n+e] += pk
-			f[e] += c
-		}
-		switch {
-		case s < n && e < n:
-			a[s*n+e] -= pk
-			a[e*n+s] -= pk
-		case s >= n && e < n:
-			f[e] += T(pk * nodeHead(net, f, s))
-		case e >= n && s < n:
-			f[s] += T(pk * nodeHead(net, f, e))
+		ends := [2]int{pipe.Start, pipe.End}
+		for side, s := range ends {
+			if s >= n {
+				continue
+			}
+			e := ends[1-side]
+			a[s*n+s] += p[k]
+			f[s] -= T(1-2*side) * T(q[k]-y[k])
+			if e < n {
+				a[s*n+e] -= p[k]
+			} else {
+				f[s] += T(p[k] * nodeHead(net, f, e))
+			}
 		}
 	}
 }
@@ -93,23 +88,17 @@ func updateGga[T Float](net *Network[T], f, p, y, q []T) (T, error) {
 	return scalarValue(dsum / max(qsum, minPositive[T]()))
 }
 
-// GgaSolve solves pipe equations h(q) = H_start-H_end and junction continuity
-// by the global gradient system A H = F. Heads and lengths are in m, flows in
-// m^3/s; loss returns [h, dh/dq]. Open pipes start at 1 m/s, closed pipes at zero.
-// Caller supplies WorkLen entries plus one head per junction and flow per pipe.
-// InvalidInputError checks network, options, then work, heads and flows in order.
-// Loss errors pass through; SingularError identifies a failed head-system pivot,
-// NoValueError a nonfinite result, NoConvergenceError the exhausted iteration limit.
-// net and options must be non-nil; two successive changes must meet tolerance.
+// GgaSolve solves h(q) = H_start-H_end and junction continuity through A H = F, using caller work slices; SI heads in m, flows in m^3/s, loss returns [h, dh/dq].
+// Non-nil net/options required. Open pipes start at 1 m/s, closed at zero; convergence requires two successive changes within tolerance.
+// Errors: InvalidInputError (network, options, work, heads, flows, in order), loss callback errors, SingularError (pivot), NoValueError (nonfinite), NoConvergenceError (iteration limit).
 func GgaSolve[T Float](net *Network[T], loss func(int, T) ([2]T, error), options *Options[T], work, heads, flows []T) (Stats[T], error) {
 	if err := firstError(net.Check(), options.Check(), CheckSlices(net, work, heads, flows)); err != nil {
 		return Stats[T]{}, err
 	}
 	n, np := len(heads), len(flows)
-	a := work[:n*n]
-	f := work[n*n : n*n+n]
-	p := work[n*n+n : n*n+n+np]
-	y := work[n*n+n+np : n*n+n+2*np]
+	a, rest := work[:n*n], work[n*n:]
+	f, rest := rest[:n], rest[n:]
+	p, y := rest[:np], rest[np:2*np]
 	for k, pipe := range net.Pipes {
 		flows[k] = 0
 		if pipe.Open {
