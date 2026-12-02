@@ -20,6 +20,7 @@ func headlossReplays[T Float](t *testing.T) {
 		t.Fatal(c)
 	}
 }
+
 func TestHazenWilliamsLossHazenWilliamsResistanceReplays(t *testing.T) {
 	headlossReplays[float64](t)
 	headlossReplays[float32](t)
@@ -50,6 +51,7 @@ func TestHazenWilliamsLossProperties(t *testing.T) {
 		t.Fatal("monotonicity")
 	}
 }
+
 func TestHazenWilliamsLossZeroAndErrors(t *testing.T) {
 	z, e := HazenWilliamsLoss(float32(0), 10, 0.1, 120)
 	if e != nil || math.Float32bits(z[0]) != 0 || math.Float32bits(z[1]) != 0 {

@@ -2,8 +2,10 @@ package fluidnetwork
 
 import "math"
 
-const hwExponent = 1.0 / 0.54
-const gravity = 9.80665
+const (
+	hwExponent = 1.0 / 0.54
+	gravity    = 9.80665
+)
 
 func area[T Float](d T) T { return T(math.Pi) * d * d / 4 }
 func scalarValue[T Float](v T) (T, error) {
@@ -13,6 +15,7 @@ func scalarValue[T Float](v T) (T, error) {
 	}
 	return v, nil
 }
+
 func hwBase[T Float](length, diameter, c T) (T, error) {
 	if err := checkPositive("length", length); err != nil {
 		return 0, err
