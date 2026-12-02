@@ -32,14 +32,14 @@ func isFinite[T Float](x T) bool {
 	return !math.IsInf(v, 0) && !math.IsNaN(v)
 }
 
-func abs[T Float](x T) T            { return T(math.Abs(float64(x))) }
-func sqrt[T Float](x T) T           { return T(math.Sqrt(float64(x))) }
-func powf[T Float](x, y T) T        { return T(math.Pow(float64(x), float64(y))) }
-func ln[T Float](x T) T             { return T(math.Log(float64(x))) }
-func ln1p[T Float](x T) T           { return T(math.Log1p(float64(x))) }
-func log10[T Float](x T) T          { return T(math.Log10(float64(x))) }
-func exp[T Float](x T) T            { return T(math.Exp(float64(x))) }
-func floor[T Float](x T) T          { return T(math.Floor(float64(x))) }
+func abs[T Float](x T) T     { return T(math.Abs(float64(x))) }
+func sqrt[T Float](x T) T    { return T(math.Sqrt(float64(x))) }
+func powf[T Float](x, y T) T { return T(math.Pow(float64(x), float64(y))) }
+func ln[T Float](x T) T      { return T(math.Log(float64(x))) }
+func ln1p[T Float](x T) T    { return T(math.Log1p(float64(x))) }
+func log10[T Float](x T) T   { return T(math.Log10(float64(x))) }
+func exp[T Float](x T) T     { return T(math.Exp(float64(x))) }
+func floor[T Float](x T) T   { return T(math.Floor(float64(x))) }
 
 // checkPositive checks that v is finite and greater than 0.
 func checkPositive[T Float](name string, v T) error {
