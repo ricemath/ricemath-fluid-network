@@ -64,9 +64,7 @@ func ggaSlopes[T Float](net *Network[T], loss func(int, T) ([2]T, error), q, p, 
 			return err
 		}
 		p[k], y[k] = v[1], v[0]
-		if v[1] > largest {
-			largest = v[1]
-		}
+		largest = max(largest, v[1])
 	}
 	floor := max(T(largest*sqrt(epsilon[T]())), minPositive[T]())
 	for k, pipe := range net.Pipes {
@@ -104,13 +102,7 @@ func updateGga[T Float](net *Network[T], f, p, y, q []T) (T, error) {
 // NoValueError a nonfinite result, NoConvergenceError the exhausted iteration limit.
 // net and options must be non-nil; two successive changes must meet tolerance.
 func GgaSolve[T Float](net *Network[T], loss func(int, T) ([2]T, error), options *Options[T], work, heads, flows []T) (Stats[T], error) {
-	if err := net.Check(); err != nil {
-		return Stats[T]{}, err
-	}
-	if err := options.Check(); err != nil {
-		return Stats[T]{}, err
-	}
-	if err := CheckSlices(net, work, heads, flows); err != nil {
+	if err := firstError(net.Check(), options.Check(), CheckSlices(net, work, heads, flows)); err != nil {
 		return Stats[T]{}, err
 	}
 	n, np := len(heads), len(flows)
