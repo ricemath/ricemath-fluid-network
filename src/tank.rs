@@ -262,3 +262,105 @@ pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Er
     let [_, factor] = values([m, factor_at(factors, m)])?;
     Ok(factor)
 }
+
+/// Validate the entire curve before checking the query or interpolating.
+fn check_curve<T: Float>(curve: &[[T; 2]]) -> Result<(), Error> {
+    if curve.len() < 2 {
+        return Err(invalid("curve", "must contain at least two points"));
+    }
+    let mut previous = None;
+    for &[level, volume] in curve {
+        check_non_negative("curve", level)?;
+        check_non_negative("curve", volume)?;
+        if let Some([h, v]) = previous {
+            if level <= h || volume <= v {
+                return Err(invalid("curve", "coordinates must strictly increase"));
+            }
+        }
+        previous = Some([level, volume]);
+    }
+    Ok(())
+}
+
+/// Walk consecutive points in the selected coordinate order without indexing.
+fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T, Error> {
+    check_curve(curve)?;
+    check_finite(name, x)?;
+    let mut previous = None;
+    for &[level, volume] in curve {
+        let [next_x, next_y] = if name == "level" { [level, volume] } else { [volume, level] };
+        if x < next_x {
+            let Some([left_x, left_y]) = previous else {
+                return Err(invalid(name, "must be within the curve"));
+            };
+            let [y] = values([left_y + (x - left_x) * ((next_y - left_y) / (next_x - left_x))])?;
+            return Ok(y);
+        }
+        previous = Some([next_x, next_y]);
+    }
+    if let Some([last_x, last_y]) = previous {
+        if x <= last_x {
+            let [y] = values([last_y])?;
+            return Ok(y);
+        }
+    }
+    Err(invalid(name, "must be within the curve"))
+}
+
+/// Stored volume in m^3 at a level in m, interpolated from caller points.
+///
+/// # Usage
+///
+/// Supply at least two finite `(level, volume)` points, both coordinates
+/// nonnegative at the first point and strictly increasing throughout. The finite
+/// level must lie within the curve. Between points use the slope of that segment;
+/// the final point returns its supplied volume. No extrapolation is performed.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] names `curve` for invalid points, then `level` for an
+/// invalid query. [`Error::NoValue`] means the interpolated result is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::tank::curve_tank_volume;
+/// let volume = curve_tank_volume(&[[1.0_f64, 2.0], [3.0, 8.0]], 2.0).unwrap();
+/// assert_eq!(volume.to_bits(), 5.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`curve_tank_level`]: inverse lookup; [`tank_volume`]: cylindrical tank volume.
+pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Error> {
+    curve_value(curve, level, "level")
+}
+
+/// Water level in m at a volume in m^3, interpolated from caller points.
+///
+/// # Usage
+///
+/// Supply at least two finite `(level, volume)` points with both coordinates
+/// initially nonnegative and strictly increasing. The finite volume must lie within
+/// the curve. Interpolate with volume as the independent coordinate; the final
+/// point returns its supplied level.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] names `curve` for invalid points, then `volume` for an
+/// invalid query. [`Error::NoValue`] means the interpolated result is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::tank::curve_tank_level;
+/// let level = curve_tank_level(&[[1.0_f64, 2.0], [3.0, 8.0]], 5.0).unwrap();
+/// assert_eq!(level.to_bits(), 2.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`curve_tank_volume`]: forward lookup; [`tank_step`]: cylindrical tank time step.
+pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Error> {
+    curve_value(curve, volume, "volume")
+}
