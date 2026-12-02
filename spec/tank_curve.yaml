@@ -1,0 +1,27 @@
+name: tank_curve
+module: tank
+status: implemented
+row: FNET-TANK-VOLUME-CURVES
+functions: [curve_tank_volume, curve_tank_level]
+signatures: |
+  pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Error>
+  pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Error>
+summary: "piecewise linear volume and inverse level from caller level-volume points"
+fixture: ../data/tank_curve.tsv curve_tank_volume
+formula: "i = last x[i] <= x; last point returns y[i]; otherwise y[i] + (x-x[i])*((y[i+1]-y[i])/(x[i+1]-x[i]))"
+range_note: "curve first: at least two finite points, initially nonnegative, both coordinates strictly increasing; then finite level or volume within the curve; nonfinite result is NoValue"
+citations:
+  - source: "level-volume table interpolation; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact Fractions rounded to the type; both generated data files, bound k (eps scale + tiny), named errors"
+    test: tests/tank_curve.rs
+  - route: X
+    what: "independent numpy.interp; error bounded by the row bound plus |x-o|"
+    test: tests/tank_curve.rs
+  - route: P
+    what: "exact knots, monotonic groups, inverse round trips and constant-area curves in both types"
+    test: tests/tank_curve.rs
+types: [f32, f64]
