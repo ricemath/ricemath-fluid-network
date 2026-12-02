@@ -1,0 +1,28 @@
+name: tank_time
+module: tank
+status: implemented
+row: FNET-TANK-FILL-TIME-AND-CURVE-STEP
+functions: [tank_fill_time, curve_tank_fill_time, curve_tank_step]
+signatures: |
+  pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T, Error>
+  pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> Result<T, Error>
+  pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -> Result<T, Error>
+summary: "constant-inflow time to a tank limit and one explicit curve tank step"
+fixture: ../data/tank_time.tsv tank_fill_time
+formula: "time = volume gap in flow direction / |inflow|; step = inverse curve of clamp(volume + inflow * dt, first volume, last volume)"
+range_note: "tank and level as tank_step; curve and level as curve_tank_volume; inflow finite; dt finite and positive; zero-inflow time and nonfinite results are NoValue"
+citations:
+  - source: "tank mass balance; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact Fractions with pi at 60 digits rounded to type; both data files within k (eps scale + tiny), six error rows"
+    test: tests/tank_time.rs
+  - route: X
+    what: "independent numpy float64 and numpy.interp, within row bound plus |x-o|"
+    test: tests/tank_time.rs
+  - route: P
+    what: "constant-area agreement, endpoint events, zero flow identity and volume-gap mass balance in f32 and f64"
+    test: tests/tank_time.rs
+types: [f32, f64]
