@@ -77,7 +77,6 @@ func updateGga[T Float](net *Network[T], f, p, y, q []T) (T, error) {
 }
 
 // GgaSolve solves h(q) = H_start-H_end and junction continuity through A H = F, using caller work slices; SI heads in m, flows in m^3/s, loss returns [h, dh/dq].
-// Non-nil net/options required. Open pipes start at 1 m/s, closed at zero; convergence requires two successive changes within tolerance.
 // Errors: InvalidInputError (network, options, work, heads, flows, in order), loss callback errors, SingularError (pivot), NoValueError (nonfinite), NoConvergenceError (iteration limit).
 func GgaSolve[T Float](net *Network[T], loss func(int, T) ([2]T, error), options *Options[T], work, heads, flows []T) (Stats[T], error) {
 	if err := firstError(net.Check(), options.Check(), CheckSlices(net, work, heads, flows)); err != nil {
