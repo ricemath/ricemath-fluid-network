@@ -107,7 +107,6 @@ func inpRoundTrip[T Float](t *testing.T) {
 	}
 }
 func TestInpReadRoundTrip(t *testing.T) { inpRoundTrip[float64](t); inpRoundTrip[float32](t) }
-
 func TestInpReadWrongSliceLengths(t *testing.T) {
 	for i := 0; i < 8; i++ {
 		tables, err := inpStorage[float64](part5Text)
