@@ -6,3 +6,6 @@ Rust model tests use no fixture files and no model functions occur in values.tsv
 Focused race tests are running; checked the implementation against Rust and formatted the authorized files.
 Added edge tests for exact tank error precedence and valid networks with only fixed heads; no fixture replay exists in the Rust model tests.
 Initial focused race tests passed. The gate passed Rust lint, tests, no_std tests, docs, and fixture checks; Go checks are next.
+Gate stopped at staticcheck because its default cache is read-only; rerun with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
+All five focused race tests pass for float32 and float64. Omitting model.go produces undefined model symbols, confirming the tests require the port.
+Writable-cache gate passed Go build, vet, formatting, staticcheck, and golangci-lint with zero issues; race tests and cross builds are finishing.
