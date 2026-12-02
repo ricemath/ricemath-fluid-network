@@ -6,28 +6,22 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
 
-func epsModel[T Float](d epsData[T]) EpsModel[T] {
-	m := EpsModel[T]{
-		Law: HazenWilliams[T](), Pattern: d.pattern,
-		PatternStep: d.patternStep, HydraulicStep: d.hydraulicStep, Steps: d.steps,
+func epsModel[T Float](a []T) EpsModel[T] {
+	g := groups(a, 10, ints(a[2], a[3], a[4], a[5], a[9]), []int{2, 1, 5, 7, 1})
+	return EpsModel[T]{
+		Junctions:  chunks(g[0], 2, func(v []T) Junction[T] { return Junction[T]{v[0], v[1]} }),
+		Reservoirs: chunks(g[1], 1, func(v []T) FixedHead[T] { return FixedHead[T]{v[0]} }),
+		Tanks:      chunks(g[2], 5, func(v []T) Tank[T] { return *decodedTank(v) }),
+		Pipes: chunks(g[3], 7, func(v []T) Pipe[T] {
+			return Pipe[T]{intOf(v[0]), intOf(v[1]), v[2], v[3], v[4], v[5], intOf(v[6]) != 0}
+		}),
+		Law: HazenWilliams[T](), Pattern: g[4], Steps: intOf(a[6]), HydraulicStep: a[7], PatternStep: a[8],
 	}
-	for _, j := range d.junctions {
-		m.Junctions = append(m.Junctions, Junction[T]{j.elevation, j.demand})
-	}
-	for _, r := range d.reservoirs {
-		m.Reservoirs = append(m.Reservoirs, FixedHead[T]{r})
-	}
-	for _, v := range d.tanks {
-		m.Tanks = append(m.Tanks, Tank[T]{v.elevation, v.initLevel, v.minLevel, v.maxLevel, v.diameter})
-	}
-	for _, p := range d.pipes {
-		m.Pipes = append(m.Pipes, Pipe[T]{p.start, p.end, p.length, p.diameter, p.roughness, p.minorLoss, p.open})
-	}
-	return m
 }
 
 func epsLengths[T Float](m *EpsModel[T]) [6]int {
@@ -48,7 +42,7 @@ func runEps[T Float](m *EpsModel[T]) (EpsResults[T], error) {
 
 func replayEps[T Float](a []T) (T, error) {
 	d := eps(a)
-	m := epsModel(d)
+	m := epsModel(a)
 	r, err := runEps(&m)
 	if err != nil {
 		return 0, err
@@ -68,11 +62,9 @@ func solvedEps(t *testing.T, f func(*EpsModel[float64], EpsResults[float64])) {
 		if r.function != "eps_run" || r.errText != "" {
 			continue
 		}
-		m := epsModel(eps(r.args))
+		m := epsModel(r.args)
 		out, err := runEps(&m)
-		if err != nil {
-			t.Fatal(err)
-		}
+		epsRequire(t, err == nil, err)
 		f(&m, out)
 	}
 }
@@ -113,12 +105,8 @@ func TestEpsRunTankVolumesBalanceAndLevelsStayInLimits(t *testing.T) {
 	epsRequire(t, balanced > 0, "no unclamped tank step")
 }
 
-func epsBits(v []float64) []uint64 {
-	out := make([]uint64, len(v))
-	for i, x := range v {
-		out[i] = math.Float64bits(x)
-	}
-	return out
+func epsEqual(a, b []float64) bool {
+	return slices.EqualFunc(a, b, func(x, y float64) bool { return math.Float64bits(x) == math.Float64bits(y) })
 }
 
 func TestEpsRunStepZeroIsOneGradientSolve(t *testing.T) {
@@ -135,11 +123,9 @@ func TestEpsRunStepZeroIsOneGradientSolve(t *testing.T) {
 		h, q := make([]float64, len(js)), make([]float64, len(m.Pipes))
 		o := OptionsStandard[float64]()
 		_, err := GgaSolve(&net, func(k int, x float64) ([2]float64, error) { return PipeLoss(m.Law, &m.Pipes[k], x) }, &o, make([]float64, WorkLen(len(h), len(q))), h, q)
-		if err != nil {
-			t.Fatal(err)
-		}
-		epsRequire(t, reflect.DeepEqual(epsBits(r.Heads[:len(h)]), epsBits(h)), "step zero heads differ")
-		epsRequire(t, reflect.DeepEqual(epsBits(r.Flows[:len(q)]), epsBits(q)), "step zero flows differ")
+		epsRequire(t, err == nil, err)
+		epsRequire(t, epsEqual(r.Heads[:len(h)], h), "step zero heads differ")
+		epsRequire(t, epsEqual(r.Flows[:len(q)], q), "step zero flows differ")
 	})
 }
 
@@ -158,13 +144,11 @@ func TestEpsRunConstantPatternWithoutTanksRepeatsEachStep(t *testing.T) {
 	m.Pattern = []float64{1, 1, 1}
 	m.Steps = 4
 	r, err := runEps(&m)
-	if err != nil {
-		t.Fatal(err)
-	}
+	epsRequire(t, err == nil, err)
 	for _, v := range [][]float64{r.Heads, r.Flows} {
 		n := len(v) / m.Steps
 		for s := 0; s < m.Steps; s++ {
-			epsRequire(t, reflect.DeepEqual(epsBits(v[s*n:(s+1)*n]), epsBits(v[:n])), "constant pattern changes solution")
+			epsRequire(t, epsEqual(v[s*n:(s+1)*n], v[:n]), "constant pattern changes solution")
 		}
 	}
 }
@@ -221,34 +205,23 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"curve_tank_level": CurveTankLevel[float64], "tank_fill_time": TankFillTime[float64],
 		"curve_tank_fill_time": CurveTankFillTime[float64], "curve_tank_step": CurveTankStep[float64],
 	}
-	found := map[string]bool{}
+	epsRequire(t, len(ports) == 34, "Go function count")
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z_]+)`)
 	for _, module := range []string{"darcy", "demand", "eps", "gga", "headloss", "inp", "law", "linalg", "manning", "minor", "model", "pump", "tank"} {
 		data, err := os.ReadFile(filepath.Clean(filepath.Join("..", "src", module+".rs")))
-		if err != nil {
-			t.Fatal(err)
-		}
+		epsRequire(t, err == nil, err)
 		source, _, _ := strings.Cut(string(data), "#[cfg(test)]")
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
 			name := match[1]
-			found[name] = true
 			port, ok := ports[name]
-			if !ok || port == nil || reflect.TypeOf(port).Kind() != reflect.Func {
-				t.Errorf("missing Go function for %s", name)
-			}
+			epsRequire(t, ok && port != nil && reflect.TypeOf(port).Kind() == reflect.Func, "missing Go function: "+name)
+			delete(ports, name)
 		}
 	}
-	for name := range ports {
-		if !found[name] {
-			t.Errorf("map has no Rust function: %s", name)
-		}
-	}
-	if len(found) != 34 {
-		t.Errorf("Rust function count: got %d, want 34", len(found))
-	}
+	epsRequire(t, len(ports) == 0, "Go function map contains names absent from Rust")
 }
 
-func epsRequire(t *testing.T, ok bool, message string) {
+func epsRequire(t *testing.T, ok bool, message any) {
 	t.Helper()
 	if !ok {
 		t.Fatal(message)
