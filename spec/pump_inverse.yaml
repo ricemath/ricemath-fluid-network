@@ -6,7 +6,7 @@ functions: [pump_flow_at_head]
 signatures: |
   pub fn pump_flow_at_head<T: Float>(curve: [T; 3], speed: T, head: T) -> Result<[T; 2], Error>
 summary: "inverse of the power-law pump curve at a head gain, with its derivative"
-fixture: pump_inverse.tsv pump_flow_at_head
+fixture: ../data/pump_inverse.tsv pump_flow_at_head
 formula: "s2 = s^2; u = s^(2-c); d = s2 h0 - h; q = (d/(r u))^(1/c); dq/dh = -q/(c d); d <= 0 gives NoValue"
 range_note: "curve finite with h0,r,c > 0; speed finite > 0; head finite >= 0; inverse is undefined at or above shutoff"
 citations:

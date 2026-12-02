@@ -1,0 +1,2 @@
+- Plan: gate fails with check_specs: spec/pump_inverse.yaml fixture pump_inverse.tsv missing. Inspect tests/data and generator, regenerate or fix fixture path, run gate.
+- Fixed spec fixture path to ../data/pump_inverse.tsv (checker resolves under tests/fixtures). Running gate.
