@@ -37,11 +37,10 @@ func assembleGga[T Float](net *Network[T], a, f, p, y, q []T) {
 }
 
 func minPositive[T Float]() T {
-	v := math.Ldexp(1, -1022)
 	if is32[T]() {
-		v = math.Ldexp(1, -126)
+		return T(0x1p-126)
 	}
-	return T(v)
+	return T(0x1p-1022)
 }
 
 func ggaSlopes[T Float](net *Network[T], loss func(int, T) ([2]T, error), q, p, y []T) error {
@@ -50,11 +49,7 @@ func ggaSlopes[T Float](net *Network[T], loss func(int, T) ([2]T, error), q, p, 
 		if !pipe.Open {
 			continue
 		}
-		v, err := loss(k, q[k])
-		if err != nil {
-			return err
-		}
-		v, err = values(v)
+		v, err := checkedValues(loss(k, q[k]))
 		if err != nil {
 			return err
 		}

@@ -21,12 +21,9 @@ func hydraulicReplays[T Float](t *testing.T) {
 		"hazen_williams_loss":       func(a []T) (T, error) { v, e := HazenWilliamsLoss(a[1], a[2], a[3], a[4]); return at(v, a[0]), e },
 		"gga_solve":                 replayGga[T],
 	}
-	suffix := ".tsv"
-	if is32[T]() {
-		suffix = "_f32.tsv"
-	}
-	for i, base := range []string{"fixtures/values", "data/colebrook", "data/friction_explicit"} {
-		table, err := fixture.Read("../tests/" + base + suffix)
+	for base, want := range map[string]int{"fixtures/values": 417, "data/colebrook": 24, "data/friction_explicit": 40} {
+		file := strings.Replace(fileOf[T](), "values", base, 1)
+		table, err := fixture.Read("../tests/" + file)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -52,10 +49,10 @@ func hydraulicReplays[T Float](t *testing.T) {
 			v, e := law(a)
 			s.check(r, f[0]+" "+f[1], float64(v), e)
 		}
-		if s.rows != []int{417, 24, 40}[i] || len(s.failures) > 0 {
+		if s.rows != want || len(s.failures) > 0 {
 			t.Fatalf("%s: %+v %v", base, s.report, s.failures)
 		}
-		t.Logf("%s%s: %+v", base, suffix, s.report)
+		t.Logf("%s: %+v", file, s.report)
 	}
 }
 

@@ -2,15 +2,13 @@ package fluidnetwork
 
 func replayGga[T Float](a []T) (T, error) {
 	d := network(a)
-	n := Network[T]{}
-	for _, j := range d.junctions {
-		n.Junctions = append(n.Junctions, Junction[T]{j.elevation, j.demand})
-	}
-	for _, f := range d.fixed {
-		n.Fixed = append(n.Fixed, FixedHead[T]{f})
-	}
-	for _, p := range d.pipes {
-		n.Pipes = append(n.Pipes, Pipe[T]{p.start, p.end, p.length, p.diameter, p.roughness, p.minorLoss, p.open})
+	g := groups(a, 5, ints(a[2], a[3], a[4]), []int{2, 1, 7})
+	n := Network[T]{
+		Junctions: chunks(g[0], 2, func(v []T) Junction[T] { return Junction[T]{v[0], v[1]} }),
+		Fixed:     chunks(g[1], 1, func(v []T) FixedHead[T] { return FixedHead[T]{v[0]} }),
+		Pipes: chunks(g[2], 7, func(v []T) Pipe[T] {
+			return Pipe[T]{intOf(v[0]), intOf(v[1]), v[2], v[3], v[4], v[5], intOf(v[6]) != 0}
+		}),
 	}
 	h, q := make([]T, len(n.Junctions)), make([]T, len(n.Pipes))
 	o := OptionsStandard[T]()
@@ -25,8 +23,8 @@ func replayGga[T Float](a []T) (T, error) {
 	if e != nil {
 		return 0, e
 	}
-	if d.kind == 0 {
-		return h[d.index], nil
+	if intOf(a[0]) == 0 {
+		return h[intOf(a[1])], nil
 	}
-	return q[d.index], nil
+	return q[intOf(a[1])], nil
 }
