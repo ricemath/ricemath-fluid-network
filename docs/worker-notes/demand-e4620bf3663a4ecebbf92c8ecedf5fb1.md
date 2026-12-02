@@ -9,3 +9,4 @@ Strict Go lint now reports zero issues. Added malformed-table edge cases; the fu
 The missing-Go branch skips all five new steps and ends GATE GREEN. Existing Rust tests, no_std tests, and docs passed; full gate is reaching Go checks.
 Full gate reached Go lint, then staticcheck could not write its default cache. Retrying with XDG_CACHE_HOME under /tmp; no repository configuration change is needed.
 All Go build, format, lint, race-test, and benchmark steps passed. Cross builds are running; the no-cc fallback also passed its tests.
+Final: tools/gate.sh exited 0 with GATE GREEN; elapsed 57.58 seconds, including 50.15 seconds for the added Go steps. All five cross builds and s390x vet passed. Suggested commit timing: Go gate steps add 50.15 seconds on this run. Git writes are left to the launcher.
