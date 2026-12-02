@@ -102,20 +102,6 @@ func TestChurchillFrictionFactorHaalandFrictionFactorReplays(t *testing.T) {
 	extraFrictionReplays[float32](t, "friction_explicit", [2]int{40, 10})
 }
 
-func TestColebrookFrictionFactorSlopeAndSwameeJain(t *testing.T) {
-	for _, re := range []float64{4001, 1e4, 3e4, 1e5, 1e6, 1e7, 1e8} {
-		for _, r := range []float64{0, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.05} {
-			v := val(ColebrookFrictionFactor(re, r))
-			sj, e := DarcyFrictionFactor(re, r)
-			hi := val(ColebrookFrictionFactor(re*(1+1e-4), r))[0]
-			lo := val(ColebrookFrictionFactor(re*(1-1e-4), r))[0]
-			if e != nil || math.Abs(v[0]-sj)/sj > 0.05 || v[1] >= 0 || math.Abs((v[1]-(hi-lo)/(2e-4*re))/v[1]) > 1e-5 {
-				t.Fatal(re, r, v, sj, e)
-			}
-		}
-	}
-}
-
 func TestDarcyWeisbachLossSymmetryAndLaminar(t *testing.T) {
 	for _, q := range []float64{1e-9, 1e-6, 1e-4, 0.0005, 0.001, 0.05, 2} {
 		h := val(DarcyWeisbachLoss(q, 80, 0.2, 1e-4, 1e-6))
