@@ -11,7 +11,6 @@ import (
 // FlowUnits identifies file flow units. FlowUnitFactor converts them to m³/s.
 type FlowUnits int
 
-// Flow units in the same order as the Rust variants.
 const (
 	CFS FlowUnits = iota
 	GPM
@@ -28,7 +27,6 @@ const (
 // HeadlossFormula identifies a file formula; values retain file units.
 type HeadlossFormula int
 
-// Head loss formula codes used by the input reader.
 const (
 	HeadlossHazenWilliams HeadlossFormula = iota
 	HeadlossDarcyWeisbach
@@ -143,14 +141,6 @@ func inpOption(data string, line int, o *InpOptions) error {
 	return nil
 }
 
-func inpNode[T Float](t *InpTables[T], id string, line int) (int, error) {
-	i := slices.Index(slices.Concat(t.JunctionIDs, t.ReservoirIDs, t.TankIDs), id)
-	if i < 0 {
-		return 0, inpParse(line, "unknown node")
-	}
-	return i, nil
-}
-
 func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) error {
 	f, err := inpFields(data, line, []int{2, 2, 6, 6}[section])
 	if err != nil {
@@ -158,11 +148,10 @@ func inpRecord[T Float](data string, line, section, i int, t *InpTables[T]) erro
 	}
 	start, end := 0, 0
 	if section == 3 {
-		start, err = inpNode(t, f[1], line)
-		last, e := inpNode(t, f[2], line)
-		end = last
-		if err = firstError(err, e); err != nil {
-			return err
+		ids := slices.Concat(t.JunctionIDs, t.ReservoirIDs, t.TankIDs)
+		start, end = slices.Index(ids, f[1]), slices.Index(ids, f[2])
+		if start < 0 || end < 0 {
+			return inpParse(line, "unknown node")
 		}
 	}
 	f[2], f[6] = cmp.Or(f[2], "0"), cmp.Or(f[6], "0")
