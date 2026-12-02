@@ -7,3 +7,4 @@ Replay tests failed on missing APIs as expected. Implemented thirteen functions 
 All fixture replays pass with race detection: 321 main rows plus 42 pump inverse, 30 curve and 27 time rows per type. Adding property and validation ports.
 All replay counts match the files. Property ports now cover pump fits, slopes, inverses, tank clamps, conservation and pattern periods; checking lint and line budget.
 Focused race tests pass, including property ports. Started full tools/gate.sh; reduced duplicated validation while preserving first-error precedence.
+Full gate passed Rust checks but staticcheck cache is read-only. Rerunning with caches under /tmp; no configuration files changed.
