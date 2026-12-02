@@ -1,6 +1,7 @@
 package fluidnetwork
 
 import (
+	"errors"
 	"math"
 	"path/filepath"
 	"strings"
@@ -94,4 +95,81 @@ func TestColebrookFrictionFactorReplays(t *testing.T) {
 func TestChurchillFrictionFactorHaalandFrictionFactorReplays(t *testing.T) {
 	extraFrictionReplays[float64](t, "friction_explicit", [2]int{40, 10})
 	extraFrictionReplays[float32](t, "friction_explicit", [2]int{40, 10})
+}
+
+func TestColebrookFrictionFactorSlopeAndSwameeJain(t *testing.T) {
+	for _, re := range []float64{4001, 1e4, 3e4, 1e5, 1e6, 1e7, 1e8} {
+		for _, r := range []float64{0, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.05} {
+			v := val(ColebrookFrictionFactor(re, r))
+			sj, e := DarcyFrictionFactor(re, r)
+			hi := val(ColebrookFrictionFactor(re*(1+1e-4), r))[0]
+			lo := val(ColebrookFrictionFactor(re*(1-1e-4), r))[0]
+			if e != nil || math.Abs(v[0]-sj)/sj > 0.05 || v[1] >= 0 || math.Abs((v[1]-(hi-lo)/(2e-4*re))/v[1]) > 1e-5 {
+				t.Fatal(re, r, v, sj, e)
+			}
+		}
+	}
+}
+func TestDarcyFrictionFactorKnotsAndMonotonicity(t *testing.T) {
+	for _, r := range []float64{0, 1e-4, 0.01} {
+		prev := math.Inf(1)
+		for _, re := range []float64{4000, 1e4, 1e5, 1e8} {
+			f, e := DarcyFrictionFactor(re, r)
+			if e != nil || f >= prev {
+				t.Fatal(re, r, f, e)
+			}
+			prev = f
+		}
+		for _, k := range []float64{2000, 4000} {
+			l, _ := DarcyFrictionFactor(k*(1-2*epsilon[float64]()), r)
+			h, _ := DarcyFrictionFactor(k*(1+2*epsilon[float64]()), r)
+			if rel(l, h) > 1e-12 {
+				t.Fatal(k, l, h)
+			}
+		}
+	}
+	for _, re := range []float64{4000, 1e5, 1e8} {
+		prev := 0.0
+		for _, r := range []float64{0, 1e-4, 0.001, 0.01} {
+			f, e := DarcyFrictionFactor(re, r)
+			if e != nil || f <= prev {
+				t.Fatal(re, r, f, e)
+			}
+			prev = f
+		}
+	}
+}
+func TestDarcyWeisbachLossSymmetryAndLaminar(t *testing.T) {
+	for _, q := range []float64{1e-9, 1e-6, 1e-4, 0.0005, 0.001, 0.05, 2} {
+		h := val(DarcyWeisbachLoss(q, 80, 0.2, 1e-4, 1e-6))
+		n := val(DarcyWeisbachLoss(-q, 80, 0.2, 1e-4, 1e-6))
+		if math.Float64bits(n[0]) != math.Float64bits(-h[0]) || math.Float64bits(n[1]) != math.Float64bits(h[1]) {
+			t.Fatal(q, h, n)
+		}
+		if q <= 1e-4 {
+			twice := val(DarcyWeisbachLoss(2*q, 80, 0.2, 1e-4, 1e-6))
+			if rel(twice[0], 2*h[0]) > 4*epsilon[float64]() || twice[1] != h[1] {
+				t.Fatal(q, twice)
+			}
+		}
+	}
+	z := val(DarcyWeisbachLoss(0.0, 80, 0.2, 1e-4, 1e-6))
+	want := 128 * 1e-6 * 80 / (gravity * math.Pi * math.Pow(0.2, 4))
+	if math.Float64bits(z[0]) != 0 || math.Abs(z[1]-want) > 8*ulp(want) {
+		t.Fatal(z, want)
+	}
+}
+func TestReynoldsErrors(t *testing.T) {
+	for _, c := range []struct {
+		a    [3]float64
+		name string
+	}{{[3]float64{math.NaN(), 0, 0}, "q"}, {[3]float64{1, 0, 0}, "diameter"}, {[3]float64{1, 1, 0}, "viscosity"}, {[3]float64{1, math.Inf(1), 1}, "diameter"}, {[3]float64{1, 1, math.NaN()}, "viscosity"}} {
+		_, e := Reynolds(c.a[0], c.a[1], c.a[2])
+		if invalidName(e) != c.name {
+			t.Fatal(c, e)
+		}
+	}
+	if _, e := Reynolds(float32(math.MaxFloat32), 1, 1e-20); !errors.Is(e, ErrNoValue) {
+		t.Fatal(e)
+	}
 }
