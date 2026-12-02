@@ -347,3 +347,83 @@ pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Erro
 pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Error> {
     curve_value(curve, volume, "volume")
 }
+/// Time in seconds to reach the level limit in the direction of constant inflow.
+/// # Usage
+/// Positive inflow fills to `max_level`; negative inflow empties to `min_level`.
+/// # Errors
+/// Returns [`Error::InvalidInput`] for an invalid tank, level or nonfinite inflow;
+/// [`Error::NoValue`] for zero inflow or a nonfinite result.
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::{Tank, tank::tank_fill_time};
+/// let tank = Tank { elevation: 0.0, init_level: 1.0, min_level: 0.0,
+///                   max_level: 4.0, diameter: 2.0 };
+/// assert!(tank_fill_time(&tank, 1.0, 0.02).unwrap() > 0.0);
+/// ```
+/// # See also
+/// [`tank_step`], [`curve_tank_fill_time`].
+pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T, Error> {
+    tank.check()?;
+    check_level(tank, level)?;
+    check_finite("inflow", inflow)?;
+    let end = if inflow > T::ZERO {
+        tank.max_level
+    } else {
+        tank.min_level
+    };
+    let gap = (end - level).abs();
+    let [time] = values([gap * area(tank.diameter) / inflow.abs()])?;
+    Ok(time)
+}
+
+/// Time in seconds to reach the endpoint of a caller volume curve.
+/// # Usage
+/// Positive inflow fills to the last point; negative inflow empties to the first.
+/// # Errors
+/// Returns [`Error::InvalidInput`] for an invalid curve, level or nonfinite inflow;
+/// [`Error::NoValue`] for zero inflow or a nonfinite result.
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::tank::curve_tank_fill_time;
+/// assert_eq!(curve_tank_fill_time(&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0), Ok(3.0));
+/// ```
+/// # See also
+/// [`curve_tank_volume`], [`curve_tank_step`], [`tank_fill_time`].
+pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> Result<T, Error> {
+    let volume = curve_tank_volume(curve, level)?;
+    check_finite("inflow", inflow)?;
+    let (Some(&[_, v0]), Some(&[_, v1])) = (curve.first(), curve.last()) else {
+        return Err(invalid("curve", "must contain at least two points"));
+    };
+    let end = if inflow > T::ZERO { v1 } else { v0 };
+    let gap = (end - volume).abs();
+    let [time] = values([gap / inflow.abs()])?;
+    Ok(time)
+}
+
+/// One explicit volume balance step, clamped to the caller curve endpoints.
+/// # Usage
+/// Add `inflow * dt` to the stored volume and interpolate its resulting level.
+/// # Errors
+/// Returns [`Error::InvalidInput`] for an invalid curve or level, nonfinite inflow,
+/// or `dt` not finite and positive; [`Error::NoValue`] for a nonfinite result.
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::tank::curve_tank_step;
+/// assert_eq!(curve_tank_step(&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0, 10.0), Ok(4.0));
+/// ```
+/// # See also
+/// [`curve_tank_level`], [`curve_tank_fill_time`], [`tank_step`].
+pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -> Result<T, Error> {
+    let volume = curve_tank_volume(curve, level)?;
+    check_finite("inflow", inflow)?;
+    check_positive("dt", dt)?;
+    let (Some(&[_, v0]), Some(&[_, v1])) = (curve.first(), curve.last()) else {
+        return Err(invalid("curve", "must contain at least two points"));
+    };
+    let [new] = values([curve_tank_level(
+        curve,
+        clamp_level(volume + inflow * dt, v0, v1),
+    )?])?;
+    Ok(new)
+}
