@@ -43,8 +43,8 @@ def mirror(name: str, f: type, re: float, rel: float) -> float:
     m, s = max(a, b), min(a, b)
     v = -f(24) * np.log(m) - f(1.5) * np.log1p((s / m) ** f(16))
     u = f(12) * (np.log(f(8)) - np.log(r))
-    h, l = max(u, v), min(u, v)
-    return float(f(8) * np.exp((h + np.log1p(np.exp(l - h))) / f(12)))
+    hi, lo = max(u, v), min(u, v)
+    return float(f(8) * np.exp((hi + np.log1p(np.exp(lo - hi))) / f(12)))
 
 
 def gap_bound() -> float:
@@ -97,8 +97,8 @@ def main() -> int:
                          [("mpmath", mp), ("numpy", np), ("scipy", scipy), ("fluids", fluids)])
     gap = gap_bound()
     for f, suffix in [(np.float64, ""), (np.float32, "_f32")]:
-        header = [f"# generator: tools/oracle/gen_friction_explicit.py 1.0; date {date}; "
-                  f"python {sys.version.split()[0]}; {versions}",
+        header = [(f"# generator: tools/oracle/gen_friction_explicit.py 1.0; date {date}; "
+                  f"python {sys.version.split()[0]}; {versions}"),
                   f"# type: {f.__name__}; args: re, rel_roughness; exact type values",
                   "# O: defining forms, mpmath 60 digits; X: fluids float64; gap <= 1e-12 relative",
                   "# bound: |y-o| <= k*(eps*scale+tiny); scale=|o|; X bound adds |x-o|",
