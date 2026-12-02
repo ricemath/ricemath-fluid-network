@@ -58,9 +58,7 @@ func DarcyWeisbachLoss[T Float](q, length, diameter, roughness, viscosity T) ([2
 	}
 	f, s := friction(re, roughness/diameter)
 	v := q / a
-	h := f * w * T(v*abs(v)) / (2 * T(gravity))
-	g := w * abs(v) / (2 * T(gravity) * a) * T(T(2*f)+T(re*s))
-	return checkedValues([2]T{h, g}, err)
+	return checkedValues([2]T{f * w * T(v*abs(v)) / (2 * T(gravity)), w * abs(v) / (2 * T(gravity) * a) * T(T(2*f)+T(re*s))}, err)
 }
 
 func relativeRoughness[T Float](rel T) error {
