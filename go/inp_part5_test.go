@@ -12,7 +12,7 @@ func inpStorage[T Float](text string) (InpTables[T], error) {
 	if err != nil {
 		return InpTables[T]{}, err
 	}
-	return InpTables[T]{make([]string, c.Junctions), make([]Junction[T], c.Junctions), make([]string, c.Reservoirs), make([]FixedHead[T], c.Reservoirs), make([]string, c.Tanks), make([]Tank[T], c.Tanks), make([]string, c.Pipes), make([]Pipe[T], c.Pipes)}, nil
+	return InpTables[T]{JunctionIDs: make([]string, c.Junctions), Junctions: make([]Junction[T], c.Junctions), ReservoirIDs: make([]string, c.Reservoirs), Reservoirs: make([]FixedHead[T], c.Reservoirs), TankIDs: make([]string, c.Tanks), Tanks: make([]Tank[T], c.Tanks), PipeIDs: make([]string, c.Pipes), Pipes: make([]Pipe[T], c.Pipes)}, nil
 }
 
 func inpPick[T Float](text string, kind, i int) (T, error) {
