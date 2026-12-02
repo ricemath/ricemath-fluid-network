@@ -36,8 +36,7 @@ func HazenWilliamsLoss[T Float](q, length, diameter, c T) ([2]T, error) {
 	b := hwBase(diameter, c)
 	n, x := T(hwExponent), abs(q)/b
 	t := powf(x, n-1)
-	h := length * T(t*x)
-	g := n * T(length*t) / b
+	h, g := length*T(t*x), n*T(length*t)/b
 	if q < 0 {
 		h = -h
 	}
