@@ -1,11 +1,4 @@
-"""Write tests/data/colebrook.tsv and colebrook_f32.tsv (the Colebrook-White friction factor).
-
-Run from the repository root:
-nice -n 10 <oracle python> -I tools/oracle/gen_colebrook.py --date YYYY-MM-DD.
-Route O: mpmath.findroot at 60 digits, the slope by mpmath.diff. Route X: fluids Colebrook in
-float64 for entry 0, kept within 1e-9 of the scale. The factor k comes from a float mirror of the
-Newton method of the crate. formulas.py and mirror.py are read only.
-"""
+"""Generate Colebrook data: python -I tools/oracle/gen_colebrook.py --date YYYY-MM-DD."""
 
 from __future__ import annotations
 
@@ -106,41 +99,25 @@ def build(tname: str) -> list[str]:
 
 
 def header(tname: str, date: str, rows: list[str]) -> list[str]:
-    """Return the comment lines of a data file."""
-    tn = "float64" if tname == "f64" else "float32"
-    ks = max(int(r.split("\t")[5]) for r in rows if r.split("\t")[2] == "-")
-    versions = (
-        f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; numpy {np.__version__}; "
-        f"scipy {scipy.__version__}; fluids {fluids.__version__}"
+    """Return the generator, environment and validation rules."""
+    versions = "; ".join(
+        f"{name} {module.__version__}"
+        for name, module in zip(("mpmath", "numpy", "scipy", "fluids"),
+                                (mpmath, np, scipy, fluids), strict=True)
     )
+    k = max(int(r.split("\t")[5]) for r in rows if r.split("\t")[2] == "-")
     return [
-        f"# generator: tools/oracle/gen_colebrook.py {VERSION}; date {date}; {versions}",
-        (
-            f"# type: {tn}; args: entry (0 = f, 1 = df/dRe), re, rel_roughness, "
-            "exact values of the type"
-        ),
-        (
-            "# route O: o = mpmath.findroot at 60 digits of the Colebrook-White law, slope by "
-            "mpmath.diff, rounded to f64"
-        ),
-        (
-            "# bound: |y - o| <= k * (eps * scale + tiny); eps = 2^-52 (f64) or 2^-23 (f32); "
-            "tiny = the smallest normal value of the type; scale = |o|"
-        ),
-        (
-            "# k: the smallest power of two at least 4 times the largest error of a float mirror "
-            "of the Newton method over the two entries of one call, at least 16"
-        ),
-        (
-            "# route X: x = fluids.friction.Colebrook in float64 for entry 0, where it is within "
-            "1e-9 * scale of o; check |y - x| <= bound + |x - o|; the slope has no x"
-        ),
-        (
-            "# route P: mono down (f) or up (df/dRe, negative and rising to 0) over re in one "
-            "group; no step against the direction larger than 2 * bound"
-        ),
+        (f"# generator: tools/oracle/gen_colebrook.py {VERSION}; date {date}; "
+         f"python {sys.version.split()[0]}; {versions}"),
+        f"# type: {tname}; args: entry (0 = f, 1 = df/dRe), re, rel_roughness; exact type values",
+        "# route O: mpmath.findroot at 60 digits; slope by mpmath.diff; rounded to f64",
+        "# bound: |y-o| <= k*(eps*scale+tiny); scale=|o|; eps and tiny from the type",
+        "# k: least power of two >= 4 times mirror error in eps*scale+tiny units, at least 16",
+        "# route X: fluids.friction.Colebrook float64, entry 0 within 1e-9*scale of o; else '-'",
+        "# route X bound: |y-x| <= bound+|x-o|; slope has no x",
+        "# route P: f falls, negative df/dRe rises over re per group; reversal <= 2*bound",
         "# error: InvalidInput:<argument name>",
-        f"# k by function: {NAME} {ks}",
+        f"# k by function: {NAME} {k}",
         "function\targs\terror\to\tscale\tk\tx\tmono\tgroup",
     ]
 

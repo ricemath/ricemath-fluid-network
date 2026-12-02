@@ -1,10 +1,11 @@
 # generator: tools/oracle/gen_colebrook.py 1.0; date 2026-12-01; python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; fluids 1.3.1
-# type: float32; args: entry (0 = f, 1 = df/dRe), re, rel_roughness, exact values of the type
-# route O: o = mpmath.findroot at 60 digits of the Colebrook-White law, slope by mpmath.diff, rounded to f64
-# bound: |y - o| <= k * (eps * scale + tiny); eps = 2^-52 (f64) or 2^-23 (f32); tiny = the smallest normal value of the type; scale = |o|
-# k: the smallest power of two at least 4 times the largest error of a float mirror of the Newton method over the two entries of one call, at least 16
-# route X: x = fluids.friction.Colebrook in float64 for entry 0, where it is within 1e-9 * scale of o; check |y - x| <= bound + |x - o|; the slope has no x
-# route P: mono down (f) or up (df/dRe, negative and rising to 0) over re in one group; no step against the direction larger than 2 * bound
+# type: f32; args: entry (0 = f, 1 = df/dRe), re, rel_roughness; exact type values
+# route O: mpmath.findroot at 60 digits; slope by mpmath.diff; rounded to f64
+# bound: |y-o| <= k*(eps*scale+tiny); scale=|o|; eps and tiny from the type
+# k: least power of two >= 4 times mirror error in eps*scale+tiny units, at least 16
+# route X: fluids.friction.Colebrook float64, entry 0 within 1e-9*scale of o; else '-'
+# route X bound: |y-x| <= bound+|x-o|; slope has no x
+# route P: f falls, negative df/dRe rises over re per group; reversal <= 2*bound
 # error: InvalidInput:<argument name>
 # k by function: colebrook_friction_factor 16
 function	args	error	o	scale	k	x	mono	group

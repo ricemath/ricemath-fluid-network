@@ -1,20 +1,14 @@
-//! Replay and property tests for the Colebrook-White friction factor (routes O, X and P).
-//! The reader of the data files is local: this file does not use `mod common;`.
-
 use ricemath_fluid_network::darcy::{colebrook_friction_factor, darcy_friction_factor};
 use ricemath_fluid_network::{Error, Float};
-
 const F64: &str = include_str!("data/colebrook.tsv");
 const F32: &str = include_str!("data/colebrook_f32.tsv");
 const COLUMNS: &str = "function\targs\terror\to\tscale\tk\tx\tmono\tgroup";
 const NAME: &str = "colebrook_friction_factor";
-
 fn num(field: &str) -> f64 {
     field
         .parse()
         .unwrap_or_else(|e| panic!("bad number {field:?}: {e}"))
 }
-
 /// Replays every row of one data file in the type `T`; returns (rows, error rows).
 fn replay<T: Float>(text: &str) -> (usize, usize) {
     let eps = T::EPSILON.to_f64();
@@ -74,17 +68,14 @@ fn replay<T: Float>(text: &str) -> (usize, usize) {
     }
     (rows, errors)
 }
-
 #[test]
 fn replay_f64() {
     assert_eq!(replay::<f64>(F64), (24, 6));
 }
-
 #[test]
 fn replay_f32() {
     assert_eq!(replay::<f32>(F32), (24, 6));
 }
-
 #[test]
 fn close_to_swamee_jain_and_falling() {
     let mut worst = 0.0_f64;
@@ -101,7 +92,6 @@ fn close_to_swamee_jain_and_falling() {
     assert!(worst > 0.0);
     println!("largest relative gap from Swamee-Jain: {worst:e}");
 }
-
 #[test]
 fn slope_matches_central_difference() {
     // Keep both central-difference samples within the turbulent input domain.
