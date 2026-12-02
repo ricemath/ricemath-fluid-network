@@ -11,6 +11,7 @@ import (
 // FlowUnits identifies file flow units. FlowUnitFactor converts them to m³/s.
 type FlowUnits int
 
+// Flow units in the same order as the Rust variants.
 const (
 	CFS FlowUnits = iota
 	GPM
@@ -27,6 +28,7 @@ const (
 // HeadlossFormula identifies a file formula; values retain file units.
 type HeadlossFormula int
 
+// Head loss formula codes used by the input reader.
 const (
 	HeadlossHazenWilliams HeadlossFormula = iota
 	HeadlossDarcyWeisbach
@@ -77,13 +79,10 @@ func inpVisit(text string, row func(int, int, string) error) error {
 			if section < 0 {
 				section = 5
 			}
-		} else {
-			if section < 0 {
-				return inpParse(i+1, "data before section")
-			}
-			if err := row(i+1, section, data); err != nil {
-				return err
-			}
+		} else if section < 0 {
+			return inpParse(i+1, "data before section")
+		} else if err := row(i+1, section, data); err != nil {
+			return err
 		}
 	}
 	return nil
