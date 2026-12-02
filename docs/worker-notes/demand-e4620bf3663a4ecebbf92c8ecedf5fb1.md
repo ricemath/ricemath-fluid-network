@@ -5,3 +5,4 @@ Run focused tests and the full gate, and record timing and remaining limitations
 Tests failed on the base as expected: no Go module. Added the module, error types, reader, and lint configuration.
 Focused race tests passed. Added all five Go gate steps; lint validation is running before the full gate.
 Lint found error comparisons and an unclean fixture path; corrected these without lint exceptions. Using a writable temporary lint cache for sandbox verification.
+Strict Go lint now reports zero issues. Added malformed-table edge cases; the full gate has passed existing lint steps and is running Rust tests.
