@@ -301,11 +301,8 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
         }
         previous = Some([next_x, next_y]);
     }
-    if let Some([last_x, last_y]) = previous {
-        if x <= last_x {
-            let [y] = values([last_y])?;
-            return Ok(y);
-        }
+    if let Some([_, last_y]) = previous.filter(|[last_x, _]| x <= *last_x) {
+        return values([last_y]).map(|[y]| y);
     }
     Err(invalid(name, "must be within the curve"))
 }
