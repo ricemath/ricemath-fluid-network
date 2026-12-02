@@ -72,9 +72,7 @@ func updateGga[T Float](net *Network[T], f, p, y, q []T) (T, error) {
 			if err != nil {
 				return 0, err
 			}
-			dsum += abs(qn - q[k])
-			qsum += abs(qn)
-			q[k] = qn
+			dsum, qsum, q[k] = dsum+abs(qn-q[k]), qsum+abs(qn), qn
 		}
 	}
 	return scalarValue(dsum / max(qsum, minPositive[T]()))

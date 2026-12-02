@@ -105,8 +105,7 @@ func ColebrookFrictionFactor[T Float](re, relRoughness T) ([2]T, error) {
 // Errors: InvalidInputError (positive finite re, finite rel_roughness in [0,1]); NoValueError (nonfinite result).
 func ChurchillFrictionFactor[T Float](re, relRoughness T) (T, error) {
 	w := T(powf(7/re, T(0.9)) + T(T(0.27)*relRoughness))
-	a := abs(T(2.457) * ln(1/w))
-	b := 37530 / re
+	a, b := abs(T(2.457)*ln(1/w)), 37530/re
 	m, s := max(a, b), min(a, b)
 	v := T(T(-24)*ln(m)) - T(T(1.5)*ln1p(powf(s/m, T(16))))
 	u := 12 * T(ln(T(8))-ln(re))
