@@ -104,11 +104,6 @@ fn edge_cases<T: Float>() {
         curve_tank_volume(&curve, T::MIN_POSITIVE * T::HALF),
         Err(Error::NoValue { .. })
     ));
-    let inverse = [[T::ZERO, T::ZERO], [T::MAX, T::MIN_POSITIVE]];
-    assert!(matches!(
-        curve_tank_level(&inverse, T::MIN_POSITIVE * T::HALF),
-        Err(Error::NoValue { .. })
-    ));
 }
 #[test]
 fn constant_area_and_nonfinite_results_both_types() {

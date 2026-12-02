@@ -13,7 +13,6 @@ import mpmath
 import numpy as np
 import scipy
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
 CURVES = [((0.7, 1.3), (2.1, 6.8), (5.9, 10.2)),
           ((1.2, 0.4), (1.8, 3.7), (4.3, 7.1), (5.6, 16.2), (9.1, 23.8))]
 FUNCTIONS = ("curve_tank_volume", "curve_tank_level")
@@ -43,8 +42,7 @@ def value_row(points: list[tuple[float, float]], x: float, dtype: Dtype) -> str:
     ratio = abs(float(mirrored) - oracle) / bound
     k = 2 ** math.ceil(math.log2(max(16.0, 4 * ratio)))
     xs, ys = zip(*points, strict=True)
-    independent = float(np.interp(x, xs, ys))
-    return f"-\t{oracle!r}\t{scale!r}\t{k}\t{independent!r}\tup"
+    return f"-\t{oracle!r}\t{scale!r}\t{k}\t{float(np.interp(x, xs, ys))!r}\tup"
 
 
 def generate(dtype: Dtype, date: str) -> str:
@@ -85,7 +83,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    dest = ROOT / "tests" / "data"
+    dest = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
     dest.mkdir(exist_ok=True)
     for suffix, dtype in [("", np.float64), ("_f32", np.float32)]:
         (dest / f"tank_curve{suffix}.tsv").write_text(generate(dtype, args.date), encoding="utf-8")
