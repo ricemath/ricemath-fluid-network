@@ -8,7 +8,7 @@ import (
 )
 
 // FlowUnits identifies file flow units. FlowUnitFactor converts them to m³/s.
-type FlowUnits uint8
+type FlowUnits int
 
 // Flow units in the same order as the Rust variants.
 const (
@@ -25,7 +25,7 @@ const (
 )
 
 // HeadlossFormula identifies a file formula; values retain file units.
-type HeadlossFormula uint8
+type HeadlossFormula int
 
 // Head loss formula codes used by the input reader.
 const (
@@ -144,11 +144,12 @@ func inpOption(data string, line int, o *InpOptions) error {
 		return err
 	}
 	var codes []string
-	if inpEqual(f[0], "UNITS") {
+	switch {
+	case inpEqual(f[0], "UNITS"):
 		codes = []string{"CFS", "GPM", "MGD", "IMGD", "AFD", "LPS", "LPM", "MLD", "CMH", "CMD"}
-	} else if inpEqual(f[0], "HEADLOSS") {
+	case inpEqual(f[0], "HEADLOSS"):
 		codes = []string{"H-W", "D-W", "C-M"}
-	} else {
+	default:
 		return nil
 	}
 	for i, c := range codes {
@@ -220,16 +221,17 @@ func inpRecord[T Float](data string, line, s, i int, t *InpTables[T]) error {
 	}
 	var v [5]T
 	count := 1
-	if s == 0 {
+	switch s {
+	case 0:
 		count = 2
 		if f[2] == "" {
 			f[2] = "0"
 		}
-	} else if s == 2 {
+	case 2:
 		count = 5
 	}
-	for j := 0; j < count; j++ {
-		v[j], err = inpNumber[T](f[j+1], line)
+	for j, word := range f[1 : count+1] {
+		v[j], err = inpNumber[T](word, line)
 		if err != nil {
 			return err
 		}
@@ -309,7 +311,7 @@ func FlowUnitFactor[T Float](units FlowUnits) T {
 	foot := 0.3048
 	foot3 := foot * foot * foot
 	factors := [...]float64{foot3, 0.003785411784 / 60, 0.003785411784 * 1e6 / 86400, 0.00454609 * 1e6 / 86400, 43560 * foot3 / 86400, 0.001, 0.001 / 60, 1000.0 / 86400, 1.0 / 3600, 1.0 / 86400}
-	if int(units) >= len(factors) {
+	if units < 0 || int(units) >= len(factors) {
 		return T(math.NaN())
 	}
 	return T(factors[units])
