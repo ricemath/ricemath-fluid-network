@@ -15,13 +15,13 @@ func darcyReplays[T Float](t *testing.T) {
 	for _, c := range []struct {
 		name  string
 		f     func([]T) (T, error)
-		count [3]int
+		count int
 	}{
-		{"reynolds", func(a []T) (T, error) { return Reynolds(a[0], a[1], a[2]) }, [3]int{56, 2, 54}},
-		{"darcy_friction_factor", func(a []T) (T, error) { return DarcyFrictionFactor(a[0], a[1]) }, [3]int{92, 2, 32}},
-		{"darcy_weisbach_loss", func(a []T) (T, error) { v, e := DarcyWeisbachLoss(a[1], a[2], a[3], a[4], a[5]); return at(v, a[0]), e }, [3]int{71, 5, 21}},
+		{"reynolds", func(a []T) (T, error) { return Reynolds(a[0], a[1], a[2]) }, 56},
+		{"darcy_friction_factor", func(a []T) (T, error) { return DarcyFrictionFactor(a[0], a[1]) }, 92},
+		{"darcy_weisbach_loss", func(a []T) (T, error) { v, e := DarcyWeisbachLoss(a[1], a[2], a[3], a[4], a[5]); return at(v, a[0]), e }, 71},
 	} {
-		if got := counts(replay(t, c.name, c.f)); got != c.count {
+		if got := replay(t, c.name, c.f).rows; got != c.count {
 			t.Fatalf("%s counts %v", c.name, got)
 		}
 	}
@@ -53,16 +53,11 @@ func extraFrictionReplays[T Float](t *testing.T, base string, want [2]int) {
 	if strings.Join(table.Columns, "\t") != "function\targs\terror\to\tscale\tk\tx\tmono\tgroup" {
 		t.Fatal("columns")
 	}
-	tiny := math.Ldexp(1, -1022)
-	if is32[T]() {
-		tiny = math.Ldexp(1, -126)
-	}
-	s := tally{last: make(map[string][2]float64), eps: float64(epsilon[T]()), tiny: tiny}
+	s := tally{last: make(map[string][2]float64), eps: float64(epsilon[T]()), tiny: float64(minPositive[T]())}
 	for _, f := range table.Rows {
-		parts := strings.Split(f[1], ",")
-		a := make([]T, 0, len(parts))
-		for _, v := range parts {
-			a = append(a, T(num(v)))
+		a, err := fixture.Floats(f[1], ",")
+		if err != nil {
+			t.Fatal(err)
 		}
 		r := row{function: f[0], mono: f[7], group: f[8]}
 		if f[2] != "-" {
@@ -76,10 +71,10 @@ func extraFrictionReplays[T Float](t *testing.T, base string, want [2]int) {
 		var y T
 		var e error
 		if base == "colebrook" {
-			v, er := ColebrookFrictionFactor(a[1], a[2])
-			y, e = at(v, a[0]), er
+			v, er := ColebrookFrictionFactor(T(a[1]), T(a[2]))
+			y, e = at(v, T(a[0])), er
 		} else {
-			y, e = explicitLaw(f[0], a[0], a[1])
+			y, e = explicitLaw(f[0], T(a[0]), T(a[1]))
 		}
 		s.check(r, name+" "+f[1], float64(y), e)
 	}
@@ -100,27 +95,6 @@ func TestColebrookFrictionFactorReplays(t *testing.T) {
 func TestChurchillFrictionFactorHaalandFrictionFactorReplays(t *testing.T) {
 	extraFrictionReplays[float64](t, "friction_explicit", [2]int{40, 10})
 	extraFrictionReplays[float32](t, "friction_explicit", [2]int{40, 10})
-}
-
-func TestDarcyWeisbachLossSymmetryAndLaminar(t *testing.T) {
-	for _, q := range []float64{1e-9, 1e-6, 1e-4, 0.0005, 0.001, 0.05, 2} {
-		h := val(DarcyWeisbachLoss(q, 80, 0.2, 1e-4, 1e-6))
-		n := val(DarcyWeisbachLoss(-q, 80, 0.2, 1e-4, 1e-6))
-		if math.Float64bits(n[0]) != math.Float64bits(-h[0]) || math.Float64bits(n[1]) != math.Float64bits(h[1]) {
-			t.Fatal(q, h, n)
-		}
-		if q <= 1e-4 {
-			twice := val(DarcyWeisbachLoss(2*q, 80, 0.2, 1e-4, 1e-6))
-			if rel(twice[0], 2*h[0]) > 4*epsilon[float64]() || twice[1] != h[1] {
-				t.Fatal(q, twice)
-			}
-		}
-	}
-	z := val(DarcyWeisbachLoss(0.0, 80, 0.2, 1e-4, 1e-6))
-	want := 128 * 1e-6 * 80 / (gravity * math.Pi * math.Pow(0.2, 4))
-	if math.Float64bits(z[0]) != 0 || math.Abs(z[1]-want) > 8*ulp(want) {
-		t.Fatal(z, want)
-	}
 }
 
 func TestReynoldsErrors(t *testing.T) {

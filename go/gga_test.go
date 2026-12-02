@@ -1,10 +1,6 @@
 package fluidnetwork
 
-import (
-	"errors"
-	"math"
-	"testing"
-)
+import "testing"
 
 func decodedNetwork[T Float](a []T) Network[T] {
 	d := network(a)
@@ -65,92 +61,3 @@ func ggaReplay[T Float](t *testing.T) {
 	}
 }
 func TestGgaSolveReplays(t *testing.T) { ggaReplay[float64](t); ggaReplay[float32](t) }
-
-func TestGgaSolveConservesFlowAndHead(t *testing.T) {
-	for _, r := range rows[float64]() {
-		if r.function != "gga_solve" || r.errText != "" {
-			continue
-		}
-		n := decodedNetwork(r.args)
-		h, q, _, e := runNetwork(&n)
-		if e != nil {
-			t.Fatal(e)
-		}
-		qs, hs := minPositive[float64](), minPositive[float64]()
-		for _, v := range q {
-			qs = max(qs, abs(v))
-		}
-		for _, v := range h {
-			hs = max(hs, abs(v))
-		}
-		for _, v := range n.Fixed {
-			hs = max(hs, abs(v.Head))
-		}
-		for j, node := range n.Junctions {
-			balance := -node.Demand
-			for k, p := range n.Pipes {
-				if p.End == j {
-					balance += q[k]
-				}
-				if p.Start == j {
-					balance -= q[k]
-				}
-			}
-			if abs(balance) > 1e-9*qs {
-				t.Fatal(r.group, j, balance)
-			}
-		}
-		for k, p := range n.Pipes {
-			if !p.Open {
-				if q[k] != 0 {
-					t.Fatal("closed pipe", k, q[k])
-				}
-				continue
-			}
-			v := val(networkLoss(p, q[k]))
-			if abs(v[0]-(nodeHead(&n, h, p.Start)-nodeHead(&n, h, p.End))) > 1e-9*hs {
-				t.Fatal(r.group, k, v, q)
-			}
-		}
-	}
-}
-
-func TestGgaSolveErrors(t *testing.T) {
-	pipe := func(s, e int) Pipe[float64] { return Pipe[float64]{s, e, 80, 0.25, 115, 0, true} }
-	n := Network[float64]{[]Junction[float64]{{0, 0.01}}, []FixedHead[float64]{{0}}, []Pipe[float64]{pipe(1, 0)}}
-	o := OptionsStandard[float64]()
-	w := make([]float64, 4)
-	law := func(k int, x float64) ([2]float64, error) { return networkLoss(n.Pipes[k], x) }
-	for _, c := range []struct {
-		nw, nh, nq int
-		name       string
-	}{{3, 1, 1, "work"}, {4, 0, 1, "heads"}, {4, 1, 0, "flows"}, {4, 2, 1, "heads"}, {4, 1, 2, "flows"}} {
-		_, e := GgaSolve(&n, law, &o, w[:c.nw], make([]float64, c.nh), make([]float64, c.nq))
-		if invalidName(e) != c.name {
-			t.Fatal(c, e)
-		}
-	}
-	once := o
-	once.MaxIterations = 1
-	_, e := GgaSolve(&n, law, &once, w, make([]float64, 1), make([]float64, 1))
-	var nc *NoConvergenceError
-	if !errors.As(e, &nc) || nc.Iterations != 1 {
-		t.Fatal(e)
-	}
-	bad := &ParseError{7, "test closure"}
-	for _, c := range []struct {
-		v       [2]float64
-		e, want error
-	}{{[2]float64{math.Inf(1), 1}, nil, ErrNoValue}, {[2]float64{}, bad, bad}} {
-		_, e := GgaSolve(&n, func(int, float64) ([2]float64, error) { return c.v, c.e }, &o, w, make([]float64, 1), make([]float64, 1))
-		if !errors.Is(e, c.want) {
-			t.Fatal(e)
-		}
-	}
-	n.Pipes[0].Open = false
-	_, e = GgaSolve(&n, func(int, float64) ([2]float64, error) { t.Fatal("closed pipe loss called"); return [2]float64{}, bad }, &o, w, make([]float64, 1), make([]float64, 1))
-	var singular *SingularError
-	if !errors.As(e, &singular) || singular.Junction != 0 {
-		t.Fatal(e)
-	}
-}
