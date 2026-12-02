@@ -58,9 +58,7 @@ func replayEps[T Float](a []T) (T, error) {
 
 func TestEpsRunReplaysBothTypes(t *testing.T) {
 	for _, r := range []report{replay(t, "eps_run", replayEps[float64]), replay(t, "eps_run", replayEps[float32])} {
-		if r.rows != 96 || r.errorRows != 2 {
-			t.Fatalf("replay counts: %+v", r)
-		}
+		epsRequire(t, r.rows == 96 && r.errorRows == 2, "replay counts")
 	}
 }
 
@@ -87,9 +85,7 @@ func TestEpsRunTankVolumesBalanceAndLevelsStayInLimits(t *testing.T) {
 			node := len(m.Junctions) + len(m.Reservoirs) + i
 			for s := 0; s <= m.Steps; s++ {
 				level := r.Levels[s*nt+i]
-				if level < tank.MinLevel || level > tank.MaxLevel {
-					t.Fatal("level outside limits", level)
-				}
+				epsRequire(t, level >= tank.MinLevel && level <= tank.MaxLevel, "level outside limits")
 				if s == m.Steps {
 					continue
 				}
@@ -109,16 +105,12 @@ func TestEpsRunTankVolumesBalanceAndLevelsStayInLimits(t *testing.T) {
 				}
 				area := math.Pi * tank.Diameter * tank.Diameter / 4
 				got, want := area*(next-level), inflow*m.HydraulicStep
-				if math.Abs(got-want) > 1e-9*math.Abs(want) {
-					t.Fatalf("balance: %g != %g", got, want)
-				}
+				epsRequire(t, math.Abs(got-want) <= 1e-9*math.Abs(want), "tank volume balance")
 				balanced++
 			}
 		}
 	})
-	if balanced == 0 {
-		t.Fatal("no unclamped tank step")
-	}
+	epsRequire(t, balanced > 0, "no unclamped tank step")
 }
 
 func epsBits(v []float64) []uint64 {
@@ -146,9 +138,8 @@ func TestEpsRunStepZeroIsOneGradientSolve(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !reflect.DeepEqual(epsBits(r.Heads[:len(h)]), epsBits(h)) || !reflect.DeepEqual(epsBits(r.Flows[:len(q)]), epsBits(q)) {
-			t.Fatal("step zero differs from GgaSolve")
-		}
+		epsRequire(t, reflect.DeepEqual(epsBits(r.Heads[:len(h)]), epsBits(h)), "step zero heads differ")
+		epsRequire(t, reflect.DeepEqual(epsBits(r.Flows[:len(q)]), epsBits(q)), "step zero flows differ")
 	})
 }
 
@@ -173,9 +164,7 @@ func TestEpsRunConstantPatternWithoutTanksRepeatsEachStep(t *testing.T) {
 	for _, v := range [][]float64{r.Heads, r.Flows} {
 		n := len(v) / m.Steps
 		for s := 0; s < m.Steps; s++ {
-			if !reflect.DeepEqual(epsBits(v[s*n:(s+1)*n]), epsBits(v[:n])) {
-				t.Fatal("constant pattern changes solution")
-			}
+			epsRequire(t, reflect.DeepEqual(epsBits(v[s*n:(s+1)*n]), epsBits(v[:n])), "constant pattern changes solution")
 		}
 	}
 }
@@ -184,9 +173,7 @@ func checkEpsInvalid(t *testing.T, m *EpsModel[float64], o Options[float64], n [
 	t.Helper()
 	b, r := epsStorage[float64](n)
 	err := EpsRun(m, &o, b, r)
-	if !errorMatches("InvalidInput:"+want, err) {
-		t.Fatalf("want InvalidInput:%s, got %v", want, err)
-	}
+	epsRequire(t, errorMatches("InvalidInput:"+want, err), want+": wrong error kind or input name")
 }
 
 func TestEpsRunWrongSlicesAndInputsAreNamed(t *testing.T) {
@@ -198,22 +185,22 @@ func TestEpsRunWrongSlicesAndInputsAreNamed(t *testing.T) {
 		checkEpsInvalid(t, &good, o, n, want)
 	}
 	m := good
-	m.Steps = 0
-	checkEpsInvalid(t, &m, o, [6]int{}, "steps")
-	m.PatternStep = 0
-	checkEpsInvalid(t, &m, o, [6]int{}, "pattern_step")
-	m.HydraulicStep = math.Inf(1)
-	checkEpsInvalid(t, &m, o, [6]int{}, "hydraulic_step")
-	m.Pattern = []float64{1, -1}
-	checkEpsInvalid(t, &m, o, [6]int{}, "pattern")
-	m.Pipes = nil
-	checkEpsInvalid(t, &m, o, [6]int{}, "pipes")
-	m.Reservoirs, m.Tanks = nil, nil
-	checkEpsInvalid(t, &m, o, [6]int{}, "fixed")
-	m.Junctions = []Junction[float64]{{math.NaN(), 0}}
-	checkEpsInvalid(t, &m, o, [6]int{}, "junctions")
-	m.Tanks = []Tank[float64]{{Diameter: -1}}
-	checkEpsInvalid(t, &m, o, [6]int{}, "tanks")
+	for _, c := range []struct {
+		name   string
+		change func()
+	}{
+		{"steps", func() { m.Steps = 0 }},
+		{"pattern_step", func() { m.PatternStep = 0 }},
+		{"hydraulic_step", func() { m.HydraulicStep = math.Inf(1) }},
+		{"pattern", func() { m.Pattern = []float64{1, -1} }},
+		{"pipes", func() { m.Pipes = nil }},
+		{"fixed", func() { m.Reservoirs, m.Tanks = nil, nil }},
+		{"junctions", func() { m.Junctions = []Junction[float64]{{math.NaN(), 0}} }},
+		{"tanks", func() { m.Tanks = []Tank[float64]{{Diameter: -1}} }},
+	} {
+		c.change()
+		checkEpsInvalid(t, &m, o, [6]int{}, c.name)
+	}
 	checkEpsInvalid(t, &good, Options[float64]{}, [6]int{}, "options")
 }
 
@@ -261,3 +248,9 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 }
 
+func epsRequire(t *testing.T, ok bool, message string) {
+	t.Helper()
+	if !ok {
+		t.Fatal(message)
+	}
+}

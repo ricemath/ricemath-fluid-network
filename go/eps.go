@@ -1,9 +1,7 @@
 package fluidnetwork
 
-// EpsModel describes fixed-step hydraulics: demand = base * pattern(time),
-// tank head = elevation + level. Lengths and heads are in m, flows in m^3/s,
-// times in s. EpsRun validates tanks, network, pattern, time steps and Steps.
-// Junction nodes precede reservoirs, then tanks. The model must be non-nil.
+// EpsModel describes demand = base*pattern(time), tank head = elevation+level.
+// SI: m, m^3/s, s. Nodes: junctions, reservoirs, tanks. EpsRun validates inputs.
 type EpsModel[T Float] struct {
 	Junctions                  []Junction[T]
 	Reservoirs                 []FixedHead[T]
@@ -17,8 +15,7 @@ type EpsModel[T Float] struct {
 
 // EpsBuffers holds scratch storage: Work has at least WorkLen(nj,np) values,
 // Junctions has nj entries (m, m^3/s), Fixed has nr+nt heads (m).
-// EpsRun returns InvalidInputError for wrong lengths, before writing storage.
-// The work formula is nj*(nj+1)+2*np; contents may be partial after errors.
+// WorkLen = nj*(nj+1)+2*np. EpsRun returns InvalidInputError for wrong lengths.
 type EpsBuffers[T Float] struct {
 	Work      []T
 	Junctions []Junction[T]
@@ -26,9 +23,8 @@ type EpsBuffers[T Float] struct {
 }
 
 // EpsResults holds row-major Heads (Steps*nj, m), Flows (Steps*np, m^3/s),
-// and Levels ((Steps+1)*nt, m), indexed by step*count+item. Levels records
-// levelNext = clamp(level + inflow*dt/area), including initial and final rows.
-// EpsRun returns InvalidInputError for wrong lengths; errors may leave partial results.
+// Levels ((Steps+1)*nt, m): levelNext = clamp(level+inflow*dt/area).
+// Index = step*count+item. EpsRun returns InvalidInputError for wrong lengths.
 type EpsResults[T Float] struct{ Heads, Flows, Levels []T }
 
 func checkEpsNetwork[T Float](m *EpsModel[T]) error {
@@ -57,14 +53,8 @@ func checkEpsModel[T Float](m *EpsModel[T], o *Options[T]) error {
 	if err := checkEpsNetwork(m); err != nil {
 		return err
 	}
-	const patternReason = "needs values, finite and not below 0"
-	if len(m.Pattern) == 0 {
-		return &InvalidInputError{"pattern", patternReason}
-	}
-	for _, f := range m.Pattern {
-		if checkNonNegative("pattern", f) != nil {
-			return &InvalidInputError{"pattern", patternReason}
-		}
+	if _, err := PatternFactor(m.Pattern, 1, 0); err != nil {
+		return &InvalidInputError{"pattern", "needs values, finite and not below 0"}
 	}
 	if err := checkPositive("hydraulic_step", m.HydraulicStep); err != nil {
 		return err
@@ -157,8 +147,7 @@ func advanceEpsTanks[T Float](m *EpsModel[T], old, next, flows []T) error {
 
 // EpsRun solves demands = base*pattern(dt*counter) at each fixed hydraulic step,
 // then advances tank level = clamp(level+inflow*dt/(pi*d^2/4),min,max).
-// SI units: heads and levels m, flows m^3/s, time s. Model and options must be
-// non-nil. Storage sizes and row order are described by EpsBuffers and EpsResults.
+// SI: m, m^3/s, s. Model and options must be non-nil. See EpsBuffers, EpsResults.
 // InvalidInputError checks tanks, junctions, fixed, pipes, pattern,
 // hydraulic_step, pattern_step, steps, options, then work, junctions, fixed,
 // heads, flows, levels in order. Solver and law errors return unchanged;
