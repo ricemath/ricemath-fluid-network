@@ -10,15 +10,16 @@ Newton method of the crate. formulas.py and mirror.py are read only.
 from __future__ import annotations
 
 import argparse
+import importlib
 import math
 import pathlib
 import sys
 from typing import Any
 
-import fluids
-import mpmath
-import numpy as np
-import scipy
+fluids = importlib.import_module("fluids")
+mpmath = importlib.import_module("mpmath")
+np = importlib.import_module("numpy")
+scipy = importlib.import_module("scipy")
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import mirror as mi
