@@ -33,7 +33,11 @@ sub loader {
         record_class( "Junction$type", $type => 'elevation', $type => 'demand' ); record_class( "Fixed$type", $type => 'head' );
         record_class( "Tank$type", map { ( $type => $_ ) } qw(elevation init_level min_level max_level diameter) ); record_class( "Pipe$type", size_t => 'start', size_t => 'end',
             ( map { ( $type => $_ ) } qw(length diameter roughness minor_loss) ), sint32 => 'open', ( $ffi->sizeof('size_t') == 8 ? ( uint32 => '_pad' ) : () ) );
-        record_class( "Options$type", $type => 'tolerance', size_t => 'max_iterations' );
+        record_class( "Options$type", $type => 'tolerance', size_t => 'max_iterations' ); record_class( "Law$type", sint32 => 'kind', $type => 'viscosity' );
+        record_class( "EpsModel$type", ( map { ( opaque => $_, size_t => "${_}_len" ) } qw(junctions reservoirs tanks pipes) ), sint32 => 'law_kind', $type => 'law_viscosity',
+            opaque => 'pattern', size_t => 'pattern_len', $type => 'pattern_step', $type => 'hydraulic_step', size_t => 'steps' );
+        record_class( "EpsBuffers$type", opaque => 'work', size_t => 'work_len', opaque => 'scratch', size_t => 'scratch_len' );
+        record_class( "EpsResults$type", map { ( opaque => $_, size_t => "${_}_len" ) } qw(heads flows levels) );
         record_class( "Stats$type", size_t => 'iterations', $type => 'change', ( $type eq 'float' && $ffi->sizeof('size_t') == 8 ? ( uint32 => '_pad' ) : () ) );
         for my $name (qw(Network Tables)) {
             my @names = $name eq 'Network' ? qw(junctions fixed pipes scratch)
@@ -86,8 +90,44 @@ sub loss_closure {
         FFI::Platypus::Memory::memcpy( $pointer, $source, $len );
     } );
 }
+sub flat { my @values = @_; return map { ref $_ ? flat( @{$_} ) : $_ } @values; }
+sub simple_args {
+    my ( $name, $args, $context, @values ) = @_; my ( $type, $pack, $types, $call, $keep ) = @{$context}; my %records = ( tank => 'Tank', pipe => 'Pipe', law => 'Law' ); my @names = split /[ ]/msx, $args;
+    for my $index ( 0 .. $#values ) {
+        my $value = $values[$index];
+        if ( ref $value eq 'HASH' ) {
+            my $class = record_class( $records{ $names[$index] } . $type ); push @{$types}, 'record(' . $class . ')' . ( $names[$index] eq 'law' ? q{} : q{*} ); push @{$call}, $class->new( %{$value} );
+        } elsif ( ref $value eq 'ARRAY' ) {
+            my $bytes = pack $pack, flat( @{$value} ); push @{$types}, 'opaque'; push @{$call}, buffer( $bytes, $keep );
+            if ( $name =~ m{\A(?:pattern_factor|curve_tank)}msx ) { push @{$types}, 'size_t'; push @{$call}, scalar @{$value}; }
+        } else { push @{$types}, $name eq 'flow_unit_factor' ? 'sint32' : $type; push @{$call}, $value; }
+    }
+    return;
+}
+sub eps_call {
+    my ( $context, $v ) = @_; my ( $type, $pack, $types, $call, $keep, $updates ) = @{$context}; my ( $m, %f, %sizes ) = ( $v->{model} );
+    %sizes = ( junctions => "Junction$type", reservoirs => "Fixed$type", tanks => "Tank$type", pipes => "Pipe$type" ); my $count = 1;
+    for my $field ( sort keys %sizes ) {
+        my $items = $m->{$field} // []; my $bytes = join q{}, map { ${ record_class( $sizes{$field} )->new( %{$_} ) } } @{$items};
+        $f{$field} = buffer( $bytes, $keep ); $f{"${field}_len"} = scalar @{$items}; $count += @{$items};
+    }
+    my $pattern = $m->{pattern} // []; my $bytes = pack $pack, @{$pattern}; my $steps = $m->{steps} // 0;
+    @f{qw(law_kind law_viscosity pattern pattern_len pattern_step hydraulic_step steps)} = ( $m->{law}{kind}, $m->{law}{viscosity}, buffer( $bytes, $keep ), scalar @{$pattern}, $m->{pattern_step}, $m->{hydraulic_step}, $steps );
+    my $scratch = "\0" x ( ( 256 + 8 * ( $steps + 1 ) ) * $count ); my %b = ( scratch => buffer( $scratch, $keep ), scratch_len => length $scratch );
+    my %r; my @parts = ( [ \%b, $v->{buffers}, 'work' ], [ \%r, $v->{results}, qw(heads flows levels) ] );
+    for my $part (@parts) {
+        my ( $target, $source, @fields ) = @{$part};
+        for my $field (@fields) {
+            my $array = $source->{$field}; my $data = pack $pack, @{$array}; $target->{$field} = buffer( $data, $keep ); $target->{"${field}_len"} = scalar @{$array}; push @{$updates}, [ $array, $keep->[-1] ];
+        }
+    }
+    push @{$types}, map { 'record(' . record_class("$_$type") . ')' } qw(EpsModel Options EpsBuffers EpsResults);
+    push @{$call}, record_class("EpsModel$type")->new(%f), record_class("Options$type")->new( %{ $v->{options} } ), record_class("EpsBuffers$type")->new(%b), record_class("EpsResults$type")->new(%r);
+    return;
+}
 sub complex_call {
     my ( $context, @values ) = @_; my ( $args, $mode, $type, $pack, $types, $call, $keep, $updates ) = @{$context}; my ( $out, $exception ); my %v; @v{ split /[ ]/msx, $args } = @values;
+        if ( $mode eq 'eps' ) { eps_call( [ $type, $pack, $types, $call, $keep, $updates ], \%v ); return ( undef, undef ); }
         if ( exists $v{text} ) {
             my $bytes = encode( 'UTF-8', $v{text} ); push @{$types}, 'opaque', 'size_t'; push @{$call}, buffer( $bytes, $keep ), length($bytes);
             if ( $mode eq 'read' ) {
@@ -120,10 +160,11 @@ sub invoke {
     my ( $name, $args, $mode, $single, @values ) = @_;
     croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
     my $api = loader(); my $type = $single ? 'float' : 'double'; my $pack = $single ? 'f*' : 'd*'; my ( @types, @call, @keep, @updates, $out, $exception );
-    if ( $mode eq 'scalar' || $mode eq 'pair' || $mode eq 'size' ) {
+    my %width = ( scalar => 1, size => 1, pair => 2, trio => 3 );
+    if ( $width{$mode} ) {
         my $output_type = $mode eq 'size' ? 'size_t' : $type;
-        @types = ( $mode eq 'size' ? 'size_t' : $name eq 'flow_unit_factor' ? 'sint32' : $type ) x @values;
-        $out = [ (0) x ( $mode eq 'pair' ? 2 : 1 ) ]; push @types, "$output_type\[" . @{$out} . "\]"; @call = ( @values, $out );
+        if ( $mode eq 'size' ) { @types = ('size_t') x @values; @call = @values; } else { simple_args( $name, $args, [ $type, $pack, \@types, \@call, \@keep ], @values ); }
+        $out = [ (0) x $width{$mode} ]; push @types, "$output_type\[" . @{$out} . "\]"; push @call, $out;
     } else {
         ( $out, $exception ) = complex_call( [ $args, $mode, $type, $pack, \@types, \@call, \@keep, \@updates ], @values );
     }
@@ -138,7 +179,7 @@ sub invoke {
     return result_value( $mode, $type, $out );
 }
 sub result_value {
-    my ( $mode, $type, $out ) = @_; return $mode eq 'pair' ? $out : $out->[0] if ref $out eq 'ARRAY'; my %outputs = ( counts => 'Counts', read => 'Parsed', gga => "Stats$type" );
+    my ( $mode, $type, $out ) = @_; return $mode eq 'pair' || $mode eq 'trio' ? $out : $out->[0] if ref $out eq 'ARRAY'; my %outputs = ( counts => 'Counts', read => 'Parsed', gga => "Stats$type" );
     return hash_record( $outputs{$mode}, $out ) if $out;
     return;
 }
