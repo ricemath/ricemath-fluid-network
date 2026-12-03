@@ -4,10 +4,50 @@
 
 | Part | Status |
 |---|---|
-| 1: Module ABI and 34 core calls | Implemented in `wasm/`; not published |
+| 1: Module ABI and 34 core calls | done |
 | 2: JavaScript wrapper | done |
-| 3: Types and fixture replay in the gate | Implemented |
-| 4: Wrapper guide and example | Later work |
+| 3: Types and fixture replay in the gate | done |
+| 4: Wrapper guide and example | done |
+
+## Build
+
+The owner installs the target once with `rustup target add wasm32-unknown-unknown`.
+From the repository root, build the module:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm
+```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_fluid_network_wasm.wasm`.
+
+## Use from Node
+
+Use Node 22 and the local ES module `wasm/js/fluid-network.js`. `load` takes module
+bytes, not a path: read the file with `readFile` from `node:fs/promises`, then await
+`load(bytes)`. Call the returned `f64` or `f32` members; the wrapper section below
+lists argument and result shapes and shows error handling.
+
+Run the complete example from the repository root:
+
+```sh
+node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_fluid_network_wasm.wasm
+```
+
+## Rules
+
+- Use one module instance per thread. Calls are synchronous; callbacks must not
+  reenter the active instance. For a callback that calls this module, load a
+  separate instance.
+- The import list contains only
+  `env.rm_fluidnetwork_host_call(slot: u32, x: f64) -> f64`. The wrapper supplies
+  it through `load(bytes, { hostCall })`; without a callback it returns NaN.
+- The `f32` API rounds floating inputs to f32 and widens its f32 results to
+  JavaScript numbers. Integer, enum, boolean and UTF-8 byte slots remain exact.
+- Counts and indices are nonnegative integers at most 16777216. The argument
+  list has a limit of 16777216 values; invalid calls report `bad_call` (100).
+- A panic traps as a `WebAssembly.RuntimeError`. Ordinary failed calls throw
+  `FluidNetworkError` with `status`, `code`, `input` and `reason`.
+- The package is private and has no dependencies. It is not published.
 
 ## Module ABI
 
@@ -115,3 +155,18 @@ three named wrapper members with `call`. It reports at most twenty differences.
 The type check compares runtime exports with source declarations in both
 directions, checks both precision objects against `Functions`, and requires a
 private package without dependencies.
+
+## Example
+
+The inputs are synthetic test numbers. Every printed number comes from the module.
+The gate runs `wasm/js/example.mjs` and compares its output with this block.
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+hazenWilliamsLoss: {"loss":6.4325790348371665,"slope":119.12183397846603}
+reynolds: 636619.7723675814
+emitterFlow: {"flow":2.23606797749979,"slope":0.05590169943749474}
+pumpCurveOnePoint: {"h0":66.66666666666667,"r":1666.6666666666667,"c":2}
+reynolds f32: 636619.75
+error: status 513 code invalid_input input diameter reason must be finite and greater than 0
+```
