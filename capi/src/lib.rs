@@ -618,20 +618,23 @@ mod tests {
                 failure!(factor, [-1], 99.0, input_error("units","unknown flow unit code"), &[&["units"]]);
                 let text = include_str!("../../tests/fixtures/net_1.inp"); let counts = fluid::inp_counts(text).unwrap();
                 check!(count, RmInpCounts::from(counts), [text.as_ptr(),text.len()], RmInpCounts::from(counts), |v:RmInpCounts| (v.junctions,v.reservoirs,v.tanks,v.pipes));
+                let fixture_text=include_str!("../../tests/fixtures/net_2.inp"); let (mut cji,mut cfi,mut cpi)=(["";1],["";1],["";1]);
+                let mut cj=[fluid::Junction {elevation:0.0,demand:0.0}]; let mut cf=[fluid::FixedHead {head:0.0}]; let mut cp=[empty_pipe::<$t>()];
+                let expected_options=fluid::inp_read(fixture_text,&mut fluid::InpTables {junction_ids:&mut cji,junctions:&mut cj,reservoir_ids:&mut cfi,reservoirs:&mut cf,tank_ids:&mut [],tanks:&mut [],pipe_ids:&mut cpi,pipes:&mut cp}).unwrap();
                 let mut scratch_bytes = [0_u8;8192]; let scratch = RmSlice { data:scratch_bytes.as_mut_ptr(),len:scratch_bytes.len() };
-                let mut a = [2.0]; let mut b = [4.0]; let (mut aa,mut bb)=(a,b); fluid::linalg::ldlt_solve(&mut aa,&mut bb).unwrap();
+                let mut a = [cp[0].length]; let mut b = [cf[0].head]; let (mut aa,mut bb)=(a,b); fluid::linalg::ldlt_solve(&mut aa,&mut bb).unwrap();
                 // SAFETY: disjoint valid arrays and scratch.
                 assert_eq!(unsafe { ldlt(a.as_mut_ptr(),a.len(),b.as_mut_ptr(),b.len(),scratch,&raw mut detail) },0); assert_eq!(a.map(scalar),aa.map(scalar)); assert_eq!(b.map(scalar),bb.map(scalar));
                 a.fill(-1.0); let before=(a,b);
                 // SAFETY: disjoint valid arrays and scratch; singular input is checked.
                 assert_eq!(unsafe { ldlt(a.as_mut_ptr(),a.len(),b.as_mut_ptr(),b.len(),scratch,&raw mut detail) },2); assert_eq!((a,b),before); assert_eq!(detail,fault_of(&Error::Singular {junction:0},&[]).detail());
-                let mut j=[RmJunction {elevation:0.0,demand:0.125}]; let mut f=[RmFixedHead {head:1.0}]; let mut p=[RmPipe {start:1,end:0,length:1.0,diameter:1.0,roughness:1.0,minor_loss:0.0,open:1}];
+                let mut j=cj.map(RmJunction::from); let mut f=cf.map(RmFixedHead::from); let mut p=cp.map(RmPipe::from);
                 let net=RmNetwork {junctions:RmSlice {data:j.as_mut_ptr(),len:1},fixed:RmSlice {data:f.as_mut_ptr(),len:1},pipes:RmSlice {data:p.as_mut_ptr(),len:1},scratch};
                 let (mut work,mut heads,mut flows)=([0.0;4],[99.0],[99.0]); let options=RmOptions {tolerance:<$t as Float>::EPSILON.sqrt(),max_iterations:100};
                 let mut stats=RmStats {iterations:0,change:99.0};
                 // SAFETY: callback and all disjoint input/output buffers meet the ABI contract.
                 assert_eq!(unsafe { solve(net,Some(loss),ptr::null_mut(),options,work.as_mut_ptr(),4,heads.as_mut_ptr(),1,flows.as_mut_ptr(),1,&raw mut stats,&raw mut detail) },0);
-                let cj=[fluid::Junction {elevation:0.0,demand:0.125}]; let cf=[fluid::FixedHead {head:1.0}]; let cp=[fluid::Pipe {start:1,end:0,length:1.0,diameter:1.0,roughness:1.0,minor_loss:0.0,open:true}]; let core=fluid::Network {junctions:&cj,fixed:&cf,pipes:&cp}; let (mut w,mut h,mut q)=([0.0;4],[0.0],[0.0]); let want=fluid::gga_solve(&core,|_,q| Ok([q,1.0]),&fluid::Options::standard(),&mut w,&mut h,&mut q).unwrap();
+                let core=fluid::Network {junctions:&cj,fixed:&cf,pipes:&cp}; let (mut w,mut h,mut q)=([0.0;4],[0.0],[0.0]); let want=fluid::gga_solve(&core,|_,q| Ok([q,1.0]),&fluid::Options::standard(),&mut w,&mut h,&mut q).unwrap();
                 assert_eq!((heads.map(scalar),flows.map(scalar),stats.iterations,scalar(stats.change)),(h.map(scalar),q.map(scalar),want.iterations,scalar(want.change)));
                 // SAFETY: all pointers are valid and disjoint.
                 assert_eq!(unsafe { slices(net,work.as_ptr(),4,heads.as_ptr(),1,flows.as_ptr(),1,&raw mut detail) },0);
@@ -645,9 +648,9 @@ mod tests {
                 assert_eq!(unsafe { solve(net,Some(loss),ptr::null_mut(),options,work.as_mut_ptr(),4,heads.as_mut_ptr(),1,flows.as_mut_ptr(),1,ptr::null_mut(),ptr::null_mut()) },2822);
                 let mut ji=[RmText {data:ptr::null(),len:0};1]; let mut ri=ji; let mut ti=[RmText {data:ptr::null(),len:0};0]; let mut pi=ji; let mut tanks=[RmTank {elevation:0.0,init_level:0.0,min_level:0.0,max_level:0.0,diameter:1.0};0];
                 let tables=RmInpTables {junction_ids:RmSlice {data:ji.as_mut_ptr(),len:1},junctions:net.junctions,reservoir_ids:RmSlice {data:ri.as_mut_ptr(),len:1},reservoirs:net.fixed,tank_ids:RmSlice {data:ti.as_mut_ptr(),len:0},tanks:RmSlice {data:tanks.as_mut_ptr(),len:0},pipe_ids:RmSlice {data:pi.as_mut_ptr(),len:1},pipes:net.pipes,scratch};
-                let text="[JUNCTIONS]\nJ 0 0.125\n[RESERVOIRS]\nR 1\n[PIPES]\nP R J 1 1 1\n"; let mut parsed=RmInpOptions {units:-1,headloss:-1};
+                let text=fixture_text; let mut parsed=RmInpOptions {units:-1,headloss:-1};
                 // SAFETY: tables are disjoint with scratch and text.
-                assert_eq!(unsafe { read(text.as_ptr(),text.len(),tables,&raw mut parsed,&raw mut detail) },0); assert_eq!((parsed.units,parsed.headloss),(1,0)); assert_eq!(j[0].demand.to_bits(),cj[0].demand.to_bits()); assert_eq!(p[0].open,1);
+                assert_eq!(unsafe { read(text.as_ptr(),text.len(),tables,&raw mut parsed,&raw mut detail) },0); let want=RmInpOptions::from(expected_options); assert_eq!((parsed.units,parsed.headloss),(want.units,want.headloss)); assert_eq!([j[0].elevation,j[0].demand,f[0].head,p[0].length,p[0].diameter,p[0].roughness,p[0].minor_loss].map(scalar),[cj[0].elevation,cj[0].demand,cf[0].head,cp[0].length,cp[0].diameter,cp[0].roughness,cp[0].minor_loss].map(scalar)); assert_eq!((p[0].start,p[0].end,p[0].open),(cp[0].start,cp[0].end,i32::from(cp[0].open))); assert_eq!((ji[0].data,ji[0].len,ri[0].data,ri[0].len,pi[0].data,pi[0].len),(cji[0].as_ptr(),cji[0].len(),cfi[0].as_ptr(),cfi[0].len(),cpi[0].as_ptr(),cpi[0].len()));
                 let before=(j[0].demand.to_bits(),p[0].length.to_bits(),parsed.units,parsed.headloss); let invalid="[JUNCTIONS]\nJ bad\n[RESERVOIRS]\nR 1\n[PIPES]\nP R J 1 1 1\n";
                 // SAFETY: invalid text is checked; all outputs and scratch remain valid.
                 assert_eq!(unsafe { read(invalid.as_ptr(),invalid.len(),tables,&raw mut parsed,&raw mut detail) },5); assert_eq!(detail,fault_of(&Error::Parse {line:2,reason:"bad number"},&[]).detail()); assert_eq!((j[0].demand.to_bits(),p[0].length.to_bits(),parsed.units,parsed.headloss),before);
