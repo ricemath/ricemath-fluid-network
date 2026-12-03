@@ -32,7 +32,8 @@ NAMES = [
     "eps_run",
 ]
 FIRST = 17
-EQ = TestCase().assertEqual
+CASE = TestCase()
+EQ = CASE.assertEqual
 
 
 def _floats(text: str) -> list[float]:
@@ -105,10 +106,10 @@ def _eps(flat: Flat, suffix: str) -> tuple[list, list]:
     """Build the four structures of an eps_run call and the arrays that receive results."""
     keep: list = []
     junctions = _slice(
-        "Junction", suffix, [TYPES["Junction" + suffix](*r) for r in flat.records(2)], keep
+        "Junction", suffix, [TYPES["Junction" + suffix](*r) for r in flat.records(2)], keep,
     )
     fixed = _slice(
-        "FixedHead", suffix, [TYPES["FixedHead" + suffix](*r) for r in flat.records(1)], keep
+        "FixedHead", suffix, [TYPES["FixedHead" + suffix](*r) for r in flat.records(1)], keep,
     )
     tanks = _slice("Tank", suffix, [TYPES["Tank" + suffix](*r) for r in flat.records(5)], keep)
     pipes = [
