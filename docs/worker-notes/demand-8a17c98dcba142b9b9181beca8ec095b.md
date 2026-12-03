@@ -9,3 +9,4 @@ Focused C99 build and strict GCC analyzer compile pass. Runtime exposed incorrec
 Mutation experiment: swapped RmInpCounts junctions/reservoirs in Rust, regenerated header, rebuilt library; smoke exited 1 on both offsetof assertions (833 checks). Restored Rust and regenerated the identical original header. Record this experiment and final count in the launcher commit message.
 Gate reached clang-tidy and found test-only readability/fixture-parser warnings. Replacing scanf conversions, splitting functions, and checking detail fields explicitly; no lint suppressions.
 Mutation test passed its negative criterion and source/header are restored. Fixture parsing now avoids scanf conversion warnings; focused smoke passes 1157 checks after explicit detail-field assertions.
+Clang-tidy passes with no suppressions. Running the full project gate, including C sanitizers and cppcheck.
