@@ -2,7 +2,7 @@
 use ricemath_fluid_network::{Error, Float, Options, work_len};
 use ricemath_fluid_network_wasm::{FUNCTION_NAMES, Fault, call, call_with_host};
 use std::io::{self, Write};
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+type Result<T> = core::result::Result<T, Box<dyn core::error::Error>>;
 #[rustfmt::skip]
 const FILES: [(&str, &str); 12] = [
     ("f64", include_str!("../../tests/fixtures/values.tsv")), ("f32", include_str!("../../tests/fixtures/values_f32.tsv")),
@@ -49,7 +49,7 @@ fn slots<T: Float>(name: &str, a: &[f64]) -> Result<Vec<f64>> {
             else {out.push(0.0);}
             out.extend([options.tolerance.to_f64(),number(options.max_iterations)?]);
             zeros(&mut out,work_len(nj,np))?;
-            if eps { zeros(&mut out,nj*2)?; zeros(&mut out,nr+nt)?; }
+            if eps { out.push(number(nj)?); out.extend(vec![0.0;nj*2]); zeros(&mut out,nr+nt)?; }
             let steps=if eps {size(at(a,6))?} else {1};
             zeros(&mut out,steps*nj)?;
             if eps {zeros(&mut out,steps*np)?; out.extend(vec![0.0;(steps+1)*nt]);}
@@ -95,13 +95,15 @@ fn emit<T: Float>(w: &mut impl Write, name: &str, case: usize, a: &[f64], expect
     let (status,field,error)=match result {
         Ok(()) => (0,"-", "-".to_owned()),
         Err(Fault::BadCall(reason)) => return Err(format!("{name} case {case}: BadCall: {reason}").into()),
-        Err(Fault::Core(e)) => match e {
+        Err(Fault::Core(e)) => { let detail=ricemath_fluid_network_wasm::error_detail(u32::try_from(function)?,&e);
+            let (kind,field,error)=match e {
             Error::InvalidInput {name,..} => (1,name,format!("InvalidInput:{name}")),
             Error::Singular {..} => (2,"-","Singular".into()),
             Error::NoConvergence {..} => (3,"-","NoConvergence".into()),
             Error::NoValue {..} => (4,"-","NoValue".into()),
             Error::Parse {line,..} => (5,"text",format!("Parse:{line}")),
             other => return Err(format!("unexpected core error: {other:?}").into()),
+            }; let _=kind; (detail.code,field,error)
         },
     };
     let expected=if expected=="code" || expected=="InvalidInput:code" {"InvalidInput:units".into()}
@@ -114,7 +116,7 @@ fn emit<T: Float>(w: &mut impl Write, name: &str, case: usize, a: &[f64], expect
 fn replay<T: Float>(w: &mut impl Write, text: &str, count: &mut usize) -> Result<()> {
     for line in text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("function\t") && !l.is_empty()) {
         let mut columns=line.split('\t'); let name=columns.next().ok_or("missing name")?;
-        let a=columns.next().ok_or("missing args")?.split(',').map(str::parse).collect::<std::result::Result<Vec<f64>,_>>()?;
+        let a=columns.next().ok_or("missing args")?.split(',').map(str::parse).collect::<core::result::Result<Vec<f64>,_>>()?;
         let args=slots::<T>(name,&a)?;
         emit::<T>(w,name,*count,&args,columns.next().ok_or("missing error")?)?; *count+=1;
     }
