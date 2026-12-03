@@ -30,7 +30,8 @@ class Header:
         self.lines: list[str] = []
         self.active: set[str] = set()
         self.types: dict[str, str] = {}
-        items = re.findall(r"(?m)^mirror!\(([^\n]+)\);", source)
+        items = [require(r"mirror!\((.*)\);", line)[1] for line in source.splitlines()
+                 if line.lstrip().startswith("mirror!")]
         for tail in source.split("#[repr(C)]")[1:]:
             if tail.lstrip().startswith("#[derive") and "pub struct $" in tail.split("}")[0]:
                 continue  # The mirror macro template is instantiated by the lines above.
