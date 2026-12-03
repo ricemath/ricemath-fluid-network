@@ -49,4 +49,4 @@ def test_document_sections_and_api() -> None:
     names = set(re.findall(r"`(\w+)`", "\n".join(
         line.split("|")[1] for line in table.splitlines() if line.startswith("|")
     )))
-    assert names == set(api.__all__)
+    assert names == set(vars(api)["__all__"])
