@@ -6,7 +6,14 @@ from time import monotonic
 
 import ricemath_fluid_network as api
 
-from .test_replay import FUNCTIONS, Slots, arguments_for, decode_bits, encode_bits, read_rows
+from .test_replay import (
+    FUNCTIONS,
+    Slots,
+    arguments_for,
+    decode_bits,
+    encode_bits,
+    read_rows,
+)
 
 
 def outcome(row: list[str]) -> tuple:
