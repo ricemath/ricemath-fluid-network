@@ -363,6 +363,16 @@ macro_rules! abi {
     (options, $t:ty) => { RmOptions<$t> };
     (scratch, $t:ty) => { RmSlice<u8> };
     (out, $t:ty) => { *mut $t };
+    (out3, $t:ty) => { *mut [$t; 3] };
+    (law, $t:ty) => { RmLaw<$t> };
+    (pipe, $t:ty) => { *const RmPipe<$t> };
+    (tank, $t:ty) => { *const RmTank<$t> };
+    (curve, $t:ty) => { *const [$t; 3] };
+    (points, $t:ty) => { *const [[$t; 2]; 3] };
+    (pairs, $t:ty) => { *const [$t; 2] };
+    (model, $t:ty) => { RmEpsModel<$t> };
+    (buffers, $t:ty) => { RmEpsBuffers<$t> };
+    (results, $t:ty) => { RmEpsResults<$t> };
     (count, $t:ty) => { *mut usize };
     (counts, $t:ty) => { *mut RmInpCounts };
     (parsed, $t:ty) => { *mut RmInpOptions };
