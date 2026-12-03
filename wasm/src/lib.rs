@@ -63,10 +63,9 @@ mod codec {
     use super::{Fault, Float, LIMIT, fluid};
     pub(super) struct Reader<'a>(pub(super) &'a [f64]);
     impl Reader<'_> {
-        pub(super) fn raw(&mut self) -> Result<f64, Fault> { let (v, rest) = self.0.split_first().ok_or(Fault::BadCall("missing argument"))?; self.0 = rest; Ok(*v) }
-        pub(super) fn number<T: Float>(&mut self) -> Result<T, Fault> { Ok(T::from_f64(self.raw()?)) }
+        pub(super) fn number<T: Float>(&mut self) -> Result<T, Fault> { let (v, rest) = self.0.split_first().ok_or(Fault::BadCall("missing argument"))?; self.0 = rest; Ok(T::from_f64(*v)) }
         pub(super) fn size(&mut self) -> Result<usize, Fault> {
-            let v = self.raw()?; if !v.is_finite() || !(0.0..=16_777_216.0).contains(&v) || v.fract() != 0.0 { return Err(Fault::BadCall("invalid integer")); }
+            let v = self.number::<f64>()?; if !v.is_finite() || !(0.0..=16_777_216.0).contains(&v) || v.fract() != 0.0 { return Err(Fault::BadCall("invalid integer")); }
             v.to_string().parse().map_err(|_| Fault::BadCall("invalid integer"))
         }
         pub(super) fn take(&mut self, n: usize) -> Result<&[f64], Fault> { let v = self.0.get(..n).ok_or(Fault::BadCall("short slice"))?; self.0 = self.0.get(n..).ok_or(Fault::BadCall("short slice"))?; Ok(v) }
@@ -74,15 +73,6 @@ mod codec {
         pub(super) fn rest<T: Float>(&mut self) -> Vec<T> { core::mem::take(&mut self.0).iter().copied().map(T::from_f64).collect() }
         pub(super) fn array<T: Float, const N: usize>(&mut self) -> Result<[T; N], Fault> { let mut out = [T::ZERO; N]; for v in &mut out { *v = self.number()?; } Ok(out) }
         pub(super) fn records<T>(&mut self, mut read: impl FnMut(&mut Self) -> Result<T, Fault>) -> Result<Vec<T>, Fault> { let n = self.size()?; if n > self.0.len() { return Err(Fault::BadCall("short records")); } (0..n).map(|_| read(self)).collect() }
-        pub(super) fn junction<T: Float>(&mut self) -> Result<fluid::Junction<T>, Fault> { Ok(fluid::Junction { elevation: self.number()?, demand: self.number()? }) }
-        pub(super) fn fixed<T: Float>(&mut self) -> Result<fluid::FixedHead<T>, Fault> { Ok(fluid::FixedHead { head: self.number()? }) }
-        pub(super) fn pipe<T: Float>(&mut self) -> Result<fluid::Pipe<T>, Fault> {
-            let (start, end, length, diameter, roughness, minor_loss, open) = (self.size()?, self.size()?, self.number()?, self.number()?, self.number()?, self.number()?, self.size()?);
-            if open > 1 { return Err(Fault::BadCall("invalid bool")); } Ok(fluid::Pipe { start, end, length, diameter, roughness, minor_loss, open: open == 1 })
-        }
-        pub(super) fn tank<T: Float>(&mut self) -> Result<fluid::Tank<T>, Fault> { let [elevation, init_level, min_level, max_level, diameter] = self.array()?; Ok(fluid::Tank { elevation, init_level, min_level, max_level, diameter }) }
-        pub(super) fn law<T: Float>(&mut self) -> Result<fluid::Law<T>, Fault> { let kind = self.size()?; let viscosity = self.number()?; match kind { 0 => Ok(fluid::Law::HazenWilliams), 1 => Ok(fluid::Law::DarcyWeisbach { viscosity }), 2 => Ok(fluid::Law::ChezyManning), _ => Err(Fault::BadCall("unknown law")) } }
-        pub(super) fn options<T: Float>(&mut self) -> Result<fluid::Options<T>, Fault> { Ok(fluid::Options { tolerance: self.number()?, max_iterations: self.size()? }) }
         pub(super) fn text(&mut self, counted: bool) -> Result<String, Fault> {
             let n = if counted { self.size()? } else { self.0.len() }; let mut bytes = Vec::with_capacity(n);
             for _ in 0..n { bytes.push(u8::try_from(self.size()?).map_err(|_| Fault::BadCall("invalid byte"))?); }
@@ -124,6 +114,15 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     out.clear(); bounded(args.len())?;
     let name = FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).ok_or(Fault::BadCall("unknown function"))?;
     let mut a = Reader(args); let mut result = Vec::new();
+    let junction = |a: &mut Reader<\'_>| -> Result<fluid::Junction<T>, Fault> { Ok(fluid::Junction { elevation: a.number()?, demand: a.number()? }) };
+    let fixed = |a: &mut Reader<\'_>| -> Result<fluid::FixedHead<T>, Fault> { Ok(fluid::FixedHead { head: a.number()? }) };
+    let pipe = |a: &mut Reader<\'_>| -> Result<fluid::Pipe<T>, Fault> {
+            let (start, end, length, diameter, roughness, minor_loss, open) = (a.size()?, a.size()?, a.number()?, a.number()?, a.number()?, a.number()?, a.size()?);
+            if open > 1 { return Err(Fault::BadCall("invalid bool")); } Ok(fluid::Pipe { start, end, length, diameter, roughness, minor_loss, open: open == 1 })
+        };
+    let tank = |a: &mut Reader<\'_>| -> Result<fluid::Tank<T>, Fault> { let [elevation, init_level, min_level, max_level, diameter] = a.array()?; Ok(fluid::Tank { elevation, init_level, min_level, max_level, diameter }) };
+    let law = |a: &mut Reader<\'_>| -> Result<fluid::Law<T>, Fault> { let kind = a.size()?; let viscosity = a.number()?; match kind { 0 => Ok(fluid::Law::HazenWilliams), 1 => Ok(fluid::Law::DarcyWeisbach { viscosity }), 2 => Ok(fluid::Law::ChezyManning), _ => Err(Fault::BadCall("unknown law")) } };
+    let options = |a: &mut Reader<\'_>| -> Result<fluid::Options<T>, Fault> { Ok(fluid::Options { tolerance: a.number()?, max_iterations: a.size()? }) };
     macro_rules! scalar { ($f:path; $($v:ident),+) => {{ $(let $v = a.number::<T>()?;)+ append(&mut result, [$f($($v),+)?]); }}; }
     macro_rules! pair { ($f:path; $($v:ident),+) => {{ $(let $v = a.number::<T>()?;)+ append(&mut result, $f($($v),+)?); }}; }
     let status = (|| { match name.to_bytes() {
@@ -139,12 +138,12 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         b"hazen_williams_loss" => pair!(fluid::hazen_williams_loss; q, length, diameter, c),
         b"manning_loss" => pair!(fluid::manning_loss; q, length, diameter, n),
         b"minor_loss" => pair!(fluid::minor_loss; q, diameter, k),
-        b"pipe_loss" => { let law = a.law()?; let pipe = a.pipe()?; append(&mut result, fluid::pipe_loss(law, &pipe, a.number::<T>()?)?); }
+        b"pipe_loss" => { let selected_law = law(&mut a)?; let pipe = pipe(&mut a)?; append(&mut result, fluid::pipe_loss(selected_law, &pipe, a.number::<T>()?)?); }
         b"pump_curve_one_point" => pair!(fluid::pump_curve_one_point; flow, head),
         b"pump_curve_three_points" => { let points = [a.array::<T, 2>()?, a.array()?, a.array()?]; append(&mut result, fluid::pump_curve_three_points(points)?); }
         b"pump_gain" | b"pump_flow_at_head" => { let curve = a.array()?; let speed = a.number::<T>()?; let x = a.number()?; append(&mut result, if name.to_bytes() == b"pump_gain" { fluid::pump_gain(curve, speed, x)? } else { fluid::pump::pump_flow_at_head(curve, speed, x)? }); }
         b"tank_area" | b"tank_volume" | b"tank_step" | b"tank_fill_time" => {
-            let tank = a.tank::<T>()?; let value = match name.to_bytes() {
+            let tank = tank(&mut a)?; let value = match name.to_bytes() {
                 b"tank_area" => fluid::tank_area(&tank)?, b"tank_volume" => fluid::tank_volume(&tank, a.number()?)?,
                 b"tank_fill_time" => fluid::tank::tank_fill_time(&tank, a.number()?, a.number()?)?,
                 _ => fluid::tank_step(&tank, a.number()?, a.number()?, a.number()?)?, }; append(&mut result, [value]);
@@ -159,9 +158,9 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         b"work_len" => { let (j, p) = (a.size()?, a.size()?); j.checked_add(1).and_then(|n| j.checked_mul(n)).and_then(|n| p.checked_mul(2).and_then(|p| n.checked_add(p))).ok_or(Fault::BadCall("work length overflow"))?; result.push(integer(fluid::work_len(j, p))); }
         b"ldlt_solve" => { let mut matrix = a.list::<T>()?; let mut rhs = a.rest(); fluid::linalg::ldlt_solve(&mut matrix, &mut rhs)?; append(&mut result, matrix); append(&mut result, rhs); }
         b"check_slices" | b"gga_solve" => {
-            let junctions = a.records(Reader::junction::<T>)?; let fixed = a.records(Reader::fixed)?; let pipes = a.records(Reader::pipe)?;
+            let junctions = a.records(junction)?; let fixed = a.records(fixed)?; let pipes = a.records(pipe)?;
             let net = fluid::Network { junctions: &junctions, fixed: &fixed, pipes: &pipes };
-            let config = if name.to_bytes() == b"gga_solve" { Some((a.size()?, a.options()?)) } else { None };
+            let config = if name.to_bytes() == b"gga_solve" { Some((a.size()?, options(&mut a)?)) } else { None };
             let mut work = a.list()?; let mut heads = a.list()?; let mut flows = a.rest();
             if let Some((slot, options)) = config {
                 let slot = u32::try_from(slot).map_err(|_| Fault::BadCall("callback slot"))?;
@@ -189,10 +188,10 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         }
         b"flow_unit_factor" => { use fluid::FlowUnits::{Cfs,Gpm,Mgd,Imgd,Afd,Lps,Lpm,Mld,Cmh,Cmd}; let units = [Cfs,Gpm,Mgd,Imgd,Afd,Lps,Lpm,Mld,Cmh,Cmd]; let u = units.get(a.size()?).copied().ok_or(fluid::Error::InvalidInput { name:"units", reason:"unknown flow unit code" })?; append(&mut result,[fluid::flow_unit_factor::<T>(u)]); }
         b"eps_run" => {
-            let junctions = a.records(Reader::junction::<T>)?; let reservoirs = a.records(Reader::fixed)?; let tanks = a.records(Reader::tank)?; let pipes = a.records(Reader::pipe)?;
-            let law = a.law()?; let pattern = a.list()?; let pattern_step = a.number()?; let hydraulic_step = a.number()?; let steps = a.size()?; let options = a.options()?;
-            let mut work = a.list()?; let mut js = a.records(Reader::junction)?; let mut fixed = a.records(Reader::fixed)?; let mut heads = a.list()?; let mut flows = a.list()?; let mut levels = a.rest();
-            let model = fluid::EpsModel { junctions:&junctions,reservoirs:&reservoirs,tanks:&tanks,pipes:&pipes,law,pattern:&pattern,pattern_step,hydraulic_step,steps };
+            let junctions = a.records(junction)?; let reservoirs = a.records(fixed)?; let tanks = a.records(tank)?; let pipes = a.records(pipe)?;
+            let selected_law = law(&mut a)?; let pattern = a.list()?; let pattern_step = a.number()?; let hydraulic_step = a.number()?; let steps = a.size()?; let options = options(&mut a)?;
+            let mut work = a.list()?; let mut js = a.records(junction)?; let mut fixed = a.records(fixed)?; let mut heads = a.list()?; let mut flows = a.list()?; let mut levels = a.rest();
+            let model = fluid::EpsModel { junctions:&junctions,reservoirs:&reservoirs,tanks:&tanks,pipes:&pipes,law:selected_law,pattern:&pattern,pattern_step,hydraulic_step,steps };
             fluid::eps_run(&model,&options,fluid::EpsBuffers { work:&mut work,junctions:&mut js,fixed:&mut fixed },fluid::EpsResults { heads:&mut heads,flows:&mut flows,levels:&mut levels })?;
             append(&mut result,heads); append(&mut result,flows); append(&mut result,levels);
         }
