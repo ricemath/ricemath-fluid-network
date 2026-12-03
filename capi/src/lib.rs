@@ -110,8 +110,7 @@ pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
         Error::Parse { line, reason } => ("line", *reason, RM_FLUIDNETWORK_DETAIL_INDEX, *line),
         _ => ("", "unknown error", 0, 0),
     };
-    Fault { code: error_code(e, params), field,
-        reason: (reason, set, u64::try_from(number).unwrap_or(u64::MAX)) }
+    Fault { code: error_code(e, params), field, reason: (reason, set, u64::try_from(number).unwrap_or(u64::MAX)) }
 }
 fn text<const N: usize>(value: &str) -> [c_char; N] {
     let mut output = [0; N];
@@ -241,8 +240,7 @@ pub extern "C" fn rm_fluidnetwork_error_kind_name(code: i32) -> *const c_char {
     match rm_fluidnetwork_error_kind(code) {
         0 => c"ok", 1 => c"invalid_input", 2 => c"singular", 3 => c"no_convergence",
         4 => c"no_value", 5 => c"parse", 6 => c"null_pointer", 7 => c"panic", _ => c"unknown",
-    }
-    .as_ptr()
+    }.as_ptr()
 }
 static VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
 /// Returns the static null-terminated crate version.
@@ -302,10 +300,8 @@ mod tests {
     fn detail_layout() {
         type D = RmFluidnetworkErrorDetail;
         assert_eq!(size_of::<D>(), 208);
-        assert_eq!([offset_of!(D, code), offset_of!(D, set), offset_of!(D, expected),
-            offset_of!(D, found), offset_of!(D, index), offset_of!(D, expected_value),
-            offset_of!(D, found_value), offset_of!(D, field), offset_of!(D, reason)],
-            [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+        assert_eq!([offset_of!(D, code), offset_of!(D, set), offset_of!(D, expected), offset_of!(D, found), offset_of!(D, index),
+            offset_of!(D, expected_value), offset_of!(D, found_value), offset_of!(D, field), offset_of!(D, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
     }
     #[test]
     fn codes_details_and_fixed_functions() {
@@ -341,8 +337,7 @@ mod tests {
     #[test]
     fn panic_and_first_null() {
         let d = run::<()>(&[], &[], || panic!("test panic")).unwrap_err().detail();
-        assert_eq!(d.code, 7);
-        assert_eq!(d.reason, text("the library had an internal error"));
+        assert_eq!((d.code, d.reason), (7, text("the library had an internal error")));
         let d = run::<()>(&[("first", true), ("second", true)], &[], || panic!("must not run")).unwrap_err().detail();
         assert_eq!((d.code, d.field), (262, text("first")));
     }
