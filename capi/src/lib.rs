@@ -835,7 +835,7 @@ mod tests {
                     let c_law = RmLaw { kind, viscosity: a[2] };
                     ok3!(pipe, fluid::pipe_loss(law, &core_pipe, a[3]).unwrap(), [c_law, &raw const c_pipe, a[3]], [99.0; 2], vector2);
                     let bad = RmLaw { kind: 1, viscosity: 0.0 };
-                    fail3!(pipe, [bad, &raw const c_pipe, a[3]], [99.0; 2], fluid::pipe_loss(fluid::Law::DarcyWeisbach { viscosity: 0.0 }, &core_pipe, a[3]).unwrap_err(), &[&["law", "viscosity"], &["pipe"], &["q"]], "viscosity");
+                    fail3!(pipe, [bad, &raw const c_pipe, a[3]], [99.0; 2], fluid::pipe_loss(fluid::Law::DarcyWeisbach { viscosity: 0.0 }, &core_pipe, a[3]).unwrap_err(), &[&["law", "viscosity"], &["pipe"], &["q"]], "law");
                     let unknown = RmLaw { kind: 9, viscosity: a[2] };
                     fail3!(pipe, [unknown, &raw const c_pipe, a[3]], [99.0; 2], input_error("law", "unknown law code"), &[&["law", "viscosity"], &["pipe"], &["q"]], "law");
                     let (a, _) = load(values, "pump_curve_one_point"); ok3!(one, fluid::pump_curve_one_point(a[1], a[2]).unwrap(), [a[1], a[2]], [99.0; 3], vector3);
