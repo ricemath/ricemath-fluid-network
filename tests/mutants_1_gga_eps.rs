@@ -53,7 +53,7 @@ fn convergence_requires_two_relative_changes_at_the_tolerance() {
 
 #[test]
 fn dense_three_by_three_factorization_uses_each_lower_triangle_entry() {
-    // Given A = L D L^T with nonzero L[2,0], when A x = [12,22,36]
+    // Given A = L D L^T with nonzero L[2,0], when A x = [20,24,36]
     // is solved, then x = [1,2,3] exactly (all arithmetic is binary exact).
     let mut a = [4.0_f64, 2.0, 4.0, 2.0, 5.0, 4.0, 4.0, 4.0, 8.0];
     let mut b = [20.0, 24.0, 36.0];
