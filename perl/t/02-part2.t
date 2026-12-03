@@ -75,7 +75,7 @@ for my $line (@rows) {
 # Given POD, when exports are inspected, then every public name is documented.
 open my $pod,'<',"$FindBin::Bin/../lib/Math/RiceMath/FluidNetwork.pm" or croak "POD: $!";
 my $text=do {local $/ = undef;<$pod>}; close $pod or croak "POD: $!";
-is(scalar @Math::RiceMath::FluidNetwork::EXPORT_OK,34,'34 exports');
+is(scalar @Math::RiceMath::FluidNetwork::EXPORT_OK,68,'68 exports');
 for my $name (@Math::RiceMath::FluidNetwork::EXPORT_OK) {like($text,qr/\b\Q$name\E\b/msx,"$name POD");}
 # Given a callback exception, when C returns, then the identical object is rethrown.
 for my $suffix (q{},'_f32') {
