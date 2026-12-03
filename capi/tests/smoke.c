@@ -83,7 +83,7 @@ static void layouts(void)
 #define FN(name, suffix) CAT(rm_fluidnetwork_##name, suffix)
 #define LAYOUT_PAIR(type) SIZE(type, 2 * sizeof(size_t)); \
     OFFSET(type, data, 0); OFFSET(type, len, sizeof(size_t))
-#define LOAD(name, file, skip) do { \
+#define LOAD(T, name, file, skip) do { \
     if (!fixture(file, #name, skip, args, &expected, &bound)) { return; } \
     for (size_t i = 0; i < 64; ++i) { a[i] = (T)args[i]; } \
 } while (0)
@@ -98,7 +98,7 @@ static void layouts(void)
     CHECK((call) == (code)); \
     detail_check(&detail, code, field, reason, 0); \
 } while (0)
-#define DEFINE_TESTS(T, S, Q, FILE, DATA, EPSILON, TINY) \
+#define DEFINE_TESTS(T, S, Q, FIXTURE, DATA, EPSILON, TINY) \
 static void CAT(curves,Q)(void); \
 static void CAT(loss, Q)(size_t index, T q, T *out, void *ctx) \
 { (void)index; (void)ctx; out[0] = q; out[1] = 1; } \
@@ -139,41 +139,41 @@ static void CAT(scalars, Q)(void) \
     double args[64] = {0}, expected = 0, bound = 0; T a[64] = {0}, out = 99, pair[2] = {99,99}, triple[3] = {99,99,99}; \
     const double epsilon = EPSILON, tiny = TINY; \
     RmFluidnetworkErrorDetail detail, zero = {0}; \
-    LOAD(emitter_flow, FILE, 1); OK(FN(emitter_flow, S)(a[0],a[1],a[2],&pair,&detail), pair[0]); \
-    LOAD(pressure_demand, FILE, 1); OK(FN(pressure_demand, S)(a[0],a[1],a[2],a[3],a[4],&pair,&detail), pair[0]); \
-    LOAD(reynolds, FILE, 0); OK(FN(reynolds, S)(a[0],a[1],a[2],&out,&detail), out); \
-    LOAD(darcy_friction_factor, FILE, 0); OK(FN(darcy_friction_factor, S)(a[0],a[1],&out,&detail), out); \
-    LOAD(darcy_weisbach_loss, FILE, 1); OK(FN(darcy_weisbach_loss, S)(a[0],a[1],a[2],a[3],a[4],&pair,&detail), pair[0]); \
-    LOAD(colebrook_friction_factor, "tests/data/colebrook" DATA ".tsv", 1); OK(FN(colebrook_friction_factor, S)(a[0],a[1],&pair,&detail), pair[0]); \
-    LOAD(churchill_friction_factor, "tests/data/friction_explicit" DATA ".tsv", 0); OK(FN(churchill_friction_factor, S)(a[0],a[1],&out,&detail), out); \
-    LOAD(haaland_friction_factor, "tests/data/friction_explicit" DATA ".tsv", 0); OK(FN(haaland_friction_factor, S)(a[0],a[1],&out,&detail), out); \
-    LOAD(hazen_williams_resistance, FILE, 0); OK(FN(hazen_williams_resistance, S)(a[0],a[1],a[2],&out,&detail), out); \
-    LOAD(hazen_williams_loss, FILE, 1); OK(FN(hazen_williams_loss, S)(a[0],a[1],a[2],a[3],&pair,&detail), pair[0]); \
+    LOAD(T, emitter_flow, FIXTURE, 1); OK(FN(emitter_flow, S)(a[0],a[1],a[2],&pair,&detail), pair[0]); \
+    LOAD(T, pressure_demand, FIXTURE, 1); OK(FN(pressure_demand, S)(a[0],a[1],a[2],a[3],a[4],&pair,&detail), pair[0]); \
+    LOAD(T, reynolds, FIXTURE, 0); OK(FN(reynolds, S)(a[0],a[1],a[2],&out,&detail), out); \
+    LOAD(T, darcy_friction_factor, FIXTURE, 0); OK(FN(darcy_friction_factor, S)(a[0],a[1],&out,&detail), out); \
+    LOAD(T, darcy_weisbach_loss, FIXTURE, 1); OK(FN(darcy_weisbach_loss, S)(a[0],a[1],a[2],a[3],a[4],&pair,&detail), pair[0]); \
+    LOAD(T, colebrook_friction_factor, "tests/data/colebrook" DATA ".tsv", 1); OK(FN(colebrook_friction_factor, S)(a[0],a[1],&pair,&detail), pair[0]); \
+    LOAD(T, churchill_friction_factor, "tests/data/friction_explicit" DATA ".tsv", 0); OK(FN(churchill_friction_factor, S)(a[0],a[1],&out,&detail), out); \
+    LOAD(T, haaland_friction_factor, "tests/data/friction_explicit" DATA ".tsv", 0); OK(FN(haaland_friction_factor, S)(a[0],a[1],&out,&detail), out); \
+    LOAD(T, hazen_williams_resistance, FIXTURE, 0); OK(FN(hazen_williams_resistance, S)(a[0],a[1],a[2],&out,&detail), out); \
+    LOAD(T, hazen_williams_loss, FIXTURE, 1); OK(FN(hazen_williams_loss, S)(a[0],a[1],a[2],a[3],&pair,&detail), pair[0]); \
     CHECK(pair[0] == (T)expected); \
-    LOAD(manning_loss, FILE, 1); OK(FN(manning_loss, S)(a[0],a[1],a[2],a[3],&pair,&detail), pair[0]); \
-    LOAD(minor_loss, FILE, 1); OK(FN(minor_loss, S)(a[0],a[1],a[2],&pair,&detail), pair[0]); \
-    LOAD(pump_curve_one_point, FILE, 1); OK(FN(pump_curve_one_point, S)(a[0],a[1],&triple,&detail), triple[0]); \
-    LOAD(pump_curve_three_points, FILE, 1); \
+    LOAD(T, manning_loss, FIXTURE, 1); OK(FN(manning_loss, S)(a[0],a[1],a[2],a[3],&pair,&detail), pair[0]); \
+    LOAD(T, minor_loss, FIXTURE, 1); OK(FN(minor_loss, S)(a[0],a[1],a[2],&pair,&detail), pair[0]); \
+    LOAD(T, pump_curve_one_point, FIXTURE, 1); OK(FN(pump_curve_one_point, S)(a[0],a[1],&triple,&detail), triple[0]); \
+    LOAD(T, pump_curve_three_points, FIXTURE, 1); \
     { const T points[3][2] = {{a[0],a[1]},{a[2],a[3]},{a[4],a[5]}}; OK(FN(pump_curve_three_points, S)(&points,&triple,&detail),triple[0]); } \
-    LOAD(pump_gain, FILE, 1); \
+    LOAD(T, pump_gain, FIXTURE, 1); \
     { const T curve[3] = {a[0],a[1],a[2]}; OK(FN(pump_gain, S)(&curve,a[3],a[4],&pair,&detail),pair[0]); } \
-    LOAD(pump_flow_at_head, "tests/data/pump_inverse" DATA ".tsv", 1); \
+    LOAD(T, pump_flow_at_head, "tests/data/pump_inverse" DATA ".tsv", 1); \
     { const T curve[3] = {a[0],a[1],a[2]}; OK(FN(pump_flow_at_head, S)(&curve,a[3],a[4],&pair,&detail),pair[0]); } \
-    LOAD(pipe_loss, FILE, 1); \
+    LOAD(T, pipe_loss, FIXTURE, 1); \
     { const CAT(RmPipe,S) pipe = {0,1,a[3],a[4],a[5],a[6],1}; const CAT(RmLaw,S) law = {(int32_t)a[0],a[1]}; \
       OK(FN(pipe_loss, S)(law,&pipe,a[2],&pair,&detail),pair[0]); } \
-    LOAD(tank_area, FILE, 0); \
+    LOAD(T, tank_area, FIXTURE, 0); \
     { const CAT(RmTank,S) tank = {a[0],a[1],a[2],a[3],a[4]}; OK(FN(tank_area, S)(&tank,&out,&detail),out); } \
-    LOAD(tank_volume, FILE, 0); \
+    LOAD(T, tank_volume, FIXTURE, 0); \
     { const CAT(RmTank,S) tank = {a[0],a[1],a[2],a[3],a[4]}; OK(FN(tank_volume, S)(&tank,a[5],&out,&detail),out); } \
-    LOAD(tank_step, FILE, 0); \
+    LOAD(T, tank_step, FIXTURE, 0); \
     { const CAT(RmTank,S) tank = {a[0],a[1],a[2],a[3],a[4]}; OK(FN(tank_step, S)(&tank,a[5],a[6],a[7],&out,&detail),out); } \
-    LOAD(tank_fill_time, "tests/data/tank_time" DATA ".tsv", 0); \
+    LOAD(T, tank_fill_time, "tests/data/tank_time" DATA ".tsv", 0); \
     { const CAT(RmTank,S) tank = {a[0],a[1],a[2],a[3],a[4]}; OK(FN(tank_fill_time, S)(&tank,a[5],a[6],&out,&detail),out); } \
-    LOAD(pattern_factor, FILE, 0); \
+    LOAD(T, pattern_factor, FIXTURE, 0); \
     { const size_t n = (size_t)a[0]; CHECK(n < 61); if (n >= 61) { return; } \
       OK(FN(pattern_factor, S)(a+1,n,a[n+1],a[n+2],&out,&detail),out); CHECK(out == (T)expected); } \
-    LOAD(flow_unit_factor, FILE, 0); OK(FN(flow_unit_factor, S)((int32_t)a[0],&out,&detail),out); \
+    LOAD(T, flow_unit_factor, FIXTURE, 0); OK(FN(flow_unit_factor, S)((int32_t)a[0],&out,&detail),out); \
     CAT(curves,Q)(); \
     out = 99; pair[0] = 99; pair[1] = 99; \
     ERROR(FN(emitter_flow, S)(-1,1,1,&pair,&detail),257,"coefficient","must be finite and not less than 0"); \
@@ -196,20 +196,81 @@ static void CAT(curves,Q)(void) \
 { \
     double args[64] = {0}, expected = 0, bound = 0; T a[64] = {0}, out = 99; \
     const double epsilon = EPSILON, tiny = TINY; RmFluidnetworkErrorDetail detail, zero = {0}; \
-    LOAD(curve_tank_volume, "tests/data/tank_curve" DATA ".tsv", 0); \
+    LOAD(T, curve_tank_volume, "tests/data/tank_curve" DATA ".tsv", 0); \
     { T curve[16][2] = {{0}}; const size_t n = (size_t)a[0]; CHECK(n <= 16); if (n > 16) { return; } \
       for (size_t i = 0; i < n; ++i) { curve[i][0]=a[1+2*i]; curve[i][1]=a[2+2*i]; } \
       OK(FN(curve_tank_volume, S)((const T (*)[2])curve,n,a[1+2*n],&out,&detail),out); } \
-    LOAD(curve_tank_level, "tests/data/tank_curve" DATA ".tsv", 0); \
+    LOAD(T, curve_tank_level, "tests/data/tank_curve" DATA ".tsv", 0); \
     { T curve[16][2] = {{0}}; const size_t n = (size_t)a[0]; CHECK(n <= 16); if (n > 16) { return; } \
       for (size_t i = 0; i < n; ++i) { curve[i][0]=a[1+2*i]; curve[i][1]=a[2+2*i]; } \
       OK(FN(curve_tank_level, S)((const T (*)[2])curve,n,a[1+2*n],&out,&detail),out); } \
-    LOAD(curve_tank_fill_time, "tests/data/tank_time" DATA ".tsv", 0); \
+    LOAD(T, curve_tank_fill_time, "tests/data/tank_time" DATA ".tsv", 0); \
     { T curve[16][2] = {{0}}; const size_t n = (size_t)a[0]; CHECK(n <= 16); if (n > 16) { return; } \
       for (size_t i = 0; i < n; ++i) { curve[i][0]=a[1+2*i]; curve[i][1]=a[2+2*i]; } \
       OK(FN(curve_tank_fill_time, S)((const T (*)[2])curve,n,a[1+2*n],a[2+2*n],&out,&detail),out); } \
-    LOAD(curve_tank_step, "tests/data/tank_time" DATA ".tsv", 0); \
+    LOAD(T, curve_tank_step, "tests/data/tank_time" DATA ".tsv", 0); \
     { T curve[16][2] = {{0}}; const size_t n = (size_t)a[0]; CHECK(n <= 16); if (n > 16) { return; } \
       for (size_t i = 0; i < n; ++i) { curve[i][0]=a[1+2*i]; curve[i][1]=a[2+2*i]; } \
       OK(FN(curve_tank_step, S)((const T (*)[2])curve,n,a[1+2*n],a[2+2*n],a[3+2*n],&out,&detail),out); } \
+} \
+static void CAT(network,Q)(void) \
+{ \
+    RmFluidnetworkErrorDetail detail, zero = {0}; uint8_t bytes[8192] = {0}; \
+    const RmSlice_u8 scratch = {bytes,sizeof(bytes)}; \
+    CAT(RmJunction,S) j[1] = {{0,0}}; CAT(RmFixedHead,S) f[1] = {{0}}; \
+    CAT(RmTank,S) tanks[1] = {{0,0,0,1,1}}; CAT(RmPipe,S) p[1] = {{0,1,1,1,1,0,1}}; \
+    RmText ji[1] = {{0}}, ri[1] = {{0}}, ti[1] = {{0}}, pi[1] = {{0}}; \
+    CAT(RmInpTables,S) tables = {{ji,1},{j,1},{ri,1},{f,1},{ti,0},{tanks,0},{pi,1},{p,1},scratch}; \
+    CAT(RmNetwork,S) net = {{j,1},{f,1},{p,1},scratch}; \
+    RmInpCounts counts = {0}; RmInpOptions parsed = {-1,-1}; uint8_t text[4096]; size_t len; \
+    FILE *stream = fopen("tests/fixtures/net_2.inp","r"); CHECK(stream != NULL); if (stream == NULL) { return; } \
+    len = fread(text,1,sizeof(text),stream); CHECK(!ferror(stream)); CHECK(fclose(stream) == 0); \
+    CHECK(FN(inp_counts,S)(text,len,&counts,&detail) == 0); \
+    CHECK(counts.junctions == 1 && counts.reservoirs == 1 && counts.tanks == 0 && counts.pipes == 1); \
+    CHECK(FN(inp_read,S)(text,len,tables,&parsed,&detail) == 0); CHECK(parsed.units == 1 && parsed.headloss == 2); \
+    CHECK(ji[0].len == 1 && ri[0].len == 1 && pi[0].len == 2); \
+    { const uint8_t invalid[] = {255}; \
+      ERROR(FN(inp_counts,S)(invalid,1,&counts,&detail),257,"text","must be UTF-8"); } \
+    { size_t length = 99; CHECK(FN(work_len,S)(1,1,&length,&detail) == 0); CHECK(length == 4); \
+      ERROR(FN(work_len,S)(SIZE_MAX,1,&length,&detail),257,"junctions","work length overflows"); CHECK(length == 4); } \
+    { T matrix[1] = {1}, rhs[1] = {f[0].head}; \
+      CHECK(FN(ldlt_solve,S)(matrix,1,rhs,1,scratch,&detail) == 0); CHECK(rhs[0] == f[0].head); \
+      matrix[0] = -1; CHECK(FN(ldlt_solve,S)(matrix,1,rhs,1,scratch,&detail) == 2); \
+      CHECK(matrix[0] == -1 && rhs[0] == f[0].head); \
+      detail_check(&detail,2,"junction","junction has no path to a fixed-head node",RM_FLUIDNETWORK_DETAIL_INDEX); } \
+    { T work[4] = {0}, heads[1] = {99}, flows[1] = {99}; \
+      const CAT(RmOptions,S) options = {(T)0.0001,100}; CAT(RmStats,S) stats = {0,99}; \
+      CHECK(FN(check_slices,S)(net,work,4,heads,1,flows,1,&detail) == 0); \
+      ERROR(FN(check_slices,S)(net,work,0,heads,1,flows,1,&detail),513,"work","must hold at least work_len values"); \
+      CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,&stats,&detail) == 0); \
+      CHECK(fabs((double)(heads[0] - (f[0].head-j[0].demand))) <= 0.001); \
+      CHECK(fabs((double)(flows[0] - j[0].demand)) <= 0.000001); CHECK(stats.iterations > 0 && stats.change >= 0); \
+      ERROR(FN(gga_solve,S)(net,NULL,NULL,options,work,4,heads,1,flows,1,&stats,&detail),518,"loss","the pointer is null"); \
+      CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,NULL,NULL) == 2822); \
+      { T pattern[1] = {1}, levels[1] = {99}; CAT(RmLaw,S) law = {0,1}; \
+        CAT(RmEpsModel,S) model = {{j,1},{f,1},{tanks,0},{p,1},law,{pattern,1},1,1,1}; \
+        const CAT(RmEpsBuffers,S) buffers = {{work,4},scratch}; \
+        const CAT(RmEpsResults,S) results = {{heads,1},{flows,1},{levels,0}}; \
+        CHECK(FN(eps_run,S)(model,options,buffers,results,&detail) == 0); CHECK(isfinite((double)heads[0])); \
+        CHECK(fabs((double)(flows[0] - j[0].demand)) <= 0.000001); \
+        model.law.kind = 9; \
+        ERROR(FN(eps_run,S)(model,options,buffers,results,&detail),257,"law","unknown law code"); } \
+      CHECK(memcmp(&detail,&zero,sizeof(detail)) != 0); } \
+}
+
+DEFINE_TESTS(double, , f64, "tests/fixtures/values.tsv", "", 0x1p-52, 0x1p-1022)
+DEFINE_TESTS(float, _f32, f32, "tests/fixtures/values_f32.tsv", "_f32", 0x1p-23, 0x1p-126)
+
+int main(void)
+{
+    layouts();
+    LAYOUT_PAIR(RmText); LAYOUT_PAIR(RmSlice_u8); LAYOUT_PAIR(RmSlice_RmText);
+    layoutsf64(); layoutsf32();
+    scalarsf64(); scalarsf32(); networkf64(); networkf32();
+    CHECK(rm_fluidnetwork_error_kind(1030) == RM_FLUIDNETWORK_NULL_POINTER);
+    CHECK(strcmp(rm_fluidnetwork_error_kind_name(1030), "null_pointer") == 0);
+    CHECK(strcmp(rm_fluidnetwork_error_kind_name(255), "unknown") == 0);
+    CHECK(strlen(rm_fluidnetwork_version()) > 0);
+    printf("%u checks\n", checks);
+    return failed;
 }
