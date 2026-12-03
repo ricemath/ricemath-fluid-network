@@ -61,15 +61,13 @@ def _callback(loss: Callable, failures: list, suffix: str) -> object:
 
 
 def _argument(parameter: str, value: object, state: tuple) -> None:
-    bound, suffix, values, buffers, failures = state
+    _bound, suffix, values, buffers, failures = state
     if parameter in {"a", "b", "work", "heads", "flows"}:
         array = (ctype("d", suffix) * len(value))(*value)
         buffers.append((value, array))
         values.extend((array, len(value)))
     elif parameter == "text":
         array = (ct.c_uint8 * len(value.encode())).from_buffer_copy(value.encode())
-        if "tables" in bound:
-            bound["tables"].text_owner = array
         values.extend((array, len(array)))
     elif parameter == "loss":
         values.extend((_callback(value, failures, suffix), None))
@@ -112,6 +110,8 @@ def factory(name: str, parameters: list[str], suffix: str) -> Callable:
         if failures:
             raise failures[0]
         check(status, detail)
+        if "tables" in bound:
+            bound["tables"].text_owner = values[0]
         for original, array in buffers:
             original[:] = array[:]
         return _result(name, output)
