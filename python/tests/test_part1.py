@@ -86,12 +86,19 @@ def call_row(index: int, values: list, suffix: str) -> list:
             def loss(k: int, q: float) -> tuple:
                 pipe = net.pipes.data[k]
                 major = getattr(api, "hazen_williams_loss" + suffix)(
-                    q, pipe.length, pipe.diameter, pipe.roughness
+                    q,
+                    pipe.length,
+                    pipe.diameter,
+                    pipe.roughness,
                 )
                 minor = (native.ctype("d", suffix) * 2)()
                 detail = native.TYPES["FluidnetworkErrorDetail"]()
                 status = getattr(native.LIB, "rm_fluidnetwork_minor_loss" + suffix)(
-                    q, pipe.diameter, pipe.minor_loss, ct.byref(minor), ct.byref(detail)
+                    q,
+                    pipe.diameter,
+                    pipe.minor_loss,
+                    ct.byref(minor),
+                    ct.byref(detail),
                 )
                 EQ(status, 0)
                 return tuple(
@@ -271,3 +278,53 @@ def test_callback_exception(suffix: str) -> None:
             [0.0] * net.pipes.len,
         )
     EQ(caught.value is problem, second=True)
+
+
+@pytest.mark.parametrize(
+    ("suffix", "expected"),
+    [
+        (
+            "",
+            [
+                "4010000000000000",
+                "4000000000000000",
+                "3fe0000000000000",
+                "4000000000000000",
+                "3ff0000000000000",
+                "3ff0000000000000",
+            ],
+        ),
+        ("_f32", ["40800000", "40000000", "3f000000", "40000000", "3f800000", "3f800000"]),
+    ],
+)
+def test_second_core_probes(suffix: str, expected: list[str]) -> None:
+    """Given second valid solve inputs, then outputs match another Rust core run."""
+    a, b = [4.0, 2.0, 2.0, 3.0], [6.0, 5.0]
+    getattr(api, "ldlt_solve" + suffix)(a, b)
+    EQ([struct.pack(">f" if suffix else ">d", x).hex() for x in a + b], expected)
+    EQ(getattr(api, "work_len" + suffix)(2, 3), 12)
+    net = network([0.0, 2.0, 1.0, 2.0, 0.0], suffix)
+    EQ(getattr(api, "check_slices" + suffix)(net, [], [], []), None)
+
+
+@pytest.mark.parametrize("index", range(8))
+def test_complete_error_detail(index: int) -> None:
+    """Given each C kind and marked numbers, then all copied fields stay exact."""
+    from ricemath_fluid_network._errors import ERRORS, check
+
+    detail = native.TYPES["FluidnetworkErrorDetail"]()
+    detail.code, detail.set = (2 << 8) | (index + 1), 31
+    detail.field, detail.reason = b"field", b"reason"
+    detail.expected, detail.found, detail.index = 3, 2, 1
+    detail.expected_value, detail.found_value = 1.5, 2.5
+    with pytest.raises(ERRORS[index]) as caught:
+        check(detail.code, detail)
+    error = caught.value
+    EQ(
+        (error.status, error.kind, error.name, error.reason, error.position),
+        (detail.code, index + 1, "field", "reason", 1),
+    )
+    EQ(
+        (error.expected, error.found, error.index, error.expected_value, error.found_value),
+        (3, 2, 1, 1.5, 2.5),
+    )
