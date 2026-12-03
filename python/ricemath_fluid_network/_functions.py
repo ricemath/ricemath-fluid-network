@@ -5,7 +5,6 @@ import ctypes as ct
 import enum
 import inspect
 from collections.abc import Callable
-from contextlib import suppress
 from dataclasses import make_dataclass
 
 from ._errors import check
@@ -53,18 +52,17 @@ def _callback(loss: Callable, failures: list, suffix: str) -> object:
     def callback(index: int, q: float, out: object, context: object) -> None:
         del context
         out[0] = out[1] = float("nan")
-        with suppress(BaseException):
-            try:
-                out[0], out[1] = loss(index, q)
-            except BaseException as error:
-                failures.append(error)
-                raise
+        try:
+            out[0], out[1] = loss(index, q)
+        except BaseException as error:
+            failures.append(error)
+            out[0] = out[1] = float("nan")
 
     return TYPES["callback" + suffix](callback)
 
 
 def _argument(parameter: str, value: object, state: tuple) -> None:
-    _bound, suffix, values, buffers, failures = state
+    suffix, values, buffers, failures = state
     if parameter in {"a", "b", "work", "heads", "flows"}:
         array = (ctype("d", suffix) * len(value))(*value)
         buffers.append((value, array))
@@ -101,7 +99,7 @@ def factory(name: str, parameters: list[str], suffix: str) -> Callable:
         bound = signature.bind(*args, **kwargs).arguments
         values, buffers, failures = [], [], []
         for parameter, value in bound.items():
-            _argument(parameter, value, (bound, suffix, values, buffers, failures))
+            _argument(parameter, value, (suffix, values, buffers, failures))
         if name == "ldlt_solve":
             scratch = (ct.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
             values.append(TYPES["Slice_u8"](scratch, len(scratch)))
