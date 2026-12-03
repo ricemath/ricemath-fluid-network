@@ -1,15 +1,8 @@
 package Math::RiceMath::FluidNetwork;
-
 #<<<
-use strict;
-use warnings;
-
-use Exporter 'import';
-
+use strict; use warnings; use Exporter 'import';
 our $VERSION   = '0.1.0';
-our @EXPORT_OK;
-use Math::RiceMath::FluidNetwork::FFI ();
-my @functions = (
+our @EXPORT_OK; use Math::RiceMath::FluidNetwork::FFI (); my @functions = (
     [ emitter_flow => 'coefficient exponent pressure', 'pair' ],
     [ pressure_demand => 'required p_min p_required pressure exponent', 'pair' ],
     [ ldlt_solve => 'a b', 'ldlt' ], [ work_len => 'junctions pipes', 'size' ],
@@ -35,7 +28,6 @@ for my $row (@functions) {
         push @EXPORT_OK, $name;
     }
 }
-
 1;
 #>>>
 __END__
