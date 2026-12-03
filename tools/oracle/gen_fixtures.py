@@ -150,21 +150,12 @@ def case(fx: Fixture, function: str, raw: list, calls: tuple, **kw: object) -> N
     if xs is not None and not isinstance(xs, list):
         xs = [xs]
     for i, (ov, sv) in enumerate(zip(of, scf, strict=True)):
-        x = route_x_value(fx, xs, i, ov, sv)
+        xv = float(xs[i]) if xs is not None and i < len(xs) and xs[i] is not None else math.nan
+        x = xv if math.isfinite(xv) and abs(xv - ov) <= X_REL * sv + fx.tiny else None
         args = [float(i), *a] if vector else a
         mono = kw.get("mono", "-")
         group = f"{kw.get('group', '-')}:{i}" if mono != "-" else "-"
         fx.value(function, args, ov, sv, k, x=x, mono=mono, group=group)
-
-
-def route_x_value(fx: Fixture, xs: list | None, i: int, ov: float, sv: float) -> float | None:
-    """Entry i of route X when it is finite and within X_REL of the oracle, else None."""
-    if xs is None or i >= len(xs) or xs[i] is None:
-        return None
-    xv = float(xs[i])
-    if math.isfinite(xv) and abs(xv - ov) <= X_REL * sv + fx.tiny:
-        return xv
-    return None
 
 
 def x_hw(q: float, length: float, d: float, c: float) -> list:
