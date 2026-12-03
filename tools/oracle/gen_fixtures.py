@@ -150,15 +150,21 @@ def case(fx: Fixture, function: str, raw: list, calls: tuple, **kw: object) -> N
     if xs is not None and not isinstance(xs, list):
         xs = [xs]
     for i, (ov, sv) in enumerate(zip(of, scf, strict=True)):
-        x = None
-        if xs is not None and i < len(xs) and xs[i] is not None:
-            xv = float(xs[i])
-            if math.isfinite(xv) and abs(xv - ov) <= X_REL * sv + fx.tiny:
-                x = xv
+        x = route_x_value(fx, xs, i, ov, sv)
         args = [float(i), *a] if vector else a
         mono = kw.get("mono", "-")
         group = f"{kw.get('group', '-')}:{i}" if mono != "-" else "-"
         fx.value(function, args, ov, sv, k, x=x, mono=mono, group=group)
+
+
+def route_x_value(fx: Fixture, xs: list | None, i: int, ov: float, sv: float) -> float | None:
+    """Entry i of route X when it is finite and within X_REL of the oracle, else None."""
+    if xs is None or i >= len(xs) or xs[i] is None:
+        return None
+    xv = float(xs[i])
+    if math.isfinite(xv) and abs(xv - ov) <= X_REL * sv + fx.tiny:
+        return xv
+    return None
 
 
 def x_hw(q: float, length: float, d: float, c: float) -> list:
@@ -263,7 +269,15 @@ def closed_rows(fx: Fixture) -> None:
         (fo.hazen_williams_resistance, None, None, None),
         vector=False,
     )
-    # Darcy-Weisbach
+    darcy_rows(fx)
+    manning_minor_rows(fx)
+    pump_rows(fx)
+    demand_rows(fx)
+    tank_rows(fx)
+
+
+def darcy_rows(fx: Fixture) -> None:
+    """Add the rows of the Darcy-Weisbach functions."""
     for q in [0.0, 1e-7, 1e-3, 0.05, 2.0, -0.05]:
         for d in [0.05, 0.3, 1.5]:
             for nu in [1.0e-6, 1.3e-6, 5.0e-4]:
@@ -350,6 +364,10 @@ def closed_rows(fx: Fixture) -> None:
         [0.1, 1.0, 0.1, 0.0, 0.0],
     ):
         case(fx, "darcy_weisbach_loss", args, (fo.darcy_weisbach_loss, None, None, None))
+
+
+def manning_minor_rows(fx: Fixture) -> None:
+    """Add the rows of manning_loss and minor_loss."""
     for p in [(1000.0, 0.3, 0.013), (50.0, 0.05, 0.011), (5000.0, 1.5, 0.02), (1.0, 1e-4, 0.012)]:
         for q in [0.0, 1e-6, 0.01, 0.3, 5.0, -0.3]:
             case(
@@ -373,9 +391,6 @@ def closed_rows(fx: Fixture) -> None:
                 )
     for args in ([math.nan, 0.1, 1.0], [0.1, 0.0, 1.0], [0.1, 0.1, -1.0]):
         case(fx, "minor_loss", args, (fo.minor_loss, None, None, None))
-    pump_rows(fx)
-    demand_rows(fx)
-    tank_rows(fx)
 
 
 def friction_scale(re: float, rel: float) -> list:
@@ -630,10 +645,10 @@ def pattern_case(fx: Fixture, pattern: list, step: float, time: float) -> None:
 # ---------------------------------------------------------------- networks
 
 
-def pipe(
-    s: int, e: int, length: float, d: float, c: float, k: float = 0.0, *, is_open: bool = True
-) -> dict:
-    """Return a pipe of the oracle."""
+def pipe(s: int, e: int, *dims: float, is_open: bool = True) -> dict:
+    """Return a pipe of the oracle; dims is (length, diameter, c) or (length, diameter, c, k)."""
+    length, d, c, *rest = dims
+    k = rest[0] if rest else 0.0
     return {"s": s, "e": e, "l": length, "d": d, "c": c, "k": k, "open": is_open}
 
 
@@ -1133,10 +1148,12 @@ def inp_rows(fx: Fixture, files: dict) -> None:
 LAWS = {0: "hw", 1: "dw", 2: "cm"}
 
 
-def law_oracle(
-    law: float, nu: float, q: float, length: float, d: float, rough: float, minor: float
-) -> list:
-    """Route O of pipe_loss: the checks (law, pipe, q), then the major plus the minor loss."""
+def law_oracle(*p: float) -> list:
+    """Route O of pipe_loss: the checks (law, pipe, q), then the major plus the minor loss.
+
+    p is (law, nu, q, length, d, rough, minor).
+    """
+    law, nu, q, length, d, rough, minor = p
     if law == 1 and not (math.isfinite(nu) and nu > 0):
         raise fo.InvalidError(name="law")
     pipe_ok = all(math.isfinite(v) and v > 0 for v in (length, d, rough))
