@@ -93,12 +93,15 @@ for my $suffix (q{},'_f32') {
     for my $entry ([2,4],[4,2]) {my $a=[$entry->[0]];my $b=[8];Math::RiceMath::FluidNetwork->can("ldlt_solve$suffix")->($a,$b);is(pack('f*',@{$a},@{$b}),pack('f*',$entry->[0],$entry->[1]),'LDLT core bits');}
     for my $n (1,2) {ok(!defined Math::RiceMath::FluidNetwork->can("check_slices$suffix")->({fixed=>[{head=>4}]},[(0)x$n],[],[]),'slice validation');}
 }
+return;
 }
 buffer_cases();
 my $detail_error=dies {Math::RiceMath::FluidNetwork->can('reynolds')->(1,0,1);};
 is($detail_error->reason,'must be finite and greater than 0','C reason');is($detail_error->kind_name,'invalid_input','kind name');is($detail_error->position,1,'argument position');
 my $slice_error=dies {Math::RiceMath::FluidNetwork->can('check_slices')->({junctions=>[{elevation=>0,demand=>1}],fixed=>[{head=>4}],pipes=>[]},[],[0],[]);};
-isa_ok($slice_error,'Math::RiceMath::FluidNetwork::Error::InvalidInput');is($slice_error->field,'work','model error field');is($slice_error->expected,2,'expected size');is($slice_error->found,0,'found size');
+isa_ok($slice_error,'Math::RiceMath::FluidNetwork::Error::InvalidInput');is($slice_error->field,'work','model error field');ok(!defined $slice_error->expected,'unset expected size');ok(!defined $slice_error->found,'unset found size');
+my $all=Math::RiceMath::FluidNetwork::FFI::record_class('Detail')->new(set=>31,expected=>2,found=>1,index=>3,expected_value=>4,found_value=>5);
+my $marked=dies {Math::RiceMath::FluidNetwork::Error->throw(1,$all);};is([map {$marked->$_} qw(expected found index expected_value found_value)],[2,1,3,4,5],'all marked numeric fields');
 like(dies {Math::RiceMath::FluidNetwork->can('reynolds')->(1);},qr/Wrong[ ]argument[ ]count/msx,'arity checked before FFI');
 #>>>
 done_testing;
