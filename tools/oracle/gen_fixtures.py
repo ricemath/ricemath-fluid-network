@@ -1092,6 +1092,28 @@ def write_inp_files() -> dict:
     return out
 
 
+def inp_values(m: dict) -> list:
+    """Return the (kind, value) pairs of a parsed model, in the layout of the inp_read rows."""
+    values = []
+    for j in m["junctions"]:
+        values += [(0, j[1]), (1, j[2])]
+    values += [(2, r[1]) for r in m["reservoirs"]]
+    for t in m["tanks"]:
+        values += [(3 + i, v) for i, v in enumerate(t[1:6])]
+    for p in m["pipes"]:
+        values += [
+            (8, float(p[1])),
+            (9, float(p[2])),
+            (10, p[3]),
+            (11, p[4]),
+            (12, p[5]),
+            (13, p[6]),
+            (14, 1.0 if p[7] else 0.0),
+        ]
+    values += [(15, float(m["units"])), (16, float(m["headloss"]))]
+    return values
+
+
 def inp_rows(fx: Fixture, files: dict) -> None:
     """inp_counts, inp_read and flow_unit_factor rows (exact values; route S is the parser)."""
     for fid, (text, error) in files.items():
@@ -1114,25 +1136,8 @@ def inp_rows(fx: Fixture, files: dict) -> None:
         if error:
             msg = f"input file {fid}: the planted error at line {error} was not found"
             raise SystemExit(msg)
-        values = []
-        for j in m["junctions"]:
-            values += [(0, j[1]), (1, j[2])]
-        values += [(2, r[1]) for r in m["reservoirs"]]
-        for t in m["tanks"]:
-            values += [(3 + i, v) for i, v in enumerate(t[1:6])]
-        for p in m["pipes"]:
-            values += [
-                (8, float(p[1])),
-                (9, float(p[2])),
-                (10, p[3]),
-                (11, p[4]),
-                (12, p[5]),
-                (13, p[6]),
-                (14, 1.0 if p[7] else 0.0),
-            ]
-        values += [(15, float(m["units"])), (16, float(m["headloss"]))]
         seen: dict[int, int] = {}
-        for kind, v in values:
+        for kind, v in inp_values(m):
             entry = seen.get(kind, 0)
             seen[kind] = entry + 1
             o = fx.exact(v)
@@ -1170,10 +1175,9 @@ def law_oracle(*p: float) -> list:
     return [h[0] + m[0], h[1] + m[1]]
 
 
-def law_s(
-    law: float, nu: float, q: float, length: float, d: float, rough: float, minor: float
-) -> list:
-    """Route S of pipe_loss."""
+def law_s(*p: float) -> list:
+    """Route S of pipe_loss; p is (law, nu, q, length, d, rough, minor)."""
+    law, nu, q, length, d, rough, minor = p
     if law == 0:
         h = fo.hazen_williams_loss_s(q, length, d, rough)
     elif law == 1:
@@ -1184,17 +1188,12 @@ def law_s(
     return [h[0] + m[0], h[1] + m[1]]
 
 
-def law_mirror(
-    f: type,
-    law: object,
-    nu: object,
-    q: object,
-    length: object,
-    d: object,
-    rough: object,
-    minor: object,
-) -> list:
-    """Mirror law::pipe_loss: the major loss, plus the minor loss when K > 0."""
+def law_mirror(f: type, *p: object) -> list:
+    """Mirror law::pipe_loss: the major loss, plus the minor loss when K > 0.
+
+    p is (law, nu, q, length, d, rough, minor).
+    """
+    law, nu, q, length, d, rough, minor = p
     if law == 0:
         h = mi.hazen_williams(f, q, length, d, rough)
     elif law == 1:
@@ -1207,10 +1206,9 @@ def law_mirror(
     return h
 
 
-def law_scale(
-    law: float, nu: float, q: float, length: float, d: float, rough: float, minor: float
-) -> list:
-    """Return the scales: the sum of the scales of the parts."""
+def law_scale(*p: float) -> list:
+    """Return the scales: the sum of the scales of the parts; p as in law_oracle."""
+    law, nu, q, length, d, rough, minor = p
     if law == 1:
         h = dw_scale(q, length, d, rough, nu)
     else:
