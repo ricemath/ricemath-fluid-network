@@ -383,6 +383,7 @@ macro_rules! abi {
         unsafe { put($result, $p) }
     }};
     (put, out, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, out3, $result:ident, $p:ident) => { abi!(write, $result, $p) };
     (put, count, $result:ident, $p:ident) => { abi!(write, $result, $p) };
     (put, counts, $result:ident, $p:ident) => { abi!(write, $result, $p) };
     (put, parsed, $result:ident, $p:ident) => { abi!(write, $result, $p) };
@@ -396,12 +397,21 @@ macro_rules! null {
     (scratch, $v:ident) => { $v.data.is_null() };
     (callback, $v:ident) => { $v.is_none() };
     (scalar, $v:ident) => { false }; (size, $v:ident) => { false }; (code, $v:ident) => { false };
-    (options, $v:ident) => { false }; (context, $v:ident) => { false };
+    (options, $v:ident) => { false }; (context, $v:ident) => { false }; (law, $v:ident) => { false };
+    (model, $v:ident) => { $v.junctions.data.is_null() || $v.reservoirs.data.is_null() || $v.tanks.data.is_null() || $v.pipes.data.is_null() || $v.pattern.data.is_null() };
+    (buffers, $v:ident) => { $v.work.data.is_null() || $v.scratch.data.is_null() };
+    (results, $v:ident) => { $v.heads.data.is_null() || $v.flows.data.is_null() || $v.levels.data.is_null() };
     ($kind:ident, $v:ident) => { $v.is_null() };
 }
 #[rustfmt::skip]
 macro_rules! names {
     (net, $v:ident) => { &["net", "junctions", "fixed", "pipes", "scratch"] };
+    (pipe, $v:ident) => { &["pipe", "length", "diameter", "roughness", "minor_loss"] };
+    (tank, $v:ident) => { &["tank", "elevation", "init_level", "min_level", "max_level", "diameter"] };
+    (law, $v:ident) => { &["law", "viscosity"] };
+    (model, $v:ident) => { &["model", "junctions", "reservoirs", "tanks", "pipes", "pattern", "pattern_step", "hydraulic_step", "steps"] };
+    (buffers, $v:ident) => { &["buffers", "work"] };
+    (results, $v:ident) => { &["results", "heads", "flows", "levels"] };
     ($kind:ident, $value:ident) => { &[stringify!($value)] };
 }
 macro_rules! export {
