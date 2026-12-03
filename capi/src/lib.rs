@@ -528,6 +528,87 @@ export!("Parse input into caller tables; all tables and out change only on succe
     unsafe { parse(text, tables) }
 });
 export!("Flow unit factor in m^3/s per file unit; codes 0 through 9 follow `FlowUnits`.", rm_fluidnetwork_flow_unit_factor, rm_fluidnetwork_flow_unit_factor_f32, (units: code, out: out), Ok(fluid::flow_unit_factor(unit(units)?)));
+#[rustfmt::skip]
+mod part_three {
+use super::{RmSlice, RmJunction, RmFixedHead, RmTank, RmPipe, fluid, Error, input_error, Float, Arena, empty_pipe, slice, RmFluidnetworkErrorDetail, run, put, finish, RmOptions, mutable};
+mirror!(RmLaw<T> { kind: i32, viscosity: T });
+mirror!(RmEpsModel<T> { junctions: RmSlice<RmJunction<T>>, reservoirs: RmSlice<RmFixedHead<T>>, tanks: RmSlice<RmTank<T>>, pipes: RmSlice<RmPipe<T>>, law: RmLaw<T>, pattern: RmSlice<T>, pattern_step: T, hydraulic_step: T, steps: usize });
+mirror!(RmEpsBuffers<T> { work: RmSlice<T>, scratch: RmSlice<u8> });
+mirror!(RmEpsResults<T> { heads: RmSlice<T>, flows: RmSlice<T>, levels: RmSlice<T> });
+unsafe fn value<T: Copy>(p: *const T) -> T {
+    // SAFETY: the export checked null; the caller provides aligned initialized storage.
+    unsafe { p.read() }
+}
+macro_rules! get { ($p:ident) => {{
+    // SAFETY: export checked null; caller provides aligned initialized storage.
+    unsafe { value($p) }
+}}; }
+fn law_of<T>(l: RmLaw<T>) -> Result<fluid::Law<T>, Error> {
+    match l.kind {
+        0 => Ok(fluid::Law::HazenWilliams), 1 => Ok(fluid::Law::DarcyWeisbach { viscosity: l.viscosity }),
+        2 => Ok(fluid::Law::ChezyManning), _ => Err(input_error("law", "unknown law code")),
+    }
+}
+fn pipe_of<T: Float>(b: &RmPipe<T>, name: &'static str) -> Result<fluid::Pipe<T>, Error> {
+    if b.open != 0 && b.open != 1 { return Err(input_error(name, "open must be 0 or 1")); }
+    Ok(fluid::Pipe { start: b.start, end: b.end, length: b.length, diameter: b.diameter, roughness: b.roughness, minor_loss: b.minor_loss, open: b.open == 1 })
+}
+fn tank_of<T: Copy>(t: RmTank<T>) -> fluid::Tank<T> {
+    fluid::Tank { elevation: t.elevation, init_level: t.init_level, min_level: t.min_level, max_level: t.max_level, diameter: t.diameter }
+}
+unsafe fn eps_model<'a, T: Float>(m: RmEpsModel<T>, arena: &mut Arena<'a>) -> Result<fluid::EpsModel<'a, T>, Error> {
+    let j = arena.take(m.junctions.len, fluid::Junction { elevation: T::ZERO, demand: T::ZERO })?;
+    let r = arena.take(m.reservoirs.len, fluid::FixedHead { head: T::ZERO })?;
+    let t = arena.take(m.tanks.len, tank_of(RmTank { elevation: T::ZERO, init_level: T::ZERO, min_level: T::ZERO, max_level: T::ZERO, diameter: T::ZERO }))?;
+    let p = arena.take(m.pipes.len, empty_pipe())?; let pat = arena.take(m.pattern.len, T::ZERO)?;
+    // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
+    let js = unsafe { slice(m.junctions.data, m.junctions.len) }?;
+    // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
+    let rs = unsafe { slice(m.reservoirs.data, m.reservoirs.len) }?;
+    // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
+    let ts = unsafe { slice(m.tanks.data, m.tanks.len) }?;
+    // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
+    let ps = unsafe { slice(m.pipes.data, m.pipes.len) }?;
+    // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
+    pat.copy_from_slice(unsafe { slice(m.pattern.data, m.pattern.len) }?);
+    for (a, b) in j.iter_mut().zip(js) { *a = fluid::Junction { elevation: b.elevation, demand: b.demand }; }
+    for (a, b) in r.iter_mut().zip(rs) { *a = fluid::FixedHead { head: b.head }; }
+    for (a, b) in t.iter_mut().zip(ts) { *a = tank_of(*b); }
+    for (a, b) in p.iter_mut().zip(ps) { *a = pipe_of(b, "pipes")?; }
+    Ok(fluid::EpsModel { junctions: j, reservoirs: r, tanks: t, pipes: p, law: law_of(m.law)?, pattern: pat, pattern_step: m.pattern_step, hydraulic_step: m.hydraulic_step, steps: m.steps })
+}
+export!("Manning loss and derivative.", rm_fluidnetwork_manning_loss, rm_fluidnetwork_manning_loss_f32, (q: scalar, length: scalar, diameter: scalar, n: scalar, out: out2), fluid::manning_loss(q, length, diameter, n));
+export!("Minor loss and derivative.", rm_fluidnetwork_minor_loss, rm_fluidnetwork_minor_loss_f32, (q: scalar, diameter: scalar, k: scalar, out: out2), fluid::minor_loss(q, diameter, k));
+export!("Pipe loss and derivative; law codes 0 Hazen-Williams, 1 Darcy-Weisbach, 2 Manning.", rm_fluidnetwork_pipe_loss, rm_fluidnetwork_pipe_loss_f32, (law: law, pipe: pipe, q: scalar, out: out2), fluid::pipe_loss(law_of(law)?, &pipe_of(&get!(pipe), "pipe")?, q));
+export!("Pump curve `[h0, r, c]` from one point.", rm_fluidnetwork_pump_curve_one_point, rm_fluidnetwork_pump_curve_one_point_f32, (flow: scalar, head: scalar, out: out3), fluid::pump_curve_one_point(flow, head));
+export!("Pump curve `[h0, r, c]` from three `[flow, head]` points.", rm_fluidnetwork_pump_curve_three_points, rm_fluidnetwork_pump_curve_three_points_f32, (points: points, out: out3), fluid::pump_curve_three_points(get!(points)));
+export!("Pump gain and derivative.", rm_fluidnetwork_pump_gain, rm_fluidnetwork_pump_gain_f32, (curve: curve, speed: scalar, q: scalar, out: out2), fluid::pump_gain(get!(curve), speed, q));
+export!("Pump flow at a head and derivative.", rm_fluidnetwork_pump_flow_at_head, rm_fluidnetwork_pump_flow_at_head_f32, (curve: curve, speed: scalar, head: scalar, out: out2), fluid::pump::pump_flow_at_head(get!(curve), speed, head));
+export!("Tank area.", rm_fluidnetwork_tank_area, rm_fluidnetwork_tank_area_f32, (tank: tank, out: out), fluid::tank_area(&tank_of(get!(tank))));
+export!("Tank volume.", rm_fluidnetwork_tank_volume, rm_fluidnetwork_tank_volume_f32, (tank: tank, level: scalar, out: out), fluid::tank_volume(&tank_of(get!(tank)), level));
+export!("Tank level after one step.", rm_fluidnetwork_tank_step, rm_fluidnetwork_tank_step_f32, (tank: tank, level: scalar, inflow: scalar, dt: scalar, out: out), fluid::tank_step(&tank_of(get!(tank)), level, inflow, dt));
+export!("Pattern factor; factors are a pointer and a length.", rm_fluidnetwork_pattern_factor, rm_fluidnetwork_pattern_factor_f32, (factors: input, factors_len: size, step: scalar, time: scalar, out: out), fluid::pattern_factor(borrow!(factors, factors_len), step, time));
+export!("Volume of a curve tank; the curve is `[level, volume]` pairs.", rm_fluidnetwork_curve_tank_volume, rm_fluidnetwork_curve_tank_volume_f32, (curve: pairs, curve_len: size, level: scalar, out: out), fluid::tank::curve_tank_volume(borrow!(curve, curve_len), level));
+export!("Level of a curve tank; the curve is `[level, volume]` pairs.", rm_fluidnetwork_curve_tank_level, rm_fluidnetwork_curve_tank_level_f32, (curve: pairs, curve_len: size, volume: scalar, out: out), fluid::tank::curve_tank_level(borrow!(curve, curve_len), volume));
+export!("Tank fill time.", rm_fluidnetwork_tank_fill_time, rm_fluidnetwork_tank_fill_time_f32, (tank: tank, level: scalar, inflow: scalar, out: out), fluid::tank::tank_fill_time(&tank_of(get!(tank)), level, inflow));
+export!("Curve tank fill time.", rm_fluidnetwork_curve_tank_fill_time, rm_fluidnetwork_curve_tank_fill_time_f32, (curve: pairs, curve_len: size, level: scalar, inflow: scalar, out: out), fluid::tank::curve_tank_fill_time(borrow!(curve, curve_len), level, inflow));
+export!("Curve tank level after one step.", rm_fluidnetwork_curve_tank_step, rm_fluidnetwork_curve_tank_step_f32, (curve: pairs, curve_len: size, level: scalar, inflow: scalar, dt: scalar, out: out), fluid::tank::curve_tank_step(borrow!(curve, curve_len), level, inflow, dt));
+export!("Extended-period run; scratch holds model copies, staged results and the junction and fixed buffers; results change only on success, work may change on failure.", rm_fluidnetwork_eps_run, rm_fluidnetwork_eps_run_f32, (model: model, options: options, buffers: buffers, results: results), {
+    let mut arena = Arena { rest: borrow!(mut buffers.scratch.data, buffers.scratch.len) };
+    // SAFETY: nested pointers checked by the export; scratch is disjoint caller storage.
+    let core = unsafe { eps_model(model, &mut arena) }?;
+    let j = arena.take(core.junctions.len(), fluid::Junction { elevation: Float::ZERO, demand: Float::ZERO })?;
+    let f = arena.take(core.reservoirs.len().saturating_add(core.tanks.len()), fluid::FixedHead { head: Float::ZERO })?;
+    let hs = arena.take(results.heads.len, Float::ZERO)?; let qs = arena.take(results.flows.len, Float::ZERO)?; let ls = arena.take(results.levels.len, Float::ZERO)?;
+    let work = borrow!(mut buffers.work.data, buffers.work.len);
+    fluid::eps_run(&core, &fluid::Options { tolerance: options.tolerance, max_iterations: options.max_iterations }, fluid::EpsBuffers { work, junctions: j, fixed: f }, fluid::EpsResults { heads: hs, flows: qs, levels: ls })?;
+    borrow!(mut results.heads.data, results.heads.len).copy_from_slice(hs);
+    borrow!(mut results.flows.data, results.flows.len).copy_from_slice(qs);
+    borrow!(mut results.levels.data, results.levels.len).copy_from_slice(ls);
+    Ok(())
+});
+}
+pub use part_three::*;
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
