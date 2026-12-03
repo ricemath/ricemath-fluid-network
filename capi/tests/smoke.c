@@ -92,8 +92,10 @@ static size_t read_file(const char *file, uint8_t *buffer, size_t capacity)
     CHECK(stream != NULL);
     if (stream == NULL) { return 0; }
     length = fread(buffer, 1, capacity, stream);
-    CHECK(!ferror(stream));
-    CHECK(fclose(stream) == 0);
+    const int read_failed = ferror(stream);
+    const int close_failed = fclose(stream);
+    CHECK(read_failed == 0);
+    CHECK(close_failed == 0);
     return length;
 }
 
