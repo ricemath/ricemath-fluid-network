@@ -1,6 +1,124 @@
 //! Stateless C boundary for fluid network hydraulics.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::c_char;
+use core::{ffi::c_void, mem::{align_of, size_of}};
+use ricemath_fluid_network::{self as fluid, Float};
+#[rustfmt::skip]
+macro_rules! mirror {
+    ($name:ident $(<$t:ident>)? { $($field:ident: $ty:ty),* }) => {
+        #[doc = concat!("C representation of ", stringify!($name), ". All pointers are caller-owned.")]
+        #[repr(C)] #[derive(Clone, Copy, Debug)]
+        pub struct $name $(<$t>)? { $(#[doc = stringify!($field)] pub $field: $ty),* }
+    };
+}
+mirror!(RmSlice<T> { data: *mut T, len: usize });
+mirror!(RmJunction<T> { elevation: T, demand: T });
+mirror!(RmFixedHead<T> { head: T });
+mirror!(RmTank<T> { elevation: T, init_level: T, min_level: T, max_level: T, diameter: T });
+mirror!(RmPipe<T> { start: usize, end: usize, length: T, diameter: T, roughness: T, minor_loss: T, open: i32 });
+mirror!(RmOptions<T> { tolerance: T, max_iterations: usize });
+mirror!(RmStats<T> { iterations: usize, change: T });
+mirror!(RmInpCounts { junctions: usize, reservoirs: usize, tanks: usize, pipes: usize });
+mirror!(RmInpOptions { units: i32, headloss: i32 });
+/// Network arrays and byte scratch; scratch must fit core models and staged solve results.
+/// Reserve the sum of core type sizes times counts, plus alignment padding per array,
+/// plus `(junctions.len + pipes.len) * size_of(T)` for staged outputs.
+#[repr(C)] #[derive(Clone, Copy, Debug)]
+#[rustfmt::skip]
+pub struct RmNetwork<T> {
+    /// Junctions.
+    pub junctions: RmSlice<RmJunction<T>>,
+    /// Fixed heads.
+    pub fixed: RmSlice<RmFixedHead<T>>,
+    /// Pipes.
+    pub pipes: RmSlice<RmPipe<T>>,
+    /// Disjoint caller-owned byte scratch, aligned internally by the binding.
+    pub scratch: RmSlice<u8>,
+}
+mirror!(RmText { data: *const u8, len: usize });
+/// Output arrays and scratch for parsing. IDs borrow the input text.
+/// Scratch stores core models and string slices (including one ID slice per table),
+/// with up to `align_of(type) - 1` padding bytes per array. Outputs change only on success.
+#[repr(C)] #[derive(Clone, Copy, Debug)]
+#[rustfmt::skip]
+pub struct RmInpTables<T> {
+    /// Junction IDs.
+    pub junction_ids: RmSlice<RmText>,
+    /// Junctions.
+    pub junctions: RmSlice<RmJunction<T>>,
+    /// Reservoir IDs.
+    pub reservoir_ids: RmSlice<RmText>,
+    /// Reservoirs.
+    pub reservoirs: RmSlice<RmFixedHead<T>>,
+    /// Tank IDs.
+    pub tank_ids: RmSlice<RmText>,
+    /// Tanks.
+    pub tanks: RmSlice<RmTank<T>>,
+    /// Pipe IDs.
+    pub pipe_ids: RmSlice<RmText>,
+    /// Pipes.
+    pub pipes: RmSlice<RmPipe<T>>,
+    /// Disjoint byte scratch.
+    pub scratch: RmSlice<u8>,
+}
+#[rustfmt::skip]
+macro_rules! conversion {
+    ($c:ident, $r:ident $(<$t:ident>)?; $($field:ident),+) => {
+        impl $(<$t: Copy>)? From<fluid::$r $(<$t>)?> for $c $(<$t>)? {
+            fn from(v: fluid::$r $(<$t>)?) -> Self { Self { $($field: v.$field),+ } }
+        }
+    };
+}
+conversion!(RmJunction, Junction<T>; elevation, demand);
+conversion!(RmFixedHead, FixedHead<T>; head);
+conversion!(RmTank, Tank<T>; elevation, init_level, min_level, max_level, diameter);
+conversion!(RmStats, Stats<T>; iterations, change);
+conversion!(RmInpCounts, InpCounts; junctions, reservoirs, tanks, pipes);
+impl<T: Copy> From<fluid::Pipe<T>> for RmPipe<T> {
+    #[rustfmt::skip]
+    fn from(v: fluid::Pipe<T>) -> Self { Self { start: v.start, end: v.end, length: v.length, diameter: v.diameter, roughness: v.roughness, minor_loss: v.minor_loss, open: i32::from(v.open) } }
+}
+impl From<fluid::InpOptions> for RmInpOptions {
+    fn from(v: fluid::InpOptions) -> Self {
+        Self { units: unit_codes().iter().position(|u| *u == v.units).and_then(|i| i32::try_from(i).ok()).unwrap_or(0),
+            headloss: match v.headloss { fluid::HeadlossFormula::HazenWilliams => 0, fluid::HeadlossFormula::DarcyWeisbach => 1, fluid::HeadlossFormula::ChezyManning => 2 } }
+    }
+}
+fn input_error(name: &'static str, reason: &'static str) -> Error { Error::InvalidInput { name, reason } }
+fn unit_codes() -> [fluid::FlowUnits; 10] {
+    use fluid::FlowUnits::{Cfs, Gpm, Mgd, Imgd, Afd, Lps, Lpm, Mld, Cmh, Cmd};
+    [Cfs, Gpm, Mgd, Imgd, Afd, Lps, Lpm, Mld, Cmh, Cmd]
+}
+fn unit(code: i32) -> Result<fluid::FlowUnits, Error> {
+    usize::try_from(code).ok().and_then(|i| unit_codes().get(i).copied()).ok_or(input_error("units", "unknown flow unit code"))
+}
+unsafe fn slice<'a, T>(data: *const T, len: usize) -> Result<&'a [T], Error> {
+    if len > isize::MAX.unsigned_abs() / size_of::<T>().max(1) { return Err(input_error("length", "slice is too large")); }
+    // SAFETY: exports check null; caller guarantees aligned initialized storage for len elements.
+    Ok(unsafe { core::slice::from_raw_parts(data, len) })
+}
+unsafe fn mutable<'a, T>(data: *mut T, len: usize) -> Result<&'a mut [T], Error> {
+    if len > isize::MAX.unsigned_abs() / size_of::<T>().max(1) { return Err(input_error("length", "slice is too large")); }
+    // SAFETY: exports check null; caller guarantees exclusive aligned storage for len elements.
+    Ok(unsafe { core::slice::from_raw_parts_mut(data, len) })
+}
+struct Arena<'a> { rest: &'a mut [u8] }
+impl<'a> Arena<'a> {
+    fn take<T: Copy>(&mut self, len: usize, value: T) -> Result<&'a mut [T], Error> {
+        let padding = self.rest.as_ptr().align_offset(align_of::<T>());
+        let bytes = len.checked_mul(size_of::<T>()).and_then(|b| b.checked_add(padding)).filter(|b| *b <= self.rest.len()).ok_or(input_error("scratch", "insufficient byte scratch"))?;
+        let (used, rest) = core::mem::take(&mut self.rest).split_at_mut(bytes);
+        self.rest = rest;
+        let data = used.as_mut_ptr().wrapping_add(padding).cast::<T>();
+        for i in 0..len {
+            // SAFETY: checked byte extent and alignment; each element is disjoint and initialized once.
+            unsafe { data.add(i).write(value) };
+        }
+        // SAFETY: initialized aligned range belongs exclusively to this arena allocation.
+        Ok(unsafe { core::slice::from_raw_parts_mut(data, len) })
+    }
+}
+
 use ricemath_fluid_network::Error;
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
