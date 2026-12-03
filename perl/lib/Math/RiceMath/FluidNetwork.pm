@@ -28,7 +28,8 @@ my @functions = (
 for my $row (@functions) {
     for my $single ( 0, 1 ) {
         my $name = $row->[0] . ( $single ? '_f32' : q{} );
-        no strict 'refs';
+        ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Symbol installation uses fixed API names.
+    no strict 'refs';
         *{$name} = sub { return Math::RiceMath::FluidNetwork::FFI::invoke( @{$row}, $single, @_ ); };
         push @EXPORT_OK, $name;
     }
