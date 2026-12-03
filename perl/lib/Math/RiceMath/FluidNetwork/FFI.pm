@@ -114,14 +114,15 @@ sub eps_call {
     my $pattern = $m->{pattern} // []; my $bytes = pack $pack, @{$pattern}; my $steps = $m->{steps} // 0;
     @f{qw(law_kind law_viscosity pattern pattern_len pattern_step hydraulic_step steps)} = ( $m->{law}{kind}, $m->{law}{viscosity}, buffer( $bytes, $keep ), scalar @{$pattern}, $m->{pattern_step}, $m->{hydraulic_step}, $steps );
     my $scratch = "\0" x ( ( 256 + 8 * ( $steps + 1 ) ) * $count ); my %b = ( scratch => buffer( $scratch, $keep ), scratch_len => length $scratch );
-    my ( @buffer_fields, @result_fields ) = ('work'); @result_fields = qw(heads flows levels);
-    for my $pair ( [ \@buffer_fields, \%b, $v->{buffers} ], [ \@result_fields, \my %r, $v->{results} ] ) {
-        for my $field ( @{ $pair->[0] } ) {
-            my $array = $pair->[2]{$field}; my $data = pack $pack, @{$array}; $pair->[1]{$field} = buffer( $data, $keep ); $pair->[1]{"${field}_len"} = scalar @{$array}; push @{$updates}, [ $array, $keep->[-1] ];
+    my %r; my @parts = ( [ \%b, $v->{buffers}, 'work' ], [ \%r, $v->{results}, qw(heads flows levels) ] );
+    for my $part (@parts) {
+        my ( $target, $source, @fields ) = @{$part};
+        for my $field (@fields) {
+            my $array = $source->{$field}; my $data = pack $pack, @{$array}; $target->{$field} = buffer( $data, $keep ); $target->{"${field}_len"} = scalar @{$array}; push @{$updates}, [ $array, $keep->[-1] ];
         }
-        $pair->[1] = $pair->[1];
     }
-    my %r = map { ( $_ => $v->{results}{$_} ) } ();
+    push @{$types}, map { 'record(' . record_class("$_$type") . ')' } qw(EpsModel Options EpsBuffers EpsResults);
+    push @{$call}, record_class("EpsModel$type")->new(%f), record_class("Options$type")->new( %{ $v->{options} } ), record_class("EpsBuffers$type")->new(%b), record_class("EpsResults$type")->new(%r);
     return;
 }
 sub complex_call {
@@ -159,10 +160,11 @@ sub invoke {
     my ( $name, $args, $mode, $single, @values ) = @_;
     croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
     my $api = loader(); my $type = $single ? 'float' : 'double'; my $pack = $single ? 'f*' : 'd*'; my ( @types, @call, @keep, @updates, $out, $exception );
-    if ( $mode eq 'scalar' || $mode eq 'pair' || $mode eq 'size' ) {
+    my %width = ( scalar => 1, size => 1, pair => 2, trio => 3 );
+    if ( $width{$mode} ) {
         my $output_type = $mode eq 'size' ? 'size_t' : $type;
-        @types = ( $mode eq 'size' ? 'size_t' : $name eq 'flow_unit_factor' ? 'sint32' : $type ) x @values;
-        $out = [ (0) x ( $mode eq 'pair' ? 2 : 1 ) ]; push @types, "$output_type\[" . @{$out} . "\]"; @call = ( @values, $out );
+        if ( $mode eq 'size' ) { @types = ('size_t') x @values; @call = @values; } else { simple_args( $name, $args, [ $type, $pack, \@types, \@call, \@keep ], @values ); }
+        $out = [ (0) x $width{$mode} ]; push @types, "$output_type\[" . @{$out} . "\]"; push @call, $out;
     } else {
         ( $out, $exception ) = complex_call( [ $args, $mode, $type, $pack, \@types, \@call, \@keep, \@updates ], @values );
     }
@@ -177,7 +179,7 @@ sub invoke {
     return result_value( $mode, $type, $out );
 }
 sub result_value {
-    my ( $mode, $type, $out ) = @_; return $mode eq 'pair' ? $out : $out->[0] if ref $out eq 'ARRAY'; my %outputs = ( counts => 'Counts', read => 'Parsed', gga => "Stats$type" );
+    my ( $mode, $type, $out ) = @_; return $mode eq 'pair' || $mode eq 'trio' ? $out : $out->[0] if ref $out eq 'ARRAY'; my %outputs = ( counts => 'Counts', read => 'Parsed', gga => "Stats$type" );
     return hash_record( $outputs{$mode}, $out ) if $out;
     return;
 }
