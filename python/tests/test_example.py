@@ -26,7 +26,8 @@ def test_example_output() -> None:
     document = (ROOT / "docs/python.md").read_text()
     expected = output_block(document, "python/examples/example.py")
     result = subprocess.run(  # Execute the repository example with the current Python.
-        args=["python", "python/examples/example.py"],
+        # argv[0] is a label; executable selects the current interpreter.
+        args=["/python", "python/examples/example.py"],
         executable=sys.executable,
         cwd=ROOT,
         capture_output=True,
