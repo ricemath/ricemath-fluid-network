@@ -129,4 +129,9 @@ printf '#include "ricemath_fluidnetwork.h"\n' > target/capi/header.c
 if have cc; then cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only target/capi/header.c; fi
 if have c++; then c++ -std=c++11 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only -x c++ target/capi/header.c; fi
 
+step "C library: C99 smoke test"
+if have cc; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -o target/capi/smoke && target/capi/smoke
+fi
+
 printf '\nGATE GREEN\n'
