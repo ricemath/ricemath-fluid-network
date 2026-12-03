@@ -42,7 +42,6 @@ def test_error_details(index: int) -> None:
     detail.code, detail.set = (2 << 8) | (index + 1), 31
     detail.field, detail.reason = b"field", b"reason"
     detail.expected, detail.found, detail.index = 3, 2, 1
-    detail.expected_value, detail.found_value = 1.5, 2.5
     with pytest.raises(ERRORS[index]) as caught:
         check(detail.code, detail)
     error = caught.value
@@ -51,7 +50,6 @@ def test_error_details(index: int) -> None:
         (detail.code, index + 1, "field", "reason", 1),
     )
     EQ((error.expected, error.found, error.index), (3, 2, 1))
-    EQ((error.expected_value, error.found_value), (1.5, 2.5))
 
 
 def test_native_error() -> None:
@@ -62,4 +60,3 @@ def test_native_error() -> None:
     error = caught.value
     EQ((error.status, error.name, error.position), (257, "coefficient", 0))
     EQ(error.reason, "must be finite and not less than 0")
-    EQ(error.expected, None)

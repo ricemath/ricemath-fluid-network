@@ -31,7 +31,6 @@ ERRORS = [
         ("UnknownError", RuntimeError),
     )
 ]
-globals().update({error.__name__: error for error in ERRORS})
 
 
 def check(code: int, detail: object) -> None:

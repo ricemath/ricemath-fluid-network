@@ -74,9 +74,8 @@ for _suffix in ("", "_f32"):
             else type(_name + _suffix, (ct.Structure,), {"_fields_": _members})
         )
     _number = ctype("d", _suffix)
-    TYPES["callback" + _suffix] = ct.CFUNCTYPE(
-        None, ct.c_size_t, _number, ct.POINTER(_number), ct.c_void_p
-    )
+    _callback_args = (ct.c_size_t, _number, ct.POINTER(_number), ct.c_void_p)
+    TYPES["callback" + _suffix] = ct.CFUNCTYPE(None, *_callback_args)
 
 
 # Names, return kind and C argument kinds, outputs and detail last.
@@ -133,9 +132,7 @@ def load() -> ct.CDLL:
         LibraryNotFoundError: The selected library cannot be opened.
 
     """
-    extension = (
-        ".dll" if sys.platform == "win32" else (".dylib" if sys.platform == "darwin" else ".so")
-    )
+    extension = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
     default = Path(__file__).resolve().parents[2] / (
         "target/release/libricemath_fluid_network_capi" + extension
     )
