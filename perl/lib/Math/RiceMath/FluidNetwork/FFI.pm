@@ -90,7 +90,7 @@ sub loss_closure {
         FFI::Platypus::Memory::memcpy( $pointer, $source, $len );
     } );
 }
-sub flat { return map { ref $_ ? flat( @{$_} ) : $_ } @_; }
+sub flat { my @values = @_; return map { ref $_ ? flat( @{$_} ) : $_ } @values; }
 sub simple_args {
     my ( $name, $args, $context, @values ) = @_; my ( $type, $pack, $types, $call, $keep ) = @{$context}; my %records = ( tank => 'Tank', pipe => 'Pipe', law => 'Law' ); my @names = split /[ ]/msx, $args;
     for my $index ( 0 .. $#values ) {
