@@ -349,6 +349,7 @@ unsafe fn finish(result: Result<(), Fault>, detail: *mut RmFluidnetworkErrorDeta
 /// Bool is `int32_t` 0/1. Slices use pointer and `size_t` length, even empty pointers are non-null.
 /// Results use repr(C) mirrors and From; Option is value plus `int32_t` flag; Vec uses caller
 /// buffer, capacity and written count. Callbacks use a C function pointer and void *ctx.
+/// Integer mappings: `u64`/`uint64_t`, `i64`/`int64_t`, `usize`/`size_t`, `u32`/`uint32_t`.
 /// Data-free enums use `int32_t` codes. Outputs precede optional caller-owned detail.
 #[rustfmt::skip]
 macro_rules! abi {
@@ -585,7 +586,9 @@ mod tests {
                         assert_eq!(($d bits)(out), ($d bits)($d expected)); assert_eq!(detail, RmFluidnetworkErrorDetail::default());
                         // SAFETY: null output is rejected before computation.
                         let code = unsafe { $d f($d($d a,)* ptr::null_mut(), &raw mut detail) };
-                        assert_eq!(rm_fluidnetwork_error_kind(code), 6); assert_eq!(detail.field, text("out"));
+                        assert_eq!(code,6+256*i32::try_from([$d(stringify!($d a)),*].len()+1).unwrap()); assert_eq!(detail.field, text("out")); assert_eq!(detail.reason,text("the pointer is null"));
+                        // SAFETY: null output and null optional detail are checked without dereferencing.
+                        assert_eq!(unsafe { $d f($d($d a,)* ptr::null_mut(),ptr::null_mut()) },code);
                         // SAFETY: a null detail is supported.
                         assert_eq!(unsafe { $d f($d($d a,)* &raw mut out, ptr::null_mut()) }, 0);
                     }};
@@ -646,6 +649,10 @@ mod tests {
                 assert_eq!(detail,fault_of(&input_error("loss","callback values must be finite"),&[&["net"],&["loss"]]).detail()); assert_eq!((heads,flows,stats.iterations,stats.change.to_bits()),before);
                 // SAFETY: null out is rejected at its C argument position.
                 assert_eq!(unsafe { solve(net,Some(loss),ptr::null_mut(),options,work.as_mut_ptr(),4,heads.as_mut_ptr(),1,flows.as_mut_ptr(),1,ptr::null_mut(),ptr::null_mut()) },2822);
+                // SAFETY: null work is checked before any buffers are borrowed.
+                assert_eq!(unsafe { slices(net,ptr::null(),4,heads.as_ptr(),1,flows.as_ptr(),1,ptr::null_mut()) },518);
+                // SAFETY: null matrix is checked before any buffers are borrowed.
+                assert_eq!(unsafe { ldlt(ptr::null_mut(),1,b.as_mut_ptr(),1,scratch,ptr::null_mut()) },262);
                 let mut ji=[RmText {data:ptr::null(),len:0};1]; let mut ri=ji; let mut ti=[RmText {data:ptr::null(),len:0};0]; let mut pi=ji; let mut tanks=[RmTank {elevation:0.0,init_level:0.0,min_level:0.0,max_level:0.0,diameter:1.0};0];
                 let tables=RmInpTables {junction_ids:RmSlice {data:ji.as_mut_ptr(),len:1},junctions:net.junctions,reservoir_ids:RmSlice {data:ri.as_mut_ptr(),len:1},reservoirs:net.fixed,tank_ids:RmSlice {data:ti.as_mut_ptr(),len:0},tanks:RmSlice {data:tanks.as_mut_ptr(),len:0},pipe_ids:RmSlice {data:pi.as_mut_ptr(),len:1},pipes:net.pipes,scratch};
                 let text=fixture_text; let mut parsed=RmInpOptions {units:-1,headloss:-1};
