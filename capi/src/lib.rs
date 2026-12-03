@@ -1,9 +1,7 @@
 //! Stateless C boundary for fluid network hydraulics.
 #![cfg_attr(not(feature = "std"), no_std)]
-
 use core::ffi::c_char;
 use ricemath_fluid_network::Error;
-
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
 fn panic_handler(_: &core::panic::PanicInfo<'_>) -> ! {
@@ -11,7 +9,6 @@ fn panic_handler(_: &core::panic::PanicInfo<'_>) -> ! {
         core::hint::spin_loop();
     }
 }
-
 /// Successful call.
 pub const RM_FLUIDNETWORK_OK: i32 = 0;
 /// Core `InvalidInput` error.
@@ -40,7 +37,6 @@ pub const RM_FLUIDNETWORK_DETAIL_INDEX: u32 = 4;
 pub const RM_FLUIDNETWORK_DETAIL_EXPECTED_VALUE: u32 = 8;
 /// The found numeric value is set.
 pub const RM_FLUIDNETWORK_DETAIL_FOUND_VALUE: u32 = 16;
-
 /// Caller-owned error information; unused fields are zero.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -64,7 +60,6 @@ pub struct RmFluidnetworkErrorDetail {
     /// Null-terminated UTF-8 reason.
     pub reason: [c_char; 128],
 }
-
 impl Default for RmFluidnetworkErrorDetail {
     fn default() -> Self {
         Self {
@@ -80,7 +75,6 @@ impl Default for RmFluidnetworkErrorDetail {
         }
     }
 }
-
 /// Stateless error prepared for a caller-owned detail record.
 #[derive(Debug)]
 pub struct Fault {
@@ -88,7 +82,6 @@ pub struct Fault {
     field: &'static str,
     reason: (&'static str, u32, u64),
 }
-
 fn positioned(kind: i32, position: Option<usize>) -> i32 {
     position
         .and_then(|p| i32::try_from(p).ok())
@@ -97,7 +90,6 @@ fn positioned(kind: i32, position: Option<usize>) -> i32 {
         .and_then(|p| p.checked_add(kind))
         .unwrap_or(kind)
 }
-
 /// Encodes the error kind and the matching zero-based C parameter position.
 #[must_use]
 pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
@@ -114,24 +106,14 @@ pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
         name.and_then(|n| params.iter().position(|p| p.contains(&n))),
     )
 }
-
 /// Prepares core error information without storing state or allocating.
 #[must_use]
+#[rustfmt::skip]
 pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
     let (field, reason, set, number) = match e {
         Error::InvalidInput { name, reason } => (*name, *reason, 0, 0),
-        Error::Singular { junction } => (
-            "junction",
-            "junction has no path to a fixed-head node",
-            RM_FLUIDNETWORK_DETAIL_INDEX,
-            *junction,
-        ),
-        Error::NoConvergence { iterations } => (
-            "iterations",
-            "iteration did not converge",
-            RM_FLUIDNETWORK_DETAIL_FOUND,
-            *iterations,
-        ),
+        Error::Singular { junction } => ("junction", "junction has no path to a fixed-head node", RM_FLUIDNETWORK_DETAIL_INDEX, *junction),
+        Error::NoConvergence { iterations } => ("iterations", "iteration did not converge", RM_FLUIDNETWORK_DETAIL_FOUND, *iterations),
         Error::NoValue { reason } => ("", *reason, 0, 0),
         Error::Parse { line, reason } => ("line", *reason, RM_FLUIDNETWORK_DETAIL_INDEX, *line),
         _ => ("", "unknown error", 0, 0),
@@ -142,7 +124,6 @@ pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
         reason: (reason, set, u64::try_from(number).unwrap_or(u64::MAX)),
     }
 }
-
 fn text<const N: usize>(value: &str) -> [c_char; N] {
     let mut output = [0; N];
     let limit = N.saturating_sub(1);
@@ -155,7 +136,6 @@ fn text<const N: usize>(value: &str) -> [c_char; N] {
     }
     output
 }
-
 impl Fault {
     /// Produces the complete detail record, with UTF-8 texts truncated before the terminator.
     #[must_use]
@@ -179,7 +159,6 @@ impl Fault {
         }
     }
 }
-
 fn run<T>(
     nulls: &[(&'static str, bool)],
     params: &[&[&str]],
@@ -203,14 +182,12 @@ fn run<T>(
     let result = call();
     result.map_err(|e| fault_of(&e, params))
 }
-
 unsafe fn put<T>(result: Result<T, Fault>, out: *mut T) -> Result<(), Fault> {
     let value = result?;
     // SAFETY: the export checked null; the caller provides aligned writable output storage.
     unsafe { out.write(value) };
     Ok(())
 }
-
 unsafe fn finish(result: Result<(), Fault>, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let value = result.map_or_else(
         |fault| fault.detail(),
@@ -222,7 +199,6 @@ unsafe fn finish(result: Result<(), Fault>, detail: *mut RmFluidnetworkErrorDeta
     }
     value.code
 }
-
 macro_rules! abi {
     (scalar, $t:ty) => { $t };
     (out2, $t:ty) => { *mut [$t; 2] };
@@ -269,7 +245,6 @@ macro_rules! export {
         }
     };
 }
-
 /// Returns the low-byte error kind.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_fluidnetwork_error_kind(code: i32) -> i32 {
@@ -297,18 +272,15 @@ static VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
 pub extern "C" fn rm_fluidnetwork_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
-
 export!("Emitter flow in m^3/s and derivative per m of pressure head.", rm_fluidnetwork_emitter_flow, rm_fluidnetwork_emitter_flow_f32, (coefficient: scalar, exponent: scalar, pressure: scalar, out: out2), ricemath_fluid_network::emitter_flow(coefficient, exponent, pressure));
-
 #[cfg(test)]
+#[rustfmt::skip]
 mod tests {
     use super::*;
     use core::{
         mem::{offset_of, size_of},
         ptr,
     };
-
-    #[rustfmt::skip]
     macro_rules! emitter_test {
         ($test:ident, $t:ty, $call:ident, $fixture:literal) => {
             #[test]
@@ -318,7 +290,7 @@ mod tests {
                 let (c, e, p) = (args.next().unwrap(), args.next().unwrap(), args.next().unwrap());
                 let expected = ricemath_fluid_network::emitter_flow(c, e, p).unwrap();
                 let mut out = [99.0; 2];
-                let mut detail = RmFluidnetworkErrorDetail::default();
+                let mut detail = fault_of(&Error::Parse { line: 1, reason: "old" }, &[]).detail();
                 // SAFETY: outputs point to live, disjoint writable objects.
                 assert_eq!(unsafe { $call(c, e, p, &raw mut out, &raw mut detail) }, 0);
                 assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
@@ -345,61 +317,26 @@ mod tests {
             }
         };
     }
-    emitter_test!(
-        emitter_f64,
-        f64,
-        rm_fluidnetwork_emitter_flow,
-        "../../tests/fixtures/values.tsv"
-    );
-    emitter_test!(
-        emitter_f32,
-        f32,
-        rm_fluidnetwork_emitter_flow_f32,
-        "../../tests/fixtures/values_f32.tsv"
-    );
-
+    emitter_test!(emitter_f64, f64, rm_fluidnetwork_emitter_flow, "../../tests/fixtures/values.tsv");
+    emitter_test!(emitter_f32, f32, rm_fluidnetwork_emitter_flow_f32, "../../tests/fixtures/values_f32.tsv");
     #[test]
     fn detail_layout() {
         type D = RmFluidnetworkErrorDetail;
         assert_eq!(size_of::<D>(), 208);
-        assert_eq!(
-            [
-                offset_of!(D, code),
-                offset_of!(D, set),
-                offset_of!(D, expected),
-                offset_of!(D, found),
-                offset_of!(D, index),
-                offset_of!(D, expected_value),
-                offset_of!(D, found_value),
-                offset_of!(D, field),
-                offset_of!(D, reason)
-            ],
-            [0, 4, 8, 16, 24, 32, 40, 48, 80]
-        );
+        assert_eq!([offset_of!(D, code), offset_of!(D, set), offset_of!(D, expected),
+            offset_of!(D, found), offset_of!(D, index), offset_of!(D, expected_value),
+            offset_of!(D, found_value), offset_of!(D, field), offset_of!(D, reason)],
+            [0, 4, 8, 16, 24, 32, 40, 48, 80]);
     }
     #[test]
     fn codes_details_and_fixed_functions() {
-        let invalid = Error::InvalidInput {
-            name: "alias",
-            reason: "bad",
-        };
+        let invalid = Error::InvalidInput { name: "alias", reason: "bad" };
         assert_eq!(error_code(&invalid, &[&["x"], &["alias", "other"]]), 513);
         assert_eq!(error_code(&invalid, &[]), 1);
-        let cases = [
-            (Error::Singular { junction: 9 }, 2, 4, 9, 0),
+        let cases = [(Error::Singular { junction: 9 }, 2, 4, 9, 0),
             (Error::NoConvergence { iterations: 7 }, 3, 2, 0, 7),
             (Error::NoValue { reason: "overflow" }, 4, 0, 0, 0),
-            (
-                Error::Parse {
-                    line: 12,
-                    reason: "bad text",
-                },
-                5,
-                4,
-                12,
-                0,
-            ),
-        ];
+            (Error::Parse { line: 12, reason: "bad text" }, 5, 4, 12, 0)];
         for (error, code, set, index, found) in cases {
             let d = fault_of(&error, &[]).detail();
             assert_eq!((d.code, d.set, d.index, d.found), (code, set, index, found));
@@ -413,10 +350,7 @@ mod tests {
             );
         }
         assert_eq!(rm_fluidnetwork_error_kind(1030), 6);
-        assert_eq!(
-            rm_fluidnetwork_error_kind_name(257),
-            c"invalid_input".as_ptr()
-        );
+        assert_eq!(rm_fluidnetwork_error_kind_name(257), c"invalid_input".as_ptr());
         assert_eq!(rm_fluidnetwork_error_kind_name(255), c"unknown".as_ptr());
         // SAFETY: the fixed function returns a static null-terminated string.
         let version = unsafe { core::ffi::CStr::from_ptr(rm_fluidnetwork_version()) };
@@ -439,11 +373,7 @@ mod tests {
             .detail();
         assert_eq!(d.code, 7);
         assert_eq!(d.reason, text("the library had an internal error"));
-        let d = run::<()>(&[("first", true), ("second", true)], &[], || {
-            panic!("must not run")
-        })
-        .unwrap_err()
-        .detail();
+        let d = run::<()>(&[("first", true), ("second", true)], &[], || panic!("must not run")).unwrap_err().detail();
         assert_eq!((d.code, d.field), (262, text("first")));
     }
 }
