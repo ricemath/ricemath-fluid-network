@@ -45,7 +45,6 @@ flow_unit_factor units
 def _callback(loss: Callable, failures: list, suffix: str) -> object:
     def callback(index: int, q: float, out: object, context: object) -> None:
         del context
-        out[0] = out[1] = float("nan")
         with suppress(BaseException):
             try:
                 out[0], out[1] = loss(index, q)
@@ -84,9 +83,8 @@ def _result(name: str, output: object) -> object:
 
 def factory(name: str, parameters: list[str], suffix: str) -> Callable:
     """Build one typed native call with the corresponding Rust signature."""
-    signature = inspect.Signature(
-        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in parameters],
-    )
+    kind = inspect.Parameter.POSITIONAL_OR_KEYWORD
+    signature = inspect.Signature([inspect.Parameter(p, kind) for p in parameters])
     native_name = name + suffix
     native = getattr(LIB, "rm_fluidnetwork_" + native_name)
     kinds = PROTOTYPES[native_name][1]
