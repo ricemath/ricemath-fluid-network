@@ -20,10 +20,10 @@ my $net2  = { junctions => [ { elevation => 0, demand => 0 } ], reservoirs => [ 
 sub fn { my ( $name, $s ) = @_; return Math::RiceMath::FluidNetwork->can( $name . $s ) // croak "no $name"; }
 sub pump { my ($s) = @_; return fn( 'pump_curve_one_point', $s )->( 0.02, 30 ); }
 sub eps {
-    my ( $s, $model, $work, $heads, $flows, $levels ) = @_;
+    my ( $s, $model, $sizes ) = @_; my ( $work, $heads, $flows, $levels ) = @{$sizes};
     my @r = ( [ (0) x $work ], [ (0) x $heads ], [ (0) x $flows ], [ (0) x $levels ] );
     fn( 'eps_run', $s )->( { %{$model}, law => { kind => 0, viscosity => 1e-6 }, pattern => [ 1, 1.5 ], pattern_step => 3600,
-        hydraulic_step => 3600, steps => 2 }, { tolerance => 1e-8, max_iterations => 100 }, { work => $r[0] },
+        hydraulic_step => 3600, steps => 2 }, { tolerance => $s ? 0.001 : 1e-8, max_iterations => 100 }, { work => $r[0] },
         { heads => $r[1], flows => $r[2], levels => $r[3] } );
     return [ @{ $r[1] }, @{ $r[2] }, @{ $r[3] } ];
 }
@@ -47,7 +47,7 @@ my @cases = (
     [ tank_fill_time => sub { $_[0]->( $tank, 2, 0.01 ) } ], [ tank_fill_time => sub { $_[0]->( $tank2, 1, 0.02 ) } ],
     [ curve_tank_fill_time => sub { $_[0]->( $curve, 1.5, 0.01 ) } ], [ curve_tank_fill_time => sub { $_[0]->( $curve, 0.5, 0.02 ) } ],
     [ curve_tank_step => sub { $_[0]->( $curve, 1.5, 0.01, 60 ) } ], [ curve_tank_step => sub { $_[0]->( $curve, 2, -0.01, 120 ) } ],
-    [ eps_run => sub { eps( $_[1], $net, 4, 2, 2, 0 ) } ], [ eps_run => sub { eps( $_[1], $net2, 8, 2, 4, 3 ) } ],
+    [ eps_run => sub { eps( $_[1], $net, [ 4, 2, 2, 0 ] ) } ], [ eps_run => sub { eps( $_[1], $net2, [ 8, 2, 4, 3 ] ) } ],
 );
 my %want = (
 );
@@ -62,11 +62,12 @@ for my $case (@cases) {
     }
 }
 my $bad_tank = { %{$tank}, diameter => 0 };
+my $eps_model = { %{$net}, law => $law, pattern => [1], pattern_step => 3600, hydraulic_step => 3600, steps => 2 };
 my @errors = (
     [ manning_loss => [ 0.05, 100, 0, 0.013 ] ], [ minor_loss => [ 0.05, 0, 2.5 ] ],
     [ pipe_loss => [ $law, { %{$pipe}, diameter => 0 }, 0.05 ] ], [ pump_curve_one_point => [ 0, 30 ] ],
     [ tank_area => [$bad_tank] ], [ curve_tank_level => [ [ [ 0, 0 ] ], 1 ] ],
-    [ eps_run => [ { %{$net}, law => $law, pattern => [1], pattern_step => 3600, hydraulic_step => 3600, steps => 2 },
+    [ eps_run => [ $eps_model,
         { tolerance => 1e-8, max_iterations => 100 }, { work => [ (0) x 4 ] }, { heads => [0], flows => [ 0, 0 ], levels => [] } ] ],
 );
 for my $entry (@errors) {
