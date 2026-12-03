@@ -59,11 +59,14 @@ def test_text_lifetime(suffix: str) -> None:
         junctions=TYPES["Slice_RmJunction" + suffix](junctions, 1),
         scratch=TYPES["Slice_u8"](scratch, len(scratch)),
     )
+    for field, kind in type(tables)._fields_:
+        if not getattr(tables, field).data:
+            setattr(tables, field, kind((kind._fields_[0][1]._type_ * 0)(), 0))
     getattr(api, "inp_read" + suffix)("[JUNCTIONS]\nnode 0\n", tables)
     owner = weakref.ref(vars(tables)["text_owner"])
     gc.collect()
     EQ(ct.string_at(ids[0].data, ids[0].len), b"node")
-    EQ(owner() is not None, True)
+    TestCase().assertIsNotNone(owner())
     del tables
     gc.collect()
     EQ(owner(), None)
