@@ -1,3 +1,4 @@
+package main;
 use strict;
 use warnings;
 use Carp                         qw(croak);
@@ -21,3 +22,4 @@ if ( !$ok ) {
         if !ref $error || !$error->isa('Math::RiceMath::FluidNetwork::Error::InvalidInput');
     printf "caught %s: %s: %s\n", $error->kind_name, $error->field, $error->reason;
 }
+1;

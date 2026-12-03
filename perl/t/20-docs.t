@@ -10,7 +10,7 @@ use Math::RiceMath::FluidNetwork ();
 sub read_text {
     my ($path) = @_;
     open my $handle, '<', $path or croak "$path: $!";
-    local $/;
+    local $/ = undef;
     my $text = <$handle>;
     close $handle or croak "$path: $!";
     return $text;
@@ -28,12 +28,11 @@ is( $source, read_text($script), 'document Perl block equals example.pl' );
 # Given the example, when it runs, then every documented output line agrees.
 open my $example, '-|', $^X, '-I' . File::Spec->catdir( $perl_dir, 'lib' ), $script
     or croak "example.pl: $!";
-my $output = do { local $/; <$example> };
+my $output = do { local $/ = undef; <$example> };
 ok( close($example), 'example exits successfully' );
-my ($expected) = $document =~ m{
-    <!--[ ]expected[ ]output[ ]of[ ]perl/examples/example[.]pl[ ]-->\n
-    ```text\n(.*?)^```$
-}gmsx;
+my $marker = '<!-- expected output of perl/examples/example.pl -->';
+my ( undef, $marked ) = split /\Q$marker\E/msx, $document, 2;
+my ($expected) = ( $marked // q{} ) =~ m{\A\n```text\n(.*?)^```$}msx;
 ok( defined $expected, 'expected output marker and text block exist' );
 my @got  = split /\n/msx, $output   // q{}, -1;
 my @want = split /\n/msx, $expected // q{}, -1;
