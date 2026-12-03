@@ -777,6 +777,154 @@ mod tests {
     }
     precision_tests!(part_two_f64, f64, "../../tests/fixtures/values.tsv", "../../tests/data/friction_explicit.tsv", "../../tests/data/colebrook.tsv", $, pressure=rm_fluidnetwork_pressure_demand, reynolds=rm_fluidnetwork_reynolds, friction=rm_fluidnetwork_darcy_friction_factor, darcy=rm_fluidnetwork_darcy_weisbach_loss, colebrook=rm_fluidnetwork_colebrook_friction_factor, churchill=rm_fluidnetwork_churchill_friction_factor, haaland=rm_fluidnetwork_haaland_friction_factor, resistance=rm_fluidnetwork_hazen_williams_resistance, hazen=rm_fluidnetwork_hazen_williams_loss, factor=rm_fluidnetwork_flow_unit_factor, length=rm_fluidnetwork_work_len, count=rm_fluidnetwork_inp_counts, ldlt=rm_fluidnetwork_ldlt_solve, solve=rm_fluidnetwork_gga_solve, slices=rm_fluidnetwork_check_slices, read=rm_fluidnetwork_inp_read);
     precision_tests!(part_two_f32, f32, "../../tests/fixtures/values_f32.tsv", "../../tests/data/friction_explicit_f32.tsv", "../../tests/data/colebrook_f32.tsv", $, pressure=rm_fluidnetwork_pressure_demand_f32, reynolds=rm_fluidnetwork_reynolds_f32, friction=rm_fluidnetwork_darcy_friction_factor_f32, darcy=rm_fluidnetwork_darcy_weisbach_loss_f32, colebrook=rm_fluidnetwork_colebrook_friction_factor_f32, churchill=rm_fluidnetwork_churchill_friction_factor_f32, haaland=rm_fluidnetwork_haaland_friction_factor_f32, resistance=rm_fluidnetwork_hazen_williams_resistance_f32, hazen=rm_fluidnetwork_hazen_williams_loss_f32, factor=rm_fluidnetwork_flow_unit_factor_f32, length=rm_fluidnetwork_work_len_f32, count=rm_fluidnetwork_inp_counts_f32, ldlt=rm_fluidnetwork_ldlt_solve_f32, solve=rm_fluidnetwork_gga_solve_f32, slices=rm_fluidnetwork_check_slices_f32, read=rm_fluidnetwork_inp_read_f32);
+    macro_rules! ok3 {
+        ($f:ident, $expected:expr, [$($a:expr),*], $init:expr, $bits:expr) => {{
+            let mut detail = fault_of(&Error::Parse { line: 1, reason: "old" }, &[]).detail(); let mut out = $init;
+            // SAFETY: live disjoint output and detail storage; inputs outlive the call.
+            assert_eq!(unsafe { $f($($a,)* &raw mut out, &raw mut detail) }, 0);
+            assert_eq!($bits(out), $bits($expected)); assert_eq!(detail, RmFluidnetworkErrorDetail::default());
+            // SAFETY: a null output is rejected before any input is read.
+            let code = unsafe { $f($($a,)* ptr::null_mut(), &raw mut detail) };
+            assert_eq!(code, 6 + 256 * i32::try_from([$(stringify!($a)),*].len() + 1).unwrap()); assert_eq!((detail.code, detail.field, detail.reason), (code, text("out"), text("the pointer is null")));
+            // SAFETY: a null output and a null detail are checked without a write.
+            assert_eq!(unsafe { $f($($a,)* ptr::null_mut(), ptr::null_mut()) }, code);
+            // SAFETY: a null detail is permitted.
+            assert_eq!(unsafe { $f($($a,)* &raw mut out, ptr::null_mut()) }, 0);
+        }};
+    }
+    macro_rules! fail3 {
+        ($f:ident, [$($a:expr),*], $init:expr, $error:expr, $params:expr, $field:literal) => {{
+            let expected = fault_of(&$error, $params).detail(); let mut out = $init; let before = out; let mut detail = RmFluidnetworkErrorDetail::default();
+            // SAFETY: live disjoint output and detail storage; the input is a checked error.
+            assert_eq!(unsafe { $f($($a,)* &raw mut out, &raw mut detail) }, expected.code);
+            assert_eq!((detail, out), (expected, before)); assert_eq!(detail.field, text($field)); assert_ne!(detail.reason, text(""));
+            // SAFETY: a null detail is permitted.
+            assert_eq!(unsafe { $f($($a,)* &raw mut out, ptr::null_mut()) }, expected.code); assert_eq!(out, before);
+        }};
+    }
+    macro_rules! part_three_tests {
+        ($test:ident, $t:ty, $values:literal, $inverse:literal, $curves:literal, $times:literal, $($alias:ident = $name:ident),+) => {
+            mod $test {
+                use super::*;
+                $(use super::$name as $alias;)+
+                fn load(source: &str, name: &str) -> ([$t; 64], usize) {
+                    let line = source.lines().find(|s| s.split('\t').next() == Some(name) && s.split('\t').nth(2) == Some("-")).unwrap();
+                    let (mut out, mut len) = ([0.0; 64], 0);
+                    for (v, s) in out.iter_mut().zip(line.split('\t').nth(1).unwrap().split(',')) { *v = s.parse().unwrap(); len += 1; } (out, len)
+                }
+                fn slice_of<T>(data: *mut T, len: usize) -> RmSlice<T> { RmSlice { data, len } }
+                fn int(v: $t) -> usize { (0_u8..=255).find(|i| <$t>::from(*i).to_bits() == v.to_bits()).map_or(0, usize::from) }
+                fn pairs(a: &[$t; 64], n: usize) -> [[$t; 2]; 8] {
+                    let mut out = [[0.0; 2]; 8];
+                    for (p, c) in out.iter_mut().zip(a.get(1..).unwrap().chunks_exact(2).take(n)) { *p = [c[0], c[1]]; } out
+                }
+                fn pipes(a: &[$t; 64]) -> (fluid::Pipe<$t>, RmPipe<$t>) {
+                    let p = fluid::Pipe { start: 0, end: 1, length: a[4], diameter: a[5], roughness: a[6], minor_loss: a[7], open: true }; (p, RmPipe::from(p))
+                }
+                #[test]
+                fn calls() {
+                    let (vector2, vector3, scalar) = (|v: [$t; 2]| v.map(<$t>::to_bits), |v: [$t; 3]| v.map(<$t>::to_bits), <$t>::to_bits);
+                    let values = include_str!($values);
+                    let (a, _) = load(values, "manning_loss"); ok3!(manning, fluid::manning_loss(a[1], a[2], a[3], a[4]).unwrap(), [a[1], a[2], a[3], a[4]], [99.0; 2], vector2);
+                    fail3!(manning, [a[1], a[2], 0.0, a[4]], [99.0; 2], fluid::manning_loss::<$t>(a[1], a[2], 0.0, a[4]).unwrap_err(), &[&["q"], &["length"], &["diameter"], &["n"]], "diameter");
+                    let (a, _) = load(values, "minor_loss"); ok3!(minor, fluid::minor_loss(a[1], a[2], a[3]).unwrap(), [a[1], a[2], a[3]], [99.0; 2], vector2);
+                    fail3!(minor, [a[1], a[2], -1.0], [99.0; 2], fluid::minor_loss::<$t>(a[1], a[2], -1.0).unwrap_err(), &[&["q"], &["diameter"], &["k"]], "k");
+                    let (a, _) = load(values, "pipe_loss"); let (core_pipe, c_pipe) = pipes(&a);
+                    let kind = if a[1] > 1.5 { 2 } else { i32::from(a[1] > 0.5) };
+                    let law = match kind { 0 => fluid::Law::HazenWilliams, 1 => fluid::Law::DarcyWeisbach { viscosity: a[2] }, _ => fluid::Law::ChezyManning };
+                    let c_law = RmLaw { kind, viscosity: a[2] };
+                    ok3!(pipe, fluid::pipe_loss(law, &core_pipe, a[3]).unwrap(), [c_law, &raw const c_pipe, a[3]], [99.0; 2], vector2);
+                    let bad = RmLaw { kind: 1, viscosity: 0.0 };
+                    fail3!(pipe, [bad, &raw const c_pipe, a[3]], [99.0; 2], fluid::pipe_loss(fluid::Law::DarcyWeisbach { viscosity: 0.0 }, &core_pipe, a[3]).unwrap_err(), &[&["law", "viscosity"], &["pipe"], &["q"]], "viscosity");
+                    let unknown = RmLaw { kind: 9, viscosity: a[2] };
+                    fail3!(pipe, [unknown, &raw const c_pipe, a[3]], [99.0; 2], input_error("law", "unknown law code"), &[&["law", "viscosity"], &["pipe"], &["q"]], "law");
+                    let (a, _) = load(values, "pump_curve_one_point"); ok3!(one, fluid::pump_curve_one_point(a[1], a[2]).unwrap(), [a[1], a[2]], [99.0; 3], vector3);
+                    fail3!(one, [-1.0, a[2]], [99.0; 3], fluid::pump_curve_one_point::<$t>(-1.0, a[2]).unwrap_err(), &[&["flow"], &["head"]], "flow");
+                    let (a, _) = load(values, "pump_curve_three_points"); let points = [[a[1], a[2]], [a[3], a[4]], [a[5], a[6]]];
+                    ok3!(three, fluid::pump_curve_three_points(points).unwrap(), [&raw const points], [99.0; 3], vector3);
+                    let (a, _) = load(values, "pump_gain"); let curve = [a[1], a[2], a[3]];
+                    ok3!(gain, fluid::pump_gain(curve, a[4], a[5]).unwrap(), [&raw const curve, a[4], a[5]], [99.0; 2], vector2);
+                    let (a, _) = load(include_str!($inverse), "pump_flow_at_head"); let curve = [a[1], a[2], a[3]];
+                    ok3!(inverse, fluid::pump::pump_flow_at_head(curve, a[4], a[5]).unwrap(), [&raw const curve, a[4], a[5]], [99.0; 2], vector2);
+                    let (a, _) = load(values, "tank_area"); let tank = fluid::Tank { elevation: a[0], init_level: a[1], min_level: a[2], max_level: a[3], diameter: a[4] }; let c_tank = RmTank::from(tank);
+                    ok3!(area, fluid::tank_area(&tank).unwrap(), [&raw const c_tank], 99.0, scalar);
+                    let thin = RmTank { diameter: 0.0, ..c_tank }; let core_thin = fluid::Tank { diameter: 0.0, ..tank };
+                    fail3!(area, [&raw const thin], 99.0, fluid::tank_area(&core_thin).unwrap_err(), &[&["tank", "elevation", "init_level", "min_level", "max_level", "diameter"]], "diameter");
+                    let (a, _) = load(values, "tank_volume"); let tank = fluid::Tank { elevation: a[0], init_level: a[1], min_level: a[2], max_level: a[3], diameter: a[4] }; let c_tank = RmTank::from(tank);
+                    ok3!(volume, fluid::tank_volume(&tank, a[5]).unwrap(), [&raw const c_tank, a[5]], 99.0, scalar);
+                    let (a, _) = load(values, "tank_step"); let tank = fluid::Tank { elevation: a[0], init_level: a[1], min_level: a[2], max_level: a[3], diameter: a[4] }; let c_tank = RmTank::from(tank);
+                    ok3!(step, fluid::tank_step(&tank, a[5], a[6], a[7]).unwrap(), [&raw const c_tank, a[5], a[6], a[7]], 99.0, scalar);
+                    let (a, len) = load(values, "pattern_factor"); let (factors, n) = (a.get(1..len - 2).unwrap(), len - 3);
+                    ok3!(pattern, fluid::pattern_factor(factors, a[len - 2], a[len - 1]).unwrap(), [factors.as_ptr(), n, a[len - 2], a[len - 1]], 99.0, scalar);
+                    let (a, len) = load(include_str!($curves), "curve_tank_volume"); let (c, n) = (pairs(&a, (len - 2) / 2), (len - 2) / 2);
+                    ok3!(curve_volume, fluid::tank::curve_tank_volume(c.get(..n).unwrap(), a[len - 1]).unwrap(), [c.as_ptr(), n, a[len - 1]], 99.0, scalar);
+                    fail3!(curve_volume, [c.as_ptr(), 0_usize, a[len - 1]], 99.0, fluid::tank::curve_tank_volume::<$t>(&[], a[len - 1]).unwrap_err(), &[&["curve"], &["curve_len"], &["level"]], "curve");
+                    let (a, len) = load(include_str!($curves), "curve_tank_level"); let (c, n) = (pairs(&a, (len - 2) / 2), (len - 2) / 2);
+                    ok3!(curve_level, fluid::tank::curve_tank_level(c.get(..n).unwrap(), a[len - 1]).unwrap(), [c.as_ptr(), n, a[len - 1]], 99.0, scalar);
+                    let (a, _) = load(include_str!($times), "tank_fill_time"); let tank = fluid::Tank { elevation: a[0], init_level: a[1], min_level: a[2], max_level: a[3], diameter: a[4] }; let c_tank = RmTank::from(tank);
+                    ok3!(fill, fluid::tank::tank_fill_time(&tank, a[5], a[6]).unwrap(), [&raw const c_tank, a[5], a[6]], 99.0, scalar);
+                    let (a, len) = load(include_str!($times), "curve_tank_fill_time"); let (c, n) = (pairs(&a, (len - 3) / 2), (len - 3) / 2);
+                    ok3!(curve_fill, fluid::tank::curve_tank_fill_time(c.get(..n).unwrap(), a[len - 2], a[len - 1]).unwrap(), [c.as_ptr(), n, a[len - 2], a[len - 1]], 99.0, scalar);
+                    let (a, len) = load(include_str!($times), "curve_tank_step"); let (c, n) = (pairs(&a, (len - 4) / 2), (len - 4) / 2);
+                    ok3!(curve_step, fluid::tank::curve_tank_step(c.get(..n).unwrap(), a[len - 3], a[len - 2], a[len - 1]).unwrap(), [c.as_ptr(), n, a[len - 3], a[len - 2], a[len - 1]], 99.0, scalar);
+                }
+                #[test]
+                fn eps() {
+                    let (a, _) = load(include_str!($values), "eps_run"); let (nj, nr, nt, np, steps, npat) = (int(a[2]), int(a[3]), int(a[4]), int(a[5]), int(a[6]), int(a[9]));
+                    let mut off = 10; let mut take = |n: usize| { let s = a.get(off..off + n).unwrap(); off += n; s };
+                    let (mut js, mut rs, mut ts, mut ps, mut pat) = ([fluid::Junction { elevation: 0.0, demand: 0.0 }; 4], [fluid::FixedHead { head: 0.0 }; 2], [fluid::Tank { elevation: 0.0, init_level: 0.0, min_level: 0.0, max_level: 0.0, diameter: 1.0 }; 2], [empty_pipe::<$t>(); 8], [0.0; 8]);
+                    for (d, c) in js.iter_mut().zip(take(2 * nj).chunks_exact(2)) { *d = fluid::Junction { elevation: c[0], demand: c[1] }; }
+                    for (d, c) in rs.iter_mut().zip(take(nr)) { *d = fluid::FixedHead { head: *c }; }
+                    for (d, c) in ts.iter_mut().zip(take(5 * nt).chunks_exact(5)) { *d = fluid::Tank { elevation: c[0], init_level: c[1], min_level: c[2], max_level: c[3], diameter: c[4] }; }
+                    for (d, c) in ps.iter_mut().zip(take(7 * np).chunks_exact(7)) { *d = fluid::Pipe { start: int(c[0]), end: int(c[1]), length: c[2], diameter: c[3], roughness: c[4], minor_loss: c[5], open: c[6] > 0.5 }; }
+                    for (d, c) in pat.iter_mut().zip(take(npat)) { *d = *c; }
+                    let model = fluid::EpsModel { junctions: js.get(..nj).unwrap(), reservoirs: rs.get(..nr).unwrap(), tanks: ts.get(..nt).unwrap(), pipes: ps.get(..np).unwrap(), law: fluid::Law::HazenWilliams, pattern: pat.get(..npat).unwrap(), pattern_step: a[8], hydraulic_step: a[7], steps };
+                    let o = fluid::Options::<$t>::standard(); let c_options = RmOptions { tolerance: o.tolerance, max_iterations: o.max_iterations };
+                    let core = |steps: usize, h: &mut [$t; 64], f: &mut [$t; 64], l: &mut [$t; 64]| {
+                        let (mut work, mut jb, mut fb) = ([0.0; 64], [fluid::Junction { elevation: 0.0, demand: 0.0 }; 4], [fluid::FixedHead { head: 0.0 }; 4]);
+                        fluid::eps_run(&fluid::EpsModel { steps, ..model }, &o, fluid::EpsBuffers { work: &mut work, junctions: jb.get_mut(..nj).unwrap(), fixed: fb.get_mut(..nr + nt).unwrap() },
+                            fluid::EpsResults { heads: h.get_mut(..steps * nj).unwrap(), flows: f.get_mut(..steps * np).unwrap(), levels: l.get_mut(..(steps + 1) * nt).unwrap() })
+                    };
+                    let (mut eh, mut ef, mut el) = ([99.0; 64], [99.0; 64], [99.0; 64]); core(steps, &mut eh, &mut ef, &mut el).unwrap();
+                    let (mut rj, mut rr, mut rt, mut rp, mut pt) = (js.map(RmJunction::from), rs.map(RmFixedHead::from), ts.map(RmTank::from), ps.map(RmPipe::from), pat);
+                    let c_model = RmEpsModel { junctions: slice_of(rj.as_mut_ptr(), nj), reservoirs: slice_of(rr.as_mut_ptr(), nr), tanks: slice_of(rt.as_mut_ptr(), nt), pipes: slice_of(rp.as_mut_ptr(), np), law: RmLaw { kind: 0, viscosity: 0.0 }, pattern: slice_of(pt.as_mut_ptr(), npat), pattern_step: a[8], hydraulic_step: a[7], steps };
+                    let (mut work, mut bytes, mut detail) = ([0.0; 64], [0_u8; 8192], fault_of(&Error::Parse { line: 1, reason: "old" }, &[]).detail());
+                    let (mut ch, mut cf, mut cl) = ([99.0; 64], [99.0; 64], [99.0; 64]);
+                    let buffers = RmEpsBuffers { work: slice_of(work.as_mut_ptr(), 64), scratch: slice_of(bytes.as_mut_ptr(), bytes.len()) };
+                    let results = RmEpsResults { heads: slice_of(ch.as_mut_ptr(), steps * nj), flows: slice_of(cf.as_mut_ptr(), steps * np), levels: slice_of(cl.as_mut_ptr(), (steps + 1) * nt) };
+                    // SAFETY: disjoint valid arrays; model, buffers and results follow the ABI contract.
+                    assert_eq!(unsafe { eps_run(c_model, c_options, buffers, results, &raw mut detail) }, 0);
+                    assert_eq!((ch.map(<$t>::to_bits), cf.map(<$t>::to_bits), cl.map(<$t>::to_bits)), (eh.map(<$t>::to_bits), ef.map(<$t>::to_bits), el.map(<$t>::to_bits))); assert_eq!(detail, RmFluidnetworkErrorDetail::default());
+                    let (mut zh, mut zf, mut zl) = ([99.0; 64], [99.0; 64], [99.0; 64]); let err = core(0, &mut zh, &mut zf, &mut zl).unwrap_err();
+                    let names: &[&[&str]] = &[&["model", "junctions", "reservoirs", "tanks", "pipes", "pattern", "pattern_step", "hydraulic_step", "steps"], &["options"], &["buffers", "work"], &["results", "heads", "flows", "levels"]];
+                    let expected = fault_of(&err, names).detail(); let before = (ch, cf, cl);
+                    // SAFETY: valid arrays; a model with no steps is a checked error.
+                    assert_eq!(unsafe { eps_run(RmEpsModel { steps: 0, ..c_model }, c_options, buffers, results, &raw mut detail) }, expected.code);
+                    assert_eq!((detail, (ch, cf, cl)), (expected, before)); assert_eq!((detail.field, detail.code), (text("steps"), 257)); assert_ne!(detail.reason, text(""));
+                    // SAFETY: a null detail is permitted on failure.
+                    assert_eq!(unsafe { eps_run(RmEpsModel { steps: 0, ..c_model }, c_options, buffers, results, ptr::null_mut()) }, expected.code);
+                    let null = RmEpsResults { heads: slice_of(ptr::null_mut(), 0), ..results };
+                    // SAFETY: a null result array is rejected at its position before any read.
+                    assert_eq!(unsafe { eps_run(c_model, c_options, buffers, null, &raw mut detail) }, 1030); assert_eq!((detail.field, detail.reason), (text("results"), text("the pointer is null")));
+                    // SAFETY: a null result array and a null detail are checked without a write.
+                    assert_eq!(unsafe { eps_run(c_model, c_options, buffers, null, ptr::null_mut()) }, 1030); assert_eq!((ch, cf, cl), before);
+                }
+                #[test]
+                fn layouts() {
+                    let (u, t) = (size_of::<usize>(), size_of::<$t>());
+                    assert_eq!((size_of::<RmLaw<$t>>(), offset_of!(RmLaw<$t>, kind), offset_of!(RmLaw<$t>, viscosity)), (2 * t, 0, t));
+                    assert_eq!((size_of::<RmEpsBuffers<$t>>(), offset_of!(RmEpsBuffers<$t>, work), offset_of!(RmEpsBuffers<$t>, scratch)), (4 * u, 0, 2 * u));
+                    assert_eq!((size_of::<RmEpsResults<$t>>(), offset_of!(RmEpsResults<$t>, heads), offset_of!(RmEpsResults<$t>, flows), offset_of!(RmEpsResults<$t>, levels)), (6 * u, 0, 2 * u, 4 * u));
+                    let (law, pattern) = (8 * u, (8 * u + 2 * t).next_multiple_of(u)); let (step, hydraulic) = ((pattern + 2 * u).next_multiple_of(t), (pattern + 2 * u).next_multiple_of(t) + t);
+                    let end = (hydraulic + t).next_multiple_of(u);
+                    assert_eq!([offset_of!(RmEpsModel<$t>, junctions), offset_of!(RmEpsModel<$t>, reservoirs), offset_of!(RmEpsModel<$t>, tanks), offset_of!(RmEpsModel<$t>, pipes), offset_of!(RmEpsModel<$t>, law), offset_of!(RmEpsModel<$t>, pattern), offset_of!(RmEpsModel<$t>, pattern_step), offset_of!(RmEpsModel<$t>, hydraulic_step), offset_of!(RmEpsModel<$t>, steps)], [0, 2 * u, 4 * u, 6 * u, law, pattern, step, hydraulic, end]);
+                    assert_eq!(size_of::<RmEpsModel<$t>>(), (end + u).next_multiple_of(core::mem::align_of::<RmEpsModel<$t>>()));
+                }
+            }
+        };
+    }
+    part_three_tests!(part_three_f64, f64, "../../tests/fixtures/values.tsv", "../../tests/data/pump_inverse.tsv", "../../tests/data/tank_curve.tsv", "../../tests/data/tank_time.tsv", manning = rm_fluidnetwork_manning_loss, minor = rm_fluidnetwork_minor_loss, pipe = rm_fluidnetwork_pipe_loss, one = rm_fluidnetwork_pump_curve_one_point, three = rm_fluidnetwork_pump_curve_three_points, gain = rm_fluidnetwork_pump_gain, inverse = rm_fluidnetwork_pump_flow_at_head, area = rm_fluidnetwork_tank_area, volume = rm_fluidnetwork_tank_volume, step = rm_fluidnetwork_tank_step, pattern = rm_fluidnetwork_pattern_factor, curve_volume = rm_fluidnetwork_curve_tank_volume, curve_level = rm_fluidnetwork_curve_tank_level, fill = rm_fluidnetwork_tank_fill_time, curve_fill = rm_fluidnetwork_curve_tank_fill_time, curve_step = rm_fluidnetwork_curve_tank_step, eps_run = rm_fluidnetwork_eps_run);
+    part_three_tests!(part_three_f32, f32, "../../tests/fixtures/values_f32.tsv", "../../tests/data/pump_inverse_f32.tsv", "../../tests/data/tank_curve_f32.tsv", "../../tests/data/tank_time_f32.tsv", manning = rm_fluidnetwork_manning_loss_f32, minor = rm_fluidnetwork_minor_loss_f32, pipe = rm_fluidnetwork_pipe_loss_f32, one = rm_fluidnetwork_pump_curve_one_point_f32, three = rm_fluidnetwork_pump_curve_three_points_f32, gain = rm_fluidnetwork_pump_gain_f32, inverse = rm_fluidnetwork_pump_flow_at_head_f32, area = rm_fluidnetwork_tank_area_f32, volume = rm_fluidnetwork_tank_volume_f32, step = rm_fluidnetwork_tank_step_f32, pattern = rm_fluidnetwork_pattern_factor_f32, curve_volume = rm_fluidnetwork_curve_tank_volume_f32, curve_level = rm_fluidnetwork_curve_tank_level_f32, fill = rm_fluidnetwork_tank_fill_time_f32, curve_fill = rm_fluidnetwork_curve_tank_fill_time_f32, curve_step = rm_fluidnetwork_curve_tank_step_f32, eps_run = rm_fluidnetwork_eps_run_f32);
     #[test]
     fn result_layouts() {
         assert_eq!(size_of::<RmInpCounts>(),4*size_of::<usize>()); assert_eq!([offset_of!(RmInpCounts,junctions),offset_of!(RmInpCounts,reservoirs),offset_of!(RmInpCounts,tanks),offset_of!(RmInpCounts,pipes)],[0,size_of::<usize>(),2*size_of::<usize>(),3*size_of::<usize>()]);
