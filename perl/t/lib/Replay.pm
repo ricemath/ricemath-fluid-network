@@ -1,4 +1,5 @@
 package Replay;
+#<<<
 use strict;
 use warnings;
 use Carp qw(croak);
@@ -257,4 +258,25 @@ sub compare_row {
     return q{} if $bits eq $row->[5] && $status == $row->[6] && $field eq $row->[7];
     return "$row->[1] $name case $row->[3]: $status/$field/$bits != $row->[6]/$row->[7]/$row->[5]";
 }
+#>>>
 1;
+__END__
+
+=head1 NAME
+
+Replay - Native fixture protocol adapters for Perl binding tests
+
+=head1 DESCRIPTION
+
+Reads the results named by C<RICEMATH_FLUID_NETWORK_RESULTS>, validates the
+C<R> records and final C<END> count, and compares each call through the public
+binding with its native status, result bits and detail field. The catalogue
+stores function order and integer slot positions. Array and model adapters
+reconstruct public arguments and collect mutable outputs in protocol order.
+Bit helpers preserve double and single representations with explicit byte order.
+
+=head1 LICENSE
+
+MIT OR Apache-2.0
+
+=cut
