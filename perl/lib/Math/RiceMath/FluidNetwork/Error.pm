@@ -1,4 +1,5 @@
 package Math::RiceMath::FluidNetwork::Error;
+#<<<
 use strict;
 use warnings;
 use Carp qw(croak);
@@ -31,6 +32,7 @@ sub throw {
     croak bless \%error, $class . '::' . ( $classes[$kind] // 'UnknownError' );
 }
 1;
+#>>>
 __END__
 =head1 NAME
 
