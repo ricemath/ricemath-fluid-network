@@ -110,5 +110,11 @@ output with the block below.
 
 <!-- expected output of capi/examples/example.c -->
 ```text
-PLACEHOLDER
+hazen_williams_loss: code 0 loss 1.28396098299026 slope 47.5541104811207
+reynolds: code 0 value 318309.886183791
+emitter_flow: code 0 flow 2.23606797749979 slope 0.0559016994374947
+pump_curve_one_point: code 0 a 66.6666666666667
+reynolds_f32: code 0 value 318310
+failed call: code 513 kind 1 name invalid_input position 1
+detail: field diameter reason must be finite and greater than 0
 ```
