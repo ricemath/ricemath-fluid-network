@@ -2,8 +2,8 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use FindBin ();
-use Carp qw(croak);
+use FindBin                      ();
+use Carp                         qw(croak);
 use Math::RiceMath::FluidNetwork ();
 #<<<
 my @names = qw(emitter_flow pressure_demand reynolds darcy_friction_factor darcy_weisbach_loss
@@ -69,7 +69,7 @@ for my $line (@rows) {
     ok($function,"$name exists") or next;
     my $key="$name:$input"; next if $seen{$key}++;
     my $expected=numbers($output); my $got; my $ok=eval {$got=run_case($id,numbers($input),$function,$expected);1;}; my $error=$@;
-    if ($status) {isa_ok($error,'Math::RiceMath::FluidNetwork::Error');is($error->status,$status,"$name status");is($error->field,$field eq '-' ? q{}:$field,"$name field");$errors{$id}=1;}
+    if ($status) {my @kinds=qw(OK InvalidInput Singular NoConvergence NoValue Parse NullPointer Panic UnknownError);isa_ok($error,'Math::RiceMath::FluidNetwork::Error::'.$kinds[$status & 255]);is($error->status,$status,"$name status");is($error->field,$field eq '-' ? q{}:$field,"$name field");$errors{$id}=1;}
     else {ok($ok,"$name returns") or diag("$error"); $got=[$got] if ref $got ne 'ARRAY';is(pack($ty eq 'f32'?'f*':'d*',@{$got}),pack($ty eq 'f32'?'f*':'d*',@{$expected}),"$name Rust bits");}
 }
 # Given POD, when exports are inspected, then every public name is documented.
@@ -95,6 +95,10 @@ for my $suffix (q{},'_f32') {
 }
 }
 buffer_cases();
+my $detail_error=dies {Math::RiceMath::FluidNetwork->can('reynolds')->(1,0,1);};
+is($detail_error->reason,'must be finite and greater than 0','C reason');is($detail_error->kind_name,'invalid_input','kind name');is($detail_error->position,1,'argument position');
+my $slice_error=dies {Math::RiceMath::FluidNetwork->can('check_slices')->({junctions=>[{elevation=>0,demand=>1}],fixed=>[{head=>4}],pipes=>[]},[],[0],[]);};
+isa_ok($slice_error,'Math::RiceMath::FluidNetwork::Error::InvalidInput');is($slice_error->field,'work','model error field');is($slice_error->expected,2,'expected size');is($slice_error->found,0,'found size');
 like(dies {Math::RiceMath::FluidNetwork->can('reynolds')->(1);},qr/Wrong[ ]argument[ ]count/msx,'arity checked before FFI');
 #>>>
 done_testing;
