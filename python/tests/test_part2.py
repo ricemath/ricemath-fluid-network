@@ -80,32 +80,27 @@ def _numbers(suffix: str, items: list[float], keep: list) -> tuple[object, list]
 def _eps(flat: Flat, suffix: str) -> tuple[list, list]:
     """Build the four structures of an eps_run call and the arrays that receive results."""
     keep: list = []
-    make = TYPES
-
-    def records(kind: str, width: int) -> object:
-        rows = [
-            make[kind + suffix](*(int(v) if i in ints else v for i, v in enumerate(row)))
-            for row in flat.records(width)
-            for ints in [{0, 1, 6} if kind == "Pipe" else set()]
-        ]
-        return _slice(kind, suffix, rows, keep)
-
-    model = [records("Junction", 2), records("FixedHead", 1), records("Tank", 5)]
-    model.append(records("Pipe", 7))
+    junctions = _slice("Junction", suffix, [TYPES["Junction" + suffix](*r) for r in flat.records(2)], keep)
+    fixed = _slice("FixedHead", suffix, [TYPES["FixedHead" + suffix](*r) for r in flat.records(1)], keep)
+    tanks = _slice("Tank", suffix, [TYPES["Tank" + suffix](*r) for r in flat.records(5)], keep)
+    pipes = [TYPES["Pipe" + suffix](int(r[0]), int(r[1]), *r[2:6], int(r[6])) for r in flat.records(7)]
     kind, viscosity = flat.take(2)
     pattern, _ = _numbers(suffix, flat.numbers(), keep)
-    step, hydraulic, steps = flat.take(2) + [flat.size()]
-    options = make["Options" + suffix](*flat.take(1), int(flat.take(1)[0]))
+    step, hydraulic, steps = *flat.take(2), flat.size()
+    tolerance, iterations = flat.take(2)
+    options = TYPES["Options" + suffix](tolerance, int(iterations))
     work, _ = _numbers(suffix, flat.numbers(), keep)
-    buffers = make["EpsBuffers" + suffix](work, _slice("u8", "", [], keep))
-    law = make["Law" + suffix](int(kind), viscosity)
-    model = make["EpsModel" + suffix](*model, law, pattern, step, hydraulic, steps)
-    junctions, fixed = flat.records(2), flat.records(1)
-    keep.extend([junctions, fixed])
+    spare = (len(flat.records(2)) + len(flat.records(1))) * 32 + 64
+    scratch = (TYPES["b"] * spare)()
+    keep.append(scratch)
+    buffers = TYPES["EpsBuffers" + suffix](work, TYPES["Slice_u8"](scratch, spare))
+    law = TYPES["Law" + suffix](int(kind), viscosity)
+    layout = (junctions, fixed, tanks, _slice("Pipe", suffix, pipes, keep), law, pattern)
+    model = TYPES["EpsModel" + suffix](*layout, step, hydraulic, steps)
     outputs = [_numbers(suffix, flat.numbers(), keep) for _ in range(2)]
     outputs.append(_numbers(suffix, flat.rest(), keep))
-    results = make["EpsResults" + suffix](*(s for s, _ in outputs))
-    return [model, options, buffers, results], [a for _, a in outputs] + [keep]
+    results = TYPES["EpsResults" + suffix](*(s for s, _ in outputs))
+    return [model, options, buffers, results], [a for _, a in outputs]
 
 
 def _arguments(name: str, flat: list[float], suffix: str) -> tuple[list, list | None]:
@@ -118,19 +113,18 @@ def _arguments(name: str, flat: list[float], suffix: str) -> tuple[list, list | 
         start, end, *fields, opened = reader.take(7)
         pipe = TYPES["Pipe" + suffix](int(start), int(end), *fields, int(opened))
         return [TYPES["Law" + suffix](int(kind), viscosity), pipe, *reader.rest()], None
-    shapes = {
-        "pump_curve_three_points": lambda: [[reader.take(2) for _ in range(3)]],
-        "pump_gain": lambda: [reader.take(3)],
-        "pump_flow_at_head": lambda: [reader.take(3)],
-        "pattern_factor": lambda: [reader.numbers()],
-        "tank_area": lambda: [TYPES["Tank" + suffix](*reader.take(5))],
-    }
-    head = shapes.get(name)
-    if head is None and name.startswith("tank_"):
-        head = shapes["tank_area"]
-    if head is None and name.startswith("curve_"):
-        head = lambda: [reader.records(2)]  # noqa-free: plain lambda
-    return (head() if head else []) + reader.rest(), None
+    head: list = []
+    if name == "pump_curve_three_points":
+        head = [[reader.take(2) for _ in range(3)]]
+    elif name in {"pump_gain", "pump_flow_at_head"}:
+        head = [reader.take(3)]
+    elif name == "pattern_factor":
+        head = [reader.numbers()]
+    elif name.startswith("tank_"):
+        head = [TYPES["Tank" + suffix](*reader.take(5))]
+    elif name.startswith("curve_"):
+        head = [reader.records(2)]
+    return head + reader.rest(), None
 
 
 def _call(row: list[str]) -> tuple[object, list | None]:
