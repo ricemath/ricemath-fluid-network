@@ -1,7 +1,7 @@
 package Math::RiceMath::FluidNetwork::FFI;
 #<<<
 use strict; use warnings; use File::Basename qw(dirname); use File::Spec (); use Encode qw(encode); use Carp qw(croak); use Math::RiceMath::FluidNetwork::Error (); my ( $ffi, %layout );
-my $source = File::Spec->rel2abs(__FILE__);
+my $module_file = File::Spec->rel2abs(__FILE__);
 sub record_class {
     my ( $name, @fields ) = @_; my $class = __PACKAGE__ . '::' . $name;
     if (@fields) {
@@ -13,7 +13,7 @@ sub record_class {
 }
 sub loader {
     return $ffi if $ffi;
-    my $root = dirname($source);
+    my $root = dirname($module_file);
     $root = dirname($root) for 1 .. 5; my $fallback = File::Spec->catfile( $root, 'target', 'release',
         'libricemath_fluid_network_capi.' . ( $^O eq 'darwin' ? 'dylib' : 'so' ) ); my $path = $ENV{RICEMATH_FLUID_NETWORK_LIB} // $fallback;
     if ( !-f $path ) {
