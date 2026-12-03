@@ -164,8 +164,9 @@ def emitter(f: type, coefficient: object, e: object, p: object) -> list:
     return [coefficient * (t * p), e * coefficient * t]
 
 
-def pressure_demand(f: type, req: object, pmin: object, preq: object, p: object, e: object) -> list:
-    """demand::pressure_demand."""
+def pressure_demand(f: type, *args: object) -> list:
+    """demand::pressure_demand; args is (req, pmin, preq, p, e)."""
+    req, pmin, preq, p, e = args
     if p <= pmin:
         return [f(0), f(0)]
     if p >= preq:
@@ -176,10 +177,9 @@ def pressure_demand(f: type, req: object, pmin: object, preq: object, p: object,
     return [req * (t * x), e * req * t / w]
 
 
-def tank_step(
-    f: type, lo: object, hi: object, d: object, level: object, inflow: object, dt: object
-) -> object:
-    """tank::tank_step."""
+def tank_step(f: type, *p: object) -> object:
+    """tank::tank_step; p is (lo, hi, d, level, inflow, dt)."""
+    lo, hi, d, level, inflow, dt = p
     new = level + inflow * dt / area(f, d)
     return min(max(new, lo), hi)
 
@@ -250,25 +250,30 @@ def assemble(f: type, net: dict, q: list, fixed: list) -> tuple:
     a = [[f(0)] * nj for _ in range(nj)]
     rhs = [-f(d) for _, d in net["junctions"]]
     for k, p in enumerate(pipes):
-        if coef[k] is None:
-            continue
-        pk, yk = coef[k]
-        c = q[k] - yk
-        s, e = p["s"], p["e"]
-        if s < nj:
-            a[s][s] = a[s][s] + pk
-            rhs[s] = rhs[s] - c
-        if e < nj:
-            a[e][e] = a[e][e] + pk
-            rhs[e] = rhs[e] + c
-        if s < nj and e < nj:
-            a[s][e] = a[s][e] - pk
-            a[e][s] = a[e][s] - pk
-        elif s >= nj and e < nj:
-            rhs[e] = rhs[e] + pk * fixed[s - nj]
-        elif e >= nj and s < nj:
-            rhs[s] = rhs[s] + pk * fixed[e - nj]
+        if coef[k] is not None:
+            _stamp_pipe(nj, (a, rhs), p, (coef[k], q[k], fixed))
     return coef, a, rhs
+
+
+def _stamp_pipe(nj: int, system: tuple, p: dict, flow: tuple) -> None:
+    """Add one open pipe to the matrix and the rhs, in the order of the gga module doc."""
+    a, rhs = system
+    (pk, yk), qk, fixed = flow
+    c = qk - yk
+    s, e = p["s"], p["e"]
+    if s < nj:
+        a[s][s] = a[s][s] + pk
+        rhs[s] = rhs[s] - c
+    if e < nj:
+        a[e][e] = a[e][e] + pk
+        rhs[e] = rhs[e] + c
+    if s < nj and e < nj:
+        a[s][e] = a[s][e] - pk
+        a[e][s] = a[e][s] - pk
+    elif s >= nj and e < nj:
+        rhs[e] = rhs[e] + pk * fixed[s - nj]
+    elif e >= nj and s < nj:
+        rhs[s] = rhs[s] + pk * fixed[e - nj]
 
 
 def gga(f: type, net: dict, tol: float | None = None, max_iterations: int = 100) -> tuple:
