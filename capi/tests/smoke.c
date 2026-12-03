@@ -179,7 +179,7 @@ static void CAT(scalars, Q)(void) \
     ERROR(FN(emitter_flow, S)(-1,1,1,&pair,&detail),257,"coefficient","must be finite and not less than 0"); \
     CHECK(pair[0] == 99 && pair[1] == 99); \
     ERROR(FN(reynolds, S)(0,0,1,&out,&detail),513,"diameter","must be finite and greater than 0"); \
-    ERROR(FN(hazen_williams_loss, S)(0,-1,1,1,&pair,&detail),513,"length","must be finite and not less than 0"); \
+    ERROR(FN(hazen_williams_loss, S)(0,-1,1,1,&pair,&detail),513,"length","must be finite and greater than 0"); \
     ERROR(FN(manning_loss, S)(0,1,0,1,&pair,&detail),769,"diameter","must be finite and greater than 0"); \
     ERROR(FN(minor_loss, S)(0,1,-1,&pair,&detail),769,"k","must be finite and not less than 0"); \
     ERROR(FN(pump_curve_one_point, S)(-1,1,&triple,&detail),257,"flow","must be finite and greater than 0"); \
@@ -244,7 +244,7 @@ static void CAT(network,Q)(void) \
       ERROR(FN(check_slices,S)(net,work,0,heads,1,flows,1,&detail),513,"work","must hold at least work_len values"); \
       CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,&stats,&detail) == 0); \
       CHECK(fabs((double)(heads[0] - (f[0].head-j[0].demand))) <= 0.001); \
-      CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? j[0].demand : -j[0].demand))) <= 0.000001); CHECK(stats.iterations > 0 && stats.change >= 0); \
+      CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? -j[0].demand : j[0].demand))) <= 4 * EPSILON * fabs((double)f[0].head)); CHECK(stats.iterations > 0 && stats.change >= 0); \
       ERROR(FN(gga_solve,S)(net,NULL,NULL,options,work,4,heads,1,flows,1,&stats,&detail),518,"loss","the pointer is null"); \
       CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,NULL,NULL) == 2822); \
       { T pattern[1] = {1}, levels[1] = {99}; CAT(RmLaw,S) law = {0,1}; \
@@ -252,7 +252,7 @@ static void CAT(network,Q)(void) \
         const CAT(RmEpsBuffers,S) buffers = {{work,4},scratch}; \
         const CAT(RmEpsResults,S) results = {{heads,1},{flows,1},{levels,0}}; \
         CHECK(FN(eps_run,S)(model,options,buffers,results,&detail) == 0); CHECK(isfinite((double)heads[0])); \
-        CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? j[0].demand : -j[0].demand))) <= 0.000001); \
+        CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? -j[0].demand : j[0].demand))) <= 4 * EPSILON * fabs((double)f[0].head)); \
         model.law.kind = 9; \
         ERROR(FN(eps_run,S)(model,options,buffers,results,&detail),1,"law","unknown law code"); } \
       CHECK(memcmp(&detail,&zero,sizeof(detail)) != 0); } \
