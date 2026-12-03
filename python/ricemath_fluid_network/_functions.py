@@ -1,10 +1,11 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Table-driven public calls; caller lists are copied back only after success."""
 
 import ctypes as ct
 import enum
 import inspect
-import sys
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import make_dataclass
 
 from ._errors import check
@@ -12,7 +13,9 @@ from ._native import LIB, PROTOTYPES, TYPES, ctype
 
 FlowUnits = enum.IntEnum("FlowUnits", "CFS GPM MGD IMGD AFD LPS LPM MLD CMH CMD", start=0)
 HeadlossFormula = enum.IntEnum(
-    "HeadlossFormula", "HazenWilliams DarcyWeisbach ChezyManning", start=0
+    "HeadlossFormula",
+    "HazenWilliams DarcyWeisbach ChezyManning",
+    start=0,
 )
 RESULTS = {
     name: make_dataclass(
@@ -46,14 +49,13 @@ flow_unit_factor units
 def _callback(loss: Callable, failures: list, suffix: str) -> object:
     def callback(index: int, q: float, out: object, context: object) -> None:
         del context
-        try:
-            out[0], out[1] = loss(index, q)
-        finally:
-            error = sys.exc_info()[1]
-            if error is not None:
+        out[0] = out[1] = float("nan")
+        with suppress(BaseException):
+            try:
+                out[0], out[1] = loss(index, q)
+            except BaseException as error:
                 failures.append(error)
-                out[0] = out[1] = float("nan")
-                return
+                raise
 
     return TYPES["callback" + suffix](callback)
 
@@ -88,7 +90,7 @@ def _result(name: str, output: object) -> object:
 def factory(name: str, parameters: list[str], suffix: str) -> Callable:
     """Build one typed native call with the corresponding Rust signature."""
     signature = inspect.Signature(
-        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in parameters]
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in parameters],
     )
     native_name = name + suffix
     native = getattr(LIB, "rm_fluidnetwork_" + native_name)
