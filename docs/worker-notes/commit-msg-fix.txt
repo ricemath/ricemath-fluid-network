@@ -1,0 +1,6 @@
+FNET-C-LIBRARY-5-C-SMOKE-TEST: fix C lint deallocuse finding in smoke test
+
+Read net_2.inp through a read_file helper instead of inside the DEFINE_TESTS
+macro, and capture ferror/fclose results before checking them. The gate is green.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
