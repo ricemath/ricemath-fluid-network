@@ -17,8 +17,8 @@ sub read_text {
 }
 
 my $perl_dir = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
-my $root = File::Spec->catdir( $perl_dir, File::Spec->updir );
-my $script = File::Spec->catfile( $perl_dir, 'examples', 'example.pl' );
+my $root     = File::Spec->catdir( $perl_dir,     File::Spec->updir );
+my $script   = File::Spec->catfile( $perl_dir, 'examples', 'example.pl' );
 my $document = read_text( File::Spec->catfile( $root, 'docs', 'perl.md' ) );
 
 # Given the document, when its Perl block is read, then it equals the runnable script.
@@ -35,9 +35,10 @@ my ($expected) = $document =~ m{
     ```text\n(.*?)^```$
 }gmsx;
 ok( defined $expected, 'expected output marker and text block exist' );
-my @got = split /\n/msx, $output // q{}, -1;
+my @got  = split /\n/msx, $output   // q{}, -1;
 my @want = split /\n/msx, $expected // q{}, -1;
 is( scalar @got, scalar @want, 'output line count' );
+
 for my $index ( 0 .. $#want ) {
     is( $got[$index], $want[$index], 'example output line ' . ( $index + 1 ) );
 }
