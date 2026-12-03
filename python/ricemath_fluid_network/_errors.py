@@ -18,31 +18,17 @@ class FluidNetworkError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-KINDS = [
-    "InvalidInput",
-    "Singular",
-    "NoConvergence",
-    "NoValue",
-    "Parse",
-    "NullPointer",
-    "Panic",
-    "UnknownError",
-]
 ERRORS = [
     type(name + "Error", (FluidNetworkError, base), {"__module__": __name__})
-    for name, base in zip(
-        KINDS,
-        (
-            ValueError,
-            ArithmeticError,
-            ArithmeticError,
-            ArithmeticError,
-            ValueError,
-            ValueError,
-            RuntimeError,
-            RuntimeError,
-        ),
-        strict=True,
+    for name, base in (
+        ("InvalidInput", ValueError),
+        ("Singular", ArithmeticError),
+        ("NoConvergence", ArithmeticError),
+        ("NoValue", ArithmeticError),
+        ("Parse", ValueError),
+        ("NullPointer", ValueError),
+        ("Panic", RuntimeError),
+        ("UnknownError", RuntimeError),
     )
 ]
 globals().update({error.__name__: error for error in ERRORS})
