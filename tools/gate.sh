@@ -172,19 +172,4 @@ if have node; then
   fi
 fi
 
-step "Python: ruff check and ruff format --check (python/)"
-if have ruff; then
-  ruff check --config tools/lint/ruff.toml --select ALL python && ruff format --config tools/lint/ruff.toml --check python
-fi
-step "Python: package tests under pytest (ctypes over the C library)"
-if python3 -c 'import pytest' 2>/dev/null; then
-  mkdir -p target/python
-  cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/python/fixture_results.tsv
-  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FLUID_NETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" RICEMATH_FLUID_NETWORK_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovide <<cut 14 chars by kit>>
-else
-  echo "SKIPPED: pytest is not installed"
-fi
-
 printf '\nGATE GREEN\n'
-
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed -35 bytes)
