@@ -3,3 +3,4 @@ Read the repository plan and provenance before inspecting implementation.
 Keep fixture data and Cargo.lock unchanged; make only lint-related mechanical changes.
 Run focused checker validation and the project gate, then record the outcome.
 Existing standard configuration and self-test pass; added Rust regression tests for nested comments and reason strings before fixing the checker parser. Initial full gate is running.
+Confirmed two new Rust tests fail with the original checker. Masked literal contents and nested block comments before attribute parsing; checking the fix and existing baseline without adding exceptions.
