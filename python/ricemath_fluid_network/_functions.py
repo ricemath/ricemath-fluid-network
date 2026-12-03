@@ -39,6 +39,23 @@ gga_solve net loss options work heads flows
 inp_counts text
 inp_read text tables
 flow_unit_factor units
+manning_loss q length diameter n
+minor_loss q diameter k
+pipe_loss law pipe q
+pump_curve_one_point flow head
+pump_curve_three_points points
+pump_gain curve speed q
+pump_flow_at_head curve speed head
+tank_area tank
+tank_volume tank level
+tank_step tank level inflow dt
+pattern_factor factors step time
+curve_tank_volume curve level
+curve_tank_level curve volume
+tank_fill_time tank level inflow
+curve_tank_fill_time curve level inflow
+curve_tank_step curve level inflow dt
+eps_run model options buffers results
 """
 
 
@@ -56,8 +73,24 @@ def _callback(loss: Callable, failures: list, suffix: str) -> object:
     return TYPES["callback" + suffix](callback)
 
 
+def _inputs(parameter: str, value: object, state: tuple) -> bool:
+    """Append read-only number lists: a pump curve, points or pairs of a tank curve."""
+    suffix, values, name = state[0], state[1], state[4]
+    number = ctype("d", suffix)
+    if parameter in {"factors", "curve"} and (parameter == "factors" or name.startswith("curve_")):
+        kind = number if parameter == "factors" else number * 2
+        values.extend(((kind * len(value))(*value), len(value)))
+    elif parameter in {"curve", "points"}:
+        values.append(((number * 2) * 3)(*value) if parameter == "points" else (number * 3)(*value))
+    else:
+        return False
+    return True
+
+
 def _argument(parameter: str, value: object, state: tuple) -> None:
-    suffix, values, buffers, failures = state
+    suffix, values, buffers, failures = state[:4]
+    if _inputs(parameter, value, state):
+        return
     if parameter in {"a", "b", "work", "heads", "flows"}:
         array = (ctype("d", suffix) * len(value))(*value)
         buffers.append((value, array))
@@ -93,11 +126,12 @@ def factory(name: str, parameters: list[str], suffix: str) -> Callable:
         bound = signature.bind(*args, **kwargs).arguments
         values, buffers, failures = [], [], []
         for parameter, value in bound.items():
-            _argument(parameter, value, (suffix, values, buffers, failures))
+            _argument(parameter, value, (suffix, values, buffers, failures, name))
         if name == "ldlt_solve":
             scratch = (ct.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
             values.append(TYPES["Slice_u8"](scratch, len(scratch)))
-        output = kinds[-2]._type_() if name not in {"ldlt_solve", "check_slices"} else None
+        returns_nothing = {"ldlt_solve", "check_slices", "eps_run"}
+        output = kinds[-2]._type_() if name not in returns_nothing else None
         if output is not None:
             values.append(ct.byref(output))
         detail = TYPES["FluidnetworkErrorDetail"]()

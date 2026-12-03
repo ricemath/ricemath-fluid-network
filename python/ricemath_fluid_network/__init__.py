@@ -52,6 +52,40 @@ inp_read = FUNCTIONS["inp_read"]
 inp_read_f32 = FUNCTIONS["inp_read_f32"]
 flow_unit_factor = FUNCTIONS["flow_unit_factor"]
 flow_unit_factor_f32 = FUNCTIONS["flow_unit_factor_f32"]
+manning_loss = FUNCTIONS["manning_loss"]
+manning_loss_f32 = FUNCTIONS["manning_loss_f32"]
+minor_loss = FUNCTIONS["minor_loss"]
+minor_loss_f32 = FUNCTIONS["minor_loss_f32"]
+pipe_loss = FUNCTIONS["pipe_loss"]
+pipe_loss_f32 = FUNCTIONS["pipe_loss_f32"]
+pump_curve_one_point = FUNCTIONS["pump_curve_one_point"]
+pump_curve_one_point_f32 = FUNCTIONS["pump_curve_one_point_f32"]
+pump_curve_three_points = FUNCTIONS["pump_curve_three_points"]
+pump_curve_three_points_f32 = FUNCTIONS["pump_curve_three_points_f32"]
+pump_gain = FUNCTIONS["pump_gain"]
+pump_gain_f32 = FUNCTIONS["pump_gain_f32"]
+pump_flow_at_head = FUNCTIONS["pump_flow_at_head"]
+pump_flow_at_head_f32 = FUNCTIONS["pump_flow_at_head_f32"]
+tank_area = FUNCTIONS["tank_area"]
+tank_area_f32 = FUNCTIONS["tank_area_f32"]
+tank_volume = FUNCTIONS["tank_volume"]
+tank_volume_f32 = FUNCTIONS["tank_volume_f32"]
+tank_step = FUNCTIONS["tank_step"]
+tank_step_f32 = FUNCTIONS["tank_step_f32"]
+pattern_factor = FUNCTIONS["pattern_factor"]
+pattern_factor_f32 = FUNCTIONS["pattern_factor_f32"]
+curve_tank_volume = FUNCTIONS["curve_tank_volume"]
+curve_tank_volume_f32 = FUNCTIONS["curve_tank_volume_f32"]
+curve_tank_level = FUNCTIONS["curve_tank_level"]
+curve_tank_level_f32 = FUNCTIONS["curve_tank_level_f32"]
+tank_fill_time = FUNCTIONS["tank_fill_time"]
+tank_fill_time_f32 = FUNCTIONS["tank_fill_time_f32"]
+curve_tank_fill_time = FUNCTIONS["curve_tank_fill_time"]
+curve_tank_fill_time_f32 = FUNCTIONS["curve_tank_fill_time_f32"]
+curve_tank_step = FUNCTIONS["curve_tank_step"]
+curve_tank_step_f32 = FUNCTIONS["curve_tank_step_f32"]
+eps_run = FUNCTIONS["eps_run"]
+eps_run_f32 = FUNCTIONS["eps_run_f32"]
 
 __all__ = [
     "FluidNetworkError",
@@ -71,12 +105,22 @@ __all__ = [
     "churchill_friction_factor_f32",
     "colebrook_friction_factor",
     "colebrook_friction_factor_f32",
+    "curve_tank_fill_time",
+    "curve_tank_fill_time_f32",
+    "curve_tank_level",
+    "curve_tank_level_f32",
+    "curve_tank_step",
+    "curve_tank_step_f32",
+    "curve_tank_volume",
+    "curve_tank_volume_f32",
     "darcy_friction_factor",
     "darcy_friction_factor_f32",
     "darcy_weisbach_loss",
     "darcy_weisbach_loss_f32",
     "emitter_flow",
     "emitter_flow_f32",
+    "eps_run",
+    "eps_run_f32",
     "flow_unit_factor",
     "flow_unit_factor_f32",
     "gga_solve",
@@ -93,10 +137,34 @@ __all__ = [
     "inp_read_f32",
     "ldlt_solve",
     "ldlt_solve_f32",
+    "manning_loss",
+    "manning_loss_f32",
+    "minor_loss",
+    "minor_loss_f32",
+    "pattern_factor",
+    "pattern_factor_f32",
+    "pipe_loss",
+    "pipe_loss_f32",
     "pressure_demand",
     "pressure_demand_f32",
+    "pump_curve_one_point",
+    "pump_curve_one_point_f32",
+    "pump_curve_three_points",
+    "pump_curve_three_points_f32",
+    "pump_flow_at_head",
+    "pump_flow_at_head_f32",
+    "pump_gain",
+    "pump_gain_f32",
     "reynolds",
     "reynolds_f32",
+    "tank_area",
+    "tank_area_f32",
+    "tank_fill_time",
+    "tank_fill_time_f32",
+    "tank_step",
+    "tank_step_f32",
+    "tank_volume",
+    "tank_volume_f32",
     "work_len",
     "work_len_f32",
 ]
