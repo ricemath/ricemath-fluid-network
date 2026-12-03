@@ -205,6 +205,12 @@ fn address<T>(p: *const T) -> u32 { let bytes = (p as usize).to_le_bytes(); u32:
 #[rustfmt::skip]
 struct State { invalid_args: bool, args: Vec<f64>, result: Vec<f64>, detail: capi::RmFluidnetworkErrorDetail }
 std::thread_local! { static STATE: RefCell<State> = RefCell::new(State::default()); }
+/// Returns the C status and detail of a core error for a numbered call.
+#[must_use]
+#[rustfmt::skip]
+pub fn error_detail(function: u32, error: &fluid::Error) -> capi::RmFluidnetworkErrorDetail {
+    capi::fault_of(error, PARAMS.get(usize::try_from(function).unwrap_or(usize::MAX)).copied().unwrap_or(&[])).detail()
+}
 #[rustfmt::skip]
 fn run<T: Float>(function: u32) -> i32 {
     STATE.with(|state| {
@@ -213,7 +219,7 @@ fn run<T: Float>(function: u32) -> i32 {
         if *invalid_args { return RM_FLUIDNETWORK_WASM_BAD_CALL; }
         *detail = match call::<T>(function,args,result) {
             Ok(()) => capi::RmFluidnetworkErrorDetail::default(),
-            Err(Fault::Core(e)) => capi::fault_of(&e, PARAMS.get(usize::try_from(function).unwrap_or(usize::MAX)).copied().unwrap_or(&[])).detail(),
+            Err(Fault::Core(e)) => error_detail(function, &e),
             Err(Fault::BadCall(_)) => capi::RmFluidnetworkErrorDetail { code:100,..Default::default() },
         }; detail.code
     })
