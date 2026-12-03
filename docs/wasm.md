@@ -11,38 +11,13 @@
 
 ## Module ABI
 
-Build with `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm`.
-The only import is `env.rm_fluidnetwork_host_call(slot: u32, x: f64) -> f64`.
-The module also exports its linear `memory`; linked C library exports are available as well.
+Build with `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm`. The only import is `env.rm_fluidnetwork_host_call(slot: u32, x: f64) -> f64`. The module also exports its linear `memory`; linked C library exports are available as well.
 
-Call `rm_fluidnetwork_wasm_args(count: u32) -> u32`, write `count` f64 slots at the returned byte address,
-then call `rm_fluidnetwork_wasm_call(function: u32) -> i32` or `rm_fluidnetwork_wasm_call_f32(function: u32) -> i32`.
-The f32 form rounds each floating argument through the core `Float` trait, then widens results to f64.
-Integers, enum codes, booleans and UTF-8 bytes remain exact. Counts and indices are nonnegative integers up to 16777216.
-Lists larger than 16777216 slots, unknown functions, invalid encodings and wrong argument counts return 100 (`bad_call`).
-Status 0 means success; other statuses and detail fields use the C library codes in [c-api.md](c-api.md).
-Results are empty after failure. A successful call clears the detail record.
+Call `rm_fluidnetwork_wasm_args(count: u32) -> u32`, write `count` f64 slots at the returned byte address, then call `rm_fluidnetwork_wasm_call(function: u32) -> i32` or `rm_fluidnetwork_wasm_call_f32(function: u32) -> i32`. The f32 form rounds each floating argument through the core `Float` trait, then widens results to f64. Integers, enum codes, booleans and UTF-8 bytes remain exact. Counts and indices are nonnegative integers up to 16777216. Lists larger than 16777216 slots, unknown functions, invalid encodings and wrong argument counts return 100 (`bad_call`). Status 0 means success; other statuses and detail fields use the C library codes in [c-api.md](c-api.md). Results are empty after failure. A successful call clears the detail record.
 
-`rm_fluidnetwork_wasm_result_ptr() -> u32` and `rm_fluidnetwork_wasm_result_len() -> u32` describe f64 results.
-`rm_fluidnetwork_wasm_error_ptr() -> u32` addresses the C detail: code i32, set u32, expected/found/index u64,
-expected_value/found_value f64, field[32] and reason[128] null-terminated UTF-8 bytes (offsets 0, 4, 8, 16, 24, 32, 40, 48, 80; 208 bytes).
-Wide integer values use `f64::from_bits` slots rather than numeric rounding; a JavaScript wrapper must expose these as BigInt.
-`rm_fluidnetwork_wasm_function_count() -> u32` returns 34; `rm_fluidnetwork_wasm_function_name(function: u32) -> u32`
-returns a static C string address, or 0 for an unknown number. `rm_fluidnetwork_wasm_status_name(status: i32) -> u32`
-and `rm_fluidnetwork_wasm_version() -> u32` return static C strings. All addresses are byte offsets in wasm32 memory.
-Storage is thread-local. Argument/result addresses last until the next allocation or call; recreate memory views after memory growth.
-Callbacks are synchronous and must not reenter these exports. For pipe k, GGA calls `slot + 2*k` for loss and `slot + 2*k + 1` for slope.
+`rm_fluidnetwork_wasm_result_ptr() -> u32` and `rm_fluidnetwork_wasm_result_len() -> u32` describe f64 results. `rm_fluidnetwork_wasm_error_ptr() -> u32` addresses the C detail: code i32, set u32, expected/found/index u64, expected_value/found_value f64, field[32] and reason[128] null-terminated UTF-8 bytes (offsets 0, 4, 8, 16, 24, 32, 40, 48, 80; 208 bytes). Wide integer values use `f64::from_bits` slots rather than numeric rounding; a JavaScript wrapper must expose these as BigInt. `rm_fluidnetwork_wasm_function_count() -> u32` returns 34; `rm_fluidnetwork_wasm_function_name(function: u32) -> u32` returns a static C string address, or 0 for an unknown number. `rm_fluidnetwork_wasm_status_name(status: i32) -> u32` and `rm_fluidnetwork_wasm_version() -> u32` return static C strings. All addresses are byte offsets in wasm32 memory. Storage is thread-local. Argument/result addresses last until the next allocation or call; recreate memory views after memory growth. Callbacks are synchronous and must not reenter these exports. For pipe k, GGA calls `slot + 2*k` for loss and `slot + 2*k + 1` for slope.
 
-`list(x)` starts with an element count; `records(x)` starts with a record count. `rest(x)` consumes remaining slots.
-Fixed records flatten in declaration order: junction=(elevation,demand), fixed=(head), tank=(elevation,init_level,min_level,max_level,diameter),
-pipe=(start,end,length,diameter,roughness,minor_loss,open), options=(tolerance,max_iterations), law=(kind,viscosity).
-Law kinds are 0 Hazen-Williams, 1 Darcy-Weisbach, 2 Chezy-Manning. Open is 0 or 1. Unit codes 0..9 follow the C API.
-Network `net` is records(junctions), records(fixed), records(pipes).
-EPS model is records(junctions), records(reservoirs), records(tanks), records(pipes), law, list(pattern), pattern_step, hydraulic_step, steps.
-EPS buffers are list(work), records(junctions), records(fixed); results are list(heads), list(flows), rest(levels).
-INP table capacities nj,nr,nt,np size both IDs and values. Outputs follow table field order: junction IDs, junctions, reservoir IDs,
-reservoirs, tank IDs, tanks, pipe IDs, pipes; each ID is (UTF-8 byte offset in input text, byte length). Numeric records use layouts above.
-INP options end with units then headloss (0 H-W, 1 D-W, 2 C-M). No result slice has a length prefix; input counts determine boundaries.
+`list(x)` starts with an element count; `records(x)` starts with a record count. `rest(x)` consumes remaining slots. Fixed records flatten in declaration order: junction=(elevation,demand), fixed=(head), tank=(elevation,init_level,min_level,max_level,diameter), pipe=(start,end,length,diameter,roughness,minor_loss,open), options=(tolerance,max_iterations), law=(kind,viscosity). Law kinds are 0 Hazen-Williams, 1 Darcy-Weisbach, 2 Chezy-Manning. Open is 0 or 1. Unit codes 0..9 follow the C API. Network `net` is records(junctions), records(fixed), records(pipes). EPS model is records(junctions), records(reservoirs), records(tanks), records(pipes), law, list(pattern), pattern_step, hydraulic_step, steps. EPS buffers are list(work), records(junctions), records(fixed); results are list(heads), list(flows), rest(levels). INP table capacities nj,nr,nt,np size both IDs and values. Outputs follow table field order: junction IDs, junctions, reservoir IDs, reservoirs, tank IDs, tanks, pipe IDs, pipes; each ID is (UTF-8 byte offset in input text, byte length). Numeric records use layouts above. INP options end with units then headloss (0 H-W, 1 D-W, 2 C-M). No result slice has a length prefix; input counts determine boundaries.
 
 | Number | Function | Argument slots | Result slots |
 |---|---|---|---|
