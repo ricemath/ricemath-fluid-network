@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/`: 71 exported functions with a generated header, error codes and details, tests and
+  [docs/c-api.md](docs/c-api.md). Not published.
+
 ## 0.1.0 (not yet published)
 
 - Head loss: `hazen_williams_resistance`, `hazen_williams_loss`, `reynolds`,
