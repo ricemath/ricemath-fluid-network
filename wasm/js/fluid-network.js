@@ -1,0 +1,161 @@
+// JavaScript wrapper of the fluid-network WebAssembly module (ES module, Node 22 and browsers).
+// The wrapper computes nothing: every number comes from the module. See docs/wasm.md.
+
+/** Status codes: the C error kinds and the status of a malformed call. */
+export const STATUS = Object.freeze({
+  OK: 0,
+  INVALID_INPUT: 1,
+  SINGULAR: 2,
+  NO_CONVERGENCE: 3,
+  NO_VALUE: 4,
+  PARSE: 5,
+  NULL_POINTER: 6,
+  PANIC: 7,
+  UNKNOWN_ERROR: 8,
+  BAD_CALL: 100,
+});
+
+/** Error of a failed call: the C status, its name, the detail field and the detail reason. */
+export class FluidNetworkError extends Error {
+  /**
+   * @param {number} status The status of the call (C code or 100).
+   * @param {string} code The name of the status.
+   * @param {string} input The detail field: the name of the input at fault.
+   * @param {string} reason The detail reason.
+   */
+  constructor(status, code, input, reason) {
+    super(`${code} (${status})${input ? `: ${input}` : ''}${reason ? `: ${reason}` : ''}`);
+    this.name = 'FluidNetworkError';
+    this.status = status;
+    this.code = code;
+    this.input = input;
+    this.reason = reason;
+  }
+}
+
+// One row per function: member, function name, argument names, result.
+// A result is a name (one number), a list of names (an object) or null (an object with `values`).
+const TABLE = [
+  ['emitterFlow', 'emitter_flow', 'coefficient exponent pressure', 'flow slope'],
+  ['pressureDemand', 'pressure_demand', 'required p_min p_required pressure exponent', 'flow slope'],
+  ['reynolds', 'reynolds', 'q diameter viscosity', 'value'],
+  ['darcyFrictionFactor', 'darcy_friction_factor', 're rel_roughness', 'value'],
+  ['darcyWeisbachLoss', 'darcy_weisbach_loss', 'q length diameter roughness viscosity', 'loss slope'],
+  ['colebrookFrictionFactor', 'colebrook_friction_factor', 're rel_roughness', 'factor derivative'],
+  ['churchillFrictionFactor', 'churchill_friction_factor', 're rel_roughness', 'factor'],
+  ['haalandFrictionFactor', 'haaland_friction_factor', 're rel_roughness', 'factor'],
+  ['hazenWilliamsResistance', 'hazen_williams_resistance', 'length diameter c', 'resistance'],
+  ['hazenWilliamsLoss', 'hazen_williams_loss', 'q length diameter c', 'loss slope'],
+  ['workLen', 'work_len', 'junctions pipes', 'length'],
+  ['checkSlices', 'check_slices', 'net work heads flows', null],
+  ['ldltSolve', 'ldlt_solve', 'a b', null],
+  ['ggaSolve', 'gga_solve', 'net slot options work heads flows', null],
+  ['inpCounts', 'inp_counts', 'text', 'junctions reservoirs tanks pipes'],
+  ['inpRead', 'inp_read', 'text nj nr nt np', null],
+  ['flowUnitFactor', 'flow_unit_factor', 'units', 'factor'],
+  ['manningLoss', 'manning_loss', 'q length diameter n', 'loss slope'],
+  ['minorLoss', 'minor_loss', 'q diameter k', 'loss slope'],
+  ['pipeLoss', 'pipe_loss', 'law pipe q', 'loss slope'],
+  ['pumpCurveOnePoint', 'pump_curve_one_point', 'flow head', 'h0 r c'],
+  ['pumpCurveThreePoints', 'pump_curve_three_points', 'points', 'h0 r c'],
+  ['pumpGain', 'pump_gain', 'curve speed q', 'gain slope'],
+  ['pumpFlowAtHead', 'pump_flow_at_head', 'curve speed head', 'flow derivative'],
+  ['tankArea', 'tank_area', 'tank', 'area'],
+  ['tankVolume', 'tank_volume', 'tank level', 'volume'],
+  ['tankStep', 'tank_step', 'tank level inflow dt', 'level'],
+  ['patternFactor', 'pattern_factor', 'factors step time', 'factor'],
+  ['curveTankVolume', 'curve_tank_volume', 'curve level', 'volume'],
+  ['curveTankLevel', 'curve_tank_level', 'curve volume', 'level'],
+  ['tankFillTime', 'tank_fill_time', 'tank level inflow', 'time'],
+  ['curveTankFillTime', 'curve_tank_fill_time', 'curve level inflow', 'time'],
+  ['curveTankStep', 'curve_tank_step', 'curve level inflow dt', 'level'],
+  ['epsRun', 'eps_run', 'model options buffers results', null],
+];
+
+// Names of the results that are one number: a single name, not a list of fields.
+const SCALAR = new Set(['value', 'factor', 'resistance', 'length', 'area', 'volume', 'level', 'time']);
+const DETAIL_SIZE = 208;
+const decoder = new TextDecoder();
+
+/** Turns the result slots into a frozen number or object. */
+function shape(names, values) {
+  if (names === null) return Object.freeze({ values: Object.freeze(values) });
+  const fields = names.split(' ');
+  if (fields.length === 1 && SCALAR.has(fields[0])) return values[0];
+  return Object.freeze(Object.fromEntries(fields.map((name, i) => [name, values[i]])));
+}
+
+/** Flattens numbers, BigInt and nested arrays into a list of slot values. */
+function flatten(args) {
+  return args.flat(Infinity);
+}
+
+/**
+ * Loads the module and returns the wrapper.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source The module.
+ * @param {{ hostCall?: (slot: number, x: number) => number }} [options] The callback of gga_solve.
+ */
+export async function load(source, options = {}) {
+  const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(source);
+  const hostCall = options.hostCall ?? (() => Number.NaN);
+  const instance = await WebAssembly.instantiate(module, {
+    env: { rm_fluidnetwork_host_call: (slot, x) => hostCall(slot, x) },
+  });
+  const exports = instance.exports;
+  const memory = exports.memory;
+  // A view is made at each use: the memory can grow during an export call.
+  const bytes = () => new Uint8Array(memory.buffer);
+  const text = (ptr) => {
+    const all = bytes();
+    let end = ptr;
+    while (all[end] !== 0) end += 1;
+    return decoder.decode(all.subarray(ptr, end));
+  };
+  const count = exports.rm_fluidnetwork_wasm_function_count();
+  const functionNames = Object.freeze(
+    Array.from({ length: count }, (_, i) => text(exports.rm_fluidnetwork_wasm_function_name(i))),
+  );
+  const numbers = new Map(functionNames.map((name, i) => [name, i]));
+
+  const fail = (status, input, reason) =>
+    new FluidNetworkError(status, text(exports.rm_fluidnetwork_wasm_status_name(status)), input, reason);
+
+  const detailError = (status) => {
+    const view = new DataView(memory.buffer, exports.rm_fluidnetwork_wasm_error_ptr(), DETAIL_SIZE);
+    const field = (offset, size) => text(view.byteOffset + offset).slice(0, size);
+    return fail(status, field(48, 32), field(80, 128));
+  };
+
+  const make = (entry) => {
+    const run = exports[entry];
+    const call = (name, args = []) => {
+      const number = numbers.get(name);
+      if (number === undefined) throw fail(STATUS.BAD_CALL, 'name', 'unknown function');
+      const slots = flatten(args);
+      const address = exports.rm_fluidnetwork_wasm_args(slots.length);
+      const view = new DataView(memory.buffer);
+      slots.forEach((value, i) => {
+        if (typeof value === 'bigint') view.setBigUint64(address + 8 * i, value, true);
+        else view.setFloat64(address + 8 * i, value, true);
+      });
+      const status = run(number);
+      if (status !== STATUS.OK) throw detailError(status);
+      const start = exports.rm_fluidnetwork_wasm_result_ptr();
+      const length = exports.rm_fluidnetwork_wasm_result_len();
+      return Array.from(new Float64Array(memory.buffer, start, length));
+    };
+    const api = { call: (name, args) => shape(null, call(name, args)).values };
+    for (const [member, name, , result] of TABLE) {
+      api[member] = (...args) => shape(result, call(name, args));
+    }
+    return Object.freeze(api);
+  };
+
+  return Object.freeze({
+    version: text(exports.rm_fluidnetwork_wasm_version()),
+    exports,
+    functionNames,
+    f64: make('rm_fluidnetwork_wasm_call'),
+    f32: make('rm_fluidnetwork_wasm_call_f32'),
+  });
+}
