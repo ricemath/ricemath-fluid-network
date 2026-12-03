@@ -137,10 +137,28 @@ my @errors = (
     [ eps_run => [ $eps_model,
         { tolerance => 1e-8, max_iterations => 100 }, { work => [ (0) x 4 ] }, { heads => [0], flows => [ 0, 0 ], levels => [] } ] ],
 );
+# Given invalid module inputs, when either precision runs, then C detail fields survive.
+my $positive = 'must be finite and greater than 0';
+my %detail = (
+    manning_loss => [ 769, 'diameter', $positive ], minor_loss => [ 513, 'diameter', $positive ],
+    pipe_loss => [ 513, 'pipe', $positive ], pump_curve_one_point => [ 257, 'flow', $positive ],
+    tank_area => [ 257, 'diameter', $positive ],
+    curve_tank_level => [ 257, 'curve', 'must contain at least two points' ],
+    eps_run => [ 1025, 'heads', 'wrong length' ],
+);
 for my $entry (@errors) {
-    my ( $name, $args ) = @{$entry}; my $error = dies { fn( $name, q{} )->( @{$args} ) };
-    isa_ok( $error, 'Math::RiceMath::FluidNetwork::Error::InvalidInput' ); is( $error->kind_name, 'invalid_input', "$name kind" );
-    ok( length $error->field, "$name field" ); ok( length $error->reason, "$name reason" );
+    my ( $name, $args ) = @{$entry};
+    for my $s ( q{}, '_f32' ) {
+        my $error = dies { fn( $name, $s )->( @{$args} ) };
+        isa_ok( $error, 'Math::RiceMath::FluidNetwork::Error::InvalidInput' );
+        is( [ $error->status, $error->field, $error->reason ], $detail{$name}, "$name$s C detail" );
+        is( $error->kind, 1, "$name$s kind code" );
+        is( $error->kind_name, 'invalid_input', "$name$s kind name" );
+        is( $error->position, int( $detail{$name}[0] / 256 ) - 1, "$name$s argument position" );
+        for my $field (qw(expected found index expected_value found_value)) {
+            is( $error->$field, undef, "$name$s unset $field" );
+        }
+    }
 }
 # Given POD, when exports are inspected, then every public name is documented.
 open my $pod, '<', "$FindBin::Bin/../lib/Math/RiceMath/FluidNetwork.pm" or croak "POD: $!";
