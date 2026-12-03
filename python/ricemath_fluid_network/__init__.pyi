@@ -32,7 +32,9 @@ class _Stats:
 
 def emitter_flow(coefficient: float, exponent: float, pressure: float) -> tuple[float, float]: ...
 def emitter_flow_f32(
-    coefficient: float, exponent: float, pressure: float
+    coefficient: float,
+    exponent: float,
+    pressure: float,
 ) -> tuple[float, float]: ...
 def pressure_demand(
     required: float,
@@ -75,10 +77,16 @@ def haaland_friction_factor_f32(re: float, rel_roughness: float) -> float: ...
 def hazen_williams_resistance(length: float, diameter: float, c: float) -> float: ...
 def hazen_williams_resistance_f32(length: float, diameter: float, c: float) -> float: ...
 def hazen_williams_loss(
-    q: float, length: float, diameter: float, c: float
+    q: float,
+    length: float,
+    diameter: float,
+    c: float,
 ) -> tuple[float, float]: ...
 def hazen_williams_loss_f32(
-    q: float, length: float, diameter: float, c: float
+    q: float,
+    length: float,
+    diameter: float,
+    c: float,
 ) -> tuple[float, float]: ...
 def work_len(junctions: int, pipes: int) -> int: ...
 def work_len_f32(junctions: int, pipes: int) -> int: ...
