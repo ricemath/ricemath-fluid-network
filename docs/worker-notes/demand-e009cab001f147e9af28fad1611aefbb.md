@@ -3,3 +3,4 @@ Read the repository plan and provenance before inspecting the authorized Perl fi
 Preserve the implementation and acceptance tests; run focused Perl checks and the complete gate.
 Limit implementation edits to the named Perl files; this required work record documents validation.
 Reproduced the retained RequireArgUnpacking failure; unpacked flat arguments explicitly. Found the retained part 3 expected-bit table empty; completing its existing tests before gate validation.
+Focused tests exposed empty references and an f32 EPS tolerance below its convergence precision. Recorded all 68 core-through-C bit results, chose a precision-appropriate f32 test tolerance, and cleared test lint failures.
