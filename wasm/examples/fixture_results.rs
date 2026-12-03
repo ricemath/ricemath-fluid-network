@@ -101,6 +101,7 @@ fn emit<T: Float>(w: &mut impl Write, name: &str, case: usize, a: &[f64], expect
             Error::NoConvergence {..} => (3,"-","NoConvergence".into()),
             Error::NoValue {..} => (4,"-","NoValue".into()),
             Error::Parse {line,..} => (5,"text",format!("Parse:{line}")),
+            other => return Err(format!("unexpected core error: {other:?}").into()),
         },
     };
     let expected=if expected=="code" || expected=="InvalidInput:code" {"InvalidInput:units".into()}

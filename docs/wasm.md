@@ -6,7 +6,7 @@
 |---|---|
 | 1: Module ABI and 34 core calls | Implemented in `wasm/`; not published |
 | 2: JavaScript wrapper | done |
-| 3: Types and fixture replay in the gate | Later work |
+| 3: Types and fixture replay in the gate | Implemented |
 | 4: Wrapper guide and example | Later work |
 
 ## Module ABI
@@ -91,3 +91,27 @@ try {
   if (e instanceof FluidNetworkError) console.log(e.status, e.code, e.input);
 }
 ```
+
+## Tests and proof of equal bits
+
+Given Node and the wasm32-unknown-unknown target, `tools/gate.sh` builds the release
+module, runs `wasm/tests/check-types.mjs`, and runs `wasm/tests/replay.mjs` against
+`wasm/examples/fixture_results.rs`. Without either prerequisite the step prints
+`SKIPPED:`. The scripts use only the Node standard library.
+
+The native example embeds all twelve generated fixture tables and the eight input
+files, checks each expected error, and emits tab-separated `R` records: precision,
+function number, case number, argument bits, result bits, status, and detail field.
+Each slot uses sixteen hexadecimal digits of its f64 representation (including
+widened f32 results); an empty list or field is `-`. The final `END <count>` checks
+completeness. Six additional records exercise the three protocol helpers in both
+precisions. No generated fixture is changed.
+
+GGA loss callbacks call `pipe_loss` through a separate module instance, avoiding
+reentrant access to the active call state. The native `call_with_host` entry point
+supplies the same callback. Replay compares every result bit, including NaN bits,
+status and detail field, requires every function in both precisions, and compares
+three named wrapper members with `call`. It reports at most twenty differences.
+The type check compares runtime exports with source declarations in both
+directions, checks both precision objects against `Functions`, and requires a
+private package without dependencies.
