@@ -2,7 +2,7 @@
 use core::ffi::CStr;
 use ricemath_fluid_network::{self as fluid, Float};
 use ricemath_fluid_network_capi as capi;
-use std::cell::RefCell;
+use core::cell::RefCell;
 /// Malformed call status, distinct from core error codes.
 pub const RM_FLUIDNETWORK_WASM_BAD_CALL: i32 = 100;
 /// A protocol error or an unchanged core error.
@@ -114,7 +114,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     let mut a = Reader(args); let mut result = Vec::new();
     macro_rules! scalar { ($f:path; $($v:ident),+) => {{ $(let $v = a.number::<T>()?;)+ append(&mut result, [$f($($v),+)?]); }}; }
     macro_rules! pair { ($f:path; $($v:ident),+) => {{ $(let $v = a.number::<T>()?;)+ append(&mut result, $f($($v),+)?); }}; }
-    match name.to_bytes() {
+    let status = (|| { match name.to_bytes() {
         b"emitter_flow" => pair!(fluid::emitter_flow; coefficient, exponent, pressure),
         b"pressure_demand" => pair!(fluid::pressure_demand; required, p_min, p_required, pressure, exponent),
         b"reynolds" => scalar!(fluid::reynolds; q, diameter, viscosity),
@@ -139,7 +139,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         }
         b"pattern_factor" => { let factors = a.list::<T>()?; append(&mut result, [fluid::pattern_factor(&factors, a.number()?, a.number()?)?]); }
         b"curve_tank_volume" | b"curve_tank_level" | b"curve_tank_fill_time" | b"curve_tank_step" => {
-            let curve = a.records(|r| r.array::<T, 2>())?; let x = a.number()?; let value = match name.to_bytes() {
+            let curve = a.records(Reader::array::<T, 2>)?; let x = a.number()?; let value = match name.to_bytes() {
                 b"curve_tank_volume" => fluid::tank::curve_tank_volume(&curve, x)?, b"curve_tank_level" => fluid::tank::curve_tank_level(&curve, x)?,
                 b"curve_tank_fill_time" => fluid::tank::curve_tank_fill_time(&curve, x, a.number()?)?,
                 _ => fluid::tank::curve_tank_step(&curve, x, a.number()?, a.number()?)?, }; append(&mut result, [value]);
@@ -186,8 +186,11 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         }
         _ => return Err(Fault::BadCall("unknown function")),
     }
-    if !a.0.is_empty() { return Err(Fault::BadCall("extra arguments")); } *out = result; Ok(())
+    Ok(()) })();
+    if !a.0.is_empty() { return Err(Fault::BadCall("extra arguments")); } status?; *out = result; Ok(())
 }
+#[rustfmt::skip]
+fn address<T>(p: *const T) -> u32 { let bytes = (p as usize).to_le_bytes(); u32::from_le_bytes([bytes.first().copied().unwrap_or(0),bytes.get(1).copied().unwrap_or(0),bytes.get(2).copied().unwrap_or(0),bytes.get(3).copied().unwrap_or(0)]) }
 #[derive(Default)]
 struct State { args: Vec<f64>, result: Vec<f64>, detail: capi::RmFluidnetworkErrorDetail }
 std::thread_local! { static STATE: RefCell<State> = RefCell::new(State::default()); }
@@ -209,16 +212,16 @@ macro_rules! exports { ($($name:ident($($p:ident:$ty:ty),*) -> $ret:ty $body:blo
     #[unsafe(no_mangle)] pub extern "C" fn $name($($p:$ty),*) -> $ret $body
 )* }; }
 exports! {
-    rm_fluidnetwork_wasm_args(count:u32) -> u32 { STATE.with(|s| { let Ok(mut s) = s.try_borrow_mut() else { return 0; }; s.result.clear(); s.detail = Default::default(); if usize::try_from(count).unwrap_or(usize::MAX) > LIMIT { s.args.clear(); s.detail.code = 100; return 0; } s.args.resize(usize::try_from(count).unwrap_or(0),0.0); s.args.as_mut_ptr() as usize as u32 }) }
+    rm_fluidnetwork_wasm_args(count:u32) -> u32 { STATE.with(|s| { let Ok(mut s) = s.try_borrow_mut() else { return 0; }; s.result.clear(); s.detail = capi::RmFluidnetworkErrorDetail::default(); if usize::try_from(count).unwrap_or(usize::MAX) > LIMIT { s.args.clear(); s.detail.code = 100; return 0; } s.args.resize(usize::try_from(count).unwrap_or(0),0.0); address(s.args.as_mut_ptr()) }) }
     rm_fluidnetwork_wasm_call(function:u32) -> i32 { run::<f64>(function) }
     rm_fluidnetwork_wasm_call_f32(function:u32) -> i32 { run::<f32>(function) }
-    rm_fluidnetwork_wasm_result_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| s.result.as_ptr() as usize as u32)) }
+    rm_fluidnetwork_wasm_result_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.result.as_ptr()))) }
     rm_fluidnetwork_wasm_result_len() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.result.len()).unwrap_or(0))) }
-    rm_fluidnetwork_wasm_error_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| core::ptr::from_ref(&s.detail) as usize as u32)) }
+    rm_fluidnetwork_wasm_error_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(core::ptr::from_ref(&s.detail)))) }
     rm_fluidnetwork_wasm_function_count() -> u32 { 34 }
-    rm_fluidnetwork_wasm_function_name(function:u32) -> u32 { FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).map_or(0,|n| n.as_ptr() as usize as u32) }
-    rm_fluidnetwork_wasm_status_name(status:i32) -> u32 { if status == 100 { c"bad_call".as_ptr() as usize as u32 } else { capi::rm_fluidnetwork_error_kind_name(status) as usize as u32 } }
-    rm_fluidnetwork_wasm_version() -> u32 { capi::rm_fluidnetwork_version() as usize as u32 }
+    rm_fluidnetwork_wasm_function_name(function:u32) -> u32 { FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).map_or(0,|n| address(n.as_ptr())) }
+    rm_fluidnetwork_wasm_status_name(status:i32) -> u32 { if status == 100 { address(c"bad_call".as_ptr()) } else { address(capi::rm_fluidnetwork_error_kind_name(status)) } }
+    rm_fluidnetwork_wasm_version() -> u32 { address(capi::rm_fluidnetwork_version()) }
 }
 #[cfg(test)]
 #[rustfmt::skip]
