@@ -98,8 +98,9 @@ def darcy_friction_factor(f: type, re: object, rel: object) -> object:
     return friction(f, re, rel)[0]
 
 
-def darcy_weisbach(f: type, q: object, length: object, d: object, eps: object, nu: object) -> list:
-    """darcy::darcy_weisbach_loss."""
+def darcy_weisbach(f: type, *p: object) -> list:
+    """darcy::darcy_weisbach_loss; p is (q, length, d, eps, nu)."""
+    q, length, d, eps, nu = p
     a = area(f, d)
     re = reynolds(f, q, d, nu)
     w = length / d
@@ -146,8 +147,9 @@ def plain_three_points(_f: type, *p: object) -> list:
     return [h0, (h0 - h1) / np.power(q1, c), c]
 
 
-def pump_gain(f: type, h0: object, r: object, c: object, s: object, q: object) -> list:
-    """pump::pump_gain."""
+def pump_gain(f: type, *p: object) -> list:
+    """pump::pump_gain; p is (h0, r, c, s, q)."""
+    h0, r, c, s, q = p
     s2 = s * s
     u = np.power(s, f(2) - c)
     t = np.power(q, c - f(1))
