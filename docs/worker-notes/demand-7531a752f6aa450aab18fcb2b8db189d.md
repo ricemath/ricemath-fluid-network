@@ -5,3 +5,4 @@ Run focused checker validation and the project gate, then record the outcome.
 Existing standard configuration and self-test pass; added Rust regression tests for nested comments and reason strings before fixing the checker parser. Initial full gate is running.
 Confirmed two new Rust tests fail with the original checker. Masked literal contents and nested block comments before attribute parsing; checking the fix and existing baseline without adding exceptions.
 All four focused Rust tests now pass (7.19 s total); Ruff and the baseline checker pass with the existing total of 3 exceptions. Formatting the new test before final gate verification.
+Clippy found unnecessary raw-string hashes in the new tests; removed them. Gate fixture replay, byte-for-byte validation report, host no_std and microcontroller build pass; Go checks are still running.
