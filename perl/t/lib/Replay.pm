@@ -59,7 +59,7 @@ sub parse_rows {
     while ( my $line = <$input> ) {
         chomp $line;
         croak 'data after END' if $ended;
-        if ( $line =~ /\AEND ([0-9]+)\z/msx ) {
+        if ( $line =~ /\AEND[ ]([0-9]+)\z/msx ) {
             croak 'END count differs from R count' if $1 != @rows;
             $ended = 1;
             next;
