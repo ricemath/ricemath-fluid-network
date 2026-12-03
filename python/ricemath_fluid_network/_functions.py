@@ -106,6 +106,7 @@ def factory(name: str, parameters: list[str], suffix: str) -> Callable:
             raise failures[0]
         check(status, detail)
         if "tables" in bound:
+            # Retain the allocation backing the borrowed ID pointers.
             vars(bound["tables"])["text_owner"] = values[0]
         for original, array in buffers:
             if name != "check_slices":
