@@ -61,7 +61,7 @@ type Run = fn(&[f64]) -> (Result<Vec<u64>, Error>, CCall);
 
 /// Calls the core result and the C function with separate buffers.
 fn both<R: Flat>(
-    core: Result<R, Error>,
+    result: Result<R, Error>,
     c: impl FnOnce(*mut R, *mut Detail) -> i32,
 ) -> (Result<Vec<u64>, Error>, CCall) {
     let mut out = R::poison();
@@ -76,7 +76,7 @@ fn both<R: Flat>(
         .collect();
     let field = String::from_utf8_lossy(&field).into_owned();
     (
-        core.map(Flat::flat),
+        result.map(Flat::flat),
         CCall {
             code,
             bits: out.flat(),
@@ -143,8 +143,8 @@ fn expected(e: &Error, params: &[&str]) -> Result<(i32, String), String> {
     }
 }
 /// The difference of one row, if any.
-fn compare(f: &Func, core: &Result<Vec<u64>, Error>, c: &CCall) -> Option<String> {
-    match core {
+fn compare(f: &Func, result: &Result<Vec<u64>, Error>, c: &CCall) -> Option<String> {
+    match result {
         Ok(bits) if c.code == 0 && c.bits == *bits => None,
         Ok(bits) => Some(format!(
             "core {bits:x?}, C code {} bits {:x?}",
