@@ -23,8 +23,8 @@ mirror!(RmStats<T> { iterations: usize, change: T });
 mirror!(RmInpCounts { junctions: usize, reservoirs: usize, tanks: usize, pipes: usize });
 mirror!(RmInpOptions { units: i32, headloss: i32 });
 /// Network arrays and byte scratch; scratch must fit core models and staged solve results.
-/// Reserve the sum of core type sizes times counts, plus alignment padding per array,
-/// plus `(junctions.len + pipes.len) * size_of(T)` for staged outputs.
+/// For f32/f64, reserve `128 * (junctions.len + fixed.len + pipes.len + 1)` bytes.
+/// This includes model conversion, alignment padding and staged solve outputs.
 #[repr(C)] #[derive(Clone, Copy, Debug)]
 #[rustfmt::skip]
 pub struct RmNetwork<T> {
@@ -39,8 +39,8 @@ pub struct RmNetwork<T> {
 }
 mirror!(RmText { data: *const u8, len: usize });
 /// Output arrays and scratch for parsing. IDs borrow the input text.
-/// Scratch stores core models and string slices (including one ID slice per table),
-/// with up to `align_of(type) - 1` padding bytes per array. Outputs change only on success.
+/// Reserve `128 * (junctions.len + reservoirs.len + tanks.len + pipes.len + 1)` bytes
+/// for f32/f64. Outputs change only on success.
 #[repr(C)] #[derive(Clone, Copy, Debug)]
 #[rustfmt::skip]
 pub struct RmInpTables<T> {
@@ -563,6 +563,14 @@ mod tests {
             #[test]
             fn $test() {
                 $(use super::$name as $alias;)+
+                unsafe extern "C" fn loss(_:usize,q:$t,out:*mut $t,_:*mut c_void) {
+                    // SAFETY: the solver supplies storage for two callback values.
+                    unsafe { out.cast::<[$t;2]>().write([q,1.0]) };
+                }
+                unsafe extern "C" fn bad_loss(_:usize,_:$t,out:*mut $t,_:*mut c_void) {
+                    // SAFETY: solver provides writable storage for two values.
+                    unsafe { out.cast::<[$t;2]>().write([<$t>::NAN,1.0]) };
+                }
                 fn args(source: &str, name: &str, skip: usize) -> [$t; 7] {
                     let line = source.lines().find(|s| s.split('\t').next() == Some(name) && s.split('\t').nth(2) == Some("-")).unwrap();
                     let mut out = [0.0; 7];
@@ -620,10 +628,6 @@ mod tests {
                 let mut j=[RmJunction {elevation:0.0,demand:0.125}]; let mut f=[RmFixedHead {head:1.0}]; let mut p=[RmPipe {start:1,end:0,length:1.0,diameter:1.0,roughness:1.0,minor_loss:0.0,open:1}];
                 let net=RmNetwork {junctions:RmSlice {data:j.as_mut_ptr(),len:1},fixed:RmSlice {data:f.as_mut_ptr(),len:1},pipes:RmSlice {data:p.as_mut_ptr(),len:1},scratch};
                 let (mut work,mut heads,mut flows)=([0.0;4],[99.0],[99.0]); let options=RmOptions {tolerance:<$t as Float>::EPSILON.sqrt(),max_iterations:100};
-                unsafe extern "C" fn loss(_:usize,q:$t,out:*mut $t,_:*mut c_void) {
-                    // SAFETY: the solver supplies storage for two callback values.
-                    unsafe { out.cast::<[$t;2]>().write([q,1.0]) };
-                }
                 let mut stats=RmStats {iterations:0,change:99.0};
                 // SAFETY: callback and all disjoint input/output buffers meet the ABI contract.
                 assert_eq!(unsafe { solve(net,Some(loss),ptr::null_mut(),options,work.as_mut_ptr(),4,heads.as_mut_ptr(),1,flows.as_mut_ptr(),1,&raw mut stats,&raw mut detail) },0);
@@ -632,17 +636,34 @@ mod tests {
                 // SAFETY: all pointers are valid and disjoint.
                 assert_eq!(unsafe { slices(net,work.as_ptr(),4,heads.as_ptr(),1,flows.as_ptr(),1,&raw mut detail) },0);
                 // SAFETY: shortened work is a checked error.
-                assert_eq!(unsafe { slices(net,work.as_ptr(),0,heads.as_ptr(),1,flows.as_ptr(),1,&raw mut detail) },769); assert_eq!(detail.field,super::text("work")); assert_eq!(detail.reason,super::text("must hold at least work_len values"));
+                assert_eq!(unsafe { slices(net,work.as_ptr(),0,heads.as_ptr(),1,flows.as_ptr(),1,&raw mut detail) },513); assert_eq!(detail.field,super::text("work")); assert_eq!(detail.reason,super::text("must hold at least work_len values"));
+                let before=(heads,flows,stats.iterations,stats.change.to_bits());
+                // SAFETY: callback deliberately returns NaN; all storage remains valid.
+                assert_eq!(unsafe { solve(net,Some(bad_loss),ptr::null_mut(),options,work.as_mut_ptr(),4,heads.as_mut_ptr(),1,flows.as_mut_ptr(),1,&raw mut stats,&raw mut detail) },513);
+                assert_eq!(detail,fault_of(&input_error("loss","callback values must be finite"),&[&["net"],&["loss"]]).detail()); assert_eq!((heads,flows,stats.iterations,stats.change.to_bits()),before);
+                // SAFETY: null out is rejected at its C argument position.
+                assert_eq!(unsafe { solve(net,Some(loss),ptr::null_mut(),options,work.as_mut_ptr(),4,heads.as_mut_ptr(),1,flows.as_mut_ptr(),1,ptr::null_mut(),ptr::null_mut()) },2822);
                 let mut ji=[RmText {data:ptr::null(),len:0};1]; let mut ri=ji; let mut ti=[RmText {data:ptr::null(),len:0};0]; let mut pi=ji; let mut tanks=[RmTank {elevation:0.0,init_level:0.0,min_level:0.0,max_level:0.0,diameter:1.0};0];
                 let tables=RmInpTables {junction_ids:RmSlice {data:ji.as_mut_ptr(),len:1},junctions:net.junctions,reservoir_ids:RmSlice {data:ri.as_mut_ptr(),len:1},reservoirs:net.fixed,tank_ids:RmSlice {data:ti.as_mut_ptr(),len:0},tanks:RmSlice {data:tanks.as_mut_ptr(),len:0},pipe_ids:RmSlice {data:pi.as_mut_ptr(),len:1},pipes:net.pipes,scratch};
                 let text="[JUNCTIONS]\nJ 0 0.125\n[RESERVOIRS]\nR 1\n[PIPES]\nP R J 1 1 1\n"; let mut parsed=RmInpOptions {units:-1,headloss:-1};
                 // SAFETY: tables are disjoint with scratch and text.
                 assert_eq!(unsafe { read(text.as_ptr(),text.len(),tables,&raw mut parsed,&raw mut detail) },0); assert_eq!((parsed.units,parsed.headloss),(1,0)); assert_eq!(j[0].demand.to_bits(),cj[0].demand.to_bits()); assert_eq!(p[0].open,1);
+                let before=(j[0].demand.to_bits(),p[0].length.to_bits(),parsed.units,parsed.headloss); let invalid="[JUNCTIONS]\nJ bad\n[RESERVOIRS]\nR 1\n[PIPES]\nP R J 1 1 1\n";
+                // SAFETY: invalid text is checked; all outputs and scratch remain valid.
+                assert_eq!(unsafe { read(invalid.as_ptr(),invalid.len(),tables,&raw mut parsed,&raw mut detail) },5); assert_eq!(detail,fault_of(&Error::Parse {line:2,reason:"bad number"},&[]).detail()); assert_eq!((j[0].demand.to_bits(),p[0].length.to_bits(),parsed.units,parsed.headloss),before);
+                // SAFETY: null optional detail is supported on failure.
+                assert_eq!(unsafe { read(invalid.as_ptr(),invalid.len(),tables,&raw mut parsed,ptr::null_mut()) },5);
+                assert_eq!(size_of::<RmStats<$t>>(),size_of::<usize>()+size_of::<$t>().max(size_of::<usize>())); assert_eq!(offset_of!(RmStats<$t>,iterations),0); assert_eq!(offset_of!(RmStats<$t>,change),size_of::<usize>());
             }
         };
     }
     precision_tests!(part_two_f64, f64, "../../tests/fixtures/values.tsv", "../../tests/data/friction_explicit.tsv", "../../tests/data/colebrook.tsv", $, pressure=rm_fluidnetwork_pressure_demand, reynolds=rm_fluidnetwork_reynolds, friction=rm_fluidnetwork_darcy_friction_factor, darcy=rm_fluidnetwork_darcy_weisbach_loss, colebrook=rm_fluidnetwork_colebrook_friction_factor, churchill=rm_fluidnetwork_churchill_friction_factor, haaland=rm_fluidnetwork_haaland_friction_factor, resistance=rm_fluidnetwork_hazen_williams_resistance, hazen=rm_fluidnetwork_hazen_williams_loss, factor=rm_fluidnetwork_flow_unit_factor, length=rm_fluidnetwork_work_len, count=rm_fluidnetwork_inp_counts, ldlt=rm_fluidnetwork_ldlt_solve, solve=rm_fluidnetwork_gga_solve, slices=rm_fluidnetwork_check_slices, read=rm_fluidnetwork_inp_read);
     precision_tests!(part_two_f32, f32, "../../tests/fixtures/values_f32.tsv", "../../tests/data/friction_explicit_f32.tsv", "../../tests/data/colebrook_f32.tsv", $, pressure=rm_fluidnetwork_pressure_demand_f32, reynolds=rm_fluidnetwork_reynolds_f32, friction=rm_fluidnetwork_darcy_friction_factor_f32, darcy=rm_fluidnetwork_darcy_weisbach_loss_f32, colebrook=rm_fluidnetwork_colebrook_friction_factor_f32, churchill=rm_fluidnetwork_churchill_friction_factor_f32, haaland=rm_fluidnetwork_haaland_friction_factor_f32, resistance=rm_fluidnetwork_hazen_williams_resistance_f32, hazen=rm_fluidnetwork_hazen_williams_loss_f32, factor=rm_fluidnetwork_flow_unit_factor_f32, length=rm_fluidnetwork_work_len_f32, count=rm_fluidnetwork_inp_counts_f32, ldlt=rm_fluidnetwork_ldlt_solve_f32, solve=rm_fluidnetwork_gga_solve_f32, slices=rm_fluidnetwork_check_slices_f32, read=rm_fluidnetwork_inp_read_f32);
+    #[test]
+    fn result_layouts() {
+        assert_eq!(size_of::<RmInpCounts>(),4*size_of::<usize>()); assert_eq!([offset_of!(RmInpCounts,junctions),offset_of!(RmInpCounts,reservoirs),offset_of!(RmInpCounts,tanks),offset_of!(RmInpCounts,pipes)],[0,size_of::<usize>(),2*size_of::<usize>(),3*size_of::<usize>()]);
+        assert_eq!(size_of::<RmInpOptions>(),8); assert_eq!([offset_of!(RmInpOptions,units),offset_of!(RmInpOptions,headloss)],[0,4]);
+    }
     #[test]
     fn detail_layout() {
         type D = RmFluidnetworkErrorDetail;
