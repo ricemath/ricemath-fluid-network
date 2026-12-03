@@ -2,15 +2,15 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::c_char;
 #[rustfmt::skip]
-macro_rules! part_two_support { () => {
+macro_rules! part_two_support { ($d:tt) => {
 use core::{ffi::c_void, mem::{align_of, size_of}};
 use ricemath_fluid_network::{self as fluid, Float};
 #[rustfmt::skip]
 macro_rules! mirror {
-    ($name:ident $(<$t:ident>)? { $($field:ident: $ty:ty),* }) => {
-        #[doc = concat!("C representation of ", stringify!($name), ". All pointers are caller-owned.")]
+    ($d name:ident $d (<$d t:ident>)? { $d ($d field:ident: $d ty:ty),* }) => {
+        #[doc = concat!("C representation of ", stringify!($d name), ". All pointers are caller-owned.")]
         #[repr(C)] #[derive(Clone, Copy, Debug)]
-        pub struct $name $(<$t>)? { $(#[doc = stringify!($field)] pub $field: $ty),* }
+        pub struct $d name $d (<$d t>)? { $d (#[doc = stringify!($d field)] pub $d field: $d ty),* }
     };
 }
 mirror!(RmSlice<T> { data: *mut T, len: usize });
@@ -65,9 +65,9 @@ pub struct RmInpTables<T> {
 }
 #[rustfmt::skip]
 macro_rules! conversion {
-    ($c:ident, $r:ident $(<$t:ident>)?; $($field:ident),+) => {
-        impl $(<$t: Copy>)? From<fluid::$r $(<$t>)?> for $c $(<$t>)? {
-            fn from(v: fluid::$r $(<$t>)?) -> Self { Self { $($field: v.$field),+ } }
+    ($d c:ident, $d r:ident $d (<$d t:ident>)?; $d ($d field:ident),+) => {
+        impl $d (<$d t: Copy>)? From<fluid::$d r $d (<$d t>)?> for $d c $d (<$d t>)? {
+            fn from(v: fluid::$d r $d (<$d t>)?) -> Self { Self { $d ($d field: v.$d field),+ } }
         }
     };
 }
@@ -152,10 +152,10 @@ unsafe fn parse<T: Float>(text: &str, tables: RmInpTables<T>) -> Result<RmInpOpt
         pipe_ids: arena.take(tables.pipe_ids.len, "")?, pipes: arena.take(tables.pipes.len, empty_pipe())?,
     };
     let options = fluid::inp_read(text, &mut t)?;
-    macro_rules! copy { ($field:ident, $convert:expr) => {{
+    macro_rules! copy { ($d field:ident, $d convert:expr) => {{
         // SAFETY: output pointer checked by the export and valid for the declared length.
-        let dst = unsafe { mutable(tables.$field.data, tables.$field.len) }?;
-        for (a, b) in dst.iter_mut().zip(t.$field.iter().copied()) { *a = ($convert)(b); }
+        let dst = unsafe { mutable(tables.$d field.data, tables.$d field.len) }?;
+        for (a, b) in dst.iter_mut().zip(t.$d field.iter().copied()) { *a = ($d convert)(b); }
     }}; }
     copy!(junctions, RmJunction::from); copy!(reservoirs, RmFixedHead::from); copy!(tanks, RmTank::from); copy!(pipes, RmPipe::from);
     let id = |s: &str| RmText { data: s.as_ptr(), len: s.len() };
@@ -163,7 +163,7 @@ unsafe fn parse<T: Float>(text: &str, tables: RmInpTables<T>) -> Result<RmInpOpt
     Ok(options.into())
 }
 }; }
-part_two_support!();
+part_two_support!($);
 use ricemath_fluid_network::Error;
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -481,17 +481,17 @@ export!("Validate solve slices; net scratch stores converted core models.", rm_f
 export!("LDLT solve; scratch stages a and b, which change only on success.", rm_fluidnetwork_ldlt_solve, rm_fluidnetwork_ldlt_solve_f32, (a: buffer, a_len: size, b: buffer, b_len: size, scratch: scratch), {
     let mut arena = Arena { rest: borrow!(mut scratch.data, scratch.len) };
     let a_dst = borrow!(mut a, a_len); let b_dst = borrow!(mut b, b_len);
-    let zero = fluid::Float::ZERO;
+    let zero = Float::ZERO;
     let aa = arena.take(a_len, zero)?; let bb = arena.take(b_len, zero)?;
     aa.copy_from_slice(a_dst); bb.copy_from_slice(b_dst);
-    fluid::ldlt_solve(aa, bb)?; a_dst.copy_from_slice(aa); b_dst.copy_from_slice(bb); Ok(())
+    fluid::linalg::ldlt_solve(aa, bb)?; a_dst.copy_from_slice(aa); b_dst.copy_from_slice(bb); Ok(())
 });
 export!("GGA solve; callback writes two values, NaN is an input error named loss.", rm_fluidnetwork_gga_solve, rm_fluidnetwork_gga_solve_f32, (net: net, loss: callback, ctx: context, options: options, work: buffer, work_len: size, heads: buffer, heads_len: size, flows: buffer, flows_len: size, out: stats), {
     let mut arena = Arena { rest: borrow!(mut net.scratch.data, net.scratch.len) };
     // SAFETY: all nested pointers checked; scratch is disjoint caller storage.
     let net = unsafe { network(net, &mut arena) }?;
     let h_dst = borrow!(mut heads, heads_len); let q_dst = borrow!(mut flows, flows_len);
-    let hs = arena.take(heads_len, fluid::Float::ZERO)?; let qs = arena.take(flows_len, fluid::Float::ZERO)?;
+    let hs = arena.take(heads_len, Float::ZERO)?; let qs = arena.take(flows_len, Float::ZERO)?;
     let callback = loss.ok_or(input_error("loss", "missing callback"))?;
     let stats = fluid::gga_solve(&net, |k, q| {
         let mut pair = [q; 2];
