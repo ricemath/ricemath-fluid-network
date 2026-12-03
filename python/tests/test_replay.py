@@ -6,7 +6,6 @@ import os
 import struct
 from collections.abc import Callable
 from pathlib import Path
-from unittest import TestCase
 from unittest.mock import patch
 
 import ricemath_fluid_network as api
@@ -27,7 +26,8 @@ haaland_friction_factor
 hazen_williams_resistance
 hazen_williams_loss
 work_len 0 1
-check_slices nldlt_solve
+check_slices
+ldlt_solve
 gga_solve
 inp_counts
 inp_read
@@ -80,7 +80,8 @@ def read_rows() -> list[list[str]]:
             continue
         row = line.split("\t")
         assert len(row) == 8, "expected eight reference fields"
-        assert row[0] == "R" and row[1] in {"f32", "f64"}
+        assert row[0] == "R"
+        assert row[1] in {"f32", "f64"}
         assert int(row[3]) == len(rows), "case sequence"
         assert 0 <= int(row[2]) < len(FUNCTIONS), "unknown function number"
         decode_bits(row[4])
@@ -106,7 +107,8 @@ class Slots:
     def size(self) -> int:
         """Read a protocol integer without floating point rounding."""
         value = self.take(1)[0]
-        assert value >= 0 and int(value) == value, "invalid integer slot"
+        assert value >= 0, "negative integer slot"
+        assert int(value) == value, "invalid integer slot"
         return int(value)
 
     def numbers(self) -> list:
@@ -129,7 +131,7 @@ class Slots:
 
     def array(self, kind: str, items: list) -> object:
         """Build a non-null slice with an owner retained until comparison ends."""
-        element = TYPES[kind + self.suffix]
+        element = TYPES[kind + self.suffix] if kind else ct.c_float if self.suffix else ct.c_double
         array = (element * len(items))(*items)
         self.keep.append(array)
         slice_kind = "Slice" if kind == "" else "Slice_Rm" + kind
@@ -197,8 +199,10 @@ def parser_arguments(slots: Slots) -> tuple[list, Callable]:
                 values.extend([ct.cast(item.data, ct.c_void_p).value - base, item.len])
             for index in range(records.len):
                 item = records.data[index]
-                values.extend(getattr(item, field) for field, _ in TYPES[kind + slots.suffix]._fields_)
-        return values + [result.units, result.headloss]
+                values.extend(
+                    getattr(item, field) for field, _ in TYPES[kind + slots.suffix]._fields_
+                )
+        return [*values, result.units, result.headloss]
 
     return [text, tables], collect
 
@@ -239,12 +243,17 @@ def arguments_for(name: str, slots: Slots) -> tuple[list, Callable | None]:
     if name == "ldlt_solve":
         matrix, rhs = slots.numbers(), slots.rest()
         return [matrix, rhs], lambda _: matrix + rhs
+    return structured_arguments(name, slots), None
+
+
+def structured_arguments(name: str, slots: Slots) -> list:
+    """Group fixed records, curves and counted lists into public arguments."""
     head = []
     if name == "pipe_loss":
         head = [TYPES["Law" + slots.suffix](slots.size(), slots.take(1)[0]),
                 slots.record("Pipe", slots.take(7))]
     elif name == "pump_curve_three_points":
-        head = [[slots.take(2) for _ in range(3)]]
+        head = [[tuple(slots.take(2)) for _ in range(3)]]
     elif name in {"pump_gain", "pump_flow_at_head"}:
         head = [slots.take(3)]
     elif name.startswith("tank_"):
@@ -252,8 +261,8 @@ def arguments_for(name: str, slots: Slots) -> tuple[list, Callable | None]:
     elif name == "pattern_factor":
         head = [slots.numbers()]
     elif name.startswith("curve_"):
-        head = [slots.records(2)]
-    return head + slots.rest(), None
+        head = [[tuple(row) for row in slots.records(2)]]
+    return head + slots.rest()
 
 
 def compare_row(row: list[str]) -> str:
@@ -273,7 +282,9 @@ def compare_row(row: list[str]) -> str:
     status, detail, results = 0, "-", []
     try:
         result = function(*arguments)
-        results = collect(result) if collect else list(result) if isinstance(result, tuple) else [result]
+        results = (
+            collect(result) if collect else list(result) if isinstance(result, tuple) else [result]
+        )
     except api.FluidNetworkError as error:
         status, detail = error.status, error.name or "-"
     actual = (encode_bits(results), status, detail)
@@ -303,5 +314,9 @@ def test_missing_results_fails() -> None:
     """Given an unset input variable, when read, then failure names the variable."""
     with patch.dict(os.environ):
         os.environ.pop("RICEMATH_FLUID_NETWORK_RESULTS", None)
-        with TestCase().assertRaisesRegex(AssertionError, "RICEMATH_FLUID_NETWORK_RESULTS"):
+        message = ""
+        try:
             read_rows()
+        except AssertionError as error:
+            message = str(error)
+        assert "RICEMATH_FLUID_NETWORK_RESULTS" in message
