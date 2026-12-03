@@ -50,6 +50,74 @@ my @cases = (
     [ eps_run => sub { eps( $_[1], $net, [ 4, 2, 2, 0 ] ) } ], [ eps_run => sub { eps( $_[1], $net2, [ 8, 2, 4, 3 ] ) } ],
 );
 my %want = (
+    'manning_loss:0' => '3fd11c4353750cf64025635428525035',
+    'manning_loss:0_f32' => '3e88e21a412b1aa0',
+    'manning_loss:1' => '3fc446fad3a65e8c402faee7eab3f3ba',
+    'manning_loss:1_f32' => '3e2237d5417d773e',
+    'minor_loss:0' => '3fb053b1ae9f4e264004689e1a4721af',
+    'minor_loss:0_f32' => '3d829d8d402344ef',
+    'minor_loss:1' => '3fd0402aa25ed3c6401450354af688b6',
+    'minor_loss:1_f32' => '3e82015640a281ab',
+    'pipe_loss:0' => '3fc6cf73c62ea041401a66a0126a1d07',
+    'pipe_loss:0_f32' => '3e367b9d40d334ff',
+    'pipe_loss:1' => '3fa5e6bc93c9065b40111c4353750cf7',
+    'pipe_loss:1_f32' => '3d2f35e54088e21b',
+    'pump_curve_one_point:0' => '404400000000000040d86a00000000004000000000000000',
+    'pump_curve_one_point:0_f32' => '4220000046c3500040000000',
+    'pump_curve_one_point:1' => '404e00000000000040b77000000000004000000000000000',
+    'pump_curve_one_point:1_f32' => '4270000045bb800040000000',
+    'pump_curve_three_points:0' => '4044000000000000409440d8152364dc3ff95c01a39fbd68',
+    'pump_curve_three_points:0_f32' => '4220000044a206c03fcae00d',
+    'pump_curve_three_points:1' => '404e000000000000409206b3f1e0eadf3ff95c01a39fbd68',
+    'pump_curve_three_points:1_f32' => '427000004490359f3fcae00d',
+    'pump_gain:0' => '4042c00000000000c07f400000000000',
+    'pump_gain:0_f32' => '42160000c3fa0000',
+    'pump_gain:1' => '4036666666666668c08f400000000000',
+    'pump_gain:1_f32' => '41b33332c47a0000',
+    'pump_flow_at_head:0' => '3f9cf68d4fff04ddbf472ba43fff3717',
+    'pump_flow_at_head:0_f32' => '3ce7b46aba395d22',
+    'pump_flow_at_head:1' => '3f919e188d88327fbf530bc784403693',
+    'pump_flow_at_head:1_f32' => '3c8cf0c3ba985e3e',
+    'tank_area:0' => '403c463abeccb2bb',
+    'tank_area:0_f32' => '41e231d6',
+    'tank_area:1' => '402921fb54442d18',
+    'tank_area:1_f32' => '41490fdb',
+    'tank_volume:0' => '404c463abeccb2bb',
+    'tank_volume:0_f32' => '426231d6',
+    'tank_volume:1' => '4032d97c7f3321d2',
+    'tank_volume:1_f32' => '4196cbe4',
+    'tank_step:0' => '40002b75bca5f2bd',
+    'tank_step:0_f32' => '40015bae',
+    'tank_step:1' => '3fee78dc5e2a775d',
+    'tank_step:1_f32' => '3f73c6e3',
+    'pattern_factor:0' => '3ff3333333333333',
+    'pattern_factor:0_f32' => '3f99999a',
+    'pattern_factor:1' => '3fe999999999999a',
+    'pattern_factor:1_f32' => '3f4ccccd',
+    'curve_tank_volume:0' => '4031800000000000',
+    'curve_tank_volume:0_f32' => '418c0000',
+    'curve_tank_volume:1' => '4041800000000000',
+    'curve_tank_volume:1_f32' => '420c0000',
+    'curve_tank_level:0' => '3ffaaaaaaaaaaaaa',
+    'curve_tank_level:0_f32' => '3fd55556',
+    'curve_tank_level:1' => '4002000000000000',
+    'curve_tank_level:1_f32' => '40100000',
+    'tank_fill_time:0' => '40c091266bcbf0b9',
+    'tank_fill_time:0_f32' => '46048933',
+    'tank_fill_time:1' => '4093a28c59d5433b',
+    'tank_fill_time:1_f32' => '449d1463',
+    'curve_tank_fill_time:0' => '40a57c0000000000',
+    'curve_tank_fill_time:0_f32' => '452be000',
+    'curve_tank_fill_time:1' => '409f400000000000',
+    'curve_tank_fill_time:1_f32' => '44fa0000',
+    'curve_tank_step:0' => '3ff8a3d70a3d70a4',
+    'curve_tank_step:0_f32' => '3fc51eb9',
+    'curve_tank_step:1' => '3ffeb851eb851eb8',
+    'curve_tank_step:1_f32' => '3ff5c290',
+    'eps_run:0' => '403dfff7a8fbaa7b403dffee5446435e3f50624dd2f214a03f589374bc6aacc2',
+    'eps_run:0_f32' => '41efffbd41efff733a835e983ac45528',
+    'eps_run:1' => '403500000000000140368000000000003fda9a8fc34652363fda9a8fc346523a3fd81bfcd8e771883fd81bfcd8e77188400000000000000040140000000000004014000000000000',
+    'eps_run:1_f32' => '41a8000041b400003ed4d4803ed4d47f3ec0dfe83ec0dfe84000000040a0000040a00000',
 );
 my %index;
 for my $case (@cases) {
@@ -57,7 +125,6 @@ for my $case (@cases) {
     for my $s ( q{}, '_f32' ) {
         my $got = $run->( fn( $name, $s ), $s ); my $pack = $s ? 'f>*' : 'd>*';
         my $hex = unpack 'H*', pack $pack, ref $got ? @{$got} : $got;
-        if ( $ENV{P3_PROBE} ) { print "$name:$i$s $hex\n"; next; }
         is( $hex, $want{"$name:$i$s"}, "$name$s input $i Rust bits" );
     }
 }
@@ -72,7 +139,6 @@ my @errors = (
 );
 for my $entry (@errors) {
     my ( $name, $args ) = @{$entry}; my $error = dies { fn( $name, q{} )->( @{$args} ) };
-    if ( $ENV{P3_PROBE} ) { print "ERR $name ", ref $error, ' ', $error->status, ' ', $error->field, ' ', $error->reason, "\n"; next; }
     isa_ok( $error, 'Math::RiceMath::FluidNetwork::Error::InvalidInput' ); is( $error->kind_name, 'invalid_input', "$name kind" );
     ok( length $error->field, "$name field" ); ok( length $error->reason, "$name reason" );
 }
