@@ -654,6 +654,8 @@ mod tests {
                 let text=fixture_text; let mut parsed=RmInpOptions {units:-1,headloss:-1};
                 // SAFETY: tables are disjoint with scratch and text.
                 assert_eq!(unsafe { read(text.as_ptr(),text.len(),tables,&raw mut parsed,&raw mut detail) },0); let want=RmInpOptions::from(expected_options); assert_eq!((parsed.units,parsed.headloss),(want.units,want.headloss)); assert_eq!([j[0].elevation,j[0].demand,f[0].head,p[0].length,p[0].diameter,p[0].roughness,p[0].minor_loss].map(scalar),[cj[0].elevation,cj[0].demand,cf[0].head,cp[0].length,cp[0].diameter,cp[0].roughness,cp[0].minor_loss].map(scalar)); assert_eq!((p[0].start,p[0].end,p[0].open),(cp[0].start,cp[0].end,i32::from(cp[0].open))); assert_eq!((ji[0].data,ji[0].len,ri[0].data,ri[0].len,pi[0].data,pi[0].len),(cji[0].as_ptr(),cji[0].len(),cfi[0].as_ptr(),cfi[0].len(),cpi[0].as_ptr(),cpi[0].len()));
+                // SAFETY: null result and optional detail are handled before parsing or table writes.
+                assert_eq!(unsafe { read(text.as_ptr(),text.len(),tables,ptr::null_mut(),ptr::null_mut()) },1030);
                 let before=(j[0].demand.to_bits(),p[0].length.to_bits(),parsed.units,parsed.headloss); let invalid="[JUNCTIONS]\nJ bad\n[RESERVOIRS]\nR 1\n[PIPES]\nP R J 1 1 1\n";
                 // SAFETY: invalid text is checked; all outputs and scratch remain valid.
                 assert_eq!(unsafe { read(invalid.as_ptr(),invalid.len(),tables,&raw mut parsed,&raw mut detail) },5); assert_eq!(detail,fault_of(&Error::Parse {line:2,reason:"bad number"},&[]).detail()); assert_eq!((j[0].demand.to_bits(),p[0].length.to_bits(),parsed.units,parsed.headloss),before);
