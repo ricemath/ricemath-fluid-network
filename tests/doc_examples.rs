@@ -56,7 +56,7 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
             .lines()
             .filter(|line| line.starts_with("## "))
             .count(),
-        11
+        12
     );
 }
 
