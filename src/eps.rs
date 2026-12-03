@@ -380,7 +380,7 @@ mod mutation_tests {
             minor_loss: 0.0,
             open: true,
         }];
-        let mut model = EpsModel {
+        let model = EpsModel {
             junctions: &junctions,
             reservoirs: &reservoirs,
             tanks: &tanks,
