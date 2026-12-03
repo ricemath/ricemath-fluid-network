@@ -227,23 +227,47 @@ exports! {
 #[rustfmt::skip]
 mod tests {
     use super::*;
-    #[test]
-    fn given_emitter_when_called_then_matches_core_bits() {
-        for single in [false, true] {
-            let mut out = vec![];
-            let result = if single { call::<f32>(0, &[0.123, 0.5, 20.0], &mut out) } else { call::<f64>(0, &[0.123, 0.5, 20.0], &mut out) };
-            assert!(result.is_ok());
-            let expected: Vec<f64> = if single { ricemath_fluid_network::emitter_flow(f32::from_f64(0.123), 0.5_f32, 20.0).unwrap().map(f64::from).to_vec() } else { ricemath_fluid_network::emitter_flow(0.123, 0.5, 20.0).unwrap().to_vec() };
-            assert_eq!(out.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), expected.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
-        }
+    fn check<T: Float>(name: &str, args: &[f64], expected: Vec<f64>) {
+        let number = u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes() == name.as_bytes()).unwrap()).unwrap();
+        let mut out = vec![f64::NAN]; assert!(call::<T>(number,args,&mut out).is_ok(), "{name}");
+        assert_eq!(out.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),expected.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),"{name}");
+        STATE.with(|s| s.borrow_mut().args = args.to_vec()); let code = if T::MANTISSA_DIGITS == 24 { rm_fluidnetwork_wasm_call_f32(number) } else { rm_fluidnetwork_wasm_call(number) }; assert_eq!(code,0);
+        STATE.with(|s| { let s=s.borrow(); assert_eq!(s.result.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),out.iter().map(|v| v.to_bits()).collect::<Vec<_>>()); assert_eq!(s.detail,capi::RmFluidnetworkErrorDetail::default()); });
     }
-    #[test]
-    fn given_bad_calls_when_run_then_empty_results_and_status_100() {
-        for (number, args) in [(0, vec![]), (u32::MAX, vec![1.0]), (0, vec![1.0; 4])] {
-            STATE.with(|s| s.borrow_mut().args = args);
-            assert_eq!(rm_fluidnetwork_wasm_call(number), 100);
-            assert_eq!(rm_fluidnetwork_wasm_result_len(), 0);
-            assert_eq!(rm_fluidnetwork_wasm_call_f32(number), 100);
-        }
+    fn cases<T: Float>() {
+        let f = T::from_f64;
+        macro_rules! scalar { ($name:ident, $path:path, [$($v:expr),*]) => { check::<T>(stringify!($name), &[$($v),*], vec![$path($(f($v)),*).unwrap().to_f64()]); }; }
+        macro_rules! vector { ($name:ident, $path:path, [$($v:expr),*]) => { check::<T>(stringify!($name), &[$($v),*], $path($(f($v)),*).unwrap().map(Float::to_f64).to_vec()); }; }
+        vector!(emitter_flow,fluid::emitter_flow,[0.123,0.5,20.0]); vector!(pressure_demand,fluid::pressure_demand,[0.1,0.0,20.0,10.0,0.5]);
+        scalar!(reynolds,fluid::reynolds,[0.1,0.2,0.000001]); scalar!(darcy_friction_factor,fluid::darcy_friction_factor,[10000.0,0.001]); vector!(darcy_weisbach_loss,fluid::darcy_weisbach_loss,[0.1,100.0,0.2,0.001,0.000001]);
+        vector!(colebrook_friction_factor,fluid::darcy::colebrook_friction_factor,[10000.0,0.001]); scalar!(churchill_friction_factor,fluid::darcy::churchill_friction_factor,[10000.0,0.001]); scalar!(haaland_friction_factor,fluid::darcy::haaland_friction_factor,[10000.0,0.001]);
+        scalar!(hazen_williams_resistance,fluid::hazen_williams_resistance,[100.0,0.2,100.0]); vector!(hazen_williams_loss,fluid::hazen_williams_loss,[0.1,100.0,0.2,100.0]); vector!(manning_loss,fluid::manning_loss,[0.1,100.0,0.2,0.01]); vector!(minor_loss,fluid::minor_loss,[0.1,0.2,2.0]); vector!(pump_curve_one_point,fluid::pump_curve_one_point,[0.1,50.0]);
+        let curve=[f(100.0),f(10.0),f(2.0)]; check::<T>("pump_gain",&[100.0,10.0,2.0,1.0,0.1],fluid::pump_gain(curve,T::ONE,f(0.1)).unwrap().map(Float::to_f64).to_vec()); check::<T>("pump_flow_at_head",&[100.0,10.0,2.0,1.0,50.0],fluid::pump::pump_flow_at_head(curve,T::ONE,f(50.0)).unwrap().map(Float::to_f64).to_vec());
+        check::<T>("pump_curve_three_points",&[0.0,100.0,1.0,90.0,2.0,60.0],fluid::pump_curve_three_points([[T::ZERO,f(100.0)],[T::ONE,f(90.0)],[T::TWO,f(60.0)]]).unwrap().map(Float::to_f64).to_vec());
+        let tank=fluid::Tank { elevation:T::ZERO,init_level:T::ONE,min_level:T::ZERO,max_level:f(5.0),diameter:T::TWO }; let tv=[0.0,1.0,0.0,5.0,2.0];
+        check::<T>("tank_area",&tv,vec![fluid::tank_area(&tank).unwrap().to_f64()]); check::<T>("tank_volume",&[tv.to_vec(),vec![2.0]].concat(),vec![fluid::tank_volume(&tank,T::TWO).unwrap().to_f64()]); check::<T>("tank_step",&[tv.to_vec(),vec![2.0,0.1,10.0]].concat(),vec![fluid::tank_step(&tank,T::TWO,f(0.1),f(10.0)).unwrap().to_f64()]); check::<T>("tank_fill_time",&[tv.to_vec(),vec![2.0,0.1]].concat(),vec![fluid::tank::tank_fill_time(&tank,T::TWO,f(0.1)).unwrap().to_f64()]);
+        let pairs=[[T::ZERO,T::ZERO],[f(5.0),f(10.0)]]; let cv=vec![2.0,0.0,0.0,5.0,10.0];
+        check::<T>("curve_tank_volume",&[cv.clone(),vec![2.0]].concat(),vec![fluid::tank::curve_tank_volume(&pairs,T::TWO).unwrap().to_f64()]); check::<T>("curve_tank_level",&[cv.clone(),vec![2.0]].concat(),vec![fluid::tank::curve_tank_level(&pairs,T::TWO).unwrap().to_f64()]); check::<T>("curve_tank_fill_time",&[cv.clone(),vec![2.0,0.1]].concat(),vec![fluid::tank::curve_tank_fill_time(&pairs,T::TWO,f(0.1)).unwrap().to_f64()]); check::<T>("curve_tank_step",&[cv,vec![2.0,0.1,10.0]].concat(),vec![fluid::tank::curve_tank_step(&pairs,T::TWO,f(0.1),f(10.0)).unwrap().to_f64()]);
+        check::<T>("pattern_factor",&[2.0,1.0,2.0,10.0,15.0],vec![fluid::pattern_factor(&[T::ONE,T::TWO],f(10.0),f(15.0)).unwrap().to_f64()]); check::<T>("work_len",&[1.0,1.0],vec![integer(fluid::work_len(1,1))]); check::<T>("flow_unit_factor",&[5.0],vec![fluid::flow_unit_factor::<T>(fluid::FlowUnits::Lps).to_f64()]);
+        let mut matrix=[f(4.0),T::TWO,T::TWO,f(3.0)]; let mut rhs=[f(6.0),f(5.0)]; fluid::linalg::ldlt_solve(&mut matrix,&mut rhs).unwrap(); check::<T>("ldlt_solve",&[4.0,4.0,2.0,2.0,3.0,6.0,5.0],matrix.into_iter().chain(rhs).map(Float::to_f64).collect());
+        let j=[fluid::Junction { elevation:T::ZERO,demand:f(0.01) }]; let fixed=[fluid::FixedHead { head:f(50.0) }]; let pipes=[fluid::Pipe { start:1,end:0,length:f(100.0),diameter:f(0.2),roughness:f(100.0),minor_loss:T::ZERO,open:true }]; let net=fluid::Network { junctions:&j,fixed:&fixed,pipes:&pipes }; let nv=vec![1.0,0.0,0.01,1.0,50.0,1.0,1.0,0.0,100.0,0.2,100.0,0.0,1.0];
+        check::<T>("pipe_loss",&[0.0,0.0,1.0,0.0,100.0,0.2,100.0,0.0,1.0,0.1],fluid::pipe_loss(fluid::Law::HazenWilliams,pipes.first().unwrap(),f(0.1)).unwrap().map(Float::to_f64).to_vec());
+        let (mut w,mut h,mut q)=(vec![T::ZERO;4],vec![T::ZERO],vec![T::ZERO]); fluid::check_slices(&net,&w,&h,&q).unwrap(); check::<T>("check_slices",&[nv.clone(),vec![4.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0]].concat(),vec![]);
+        let options=fluid::Options { tolerance:f(0.0001),max_iterations:100 }; let stats=fluid::gga_solve(&net,|_,x| Ok([x,T::ONE]),&options,&mut w,&mut h,&mut q).unwrap(); let mut expected=h.iter().chain(&q).copied().map(Float::to_f64).collect::<Vec<_>>(); expected.extend([integer(stats.iterations),stats.change.to_f64()]); check::<T>("gga_solve",&[nv,vec![0.0,0.0001,100.0,4.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0]].concat(),expected);
+        let model=fluid::EpsModel { junctions:&j,reservoirs:&fixed,tanks:&[],pipes:&pipes,law:fluid::Law::HazenWilliams,pattern:&[T::ONE],pattern_step:T::ONE,hydraulic_step:T::ONE,steps:1 }; let (mut js,mut fs)=(j,fixed); let mut levels=[]; fluid::eps_run(&model,&options,fluid::EpsBuffers { work:&mut w,junctions:&mut js,fixed:&mut fs },fluid::EpsResults { heads:&mut h,flows:&mut q,levels:&mut levels }).unwrap();
+        check::<T>("eps_run",&[1.0,0.0,0.01,1.0,50.0,0.0,1.0,1.0,0.0,100.0,0.2,100.0,0.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,0.0001,100.0,4.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0],h.into_iter().chain(q).map(Float::to_f64).collect());
+        let text="[JUNCTIONS]\nj 2 0.01\n[RESERVOIRS]\nr 50\n"; let bytes=text.bytes().map(f64::from).collect::<Vec<_>>(); let c=fluid::inp_counts(text).unwrap(); check::<T>("inp_counts",&bytes,[c.junctions,c.reservoirs,c.tanks,c.pipes].map(integer).to_vec());
+        let (mut ji,mut ri) = ([""],[""]); let (mut jt,mut rt)=([j[0]],[fixed[0]]); let options=fluid::inp_read::<T>(text,&mut fluid::InpTables { junction_ids:&mut ji,junctions:&mut jt,reservoir_ids:&mut ri,reservoirs:&mut rt,tank_ids:&mut [],tanks:&mut [],pipe_ids:&mut [],pipes:&mut [] }).unwrap();
+        let mut args=vec![integer(bytes.len())]; args.extend(bytes); args.extend([1.0,1.0,0.0,0.0]); check::<T>("inp_read",&args,vec![integer(ji[0].as_ptr() as usize-text.as_ptr() as usize),integer(ji[0].len()),jt[0].elevation.to_f64(),jt[0].demand.to_f64(),integer(ri[0].as_ptr() as usize-text.as_ptr() as usize),integer(ri[0].len()),rt[0].head.to_f64(),f64::from(options.units as u8),f64::from(options.headloss as u8)]);
+    }
+    #[test] fn given_all_functions_when_called_then_core_bits_f64() { cases::<f64>(); }
+    #[test] fn given_all_functions_when_called_then_core_bits_f32() { cases::<f32>(); }
+    #[test] fn given_bad_calls_when_run_then_empty_results_and_status_100() {
+        for (number,args) in [(0,vec![]),(u32::MAX,vec![1.0]),(0,vec![-1.0;4]),(10,vec![1.5,0.0])] { STATE.with(|s| { let mut s=s.borrow_mut();s.args=args;s.result=vec![1.0]; }); assert_eq!(rm_fluidnetwork_wasm_call(number),100); assert_eq!(rm_fluidnetwork_wasm_result_len(),0); assert_eq!(rm_fluidnetwork_wasm_call_f32(number),100); }
+        assert_eq!(rm_fluidnetwork_wasm_args(16_777_217),0); assert_eq!(rm_fluidnetwork_wasm_function_name(u32::MAX),0);
+        assert!(matches!(call::<f64>(0,&vec![0.0;LIMIT+1],&mut vec![]),Err(Fault::BadCall(_))));
+    }
+    #[test] fn given_catalogue_when_checked_then_matches_c_exports() {
+        let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),34); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }
     }
 }
