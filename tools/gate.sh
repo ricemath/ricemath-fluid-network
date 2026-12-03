@@ -134,4 +134,16 @@ if have cc; then
   cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -o target/capi/smoke && target/capi/smoke
 fi
 
+step "C library: example of docs/c-api.md, static and shared library, output as in the document"
+if have cc; then
+  awk '/^<!-- expected output of capi\/examples\/example.c -->$/ { m = 1; next } m && /^```text$/ { b = 1; next } b && /^```$/ { exit } b { print }' docs/c-api.md > target/capi/expected.txt
+  test -s target/capi/expected.txt
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -o target/capi/example-static
+  target/capi/example-static > target/capi/example-static.txt
+  diff -u target/capi/expected.txt target/capi/example-static.txt
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_fluid_network_capi -ldl -lpthread -lm -o target/capi/example-shared
+  LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.txt
+  diff -u target/capi/expected.txt target/capi/example-shared.txt
+fi
+
 printf '\nGATE GREEN\n'

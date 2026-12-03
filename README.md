@@ -258,6 +258,12 @@ Run `nice -n 10 tools/gate.sh` for fixture integrity, specs, formatting, lints, 
 report reproduction, host `no_std` tests and documentation checks. A passing run ends with
 `GATE GREEN`; optional tools or targets can be reported as skipped.
 
+## C library
+
+The crate `capi/` exports 71 C functions (35 for `f64`, 34 `_f32` twins and 2 error-code helpers) that
+call the functions of this crate and return their results by pointer. It is not published. See
+[docs/c-api.md](docs/c-api.md) to build, link and call it.
+
 ## Use the licence and provenance records
 
 Licensed under MIT OR Apache-2.0; choose either [MIT](LICENSE-MIT) or
