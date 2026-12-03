@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Exceptions retain the complete detail of one native call."""
 
 from ._native import LIB

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Self-contained ctypes declarations in C export order; no native state is shared."""
 
 import ctypes as ct
@@ -26,7 +27,7 @@ TYPES = dict(
             ct.c_char_p,
         ),
         strict=True,
-    )
+    ),
 )
 
 
@@ -92,11 +93,15 @@ for _suffix in ("", "_f32"):
             {
                 "_fields_": [
                     (field.split("=")[0], ctype(field.split("=")[1], _suffix)) for field in _fields
-                ]
+                ],
             },
         )
     TYPES["callback" + _suffix] = ct.CFUNCTYPE(
-        None, ct.c_size_t, ctype("d", _suffix), ctype("*d", _suffix), ct.c_void_p
+        None,
+        ct.c_size_t,
+        ctype("d", _suffix),
+        ctype("*d", _suffix),
+        ct.c_void_p,
     )
 
 # Names, return kind and C argument kinds, outputs and detail last.
