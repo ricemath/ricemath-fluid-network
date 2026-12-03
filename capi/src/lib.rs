@@ -448,6 +448,69 @@ pub extern "C" fn rm_fluidnetwork_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
 export!("Emitter flow in m^3/s and derivative per m of pressure head.", rm_fluidnetwork_emitter_flow, rm_fluidnetwork_emitter_flow_f32, (coefficient: scalar, exponent: scalar, pressure: scalar, out: out2), ricemath_fluid_network::emitter_flow(coefficient, exponent, pressure));
+#[rustfmt::skip]
+macro_rules! borrow {
+    ($p:ident, $n:expr) => {{
+        // SAFETY: export checked null; caller provides valid initialized input storage.
+        unsafe { slice($p, $n) }?
+    }};
+    (mut $p:expr, $n:expr) => {{
+        // SAFETY: export checked null; caller provides exclusive valid storage.
+        unsafe { mutable($p, $n) }?
+    }};
+}
+export!("Pressure demand and derivative.", rm_fluidnetwork_pressure_demand, rm_fluidnetwork_pressure_demand_f32, (required: scalar, p_min: scalar, p_required: scalar, pressure: scalar, exponent: scalar, out: out2), fluid::pressure_demand(required, p_min, p_required, pressure, exponent));
+export!("Reynolds number.", rm_fluidnetwork_reynolds, rm_fluidnetwork_reynolds_f32, (q: scalar, diameter: scalar, viscosity: scalar, out: out), fluid::reynolds(q, diameter, viscosity));
+export!("Darcy friction factor.", rm_fluidnetwork_darcy_friction_factor, rm_fluidnetwork_darcy_friction_factor_f32, (re: scalar, rel_roughness: scalar, out: out), fluid::darcy_friction_factor(re, rel_roughness));
+export!("Darcy-Weisbach loss and derivative.", rm_fluidnetwork_darcy_weisbach_loss, rm_fluidnetwork_darcy_weisbach_loss_f32, (q: scalar, length: scalar, diameter: scalar, roughness: scalar, viscosity: scalar, out: out2), fluid::darcy_weisbach_loss(q, length, diameter, roughness, viscosity));
+export!("Colebrook factor and derivative.", rm_fluidnetwork_colebrook_friction_factor, rm_fluidnetwork_colebrook_friction_factor_f32, (re: scalar, rel_roughness: scalar, out: out2), fluid::darcy::colebrook_friction_factor(re, rel_roughness));
+export!("Churchill friction factor.", rm_fluidnetwork_churchill_friction_factor, rm_fluidnetwork_churchill_friction_factor_f32, (re: scalar, rel_roughness: scalar, out: out), fluid::darcy::churchill_friction_factor(re, rel_roughness));
+export!("Haaland friction factor.", rm_fluidnetwork_haaland_friction_factor, rm_fluidnetwork_haaland_friction_factor_f32, (re: scalar, rel_roughness: scalar, out: out), fluid::darcy::haaland_friction_factor(re, rel_roughness));
+export!("Hazen-Williams resistance.", rm_fluidnetwork_hazen_williams_resistance, rm_fluidnetwork_hazen_williams_resistance_f32, (length: scalar, diameter: scalar, c: scalar, out: out), fluid::hazen_williams_resistance(length, diameter, c));
+export!("Hazen-Williams loss and derivative.", rm_fluidnetwork_hazen_williams_loss, rm_fluidnetwork_hazen_williams_loss_f32, (q: scalar, length: scalar, diameter: scalar, c: scalar, out: out2), fluid::hazen_williams_loss(q, length, diameter, c));
+export!("Core solve scratch length; rejects count overflow.", rm_fluidnetwork_work_len, rm_fluidnetwork_work_len_f32, (junctions: size, pipes: size, out: count), {
+    junctions.checked_add(1).and_then(|n| junctions.checked_mul(n)).and_then(|n| pipes.checked_mul(2).and_then(|p| n.checked_add(p))).ok_or(input_error("junctions", "work length overflows"))?;
+    Ok(fluid::work_len(junctions, pipes))
+});
+export!("Validate solve slices; net scratch stores converted core models.", rm_fluidnetwork_check_slices, rm_fluidnetwork_check_slices_f32, (net: net, work: input, work_len: size, heads: input, heads_len: size, flows: input, flows_len: size), {
+    let mut arena = Arena { rest: borrow!(mut net.scratch.data, net.scratch.len) };
+    // SAFETY: nested pointers checked by export; scratch is disjoint caller storage.
+    let net = unsafe { network(net, &mut arena) }?;
+    fluid::check_slices(&net, borrow!(work, work_len), borrow!(heads, heads_len), borrow!(flows, flows_len))
+});
+export!("LDLT solve; scratch stages a and b, which change only on success.", rm_fluidnetwork_ldlt_solve, rm_fluidnetwork_ldlt_solve_f32, (a: buffer, a_len: size, b: buffer, b_len: size, scratch: scratch), {
+    let mut arena = Arena { rest: borrow!(mut scratch.data, scratch.len) };
+    let a_dst = borrow!(mut a, a_len); let b_dst = borrow!(mut b, b_len);
+    let zero = fluid::Float::ZERO;
+    let aa = arena.take(a_len, zero)?; let bb = arena.take(b_len, zero)?;
+    aa.copy_from_slice(a_dst); bb.copy_from_slice(b_dst);
+    fluid::ldlt_solve(aa, bb)?; a_dst.copy_from_slice(aa); b_dst.copy_from_slice(bb); Ok(())
+});
+export!("GGA solve; callback writes two values, NaN is an input error named loss.", rm_fluidnetwork_gga_solve, rm_fluidnetwork_gga_solve_f32, (net: net, loss: callback, ctx: context, options: options, work: buffer, work_len: size, heads: buffer, heads_len: size, flows: buffer, flows_len: size, out: stats), {
+    let mut arena = Arena { rest: borrow!(mut net.scratch.data, net.scratch.len) };
+    // SAFETY: all nested pointers checked; scratch is disjoint caller storage.
+    let net = unsafe { network(net, &mut arena) }?;
+    let h_dst = borrow!(mut heads, heads_len); let q_dst = borrow!(mut flows, flows_len);
+    let hs = arena.take(heads_len, fluid::Float::ZERO)?; let qs = arena.take(flows_len, fluid::Float::ZERO)?;
+    let callback = loss.ok_or(input_error("loss", "missing callback"))?;
+    let stats = fluid::gga_solve(&net, |k, q| {
+        let mut pair = [q; 2];
+        // SAFETY: caller supplies a C callback writing two values without unwinding, with valid ctx.
+        unsafe { callback(k, q, pair.as_mut_ptr(), ctx) };
+        if pair.iter().all(|v| v.is_finite()) { Ok(pair) } else { Err(input_error("loss", "callback values must be finite")) }
+    }, &fluid::Options { tolerance: options.tolerance, max_iterations: options.max_iterations }, borrow!(mut work, work_len), hs, qs)?;
+    h_dst.copy_from_slice(hs); q_dst.copy_from_slice(qs); Ok(stats.into())
+});
+export!("Count input sections; text is UTF-8 bytes and length.", rm_fluidnetwork_inp_counts, rm_fluidnetwork_inp_counts_f32, (text: bytes, text_len: size, out: counts), {
+    let text = core::str::from_utf8(borrow!(text, text_len)).map_err(|_| input_error("text", "must be UTF-8"))?;
+    fluid::inp_counts(text).map(RmInpCounts::from)
+});
+export!("Parse input into caller tables; all tables and out change only on success.", rm_fluidnetwork_inp_read, rm_fluidnetwork_inp_read_f32, (text: bytes, text_len: size, tables: tables, out: parsed), {
+    let text = core::str::from_utf8(borrow!(text, text_len)).map_err(|_| input_error("text", "must be UTF-8"))?;
+    // SAFETY: all nested pointers checked; caller arrays and scratch are valid and disjoint.
+    unsafe { parse(text, tables) }
+});
+export!("Flow unit factor in m^3/s per file unit; codes 0 through 9 follow FlowUnits.", rm_fluidnetwork_flow_unit_factor, rm_fluidnetwork_flow_unit_factor_f32, (units: code, out: out), Ok(fluid::flow_unit_factor(unit(units)?)));
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
