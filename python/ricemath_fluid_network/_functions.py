@@ -20,7 +20,10 @@ HeadlossFormula = enum.IntEnum(
 RESULTS = {
     name: make_dataclass(
         name,
-        [(field, int if kind is ct.c_size_t else float) for field, kind in TYPES[name]._fields_],
+        [
+            (field, float if kind in (ct.c_double, ct.c_float) else int)
+            for field, kind in TYPES[name]._fields_
+        ],
         frozen=True,
     )
     for name in ("InpCounts", "InpOptions", "Stats")
