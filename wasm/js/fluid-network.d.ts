@@ -34,6 +34,7 @@ export type InpCounts = Readonly<{ junctions: number; reservoirs: number; tanks:
 export type Values = Readonly<{ values: readonly number[] }>;
 
 export interface Functions {
+  call(name: string, args?: readonly Arg[]): readonly number[];
   emitterFlow(coefficient: Arg, exponent: Arg, pressure: Arg): FlowSlope;
   pressureDemand(required: Arg, p_min: Arg, p_required: Arg, pressure: Arg, exponent: Arg): FlowSlope;
   reynolds(q: Arg, diameter: Arg, viscosity: Arg): number;
@@ -71,11 +72,7 @@ export interface Functions {
 }
 
 /** A precision object: `call` by function name, plus one member per function. */
-export type Precision = Readonly<
-  Functions & {
-    call(name: string, args?: readonly Arg[]): readonly number[];
-  }
->;
+export type Precision = Readonly<Functions>;
 
 export interface Loaded {
   readonly version: string;
