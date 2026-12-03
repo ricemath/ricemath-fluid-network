@@ -113,8 +113,7 @@ fn host(slot: u32, x: f64) -> f64 {
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     out.clear(); bounded(args.len())?;
     let name = FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).ok_or(Fault::BadCall("unknown function"))?;
-    let mut a = Reader(args); let mut result = Vec::new();
-    let junction = |a: &mut Reader<'_>| -> Result<fluid::Junction<T>, Fault> { Ok(fluid::Junction { elevation: a.number()?, demand: a.number()? }) };
+    let mut a = Reader(args); let mut result = Vec::new(); let junction = |a: &mut Reader<'_>| -> Result<fluid::Junction<T>, Fault> { Ok(fluid::Junction { elevation: a.number()?, demand: a.number()? }) };
     let fixed = |a: &mut Reader<'_>| -> Result<fluid::FixedHead<T>, Fault> { Ok(fluid::FixedHead { head: a.number()? }) };
     let pipe = |a: &mut Reader<'_>| -> Result<fluid::Pipe<T>, Fault> { let (start, end, length, diameter, roughness, minor_loss, open) = (a.size()?, a.size()?, a.number()?, a.number()?, a.number()?, a.number()?, a.size()?);
             if open > 1 { return Err(Fault::BadCall("invalid bool")); } Ok(fluid::Pipe { start, end, length, diameter, roughness, minor_loss, open: open == 1 }) };
