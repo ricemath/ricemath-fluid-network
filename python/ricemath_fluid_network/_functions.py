@@ -1,8 +1,9 @@
 """Table-driven public calls; caller lists are copied back only after success."""
 
-import ctypes as C
+import ctypes as ct
 import enum
 import inspect
+import sys
 from collections.abc import Callable
 from dataclasses import make_dataclass
 
@@ -10,10 +11,17 @@ from ._errors import check
 from ._native import LIB, PROTOTYPES, TYPES, ctype
 
 FlowUnits = enum.IntEnum("FlowUnits", "CFS GPM MGD IMGD AFD LPS LPM MLD CMH CMD", start=0)
-HeadlossFormula = enum.IntEnum("HeadlossFormula", "HazenWilliams DarcyWeisbach ChezyManning", start=0)
-RESULTS = {name: make_dataclass(name, [(field, int if kind is C.c_size_t else float)
-           for field, kind in TYPES[name]._fields_], frozen=True)
-           for name in ("InpCounts", "InpOptions", "Stats")}
+HeadlossFormula = enum.IntEnum(
+    "HeadlossFormula", "HazenWilliams DarcyWeisbach ChezyManning", start=0
+)
+RESULTS = {
+    name: make_dataclass(
+        name,
+        [(field, int if kind is ct.c_size_t else float) for field, kind in TYPES[name]._fields_],
+        frozen=True,
+    )
+    for name in ("InpCounts", "InpOptions", "Stats")
+}
 PARAMETERS = """
 emitter_flow coefficient exponent pressure
 pressure_demand required p_min p_required pressure exponent
@@ -35,10 +43,53 @@ flow_unit_factor units
 """
 
 
+def _callback(loss: Callable, failures: list, suffix: str) -> object:
+    def callback(index: int, q: float, out: object, context: object) -> None:
+        del context
+        try:
+            out[0], out[1] = loss(index, q)
+        finally:
+            error = sys.exc_info()[1]
+            if error is not None:
+                failures.append(error)
+                out[0] = out[1] = float("nan")
+                return
+
+    return TYPES["callback" + suffix](callback)
+
+
+def _argument(parameter: str, value: object, state: tuple) -> None:
+    bound, suffix, values, buffers, failures = state
+    if parameter in {"a", "b", "work", "heads", "flows"}:
+        array = (ctype("d", suffix) * len(value))(*value)
+        buffers.append((value, array))
+        values.extend((array, len(value)))
+    elif parameter == "text":
+        array = (ct.c_uint8 * len(value.encode())).from_buffer_copy(value.encode())
+        if "tables" in bound:
+            bound["tables"].text_owner = array
+        values.extend((array, len(array)))
+    elif parameter == "loss":
+        values.extend((_callback(value, failures, suffix), None))
+    else:
+        values.append(value)
+
+
+def _result(name: str, output: object) -> object:
+    if not isinstance(output, ct.Structure):
+        return tuple(output) if isinstance(output, ct.Array) else getattr(output, "value", None)
+    result_name = {"inp_counts": "InpCounts", "inp_read": "InpOptions"}.get(name, "Stats")
+    fields = [getattr(output, field) for field, _ in output._fields_]
+    if name == "inp_read":
+        fields = [FlowUnits(fields[0]), HeadlossFormula(fields[1])]
+    return RESULTS[result_name](*fields)
+
+
 def factory(name: str, parameters: list[str], suffix: str) -> Callable:
     """Build one typed native call with the corresponding Rust signature."""
-    signature = inspect.Signature([inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD)
-                                  for p in parameters])
+    signature = inspect.Signature(
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in parameters]
+    )
     native_name = name + suffix
     native = getattr(LIB, "rm_fluidnetwork_" + native_name)
     kinds = PROTOTYPES[native_name][1]
@@ -46,55 +97,30 @@ def factory(name: str, parameters: list[str], suffix: str) -> Callable:
     def function(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
         values, buffers, failures = [], [], []
-
-        def callback(index: int, q: float, out: object, context: object) -> None:
-            del context
-            try:
-                out[0], out[1] = bound["loss"](index, q)
-            except BaseException as error:
-                failures.append(error)
-                out[0] = out[1] = float("nan")
-
         for parameter, value in bound.items():
-            if parameter in {"a", "b", "work", "heads", "flows"}:
-                array = (ctype("d", suffix) * len(value))(*value)
-                buffers.append((value, array))
-                values.extend((array, len(value)))
-            elif parameter == "text":
-                # Input IDs borrow this storage, retained by the caller tables.
-                array = (C.c_uint8 * len(value.encode())).from_buffer_copy(value.encode())
-                if "tables" in bound:
-                    bound["tables"].text_owner = array
-                values.extend((array, len(array)))
-            elif parameter == "loss":
-                values.extend((TYPES["callback" + suffix](callback), None))
-            else:
-                values.append(value)
+            _argument(parameter, value, (bound, suffix, values, buffers, failures))
         if name == "ldlt_solve":
-            scratch = (C.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
+            scratch = (ct.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
             values.append(TYPES["Slice_u8"](scratch, len(scratch)))
         output = kinds[-2]._type_() if name not in {"ldlt_solve", "check_slices"} else None
         if output is not None:
-            values.append(C.byref(output))
+            values.append(ct.byref(output))
         detail = TYPES["FluidnetworkErrorDetail"]()
-        status = native(*values, C.byref(detail))
+        status = native(*values, ct.byref(detail))
         if failures:
             raise failures[0]
         check(status, detail)
         for original, array in buffers:
             original[:] = array[:]
-        if isinstance(output, C.Structure):
-            result_name = {"inp_counts": "InpCounts", "inp_read": "InpOptions"}.get(name, "Stats")
-            fields = [getattr(output, field) for field, _ in output._fields_]
-            if name == "inp_read":
-                fields = [FlowUnits(fields[0]), HeadlossFormula(fields[1])]
-            return RESULTS[result_name](*fields)
-        return tuple(output) if isinstance(output, C.Array) else getattr(output, "value", None)
+        return _result(name, output)
 
     function.__name__, function.__doc__ = native_name, f"Call {name} with caller-owned buffers."
     function.__signature__ = signature
     return function
 
 
-FUNCTIONS = {row.split()[0] + suffix: factory(row.split()[0], row.split()[1:], suffix)
-             for row in PARAMETERS.strip().splitlines() for suffix in ("", "_f32")}
+FUNCTIONS = {
+    row.split()[0] + suffix: factory(row.split()[0], row.split()[1:], suffix)
+    for row in PARAMETERS.strip().splitlines()
+    for suffix in ("", "_f32")
+}
