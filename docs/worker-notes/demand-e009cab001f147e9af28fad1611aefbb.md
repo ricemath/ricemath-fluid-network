@@ -10,3 +10,4 @@ Workspace, no_std tests, documentation and embedded-target build passed. Full ga
 Full gate reached Go staticcheck, which failed writing its default read-only cache. Re-running with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target; no gate or project configuration changes.
 Reviewed retained changes: the earlier part 2 export-count update was inherited and remains untouched. This attempt changes the argument helper and part 3 tests, plus the required work record.
 The cache-adjusted gate has passed workspace and no_std tests again; no new failures or source changes. Awaiting the remaining Go, C, WebAssembly and Perl checks.
+Writable tool caches resolved the environment failure: staticcheck and golangci-lint pass with 0 issues. Go race tests and the remaining binding checks are running.
