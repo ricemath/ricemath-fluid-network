@@ -8,3 +8,4 @@ All four focused Rust tests now pass (7.19 s total); Ruff and the baseline check
 Clippy found unnecessary raw-string hashes in the new tests; removed them. Gate fixture replay, byte-for-byte validation report, host no_std and microcontroller build pass; Go checks are still running.
 Initial gate stopped because staticcheck tried to write its cache outside the writable checkout. Rerun with XDG_CACHE_HOME under target/ so lint caches stay within the sandbox.
 Final gate rerun has passed all Rust, Python, shell and fixture/report checks with the writable cache override; waiting for Go lint, race tests and cross builds. Clippy now passes without new exceptions.
+Go lint reports zero issues; race-detector tests are compiling/running. The checker baseline still totals 3 and git diff --check is clean; no implementation changes remain.
