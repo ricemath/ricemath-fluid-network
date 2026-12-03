@@ -36,12 +36,12 @@ fn check_attributes(source: &str, count: usize, faults: usize) {
 #[test]
 fn reason_strings_do_not_add_directives_or_hide_lint_counts() {
     check_attributes(
-        r##"#[expect(dead_code, unused_imports, reason = "example: allow(x), expect(y)")]"##,
+        r#"#[expect(dead_code, unused_imports, reason = "example: allow(x), expect(y)")]"#,
         2,
         0,
     );
     check_attributes(
-        r##"#[cfg_attr(feature = "allow(x)", expect(dead_code, reason = "example"))]"##,
+        r#"#[cfg_attr(feature = "allow(x)", expect(dead_code, reason = "example"))]"#,
         1,
         0,
     );
@@ -49,8 +49,8 @@ fn reason_strings_do_not_add_directives_or_hide_lint_counts() {
 
 #[test]
 fn nested_comments_do_not_hide_real_attributes() {
-    check_attributes(r##"/* outer /* inner */ " */ #[allow(dead_code)]"##, 0, 1);
-    check_attributes(r##"/* outer /* inner */ #[allow(dead_code)] */"##, 0, 0);
+    check_attributes(r#"/* outer /* inner */ " */ #[allow(dead_code)]"#, 0, 1);
+    check_attributes(r"/* outer /* inner */ #[allow(dead_code)] */", 0, 0);
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn real_directives_require_reasons_and_count_each_lint() {
     check_attributes("#[cfg_attr(test, allow(dead_code))]", 0, 1);
     check_attributes("#[expect(dead_code)]", 1, 1);
     check_attributes(
-        r##"#![expect(dead_code, unused_imports, reason = "test") ]"##,
+        r#"#![expect(dead_code, unused_imports, reason = "test") ]"#,
         2,
         0,
     );
