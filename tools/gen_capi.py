@@ -200,7 +200,7 @@ def main() -> int:
         output = generate((ROOT / "capi/src/lib.rs").read_text(encoding="utf-8"))
         path = ROOT / HEADER
         if sys.argv[1:]:
-            if not path.exists() or path.read_text(encoding="utf-8") != output:
+            if not path.exists() or path.read_bytes() != output.encode("utf-8"):
                 print(f"not current: {HEADER}", file=sys.stderr)
                 return 1
         else:
