@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use Test2::V0;
 use Carp                         qw(croak);
+use Cwd                          qw(abs_path);
 use File::Spec                   ();
 use FindBin                      ();
 use Math::RiceMath::FluidNetwork ();
@@ -16,8 +17,8 @@ sub read_text {
     return $text;
 }
 
-my $perl_dir = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
-my $root     = File::Spec->catdir( $perl_dir,     File::Spec->updir );
+my $perl_dir = abs_path( File::Spec->catdir( $FindBin::Bin, File::Spec->updir ) );
+my $root     = File::Spec->catdir( $perl_dir, File::Spec->updir );
 my $script   = File::Spec->catfile( $perl_dir, 'examples', 'example.pl' );
 my $document = read_text( File::Spec->catfile( $root, 'docs', 'perl.md' ) );
 
