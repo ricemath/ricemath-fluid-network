@@ -1,6 +1,8 @@
 //! Stateless C boundary for fluid network hydraulics.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::c_char;
+#[rustfmt::skip]
+macro_rules! part_two_support { () => {
 use core::{ffi::c_void, mem::{align_of, size_of}};
 use ricemath_fluid_network::{self as fluid, Float};
 #[rustfmt::skip]
@@ -112,13 +114,56 @@ impl<'a> Arena<'a> {
         let data = used.as_mut_ptr().wrapping_add(padding).cast::<T>();
         for i in 0..len {
             // SAFETY: checked byte extent and alignment; each element is disjoint and initialized once.
-            unsafe { data.add(i).write(value) };
+            unsafe { data.wrapping_add(i).write(value) };
         }
         // SAFETY: initialized aligned range belongs exclusively to this arena allocation.
         Ok(unsafe { core::slice::from_raw_parts_mut(data, len) })
     }
 }
 
+unsafe fn network<'a, T: Float>(net: RmNetwork<T>, arena: &mut Arena<'a>) -> Result<fluid::Network<'a, T>, Error> {
+    let j = arena.take(net.junctions.len, fluid::Junction { elevation: T::ZERO, demand: T::ZERO })?;
+    let f = arena.take(net.fixed.len, fluid::FixedHead { head: T::ZERO })?;
+    let p = arena.take(net.pipes.len, empty_pipe())?;
+    // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
+    let js = unsafe { slice(net.junctions.data, net.junctions.len) }?;
+    // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
+    let fs = unsafe { slice(net.fixed.data, net.fixed.len) }?;
+    // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
+    let ps = unsafe { slice(net.pipes.data, net.pipes.len) }?;
+    for (a, b) in j.iter_mut().zip(js) { *a = fluid::Junction { elevation: b.elevation, demand: b.demand }; }
+    for (a, b) in f.iter_mut().zip(fs) { *a = fluid::FixedHead { head: b.head }; }
+    for (a, b) in p.iter_mut().zip(ps) {
+        if b.open != 0 && b.open != 1 { return Err(input_error("pipes", "open must be 0 or 1")); }
+        *a = fluid::Pipe { start: b.start, end: b.end, length: b.length, diameter: b.diameter, roughness: b.roughness, minor_loss: b.minor_loss, open: b.open == 1 };
+    }
+    Ok(fluid::Network { junctions: j, fixed: f, pipes: p })
+}
+fn empty_pipe<T: Float>() -> fluid::Pipe<T> {
+    fluid::Pipe { start: 0, end: 0, length: T::ZERO, diameter: T::ZERO, roughness: T::ZERO, minor_loss: T::ZERO, open: false }
+}
+unsafe fn parse<T: Float>(text: &str, tables: RmInpTables<T>) -> Result<RmInpOptions, Error> {
+    // SAFETY: nested scratch pointer was checked; caller gives exclusive byte storage.
+    let mut arena = Arena { rest: unsafe { mutable(tables.scratch.data, tables.scratch.len) }? };
+    let mut t = fluid::InpTables {
+        junction_ids: arena.take(tables.junction_ids.len, "")?, junctions: arena.take(tables.junctions.len, fluid::Junction { elevation: T::ZERO, demand: T::ZERO })?,
+        reservoir_ids: arena.take(tables.reservoir_ids.len, "")?, reservoirs: arena.take(tables.reservoirs.len, fluid::FixedHead { head: T::ZERO })?,
+        tank_ids: arena.take(tables.tank_ids.len, "")?, tanks: arena.take(tables.tanks.len, fluid::Tank { elevation: T::ZERO, init_level: T::ZERO, min_level: T::ZERO, max_level: T::ZERO, diameter: T::ZERO })?,
+        pipe_ids: arena.take(tables.pipe_ids.len, "")?, pipes: arena.take(tables.pipes.len, empty_pipe())?,
+    };
+    let options = fluid::inp_read(text, &mut t)?;
+    macro_rules! copy { ($field:ident, $convert:expr) => {{
+        // SAFETY: output pointer checked by the export and valid for the declared length.
+        let dst = unsafe { mutable(tables.$field.data, tables.$field.len) }?;
+        for (a, b) in dst.iter_mut().zip(t.$field.iter().copied()) { *a = ($convert)(b); }
+    }}; }
+    copy!(junctions, RmJunction::from); copy!(reservoirs, RmFixedHead::from); copy!(tanks, RmTank::from); copy!(pipes, RmPipe::from);
+    let id = |s: &str| RmText { data: s.as_ptr(), len: s.len() };
+    copy!(junction_ids, id); copy!(reservoir_ids, id); copy!(tank_ids, id); copy!(pipe_ids, id);
+    Ok(options.into())
+}
+}; }
+part_two_support!();
 use ricemath_fluid_network::Error;
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -300,22 +345,56 @@ unsafe fn finish(result: Result<(), Fault>, detail: *mut RmFluidnetworkErrorDeta
     }
     value.code
 }
+/// C ABI rules: f64 is double and T has double/float twins; integer widths are retained.
+/// Bool is int32_t 0/1. Slices use pointer and size_t length, even empty pointers are non-null.
+/// Results use repr(C) mirrors and From; Option is value plus int32_t flag; Vec uses caller
+/// buffer, capacity and written count. Callbacks use a C function pointer and void *ctx.
+/// Data-free enums use int32_t codes. Outputs precede optional caller-owned detail.
+#[rustfmt::skip]
 macro_rules! abi {
     (scalar, $t:ty) => { $t };
     (out2, $t:ty) => { *mut [$t; 2] };
-    (put, scalar, $result:ident, $p:ident) => { $result };
-    (put, out2, $result:ident, $p:ident) => {{
-        // SAFETY: run checked null; the caller guarantees valid output storage.
+    (size, $t:ty) => { usize };
+    (code, $t:ty) => { i32 };
+    (input, $t:ty) => { *const $t };
+    (buffer, $t:ty) => { *mut $t };
+    (bytes, $t:ty) => { *const u8 };
+    (context, $t:ty) => { *mut c_void };
+    (callback, $t:ty) => { Option<unsafe extern "C" fn(usize, $t, *mut $t, *mut c_void)> };
+    (net, $t:ty) => { RmNetwork<$t> };
+    (tables, $t:ty) => { RmInpTables<$t> };
+    (options, $t:ty) => { RmOptions<$t> };
+    (scratch, $t:ty) => { RmSlice<u8> };
+    (out, $t:ty) => { *mut $t };
+    (count, $t:ty) => { *mut usize };
+    (counts, $t:ty) => { *mut RmInpCounts };
+    (parsed, $t:ty) => { *mut RmInpOptions };
+    (stats, $t:ty) => { *mut RmStats<$t> };
+    (put, out2, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (write, $result:ident, $p:ident) => {{
+        // SAFETY: run checked null; caller supplies valid writable output storage.
         unsafe { put($result, $p) }
     }};
+    (put, out, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, count, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, counts, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, parsed, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, stats, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, $kind:ident, $result:ident, $p:ident) => { $result };
 }
 #[rustfmt::skip]
 macro_rules! null {
-    (scalar, $value:ident) => { false };
-    (out2, $value:ident) => { $value.is_null() };
+    (net, $v:ident) => { $v.junctions.data.is_null() || $v.fixed.data.is_null() || $v.pipes.data.is_null() || $v.scratch.data.is_null() };
+    (tables, $v:ident) => { $v.junction_ids.data.is_null() || $v.junctions.data.is_null() || $v.reservoir_ids.data.is_null() || $v.reservoirs.data.is_null() || $v.tank_ids.data.is_null() || $v.tanks.data.is_null() || $v.pipe_ids.data.is_null() || $v.pipes.data.is_null() || $v.scratch.data.is_null() };
+    (scratch, $v:ident) => { $v.data.is_null() };
+    (callback, $v:ident) => { $v.is_none() };
+    (scalar, $v:ident) => { false }; (size, $v:ident) => { false }; (code, $v:ident) => { false };
+    (options, $v:ident) => { false }; (context, $v:ident) => { false };
+    ($kind:ident, $v:ident) => { $v.is_null() };
 }
 #[rustfmt::skip]
 macro_rules! names {
+    (net, $v:ident) => { &["net", "junctions", "fixed", "pipes", "scratch"] };
     ($kind:ident, $value:ident) => { &[stringify!($value)] };
 }
 macro_rules! export {
@@ -323,7 +402,8 @@ macro_rules! export {
         #[doc = $doc]
         ///
         /// # Safety
-        /// Non-null pointers must be aligned, valid and disjoint; out holds two values.
+        /// Non-null pointers must be aligned, valid for their declared lengths and disjoint.
+        /// Byte scratch may be modified on failure; all other outputs are unchanged.
         /// The optional detail may be null.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f64($($p: abi!($kind, f64),)* detail: *mut RmFluidnetworkErrorDetail) -> i32 {
@@ -335,7 +415,8 @@ macro_rules! export {
         #[doc = $doc]
         ///
         /// # Safety
-        /// Non-null pointers must be aligned, valid and disjoint; out holds two values.
+        /// Non-null pointers must be aligned, valid for their declared lengths and disjoint.
+        /// Byte scratch may be modified on failure; all other outputs are unchanged.
         /// The optional detail may be null.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f32($($p: abi!($kind, f32),)* detail: *mut RmFluidnetworkErrorDetail) -> i32 {
