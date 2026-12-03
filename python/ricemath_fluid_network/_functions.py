@@ -116,7 +116,8 @@ def factory(name: str, parameters: list[str], suffix: str) -> Callable:
         if "tables" in bound:
             bound["tables"].text_owner = values[0]
         for original, array in buffers:
-            original[:] = array[:]
+            if name != "check_slices":
+                original[:] = array[:]
         return _result(name, output)
 
     function.__name__, function.__doc__ = native_name, f"Call {name} with caller-owned buffers."

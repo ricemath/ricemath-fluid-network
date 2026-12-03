@@ -327,3 +327,18 @@ def test_complete_error_detail(index: int) -> None:
         (error.expected, error.found, error.index, error.expected_value, error.found_value),
         (3, 2, 1, 1.5, 2.5),
     )
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_check_slices_preserves_inputs(suffix: str) -> None:
+    """Given valid buffers, then validation leaves every caller value unchanged."""
+    row = next(r for r in ROWS if r[1] == "f64" and r[2] == "13" and r[6] == "0")
+    net = network(numbers(row[4]), suffix)
+    buffers = [
+        [0.1] * api.work_len(net.junctions.len, net.pipes.len),
+        [0.1] * net.junctions.len,
+        [0.1] * net.pipes.len,
+    ]
+    before = [buffer[:] for buffer in buffers]
+    getattr(api, "check_slices" + suffix)(net, *buffers)
+    EQ(buffers, before)
