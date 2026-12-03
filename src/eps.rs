@@ -349,9 +349,12 @@ mod mutation_tests {
             },
         ] {
             let bad = [junction];
-            model.junctions = &bad;
+            let bad_model = EpsModel {
+                junctions: &bad,
+                ..model
+            };
             assert!(matches!(
-                check_network(&model),
+                check_network(&bad_model),
                 Err(Error::InvalidInput {
                     name: "junctions",
                     ..
@@ -371,6 +374,10 @@ mod mutation_tests {
                 ..pipes[0]
             },
             Pipe {
+                length: f64::INFINITY,
+                ..pipes[0]
+            },
+            Pipe {
                 diameter: f64::NAN,
                 ..pipes[0]
             },
@@ -384,9 +391,12 @@ mod mutation_tests {
             },
         ] {
             let bad_pipes = [bad];
-            model.pipes = &bad_pipes;
+            let bad_model = EpsModel {
+                pipes: &bad_pipes,
+                ..model
+            };
             assert!(matches!(
-                check_network(&model),
+                check_network(&bad_model),
                 Err(Error::InvalidInput { name: "pipes", .. })
             ));
         }
