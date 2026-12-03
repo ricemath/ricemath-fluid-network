@@ -1,3 +1,0 @@
-FNET-MUTANTS-2-INP-LAW-MODEL: tests for 2 of 3 missed mutants, 1 listed as equivalent
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
