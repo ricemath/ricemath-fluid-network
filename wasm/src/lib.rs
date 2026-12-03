@@ -13,11 +13,8 @@ pub enum Fault {
     /// The core rejected the hydraulic input.
     Core(fluid::Error),
 }
-impl From<fluid::Error> for Fault {
-    fn from(e: fluid::Error) -> Self {
-        Self::Core(e)
-    }
-}
+#[rustfmt::skip]
+impl From<fluid::Error> for Fault { fn from(e: fluid::Error) -> Self { Self::Core(e) } }
 const LIMIT: usize = 16_777_216;
 #[rustfmt::skip]
 macro_rules! catalogue { ($($name:ident => [$($params:expr),*];)*) => {
@@ -207,17 +204,15 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
 #[rustfmt::skip]
 fn address<T>(p: *const T) -> u32 { let bytes = (p as usize).to_le_bytes(); u32::from_le_bytes([bytes.first().copied().unwrap_or(0),bytes.get(1).copied().unwrap_or(0),bytes.get(2).copied().unwrap_or(0),bytes.get(3).copied().unwrap_or(0)]) }
 #[derive(Default)]
-struct State {
-    args: Vec<f64>,
-    result: Vec<f64>,
-    detail: capi::RmFluidnetworkErrorDetail,
-}
+#[rustfmt::skip]
+struct State { invalid_args: bool, args: Vec<f64>, result: Vec<f64>, detail: capi::RmFluidnetworkErrorDetail }
 std::thread_local! { static STATE: RefCell<State> = RefCell::new(State::default()); }
 #[rustfmt::skip]
 fn run<T: Float>(function: u32) -> i32 {
     STATE.with(|state| {
         let Ok(mut s) = state.try_borrow_mut() else { return RM_FLUIDNETWORK_WASM_BAD_CALL; };
-        let State { args, result, detail } = &mut *s;
+        let State { args, result, detail, invalid_args } = &mut *s;
+        if *invalid_args { return RM_FLUIDNETWORK_WASM_BAD_CALL; }
         *detail = match call::<T>(function,args,result) {
             Ok(()) => capi::RmFluidnetworkErrorDetail::default(),
             Err(Fault::Core(e)) => capi::fault_of(&e, PARAMS.get(usize::try_from(function).unwrap_or(usize::MAX)).copied().unwrap_or(&[])).detail(),
@@ -231,7 +226,7 @@ macro_rules! exports { ($($name:ident($($p:ident:$ty:ty),*) -> $ret:ty $body:blo
     #[unsafe(no_mangle)] pub extern "C" fn $name($($p:$ty),*) -> $ret $body
 )* }; }
 exports! {
-    rm_fluidnetwork_wasm_args(count:u32) -> u32 { STATE.with(|s| { let Ok(mut s) = s.try_borrow_mut() else { return 0; }; s.result.clear(); s.detail = capi::RmFluidnetworkErrorDetail::default(); if usize::try_from(count).unwrap_or(usize::MAX) > LIMIT { s.args.clear(); s.detail.code = 100; return 0; } s.args.resize(usize::try_from(count).unwrap_or(0),0.0); address(s.args.as_mut_ptr()) }) }
+    rm_fluidnetwork_wasm_args(count:u32) -> u32 { STATE.with(|s| { let Ok(mut s) = s.try_borrow_mut() else { return 0; }; s.result.clear(); s.detail = capi::RmFluidnetworkErrorDetail::default(); s.invalid_args = usize::try_from(count).unwrap_or(usize::MAX) > LIMIT; if s.invalid_args { s.args.clear(); s.detail.code = 100; return 0; } s.args.resize(usize::try_from(count).unwrap_or(0),0.0); address(s.args.as_mut_ptr()) }) }
     rm_fluidnetwork_wasm_call(function:u32) -> i32 { run::<f64>(function) }
     rm_fluidnetwork_wasm_call_f32(function:u32) -> i32 { run::<f32>(function) }
     rm_fluidnetwork_wasm_result_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.result.as_ptr()))) }
@@ -283,7 +278,7 @@ mod tests {
     #[test] fn given_all_functions_when_called_then_core_bits_f32() { cases::<f32>(); }
     #[test] fn given_bad_calls_when_run_then_empty_results_and_status_100() {
         for (number,args) in [(0,vec![]),(u32::MAX,vec![1.0]),(0,vec![-1.0;4]),(10,vec![1.5,0.0])] { STATE.with(|s| { let mut s=s.borrow_mut();s.args=args;s.result=vec![1.0]; }); assert_eq!(rm_fluidnetwork_wasm_call(number),100); assert_eq!(rm_fluidnetwork_wasm_result_len(),0); assert_eq!(rm_fluidnetwork_wasm_call_f32(number),100); }
-        assert_eq!(rm_fluidnetwork_wasm_args(16_777_217),0); assert_eq!(rm_fluidnetwork_wasm_function_name(u32::MAX),0);
+        assert_eq!(rm_fluidnetwork_wasm_args(16_777_217),0); assert_eq!(rm_fluidnetwork_wasm_call(14),100); assert_eq!(rm_fluidnetwork_wasm_function_name(u32::MAX),0);
         assert!(matches!(call::<f64>(0,&vec![0.0;LIMIT+1],&mut vec![]),Err(Fault::BadCall(_))));
     }
     #[test] fn given_core_errors_when_run_then_c_code_and_detail_per_module() {
