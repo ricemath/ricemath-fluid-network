@@ -121,7 +121,7 @@ mkdir -p target/capi
 step "C library: header names equal the exported symbols"
 if have nm; then
   nm -D --defined-only target/release/libricemath_fluid_network_capi.so | awk '$3 ~ /^rm_fluidnetwork_/ { print $3 }' | sort > target/capi/exported.txt
-  sed -n 's/^[^/]*\b\(rm_fluidnetwork_[a-z0-9_]*\)(.*/\1/p' capi/include/ricemath_fluidnetwork.h | sort > target/capi/declared.txt
+  sed -n 's/^.*\b\(rm_fluidnetwork_[a-z0-9_]*\)(.*/\1/p' capi/include/ricemath_fluidnetwork.h | sort > target/capi/declared.txt
   diff -u target/capi/declared.txt target/capi/exported.txt
 fi
 step "C library: header is valid C99 and C++11"
