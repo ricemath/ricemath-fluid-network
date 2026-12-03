@@ -15,6 +15,13 @@ use Replay ();
 
 # Given native references, when replayed, then status, bits and detail agree.
 my $rows = Replay::read_rows();
+# Given reference bits, when decoded and packed, then both precisions roundtrip.
+is( Replay::encode_bits( Replay::decode_bits( $rows->[0][4] ) ), $rows->[0][4],
+    'double wire bits roundtrip' );
+my ($single_row) = grep { $_->[1] eq 'f32' && $_->[6] == 0 && $_->[2] < 10 } @{$rows};
+is( Replay::encode_bits( [ map { Replay::single($_) }
+            @{ Replay::decode_bits( $single_row->[5] ) } ] ), $single_row->[5],
+    'single result bits roundtrip' );
 my ( %seen, %counts, @differences );
 my $different = 0;
 for my $row ( @{$rows} ) {
