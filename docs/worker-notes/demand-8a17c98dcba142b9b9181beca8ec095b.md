@@ -11,3 +11,4 @@ Gate reached clang-tidy and found test-only readability/fixture-parser warnings.
 Mutation test passed its negative criterion and source/header are restored. Fixture parsing now avoids scanf conversion warnings; focused smoke passes 1157 checks after explicit detail-field assertions.
 Clang-tidy passes with no suppressions. Running the full project gate, including C sanitizers and cppcheck.
 Clang-tidy and sanitizers passed; cppcheck conflated functions expanded on the same macro invocation line. Moved callbacks outside the test macro and added callback-failure output-preservation checks.
+Callbacks now use mutable failure counters, satisfying cppcheck without changing their ABI. Re-running all checks through the declared gate.
