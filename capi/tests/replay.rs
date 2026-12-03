@@ -60,14 +60,30 @@ struct CCall {
 type Run = fn(&[f64]) -> (Result<Vec<u64>, Error>, CCall);
 
 /// Calls the core result and the C function with separate buffers.
-fn both<R: Flat>(core: Result<R, Error>, c: impl FnOnce(*mut R, *mut Detail) -> i32) -> (Result<Vec<u64>, Error>, CCall) {
+fn both<R: Flat>(
+    core: Result<R, Error>,
+    c: impl FnOnce(*mut R, *mut Detail) -> i32,
+) -> (Result<Vec<u64>, Error>, CCall) {
     let mut out = R::poison();
     let mut detail = Detail::default();
     let before = out.flat();
     let code = c(&raw mut out, &raw mut detail);
-    let field: Vec<u8> = detail.field.iter().map(|b| b.to_ne_bytes()[0]).take_while(|b| *b != 0).collect();
+    let field: Vec<u8> = detail
+        .field
+        .iter()
+        .map(|b| b.to_ne_bytes()[0])
+        .take_while(|b| *b != 0)
+        .collect();
     let field = String::from_utf8_lossy(&field).into_owned();
-    (core.map(Flat::flat), CCall { code, bits: out.flat(), before, field })
+    (
+        core.map(Flat::flat),
+        CCall {
+            code,
+            bits: out.flat(),
+            before,
+            field,
+        },
+    )
 }
 
 /// One function: the fixture name, leading entry columns to drop, C parameter names, f64 and f32 runs.
@@ -115,7 +131,10 @@ fn table() -> Vec<Func> {
 fn expected(e: &Error, params: &[&str]) -> Result<(i32, String), String> {
     match e {
         Error::InvalidInput { name, .. } => {
-            let at = params.iter().position(|p| p == name).ok_or_else(|| format!("core error name {name:?} is not in the table"))?;
+            let at = params
+                .iter()
+                .position(|p| p == name)
+                .ok_or_else(|| format!("core error name {name:?} is not in the table"))?;
             let code = i32::try_from((at + 1) * 256 + 1).map_err(|_| "position".to_string())?;
             Ok((code, (*name).to_string()))
         }
@@ -127,25 +146,40 @@ fn expected(e: &Error, params: &[&str]) -> Result<(i32, String), String> {
 fn compare(f: &Func, core: &Result<Vec<u64>, Error>, c: &CCall) -> Option<String> {
     match core {
         Ok(bits) if c.code == 0 && c.bits == *bits => None,
-        Ok(bits) => Some(format!("core {bits:x?}, C code {} bits {:x?}", c.code, c.bits)),
+        Ok(bits) => Some(format!(
+            "core {bits:x?}, C code {} bits {:x?}",
+            c.code, c.bits
+        )),
         Err(e) => match expected(e, f.params) {
             Err(m) => Some(m),
             Ok((code, field)) if c.code == code && c.bits == c.before && c.field == field => None,
-            Ok((code, field)) => Some(format!("core {e:?}: want code {code} field {field:?} out untouched; C code {} field {:?} out changed {}", c.code, c.field, c.bits != c.before)),
+            Ok((code, field)) => Some(format!(
+                "core {e:?}: want code {code} field {field:?} out untouched; C code {} field {:?} out changed {}",
+                c.code,
+                c.field,
+                c.bits != c.before
+            )),
         },
     }
 }
 /// Rows of the named functions in one file: (function index, arguments after the entry columns).
 fn rows(text: &str, funcs: &[Func]) -> (Vec<(usize, Vec<f64>)>, usize) {
     let (mut found, mut skipped) = (Vec::new(), 0);
-    for line in text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("function\t")) {
+    for line in text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("function\t"))
+    {
         let mut cols = line.split('\t');
         let (name, args) = (cols.next().unwrap_or(""), cols.next().unwrap_or(""));
         let Some(at) = funcs.iter().position(|f| f.name == name) else {
             skipped += 1;
             continue;
         };
-        let values: Option<Vec<f64>> = args.split(',').skip(funcs[at].skip).map(|v| v.parse().ok()).collect();
+        let values: Option<Vec<f64>> = args
+            .split(',')
+            .skip(funcs[at].skip)
+            .map(|v| v.parse().ok())
+            .collect();
         match values {
             Some(v) => found.push((at, v)),
             None => skipped += 1,
@@ -162,7 +196,11 @@ fn replay(funcs: &[Func]) -> (Vec<String>, Vec<usize>) {
         for (at, args) in found {
             let f = &funcs[at];
             used[at] += 1;
-            let (core, c) = if single { (f.f32)(&args) } else { (f.f64)(&args) };
+            let (core, c) = if single {
+                (f.f32)(&args)
+            } else {
+                (f.f64)(&args)
+            };
             if let Some(d) = compare(f, &core, &c) {
                 diffs.push(format!("{file} {} {args:?}: {d}", f.name));
             }
@@ -172,7 +210,16 @@ fn replay(funcs: &[Func]) -> (Vec<String>, Vec<usize>) {
 }
 fn fail_with(diffs: &[String]) -> String {
     let more = diffs.len().saturating_sub(MAX_LINES);
-    format!("{} differences:\n{}\n({more} more)", diffs.len(), diffs.iter().take(MAX_LINES).cloned().collect::<Vec<_>>().join("\n"))
+    format!(
+        "{} differences:\n{}\n({more} more)",
+        diffs.len(),
+        diffs
+            .iter()
+            .take(MAX_LINES)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    )
 }
 
 #[test]
@@ -182,7 +229,10 @@ fn every_row_matches_the_core() {
     for (f, n) in funcs.iter().zip(&used) {
         println!("{}: {n} rows", f.name);
     }
-    assert!(used.iter().all(|n| *n > 0), "a function had no rows: {used:?}");
+    assert!(
+        used.iter().all(|n| *n > 0),
+        "a function had no rows: {used:?}"
+    );
     assert!(diffs.is_empty(), "{}", fail_with(&diffs));
 }
 
@@ -194,36 +244,67 @@ fn a_wrong_core_function_is_named() {
     )];
     let (diffs, _) = replay(&wrong);
     assert!(!diffs.is_empty(), "a wrong binding was not found");
-    assert!(diffs.iter().all(|d| d.contains("churchill_friction_factor")), "{}", fail_with(&diffs));
+    assert!(
+        diffs
+            .iter()
+            .all(|d| d.contains("churchill_friction_factor")),
+        "{}",
+        fail_with(&diffs)
+    );
 }
 
 #[test]
 fn four_threads_equal_the_serial_run() {
     let all = table();
-    let names = ["reynolds", "minor_loss", "hazen_williams_loss", "emitter_flow"];
-    let funcs: Vec<Func> = all.into_iter().filter(|f| names.contains(&f.name)).collect();
+    let names = [
+        "reynolds",
+        "minor_loss",
+        "hazen_williams_loss",
+        "emitter_flow",
+    ];
+    let funcs: Vec<Func> = all
+        .into_iter()
+        .filter(|f| names.contains(&f.name))
+        .collect();
     assert_eq!(funcs.len(), names.len());
     let (calls, _) = rows(VALUES, &funcs);
-    let serial: Vec<(i32, Vec<u64>)> = calls.iter().map(|(at, a)| { let c = (funcs[*at].f64)(a).1; (c.code, c.bits) }).collect();
+    let serial: Vec<(i32, Vec<u64>)> = calls
+        .iter()
+        .map(|(at, a)| {
+            let c = (funcs[*at].f64)(a).1;
+            (c.code, c.bits)
+        })
+        .collect();
     let (funcs, calls, serial) = (&funcs, &calls, &serial);
     let bad: Vec<String> = std::thread::scope(|s| {
         let handles: Vec<_> = (0..4)
-            .map(|t| s.spawn(move || {
-                let mut bad = Vec::new();
-                for round in 0..3 {
-                    let start = (t * 3 + round) * calls.len() / 12;
-                    for k in 0..calls.len() {
-                        let i = (start + k) % calls.len();
-                        let c = (funcs[calls[i].0].f64)(&calls[i].1).1;
-                        if (c.code, &c.bits) != (serial[i].0, &serial[i].1) {
-                            bad.push(format!("thread {t} round {round} row {i} {}", funcs[calls[i].0].name));
+            .map(|t| {
+                s.spawn(move || {
+                    let mut bad = Vec::new();
+                    for round in 0..3 {
+                        let start = (t * 3 + round) * calls.len() / 12;
+                        for k in 0..calls.len() {
+                            let i = (start + k) % calls.len();
+                            let c = (funcs[calls[i].0].f64)(&calls[i].1).1;
+                            if (c.code, &c.bits) != (serial[i].0, &serial[i].1) {
+                                bad.push(format!(
+                                    "thread {t} round {round} row {i} {}",
+                                    funcs[calls[i].0].name
+                                ));
+                            }
                         }
                     }
-                }
-                bad
-            }))
+                    bad
+                })
+            })
             .collect();
-        handles.into_iter().flat_map(|h| h.join().unwrap_or_else(|_| vec!["thread panicked".to_string()])).collect()
+        handles
+            .into_iter()
+            .flat_map(|h| {
+                h.join()
+                    .unwrap_or_else(|_| vec!["thread panicked".to_string()])
+            })
+            .collect()
     });
     println!("{} calls per thread round", calls.len());
     assert!(bad.is_empty(), "{}", fail_with(&bad));
