@@ -10,3 +10,4 @@ The gate stopped in Go staticcheck because its default cache is outside writable
 Both Perl test files now pass: 3,865 assertions against native Rust reference results, including both precisions and error/callback cases. The cache-adjusted full gate is still running; its repeated Rust checks pass.
 - 2026-12-03T18:52:20Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: docs/worker-notes/demand-6cad70d19a754fb0a6c032869a0bdaf3.md, perl/t/00-dist.t.
 The cache-adjusted gate passed Go lint, race tests and benchmark smoke checks; cross builds are running. Focused Perl validation remains green and no further source edit is indicated.
+The gate reached Perl successfully: syntax, POD and Perl::Critic passed, then perltidy found one inherited alignment issue in perl/Makefile.PL. Applied only its requested spacing change; rerunning the gate with writable caches.
