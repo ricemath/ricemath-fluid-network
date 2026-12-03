@@ -57,7 +57,7 @@ for my $case (@cases) {
     for my $s ( q{}, '_f32' ) {
         my $got = $run->( fn( $name, $s ), $s ); my $pack = $s ? 'f>*' : 'd>*';
         my $hex = unpack 'H*', pack $pack, ref $got ? @{$got} : $got;
-        if ( 1 ) { print "$name:$i$s $hex\n"; next; }
+        if ( $ENV{P3_PROBE} ) { print "$name:$i$s $hex\n"; next; }
         is( $hex, $want{"$name:$i$s"}, "$name$s input $i Rust bits" );
     }
 }
@@ -71,7 +71,9 @@ my @errors = (
 );
 for my $entry (@errors) {
     my ( $name, $args ) = @{$entry}; my $error = dies { fn( $name, q{} )->( @{$args} ) };
-    if ( 1 ) { print "ERR $name ", ref $error, ' ', $error->status, ' ', $error->field, ' ', $error->reason, "\n"; next; }
+    if ( $ENV{P3_PROBE} ) { print "ERR $name ", ref $error, ' ', $error->status, ' ', $error->field, ' ', $error->reason, "\n"; next; }
+    isa_ok( $error, 'Math::RiceMath::FluidNetwork::Error::InvalidInput' ); is( $error->kind_name, 'invalid_input', "$name kind" );
+    ok( length $error->field, "$name field" ); ok( length $error->reason, "$name reason" );
 }
 # Given POD, when exports are inspected, then every public name is documented.
 open my $pod, '<', "$FindBin::Bin/../lib/Math/RiceMath/FluidNetwork.pm" or croak "POD: $!";
