@@ -1,0 +1,92 @@
+// Hand-written declarations of wasm/js/fluid-network.js.
+
+export const STATUS: Readonly<{
+  OK: 0;
+  INVALID_INPUT: 1;
+  SINGULAR: 2;
+  NO_CONVERGENCE: 3;
+  NO_VALUE: 4;
+  PARSE: 5;
+  NULL_POINTER: 6;
+  PANIC: 7;
+  UNKNOWN_ERROR: 8;
+  BAD_CALL: 100;
+}>;
+
+export class FluidNetworkError extends Error {
+  constructor(status: number, code: string, input: string, reason: string);
+  readonly status: number;
+  readonly code: string;
+  readonly input: string;
+  readonly reason: string;
+}
+
+/** One argument: a slot number, a wide integer or a nested list of them. */
+export type Arg = number | bigint | readonly Arg[];
+
+export type FlowSlope = Readonly<{ flow: number; slope: number }>;
+export type LossSlope = Readonly<{ loss: number; slope: number }>;
+export type FactorDerivative = Readonly<{ factor: number; derivative: number }>;
+export type PumpCurve = Readonly<{ h0: number; r: number; c: number }>;
+export type PumpGain = Readonly<{ gain: number; slope: number }>;
+export type PumpFlow = Readonly<{ flow: number; derivative: number }>;
+export type InpCounts = Readonly<{ junctions: number; reservoirs: number; tanks: number; pipes: number }>;
+export type Values = Readonly<{ values: readonly number[] }>;
+
+export interface Functions {
+  call(name: string, args?: readonly Arg[]): readonly number[];
+  emitterFlow(coefficient: Arg, exponent: Arg, pressure: Arg): FlowSlope;
+  pressureDemand(required: Arg, p_min: Arg, p_required: Arg, pressure: Arg, exponent: Arg): FlowSlope;
+  reynolds(q: Arg, diameter: Arg, viscosity: Arg): number;
+  darcyFrictionFactor(re: Arg, rel_roughness: Arg): number;
+  darcyWeisbachLoss(q: Arg, length: Arg, diameter: Arg, roughness: Arg, viscosity: Arg): LossSlope;
+  colebrookFrictionFactor(re: Arg, rel_roughness: Arg): FactorDerivative;
+  churchillFrictionFactor(re: Arg, rel_roughness: Arg): number;
+  haalandFrictionFactor(re: Arg, rel_roughness: Arg): number;
+  hazenWilliamsResistance(length: Arg, diameter: Arg, c: Arg): number;
+  hazenWilliamsLoss(q: Arg, length: Arg, diameter: Arg, c: Arg): LossSlope;
+  workLen(junctions: Arg, pipes: Arg): number;
+  checkSlices(net: Arg, work: Arg, heads: Arg, flows: Arg): Values;
+  ldltSolve(a: Arg, b: Arg): Values;
+  ggaSolve(net: Arg, slot: Arg, options: Arg, work: Arg, heads: Arg, flows: Arg): Values;
+  inpCounts(text: Arg): InpCounts;
+  inpRead(text: Arg, nj: Arg, nr: Arg, nt: Arg, np: Arg): Values;
+  flowUnitFactor(units: Arg): number;
+  manningLoss(q: Arg, length: Arg, diameter: Arg, n: Arg): LossSlope;
+  minorLoss(q: Arg, diameter: Arg, k: Arg): LossSlope;
+  pipeLoss(law: Arg, pipe: Arg, q: Arg): LossSlope;
+  pumpCurveOnePoint(flow: Arg, head: Arg): PumpCurve;
+  pumpCurveThreePoints(points: Arg): PumpCurve;
+  pumpGain(curve: Arg, speed: Arg, q: Arg): PumpGain;
+  pumpFlowAtHead(curve: Arg, speed: Arg, head: Arg): PumpFlow;
+  tankArea(tank: Arg): number;
+  tankVolume(tank: Arg, level: Arg): number;
+  tankStep(tank: Arg, level: Arg, inflow: Arg, dt: Arg): number;
+  patternFactor(factors: Arg, step: Arg, time: Arg): number;
+  curveTankVolume(curve: Arg, level: Arg): number;
+  curveTankLevel(curve: Arg, volume: Arg): number;
+  tankFillTime(tank: Arg, level: Arg, inflow: Arg): number;
+  curveTankFillTime(curve: Arg, level: Arg, inflow: Arg): number;
+  curveTankStep(curve: Arg, level: Arg, inflow: Arg, dt: Arg): number;
+  epsRun(model: Arg, options: Arg, buffers: Arg, results: Arg): Values;
+}
+
+/** A precision object: `call` by function name, plus one member per function. */
+export type Precision = Readonly<Functions>;
+
+export interface Loaded {
+  readonly version: string;
+  readonly exports: WebAssembly.Exports;
+  readonly functionNames: readonly string[];
+  readonly f64: Precision;
+  readonly f32: Precision;
+}
+
+export interface LoadOptions {
+  hostCall?: (slot: number, x: number) => number;
+}
+
+export function load(
+  source: ArrayBuffer | ArrayBufferView | WebAssembly.Module,
+  options?: LoadOptions,
+): Promise<Loaded>;
