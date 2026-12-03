@@ -20,7 +20,7 @@ sub record_class {
 sub loader {
     return $ffi if $ffi;
     my $root = dirname(__FILE__);
-    $root = dirname($root) for 1 .. 6;
+    $root = dirname($root) for 1 .. 5;
     my $fallback = File::Spec->catfile( $root, 'target', 'release',
         'libricemath_fluid_network_capi.' . ( $^O eq 'darwin' ? 'dylib' : 'so' ) );
     my $path = $ENV{RICEMATH_FLUID_NETWORK_LIB} // $fallback;

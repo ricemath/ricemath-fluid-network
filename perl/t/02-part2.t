@@ -1,14 +1,16 @@
+package main;
 use strict;
 use warnings;
 use Test2::V0;
 use FindBin ();
+use Carp qw(croak);
 use Math::RiceMath::FluidNetwork ();
 #<<<
 my @names = qw(emitter_flow pressure_demand reynolds darcy_friction_factor darcy_weisbach_loss
     colebrook_friction_factor churchill_friction_factor haaland_friction_factor
     hazen_williams_resistance hazen_williams_loss work_len check_slices ldlt_solve
     gga_solve inp_counts inp_read flow_unit_factor);
-sub numbers { return [] if $_[0] eq '-'; return [map {unpack 'd>', pack 'H*', $_} split /,/msx, $_[0]]; }
+sub numbers { my ($bits)=@_;return [] if $bits eq '-'; return [map {unpack 'd>', pack 'H*', $_} split /,/msx, $bits]; }
 sub take_list { my ($a)=@_; return [splice @{$a},0,shift @{$a}]; }
 sub records {
     my ($a,$fields)=@_; my @items;
@@ -48,9 +50,10 @@ sub run_case {
 # Given native Rust outputs, when Perl calls both precisions, then their bits agree.
 # The gate writes these bits with one run of the Rust fixture_results example.
 my $path=$ENV{RICEMATH_FLUID_NETWORK_RESULTS};
-open my $ref,'<',$path or die "Rust reference results: $!";
+open my $ref,'<',$path or croak "Rust reference results: $!";
+my @rows=<$ref>;close $ref or croak "Rust reference results: $!";
 my (%seen,%errors);
-while (my $line=<$ref>) {
+for my $line (@rows) {
     chomp $line; my($tag,$ty,$id,$case,$input,$output,$status,$field)=split /\t/msx,$line;
     next if $tag ne 'R' || $id>16;
     my $name=$names[$id].($ty eq 'f32' ? '_f32':q{}); my $function=Math::RiceMath::FluidNetwork->can($name);
@@ -60,20 +63,20 @@ while (my $line=<$ref>) {
     if ($status) {isa_ok($error,'Math::RiceMath::FluidNetwork::Error');is($error->status,$status,"$name status");is($error->field,$field eq '-' ? q{}:$field,"$name field");$errors{$id}=1;}
     else {ok($ok,"$name returns") or diag("$error"); $got=[$got] if ref $got ne 'ARRAY';is(pack($ty eq 'f32'?'f*':'d*',@{$got}),pack($ty eq 'f32'?'f*':'d*',@{$expected}),"$name Rust bits");}
 }
-close $ref or die "Rust reference results: $!";
 # Given POD, when exports are inspected, then every public name is documented.
-open my $pod,'<',"$FindBin::Bin/../lib/Math/RiceMath/FluidNetwork.pm" or die "POD: $!";
-my $text=do {local $/;<$pod>}; close $pod or die "POD: $!";
+open my $pod,'<',"$FindBin::Bin/../lib/Math/RiceMath/FluidNetwork.pm" or croak "POD: $!";
+my $text=do {local $/ = undef;<$pod>}; close $pod or croak "POD: $!";
 is(scalar @Math::RiceMath::FluidNetwork::EXPORT_OK,34,'34 exports');
 for my $name (@Math::RiceMath::FluidNetwork::EXPORT_OK) {like($text,qr/\b\Q$name\E\b/msx,"$name POD");}
 # Given a callback exception, when C returns, then the identical object is rethrown.
 for my $suffix (q{},'_f32') {
     my $net={junctions=>[{elevation=>0,demand=>1}],fixed=>[{head=>4}],pipes=>[{start=>1,end=>0,length=>1,diameter=>1,roughness=>1,minor_loss=>0,open=>1}]};
     my $sentinel=bless {},'Local::Failure';my $call=Math::RiceMath::FluidNetwork->can("gga_solve$suffix");
-    my $error=dies {$call->($net,sub {die $sentinel},{tolerance=>0.001,max_iterations=>100},[(0)x4],[0],[0]);};
+    my $error=dies {$call->($net,sub {croak $sentinel},{tolerance=>0.001,max_iterations=>100},[(0)x4],[0],[0]);};
     is($error,$sentinel,'callback exception identity');
     $error=dies {Math::RiceMath::FluidNetwork->can("ldlt_solve$suffix")->([0],[1]);};
     isa_ok($error,'Math::RiceMath::FluidNetwork::Error::Singular');is($error->index,0,'junction index');ok(!defined $error->expected,'unset numeric field');
 }
 #>>>
 done_testing;
+1;
