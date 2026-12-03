@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { load, FluidNetworkError } from '../js/fluid-network.js';
+
+const module = await WebAssembly.compile(await readFile(process.argv[3] ?? 'target/wasm/ricemath_fluid_network_wasm.wasm'));
+assert.deepEqual(WebAssembly.Module.imports(module), [
+  { module: 'env', name: 'rm_fluidnetwork_host_call', kind: 'function' },
+]);
+const helper = await load(module);
+let args, precision;
+const m = await load(module, { hostCall(slot, q) {
+  let pos = 1 + args[0] * 2;
+  pos += 1 + args[pos];
+  const pipe = args.slice(pos + 1 + Math.floor(slot / 2) * 7, pos + 8 + Math.floor(slot / 2) * 7);
+  return helper[precision].call('pipe_loss', [0, 0, pipe, q])[slot % 2];
+} });
+const view = new DataView(new ArrayBuffer(8));
+const bits = values => values.length ? values.map(x => {
+  view.setFloat64(0, x, true);
+  return view.getBigUint64(0, true).toString(16).padStart(16, '0');
+}).join(',') : '-';
+const decode = text => text === '-' ? [] : text.split(',').map(x => {
+  assert.match(x, /^[0-9a-f]{16}$/);
+  view.setBigUint64(0, BigInt(`0x${x}`), true);
+  return view.getFloat64(0, true);
+});
+let count = 0, differences = 0, ended = false;
+const seen = new Set();
+for (const line of (await readFile(process.argv[2] ?? 'target/wasm/fixture_results.tsv', 'utf8')).trimEnd().split('\n')) {
+  assert.equal(ended, false, 'data after END');
+  if (line.startsWith('END ')) {
+    assert.equal(Number(line.slice(4)), count, 'END count');
+    ended = true;
+    continue;
+  }
+  const fields = line.split('\t');
+  assert.equal(fields.length, 8);
+  const [tag, type, fn, id, input, expected, code, field] = fields;
+  assert.equal(tag, 'R');
+  assert.ok(type === 'f64' || type === 'f32');
+  assert.equal(Number(id), count, 'case sequence');
+  const name = m.functionNames[Number(fn)];
+  assert.ok(name, 'unknown function number');
+  seen.add(`${type}:${fn}`);
+  precision = type; args = decode(input);
+  let result = [], status = 0, detail = '-';
+  try { result = m[type].call(name, args); }
+  catch (error) {
+    assert.ok(error instanceof FluidNetworkError);
+    assert.notEqual(error.status, 100, `${id}: BadCall`);
+    status = error.status; detail = error.input || '-';
+  }
+  if (bits(result) !== expected || status !== Number(code) || detail !== field) {
+    if (differences < 20) console.error(`${type} ${name} case ${id}: ${status}/${detail}/${bits(result)} != ${code}/${field}/${expected}`);
+    differences += 1;
+  }
+  count += 1;
+}
+assert.ok(ended, 'missing END');
+for (const type of ['f64', 'f32']) {
+  m.functionNames.forEach((_, i) => assert.ok(seen.has(`${type}:${i}`), `missing ${type} function ${i}`));
+  const api = m[type];
+  assert.equal(bits([api.reynolds(0.1, 0.2, 1e-6)]), bits(api.call('reynolds', [0.1, 0.2, 1e-6])));
+  const pair = api.emitterFlow(0.1, 0.5, 20);
+  assert.equal(bits([pair.flow, pair.slope]), bits(api.call('emitter_flow', [0.1, 0.5, 20])));
+  const curve = api.pumpCurveOnePoint(0.1, 20);
+  assert.equal(bits([curve.h0, curve.r, curve.c]), bits(api.call('pump_curve_one_point', [0.1, 20])));
+}
+assert.equal(differences, 0, 'fixture differences');
+console.log(`wasm replay: ${count} fixture rows with equal bits`);
