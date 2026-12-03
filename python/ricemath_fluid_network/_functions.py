@@ -61,4 +61,40 @@ def factory(name: str, parameters: list[str], suffix: str) -> Callable:
                 buffers.append((value, array))
                 values.extend((array, len(value)))
             elif parameter == "text":
-                # inp_read IDs borrow this storage; retain it on the callers
+                # Input IDs borrow this storage, retained by the caller tables.
+                array = (C.c_uint8 * len(value.encode())).from_buffer_copy(value.encode())
+                if "tables" in bound:
+                    bound["tables"].text_owner = array
+                values.extend((array, len(array)))
+            elif parameter == "loss":
+                values.extend((TYPES["callback" + suffix](callback), None))
+            else:
+                values.append(value)
+        if name == "ldlt_solve":
+            scratch = (C.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
+            values.append(TYPES["Slice_u8"](scratch, len(scratch)))
+        output = kinds[-2]._type_() if name not in {"ldlt_solve", "check_slices"} else None
+        if output is not None:
+            values.append(C.byref(output))
+        detail = TYPES["FluidnetworkErrorDetail"]()
+        status = native(*values, C.byref(detail))
+        if failures:
+            raise failures[0]
+        check(status, detail)
+        for original, array in buffers:
+            original[:] = array[:]
+        if isinstance(output, C.Structure):
+            result_name = {"inp_counts": "InpCounts", "inp_read": "InpOptions"}.get(name, "Stats")
+            fields = [getattr(output, field) for field, _ in output._fields_]
+            if name == "inp_read":
+                fields = [FlowUnits(fields[0]), HeadlossFormula(fields[1])]
+            return RESULTS[result_name](*fields)
+        return tuple(output) if isinstance(output, C.Array) else getattr(output, "value", None)
+
+    function.__name__, function.__doc__ = native_name, f"Call {name} with caller-owned buffers."
+    function.__signature__ = signature
+    return function
+
+
+FUNCTIONS = {row.split()[0] + suffix: factory(row.split()[0], row.split()[1:], suffix)
+             for row in PARAMETERS.strip().splitlines() for suffix in ("", "_f32")}
