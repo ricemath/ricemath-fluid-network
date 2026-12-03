@@ -273,6 +273,7 @@ See [docs/wasm.md](docs/wasm.md) for build instructions, call rules and a Node e
 
 The package `ricemath_fluid_network` in `python/` uses ctypes to call the C library. It is not published.
 See [docs/python.md](docs/python.md) for setup, the API, threads and a checked example.
+The unpublished Perl binding in `perl/` uses FFI::Platypus and the C library; see [docs/perl.md](docs/perl.md).
 
 ## Use the licence and provenance records
 
