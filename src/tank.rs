@@ -427,3 +427,19 @@ pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -
     )?])?;
     Ok(new)
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    #[test]
+    fn clamp_preserves_signed_zero_at_equal_limits() {
+        // Given equal signed-zero limits, when clamping zero, then retain the input bits.
+        assert_eq!(
+            super::clamp_level(-0.0_f64, 0.0, 1.0).to_bits(),
+            (-0.0_f64).to_bits()
+        );
+        assert_eq!(
+            super::clamp_level(0.0_f64, -1.0, -0.0).to_bits(),
+            0.0_f64.to_bits()
+        );
+    }
+}
