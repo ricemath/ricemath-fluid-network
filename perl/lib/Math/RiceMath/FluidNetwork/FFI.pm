@@ -80,7 +80,7 @@ sub read_tables {
 }
 sub loss_closure {
     my ( $api, $loss, $pack, $exception ) = @_; return $api->closure( sub {
-        my ( $index, $q, $pointer ) = @_; my $bytes; my $ok = eval { $bytes = pack $pack, @{ $loss->( $index, $q ) }; 1; };
+        my ( $index, $q, $pointer ) = @_; my $bytes; my $ok = eval { my $pair = $loss->( $index, $q ); croak "loss must return two values" if ref $pair ne 'ARRAY' || @{$pair} != 2; $bytes = pack $pack, @{$pair}; 1; };
         if ( !$ok ) { ${$exception} = $@; $bytes = pack $pack, ('NaN' + 0) x 2; }
         my ( $source, $len ) = FFI::Platypus::Buffer::scalar_to_buffer($bytes);
         FFI::Platypus::Memory::memcpy( $pointer, $source, $len );
