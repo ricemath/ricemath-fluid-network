@@ -5,7 +5,7 @@
 | Part | Status |
 |---|---|
 | 1: Module ABI and 34 core calls | Implemented in `wasm/`; not published |
-| 2: JavaScript wrapper | Later work |
+| 2: JavaScript wrapper | done |
 | 3: Types and fixture replay in the gate | Later work |
 | 4: Wrapper guide and example | Later work |
 
@@ -55,3 +55,39 @@ Call `rm_fluidnetwork_wasm_args(count: u32) -> u32`, write `count` f64 slots at 
 | 31 | `curve_tank_fill_time` | records(curve[2]), level, inflow | time |
 | 32 | `curve_tank_step` | records(curve[2]), level, inflow, dt | level |
 | 33 | `eps_run` | eps_model, options, buffers, results | heads, flows, levels |
+
+## JavaScript wrapper
+
+`wasm/js/fluid-network.js` is an ES module for Node 22 and browsers with JSDoc types and hand-written declarations in `wasm/js/fluid-network.d.ts`. It has no import, no `require` and no network access, and it computes nothing: every number comes from the module.
+
+Exports:
+
+- `STATUS`: frozen object with the C kinds (`OK` 0 to `UNKNOWN_ERROR` 8) and `BAD_CALL: 100`.
+- `FluidNetworkError`: extends `Error`; members `status`, `code` (the status name), `input` (the detail field) and `reason`.
+- `load(source, options?)`: `source` is an `ArrayBuffer`, a typed array or a `WebAssembly.Module`. It resolves to exactly `version`, `exports`, `functionNames`, `f64` and `f32`. `options.hostCall(slot, x)` serves the callbacks of `gga_solve`; it defaults to NaN. The function numbers are found by name in `functionNames`; the wrapper keeps no table of numbers.
+
+Each precision object (`f64`, `f32`) has `call(name, args)` and one camelCase member per function, made from one table. Arguments are slots as in the table above: numbers, `BigInt` for wide integers, or nested lists of them. The views of the memory are made after each export call. An unknown name throws status 100 and makes no call. A failed call throws `FluidNetworkError` with the C status and the detail. A result with one number returns the number; a result with named fields returns a frozen object with those names; the other results return a frozen object `{ values }`.
+
+| Member | Function | Result |
+|---|---|---|
+| `emitterFlow`, `pressureDemand` | `emitter_flow`, `pressure_demand` | `{ flow, slope }` |
+| `darcyWeisbachLoss`, `hazenWilliamsLoss`, `manningLoss`, `minorLoss`, `pipeLoss` | same names in snake case | `{ loss, slope }` |
+| `colebrookFrictionFactor` | `colebrook_friction_factor` | `{ factor, derivative }` |
+| `pumpCurveOnePoint`, `pumpCurveThreePoints` | `pump_curve_one_point`, `pump_curve_three_points` | `{ h0, r, c }` |
+| `pumpGain`, `pumpFlowAtHead` | `pump_gain`, `pump_flow_at_head` | `{ gain, slope }`, `{ flow, derivative }` |
+| `inpCounts` | `inp_counts` | `{ junctions, reservoirs, tanks, pipes }` |
+| `checkSlices`, `ldltSolve`, `ggaSolve`, `inpRead`, `epsRun` | same names in snake case | `{ values }` |
+| every other member | same name in snake case | one number |
+
+```js
+import { readFile } from 'node:fs/promises';
+import { load, FluidNetworkError } from './wasm/js/fluid-network.js';
+
+const m = await load(await readFile('ricemath_fluid_network_wasm.wasm'));
+console.log(m.f64.reynolds(0.1, 0.2, 0.000001));
+try {
+  m.f64.reynolds(0.1, 0, 0.000001);
+} catch (e) {
+  if (e instanceof FluidNetworkError) console.log(e.status, e.code, e.input);
+}
+```

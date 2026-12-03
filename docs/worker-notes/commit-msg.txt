@@ -1,0 +1,9 @@
+FNET-WASM-2: JavaScript wrapper, declarations and package.json
+
+Add wasm/js/fluid-network.js, fluid-network.d.ts and package.json, and the
+JavaScript wrapper section of docs/wasm.md (part 2 status done).
+
+Not run on this machine: no cargo or node was allowed, so the wasm build, the
+Node one-liner and tools/gate.sh have not been run.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
