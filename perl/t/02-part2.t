@@ -1,17 +1,79 @@
 use strict;
 use warnings;
 use Test2::V0;
+use FindBin ();
 use Math::RiceMath::FluidNetwork ();
-
-# Given the part 2 API, when loaded, then every function and twin is exported.
-my @names = qw(emitter_flow pressure_demand ldlt_solve work_len check_slices reynolds
-    darcy_friction_factor darcy_weisbach_loss colebrook_friction_factor
-    churchill_friction_factor haaland_friction_factor gga_solve
-    hazen_williams_resistance hazen_williams_loss inp_counts inp_read flow_unit_factor);
-for my $name (@names) {
-    for my $suffix ( q{}, '_f32' ) {
-        ok( Math::RiceMath::FluidNetwork->can( $name . $suffix ), "$name$suffix exists" );
-    }
+#<<<
+my @names = qw(emitter_flow pressure_demand reynolds darcy_friction_factor darcy_weisbach_loss
+    colebrook_friction_factor churchill_friction_factor haaland_friction_factor
+    hazen_williams_resistance hazen_williams_loss work_len check_slices ldlt_solve
+    gga_solve inp_counts inp_read flow_unit_factor);
+sub numbers { return [] if $_[0] eq '-'; return [map {unpack 'd>', pack 'H*', $_} split /,/msx, $_[0]]; }
+sub take_list { my ($a)=@_; return [splice @{$a},0,shift @{$a}]; }
+sub records {
+    my ($a,$fields)=@_; my @items;
+    for (1..shift @{$a}) {my %item; @item{@{$fields}}=splice @{$a},0,@{$fields}; push @items,\%item;}
+    return \@items;
 }
-is( scalar @Math::RiceMath::FluidNetwork::EXPORT_OK, 34, '34 exports' );
+sub run_case {
+    my ($id,$a,$function,$expected)=@_;
+    return $function->(@{$a}) if $id<11 || $id==16;
+    if ($id==12) {my $matrix=take_list($a); $function->($matrix,$a); return [@{$matrix},@{$a}];}
+    if ($id==14) {my $v=$function->(pack 'C*',@{$a}); return [@{$v}{qw(junctions reservoirs tanks pipes)}];}
+    if ($id==15) {
+        my $text=pack 'C*',@{take_list($a)}; my %tables;
+        my @fields=([qw(elevation demand)],[qw(head)],[qw(elevation init_level min_level max_level diameter)],
+            [qw(start end length diameter roughness minor_loss open)]);
+        my @groups=qw(junction reservoir tank pipe); my @plural=qw(junctions reservoirs tanks pipes);
+        for my $i (0..3) {$tables{$groups[$i].'_ids'}=[map {{}} 1..$a->[$i]]; $tables{$plural[$i]}=[map {{}} 1..$a->[$i]];}
+        my $options=$function->($text,\%tables); my @result; my @want=@{$expected};
+        for my $i (0..3) {
+            for my $idtext (@{$tables{$groups[$i].'_ids'}}) {my($offset,$len)=splice @want,0,2; is($idtext,substr($text,$offset,$len),'ID copied');push @result,$offset,$len;}
+            for my $item (@{$tables{$plural[$i]}}) {push @result,@{$item}{@{$fields[$i]}}; splice @want,0,@{$fields[$i]};}
+        }
+        return [@result,@{$options}{qw(units headloss)}];
+    }
+    my $net={junctions=>records($a,[qw(elevation demand)]),fixed=>records($a,[qw(head)]),
+        pipes=>records($a,[qw(start end length diameter roughness minor_loss open)])};
+    my @extra;
+    if ($id==13) {
+        shift @{$a}; my $options={tolerance=>shift @{$a},max_iterations=>shift @{$a}};
+        my $loss=sub {my($k,$q)=@_;my $p=$net->{pipes}->[$k];return Math::RiceMath::FluidNetwork->can($function eq Math::RiceMath::FluidNetwork->can('gga_solve') ? 'hazen_williams_loss':'hazen_williams_loss_f32')->($q,@{$p}{qw(length diameter roughness)});};
+        @extra=($loss,$options);
+    }
+    my ($work,$heads,$flows)=(take_list($a),take_list($a),$a);
+    my $stats=$function->($net,@extra,$work,$heads,$flows);
+    return $id==11 ? [] : [@{$heads},@{$flows},@{$stats}{qw(iterations change)}];
+}
+# Given native Rust outputs, when Perl calls both precisions, then their bits agree.
+# The gate writes these bits with one run of the Rust fixture_results example.
+my $path=$ENV{RICEMATH_FLUID_NETWORK_RESULTS};
+open my $ref,'<',$path or die "Rust reference results: $!";
+my (%seen,%errors);
+while (my $line=<$ref>) {
+    chomp $line; my($tag,$ty,$id,$case,$input,$output,$status,$field)=split /\t/msx,$line;
+    next if $tag ne 'R' || $id>16;
+    my $name=$names[$id].($ty eq 'f32' ? '_f32':q{}); my $function=Math::RiceMath::FluidNetwork->can($name);
+    ok($function,"$name exists") or next;
+    my $key="$name:$input"; next if $seen{$key}++;
+    my $expected=numbers($output); my $got; my $ok=eval {$got=run_case($id,numbers($input),$function,$expected);1;}; my $error=$@;
+    if ($status) {isa_ok($error,'Math::RiceMath::FluidNetwork::Error');is($error->status,$status,"$name status");is($error->field,$field eq '-' ? q{}:$field,"$name field");$errors{$id}=1;}
+    else {ok($ok,"$name returns") or diag("$error"); $got=[$got] if ref $got ne 'ARRAY';is(pack($ty eq 'f32'?'f*':'d*',@{$got}),pack($ty eq 'f32'?'f*':'d*',@{$expected}),"$name Rust bits");}
+}
+close $ref or die "Rust reference results: $!";
+# Given POD, when exports are inspected, then every public name is documented.
+open my $pod,'<',"$FindBin::Bin/../lib/Math/RiceMath/FluidNetwork.pm" or die "POD: $!";
+my $text=do {local $/;<$pod>}; close $pod or die "POD: $!";
+is(scalar @Math::RiceMath::FluidNetwork::EXPORT_OK,34,'34 exports');
+for my $name (@Math::RiceMath::FluidNetwork::EXPORT_OK) {like($text,qr/\b\Q$name\E\b/msx,"$name POD");}
+# Given a callback exception, when C returns, then the identical object is rethrown.
+for my $suffix (q{},'_f32') {
+    my $net={junctions=>[{elevation=>0,demand=>1}],fixed=>[{head=>4}],pipes=>[{start=>1,end=>0,length=>1,diameter=>1,roughness=>1,minor_loss=>0,open=>1}]};
+    my $sentinel=bless {},'Local::Failure';my $call=Math::RiceMath::FluidNetwork->can("gga_solve$suffix");
+    my $error=dies {$call->($net,sub {die $sentinel},{tolerance=>0.001,max_iterations=>100},[(0)x4],[0],[0]);};
+    is($error,$sentinel,'callback exception identity');
+    $error=dies {Math::RiceMath::FluidNetwork->can("ldlt_solve$suffix")->([0],[1]);};
+    isa_ok($error,'Math::RiceMath::FluidNetwork::Error::Singular');is($error->index,0,'junction index');ok(!defined $error->expected,'unset numeric field');
+}
+#>>>
 done_testing;
