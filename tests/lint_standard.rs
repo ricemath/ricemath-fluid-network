@@ -27,7 +27,10 @@ fn check_attributes(source: &str, count: usize, faults: usize) {
     let output = child.wait_with_output().expect("finish lint checker");
     assert!(output.status.success(), "{output:?}");
     let actual = String::from_utf8(output.stdout).expect("UTF-8 diagnostics");
-    assert!(actual.starts_with(&format!("{count} {faults}\n")), "{actual}");
+    assert!(
+        actual.starts_with(&format!("{count} {faults}\n")),
+        "{actual}"
+    );
 }
 
 #[test]
@@ -46,16 +49,8 @@ fn reason_strings_do_not_add_directives_or_hide_lint_counts() {
 
 #[test]
 fn nested_comments_do_not_hide_real_attributes() {
-    check_attributes(
-        r##"/* outer /* inner */ " */ #[allow(dead_code)]"##,
-        0,
-        1,
-    );
-    check_attributes(
-        r##"/* outer /* inner */ #[allow(dead_code)] */"##,
-        0,
-        0,
-    );
+    check_attributes(r##"/* outer /* inner */ " */ #[allow(dead_code)]"##, 0, 1);
+    check_attributes(r##"/* outer /* inner */ #[allow(dead_code)] */"##, 0, 0);
 }
 
 #[test]
