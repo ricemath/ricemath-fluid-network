@@ -1,7 +1,0 @@
-FNET-C-LIBRARY-6-REPLAY-AND-THREADS: replay and thread tests for the C library (not yet run)
-
-Adds capi/tests/replay.rs: 12 scalar functions replayed through the C exports
-against the core over 6 fixture files, a wrong-binding test and a 4-thread test.
-Cargo was not available to the session, so no test and no gate run was made.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
