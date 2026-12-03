@@ -30,7 +30,7 @@ sub decode_bits {
     return [] if $text eq '-';
     my @words = split /,/msx, $text, -1;
     croak 'invalid double bits' if grep { !/\A[0-9a-f]{16}\z/msx } @words;
-    return [ map { unpack 'd<', pack 'Q<', hex $_ } @words ];
+    return [ map { unpack 'd<', pack 'Q<', unpack 'Q>', pack 'H*', $_ } @words ];
 }
 
 sub encode_bits {
@@ -129,6 +129,22 @@ sub network_call {
     } );
 }
 
+sub id_offsets {
+    my ($text) = @_;
+    my ( %offsets, $section, $base );
+    $base = 0;
+    for my $line ( split /(?<=\n)/msx, $text ) {
+        if ( $line =~ /\A[ \t]*\[([^]]+)\]/msx ) {
+            $section = uc $1;
+            last if $section eq 'END';
+        } elsif ( defined $section && $line =~ /\A([ \t]*)([^;\s]+)/msx ) {
+            $offsets{$section}{$2} = $base + length $1;
+        }
+        $base += length $line;
+    }
+    return \%offsets;
+}
+
 sub parser_call {
     my ($slots) = @_;
     my $text = pack 'C*', @{ numbers($slots) };
@@ -143,16 +159,14 @@ sub parser_call {
     }
     return ( [ $text, \%tables ], sub {
         my ($opts) = @_;
-        my ( @out, $cursor );
-        $cursor = 0;
+        my @out;
+        my $offsets = id_offsets($text);
         for my $i ( 0 .. 3 ) {
             for my $id ( @{ $tables{ $groups[$i] . '_ids' } } ) {
-                # IDs are copied by Perl. Recover their byte positions in input order,
-                # independently of the expected result, including repeated IDs in other sections.
-                my $offset = index $text, $id, $cursor;
-                croak 'parsed ID absent from text' if $offset < 0;
+                # Recover byte positions from section records without using expected bits.
+                my $offset = $offsets->{ uc $plural[$i] }{$id};
+                croak 'parsed ID absent from section' if !defined $offset;
                 push @out, $offset, length $id;
-                $cursor = $offset + length $id;
             }
             for my $item ( @{ $tables{ $plural[$i] } } ) {
                 push @out, @{$item}{ @{ $fields[$i] } };
