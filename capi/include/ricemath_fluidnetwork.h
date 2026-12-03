@@ -69,139 +69,105 @@ typedef struct { RmSlice_RmText junction_ids; RmSlice_RmJunction_f32 junctions; 
 typedef struct { int32_t code; uint32_t set; uint64_t expected; uint64_t found; uint64_t index; double expected_value; double found_value; char field[32]; char reason[128]; } RmFluidnetworkErrorDetail;
 /* Emitter flow in m^3/s and derivative per m of pressure head. */
 int32_t rm_fluidnetwork_emitter_flow(double coefficient, double exponent, double pressure, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Emitter flow in m^3/s and derivative per m of pressure head. */
 int32_t rm_fluidnetwork_emitter_flow_f32(float coefficient, float exponent, float pressure, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Pressure demand and derivative. */
 int32_t rm_fluidnetwork_pressure_demand(double required, double p_min, double p_required, double pressure, double exponent, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Pressure demand and derivative. */
 int32_t rm_fluidnetwork_pressure_demand_f32(float required, float p_min, float p_required, float pressure, float exponent, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Reynolds number. */
 int32_t rm_fluidnetwork_reynolds(double q, double diameter, double viscosity, double *out, RmFluidnetworkErrorDetail *detail);
-/* Reynolds number. */
 int32_t rm_fluidnetwork_reynolds_f32(float q, float diameter, float viscosity, float *out, RmFluidnetworkErrorDetail *detail);
 /* Darcy friction factor. */
 int32_t rm_fluidnetwork_darcy_friction_factor(double re, double rel_roughness, double *out, RmFluidnetworkErrorDetail *detail);
-/* Darcy friction factor. */
 int32_t rm_fluidnetwork_darcy_friction_factor_f32(float re, float rel_roughness, float *out, RmFluidnetworkErrorDetail *detail);
 /* Darcy-Weisbach loss and derivative. */
 int32_t rm_fluidnetwork_darcy_weisbach_loss(double q, double length, double diameter, double roughness, double viscosity, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Darcy-Weisbach loss and derivative. */
 int32_t rm_fluidnetwork_darcy_weisbach_loss_f32(float q, float length, float diameter, float roughness, float viscosity, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Colebrook factor and derivative. */
 int32_t rm_fluidnetwork_colebrook_friction_factor(double re, double rel_roughness, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Colebrook factor and derivative. */
 int32_t rm_fluidnetwork_colebrook_friction_factor_f32(float re, float rel_roughness, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Churchill friction factor. */
 int32_t rm_fluidnetwork_churchill_friction_factor(double re, double rel_roughness, double *out, RmFluidnetworkErrorDetail *detail);
-/* Churchill friction factor. */
 int32_t rm_fluidnetwork_churchill_friction_factor_f32(float re, float rel_roughness, float *out, RmFluidnetworkErrorDetail *detail);
 /* Haaland friction factor. */
 int32_t rm_fluidnetwork_haaland_friction_factor(double re, double rel_roughness, double *out, RmFluidnetworkErrorDetail *detail);
-/* Haaland friction factor. */
 int32_t rm_fluidnetwork_haaland_friction_factor_f32(float re, float rel_roughness, float *out, RmFluidnetworkErrorDetail *detail);
 /* Hazen-Williams resistance. */
 int32_t rm_fluidnetwork_hazen_williams_resistance(double length, double diameter, double c, double *out, RmFluidnetworkErrorDetail *detail);
-/* Hazen-Williams resistance. */
 int32_t rm_fluidnetwork_hazen_williams_resistance_f32(float length, float diameter, float c, float *out, RmFluidnetworkErrorDetail *detail);
 /* Hazen-Williams loss and derivative. */
 int32_t rm_fluidnetwork_hazen_williams_loss(double q, double length, double diameter, double c, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Hazen-Williams loss and derivative. */
 int32_t rm_fluidnetwork_hazen_williams_loss_f32(float q, float length, float diameter, float c, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Core solve scratch length; rejects count overflow. */
 int32_t rm_fluidnetwork_work_len(size_t junctions, size_t pipes, size_t *out, RmFluidnetworkErrorDetail *detail);
-/* Core solve scratch length; rejects count overflow. */
 int32_t rm_fluidnetwork_work_len_f32(size_t junctions, size_t pipes, size_t *out, RmFluidnetworkErrorDetail *detail);
 /* Validate solve slices; net scratch stores converted core models. */
 int32_t rm_fluidnetwork_check_slices(RmNetwork net, const double *work, size_t work_len, const double *heads, size_t heads_len, const double *flows, size_t flows_len, RmFluidnetworkErrorDetail *detail);
-/* Validate solve slices; net scratch stores converted core models. */
 int32_t rm_fluidnetwork_check_slices_f32(RmNetwork_f32 net, const float *work, size_t work_len, const float *heads, size_t heads_len, const float *flows, size_t flows_len, RmFluidnetworkErrorDetail *detail);
 /* LDLT solve; scratch stages a and b, which change only on success. */
 int32_t rm_fluidnetwork_ldlt_solve(double *a, size_t a_len, double *b, size_t b_len, RmSlice_u8 scratch, RmFluidnetworkErrorDetail *detail);
-/* LDLT solve; scratch stages a and b, which change only on success. */
 int32_t rm_fluidnetwork_ldlt_solve_f32(float *a, size_t a_len, float *b, size_t b_len, RmSlice_u8 scratch, RmFluidnetworkErrorDetail *detail);
 /* GGA solve; callback writes two values, NaN is an input error named loss. */
 int32_t rm_fluidnetwork_gga_solve(RmNetwork net, void (*loss)(size_t, double, double *, void *), void *ctx, RmOptions options, double *work, size_t work_len, double *heads, size_t heads_len, double *flows, size_t flows_len, RmStats *out, RmFluidnetworkErrorDetail *detail);
-/* GGA solve; callback writes two values, NaN is an input error named loss. */
 int32_t rm_fluidnetwork_gga_solve_f32(RmNetwork_f32 net, void (*loss)(size_t, float, float *, void *), void *ctx, RmOptions_f32 options, float *work, size_t work_len, float *heads, size_t heads_len, float *flows, size_t flows_len, RmStats_f32 *out, RmFluidnetworkErrorDetail *detail);
 /* Count input sections; text is UTF-8 bytes and length. */
 int32_t rm_fluidnetwork_inp_counts(const uint8_t *text, size_t text_len, RmInpCounts *out, RmFluidnetworkErrorDetail *detail);
-/* Count input sections; text is UTF-8 bytes and length. */
 int32_t rm_fluidnetwork_inp_counts_f32(const uint8_t *text, size_t text_len, RmInpCounts *out, RmFluidnetworkErrorDetail *detail);
 /* Parse input into caller tables; all tables and out change only on success. */
 int32_t rm_fluidnetwork_inp_read(const uint8_t *text, size_t text_len, RmInpTables tables, RmInpOptions *out, RmFluidnetworkErrorDetail *detail);
-/* Parse input into caller tables; all tables and out change only on success. */
 int32_t rm_fluidnetwork_inp_read_f32(const uint8_t *text, size_t text_len, RmInpTables_f32 tables, RmInpOptions *out, RmFluidnetworkErrorDetail *detail);
 /* Flow unit factor in m^3/s per file unit; codes 0 through 9 follow `FlowUnits`. */
 int32_t rm_fluidnetwork_flow_unit_factor(int32_t units, double *out, RmFluidnetworkErrorDetail *detail);
-/* Flow unit factor in m^3/s per file unit; codes 0 through 9 follow `FlowUnits`. */
 int32_t rm_fluidnetwork_flow_unit_factor_f32(int32_t units, float *out, RmFluidnetworkErrorDetail *detail);
 /* Manning loss and derivative. */
 int32_t rm_fluidnetwork_manning_loss(double q, double length, double diameter, double n, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Manning loss and derivative. */
 int32_t rm_fluidnetwork_manning_loss_f32(float q, float length, float diameter, float n, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Minor loss and derivative. */
 int32_t rm_fluidnetwork_minor_loss(double q, double diameter, double k, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Minor loss and derivative. */
 int32_t rm_fluidnetwork_minor_loss_f32(float q, float diameter, float k, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Pipe loss and derivative; law codes 0 Hazen-Williams, 1 Darcy-Weisbach, 2 Manning. */
 int32_t rm_fluidnetwork_pipe_loss(RmLaw law, const RmPipe *pipe, double q, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Pipe loss and derivative; law codes 0 Hazen-Williams, 1 Darcy-Weisbach, 2 Manning. */
 int32_t rm_fluidnetwork_pipe_loss_f32(RmLaw_f32 law, const RmPipe_f32 *pipe, float q, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Pump curve `[h0, r, c]` from one point. */
 int32_t rm_fluidnetwork_pump_curve_one_point(double flow, double head, double (*out)[3], RmFluidnetworkErrorDetail *detail);
-/* Pump curve `[h0, r, c]` from one point. */
 int32_t rm_fluidnetwork_pump_curve_one_point_f32(float flow, float head, float (*out)[3], RmFluidnetworkErrorDetail *detail);
 /* Pump curve `[h0, r, c]` from three `[flow, head]` points. */
 int32_t rm_fluidnetwork_pump_curve_three_points(const double (*points)[3][2], double (*out)[3], RmFluidnetworkErrorDetail *detail);
-/* Pump curve `[h0, r, c]` from three `[flow, head]` points. */
 int32_t rm_fluidnetwork_pump_curve_three_points_f32(const float (*points)[3][2], float (*out)[3], RmFluidnetworkErrorDetail *detail);
 /* Pump gain and derivative. */
 int32_t rm_fluidnetwork_pump_gain(const double (*curve)[3], double speed, double q, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Pump gain and derivative. */
 int32_t rm_fluidnetwork_pump_gain_f32(const float (*curve)[3], float speed, float q, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Pump flow at a head and derivative. */
 int32_t rm_fluidnetwork_pump_flow_at_head(const double (*curve)[3], double speed, double head, double (*out)[2], RmFluidnetworkErrorDetail *detail);
-/* Pump flow at a head and derivative. */
 int32_t rm_fluidnetwork_pump_flow_at_head_f32(const float (*curve)[3], float speed, float head, float (*out)[2], RmFluidnetworkErrorDetail *detail);
 /* Tank area. */
 int32_t rm_fluidnetwork_tank_area(const RmTank *tank, double *out, RmFluidnetworkErrorDetail *detail);
-/* Tank area. */
 int32_t rm_fluidnetwork_tank_area_f32(const RmTank_f32 *tank, float *out, RmFluidnetworkErrorDetail *detail);
 /* Tank volume. */
 int32_t rm_fluidnetwork_tank_volume(const RmTank *tank, double level, double *out, RmFluidnetworkErrorDetail *detail);
-/* Tank volume. */
 int32_t rm_fluidnetwork_tank_volume_f32(const RmTank_f32 *tank, float level, float *out, RmFluidnetworkErrorDetail *detail);
 /* Tank level after one step. */
 int32_t rm_fluidnetwork_tank_step(const RmTank *tank, double level, double inflow, double dt, double *out, RmFluidnetworkErrorDetail *detail);
-/* Tank level after one step. */
 int32_t rm_fluidnetwork_tank_step_f32(const RmTank_f32 *tank, float level, float inflow, float dt, float *out, RmFluidnetworkErrorDetail *detail);
 /* Pattern factor; factors are a pointer and a length. */
 int32_t rm_fluidnetwork_pattern_factor(const double *factors, size_t factors_len, double step, double time, double *out, RmFluidnetworkErrorDetail *detail);
-/* Pattern factor; factors are a pointer and a length. */
 int32_t rm_fluidnetwork_pattern_factor_f32(const float *factors, size_t factors_len, float step, float time, float *out, RmFluidnetworkErrorDetail *detail);
 /* Volume of a curve tank; the curve is `[level, volume]` pairs. */
 int32_t rm_fluidnetwork_curve_tank_volume(const double (*curve)[2], size_t curve_len, double level, double *out, RmFluidnetworkErrorDetail *detail);
-/* Volume of a curve tank; the curve is `[level, volume]` pairs. */
 int32_t rm_fluidnetwork_curve_tank_volume_f32(const float (*curve)[2], size_t curve_len, float level, float *out, RmFluidnetworkErrorDetail *detail);
 /* Level of a curve tank; the curve is `[level, volume]` pairs. */
 int32_t rm_fluidnetwork_curve_tank_level(const double (*curve)[2], size_t curve_len, double volume, double *out, RmFluidnetworkErrorDetail *detail);
-/* Level of a curve tank; the curve is `[level, volume]` pairs. */
 int32_t rm_fluidnetwork_curve_tank_level_f32(const float (*curve)[2], size_t curve_len, float volume, float *out, RmFluidnetworkErrorDetail *detail);
 /* Tank fill time. */
 int32_t rm_fluidnetwork_tank_fill_time(const RmTank *tank, double level, double inflow, double *out, RmFluidnetworkErrorDetail *detail);
-/* Tank fill time. */
 int32_t rm_fluidnetwork_tank_fill_time_f32(const RmTank_f32 *tank, float level, float inflow, float *out, RmFluidnetworkErrorDetail *detail);
 /* Curve tank fill time. */
 int32_t rm_fluidnetwork_curve_tank_fill_time(const double (*curve)[2], size_t curve_len, double level, double inflow, double *out, RmFluidnetworkErrorDetail *detail);
-/* Curve tank fill time. */
 int32_t rm_fluidnetwork_curve_tank_fill_time_f32(const float (*curve)[2], size_t curve_len, float level, float inflow, float *out, RmFluidnetworkErrorDetail *detail);
 /* Curve tank level after one step. */
 int32_t rm_fluidnetwork_curve_tank_step(const double (*curve)[2], size_t curve_len, double level, double inflow, double dt, double *out, RmFluidnetworkErrorDetail *detail);
-/* Curve tank level after one step. */
 int32_t rm_fluidnetwork_curve_tank_step_f32(const float (*curve)[2], size_t curve_len, float level, float inflow, float dt, float *out, RmFluidnetworkErrorDetail *detail);
 /* Extended-period run; scratch holds model copies, staged results and the junction and fixed buffers; results change only on success, work may change on failure. */
 int32_t rm_fluidnetwork_eps_run(RmEpsModel model, RmOptions options, RmEpsBuffers buffers, RmEpsResults results, RmFluidnetworkErrorDetail *detail);
-/* Extended-period run; scratch holds model copies, staged results and the junction and fixed buffers; results change only on success, work may change on failure. */
 int32_t rm_fluidnetwork_eps_run_f32(RmEpsModel_f32 model, RmOptions_f32 options, RmEpsBuffers_f32 buffers, RmEpsResults_f32 results, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_error_kind(int32_t code);
 const char *rm_fluidnetwork_error_kind_name(int32_t code);
