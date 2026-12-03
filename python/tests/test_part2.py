@@ -5,16 +5,34 @@ import os
 import struct
 from collections import defaultdict
 from pathlib import Path
+from unittest import TestCase
 
 import pytest
 import ricemath_fluid_network as api
 from ricemath_fluid_network._native import TYPES
 
 # Catalogue order of the native reference writer, from the function manning_loss on.
-NAMES = """manning_loss minor_loss pipe_loss pump_curve_one_point pump_curve_three_points
-pump_gain pump_flow_at_head tank_area tank_volume tank_step pattern_factor curve_tank_volume
-curve_tank_level tank_fill_time curve_tank_fill_time curve_tank_step eps_run""".split()
+NAMES = [
+    "manning_loss",
+    "minor_loss",
+    "pipe_loss",
+    "pump_curve_one_point",
+    "pump_curve_three_points",
+    "pump_gain",
+    "pump_flow_at_head",
+    "tank_area",
+    "tank_volume",
+    "tank_step",
+    "pattern_factor",
+    "curve_tank_volume",
+    "curve_tank_level",
+    "tank_fill_time",
+    "curve_tank_fill_time",
+    "curve_tank_step",
+    "eps_run",
+]
 FIRST = 17
+EQ = TestCase().assertEqual
 
 
 def _floats(text: str) -> list[float]:
@@ -46,22 +64,28 @@ class Flat:
     """Reader of the flat number layout of the native reference rows."""
 
     def __init__(self, values: list[float]) -> None:
+        """Hold the numbers that are not read yet."""
         self.values = values
 
     def take(self, count: int) -> list[float]:
+        """Read count numbers."""
         head, self.values = self.values[:count], self.values[count:]
         return head
 
     def size(self) -> int:
+        """Read one count."""
         return int(self.take(1)[0])
 
     def records(self, width: int) -> list[list[float]]:
+        """Read a count and then that many records."""
         return [self.take(width) for _ in range(self.size())]
 
     def numbers(self) -> list[float]:
+        """Read a count and then that many numbers."""
         return self.take(self.size())
 
     def rest(self) -> list[float]:
+        """Read all the numbers that are left."""
         return self.take(len(self.values))
 
 
@@ -80,10 +104,16 @@ def _numbers(suffix: str, items: list[float], keep: list) -> tuple[object, list]
 def _eps(flat: Flat, suffix: str) -> tuple[list, list]:
     """Build the four structures of an eps_run call and the arrays that receive results."""
     keep: list = []
-    junctions = _slice("Junction", suffix, [TYPES["Junction" + suffix](*r) for r in flat.records(2)], keep)
-    fixed = _slice("FixedHead", suffix, [TYPES["FixedHead" + suffix](*r) for r in flat.records(1)], keep)
+    junctions = _slice(
+        "Junction", suffix, [TYPES["Junction" + suffix](*r) for r in flat.records(2)], keep
+    )
+    fixed = _slice(
+        "FixedHead", suffix, [TYPES["FixedHead" + suffix](*r) for r in flat.records(1)], keep
+    )
     tanks = _slice("Tank", suffix, [TYPES["Tank" + suffix](*r) for r in flat.records(5)], keep)
-    pipes = [TYPES["Pipe" + suffix](int(r[0]), int(r[1]), *r[2:6], int(r[6])) for r in flat.records(7)]
+    pipes = [
+        TYPES["Pipe" + suffix](int(r[0]), int(r[1]), *r[2:6], int(r[6])) for r in flat.records(7)
+    ]
     kind, viscosity = flat.take(2)
     pattern, _ = _numbers(suffix, flat.numbers(), keep)
     step, hydraulic, steps = *flat.take(2), flat.size()
@@ -146,7 +176,7 @@ def test_bits(row: list[str]) -> None:
     code = "<f" if row[1] == "f32" else "<d"
     result, outputs = _call(row)
     got = [struct.pack(code, v) for v in _flat(result, outputs)]
-    assert got == [struct.pack(code, v) for v in _floats(row[5])]
+    EQ(got, [struct.pack(code, v) for v in _floats(row[5])])
 
 
 @pytest.mark.parametrize("row", ERRORS, ids=lambda r: f"{NAMES[int(r[2]) - FIRST]}-{r[1]}-{r[3]}")
@@ -155,7 +185,7 @@ def test_error(row: list[str]) -> None:
     with pytest.raises(api.FluidNetworkError) as caught:
         _call(row)
     error = caught.value
-    assert error.status == int(row[6])
-    assert row[7] in {"-", error.name}
-    assert isinstance(error.position, int)
-    assert error.reason
+    EQ(error.status, int(row[6]))
+    CASE.assertIn(row[7], {"-", error.name})
+    CASE.assertIsInstance(error.position, int)
+    CASE.assertTrue(error.reason)
