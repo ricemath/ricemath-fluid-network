@@ -10,6 +10,7 @@ use File::Path          qw(make_path);
 use File::Spec         ();
 use File::Temp         qw(tempdir);
 use FindBin            ();
+use Math::RiceMath::FluidNetwork ();
 
 my $make;
 for my $directory ( File::Spec->path ) {
