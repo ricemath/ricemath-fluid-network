@@ -1,0 +1,22 @@
+[package]
+name = "ricemath-fluid-network-capi"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Caller-owned C bindings for fluid network hydraulics."
+
+[lib]
+name = "ricemath_fluid_network_capi"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+ricemath-fluid-network = { path = "..", default-features = false }
+
+[features]
+default = ["std"]
+std = ["ricemath-fluid-network/std"]
+
+[lints]
+workspace = true
