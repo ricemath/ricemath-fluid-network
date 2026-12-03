@@ -61,18 +61,10 @@ pub struct RmFluidnetworkErrorDetail {
     pub reason: [c_char; 128],
 }
 impl Default for RmFluidnetworkErrorDetail {
+    #[rustfmt::skip]
     fn default() -> Self {
-        Self {
-            code: 0,
-            set: 0,
-            expected: 0,
-            found: 0,
-            index: 0,
-            expected_value: 0.0,
-            found_value: 0.0,
-            field: [0; 32],
-            reason: [0; 128],
-        }
+        Self { code: 0, set: 0, expected: 0, found: 0, index: 0,
+            expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128] }
     }
 }
 /// Stateless error prepared for a caller-owned detail record.
@@ -140,23 +132,19 @@ impl Fault {
     /// Produces the complete detail record, with UTF-8 texts truncated before the terminator.
     #[must_use]
     pub fn detail(&self) -> RmFluidnetworkErrorDetail {
-        RmFluidnetworkErrorDetail {
+        let mut detail = RmFluidnetworkErrorDetail {
             code: self.code,
             set: self.reason.1,
-            found: if self.reason.1 == RM_FLUIDNETWORK_DETAIL_FOUND {
-                self.reason.2
-            } else {
-                0
-            },
-            index: if self.reason.1 == RM_FLUIDNETWORK_DETAIL_INDEX {
-                self.reason.2
-            } else {
-                0
-            },
             field: text(self.field),
             reason: text(self.reason.0),
             ..RmFluidnetworkErrorDetail::default()
+        };
+        match self.reason.1 {
+            RM_FLUIDNETWORK_DETAIL_FOUND => detail.found = self.reason.2,
+            RM_FLUIDNETWORK_DETAIL_INDEX => detail.index = self.reason.2,
+            _ => {}
         }
+        detail
     }
 }
 fn run<T>(
@@ -277,10 +265,7 @@ export!("Emitter flow in m^3/s and derivative per m of pressure head.", rm_fluid
 #[rustfmt::skip]
 mod tests {
     use super::*;
-    use core::{
-        mem::{offset_of, size_of},
-        ptr,
-    };
+    use core::{mem::{offset_of, size_of}, ptr};
     macro_rules! emitter_test {
         ($test:ident, $t:ty, $call:ident, $fixture:literal) => {
             #[test]
@@ -340,37 +325,22 @@ mod tests {
         for (error, code, set, index, found) in cases {
             let d = fault_of(&error, &[]).detail();
             assert_eq!((d.code, d.set, d.index, d.found), (code, set, index, found));
-            assert_eq!(
-                (
-                    d.expected,
-                    d.expected_value.to_bits(),
-                    d.found_value.to_bits()
-                ),
-                (0, 0, 0)
-            );
+            assert_eq!((d.expected, d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0, 0));
         }
         assert_eq!(rm_fluidnetwork_error_kind(1030), 6);
         assert_eq!(rm_fluidnetwork_error_kind_name(257), c"invalid_input".as_ptr());
         assert_eq!(rm_fluidnetwork_error_kind_name(255), c"unknown".as_ptr());
         // SAFETY: the fixed function returns a static null-terminated string.
         let version = unsafe { core::ffi::CStr::from_ptr(rm_fluidnetwork_version()) };
-        assert_eq!(
-            version.to_bytes(),
-            ricemath_fluid_network::VERSION.as_bytes()
-        );
+        assert_eq!(version.to_bytes(), ricemath_fluid_network::VERSION.as_bytes());
         let long = "abcdefghijklmnopqrstuvwxyzabcdéé";
-        assert_eq!(
-            text::<32>(long),
-            text::<32>("abcdefghijklmnopqrstuvwxyzabcd")
-        );
+        assert_eq!(text::<32>(long), text::<32>("abcdefghijklmnopqrstuvwxyzabcd"));
         assert_eq!(text::<0>(long), []);
     }
     #[cfg(feature = "std")]
     #[test]
     fn panic_and_first_null() {
-        let d = run::<()>(&[], &[], || panic!("test panic"))
-            .unwrap_err()
-            .detail();
+        let d = run::<()>(&[], &[], || panic!("test panic")).unwrap_err().detail();
         assert_eq!(d.code, 7);
         assert_eq!(d.reason, text("the library had an internal error"));
         let d = run::<()>(&[("first", true), ("second", true)], &[], || panic!("must not run")).unwrap_err().detail();
