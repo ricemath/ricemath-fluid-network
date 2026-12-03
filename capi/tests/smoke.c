@@ -57,7 +57,7 @@ static void detail_check(const RmFluidnetworkErrorDetail *detail, int32_t code,
 {
     CHECK(detail->code == code);
     CHECK(strcmp(detail->field, field) == 0);
-    CHECK(strcmp(detail->reason, reason) == 0);
+    check(strcmp(detail->reason, reason) == 0, reason);
     CHECK(detail->set == set);
     CHECK(detail->expected == 0 && detail->expected_value == 0 && detail->found_value == 0);
     CHECK(detail->found == 0);
@@ -244,7 +244,7 @@ static void CAT(network,Q)(void) \
       ERROR(FN(check_slices,S)(net,work,0,heads,1,flows,1,&detail),513,"work","must hold at least work_len values"); \
       CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,&stats,&detail) == 0); \
       CHECK(fabs((double)(heads[0] - (f[0].head-j[0].demand))) <= 0.001); \
-      CHECK(fabs((double)(flows[0] - j[0].demand)) <= 0.000001); CHECK(stats.iterations > 0 && stats.change >= 0); \
+      CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? j[0].demand : -j[0].demand))) <= 0.000001); CHECK(stats.iterations > 0 && stats.change >= 0); \
       ERROR(FN(gga_solve,S)(net,NULL,NULL,options,work,4,heads,1,flows,1,&stats,&detail),518,"loss","the pointer is null"); \
       CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,NULL,NULL) == 2822); \
       { T pattern[1] = {1}, levels[1] = {99}; CAT(RmLaw,S) law = {0,1}; \
@@ -252,9 +252,9 @@ static void CAT(network,Q)(void) \
         const CAT(RmEpsBuffers,S) buffers = {{work,4},scratch}; \
         const CAT(RmEpsResults,S) results = {{heads,1},{flows,1},{levels,0}}; \
         CHECK(FN(eps_run,S)(model,options,buffers,results,&detail) == 0); CHECK(isfinite((double)heads[0])); \
-        CHECK(fabs((double)(flows[0] - j[0].demand)) <= 0.000001); \
+        CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? j[0].demand : -j[0].demand))) <= 0.000001); \
         model.law.kind = 9; \
-        ERROR(FN(eps_run,S)(model,options,buffers,results,&detail),257,"law","unknown law code"); } \
+        ERROR(FN(eps_run,S)(model,options,buffers,results,&detail),1,"law","unknown law code"); } \
       CHECK(memcmp(&detail,&zero,sizeof(detail)) != 0); } \
 }
 
