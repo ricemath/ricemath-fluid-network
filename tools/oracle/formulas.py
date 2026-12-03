@@ -832,19 +832,21 @@ def parse_inp(text: str) -> dict:
     ids = [j[0] for j in model["junctions"]] + [r[0] for r in model["reservoirs"]]
     ids += [t[0] for t in model["tanks"]]
     for i, sec, tok in lines:
-        if sec != "PIPES":
-            continue
-        if tok[1] not in ids or tok[2] not in ids:
-            raise ParseError(i)
-        vals = [number(t, i) for t in tok[3:6]]
-        minor = number(tok[6], i) if len(tok) > 6 else 0.0
-        status = tok[7].upper() if len(tok) > 7 else "OPEN"
-        if status not in {"OPEN", "CLOSED"}:
-            raise ParseError(i)
-        model["pipes"].append(
-            (tok[0], ids.index(tok[1]), ids.index(tok[2]), *vals, minor, status == "OPEN")
-        )
+        if sec == "PIPES":
+            model["pipes"].append(pipe_row(i, tok, ids))
     return model
+
+
+def pipe_row(i: int, tok: list, ids: list) -> tuple:
+    """One [PIPES] line as a model tuple."""
+    if tok[1] not in ids or tok[2] not in ids:
+        raise ParseError(i)
+    vals = [number(t, i) for t in tok[3:6]]
+    minor = number(tok[6], i) if len(tok) > 6 else 0.0
+    status = tok[7].upper() if len(tok) > 7 else "OPEN"
+    if status not in {"OPEN", "CLOSED"}:
+        raise ParseError(i)
+    return (tok[0], ids.index(tok[1]), ids.index(tok[2]), *vals, minor, status == "OPEN")
 
 
 def flow_unit_factor(code: int) -> mpf:
