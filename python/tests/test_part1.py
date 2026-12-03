@@ -6,6 +6,7 @@ import ctypes as ct
 import inspect
 import os
 import struct
+import sys
 from dataclasses import astuple
 from pathlib import Path
 from unittest import TestCase
@@ -25,7 +26,7 @@ ROWS = [
         os.environ.get(
             "RICEMATH_FLUID_NETWORK_RESULTS",
             ROOT / "target/python/fixture_results.tsv",
-        )
+        ),
     )
     .read_text()
     .splitlines()
@@ -40,7 +41,7 @@ def numbers(hexes: str) -> list[float]:
     )
 
 
-def slice_of(kind: type, values: list, suffix: str) -> object:
+def slice_of(kind: type, values: list) -> object:
     """Keep the array alive through the ctypes aggregate's reference ownership."""
     return kind((dict(kind._fields_)["data"]._type_ * len(values))(*values), len(values))
 
@@ -56,10 +57,11 @@ def network(values: list, suffix: str) -> tuple:
             if name == "Pipe":
                 row[0], row[1], row[-1] = int(row[0]), int(row[1]), int(row[-1])
             rows.append(native.TYPES[name + suffix](*row))
-        records.append(slice_of(native.TYPES["Slice_Rm" + name + suffix], rows, suffix))
+        records.append(slice_of(native.TYPES["Slice_Rm" + name + suffix], rows))
     scratch = (ct.c_uint8 * (128 * (sum(r.len for r in records) + 1)))()
     return native.TYPES["Network" + suffix](
-        *records, native.TYPES["Slice_u8"](scratch, len(scratch))
+        *records,
+        native.TYPES["Slice_u8"](scratch, len(scratch)),
     )
 
 
@@ -83,8 +85,18 @@ def call_row(index: int, values: list, suffix: str) -> list:
 
             def loss(k: int, q: float) -> tuple:
                 pipe = net.pipes.data[k]
-                return getattr(api, "hazen_williams_loss" + suffix)(
+                major = getattr(api, "hazen_williams_loss" + suffix)(
                     q, pipe.length, pipe.diameter, pipe.roughness
+                )
+                minor = (native.ctype("d", suffix) * 2)()
+                detail = native.TYPES["FluidnetworkErrorDetail"]()
+                status = getattr(native.LIB, "rm_fluidnetwork_minor_loss" + suffix)(
+                    q, pipe.diameter, pipe.minor_loss, ct.byref(minor), ct.byref(detail)
+                )
+                EQ(status, 0)
+                return tuple(
+                    native.ctype("d", suffix)(x + y).value
+                    for x, y in zip(major, minor, strict=True)
                 )
 
             extra = [loss, options]
@@ -96,60 +108,60 @@ def call_row(index: int, values: list, suffix: str) -> list:
         function(a, b)
         return a + b
     if name.startswith("inp_"):
-        text = bytes(map(int, take(values) if name == "inp_read" else values)).decode()
-        if name == "inp_counts":
-            return list(astuple(function(text)))
-        tables = native.TYPES["InpTables" + suffix]()
-        for group, record in zip(
-            ("junction", "reservoir", "tank", "pipe"),
-            ("Junction", "FixedHead", "Tank", "Pipe"),
-            strict=True,
-        ):
-            count = int(values.pop(0))
-            for field, kind in (
-                (group + "_ids", "Slice_RmText"),
-                (group + "s", "Slice_Rm" + record + suffix),
-            ):
-                setattr(
-                    tables,
-                    field,
-                    slice_of(
-                        native.TYPES[kind],
-                        [dict(native.TYPES[kind]._fields_)["data"]._type_() for _ in range(count)],
-                        suffix,
-                    ),
-                )
-        scratch = (
-            ct.c_uint8
-            * (
-                128
-                * (
-                    sum(
-                        getattr(tables, f).len
-                        for f in ("junctions", "reservoirs", "tanks", "pipes")
-                    )
-                    + 1
-                )
-            )
-        )()
-        tables.scratch = native.TYPES["Slice_u8"](scratch, len(scratch))
-        options = function(text, tables)
-        result = []
-        for group in ("junction", "reservoir", "tank", "pipe"):
-            ids, records = getattr(tables, group + "_ids"), getattr(tables, group + "s")
-            for i in range(ids.len):
-                result.extend(
-                    (
-                        ct.cast(ids.data[i].data, ct.c_void_p).value
-                        - ct.addressof(tables.text_owner),
-                        ids.data[i].len,
-                    )
-                )
-            for i in range(records.len):
-                result.extend(getattr(records.data[i], f) for f, _ in records.data[i]._fields_)
-        return result + list(astuple(options))
+        return call_input(name, function, values, suffix)
     result = function(*(map(int, values) if name in {"work_len", "flow_unit_factor"} else values))
     return list(result) if isinstance(result, tuple) else [result]
+
+
+def call_input(name: str, function: object, values: list, suffix: str) -> list:
+    """Replay input counts and reads, including borrowed identifier offsets."""
+    text = bytes(map(int, take(values) if name == "inp_read" else values)).decode()
+    if name == "inp_counts":
+        return list(astuple(function(text)))
+    tables = native.TYPES["InpTables" + suffix]()
+    for group, record in zip(
+        ("junction", "reservoir", "tank", "pipe"),
+        ("Junction", "FixedHead", "Tank", "Pipe"),
+        strict=True,
+    ):
+        count = int(values.pop(0))
+        for field, kind in (
+            (group + "_ids", "Slice_RmText"),
+            (group + "s", "Slice_Rm" + record + suffix),
+        ):
+            setattr(
+                tables,
+                field,
+                slice_of(
+                    native.TYPES[kind],
+                    [dict(native.TYPES[kind]._fields_)["data"]._type_() for _ in range(count)],
+                ),
+            )
+    scratch = (
+        ct.c_uint8
+        * (
+            128
+            * (
+                sum(getattr(tables, f).len for f in ("junctions", "reservoirs", "tanks", "pipes"))
+                + 1
+            )
+        )
+    )()
+    tables.scratch = native.TYPES["Slice_u8"](scratch, len(scratch))
+    options = function(text, tables)
+    result = []
+    for group in ("junction", "reservoir", "tank", "pipe"):
+        ids, records = getattr(tables, group + "_ids"), getattr(tables, group + "s")
+        for i in range(ids.len):
+            result.extend(
+                (
+                    ct.cast(ids.data[i].data, ct.c_void_p).value - ct.addressof(tables.text_owner),
+                    ids.data[i].len,
+                ),
+            )
+        for i in range(records.len):
+            result.extend(getattr(records.data[i], f) for f, _ in records.data[i]._fields_)
+    return result + list(astuple(options))
 
 
 @pytest.mark.parametrize(
@@ -189,8 +201,8 @@ def test_error_detail(row: list[str]) -> None:
     )
     EQ(error.kind_name, native.LIB.rm_fluidnetwork_error_kind_name(error.status).decode())
     if error.kind == 1:
-        EQ(isinstance(error, ValueError), True)
-    EQ(isinstance(error.reason, str), True)
+        EQ(isinstance(error, ValueError), second=True)
+    EQ(isinstance(error.reason, str), second=True)
 
 
 def test_exports_and_version() -> None:
@@ -200,7 +212,7 @@ def test_exports_and_version() -> None:
         node.name: node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef))
     }
     declarations.update(
-        {node.target.id: node for node in tree.body if isinstance(node, ast.AnnAssign)}
+        {node.target.id: node for node in tree.body if isinstance(node, ast.AnnAssign)},
     )
     declarations.update(
         {
@@ -208,13 +220,54 @@ def test_exports_and_version() -> None:
             for node in tree.body
             if isinstance(node, ast.ImportFrom)
             for alias in node.names
-        }
+        },
     )
     for name in api.__all__:
-        EQ(name in declarations, True)
+        EQ(name in declarations, second=True)
         if name in {n + s for n in NAMES for s in ("", "_f32")}:
             EQ(
                 list(inspect.signature(getattr(api, name)).parameters),
                 [arg.arg for arg in declarations[name].args.args],
             )
-    EQ(f'version = "{api.__version__}"' in (ROOT / "Cargo.toml").read_text(), True)
+    EQ(f'version = "{api.__version__}"' in (ROOT / "Cargo.toml").read_text(), second=True)
+
+
+def test_missing_library(tmp_path: Path) -> None:
+    """Given a missing explicit path, then import fails in an independent process."""
+    environment = dict(os.environ, RICEMATH_FLUID_NETWORK_LIB=str(tmp_path / "missing.so"))
+    code = (
+        "try:\n import ricemath_fluid_network\n"
+        "except OSError as error:\n"
+        " assert type(error).__name__ == 'LibraryNotFoundError'\n"
+        " assert 'RICEMATH_FLUID_NETWORK_LIB' in str(error)\n"
+        " assert 'target/release' in str(error)\n"
+        "else:\n raise AssertionError('import succeeded')"
+    )
+    pid = os.posix_spawn(sys.executable, [sys.executable, "-c", code], environment)
+    EQ(os.waitpid(pid, 0)[1], 0)
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_callback_exception(suffix: str) -> None:
+    """Given a callback exception, then that same object escapes the native call."""
+    row = next(
+        r for r in ROWS if r[1] == ("f32" if suffix else "f64") and r[2] == "13" and r[6] == "0"
+    )
+    values = numbers(row[4])
+    net = network(values, suffix)
+    problem = RuntimeError("callback failure")
+
+    def fail(index: int, q: float) -> tuple:
+        del index, q
+        raise problem
+
+    with pytest.raises(RuntimeError) as caught:
+        getattr(api, "gga_solve" + suffix)(
+            net,
+            fail,
+            native.TYPES["Options" + suffix](1e-4, 100),
+            [0.0] * api.work_len(net.junctions.len, net.pipes.len),
+            [0.0] * net.junctions.len,
+            [0.0] * net.pipes.len,
+        )
+    EQ(caught.value is problem, second=True)
