@@ -75,3 +75,15 @@ fn equal_pump_coordinates_report_input_errors() {
         ));
     }
 }
+
+#[test]
+fn pivot_threshold_uses_the_original_diagonal() {
+    // Given a positive pivot between the thresholds based on the off-diagonal
+    // and diagonal, when solving, then the diagonal-based test rejects row 1.
+    let mut a = [1.0_f64, 2.0, 2.0, 4.0 + 3072.0 * f64::EPSILON];
+    let mut b = [0.0; 2];
+    assert_eq!(
+        ldlt_solve(&mut a, &mut b),
+        Err(Error::Singular { junction: 1 })
+    );
+}
