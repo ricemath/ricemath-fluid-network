@@ -9,3 +9,4 @@ The full gate has passed Rust tests in standard and no_std modes, documentation 
 The gate stopped in Go staticcheck because its default cache is outside writable storage. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE redirected to /tmp; this is an invocation-only environment adjustment.
 Both Perl test files now pass: 3,865 assertions against native Rust reference results, including both precisions and error/callback cases. The cache-adjusted full gate is still running; its repeated Rust checks pass.
 - 2026-12-03T18:52:20Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: docs/worker-notes/demand-6cad70d19a754fb0a6c032869a0bdaf3.md, perl/t/00-dist.t.
+The cache-adjusted gate passed Go lint, race tests and benchmark smoke checks; cross builds are running. Focused Perl validation remains green and no further source edit is indicated.
