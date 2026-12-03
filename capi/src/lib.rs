@@ -297,6 +297,13 @@ mod tests {
     emitter_test!(emitter_f64, f64, rm_fluidnetwork_emitter_flow, "../../tests/fixtures/values.tsv");
     emitter_test!(emitter_f32, f32, rm_fluidnetwork_emitter_flow_f32, "../../tests/fixtures/values_f32.tsv");
     #[test]
+    fn part_two_symbols_are_callable() {
+        let mut out = [99.0_f64; 2];
+        // SAFETY: output storage is live; optional detail is null.
+        assert_eq!(unsafe { rm_fluidnetwork_pressure_demand(1.0, 0.0, 10.0, 5.0, 0.5, &raw mut out, ptr::null_mut()) }, 0);
+        assert_eq!(out.map(f64::to_bits), ricemath_fluid_network::pressure_demand(1.0, 0.0, 10.0, 5.0, 0.5).unwrap().map(f64::to_bits));
+    }
+    #[test]
     fn detail_layout() {
         type D = RmFluidnetworkErrorDetail;
         assert_eq!(size_of::<D>(), 208);
