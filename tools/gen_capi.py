@@ -11,11 +11,11 @@ PRIMITIVES = {"f64": "double", "f32": "float", "usize": "size_t", "u8": "uint8_t
               "c_char": "char", "c_void": "void"}
 
 
-def require(pattern: str, text: str) -> re.Match[str]:
+def require(pattern: str, text: str, item: str = "item") -> re.Match[str]:
     """Match a complete fixed-form item, or report it without skipping."""
     match = re.fullmatch(pattern, text.strip(), re.DOTALL)
     if match is None:
-        message = f"cannot read: {text}"
+        message = f"cannot read {item}: {text}"
         raise ValueError(message)
     return match
 
@@ -77,7 +77,7 @@ class Header:
             for field in body.split(","):
                 if not field.strip():
                     continue
-                part = require(r"(?:pub\s+)?(\w+):\s*(.+)", field)
+                part = require(r"(?:pub\s+)?(\w+):\s*(.+)", field, base)
                 if part[1] in seen:
                     message = f"duplicate field: {base}.{part[1]}"
                     raise ValueError(message)
@@ -135,8 +135,8 @@ def exports(header: Header, source: str) -> list[tuple[str, str]]:
     """Read every export line and fixed function, rejecting malformed items."""
     kinds = abi_kinds(header, source)
     declarations = []
-    for line in source.splitlines():
-        line = line.lstrip()
+    for raw in source.splitlines():
+        line = raw.lstrip()
         if not line.startswith("export!"):
             continue
         match = require(r'export!\("([^"\n]*)", (\w+), (\w+), \(([^)]*)\),.*', line)
