@@ -24,7 +24,9 @@ def outcome(row: list[str]) -> tuple:
         result = getattr(api, name + suffix)(*arguments)
     except api.FluidNetworkError as error:
         return type(error), error.status, error.name
-    results = collect(result) if collect else list(result) if isinstance(result, tuple) else [result]
+    results = (
+        collect(result) if collect else list(result) if isinstance(result, tuple) else [result]
+    )
     return (encode_bits(results),)
 
 
