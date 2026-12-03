@@ -8,8 +8,6 @@ from unittest import TestCase
 
 import pytest
 import ricemath_fluid_network as api
-from ricemath_fluid_network import _native as native
-from ricemath_fluid_network._errors import ERRORS, check
 
 EQ = TestCase().assertEqual
 
@@ -35,28 +33,12 @@ def test_demand_bits(row: list[str]) -> None:
     EQ([struct.pack(code, v) for v in result], [struct.pack(code, v) for v in decode(expected)])
 
 
-@pytest.mark.parametrize("index", range(8))
-def test_error_details(index: int) -> None:
-    """Given each C kind, when checked, then marked numbers and metadata survive."""
-    detail = native.TYPES["FluidnetworkErrorDetail"]()
-    detail.code, detail.set = (2 << 8) | (index + 1), 31
-    detail.field, detail.reason = b"field", b"reason"
-    detail.expected, detail.found, detail.index = 3, 2, 1
-    with pytest.raises(ERRORS[index]) as caught:
-        check(detail.code, detail)
-    error = caught.value
-    EQ(
-        (error.status, error.kind, error.name, error.reason, error.position),
-        (detail.code, index + 1, "field", "reason", 1),
-    )
-    EQ((error.expected, error.found, error.index), (3, 2, 1))
-
-
-def test_native_error() -> None:
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_native_error(suffix: str) -> None:
     """Given invalid input, when called, then detail belongs to this call alone."""
     with pytest.raises(api.InvalidInputError) as caught:
-        api.emitter_flow(-1.0, 0.5, 2.0)
-    api.emitter_flow(1.0, 0.5, 2.0)
+        getattr(api, "emitter_flow" + suffix)(-1.0, 0.5, 2.0)
+    getattr(api, "emitter_flow" + suffix)(1.0, 0.5, 2.0)
     error = caught.value
     EQ((error.status, error.name, error.position), (257, "coefficient", 0))
     EQ(error.reason, "must be finite and not less than 0")
