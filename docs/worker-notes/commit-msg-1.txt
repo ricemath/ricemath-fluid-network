@@ -1,0 +1,3 @@
+FNET-C-LIBRARY-3: C exports for manning, minor, law, pump, tank and eps (WIP, tests follow)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
