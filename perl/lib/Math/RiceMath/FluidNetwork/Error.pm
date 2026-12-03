@@ -21,6 +21,7 @@ sub throw {
     my %error = ( status => $status, kind => $kind, kind_name => $kinds[$kind],
         field => $detail->field, reason => $detail->reason,
         position => $status >= 256 ? int( $status / 256 ) - 1 : undef );
+    $error{$_} =~ s{\0.*\z}{}msx for qw(field reason);
     my $bit = 1;
     for my $field (qw(expected found index expected_value found_value)) {
         $error{$field} = $detail->$field if $detail->set & $bit;

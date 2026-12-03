@@ -45,9 +45,9 @@ sub loader {
         record_class( "Fixed$type", $type => 'head' );
         record_class( "Tank$type", map { ( $type => $_ ) } qw(elevation init_level min_level max_level diameter) );
         record_class( "Pipe$type", size_t => 'start', size_t => 'end',
-            ( map { ( $type => $_ ) } qw(length diameter roughness minor_loss) ), sint32 => 'open' );
+            ( map { ( $type => $_ ) } qw(length diameter roughness minor_loss) ), sint32 => 'open', uint32 => '_pad' );
         record_class( "Options$type", $type => 'tolerance', size_t => 'max_iterations' );
-        record_class( "Stats$type", size_t => 'iterations', $type => 'change' );
+        record_class( "Stats$type", size_t => 'iterations', $type => 'change', ( $type eq 'float' ? ( uint32 => '_pad' ) : () ) );
         for my $name (qw(Network Tables)) {
             my @names = $name eq 'Network' ? qw(junctions fixed pipes scratch)
                 : qw(junction_ids junctions reservoir_ids reservoirs tank_ids tanks pipe_ids pipes scratch);
@@ -58,7 +58,7 @@ sub loader {
 }
 sub hash_record {
     my ( $name, $object ) = @_;
-    return { map { $_ => $object->$_ } @{ $layout{$name} } };
+    return { map { $_ => $object->$_ } grep { $_ ne '_pad' } @{ $layout{$name} } };
 }
 sub buffer {
     my ( $bytes, $keep ) = @_;
