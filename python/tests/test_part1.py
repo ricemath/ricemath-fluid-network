@@ -1,13 +1,17 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given native Rust bit references, verify demand calls and per-call errors."""
 
+import ctypes as ct
+import gc
 import os
 import struct
+import weakref
 from pathlib import Path
 from unittest import TestCase
 
 import pytest
 import ricemath_fluid_network as api
+from ricemath_fluid_network._native import TYPES
 
 EQ = TestCase().assertEqual
 
@@ -42,3 +46,24 @@ def test_native_error(suffix: str) -> None:
     error = caught.value
     EQ((error.status, error.name, error.position), (257, "coefficient", 0))
     EQ(error.reason, "must be finite and not less than 0")
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_text_lifetime(suffix: str) -> None:
+    """Given parsed IDs, when calls end, then tables retain their text allocation."""
+    ids = (TYPES["Text"] * 1)()
+    junctions = (TYPES["Junction" + suffix] * 1)()
+    scratch = (ct.c_uint8 * 4096)()
+    tables = TYPES["InpTables" + suffix](
+        junction_ids=TYPES["Slice_RmText"](ids, 1),
+        junctions=TYPES["Slice_RmJunction" + suffix](junctions, 1),
+        scratch=TYPES["Slice_u8"](scratch, len(scratch)),
+    )
+    getattr(api, "inp_read" + suffix)("[JUNCTIONS]\nnode 0\n", tables)
+    owner = weakref.ref(vars(tables)["text_owner"])
+    gc.collect()
+    EQ(ct.string_at(ids[0].data, ids[0].len), b"node")
+    EQ(owner() is not None, True)
+    del tables
+    gc.collect()
+    EQ(owner(), None)
