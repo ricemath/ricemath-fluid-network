@@ -1,14 +1,17 @@
 package Math::RiceMath::FluidNetwork::Error;
 use strict;
 use warnings;
+use Carp qw(croak);
 use overload q{""} => sub { $_[0]->{message} }, fallback => 1;
 my @classes = qw(OK InvalidInput Singular NoConvergence NoValue Parse NullPointer Panic UnknownError);
 my @kinds = qw(ok invalid_input singular no_convergence no_value parse null_pointer panic unknown_error);
 for my $class ( @classes, 'LibraryNotFound' ) {
+    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Symbol installation uses fixed API names.
     no strict 'refs';
     @{ __PACKAGE__ . "::${class}::ISA" } = (__PACKAGE__);
 }
 for my $field (qw(status kind kind_name field reason position expected found index expected_value found_value)) {
+    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Symbol installation uses fixed API names.
     no strict 'refs';
     *{$field} = sub { return $_[0]->{$field}; };
 }
@@ -24,7 +27,7 @@ sub throw {
         $bit *= 2;
     }
     $error{message} = "$error{kind_name}: $error{field}: $error{reason}";
-    die bless \%error, $class . '::' . ( $classes[$kind] // 'UnknownError' );
+    croak bless \%error, $class . '::' . ( $classes[$kind] // 'UnknownError' );
 }
 1;
 __END__
