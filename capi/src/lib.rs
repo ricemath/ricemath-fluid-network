@@ -232,18 +232,14 @@ macro_rules! abi {
         unsafe { put($result, $p) }
     }};
 }
+#[rustfmt::skip]
 macro_rules! null {
-    (scalar, $value:ident) => {
-        false
-    };
-    (out2, $value:ident) => {
-        $value.is_null()
-    };
+    (scalar, $value:ident) => { false };
+    (out2, $value:ident) => { $value.is_null() };
 }
+#[rustfmt::skip]
 macro_rules! names {
-    ($kind:ident, $value:ident) => {
-        &[stringify!($value)]
-    };
+    ($kind:ident, $value:ident) => { &[stringify!($value)] };
 }
 macro_rules! export {
     ($doc:literal, $f64:ident, $f32:ident, ($($p:ident: $kind:ident),*), $body:expr) => {
@@ -312,28 +308,14 @@ mod tests {
         ptr,
     };
 
+    #[rustfmt::skip]
     macro_rules! emitter_test {
         ($test:ident, $t:ty, $call:ident, $fixture:literal) => {
             #[test]
             fn $test() {
-                let row = include_str!($fixture)
-                    .lines()
-                    .find(|line| {
-                        line.starts_with("emitter_flow\t") && line.split('\t').nth(2) == Some("-")
-                    })
-                    .unwrap();
-                let mut args = row
-                    .split('\t')
-                    .nth(1)
-                    .unwrap()
-                    .split(',')
-                    .skip(1)
-                    .map(|s| s.parse::<$t>().unwrap());
-                let (c, e, p) = (
-                    args.next().unwrap(),
-                    args.next().unwrap(),
-                    args.next().unwrap(),
-                );
+                let row = include_str!($fixture).lines().find(|line| line.starts_with("emitter_flow\t") && line.split('\t').nth(2) == Some("-")).unwrap();
+                let mut args = row.split('\t').nth(1).unwrap().split(',').skip(1).map(|s| s.parse::<$t>().unwrap());
+                let (c, e, p) = (args.next().unwrap(), args.next().unwrap(), args.next().unwrap());
                 let expected = ricemath_fluid_network::emitter_flow(c, e, p).unwrap();
                 let mut out = [99.0; 2];
                 let mut detail = RmFluidnetworkErrorDetail::default();
@@ -343,31 +325,23 @@ mod tests {
                 assert_eq!(detail, RmFluidnetworkErrorDetail::default());
                 let sentinel = out;
                 // SAFETY: outputs point to live, disjoint writable objects.
-                assert_eq!(
-                    unsafe { $call(-1.0, e, p, &raw mut out, &raw mut detail) },
-                    257
-                );
+                let code = unsafe { $call(-1.0, e, p, &raw mut out, &raw mut detail) };
+                assert_eq!(code, 257);
                 assert_eq!(out.map(<$t>::to_bits), sentinel.map(<$t>::to_bits));
                 assert_eq!(detail.code, 257);
                 assert_eq!(detail.field, text("coefficient"));
                 assert_eq!(detail.reason, text("must be finite and not less than 0"));
                 // SAFETY: a null detail is permitted; out points to a live object.
-                assert_eq!(
-                    unsafe { $call(-1.0, e, p, &raw mut out, ptr::null_mut()) },
-                    257
-                );
+                let code = unsafe { $call(-1.0, e, p, &raw mut out, ptr::null_mut()) };
+                assert_eq!(code, 257);
                 // SAFETY: null out is checked before the invalid input.
-                assert_eq!(
-                    unsafe { $call(-1.0, e, p, ptr::null_mut(), &raw mut detail) },
-                    1030
-                );
+                let code = unsafe { $call(-1.0, e, p, ptr::null_mut(), &raw mut detail) };
+                assert_eq!(code, 1030);
                 assert_eq!(detail.field, text("out"));
                 assert_eq!(detail.reason, text("the pointer is null"));
                 // SAFETY: both null pointers are handled by the boundary.
-                assert_eq!(
-                    unsafe { $call(c, e, p, ptr::null_mut(), ptr::null_mut()) },
-                    1030
-                );
+                let code = unsafe { $call(c, e, p, ptr::null_mut(), ptr::null_mut()) };
+                assert_eq!(code, 1030);
             }
         };
     }
@@ -386,20 +360,90 @@ mod tests {
 
     #[test]
     fn detail_layout() {
-        assert_eq!(size_of::<RmFluidnetworkErrorDetail>(), 208);
+        type D = RmFluidnetworkErrorDetail;
+        assert_eq!(size_of::<D>(), 208);
         assert_eq!(
             [
-                offset_of!(RmFluidnetworkErrorDetail, code),
-                offset_of!(RmFluidnetworkErrorDetail, set),
-                offset_of!(RmFluidnetworkErrorDetail, expected),
-                offset_of!(RmFluidnetworkErrorDetail, found),
-                offset_of!(RmFluidnetworkErrorDetail, index),
-                offset_of!(RmFluidnetworkErrorDetail, expected_value),
-                offset_of!(RmFluidnetworkErrorDetail, found_value),
-                offset_of!(RmFluidnetworkErrorDetail, field),
-                offset_of!(RmFluidnetworkErrorDetail, reason)
+                offset_of!(D, code),
+                offset_of!(D, set),
+                offset_of!(D, expected),
+                offset_of!(D, found),
+                offset_of!(D, index),
+                offset_of!(D, expected_value),
+                offset_of!(D, found_value),
+                offset_of!(D, field),
+                offset_of!(D, reason)
             ],
             [0, 4, 8, 16, 24, 32, 40, 48, 80]
         );
+    }
+    #[test]
+    fn codes_details_and_fixed_functions() {
+        let invalid = Error::InvalidInput {
+            name: "alias",
+            reason: "bad",
+        };
+        assert_eq!(error_code(&invalid, &[&["x"], &["alias", "other"]]), 513);
+        assert_eq!(error_code(&invalid, &[]), 1);
+        let cases = [
+            (Error::Singular { junction: 9 }, 2, 4, 9, 0),
+            (Error::NoConvergence { iterations: 7 }, 3, 2, 0, 7),
+            (Error::NoValue { reason: "overflow" }, 4, 0, 0, 0),
+            (
+                Error::Parse {
+                    line: 12,
+                    reason: "bad text",
+                },
+                5,
+                4,
+                12,
+                0,
+            ),
+        ];
+        for (error, code, set, index, found) in cases {
+            let d = fault_of(&error, &[]).detail();
+            assert_eq!((d.code, d.set, d.index, d.found), (code, set, index, found));
+            assert_eq!(
+                (
+                    d.expected,
+                    d.expected_value.to_bits(),
+                    d.found_value.to_bits()
+                ),
+                (0, 0, 0)
+            );
+        }
+        assert_eq!(rm_fluidnetwork_error_kind(1030), 6);
+        assert_eq!(
+            rm_fluidnetwork_error_kind_name(257),
+            c"invalid_input".as_ptr()
+        );
+        assert_eq!(rm_fluidnetwork_error_kind_name(255), c"unknown".as_ptr());
+        // SAFETY: the fixed function returns a static null-terminated string.
+        let version = unsafe { core::ffi::CStr::from_ptr(rm_fluidnetwork_version()) };
+        assert_eq!(
+            version.to_bytes(),
+            ricemath_fluid_network::VERSION.as_bytes()
+        );
+        let long = "abcdefghijklmnopqrstuvwxyzabcdéé";
+        assert_eq!(
+            text::<32>(long),
+            text::<32>("abcdefghijklmnopqrstuvwxyzabcd")
+        );
+        assert_eq!(text::<0>(long), []);
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn panic_and_first_null() {
+        let d = run::<()>(&[], &[], || panic!("test panic"))
+            .unwrap_err()
+            .detail();
+        assert_eq!(d.code, 7);
+        assert_eq!(d.reason, text("the library had an internal error"));
+        let d = run::<()>(&[("first", true), ("second", true)], &[], || {
+            panic!("must not run")
+        })
+        .unwrap_err()
+        .detail();
+        assert_eq!((d.code, d.field), (262, text("first")));
     }
 }
