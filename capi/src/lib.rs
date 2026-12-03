@@ -174,10 +174,9 @@ unsafe fn put<T>(result: Result<T, Fault>, out: *mut T) -> Result<(), Fault> {
     Ok(())
 }
 unsafe fn finish(result: Result<(), Fault>, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
-    let value = result.map_or_else(
-        |fault| fault.detail(),
-        |()| RmFluidnetworkErrorDetail::default(),
-    );
+    let value = result
+        .err()
+        .map_or_else(RmFluidnetworkErrorDetail::default, |fault| fault.detail());
     if !detail.is_null() {
         // SAFETY: the caller provides aligned writable storage disjoint from all other arguments.
         unsafe { detail.write(value) };
@@ -207,8 +206,8 @@ macro_rules! export {
         #[doc = $doc]
         ///
         /// # Safety
-        /// Non-null pointers must be aligned, valid for their full objects and disjoint.
-        /// The output holds two consecutive values. The optional detail may be null.
+        /// Non-null pointers must be aligned, valid and disjoint; out holds two values.
+        /// The optional detail may be null.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f64($($p: abi!($kind, f64),)* detail: *mut RmFluidnetworkErrorDetail) -> i32 {
             let result = run(&[$((stringify!($p), null!($kind, $p))),*], &[$(names!($kind, $p)),*], || $body);
@@ -219,8 +218,8 @@ macro_rules! export {
         #[doc = $doc]
         ///
         /// # Safety
-        /// Non-null pointers must be aligned, valid for their full objects and disjoint.
-        /// The output holds two consecutive values. The optional detail may be null.
+        /// Non-null pointers must be aligned, valid and disjoint; out holds two values.
+        /// The optional detail may be null.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f32($($p: abi!($kind, f32),)* detail: *mut RmFluidnetworkErrorDetail) -> i32 {
             let result = run(&[$((stringify!($p), null!($kind, $p))),*], &[$(names!($kind, $p)),*], || $body);
