@@ -267,6 +267,11 @@ mod tests {
         assert_eq!(rm_fluidnetwork_wasm_args(16_777_217),0); assert_eq!(rm_fluidnetwork_wasm_function_name(u32::MAX),0);
         assert!(matches!(call::<f64>(0,&vec![0.0;LIMIT+1],&mut vec![]),Err(Fault::BadCall(_))));
     }
+    #[test] fn given_core_errors_when_run_then_c_code_and_detail_per_module() {
+        let net=vec![1.0,0.0,0.01,1.0,50.0,1.0,1.0,0.0,100.0,0.2,100.0,0.0,1.0];
+        let cases=[("emitter_flow",vec![-1.0,0.5,20.0],257,"coefficient"),("reynolds",vec![0.1,0.0,0.000001],513,"diameter"),("hazen_williams_loss",vec![0.1,-1.0,0.2,100.0],513,"length"),("ldlt_solve",vec![1.0,0.0,1.0],2,"junction"),("check_slices",[net.clone(),vec![0.0,1.0,0.0,0.0]].concat(),513,"work"),("gga_solve",[net,vec![0.0,0.0001,100.0,0.0,1.0,0.0,0.0]].concat(),1281,"work"),("inp_counts",vec![120.0],5,"line"),("manning_loss",vec![0.1,-1.0,0.2,0.01],513,"length"),("minor_loss",vec![0.1,0.0,2.0],513,"diameter"),("pipe_loss",vec![0.0,0.0,1.0,0.0,-1.0,0.2,100.0,0.0,1.0,0.1],513,"length"),("pump_curve_one_point",vec![-1.0,50.0],257,"flow"),("tank_area",vec![0.0,1.0,0.0,5.0,-1.0],257,"diameter"),("eps_run",vec![0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0001,100.0,0.0,0.0,0.0,0.0,0.0],257,"pattern")];
+        for (name,args,code,field) in cases { let number=u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes()==name.as_bytes()).unwrap()).unwrap(); for single in [false,true] { STATE.with(|s| s.borrow_mut().args=args.clone()); let got=if single { rm_fluidnetwork_wasm_call_f32(number) } else { rm_fluidnetwork_wasm_call(number) }; assert_eq!(got,code,"{name}"); STATE.with(|s| { let s=s.borrow(); assert_eq!(s.detail.code,code); assert_eq!(s.detail.field.iter().take_while(|c| **c!=0).map(|c| c.to_ne_bytes()[0]).collect::<Vec<_>>(),field.as_bytes(),"{name}"); assert!(s.result.is_empty()); if name=="inp_counts" { assert_eq!(s.detail.index,1); assert_eq!(s.detail.set,capi::RM_FLUIDNETWORK_DETAIL_INDEX); } }); } }
+    }
     #[test] fn given_catalogue_when_checked_then_matches_c_exports() {
         let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),34); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }
     }
