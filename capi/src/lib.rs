@@ -240,17 +240,11 @@ pub extern "C" fn rm_fluidnetwork_error_kind(code: i32) -> i32 {
 }
 /// Returns a static null-terminated kind name.
 #[unsafe(no_mangle)]
+#[rustfmt::skip]
 pub extern "C" fn rm_fluidnetwork_error_kind_name(code: i32) -> *const c_char {
     match rm_fluidnetwork_error_kind(code) {
-        0 => c"ok",
-        1 => c"invalid_input",
-        2 => c"singular",
-        3 => c"no_convergence",
-        4 => c"no_value",
-        5 => c"parse",
-        6 => c"null_pointer",
-        7 => c"panic",
-        _ => c"unknown",
+        0 => c"ok", 1 => c"invalid_input", 2 => c"singular", 3 => c"no_convergence",
+        4 => c"no_value", 5 => c"parse", 6 => c"null_pointer", 7 => c"panic", _ => c"unknown",
     }
     .as_ptr()
 }
@@ -270,9 +264,12 @@ mod tests {
         ($test:ident, $t:ty, $call:ident, $fixture:literal) => {
             #[test]
             fn $test() {
-                let row = include_str!($fixture).lines().find(|line| line.starts_with("emitter_flow\t") && line.split('\t').nth(2) == Some("-")).unwrap();
-                let mut args = row.split('\t').nth(1).unwrap().split(',').skip(1).map(|s| s.parse::<$t>().unwrap());
-                let (c, e, p) = (args.next().unwrap(), args.next().unwrap(), args.next().unwrap());
+                let (c, e, p) = include_str!($fixture).lines()
+                    .filter(|line| line.starts_with("emitter_flow\t") && line.split('\t').nth(2) == Some("-"))
+                    .map(|line| {
+                        let mut args = line.split('\t').nth(1).unwrap().split(',').skip(1).map(|s| s.parse::<$t>().unwrap());
+                        (args.next().unwrap(), args.next().unwrap(), args.next().unwrap())
+                    }).find(|(c, _, p)| *c > 0.0 && *p > 0.0).unwrap();
                 let expected = ricemath_fluid_network::emitter_flow(c, e, p).unwrap();
                 let mut out = [99.0; 2];
                 let mut detail = fault_of(&Error::Parse { line: 1, reason: "old" }, &[]).detail();
@@ -299,6 +296,7 @@ mod tests {
                 // SAFETY: both null pointers are handled by the boundary.
                 let code = unsafe { $call(c, e, p, ptr::null_mut(), ptr::null_mut()) };
                 assert_eq!(code, 1030);
+                assert_eq!(out.map(<$t>::to_bits), sentinel.map(<$t>::to_bits));
             }
         };
     }
@@ -336,6 +334,7 @@ mod tests {
         let long = "abcdefghijklmnopqrstuvwxyzabcdéé";
         assert_eq!(text::<32>(long), text::<32>("abcdefghijklmnopqrstuvwxyzabcd"));
         assert_eq!(text::<0>(long), []);
+        assert_eq!(text::<5>("aéé").map(|x| x.to_ne_bytes()[0]), *b"a\xc3\xa9\0\0");
     }
     #[cfg(feature = "std")]
     #[test]
