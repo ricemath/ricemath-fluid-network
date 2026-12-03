@@ -62,5 +62,5 @@ def test_native_error(suffix: str) -> None:
     error = caught.value
     EQ(isinstance(error, ValueError), second=True)
     EQ((error.status, error.name, error.position), (257, "coefficient", 0))
-    EQ(error.reason, "must be finite and not negative")
+    EQ(error.reason, "must be finite and not less than 0")
     EQ(error.expected, None)
