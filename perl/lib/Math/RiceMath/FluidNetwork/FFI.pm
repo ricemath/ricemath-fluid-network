@@ -87,15 +87,15 @@ sub models {
     return record_class("$name$type")->new(%fields);
 }
 sub read_tables {
-    my ( $tables, $record, $type ) = @_;
+    my ( $tables, $object, $type ) = @_;
     my %classes = ( junctions => "Junction$type", reservoirs => "Fixed$type", tanks => "Tank$type", pipes => "Pipe$type" );
     for my $field ( keys %{$tables} ) {
         next if $field eq '_scratch';
         my $class = record_class( $classes{$field} // 'Slice' );
         my @items;
         my $length = "${field}_len";
-        for my $index ( 0 .. $record->$length - 1 ) {
-            my $bytes = FFI::Platypus::Buffer::buffer_to_scalar( $record->$field + $index * $class->_ffi_record_size, $class->_ffi_record_size );
+        for my $index ( 0 .. $object->$length - 1 ) {
+            my $bytes = FFI::Platypus::Buffer::buffer_to_scalar( $object->$field + $index * $class->_ffi_record_size, $class->_ffi_record_size );
             my $item = bless \$bytes, $class;
             push @items, $classes{$field} ? hash_record( $classes{$field}, $item )
                 : FFI::Platypus::Buffer::buffer_to_scalar( $item->data, $item->len );
@@ -116,7 +116,8 @@ sub loss_closure {
     } );
 }
 sub complex_call {
-    my ( $args, $mode, $type, $pack, $types, $call, $keep, $updates, @values ) = @_;
+    my ( $context, @values ) = @_;
+    my ( $args, $mode, $type, $pack, $types, $call, $keep, $updates ) = @{$context};
     my ( $out, $exception );
 
         my %v; @v{ split /[ ]/msx, $args } = @values;
@@ -125,9 +126,9 @@ sub complex_call {
             push @{$types}, 'opaque', 'size_t'; push @{$call}, buffer( $bytes, $keep ), length($bytes);
             if ( $mode eq 'read' ) {
                 my $n = 1; $n += @{ $v{tables}->{$_} // [] } for qw(junctions reservoirs tanks pipes);
-                $v{tables}->{_scratch} = 256 * $n;
+                my %input = ( %{ $v{tables} }, _scratch => 256 * $n );
                 push @{$types}, 'record(' . record_class("Tables$type") . ')';
-                my $tables = models( 'Tables', $v{tables}, $type, $keep );
+                my $tables = models( 'Tables', \%input, $type, $keep );
                 push @{$call}, $tables;
                 push @{$updates}, [ $v{tables}, $tables, $type ];
             }
@@ -172,7 +173,7 @@ sub invoke {
         $out = [ (0) x ( $mode eq 'pair' ? 2 : 1 ) ];
         push @types, "$output_type\[" . @{$out} . "\]"; @call = ( @values, $out );
     } else {
-        ( $out, $exception ) = complex_call( $args, $mode, $type, $pack, \@types, \@call, \@keep, \@updates, @values );
+        ( $out, $exception ) = complex_call( [ $args, $mode, $type, $pack, \@types, \@call, \@keep, \@updates ], @values );
     }
     my $detail = record_class('Detail')->new;
     push @types, 'record(' . record_class('Detail') . ')*'; push @call, $detail;
@@ -183,8 +184,13 @@ sub invoke {
         if ( ref $update->[0] eq 'HASH' ) { read_tables( @{$update} ); }
         else { @{ $update->[0] } = unpack $pack, substr ${ $update->[1] }, 0, -1; }
     }
+    return result_value( $mode, $type, $out );
+}
+sub result_value {
+    my ( $mode, $type, $out ) = @_;
     return $mode eq 'pair' ? $out : $out->[0] if ref $out eq 'ARRAY';
-    return hash_record( $mode eq 'counts' ? 'Counts' : $mode eq 'read' ? 'Parsed' : "Stats$type", $out ) if $out;
+    my %outputs = ( counts => 'Counts', read => 'Parsed', gga => "Stats$type" );
+    return hash_record( $outputs{$mode}, $out ) if $out;
     return;
 }
 1;
