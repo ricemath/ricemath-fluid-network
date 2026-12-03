@@ -7,6 +7,8 @@ from ._functions import FUNCTIONS
 from ._native import LIB
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 
+InvalidInputError = ERRORS[0]
+
 __version__ = LIB.rm_fluidnetwork_version().decode()
 globals().update(FUNCTIONS)
 globals().update({error.__name__: error for error in ERRORS})
