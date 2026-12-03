@@ -6,3 +6,6 @@ Reproduced the retained RequireArgUnpacking failure; unpacked flat arguments exp
 Focused tests exposed empty references and an f32 EPS tolerance below its convergence precision. Recorded all 68 core-through-C bit results, chose a precision-appropriate f32 test tolerance, and cleared test lint failures.
 Part 3 focused suite passes 165 assertions in 0.35 CPU seconds; Perl lint and tidy checks pass. Full gate is running; strengthening exact error-detail coverage in both precisions.
 Exact class, status, kind, argument position, field, reason and unset numeric detail assertions now pass in both precisions: 277 assertions in 0.36 CPU seconds. Full gate has passed workspace tests and is checking no_std.
+Workspace, no_std tests, documentation and embedded-target build passed. Full gate is now running Go checks; implementation remains within the row line budget.
+Full gate reached Go staticcheck, which failed writing its default read-only cache. Re-running with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target; no gate or project configuration changes.
+Reviewed retained changes: the earlier part 2 export-count update was inherited and remains untouched. This attempt changes the argument helper and part 3 tests, plus the required work record.
