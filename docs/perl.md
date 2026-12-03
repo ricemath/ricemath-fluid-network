@@ -98,8 +98,8 @@ Perl callback `sub { my ($pipe_index, $q) = @_; return [$loss, $derivative]; }`.
 
 For `inp_read`, allocate arrays of hash placeholders for `junctions`, `reservoirs`, `tanks`
 and `pipes`, and arrays of scalar placeholders for `junction_ids`, `reservoir_ids`,
-`tank_ids` and `pipe_ids`, using the counts from `inp_counts`. Parsed IDs are copied Perl strings. The reader keeps
-input units; `flow_unit_factor` returns the conversion factor. Unit codes 0 through 9 are
+`tank_ids` and `pipe_ids`, using the counts from `inp_counts`. Parsed IDs are copied Perl
+strings. The reader keeps input units; `flow_unit_factor` returns the conversion factor. Unit codes 0 through 9 are
 CFS, GPM, MGD, IMGD, AFD, LPS, LPM, MLD, CMH, CMD. Parsed headloss codes are 0, 1, 2
 for Hazen-Williams, Darcy-Weisbach, Manning respectively.
 
