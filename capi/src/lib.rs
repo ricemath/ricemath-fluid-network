@@ -110,11 +110,8 @@ pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
         Error::Parse { line, reason } => ("line", *reason, RM_FLUIDNETWORK_DETAIL_INDEX, *line),
         _ => ("", "unknown error", 0, 0),
     };
-    Fault {
-        code: error_code(e, params),
-        field,
-        reason: (reason, set, u64::try_from(number).unwrap_or(u64::MAX)),
-    }
+    Fault { code: error_code(e, params), field,
+        reason: (reason, set, u64::try_from(number).unwrap_or(u64::MAX)) }
 }
 fn text<const N: usize>(value: &str) -> [c_char; N] {
     let mut output = [0; N];
@@ -326,15 +323,20 @@ mod tests {
             assert_eq!((d.expected, d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0, 0));
         }
         assert_eq!(rm_fluidnetwork_error_kind(1030), 6);
-        assert_eq!(rm_fluidnetwork_error_kind_name(257), c"invalid_input".as_ptr());
-        assert_eq!(rm_fluidnetwork_error_kind_name(255), c"unknown".as_ptr());
+        for (code, expected) in [(256, c"ok"), (257, c"invalid_input"), (258, c"singular"),
+            (259, c"no_convergence"), (260, c"no_value"), (261, c"parse"),
+            (262, c"null_pointer"), (263, c"panic"), (264, c"unknown"), (255, c"unknown")] {
+            // SAFETY: every kind name is a static null-terminated string.
+            let name = unsafe { core::ffi::CStr::from_ptr(rm_fluidnetwork_error_kind_name(code)) };
+            assert_eq!(name, expected);
+        }
         // SAFETY: the fixed function returns a static null-terminated string.
         let version = unsafe { core::ffi::CStr::from_ptr(rm_fluidnetwork_version()) };
         assert_eq!(version.to_bytes(), ricemath_fluid_network::VERSION.as_bytes());
         let long = "abcdefghijklmnopqrstuvwxyzabcdéé";
         assert_eq!(text::<32>(long), text::<32>("abcdefghijklmnopqrstuvwxyzabcd"));
         assert_eq!(text::<0>(long), []);
-        assert_eq!(text::<5>("aéé").map(|x| x.to_ne_bytes()[0]), *b"a\xc3\xa9\0\0");
+        assert_eq!(text::<5>("aéé").map(|x| u8::from_ne_bytes(x.to_ne_bytes())), *b"a\xc3\xa9\0\0");
     }
     #[cfg(feature = "std")]
     #[test]
