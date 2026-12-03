@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python ctypes package in `python/`, with thread and equal-bit tests and [docs/python.md](docs/python.md) with a checked example; not published.
 - WebAssembly module and JavaScript wrapper in `wasm/`, with [docs/wasm.md](docs/wasm.md) and a gated Node example; not published.
 - C library `capi/`: 71 exported functions with a generated header, error codes and details, tests and
   [docs/c-api.md](docs/c-api.md). Not published.
