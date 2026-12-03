@@ -103,12 +103,17 @@ unsafe extern "C" {
     fn rm_fluidnetwork_host_call(slot: u32, x: f64) -> f64;
 }
 fn host(slot: u32, x: f64) -> f64 {
+    #[cfg(all(not(target_arch = "wasm32"), not(test)))]
+    {
+        let _ = (slot, x);
+        f64::NAN
+    }
     #[cfg(target_arch = "wasm32")]
     // SAFETY: the embedding host supplies the declared synchronous numeric callback.
     {
         unsafe { rm_fluidnetwork_host_call(slot, x) }
     }
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), test))]
     {
         if slot % 2 == 0 { x } else { 1.0 }
     }
