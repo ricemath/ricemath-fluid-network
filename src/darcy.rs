@@ -342,3 +342,14 @@ fn explicit_inputs<T: Float>(re: T, rel: T) -> Result<(), Error> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    #[test]
+    fn laminar_friction_has_exact_negative_derivative() {
+        // Given Re = 8, when evaluating laminar friction, then f = 8 and f' = -1.
+        let (factor, slope) = super::friction(8.0_f64, 0.0);
+        assert_eq!(factor.to_bits(), 8.0_f64.to_bits());
+        assert_eq!(slope.to_bits(), (-1.0_f64).to_bits());
+    }
+}

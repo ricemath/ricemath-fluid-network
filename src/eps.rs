@@ -295,3 +295,111 @@ pub fn eps_run<T: Float>(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::{EpsModel, check_network};
+    use crate::{Error, FixedHead, Junction, Law, Pipe, Tank};
+
+    #[test]
+    fn network_checks_each_field_before_buffer_validation() {
+        // Given a valid network, when one field violates its boundary, then
+        // the early network check names that field without needing any buffers.
+        let junctions = [Junction {
+            elevation: 0.0,
+            demand: 1.0,
+        }];
+        let reservoirs = [FixedHead { head: 4.0 }];
+        let tanks = [Tank {
+            elevation: 2.0,
+            init_level: 1.0,
+            min_level: 0.0,
+            max_level: 2.0,
+            diameter: 1.0,
+        }];
+        let pipes = [Pipe {
+            start: 0,
+            end: 2,
+            length: 1.0,
+            diameter: 1.0,
+            roughness: 1.0,
+            minor_loss: 0.0,
+            open: true,
+        }];
+        let mut model = EpsModel {
+            junctions: &junctions,
+            reservoirs: &reservoirs,
+            tanks: &tanks,
+            pipes: &pipes,
+            law: Law::HazenWilliams,
+            pattern: &[1.0],
+            pattern_step: 1.0,
+            hydraulic_step: 1.0,
+            steps: 1,
+        };
+        assert_eq!(check_network(&model), Ok(()));
+        for junction in [
+            Junction {
+                elevation: f64::NAN,
+                demand: 1.0,
+            },
+            Junction {
+                elevation: 0.0,
+                demand: f64::NAN,
+            },
+        ] {
+            let bad = [junction];
+            model.junctions = &bad;
+            assert!(matches!(
+                check_network(&model),
+                Err(Error::InvalidInput {
+                    name: "junctions",
+                    ..
+                })
+            ));
+        }
+        model.junctions = &junctions;
+        for bad in [
+            Pipe {
+                start: 3,
+                ..pipes[0]
+            },
+            Pipe { end: 3, ..pipes[0] },
+            Pipe { end: 0, ..pipes[0] },
+            Pipe {
+                length: 0.0,
+                ..pipes[0]
+            },
+            Pipe {
+                diameter: f64::NAN,
+                ..pipes[0]
+            },
+            Pipe {
+                minor_loss: -1.0,
+                ..pipes[0]
+            },
+            Pipe {
+                minor_loss: f64::INFINITY,
+                ..pipes[0]
+            },
+        ] {
+            let bad_pipes = [bad];
+            model.pipes = &bad_pipes;
+            assert!(matches!(
+                check_network(&model),
+                Err(Error::InvalidInput { name: "pipes", .. })
+            ));
+        }
+        let overflow = [Tank {
+            elevation: f64::MAX,
+            init_level: f64::MAX,
+            ..tanks[0]
+        }];
+        model.pipes = &pipes;
+        model.tanks = &overflow;
+        assert!(matches!(
+            check_network(&model),
+            Err(Error::InvalidInput { name: "fixed", .. })
+        ));
+    }
+}

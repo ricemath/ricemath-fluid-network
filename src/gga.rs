@@ -254,3 +254,78 @@ pub fn gga_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
         iterations: options.max_iterations,
     })
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::{assemble, slopes};
+    use crate::{FixedHead, Junction, Network, Pipe};
+
+    fn pipe(start: usize, end: usize) -> Pipe<f64> {
+        Pipe {
+            start,
+            end,
+            length: 1.0,
+            diameter: 1.0,
+            roughness: 1.0,
+            minor_loss: 0.0,
+            open: true,
+        }
+    }
+
+    #[test]
+    fn first_fixed_node_contributes_head_in_both_directions() {
+        // Given two junctions and the first fixed node, when assembling either
+        // orientation, then the diagonal and fixed-head forcing are exact.
+        let junctions = [Junction {
+            elevation: 0.0,
+            demand: 0.0,
+        }; 2];
+        let fixed = [FixedHead { head: 8.0 }];
+        for pipes in [[pipe(2, 0)], [pipe(0, 2)]] {
+            let net = Network {
+                junctions: &junctions,
+                fixed: &fixed,
+                pipes: &pipes,
+            };
+            let (mut a, mut f) = ([0.0; 4], [0.0; 2]);
+            assemble(&net, &mut a, &mut f, &[2.0], &[0.0], &[0.0]);
+            assert_eq!(
+                a.map(f64::to_bits),
+                [2.0_f64, 0.0, 0.0, 0.0].map(f64::to_bits)
+            );
+            assert_eq!(f.map(f64::to_bits), [16.0_f64, -0.0].map(f64::to_bits));
+        }
+    }
+
+    #[test]
+    fn slope_floor_uses_largest_open_derivative() {
+        // Given derivatives 4 and 0, when normalizing, then the second pipe
+        // uses the documented sqrt(epsilon) floor of the first derivative.
+        let pipes = [pipe(0, 1); 2];
+        let fixed = [FixedHead { head: 0.0 }; 2];
+        let net = Network {
+            junctions: &[],
+            fixed: &fixed,
+            pipes: &pipes,
+        };
+        let (mut p, mut y) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(
+            slopes(
+                &net,
+                &mut |k, _| Ok([2.0, if k == 0 { 4.0 } else { 0.0 }]),
+                &[1.0; 2],
+                &mut p,
+                &mut y
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            p.map(f64::to_bits),
+            [0.25_f64, 16_777_216.0].map(f64::to_bits)
+        );
+        assert_eq!(
+            y.map(f64::to_bits),
+            [0.5_f64, 33_554_432.0].map(f64::to_bits)
+        );
+    }
+}
