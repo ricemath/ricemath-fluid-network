@@ -16,7 +16,8 @@ def output_block(document: str, example: str) -> str:
     marker = f"<!-- expected output of {example} -->\n```text\n"
     assert document.count(marker) == 1
     output, separator, _ = document.split(marker)[1].partition("```")
-    assert separator and output.strip()
+    assert separator
+    assert output.strip()
     return output
 
 
@@ -25,7 +26,8 @@ def test_example_output() -> None:
     document = (ROOT / "docs/python.md").read_text()
     expected = output_block(document, "python/examples/example.py")
     result = subprocess.run(  # Execute the repository example with the current Python.
-        [sys.executable, str(ROOT / "python/examples/example.py")],
+        args=["python", "python/examples/example.py"],
+        executable=sys.executable,
         cwd=ROOT,
         capture_output=True,
         text=True,
