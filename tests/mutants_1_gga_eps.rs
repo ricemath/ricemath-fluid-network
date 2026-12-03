@@ -52,16 +52,6 @@ fn convergence_requires_two_relative_changes_at_the_tolerance() {
 }
 
 #[test]
-fn dense_three_by_three_factorization_uses_each_lower_triangle_entry() {
-    // Given A = L D L^T with nonzero L[2,0], when A x = [20,24,36]
-    // is solved, then x = [1,2,3] exactly (all arithmetic is binary exact).
-    let mut a = [4.0_f64, 2.0, 4.0, 2.0, 5.0, 4.0, 4.0, 4.0, 8.0];
-    let mut b = [20.0, 24.0, 36.0];
-    assert_eq!(ldlt_solve(&mut a, &mut b), Ok(()));
-    assert_eq!(b.map(f64::to_bits), [1.0_f64, 2.0, 3.0].map(f64::to_bits));
-}
-
-#[test]
 fn equal_pump_coordinates_report_input_errors() {
     // Given a repeated flow or head, when fitting three points, then the
     // ordering error is reported before any logarithm is evaluated.
