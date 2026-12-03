@@ -83,6 +83,7 @@ for my $suffix (q{},'_f32') {
     my $sentinel=bless {},'Local::Failure';my $call=Math::RiceMath::FluidNetwork->can("gga_solve$suffix");
     my $error=dies {$call->($net,sub {croak $sentinel},{tolerance=>0.001,max_iterations=>100},[(0)x4],[0],[0]);};
     is($error,$sentinel,'callback exception identity');
+    like(dies {$call->($net,sub {[1,2,3]},{tolerance=>0.001,max_iterations=>100},[(0)x4],[0],[0]);},qr/loss[ ]must[ ]return[ ]two[ ]values/msx,'callback length guarded');
     $error=dies {Math::RiceMath::FluidNetwork->can("ldlt_solve$suffix")->([0],[1]);};
     isa_ok($error,'Math::RiceMath::FluidNetwork::Error::Singular');is($error->index,0,'junction index');ok(!defined $error->expected,'unset numeric field');
 }
