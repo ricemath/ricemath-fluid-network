@@ -51,13 +51,23 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
             }
         }
     }
-    assert_eq!(
-        readme
-            .lines()
-            .filter(|line| line.starts_with("## "))
-            .count(),
-        12
-    );
+    for heading in [
+        "## Status: 0.1 ready for the owner",
+        "## Add the crate to a Rust project",
+        "## Compute Hazen-Williams head loss and its derivative",
+        "## Solve a two-junction network",
+        "## Functions",
+        "## [Find a function by quantity and method](docs/guide/index.md)",
+        "## Solve steady-state flows or step tank levels",
+        "## Read an EPANET input file without changing its units",
+        "## Interpret results and handle errors",
+        "## Check numerical agreement and validation coverage",
+        "## C library",
+        "## JavaScript and WebAssembly",
+        "## Use the licence and provenance records",
+    ] {
+        assert!(readme.lines().any(|line| line == heading), "{heading}");
+    }
 }
 
 fn value<'a>(text: &'a str, key: &str) -> &'a str {
