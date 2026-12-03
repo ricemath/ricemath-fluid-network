@@ -109,8 +109,8 @@ class Header:
         return f"{ctype} {name}".rstrip()
 
 
-def exports(header: Header, source: str) -> list[tuple[str, str]]:
-    """Read every ABI kind and export line, rejecting unknown kinds and malformed items."""
+def abi_kinds(header: Header, source: str) -> dict[str, str]:
+    """Validate every type arm, including kinds unused by current exports."""
     abi = source.split("macro_rules! abi {", 1)[1].split("\n}", 1)[0]
     kinds = {}
     for line in abi.splitlines():
@@ -123,6 +123,12 @@ def exports(header: Header, source: str) -> list[tuple[str, str]]:
         kinds[arm[1]] = arm[2]
         for precision in ("f64", "f32"):
             header.declare(arm[2].replace("$t", precision), "")
+    return kinds
+
+
+def exports(header: Header, source: str) -> list[tuple[str, str]]:
+    """Read every export line and fixed function, rejecting malformed items."""
+    kinds = abi_kinds(header, source)
     declarations = []
     for line in source.splitlines():
         if not line.startswith("export!("):
