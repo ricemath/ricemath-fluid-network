@@ -15,3 +15,5 @@ Callbacks now use mutable failure counters, satisfying cppcheck without changing
 All 71 exported functions appear in smoke calls after preprocessing. Strict GCC analyzer, clang-tidy, cppcheck, ASan and UBSan pass; 1177 checks run in 0.061 seconds. Full gate is running Rust tests.
 Full gate stopped at Go staticcheck because its default cache is read-only. Re-running with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/; no code or gate change needed for this environment limitation.
 Native full gate continues with writable build caches; no source changes during validation.
+Native full gate continues with writable build caches; no source changes during validation.
+Native full gate exits 0 and ends GATE GREEN; 1177 smoke checks.
