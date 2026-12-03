@@ -3,8 +3,7 @@
 use core::ffi::c_char;
 #[rustfmt::skip]
 macro_rules! part_two_support { ($d:tt) => {
-use core::{ffi::c_void, mem::{align_of, size_of}};
-use ricemath_fluid_network::{self as fluid, Float};
+use core::{ffi::c_void, mem::{align_of, size_of}}; use ricemath_fluid_network::{self as fluid, Float};
 #[rustfmt::skip]
 macro_rules! mirror {
     ($d name:ident $d (<$d t:ident>)? { $d ($d field:ident: $d ty:ty),* }) => {
@@ -110,8 +109,7 @@ impl<'a> Arena<'a> {
         let padding = self.rest.as_ptr().align_offset(align_of::<T>());
         let bytes = len.checked_mul(size_of::<T>()).and_then(|b| b.checked_add(padding)).filter(|b| *b <= self.rest.len()).ok_or(input_error("scratch", "insufficient byte scratch"))?;
         let (used, rest) = core::mem::take(&mut self.rest).split_at_mut(bytes);
-        self.rest = rest;
-        let data = used.as_mut_ptr().wrapping_add(padding).cast::<T>();
+        self.rest = rest; let data = used.as_mut_ptr().wrapping_add(padding).cast::<T>();
         for i in 0..len {
             // SAFETY: checked byte extent and alignment; each element is disjoint and initialized once.
             unsafe { data.wrapping_add(i).write(value) };
@@ -122,9 +120,7 @@ impl<'a> Arena<'a> {
 }
 
 unsafe fn network<'a, T: Float>(net: RmNetwork<T>, arena: &mut Arena<'a>) -> Result<fluid::Network<'a, T>, Error> {
-    let j = arena.take(net.junctions.len, fluid::Junction { elevation: T::ZERO, demand: T::ZERO })?;
-    let f = arena.take(net.fixed.len, fluid::FixedHead { head: T::ZERO })?;
-    let p = arena.take(net.pipes.len, empty_pipe())?;
+    let j = arena.take(net.junctions.len, fluid::Junction { elevation: T::ZERO, demand: T::ZERO })?; let f = arena.take(net.fixed.len, fluid::FixedHead { head: T::ZERO })?; let p = arena.take(net.pipes.len, empty_pipe())?;
     // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
     let js = unsafe { slice(net.junctions.data, net.junctions.len) }?;
     // SAFETY: the export checked every nested pointer; the caller provides valid input arrays.
@@ -633,7 +629,7 @@ mod tests {
                 assert_eq!(unsafe { ldlt(a.as_mut_ptr(),a.len(),b.as_mut_ptr(),b.len(),scratch,&raw mut detail) },2); assert_eq!((a,b),before); assert_eq!(detail,fault_of(&Error::Singular {junction:0},&[]).detail());
                 let mut j=cj.map(RmJunction::from); let mut f=cf.map(RmFixedHead::from); let mut p=cp.map(RmPipe::from);
                 let net=RmNetwork {junctions:RmSlice {data:j.as_mut_ptr(),len:1},fixed:RmSlice {data:f.as_mut_ptr(),len:1},pipes:RmSlice {data:p.as_mut_ptr(),len:1},scratch};
-                let (mut work,mut heads,mut flows)=([0.0;4],[99.0],[99.0]); let options=RmOptions {tolerance:<$t as Float>::EPSILON.sqrt(),max_iterations:100};
+                let (mut work,mut heads,mut flows)=([0.0;4],[99.0],[99.0]); let options=RmOptions {tolerance:Float::sqrt(<$t as Float>::EPSILON),max_iterations:100};
                 let mut stats=RmStats {iterations:0,change:99.0};
                 // SAFETY: callback and all disjoint input/output buffers meet the ABI contract.
                 assert_eq!(unsafe { solve(net,Some(loss),ptr::null_mut(),options,work.as_mut_ptr(),4,heads.as_mut_ptr(),1,flows.as_mut_ptr(),1,&raw mut stats,&raw mut detail) },0);
@@ -663,6 +659,9 @@ mod tests {
                 assert_eq!(unsafe { read(invalid.as_ptr(),invalid.len(),tables,&raw mut parsed,&raw mut detail) },5); assert_eq!(detail,fault_of(&Error::Parse {line:2,reason:"bad number"},&[]).detail()); assert_eq!((j[0].demand.to_bits(),p[0].length.to_bits(),parsed.units,parsed.headloss),before);
                 // SAFETY: null optional detail is supported on failure.
                 assert_eq!(unsafe { read(invalid.as_ptr(),invalid.len(),tables,&raw mut parsed,ptr::null_mut()) },5);
+                assert_eq!((size_of::<RmJunction<$t>>(),offset_of!(RmJunction<$t>,demand)),(2*size_of::<$t>(),size_of::<$t>())); assert_eq!((size_of::<RmFixedHead<$t>>(),offset_of!(RmFixedHead<$t>,head)),(size_of::<$t>(),0));
+                assert_eq!(size_of::<RmTank<$t>>(),5*size_of::<$t>()); assert_eq!([offset_of!(RmTank<$t>,elevation),offset_of!(RmTank<$t>,init_level),offset_of!(RmTank<$t>,min_level),offset_of!(RmTank<$t>,max_level),offset_of!(RmTank<$t>,diameter)],[0,size_of::<$t>(),2*size_of::<$t>(),3*size_of::<$t>(),4*size_of::<$t>()]);
+                assert_eq!([offset_of!(RmPipe<$t>,start),offset_of!(RmPipe<$t>,end),offset_of!(RmPipe<$t>,length),offset_of!(RmPipe<$t>,diameter),offset_of!(RmPipe<$t>,roughness),offset_of!(RmPipe<$t>,minor_loss),offset_of!(RmPipe<$t>,open)],[0,size_of::<usize>(),2*size_of::<usize>(),2*size_of::<usize>()+size_of::<$t>(),2*size_of::<usize>()+2*size_of::<$t>(),2*size_of::<usize>()+3*size_of::<$t>(),2*size_of::<usize>()+4*size_of::<$t>()]); assert_eq!(size_of::<RmPipe<$t>>(),(2*size_of::<usize>()+4*size_of::<$t>()+4).next_multiple_of(core::mem::align_of::<RmPipe<$t>>()));
                 assert_eq!(size_of::<RmStats<$t>>(),size_of::<usize>()+size_of::<$t>().max(size_of::<usize>())); assert_eq!(offset_of!(RmStats<$t>,iterations),0); assert_eq!(offset_of!(RmStats<$t>,change),size_of::<usize>());
             }
         };
@@ -672,6 +671,7 @@ mod tests {
     #[test]
     fn result_layouts() {
         assert_eq!(size_of::<RmInpCounts>(),4*size_of::<usize>()); assert_eq!([offset_of!(RmInpCounts,junctions),offset_of!(RmInpCounts,reservoirs),offset_of!(RmInpCounts,tanks),offset_of!(RmInpCounts,pipes)],[0,size_of::<usize>(),2*size_of::<usize>(),3*size_of::<usize>()]);
+        assert_eq!((size_of::<RmText>(),offset_of!(RmText,data),offset_of!(RmText,len)),(2*size_of::<usize>(),0,size_of::<usize>()));
         assert_eq!(size_of::<RmInpOptions>(),8); assert_eq!([offset_of!(RmInpOptions,units),offset_of!(RmInpOptions,headloss)],[0,4]);
     }
     #[test]
