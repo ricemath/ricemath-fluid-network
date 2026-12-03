@@ -3,3 +3,4 @@ Check all exported functions, ABI layouts, values, and complete error details.
 Run the layout mutation experiment, restore it, then run the project gate.
 The launcher handles commits; record check counts and mutation evidence here.
 Read ABI exports, Rust tests, and gate lint; empty CodeGraph index required direct reads. Started C fixture loading and ABI/error helpers.
+- 2026-12-03T11:13:38Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-8a17c98dcba142b9b9181beca8ec095b.md.
