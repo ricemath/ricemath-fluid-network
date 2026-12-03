@@ -10,3 +10,4 @@ Mutation experiment: swapped RmInpCounts junctions/reservoirs in Rust, regenerat
 Gate reached clang-tidy and found test-only readability/fixture-parser warnings. Replacing scanf conversions, splitting functions, and checking detail fields explicitly; no lint suppressions.
 Mutation test passed its negative criterion and source/header are restored. Fixture parsing now avoids scanf conversion warnings; focused smoke passes 1157 checks after explicit detail-field assertions.
 Clang-tidy passes with no suppressions. Running the full project gate, including C sanitizers and cppcheck.
+Clang-tidy and sanitizers passed; cppcheck conflated functions expanded on the same macro invocation line. Moved callbacks outside the test macro and added callback-failure output-preservation checks.

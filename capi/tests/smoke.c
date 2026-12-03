@@ -132,6 +132,18 @@ static void close_check(double value, double expected, double bound)
     CHECK((call) == (code)); \
     detail_check(&detail, code, field, reason, 0); \
 } while (0)
+static void lossf64(size_t index, double q, double out[2], void *ctx)
+{
+    (void)index;
+    out[0] = ctx == NULL ? q : NAN; out[1] = 1;
+}
+
+static void lossf32(size_t index, float q, float out[2], void *ctx)
+{
+    (void)index;
+    out[0] = ctx == NULL ? q : (float)NAN; out[1] = 1;
+}
+
 #define DEFINE_TESTS(T, S, Q, FIXTURE, DATA, EPSILON, TINY) \
 static void CAT(load,Q)(const char *file, const char *name, size_t skip, T a[64], double *expected, double *bound) \
 { \
@@ -140,8 +152,6 @@ static void CAT(load,Q)(const char *file, const char *name, size_t skip, T a[64]
     for (size_t i = 0; i < 64; ++i) { a[i] = (T)args[i]; } \
 } \
 static void CAT(curves,Q)(void); \
-static void CAT(loss, Q)(size_t index, T q, T out[2], void *ctx) \
-{ (void)index; (void)ctx; out[0] = q; out[1] = 1; } \
 static void CAT(layouts, Q)(void) \
 { \
     const size_t w = sizeof(size_t); const size_t t = sizeof(T); \
@@ -293,6 +303,9 @@ static void CAT(network,Q)(void) \
       CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,&stats,&detail) == 0); \
       CHECK(fabs((double)(heads[0] - (f[0].head-j[0].demand))) <= 0.001); \
       CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? -j[0].demand : j[0].demand))) <= 4 * (EPSILON) * fabs((double)f[0].head)); CHECK(stats.iterations > 0 && stats.change >= 0); \
+      { const T before_head = heads[0]; const T before_flow = flows[0]; \
+        ERROR(FN(gga_solve,S)(net,CAT(loss,Q),&parsed,options,work,4,heads,1,flows,1,&stats,&detail),513,"loss","callback values must be finite"); \
+        CHECK(heads[0] == before_head && flows[0] == before_flow); } \
       ERROR(FN(gga_solve,S)(net,NULL,NULL,options,work,4,heads,1,flows,1,&stats,&detail),518,"loss","the pointer is null"); \
       CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,NULL,NULL) == 2822); \
       { T pattern[1] = {1}; T levels[1] = {99}; CAT(RmLaw,S) law = {0,1}; \
