@@ -557,9 +557,8 @@ mod tests {
     emitter_test!(emitter_f32, f32, rm_fluidnetwork_emitter_flow_f32, "../../tests/fixtures/values_f32.tsv");
     macro_rules! precision_tests {
         ($test:ident, $t:ty, $values:literal, $explicit:literal, $colebrook:literal, $d:tt, $($alias:ident = $name:ident),+) => {
-            #[test]
-            fn $test() {
-                $(use super::$name as $alias;)+
+            mod $test {
+                use super::*;
                 unsafe extern "C" fn loss(_:usize,q:$t,out:*mut $t,_:*mut c_void) {
                     // SAFETY: the solver supplies storage for two callback values.
                     unsafe { out.cast::<[$t;2]>().write([q,1.0]) };
@@ -573,6 +572,9 @@ mod tests {
                     let mut out = [0.0; 7];
                     for (v, s) in out.iter_mut().zip(line.split('\t').nth(1).unwrap().split(',').skip(skip)) { *v = s.parse().unwrap(); } out
                 }
+                #[test]
+                fn calls() {
+                $(use super::$name as $alias;)+
                 let mut detail = RmFluidnetworkErrorDetail::default();
                 macro_rules! check {
                     ($d f:ident, $d expected:expr, [$d($d a:expr),*], $d init:expr, $d bits:expr) => {{
@@ -661,10 +663,14 @@ mod tests {
                 assert_eq!(unsafe { read(invalid.as_ptr(),invalid.len(),tables,&raw mut parsed,&raw mut detail) },5); assert_eq!(detail,fault_of(&Error::Parse {line:2,reason:"bad number"},&[]).detail()); assert_eq!((j[0].demand.to_bits(),p[0].length.to_bits(),parsed.units,parsed.headloss),before);
                 // SAFETY: null optional detail is supported on failure.
                 assert_eq!(unsafe { read(invalid.as_ptr(),invalid.len(),tables,&raw mut parsed,ptr::null_mut()) },5);
+                }
+                #[test]
+                fn layouts() {
                 assert_eq!((size_of::<RmJunction<$t>>(),offset_of!(RmJunction<$t>,demand)),(2*size_of::<$t>(),size_of::<$t>())); assert_eq!((size_of::<RmFixedHead<$t>>(),offset_of!(RmFixedHead<$t>,head)),(size_of::<$t>(),0));
                 assert_eq!(size_of::<RmTank<$t>>(),5*size_of::<$t>()); assert_eq!([offset_of!(RmTank<$t>,elevation),offset_of!(RmTank<$t>,init_level),offset_of!(RmTank<$t>,min_level),offset_of!(RmTank<$t>,max_level),offset_of!(RmTank<$t>,diameter)],[0,size_of::<$t>(),2*size_of::<$t>(),3*size_of::<$t>(),4*size_of::<$t>()]);
                 assert_eq!([offset_of!(RmPipe<$t>,start),offset_of!(RmPipe<$t>,end),offset_of!(RmPipe<$t>,length),offset_of!(RmPipe<$t>,diameter),offset_of!(RmPipe<$t>,roughness),offset_of!(RmPipe<$t>,minor_loss),offset_of!(RmPipe<$t>,open)],[0,size_of::<usize>(),2*size_of::<usize>(),2*size_of::<usize>()+size_of::<$t>(),2*size_of::<usize>()+2*size_of::<$t>(),2*size_of::<usize>()+3*size_of::<$t>(),2*size_of::<usize>()+4*size_of::<$t>()]); assert_eq!(size_of::<RmPipe<$t>>(),(2*size_of::<usize>()+4*size_of::<$t>()+4).next_multiple_of(core::mem::align_of::<RmPipe<$t>>()));
                 assert_eq!(size_of::<RmStats<$t>>(),size_of::<usize>()+size_of::<$t>().max(size_of::<usize>())); assert_eq!(offset_of!(RmStats<$t>,iterations),0); assert_eq!(offset_of!(RmStats<$t>,change),size_of::<usize>());
+            }
             }
         };
     }
