@@ -70,16 +70,14 @@ for _suffix in ("", "_f32"):
         # Reuse precision-independent records and their pointer types.
         TYPES[_name + _suffix] = (
             TYPES[_name]
-            if _suffix and _members == TYPES[_name]._fields_
+            if _suffix and (_name == "FluidnetworkErrorDetail" or _members == TYPES[_name]._fields_)
             else type(_name + _suffix, (ct.Structure,), {"_fields_": _members})
         )
+    _number = ctype("d", _suffix)
     TYPES["callback" + _suffix] = ct.CFUNCTYPE(
-        None,
-        ct.c_size_t,
-        ctype("d", _suffix),
-        ctype("*d", _suffix),
-        ct.c_void_p,
+        None, ct.c_size_t, _number, ct.POINTER(_number), ct.c_void_p
     )
+
 
 # Names, return kind and C argument kinds, outputs and detail last.
 _DECLARATIONS = """

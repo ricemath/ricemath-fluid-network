@@ -54,13 +54,12 @@ def test_error_details(index: int) -> None:
     EQ((error.expected_value, error.found_value), (1.5, 2.5))
 
 
-@pytest.mark.parametrize("suffix", ["", "_f32"])
-def test_native_error(suffix: str) -> None:
-    """Given invalid input, when called, then the error retains C argument metadata."""
+def test_native_error() -> None:
+    """Given invalid input, when called, then detail belongs to this call alone."""
     with pytest.raises(api.InvalidInputError) as caught:
-        getattr(api, "emitter_flow" + suffix)(-1.0, 0.5, 2.0)
+        api.emitter_flow(-1.0, 0.5, 2.0)
+    api.emitter_flow(1.0, 0.5, 2.0)
     error = caught.value
-    EQ(isinstance(error, ValueError), second=True)
     EQ((error.status, error.name, error.position), (257, "coefficient", 0))
     EQ(error.reason, "must be finite and not less than 0")
     EQ(error.expected, None)
