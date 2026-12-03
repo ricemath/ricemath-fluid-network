@@ -168,6 +168,11 @@ unsafe fn finish(result: Result<(), Fault>, detail: *mut RmFluidnetworkErrorDeta
 macro_rules! abi {
     (scalar, $t:ty) => { $t };
     (out2, $t:ty) => { *mut [$t; 2] };
+    (put, scalar, $result:ident, $p:ident) => { $result };
+    (put, out2, $result:ident, $p:ident) => {{
+        // SAFETY: run checked null; the caller guarantees valid output storage.
+        unsafe { put($result, $p) }
+    }};
 }
 macro_rules! null {
     (scalar, $value:ident) => { false };
@@ -186,8 +191,7 @@ macro_rules! export {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f64($($p: abi!($kind, f64),)* detail: *mut RmFluidnetworkErrorDetail) -> i32 {
             let result = run(&[$((stringify!($p), null!($kind, $p))),*], &[$(names!($kind, $p)),*], || $body);
-            // SAFETY: run checked output pointers; the caller guarantees valid storage.
-            let result = unsafe { put(result, out) };
+            $(let result = abi!(put, $kind, result, $p);)*
             // SAFETY: the caller guarantees writable optional detail storage.
             unsafe { finish(result, detail) }
         }
@@ -199,8 +203,7 @@ macro_rules! export {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f32($($p: abi!($kind, f32),)* detail: *mut RmFluidnetworkErrorDetail) -> i32 {
             let result = run(&[$((stringify!($p), null!($kind, $p))),*], &[$(names!($kind, $p)),*], || $body);
-            // SAFETY: run checked output pointers; the caller guarantees valid storage.
-            let result = unsafe { put(result, out) };
+            $(let result = abi!(put, $kind, result, $p);)*
             // SAFETY: the caller guarantees writable optional detail storage.
             unsafe { finish(result, detail) }
         }
