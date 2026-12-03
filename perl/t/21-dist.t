@@ -1,0 +1,49 @@
+package main;
+use strict;
+use warnings;
+use Test2::V0;
+use Carp                qw(croak);
+use Cwd                 qw(getcwd);
+use ExtUtils::Manifest  ();
+use File::Copy          qw(copy);
+use File::Path          qw(make_path);
+use File::Spec         ();
+use File::Temp         qw(tempdir);
+use FindBin            ();
+
+my $make;
+for my $directory ( File::Spec->path ) {
+    my $candidate = File::Spec->catfile( $directory, 'make' );
+    if ( -f $candidate && -x $candidate ) {
+        $make = File::Spec->rel2abs($candidate);
+        last;
+    }
+}
+plan skip_all => 'make is not available on PATH' if !defined $make;
+
+# Given the dist sources, when packaging runs, then all generated files stay outside the tree.
+my $source = File::Spec->rel2abs( File::Spec->catdir( $FindBin::Bin, File::Spec->updir ) );
+my $temporary = tempdir( TMPDIR => 1, CLEANUP => 1 );
+my $manifest = ExtUtils::Manifest::maniread( File::Spec->catfile( $source, 'MANIFEST' ) );
+for my $required (qw(examples/example.pl t/20-docs.t t/21-dist.t)) {
+    ok( exists $manifest->{$required}, "$required is shipped" );
+}
+for my $file ( sort keys %{$manifest} ) {
+    my ( $volume, $directories ) = File::Spec->splitpath($file);
+    make_path( File::Spec->catdir( $temporary, $directories ) );
+    copy( File::Spec->catfile( $source, $file ), File::Spec->catfile( $temporary, $file ) )
+        or croak "copy $file: $!";
+}
+my $previous = getcwd();
+chdir $temporary or croak "chdir temporary dist: $!";
+is( system( $^X, 'Makefile.PL' ), 0, 'perl Makefile.PL succeeds' );
+is( system( $make, 'distcheck' ), 0, 'make distcheck succeeds' );
+is( [ ExtUtils::Manifest::manicheck() ], [], 'manifest has no missing files' );
+is( [ ExtUtils::Manifest::filecheck() ], [], 'manifest has no unlisted source files' );
+is( system( $make, 'dist' ), 0, 'make dist succeeds' );
+my $archive = 'Math-RiceMath-FluidNetwork-' . $Math::RiceMath::FluidNetwork::VERSION . '.tar.gz';
+ok( -s $archive, 'dist creates a nonempty tarball' );
+chdir $previous or croak "restore working directory: $!";
+
+done_testing;
+1;
