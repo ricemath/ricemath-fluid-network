@@ -235,10 +235,7 @@ def assemble(f: type, net: dict, q: list, fixed: list) -> tuple:
     nj = len(net["junctions"])
     pipes = net["pipes"]
     hg = [pipe_loss(f, q[k], p) if p["open"] else None for k, p in enumerate(pipes)]
-    gmax = f(0)
-    for v in hg:
-        if v is not None and v[1] > gmax:
-            gmax = v[1]
+    gmax = max([f(0), *(v[1] for v in hg if v is not None)])
     floor = max(gmax * f(np.sqrt(np.finfo(f).eps)), f(np.finfo(f).tiny))
     coef = []
     for v in hg:
@@ -250,30 +247,26 @@ def assemble(f: type, net: dict, q: list, fixed: list) -> tuple:
     a = [[f(0)] * nj for _ in range(nj)]
     rhs = [-f(d) for _, d in net["junctions"]]
     for k, p in enumerate(pipes):
-        if coef[k] is not None:
-            _stamp_pipe(nj, (a, rhs), p, (coef[k], q[k], fixed))
+        if coef[k] is None:
+            continue
+        # Add one open pipe to the matrix and the rhs, in the order of the gga module doc.
+        pk, yk = coef[k]
+        c = q[k] - yk
+        s, e = p["s"], p["e"]
+        if s < nj:
+            a[s][s] = a[s][s] + pk
+            rhs[s] = rhs[s] - c
+        if e < nj:
+            a[e][e] = a[e][e] + pk
+            rhs[e] = rhs[e] + c
+        if s < nj and e < nj:
+            a[s][e] = a[s][e] - pk
+            a[e][s] = a[e][s] - pk
+        elif s >= nj and e < nj:
+            rhs[e] = rhs[e] + pk * fixed[s - nj]
+        elif e >= nj and s < nj:
+            rhs[s] = rhs[s] + pk * fixed[e - nj]
     return coef, a, rhs
-
-
-def _stamp_pipe(nj: int, system: tuple, p: dict, flow: tuple) -> None:
-    """Add one open pipe to the matrix and the rhs, in the order of the gga module doc."""
-    a, rhs = system
-    (pk, yk), qk, fixed = flow
-    c = qk - yk
-    s, e = p["s"], p["e"]
-    if s < nj:
-        a[s][s] = a[s][s] + pk
-        rhs[s] = rhs[s] - c
-    if e < nj:
-        a[e][e] = a[e][e] + pk
-        rhs[e] = rhs[e] + c
-    if s < nj and e < nj:
-        a[s][e] = a[s][e] - pk
-        a[e][s] = a[e][s] - pk
-    elif s >= nj and e < nj:
-        rhs[e] = rhs[e] + pk * fixed[s - nj]
-    elif e >= nj and s < nj:
-        rhs[s] = rhs[s] + pk * fixed[e - nj]
 
 
 def gga(f: type, net: dict, tol: float | None = None, max_iterations: int = 100) -> tuple:
