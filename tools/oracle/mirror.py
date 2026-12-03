@@ -98,8 +98,9 @@ def darcy_friction_factor(f: type, re: object, rel: object) -> object:
     return friction(f, re, rel)[0]
 
 
-def darcy_weisbach(f: type, q: object, length: object, d: object, eps: object, nu: object) -> list:
-    """darcy::darcy_weisbach_loss."""
+def darcy_weisbach(f: type, *p: object) -> list:
+    """darcy::darcy_weisbach_loss; p is (q, length, d, eps, nu)."""
+    q, length, d, eps, nu = p
     a = area(f, d)
     re = reynolds(f, q, d, nu)
     w = length / d
@@ -146,8 +147,9 @@ def plain_three_points(_f: type, *p: object) -> list:
     return [h0, (h0 - h1) / np.power(q1, c), c]
 
 
-def pump_gain(f: type, h0: object, r: object, c: object, s: object, q: object) -> list:
-    """pump::pump_gain."""
+def pump_gain(f: type, *p: object) -> list:
+    """pump::pump_gain; p is (h0, r, c, s, q)."""
+    h0, r, c, s, q = p
     s2 = s * s
     u = np.power(s, f(2) - c)
     t = np.power(q, c - f(1))
@@ -162,8 +164,9 @@ def emitter(f: type, coefficient: object, e: object, p: object) -> list:
     return [coefficient * (t * p), e * coefficient * t]
 
 
-def pressure_demand(f: type, req: object, pmin: object, preq: object, p: object, e: object) -> list:
-    """demand::pressure_demand."""
+def pressure_demand(f: type, *args: object) -> list:
+    """demand::pressure_demand; args is (req, pmin, preq, p, e)."""
+    req, pmin, preq, p, e = args
     if p <= pmin:
         return [f(0), f(0)]
     if p >= preq:
@@ -174,10 +177,9 @@ def pressure_demand(f: type, req: object, pmin: object, preq: object, p: object,
     return [req * (t * x), e * req * t / w]
 
 
-def tank_step(
-    f: type, lo: object, hi: object, d: object, level: object, inflow: object, dt: object
-) -> object:
-    """tank::tank_step."""
+def tank_step(f: type, *p: object) -> object:
+    """tank::tank_step; p is (lo, hi, d, level, inflow, dt)."""
+    lo, hi, d, level, inflow, dt = p
     new = level + inflow * dt / area(f, d)
     return min(max(new, lo), hi)
 
@@ -233,10 +235,7 @@ def assemble(f: type, net: dict, q: list, fixed: list) -> tuple:
     nj = len(net["junctions"])
     pipes = net["pipes"]
     hg = [pipe_loss(f, q[k], p) if p["open"] else None for k, p in enumerate(pipes)]
-    gmax = f(0)
-    for v in hg:
-        if v is not None and v[1] > gmax:
-            gmax = v[1]
+    gmax = max([f(0), *(v[1] for v in hg if v is not None)])
     floor = max(gmax * f(np.sqrt(np.finfo(f).eps)), f(np.finfo(f).tiny))
     coef = []
     for v in hg:
@@ -250,6 +249,7 @@ def assemble(f: type, net: dict, q: list, fixed: list) -> tuple:
     for k, p in enumerate(pipes):
         if coef[k] is None:
             continue
+        # Add one open pipe to the matrix and the rhs, in the order of the gga module doc.
         pk, yk = coef[k]
         c = q[k] - yk
         s, e = p["s"], p["e"]
