@@ -155,7 +155,7 @@ def exports(header: Header, source: str) -> list[tuple[str, str]]:
     for tail in source.split('pub extern "C" fn ')[1:]:
         match = require(r"(\w+)\(([^)]*)\) -> ([^{]+)\{.*", tail)
         args = [header.declare(part[2], part[1]) for item in match[2].split(",")
-                if item.strip() for part in [require(r"(\w+): (.+)", item)]]
+                if item.strip() for part in (require(r"(\w+): (.+)", item),)]
         declaration = header.declare(match[3], f"{match[1]}({', '.join(args) or 'void'})")
         declarations.append((match[1], declaration + ";"))
     return declarations
