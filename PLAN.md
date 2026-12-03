@@ -205,6 +205,7 @@ Key prefix `FNET-`.
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all rows above |
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
 | C-LIBRARY-1 to -7 | The C library `capi/`, its header, tests and `docs/c-api.md` with a gated example | release row |
+| WASM-1 to -4 | WebAssembly module, JavaScript wrapper, types, fixture replay and `docs/wasm.md` with a gated Node example | C library rows |
 
 Each function row edits only its own module file(s) and spec file(s) and makes its own test file, so the
 seven rows without a dependency run in parallel on disjoint files. Only the seed and the report row edit

@@ -264,6 +264,11 @@ The crate `capi/` exports 71 C functions (35 for `f64`, 34 `_f32` twins and 2 er
 call the functions of this crate and return their results by pointer. It is not published. See
 [docs/c-api.md](docs/c-api.md) to build, link and call it.
 
+## JavaScript and WebAssembly
+
+The private, unpublished WebAssembly package in `wasm/` has a JavaScript wrapper for Node and browsers.
+See [docs/wasm.md](docs/wasm.md) for build instructions, call rules and a Node example checked by the gate.
+
 ## Use the licence and provenance records
 
 Licensed under MIT OR Apache-2.0; choose either [MIT](LICENSE-MIT) or

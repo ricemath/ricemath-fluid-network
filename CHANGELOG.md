@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- WebAssembly module and JavaScript wrapper in `wasm/`, with [docs/wasm.md](docs/wasm.md) and a gated Node example; not published.
 - C library `capi/`: 71 exported functions with a generated header, error codes and details, tests and
   [docs/c-api.md](docs/c-api.md). Not published.
 
