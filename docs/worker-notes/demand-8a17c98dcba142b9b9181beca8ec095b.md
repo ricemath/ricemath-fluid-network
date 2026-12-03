@@ -17,3 +17,5 @@ Full gate stopped at Go staticcheck because its default cache is read-only. Re-r
 Native full gate continues with writable build caches; no source changes during validation.
 Native full gate continues with writable build caches; no source changes during validation.
 Native full gate exits 0 and ends GATE GREEN; 1177 smoke checks.
+Missing-cc full gate exits 0 and ends GATE GREEN; missing-cc step prints SKIPPED.
+Final: all 71 exports called, 1177 checks, strict C lint and sanitizers green (0.061 s). Swapped RmInpCounts result fields, regenerated header and rebuilt: both offsets failed, exit 1; restored original Rust/header. No library fix needed. Launcher handles commit; record count and mutation evidence.
