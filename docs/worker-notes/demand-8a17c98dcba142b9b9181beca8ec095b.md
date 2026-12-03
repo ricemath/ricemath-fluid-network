@@ -13,3 +13,4 @@ Clang-tidy passes with no suppressions. Running the full project gate, including
 Clang-tidy and sanitizers passed; cppcheck conflated functions expanded on the same macro invocation line. Moved callbacks outside the test macro and added callback-failure output-preservation checks.
 Callbacks now use mutable failure counters, satisfying cppcheck without changing their ABI. Re-running all checks through the declared gate.
 All 71 exported functions appear in smoke calls after preprocessing. Strict GCC analyzer, clang-tidy, cppcheck, ASan and UBSan pass; 1177 checks run in 0.061 seconds. Full gate is running Rust tests.
+Full gate stopped at Go staticcheck because its default cache is read-only. Re-running with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/; no code or gate change needed for this environment limitation.
