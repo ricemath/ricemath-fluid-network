@@ -98,10 +98,10 @@ fn emit<T: Float>(w: &mut impl Write, name: &str, case: usize, a: &[f64], expect
         Err(Fault::Core(e)) => { let detail=ricemath_fluid_network_wasm::error_detail(u32::try_from(function)?,&e);
             let (kind,field,error)=match e {
             Error::InvalidInput {name,..} => (1,name,format!("InvalidInput:{name}")),
-            Error::Singular {..} => (2,"-","Singular".into()),
-            Error::NoConvergence {..} => (3,"-","NoConvergence".into()),
+            Error::Singular {..} => (2,"junction","Singular".into()),
+            Error::NoConvergence {..} => (3,"iterations","NoConvergence".into()),
             Error::NoValue {..} => (4,"-","NoValue".into()),
-            Error::Parse {line,..} => (5,"text",format!("Parse:{line}")),
+            Error::Parse {line,..} => (5,"line",format!("Parse:{line}")),
             other => return Err(format!("unexpected core error: {other:?}").into()),
             }; let _=kind; (detail.code,field,error)
         },
