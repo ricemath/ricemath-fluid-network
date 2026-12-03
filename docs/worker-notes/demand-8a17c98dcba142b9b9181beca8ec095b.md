@@ -7,3 +7,4 @@ Read ABI exports, Rust tests, and gate lint; empty CodeGraph index required dire
 Added both-precision fixture calls and ABI assertions, parser/solver/error cases, and the C99 gate step; running focused compile now.
 Focused C99 build and strict GCC analyzer compile pass. Runtime exposed incorrect smoke expectations for loss validation and flow orientation; correcting test expectations before the gate.
 Mutation experiment: swapped RmInpCounts junctions/reservoirs in Rust, regenerated header, rebuilt library; smoke exited 1 on both offsetof assertions (833 checks). Restored Rust and regenerated the identical original header. Record this experiment and final count in the launcher commit message.
+Gate reached clang-tidy and found test-only readability/fixture-parser warnings. Replacing scanf conversions, splitting functions, and checking detail fields explicitly; no lint suppressions.
