@@ -11,24 +11,15 @@ class LibraryNotFoundError(OSError):
     """The explicit library or the repository build could not be loaded."""
 
 
-TYPES = dict(
-    zip(
-        "dfziuqbcvs",
-        (
-            ct.c_double,
-            ct.c_float,
-            ct.c_size_t,
-            ct.c_int32,
-            ct.c_uint32,
-            ct.c_uint64,
-            ct.c_uint8,
-            ct.c_char,
-            None,
-            ct.c_char_p,
-        ),
+TYPES = {
+    code: getattr(ct, "c_" + name)
+    for code, name in zip(
+        "dfziuqbcs",
+        ["double", "float", "size_t", "int32", "uint32", "uint64", "uint8", "char", "char_p"],
         strict=True,
-    ),
-)
+    )
+}
+TYPES["v"] = None
 
 
 def ctype(code: str, suffix: str = "") -> type:
@@ -43,36 +34,31 @@ def ctype(code: str, suffix: str = "") -> type:
     ]
 
 
-_STRUCTS = (
-    "Slice data=*d len=z\n"
-    "Junction elevation=d demand=d\n"
-    "FixedHead head=d\n"
-    "Tank elevation=d init_level=d min_level=d max_level=d diameter=d\n"
-    "Pipe start=z end=z length=d diameter=d roughness=d minor_loss=d open=i\n"
-    "Options tolerance=d max_iterations=z\n"
-    "Stats iterations=z change=d\n"
-    "InpCounts junctions=z reservoirs=z tanks=z pipes=z\n"
-    "InpOptions units=i headloss=i\n"
-    "Text data=*b len=z\n"
-    "Law kind=i viscosity=d\n"
-    "Slice_RmJunction data=*Junction len=z\n"
-    "Slice_RmFixedHead data=*FixedHead len=z\n"
-    "Slice_RmTank data=*Tank len=z\n"
-    "Slice_RmPipe data=*Pipe len=z\n"
-    "EpsModel junctions=Slice_RmJunction reservoirs=Slice_RmFixedHead tanks=Slice_RmTank "
-    "pipes=Slice_RmPipe law=Law pattern=Slice pattern_step=d hydraulic_step=d steps=z\n"
-    "Slice_u8 data=*b len=z\n"
-    "EpsBuffers work=Slice scratch=Slice_u8\n"
-    "EpsResults heads=Slice flows=Slice levels=Slice\n"
-    "Network junctions=Slice_RmJunction fixed=Slice_RmFixedHead pipes=Slice_RmPipe "
-    "scratch=Slice_u8\n"
-    "Slice_RmText data=*Text len=z\n"
-    "InpTables junction_ids=Slice_RmText junctions=Slice_RmJunction reservoir_ids=Slice_RmText "
-    "reservoirs=Slice_RmFixedHead tank_ids=Slice_RmText tanks=Slice_RmTank "
-    "pipe_ids=Slice_RmText pipes=Slice_RmPipe scratch=Slice_u8\n"
-    "FluidnetworkErrorDetail code=i set=u expected=q found=q index=q expected_value=d "
-    "found_value=d field=32:c reason=128:c\n"
-)
+_STRUCTS = """
+Slice data=*d len=z
+Junction elevation=d demand=d
+FixedHead head=d
+Tank elevation=d init_level=d min_level=d max_level=d diameter=d
+Pipe start=z end=z length=d diameter=d roughness=d minor_loss=d open=i
+Options tolerance=d max_iterations=z
+Stats iterations=z change=d
+InpCounts junctions=z reservoirs=z tanks=z pipes=z
+InpOptions units=i headloss=i
+Text data=*b len=z
+Law kind=i viscosity=d
+Slice_RmJunction data=*Junction len=z
+Slice_RmFixedHead data=*FixedHead len=z
+Slice_RmTank data=*Tank len=z
+Slice_RmPipe data=*Pipe len=z
+EpsModel junctions=Slice_RmJunction reservoirs=Slice_RmFixedHead tanks=Slice_RmTank pipes=Slice_RmPipe law=Law pattern=Slice pattern_step=d hydraulic_step=d steps=z
+Slice_u8 data=*b len=z
+EpsBuffers work=Slice scratch=Slice_u8
+EpsResults heads=Slice flows=Slice levels=Slice
+Network junctions=Slice_RmJunction fixed=Slice_RmFixedHead pipes=Slice_RmPipe scratch=Slice_u8
+Slice_RmText data=*Text len=z
+InpTables junction_ids=Slice_RmText junctions=Slice_RmJunction reservoir_ids=Slice_RmText reservoirs=Slice_RmFixedHead tank_ids=Slice_RmText tanks=Slice_RmTank pipe_ids=Slice_RmText pipes=Slice_RmPipe scratch=Slice_u8
+FluidnetworkErrorDetail code=i set=u expected=q found=q index=q expected_value=d found_value=d field=32:c reason=128:c
+"""
 for _suffix in ("", "_f32"):
     for _row in _STRUCTS.strip().splitlines():
         _name, *_fields = _row.split()

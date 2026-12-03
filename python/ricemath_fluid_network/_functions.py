@@ -5,6 +5,7 @@ import ctypes as ct
 import enum
 import inspect
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import make_dataclass
 
 from ._errors import check
@@ -52,11 +53,13 @@ def _callback(loss: Callable, failures: list, suffix: str) -> object:
     def callback(index: int, q: float, out: object, context: object) -> None:
         del context
         out[0] = out[1] = float("nan")
-        try:
-            out[0], out[1] = loss(index, q)
-        except BaseException as error:
-            failures.append(error)
-            out[0] = out[1] = float("nan")
+        with suppress(BaseException):
+            try:
+                out[0], out[1] = loss(index, q)
+            except BaseException as error:
+                failures.append(error)
+                out[0] = out[1] = float("nan")
+                raise
 
     return TYPES["callback" + suffix](callback)
 
