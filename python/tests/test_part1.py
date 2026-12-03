@@ -14,6 +14,7 @@ from unittest import TestCase
 import pytest
 import ricemath_fluid_network as api
 from ricemath_fluid_network import _native as native
+from ricemath_fluid_network._errors import ERRORS, check
 from ricemath_fluid_network._functions import PARAMETERS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -310,8 +311,6 @@ def test_second_core_probes(suffix: str, expected: list[str]) -> None:
 @pytest.mark.parametrize("index", range(8))
 def test_complete_error_detail(index: int) -> None:
     """Given each C kind and marked numbers, then all copied fields stay exact."""
-    from ricemath_fluid_network._errors import ERRORS, check
-
     detail = native.TYPES["FluidnetworkErrorDetail"]()
     detail.code, detail.set = (2 << 8) | (index + 1), 31
     detail.field, detail.reason = b"field", b"reason"
