@@ -1,4 +1,5 @@
 package Math::RiceMath::FluidNetwork::FFI;
+#<<<
 use strict;
 use warnings;
 use File::Basename qw(dirname);
@@ -22,8 +23,7 @@ sub loader {
     my $root = dirname(__FILE__);
     $root = dirname($root) for 1 .. 5;
     my $fallback = File::Spec->catfile( $root, 'target', 'release',
-        'libricemath_fluid_network_capi.' . ( $^O eq 'darwin' ? 'dylib' : 'so' ) );
-    my $path = $ENV{RICEMATH_FLUID_NETWORK_LIB} // $fallback;
+        'libricemath_fluid_network_capi.' . ( $^O eq 'darwin' ? 'dylib' : 'so' ) ); my $path = $ENV{RICEMATH_FLUID_NETWORK_LIB} // $fallback;
     if ( !-f $path ) {
         croak bless { message => "Library not found: RICEMATH_FLUID_NETWORK_LIB=$path; fallback=$fallback" },
             'Math::RiceMath::FluidNetwork::Error::LibraryNotFound';
@@ -45,9 +45,9 @@ sub loader {
         record_class( "Fixed$type", $type => 'head' );
         record_class( "Tank$type", map { ( $type => $_ ) } qw(elevation init_level min_level max_level diameter) );
         record_class( "Pipe$type", size_t => 'start', size_t => 'end',
-            ( map { ( $type => $_ ) } qw(length diameter roughness minor_loss) ), sint32 => 'open', uint32 => '_pad' );
+            ( map { ( $type => $_ ) } qw(length diameter roughness minor_loss) ), sint32 => 'open', ( $ffi->sizeof('size_t') == 8 ? ( uint32 => '_pad' ) : () ) );
         record_class( "Options$type", $type => 'tolerance', size_t => 'max_iterations' );
-        record_class( "Stats$type", size_t => 'iterations', $type => 'change', ( $type eq 'float' ? ( uint32 => '_pad' ) : () ) );
+        record_class( "Stats$type", size_t => 'iterations', $type => 'change', ( $type eq 'float' && $ffi->sizeof('size_t') == 8 ? ( uint32 => '_pad' ) : () ) );
         for my $name (qw(Network Tables)) {
             my @names = $name eq 'Network' ? qw(junctions fixed pipes scratch)
                 : qw(junction_ids junctions reservoir_ids reservoirs tank_ids tanks pipe_ids pipes scratch);
@@ -62,8 +62,7 @@ sub hash_record {
 }
 sub buffer {
     my ( $bytes, $keep ) = @_;
-    $bytes .= "\0";
-    push @{$keep}, \$bytes;
+    $bytes .= "\0"; push @{$keep}, \$bytes;
     return FFI::Platypus::Buffer::scalar_to_pointer( ${ $keep->[-1] } );
 }
 sub slice {
@@ -92,12 +91,10 @@ sub read_tables {
     for my $field ( keys %{$tables} ) {
         next if $field eq '_scratch';
         my $class = record_class( $classes{$field} // 'Slice' );
-        my @items;
-        my $length = "${field}_len";
+        my @items; my $length = "${field}_len";
         for my $index ( 0 .. $object->$length - 1 ) {
             my $bytes = FFI::Platypus::Buffer::buffer_to_scalar( $object->$field + $index * $class->_ffi_record_size, $class->_ffi_record_size );
-            my $item = bless \$bytes, $class;
-            push @items, $classes{$field} ? hash_record( $classes{$field}, $item )
+            my $item = bless \$bytes, $class; push @items, $classes{$field} ? hash_record( $classes{$field}, $item )
                 : FFI::Platypus::Buffer::buffer_to_scalar( $item->data, $item->len );
         }
         @{ $tables->{$field} } = @items;
@@ -119,64 +116,48 @@ sub complex_call {
     my ( $context, @values ) = @_;
     my ( $args, $mode, $type, $pack, $types, $call, $keep, $updates ) = @{$context};
     my ( $out, $exception );
-
         my %v; @v{ split /[ ]/msx, $args } = @values;
         if ( exists $v{text} ) {
-            my $bytes = encode( 'UTF-8', $v{text} );
-            push @{$types}, 'opaque', 'size_t'; push @{$call}, buffer( $bytes, $keep ), length($bytes);
+            my $bytes = encode( 'UTF-8', $v{text} ); push @{$types}, 'opaque', 'size_t'; push @{$call}, buffer( $bytes, $keep ), length($bytes);
             if ( $mode eq 'read' ) {
                 my $n = 1; $n += @{ $v{tables}->{$_} // [] } for qw(junctions reservoirs tanks pipes);
-                my %input = ( %{ $v{tables} }, _scratch => 256 * $n );
-                push @{$types}, 'record(' . record_class("Tables$type") . ')';
-                my $tables = models( 'Tables', \%input, $type, $keep );
-                push @{$call}, $tables;
-                push @{$updates}, [ $v{tables}, $tables, $type ];
+                my %input = ( %{ $v{tables} }, _scratch => 256 * $n ); push @{$types}, 'record(' . record_class("Tables$type") . ')';
+                my $tables = models( 'Tables', \%input, $type, $keep ); push @{$call}, $tables; push @{$updates}, [ $v{tables}, $tables, $type ];
             }
         }
         if ( exists $v{net} ) {
             my $n = 1; $n += @{ $v{net}->{$_} // [] } for qw(junctions fixed pipes);
-            my %net = ( %{ $v{net} }, _scratch => 256 * $n );
-            push @{$types}, 'record(' . record_class("Network$type") . ')';
-            push @{$call}, models( 'Network', \%net, $type, $keep );
+            my %net = ( %{ $v{net} }, _scratch => 256 * $n ); push @{$types}, 'record(' . record_class("Network$type") . ')'; push @{$call}, models( 'Network', \%net, $type, $keep );
         }
         if ( $mode eq 'gga' ) {
-            push @{$types}, "(size_t,$type,opaque,opaque)->void", 'opaque', 'record(' . record_class("Options$type") . ')';
-            push @{$call}, loss_closure( loader(), $v{loss}, $pack, \$exception ), undef, record_class("Options$type")->new( %{ $v{options} } );
+            push @{$types}, "(size_t,$type,opaque,opaque)->void", 'opaque', 'record(' . record_class("Options$type") . ')'; push @{$call}, loss_closure( loader(), $v{loss}, $pack, \$exception ), undef, record_class("Options$type")->new( %{ $v{options} } );
         }
         for my $field ( grep { exists $v{$_} } qw(a b work heads flows) ) {
-            my $bytes = pack $pack, @{ $v{$field} };
-            my $pointer = buffer( $bytes, $keep );
-            push @{$types}, 'opaque', 'size_t'; push @{$call}, $pointer, scalar @{ $v{$field} };
-            push @{$updates}, [ $v{$field}, $keep->[-1] ];
+            my $bytes = pack $pack, @{ $v{$field} }; my $pointer = buffer( $bytes, $keep ); push @{$types}, 'opaque', 'size_t'; push @{$call}, $pointer, scalar @{ $v{$field} }; push @{$updates}, [ $v{$field}, $keep->[-1] ];
         }
         if ( $mode eq 'ldlt' ) {
-            push @{$types}, 'record(' . record_class('Slice') . ')';
-            push @{$call}, slice( "\0" x ( 64 + 16 * ( @{ $v{a} } + @{ $v{b} } ) ),
+            push @{$types}, 'record(' . record_class('Slice') . ')'; push @{$call}, slice( "\0" x ( 64 + 16 * ( @{ $v{a} } + @{ $v{b} } ) ),
                 64 + 16 * ( @{ $v{a} } + @{ $v{b} } ), $keep );
         }
         my %outputs = ( counts => 'Counts', read => 'Parsed', gga => "Stats$type" );
         if ( $outputs{$mode} ) {
-            $out = record_class( $outputs{$mode} )->new;
-            push @{$types}, 'record(' . record_class( $outputs{$mode} ) . ')*'; push @{$call}, $out;
+            $out = record_class( $outputs{$mode} )->new; push @{$types}, 'record(' . record_class( $outputs{$mode} ) . ')*'; push @{$call}, $out;
         }
     return ( $out, \$exception );
 }
 sub invoke {
     my ( $name, $args, $mode, $single, @values ) = @_;
     my $api = loader();
-    my $type = $single ? 'float' : 'double';
-    my $pack = $single ? 'f*' : 'd*';
+    my $type = $single ? 'float' : 'double'; my $pack = $single ? 'f*' : 'd*';
     my ( @types, @call, @keep, @updates, $out, $exception );
     if ( $mode eq 'scalar' || $mode eq 'pair' || $mode eq 'size' ) {
         my $output_type = $mode eq 'size' ? 'size_t' : $type;
         @types = ( $mode eq 'size' ? 'size_t' : $name eq 'flow_unit_factor' ? 'sint32' : $type ) x @values;
-        $out = [ (0) x ( $mode eq 'pair' ? 2 : 1 ) ];
-        push @types, "$output_type\[" . @{$out} . "\]"; @call = ( @values, $out );
+        $out = [ (0) x ( $mode eq 'pair' ? 2 : 1 ) ]; push @types, "$output_type\[" . @{$out} . "\]"; @call = ( @values, $out );
     } else {
         ( $out, $exception ) = complex_call( [ $args, $mode, $type, $pack, \@types, \@call, \@keep, \@updates ], @values );
     }
-    my $detail = record_class('Detail')->new;
-    push @types, 'record(' . record_class('Detail') . ')*'; push @call, $detail;
+    my $detail = record_class('Detail')->new; push @types, 'record(' . record_class('Detail') . ')*'; push @call, $detail;
     my $status = $api->function( 'rm_fluidnetwork_' . $name . ( $single ? '_f32' : q{} ), \@types, 'sint32' )->call(@call);
     croak ${$exception} if $exception && defined ${$exception};
     Math::RiceMath::FluidNetwork::Error->throw( $status, $detail ) if $status;
@@ -194,6 +175,7 @@ sub result_value {
     return;
 }
 1;
+#>>>
 __END__
 =head1 NAME
 
