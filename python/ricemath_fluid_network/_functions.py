@@ -130,7 +130,8 @@ def factory(name: str, parameters: list[str], suffix: str) -> Callable:
         if name == "ldlt_solve":
             scratch = (ct.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
             values.append(TYPES["Slice_u8"](scratch, len(scratch)))
-        output = kinds[-2]._type_() if name not in {"ldlt_solve", "check_slices"} else None
+        returns_nothing = {"ldlt_solve", "check_slices", "eps_run"}
+        output = kinds[-2]._type_() if name not in returns_nothing else None
         if output is not None:
             values.append(ct.byref(output))
         detail = TYPES["FluidnetworkErrorDetail"]()
