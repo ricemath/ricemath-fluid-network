@@ -18,6 +18,16 @@ our @EXPORT_OK; use Math::RiceMath::FluidNetwork::FFI (); my @functions = (
     [ hazen_williams_loss => 'q length diameter c', 'pair' ],
     [ inp_counts => 'text', 'counts' ], [ inp_read => 'text tables', 'read' ],
     [ flow_unit_factor => 'units', 'scalar' ],
+    [ manning_loss => 'q length diameter n', 'pair' ], [ minor_loss => 'q diameter k', 'pair' ],
+    [ pipe_loss => 'law pipe q', 'pair' ],
+    [ pump_curve_one_point => 'flow head', 'trio' ], [ pump_curve_three_points => 'points', 'trio' ],
+    [ pump_gain => 'curve speed q', 'pair' ], [ pump_flow_at_head => 'curve speed head', 'pair' ],
+    [ tank_area => 'tank', 'scalar' ], [ tank_volume => 'tank level', 'scalar' ],
+    [ tank_step => 'tank level inflow dt', 'scalar' ], [ pattern_factor => 'factors step time', 'scalar' ],
+    [ curve_tank_volume => 'curve level', 'scalar' ], [ curve_tank_level => 'curve volume', 'scalar' ],
+    [ tank_fill_time => 'tank level inflow', 'scalar' ], [ curve_tank_fill_time => 'curve level inflow', 'scalar' ],
+    [ curve_tank_step => 'curve level inflow dt', 'scalar' ],
+    [ eps_run => 'model options buffers results', 'eps' ],
 );
 for my $row (@functions) {
     for my $single ( 0, 1 ) {
@@ -64,6 +74,28 @@ callbacks return [loss, derivative]. Both precisions use the C library validatio
     inp_counts / inp_counts_f32(text)
     inp_read / inp_read_f32(text, tables)
     flow_unit_factor / flow_unit_factor_f32(units)
+    manning_loss / manning_loss_f32(q, length, diameter, n)
+    minor_loss / minor_loss_f32(q, diameter, k)
+    pipe_loss / pipe_loss_f32(law, pipe, q)
+    pump_curve_one_point / pump_curve_one_point_f32(flow, head)
+    pump_curve_three_points / pump_curve_three_points_f32(points)
+    pump_gain / pump_gain_f32(curve, speed, q)
+    pump_flow_at_head / pump_flow_at_head_f32(curve, speed, head)
+    tank_area / tank_area_f32(tank)
+    tank_volume / tank_volume_f32(tank, level)
+    tank_step / tank_step_f32(tank, level, inflow, dt)
+    pattern_factor / pattern_factor_f32(factors, step, time)
+    curve_tank_volume / curve_tank_volume_f32(curve, level)
+    curve_tank_level / curve_tank_level_f32(curve, volume)
+    tank_fill_time / tank_fill_time_f32(tank, level, inflow)
+    curve_tank_fill_time / curve_tank_fill_time_f32(curve, level, inflow)
+    curve_tank_step / curve_tank_step_f32(curve, level, inflow, dt)
+    eps_run / eps_run_f32(model, options, buffers, results)
+
+The C<eps_run> model is a hash reference with junctions, reservoirs, tanks,
+pipes, law (kind, viscosity), pattern, pattern_step, hydraulic_step and steps;
+buffers holds the array reference work; results holds the array references
+heads, flows and levels, which change on success.
 
 =head1 ERRORS
 
