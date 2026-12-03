@@ -150,11 +150,8 @@ def case(fx: Fixture, function: str, raw: list, calls: tuple, **kw: object) -> N
     if xs is not None and not isinstance(xs, list):
         xs = [xs]
     for i, (ov, sv) in enumerate(zip(of, scf, strict=True)):
-        x = None
-        if xs is not None and i < len(xs) and xs[i] is not None:
-            xv = float(xs[i])
-            if math.isfinite(xv) and abs(xv - ov) <= X_REL * sv + fx.tiny:
-                x = xv
+        xv = float(xs[i]) if xs is not None and i < len(xs) and xs[i] is not None else math.nan
+        x = xv if math.isfinite(xv) and abs(xv - ov) <= X_REL * sv + fx.tiny else None
         args = [float(i), *a] if vector else a
         mono = kw.get("mono", "-")
         group = f"{kw.get('group', '-')}:{i}" if mono != "-" else "-"
@@ -263,7 +260,15 @@ def closed_rows(fx: Fixture) -> None:
         (fo.hazen_williams_resistance, None, None, None),
         vector=False,
     )
-    # Darcy-Weisbach
+    darcy_rows(fx)
+    manning_minor_rows(fx)
+    pump_rows(fx)
+    demand_rows(fx)
+    tank_rows(fx)
+
+
+def darcy_rows(fx: Fixture) -> None:
+    """Add the rows of the Darcy-Weisbach functions."""
     for q in [0.0, 1e-7, 1e-3, 0.05, 2.0, -0.05]:
         for d in [0.05, 0.3, 1.5]:
             for nu in [1.0e-6, 1.3e-6, 5.0e-4]:
@@ -350,6 +355,10 @@ def closed_rows(fx: Fixture) -> None:
         [0.1, 1.0, 0.1, 0.0, 0.0],
     ):
         case(fx, "darcy_weisbach_loss", args, (fo.darcy_weisbach_loss, None, None, None))
+
+
+def manning_minor_rows(fx: Fixture) -> None:
+    """Add the rows of manning_loss and minor_loss."""
     for p in [(1000.0, 0.3, 0.013), (50.0, 0.05, 0.011), (5000.0, 1.5, 0.02), (1.0, 1e-4, 0.012)]:
         for q in [0.0, 1e-6, 0.01, 0.3, 5.0, -0.3]:
             case(
@@ -373,9 +382,6 @@ def closed_rows(fx: Fixture) -> None:
                 )
     for args in ([math.nan, 0.1, 1.0], [0.1, 0.0, 1.0], [0.1, 0.1, -1.0]):
         case(fx, "minor_loss", args, (fo.minor_loss, None, None, None))
-    pump_rows(fx)
-    demand_rows(fx)
-    tank_rows(fx)
 
 
 def friction_scale(re: float, rel: float) -> list:
@@ -630,10 +636,10 @@ def pattern_case(fx: Fixture, pattern: list, step: float, time: float) -> None:
 # ---------------------------------------------------------------- networks
 
 
-def pipe(
-    s: int, e: int, length: float, d: float, c: float, k: float = 0.0, *, is_open: bool = True
-) -> dict:
-    """Return a pipe of the oracle."""
+def pipe(s: int, e: int, *dims: float, is_open: bool = True) -> dict:
+    """Return a pipe of the oracle; dims is (length, diameter, c) or (length, diameter, c, k)."""
+    length, d, c, *rest = dims
+    k = rest[0] if rest else 0.0
     return {"s": s, "e": e, "l": length, "d": d, "c": c, "k": k, "open": is_open}
 
 
@@ -1077,6 +1083,28 @@ def write_inp_files() -> dict:
     return out
 
 
+def inp_values(m: dict) -> list:
+    """Return the (kind, value) pairs of a parsed model, in the layout of the inp_read rows."""
+    values = []
+    for j in m["junctions"]:
+        values += [(0, j[1]), (1, j[2])]
+    values += [(2, r[1]) for r in m["reservoirs"]]
+    for t in m["tanks"]:
+        values += [(3 + i, v) for i, v in enumerate(t[1:6])]
+    for p in m["pipes"]:
+        values += [
+            (8, float(p[1])),
+            (9, float(p[2])),
+            (10, p[3]),
+            (11, p[4]),
+            (12, p[5]),
+            (13, p[6]),
+            (14, 1.0 if p[7] else 0.0),
+        ]
+    values += [(15, float(m["units"])), (16, float(m["headloss"]))]
+    return values
+
+
 def inp_rows(fx: Fixture, files: dict) -> None:
     """inp_counts, inp_read and flow_unit_factor rows (exact values; route S is the parser)."""
     for fid, (text, error) in files.items():
@@ -1099,25 +1127,8 @@ def inp_rows(fx: Fixture, files: dict) -> None:
         if error:
             msg = f"input file {fid}: the planted error at line {error} was not found"
             raise SystemExit(msg)
-        values = []
-        for j in m["junctions"]:
-            values += [(0, j[1]), (1, j[2])]
-        values += [(2, r[1]) for r in m["reservoirs"]]
-        for t in m["tanks"]:
-            values += [(3 + i, v) for i, v in enumerate(t[1:6])]
-        for p in m["pipes"]:
-            values += [
-                (8, float(p[1])),
-                (9, float(p[2])),
-                (10, p[3]),
-                (11, p[4]),
-                (12, p[5]),
-                (13, p[6]),
-                (14, 1.0 if p[7] else 0.0),
-            ]
-        values += [(15, float(m["units"])), (16, float(m["headloss"]))]
         seen: dict[int, int] = {}
-        for kind, v in values:
+        for kind, v in inp_values(m):
             entry = seen.get(kind, 0)
             seen[kind] = entry + 1
             o = fx.exact(v)
@@ -1133,10 +1144,12 @@ def inp_rows(fx: Fixture, files: dict) -> None:
 LAWS = {0: "hw", 1: "dw", 2: "cm"}
 
 
-def law_oracle(
-    law: float, nu: float, q: float, length: float, d: float, rough: float, minor: float
-) -> list:
-    """Route O of pipe_loss: the checks (law, pipe, q), then the major plus the minor loss."""
+def law_oracle(*p: float) -> list:
+    """Route O of pipe_loss: the checks (law, pipe, q), then the major plus the minor loss.
+
+    p is (law, nu, q, length, d, rough, minor).
+    """
+    law, nu, q, length, d, rough, minor = p
     if law == 1 and not (math.isfinite(nu) and nu > 0):
         raise fo.InvalidError(name="law")
     pipe_ok = all(math.isfinite(v) and v > 0 for v in (length, d, rough))
@@ -1153,10 +1166,9 @@ def law_oracle(
     return [h[0] + m[0], h[1] + m[1]]
 
 
-def law_s(
-    law: float, nu: float, q: float, length: float, d: float, rough: float, minor: float
-) -> list:
-    """Route S of pipe_loss."""
+def law_s(*p: float) -> list:
+    """Route S of pipe_loss; p is (law, nu, q, length, d, rough, minor)."""
+    law, nu, q, length, d, rough, minor = p
     if law == 0:
         h = fo.hazen_williams_loss_s(q, length, d, rough)
     elif law == 1:
@@ -1167,17 +1179,12 @@ def law_s(
     return [h[0] + m[0], h[1] + m[1]]
 
 
-def law_mirror(
-    f: type,
-    law: object,
-    nu: object,
-    q: object,
-    length: object,
-    d: object,
-    rough: object,
-    minor: object,
-) -> list:
-    """Mirror law::pipe_loss: the major loss, plus the minor loss when K > 0."""
+def law_mirror(f: type, *p: object) -> list:
+    """Mirror law::pipe_loss: the major loss, plus the minor loss when K > 0.
+
+    p is (law, nu, q, length, d, rough, minor).
+    """
+    law, nu, q, length, d, rough, minor = p
     if law == 0:
         h = mi.hazen_williams(f, q, length, d, rough)
     elif law == 1:
@@ -1190,10 +1197,9 @@ def law_mirror(
     return h
 
 
-def law_scale(
-    law: float, nu: float, q: float, length: float, d: float, rough: float, minor: float
-) -> list:
-    """Return the scales: the sum of the scales of the parts."""
+def law_scale(*p: float) -> list:
+    """Return the scales: the sum of the scales of the parts; p as in law_oracle."""
+    law, nu, q, length, d, rough, minor = p
     if law == 1:
         h = dw_scale(q, length, d, rough, nu)
     else:
