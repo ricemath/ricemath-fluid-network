@@ -269,6 +269,11 @@ call the functions of this crate and return their results by pointer. It is not 
 The private, unpublished WebAssembly package in `wasm/` has a JavaScript wrapper for Node and browsers.
 See [docs/wasm.md](docs/wasm.md) for build instructions, call rules and a Node example checked by the gate.
 
+## Python
+
+The package `ricemath_fluid_network` in `python/` uses ctypes to call the C library. It is not published.
+See [docs/python.md](docs/python.md) for setup, the API, threads and a checked example.
+
 ## Use the licence and provenance records
 
 Licensed under MIT OR Apache-2.0; choose either [MIT](LICENSE-MIT) or
