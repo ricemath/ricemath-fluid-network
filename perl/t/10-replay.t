@@ -5,6 +5,7 @@ use Test2::V0;
 use FindBin ();
 use lib "$FindBin::Bin/lib";
 use Replay ();
+#<<<
 
 # Given an unset results variable, when reading, then the error names it.
 {
@@ -59,4 +60,5 @@ for my $text (
     close $input or die "scalar input: $!";
 }
 done_testing;
+#>>>
 1;
