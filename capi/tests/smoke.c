@@ -84,6 +84,19 @@ static int fixture(const char *file, const char *function, size_t skip,
     return found;
 }
 
+/* Given a generated input file, read its bytes into a caller buffer; returns the length read. */
+static size_t read_file(const char *file, uint8_t *buffer, size_t capacity)
+{
+    size_t length = 0;
+    FILE *stream = fopen(file, "r");
+    CHECK(stream != NULL);
+    if (stream == NULL) { return 0; }
+    length = fread(buffer, 1, capacity, stream);
+    CHECK(!ferror(stream));
+    CHECK(fclose(stream) == 0);
+    return length;
+}
+
 static void detail_check(const RmFluidnetworkErrorDetail *detail, int32_t code,
                          const char *field, const char *reason, uint32_t set)
 {
@@ -283,8 +296,7 @@ static void CAT(network,Q)(void) \
     CAT(RmInpTables,S) tables = {{ji,1},{j,1},{ri,1},{f,1},{ti,0},{tanks,0},{pi,1},{p,1},scratch}; \
     CAT(RmNetwork,S) net = {{j,1},{f,1},{p,1},scratch}; \
     RmInpCounts counts = {0}; RmInpOptions parsed = {-1,-1}; uint8_t text[4096]; size_t len; \
-    FILE *stream = fopen("tests/fixtures/net_2.inp","r"); CHECK(stream != NULL); if (stream == NULL) { return; } \
-    len = fread(text,1,sizeof(text),stream); CHECK(!ferror(stream)); CHECK(fclose(stream) == 0); \
+    len = read_file("tests/fixtures/net_2.inp",text,sizeof(text)); \
     CHECK(FN(inp_counts,S)(text,len,&counts,&detail) == 0); \
     CHECK(counts.junctions == 1 && counts.reservoirs == 1 && counts.tanks == 0 && counts.pipes == 1); \
     CHECK(FN(inp_read,S)(text,len,tables,&parsed,&detail) == 0); CHECK(parsed.units == 1 && parsed.headloss == 2); \
