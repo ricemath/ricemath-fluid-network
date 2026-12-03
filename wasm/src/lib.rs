@@ -80,7 +80,7 @@ mod codec {
             if open > 1 { return Err(Fault::BadCall("invalid bool")); } Ok(fluid::Pipe { start, end, length, diameter, roughness, minor_loss, open: open == 1 })
         }
         pub(super) fn tank<T: Float>(&mut self) -> Result<fluid::Tank<T>, Fault> { let [elevation, init_level, min_level, max_level, diameter] = self.array()?; Ok(fluid::Tank { elevation, init_level, min_level, max_level, diameter }) }
-        pub(super) fn law<T: Float>(&mut self) -> Result<fluid::Law<T>, Fault> { let kind = self.size()?; let viscosity = self.number()?; match kind { 0 => Ok(fluid::Law::HazenWilliams), 1 => Ok(fluid::Law::DarcyWeisbach { viscosity }), 2 => Ok(fluid::Law::Manning), _ => Err(Fault::BadCall("unknown law")) } }
+        pub(super) fn law<T: Float>(&mut self) -> Result<fluid::Law<T>, Fault> { let kind = self.size()?; let viscosity = self.number()?; match kind { 0 => Ok(fluid::Law::HazenWilliams), 1 => Ok(fluid::Law::DarcyWeisbach { viscosity }), 2 => Ok(fluid::Law::ChezyManning), _ => Err(Fault::BadCall("unknown law")) } }
         pub(super) fn options<T: Float>(&mut self) -> Result<fluid::Options<T>, Fault> { Ok(fluid::Options { tolerance: self.number()?, max_iterations: self.size()? }) }
         pub(super) fn text(&mut self, counted: bool) -> Result<String, Fault> {
             let n = if counted { self.size()? } else { self.0.len() }; let mut bytes = Vec::with_capacity(n);
@@ -153,7 +153,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
             let mut work = a.list()?; let mut heads = a.list()?; let mut flows = a.rest();
             if let Some((slot, options)) = config {
                 let slot = u32::try_from(slot).map_err(|_| Fault::BadCall("callback slot"))?;
-                let loss = |k: usize, x: T| { let k = u32::try_from(k).unwrap_or(u32::MAX); let base = slot.saturating_add(k.saturating_mul(2)); [T::from_f64(host(base, x.to_f64())), T::from_f64(host(base.saturating_add(1), x.to_f64()))] };
+                let loss = |k: usize, x: T| { let k = u32::try_from(k).unwrap_or(u32::MAX); let base = slot.saturating_add(k.saturating_mul(2)); Ok([T::from_f64(host(base, x.to_f64())), T::from_f64(host(base.saturating_add(1), x.to_f64()))]) };
                 let stats = fluid::gga_solve(&net, loss, &options, &mut work, &mut heads, &mut flows)?;
                 append(&mut result, heads); append(&mut result, flows); result.push(integer(stats.iterations)); result.push(stats.change.to_f64());
             } else { fluid::check_slices(&net, &work, &heads, &flows)?; }
