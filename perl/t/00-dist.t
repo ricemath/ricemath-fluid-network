@@ -6,7 +6,7 @@ use Carp qw(croak);
 use Test2::V0;
 use File::Find ();
 use File::Spec ();
-use FindBin ();
+use FindBin    ();
 
 my $perl_dir = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
 my $root_dir = File::Spec->catdir( $perl_dir,     File::Spec->updir );
@@ -54,7 +54,7 @@ while ( my $line = <$ch> ) {
 }
 close $ch or croak "Cargo.toml: $!";
 
-require_ok('Math::RiceMath::FluidNetwork');
+ok( lives { require Math::RiceMath::FluidNetwork; }, 'module loads' );
 is( $Math::RiceMath::FluidNetwork::VERSION, $cargo_version, 'VERSION equals Cargo.toml' );
 
 done_testing;
