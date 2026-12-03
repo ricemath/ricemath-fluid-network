@@ -40,7 +40,12 @@ sub run_case {
     my @extra;
     if ($id==13) {
         shift @{$a}; my $options={tolerance=>shift @{$a},max_iterations=>shift @{$a}};
-        my $loss=sub {my($k,$q)=@_;my $p=$net->{pipes}->[$k];return Math::RiceMath::FluidNetwork->can($function eq Math::RiceMath::FluidNetwork->can('gga_solve') ? 'hazen_williams_loss':'hazen_williams_loss_f32')->($q,@{$p}{qw(length diameter roughness)});};
+        my $loss=sub {my($k,$q)=@_;my $p=$net->{pipes}->[$k];my $single=$function != Math::RiceMath::FluidNetwork->can('gga_solve');
+            my $major=Math::RiceMath::FluidNetwork->can('hazen_williams_loss'.($single?'_f32':q{}))->($q,@{$p}{qw(length diameter roughness)});
+            if ($p->{minor_loss}) {my $type=$single?'float':'double';my $minor=[0,0];my $detail=Math::RiceMath::FluidNetwork::FFI::record_class('Detail')->new;
+                Math::RiceMath::FluidNetwork::FFI::loader()->function('rm_fluidnetwork_minor_loss'.($single?'_f32':q{}),[$type,$type,$type,"$type\[2\]",'record(Math::RiceMath::FluidNetwork::FFI::Detail)*'],'sint32')->call($q,$p->{diameter},$p->{minor_loss},$minor,$detail);
+                $major=[$major->[0]+$minor->[0],$major->[1]+$minor->[1]]; $major=[unpack 'f*',pack 'f*',@{$major}] if $single;}
+            return $major;};
         @extra=($loss,$options);
     }
     my ($work,$heads,$flows)=(take_list($a),take_list($a),$a);
