@@ -92,7 +92,7 @@ for my $suffix (q{},'_f32') {
     for my $entry ([2,4],[4,2]) {my $a=[$entry->[0]];my $b=[8];Math::RiceMath::FluidNetwork->can("ldlt_solve$suffix")->($a,$b);is(pack('f*',@{$a},@{$b}),pack('f*',$entry->[0],$entry->[1]),'LDLT core bits');}
     for my $n (1,2) {ok(!defined Math::RiceMath::FluidNetwork->can("check_slices$suffix")->({fixed=>[{head=>4}]},[(0)x$n],[],[]),'slice validation');}
 }
-like(dies {Math::RiceMath::FluidNetwork->can('reynolds')->(1);},qr/Wrong argument count/msx,'arity checked before FFI');
+like(dies {Math::RiceMath::FluidNetwork->can('reynolds')->(1);},qr/Wrong[ ]argument[ ]count/msx,'arity checked before FFI');
 #>>>
 done_testing;
 1;
