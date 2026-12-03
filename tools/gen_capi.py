@@ -29,6 +29,7 @@ class Header:
         self.names: set[str] = set()
         self.lines: list[str] = []
         self.active: set[str] = set()
+        self.types: dict[str, str] = {}
         items = re.findall(r"(?m)^mirror!\(([^\n]+)\);", source)
         for tail in source.split("#[repr(C)]")[1:]:
             if tail.lstrip().startswith("#[derive") and "pub struct $" in tail.split("}")[0]:
@@ -65,6 +66,9 @@ class Header:
         if name in self.active:
             message = f"recursive struct: {rust}"
             raise ValueError(message)
+        if name in self.names and self.types.get(name) != rust:
+            message = f"duplicate name: {name} ({rust})"
+            raise ValueError(message)
         if name not in self.names:
             self.active.add(name)
             body = re.sub(r"///[^\n]*", "", self.structs[base][1])
@@ -84,6 +88,7 @@ class Header:
                 message = f"empty struct: {base}"
                 raise ValueError(message)
             self.add(name, f"typedef struct {{ {' '.join(fields)} }} {name};")
+            self.types[name] = rust
             self.active.remove(name)
         return name
 
@@ -131,7 +136,8 @@ def exports(header: Header, source: str) -> list[tuple[str, str]]:
     kinds = abi_kinds(header, source)
     declarations = []
     for line in source.splitlines():
-        if not line.startswith("export!("):
+        line = line.lstrip()
+        if not line.startswith("export!"):
             continue
         match = require(r'export!\("([^"\n]*)", (\w+), (\w+), \(([^)]*)\),.*', line)
         for precision, name in zip(("f64", "f32"), (match[2], match[3]), strict=True):
@@ -143,7 +149,7 @@ def exports(header: Header, source: str) -> list[tuple[str, str]]:
                     raise ValueError(message)
                 args.append(header.declare(kinds[part[2]].replace("$t", precision), part[1]))
             args.append("RmFluidnetworkErrorDetail *detail")
-            comment = f"/* {match[1]} */\n" if precision == "f64" else ""
+            comment = f"/* {match[1]} */ " if precision == "f64" else ""
             declarations.append((name, f"{comment}int32_t {name}({', '.join(args)});"))
     for tail in source.split('pub extern "C" fn ')[1:]:
         match = require(r"(\w+)\(([^)]*)\) -> ([^{]+)\{.*", tail)
