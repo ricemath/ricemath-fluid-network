@@ -116,10 +116,8 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     let mut a = Reader(args); let mut result = Vec::new();
     let junction = |a: &mut Reader<'_>| -> Result<fluid::Junction<T>, Fault> { Ok(fluid::Junction { elevation: a.number()?, demand: a.number()? }) };
     let fixed = |a: &mut Reader<'_>| -> Result<fluid::FixedHead<T>, Fault> { Ok(fluid::FixedHead { head: a.number()? }) };
-    let pipe = |a: &mut Reader<'_>| -> Result<fluid::Pipe<T>, Fault> {
-            let (start, end, length, diameter, roughness, minor_loss, open) = (a.size()?, a.size()?, a.number()?, a.number()?, a.number()?, a.number()?, a.size()?);
-            if open > 1 { return Err(Fault::BadCall("invalid bool")); } Ok(fluid::Pipe { start, end, length, diameter, roughness, minor_loss, open: open == 1 })
-        };
+    let pipe = |a: &mut Reader<'_>| -> Result<fluid::Pipe<T>, Fault> { let (start, end, length, diameter, roughness, minor_loss, open) = (a.size()?, a.size()?, a.number()?, a.number()?, a.number()?, a.number()?, a.size()?);
+            if open > 1 { return Err(Fault::BadCall("invalid bool")); } Ok(fluid::Pipe { start, end, length, diameter, roughness, minor_loss, open: open == 1 }) };
     let tank = |a: &mut Reader<'_>| -> Result<fluid::Tank<T>, Fault> { let [elevation, init_level, min_level, max_level, diameter] = a.array()?; Ok(fluid::Tank { elevation, init_level, min_level, max_level, diameter }) };
     let law = |a: &mut Reader<'_>| -> Result<fluid::Law<T>, Fault> { let kind = a.size()?; let viscosity = a.number()?; match kind { 0 => Ok(fluid::Law::HazenWilliams), 1 => Ok(fluid::Law::DarcyWeisbach { viscosity }), 2 => Ok(fluid::Law::ChezyManning), _ => Err(Fault::BadCall("unknown law")) } };
     let options = |a: &mut Reader<'_>| -> Result<fluid::Options<T>, Fault> { Ok(fluid::Options { tolerance: a.number()?, max_iterations: a.size()? }) };
@@ -143,8 +141,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         b"pump_curve_three_points" => { let points = [a.array::<T, 2>()?, a.array()?, a.array()?]; append(&mut result, fluid::pump_curve_three_points(points)?); }
         b"pump_gain" | b"pump_flow_at_head" => { let curve = a.array()?; let speed = a.number::<T>()?; let x = a.number()?; append(&mut result, if name.to_bytes() == b"pump_gain" { fluid::pump_gain(curve, speed, x)? } else { fluid::pump::pump_flow_at_head(curve, speed, x)? }); }
         b"tank_area" | b"tank_volume" | b"tank_step" | b"tank_fill_time" => {
-            let tank = tank(&mut a)?; let value = match name.to_bytes() {
-                b"tank_area" => fluid::tank_area(&tank)?, b"tank_volume" => fluid::tank_volume(&tank, a.number()?)?,
+            let tank = tank(&mut a)?; let value = match name.to_bytes() { b"tank_area" => fluid::tank_area(&tank)?, b"tank_volume" => fluid::tank_volume(&tank, a.number()?)?,
                 b"tank_fill_time" => fluid::tank::tank_fill_time(&tank, a.number()?, a.number()?)?,
                 _ => fluid::tank_step(&tank, a.number()?, a.number()?, a.number()?)?, }; append(&mut result, [value]);
         }
@@ -159,19 +156,16 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         b"ldlt_solve" => { let mut matrix = a.list::<T>()?; let mut rhs = a.rest(); fluid::linalg::ldlt_solve(&mut matrix, &mut rhs)?; append(&mut result, matrix); append(&mut result, rhs); }
         b"check_slices" | b"gga_solve" => {
             let junctions = a.records(junction)?; let fixed = a.records(fixed)?; let pipes = a.records(pipe)?;
-            let net = fluid::Network { junctions: &junctions, fixed: &fixed, pipes: &pipes };
-            let config = if name.to_bytes() == b"gga_solve" { Some((a.size()?, options(&mut a)?)) } else { None };
+            let net = fluid::Network { junctions: &junctions, fixed: &fixed, pipes: &pipes }; let config = if name.to_bytes() == b"gga_solve" { Some((a.size()?, options(&mut a)?)) } else { None };
             let mut work = a.list()?; let mut heads = a.list()?; let mut flows = a.rest();
             if let Some((slot, options)) = config {
-                let slot = u32::try_from(slot).map_err(|_| Fault::BadCall("callback slot"))?;
-                let loss = |k: usize, x: T| { let k = u32::try_from(k).unwrap_or(u32::MAX); let base = slot.saturating_add(k.saturating_mul(2)); Ok([T::from_f64(host(base, x.to_f64())), T::from_f64(host(base.saturating_add(1), x.to_f64()))]) };
+                let slot = u32::try_from(slot).map_err(|_| Fault::BadCall("callback slot"))?; let loss = |k: usize, x: T| { let k = u32::try_from(k).unwrap_or(u32::MAX); let base = slot.saturating_add(k.saturating_mul(2)); Ok([T::from_f64(host(base, x.to_f64())), T::from_f64(host(base.saturating_add(1), x.to_f64()))]) };
                 let stats = fluid::gga_solve(&net, loss, &options, &mut work, &mut heads, &mut flows)?;
                 append(&mut result, heads); append(&mut result, flows); result.push(integer(stats.iterations)); result.push(stats.change.to_f64());
             } else { fluid::check_slices(&net, &work, &heads, &flows)?; }
         }
         b"inp_counts" | b"inp_read" => {
-            let text = a.text(name.to_bytes() == b"inp_read")?;
-            if name.to_bytes() == b"inp_counts" { let c = fluid::inp_counts(&text)?; result.extend([c.junctions,c.reservoirs,c.tanks,c.pipes].map(integer)); }
+            let text = a.text(name.to_bytes() == b"inp_read")?; if name.to_bytes() == b"inp_counts" { let c = fluid::inp_counts(&text)?; result.extend([c.junctions,c.reservoirs,c.tanks,c.pipes].map(integer)); }
             else {
                 let (nj,nr,nt,np) = (a.size()?,a.size()?,a.size()?,a.size()?); bounded(nj + nr + nt + np)?;
                 let (mut ji,mut ri,mut ti,mut pi) = (vec!["";nj],vec!["";nr],vec!["";nt],vec!["";np]);
@@ -196,8 +190,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
             append(&mut result,heads); append(&mut result,flows); append(&mut result,levels);
         }
         _ => return Err(Fault::BadCall("unknown function")),
-    }
-    Ok(()) })();
+    } Ok(()) })();
     if !a.0.is_empty() { return Err(Fault::BadCall("extra arguments")); } status?; *out = result; Ok(())
 }
 #[rustfmt::skip]
