@@ -130,25 +130,43 @@ def significant(text: str) -> list[str]:
     ]
 
 
-def rust_attributes(text: str) -> Iterator[str]:
-    """Extract complete attributes, ignoring comments and ordinary string literals."""
-    token = re.compile(r'//[^\n]*|/\*.*?\*/|r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|#\s*!?\s*\[', re.DOTALL)
+def rust_code(text: str) -> str:
+    """Mask comments and literal contents while preserving attribute delimiters."""
+    token = re.compile(r'//[^\n]*|/\*|r(\#*)".*?"\1|"(?:\\.|[^"\\])*"', re.DOTALL)
+    parts = []
     position = 0
     while match := token.search(text, position):
+        parts.append(text[position : match.start()])
         position = match.end()
-        if not match.group().startswith("#"):
-            continue
+        value = match.group()
+        if value == "/*":
+            depth = 1
+            while depth and (end := re.search(r"/\*|\*/", text[position:])):
+                depth += 1 if end.group() == "/*" else -1
+                position += end.end()
+            if depth:
+                position = len(text)
+        if value.startswith('"'):
+            parts.append('"' + " " * (len(value) - 2) + '"')
+        else:
+            parts.append(" " * (position - match.start()))
+    parts.append(text[position:])
+    return "".join(parts)
+
+
+def rust_attributes(text: str) -> Iterator[str]:
+    """Extract attributes with comments and literal contents masked out."""
+    code = rust_code(text)
+    token = re.compile(r"#\s*!?\s*\[")
+    position = 0
+    while match := token.search(code, position):
+        position = match.end()
         depth = 1
         start = position
-        while position < len(text) and depth:
-            if text[position] == '"':
-                string = re.match(r'"(?:\\.|[^"\\])*"', text[position:], re.DOTALL)
-                if string:
-                    position += string.end()
-                    continue
-            depth += (text[position] == "[") - (text[position] == "]")
+        while position < len(code) and depth:
+            depth += (code[position] == "[") - (code[position] == "]")
             position += 1
-        yield text[start : position - 1]
+        yield code[start : position - 1]
 
 
 def ruff_pairs(root: Path) -> set[tuple[str, str]]:
