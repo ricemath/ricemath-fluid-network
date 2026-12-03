@@ -5,7 +5,12 @@ from ._functions import FUNCTIONS
 from ._native import LIB, LibraryNotFoundError
 
 __version__ = LIB.rm_fluidnetwork_version().decode()
-__all__ = ["FluidNetworkError", "LibraryNotFoundError", "__version__", *FUNCTIONS,
-           *(error.__name__ for error in ERRORS)]
+__all__ = [
+    "FluidNetworkError",
+    "LibraryNotFoundError",
+    "__version__",
+    *FUNCTIONS,
+    *(error.__name__ for error in ERRORS),
+]
 globals().update(FUNCTIONS)
 globals().update({error.__name__: error for error in ERRORS})
