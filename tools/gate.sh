@@ -113,4 +113,20 @@ if have_go "cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+step "C library: header is generated"
+python3 -I tools/gen_capi.py --check
+step "C library: release build"
+cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
+mkdir -p target/capi
+step "C library: header names equal the exported symbols"
+if have nm; then
+  nm -D --defined-only target/release/libricemath_fluid_network_capi.so | awk '$3 ~ /^rm_fluidnetwork_/ { print $3 }' | sort > target/capi/exported.txt
+  sed -n 's/^.*\b\(rm_fluidnetwork_[a-z0-9_]*\)(.*/\1/p' capi/include/ricemath_fluidnetwork.h | sort > target/capi/declared.txt
+  diff -u target/capi/declared.txt target/capi/exported.txt
+fi
+step "C library: header is valid C99 and C++11"
+printf '#include "ricemath_fluidnetwork.h"\n' > target/capi/header.c
+if have cc; then cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only target/capi/header.c; fi
+if have c++; then c++ -std=c++11 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only -x c++ target/capi/header.c; fi
+
 printf '\nGATE GREEN\n'
