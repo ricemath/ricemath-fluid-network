@@ -66,7 +66,7 @@ def test_text_lifetime(suffix: str) -> None:
     owner = weakref.ref(vars(tables)["text_owner"])
     gc.collect()
     EQ(ct.string_at(ids[0].data, ids[0].len), b"node")
-    TestCase().assertIsNotNone(owner())
+    EQ(owner(), vars(tables)["text_owner"])
     del tables
     gc.collect()
     EQ(owner(), None)
