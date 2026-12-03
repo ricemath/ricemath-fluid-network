@@ -18,34 +18,66 @@ static void check(int pass, const char *name)
 #define SIZE(type, bytes) CHECK(sizeof(type) == (bytes))
 #define OFFSET(type, member, bytes) CHECK(offsetof(type, member) == (bytes))
 
+/* Decimal fixture tokens contain only signs, digits, decimal points and exponents. */
+static long double digits(const char **cursor)
+{
+    long double value = 0;
+    while (**cursor >= '0' && **cursor <= '9') {
+        value = value * 10 + (**cursor - '0');
+        ++*cursor;
+    }
+    return value;
+}
+
+static double number(const char *cursor)
+{
+    const int negative = *cursor == '-';
+    if (*cursor == '-' || *cursor == '+') { ++cursor; }
+    long double value = digits(&cursor);
+    if (*cursor == '.') {
+        const char *start = ++cursor;
+        const long double fraction = digits(&cursor);
+        value += fraction / powl(10, (long double)(cursor - start));
+    }
+    if (*cursor == 'e' || *cursor == 'E') {
+        ++cursor;
+        const int minus = *cursor == '-';
+        if (*cursor == '-' || *cursor == '+') { ++cursor; }
+        const long double exponent = digits(&cursor);
+        value *= powl(10, minus ? -exponent : exponent);
+    }
+    return (double)(negative ? -value : value);
+}
+
 /* Given generated rows, load arguments and reference bounds without copying fixtures. */
 static int fixture(const char *file, const char *function, size_t skip,
                    double args[64], double *expected, double *bound)
 {
     FILE *stream = fopen(file, "r");
-    char line[8192], name[80], values[4096], error[80];
-    double scale, factor;
+    char line[8192];
     int found = 0;
     CHECK(stream != NULL);
     if (stream == NULL) { return 0; }
     while (fgets(line, sizeof(line), stream) != NULL) {
-        if (sscanf(line, "%79s %4095s %79s %lf %lf %lf", name, values, error,
-                   expected, &scale, &factor) == 6 && strcmp(name, function) == 0 &&
-            strcmp(error, "-") == 0) {
-            const char *cursor = values;
-            size_t index = 0;
-            do {
-                double value = 0;
-                if (sscanf(cursor, "%lf", &value) != 1) { break; }
-                if (index >= skip && index - skip < 64) { args[index - skip] = value; }
-                ++index;
-                cursor = strchr(cursor, ',');
-                if (cursor != NULL) { ++cursor; }
-            } while (cursor != NULL);
-            *bound = factor * scale;
-            found = 1;
-            break;
+        const size_t length = strlen(function);
+        if (strncmp(line, function, length) != 0 || line[length] != '\t') { continue; }
+        const char *result = strstr(line, "\t-\t");
+        if (result == NULL) { continue; }
+        const char *scale = strchr(result + 3, '\t');
+        if (scale == NULL) { break; }
+        const char *factor = strchr(scale + 1, '\t');
+        if (factor == NULL) { break; }
+        *expected = number(result + 3);
+        *bound = number(scale + 1) * number(factor + 1);
+        const char *cursor = line + length + 1;
+        for (size_t index = 0; index < 64 + skip; ++index) {
+            if (index >= skip) { args[index - skip] = number(cursor); }
+            const char *comma = strchr(cursor, ',');
+            if (comma == NULL || comma >= result) { break; }
+            cursor = comma + 1;
         }
+        found = 1;
+        break;
     }
     CHECK(fclose(stream) == 0);
     CHECK(found);
@@ -91,7 +123,7 @@ static void layouts(void)
     memset(&detail, 0x5a, sizeof(detail)); \
     CHECK((call) == 0); \
     CHECK(isfinite((double)(value)) && fabs((double)(value) - expected) <= bound * epsilon + tiny); \
-    CHECK(memcmp(&detail, &zero, sizeof(detail)) == 0); \
+    detail_check(&detail,0,"","",0); \
 } while (0)
 #define ERROR(call, code, field, reason) do { \
     memset(&detail, 0x5a, sizeof(detail)); \
@@ -100,11 +132,11 @@ static void layouts(void)
 } while (0)
 #define DEFINE_TESTS(T, S, Q, FIXTURE, DATA, EPSILON, TINY) \
 static void CAT(curves,Q)(void); \
-static void CAT(loss, Q)(size_t index, T q, T *out, void *ctx) \
+static void CAT(loss, Q)(size_t index, T q, T out[2], void *ctx) \
 { (void)index; (void)ctx; out[0] = q; out[1] = 1; } \
 static void CAT(layouts, Q)(void) \
 { \
-    const size_t w = sizeof(size_t), t = sizeof(T); \
+    const size_t w = sizeof(size_t); const size_t t = sizeof(T); \
     LAYOUT_PAIR(CAT(RmSlice, S)); LAYOUT_PAIR(CAT(RmSlice_RmJunction_, Q)); \
     LAYOUT_PAIR(CAT(RmSlice_RmFixedHead_, Q)); LAYOUT_PAIR(CAT(RmSlice_RmTank_, Q)); \
     LAYOUT_PAIR(CAT(RmSlice_RmPipe_, Q)); \
@@ -136,9 +168,9 @@ static void CAT(layouts, Q)(void) \
 } \
 static void CAT(scalars, Q)(void) \
 { \
-    double args[64] = {0}, expected = 0, bound = 0; T a[64] = {0}, out = 99, pair[2] = {99,99}, triple[3] = {99,99,99}; \
-    const double epsilon = EPSILON, tiny = TINY; \
-    RmFluidnetworkErrorDetail detail, zero = {0}; \
+    double args[64] = {0}; double expected = 0; double bound = 0; T a[64] = {0}; T out = 99; T pair[2] = {99,99}; \
+    const double epsilon = (EPSILON); const double tiny = (TINY); \
+    RmFluidnetworkErrorDetail detail; \
     LOAD(T, emitter_flow, FIXTURE, 1); OK(FN(emitter_flow, S)(a[0],a[1],a[2],&pair,&detail), pair[0]); \
     LOAD(T, pressure_demand, FIXTURE, 1); OK(FN(pressure_demand, S)(a[0],a[1],a[2],a[3],a[4],&pair,&detail), pair[0]); \
     LOAD(T, reynolds, FIXTURE, 0); OK(FN(reynolds, S)(a[0],a[1],a[2],&out,&detail), out); \
@@ -152,6 +184,11 @@ static void CAT(scalars, Q)(void) \
     CHECK(pair[0] == (T)expected); \
     LOAD(T, manning_loss, FIXTURE, 1); OK(FN(manning_loss, S)(a[0],a[1],a[2],a[3],&pair,&detail), pair[0]); \
     LOAD(T, minor_loss, FIXTURE, 1); OK(FN(minor_loss, S)(a[0],a[1],a[2],&pair,&detail), pair[0]); \
+} \
+static void CAT(pumps,Q)(void) \
+{ \
+    double args[64] = {0}; double expected = 0; double bound = 0; T a[64] = {0}; T out = 99; T pair[2] = {99,99}; T triple[3] = {99,99,99}; \
+    const double epsilon = (EPSILON); const double tiny = (TINY); RmFluidnetworkErrorDetail detail; \
     LOAD(T, pump_curve_one_point, FIXTURE, 1); OK(FN(pump_curve_one_point, S)(a[0],a[1],&triple,&detail), triple[0]); \
     LOAD(T, pump_curve_three_points, FIXTURE, 1); \
     { const T points[3][2] = {{a[0],a[1]},{a[2],a[3]},{a[4],a[5]}}; OK(FN(pump_curve_three_points, S)(&points,&triple,&detail),triple[0]); } \
@@ -175,7 +212,10 @@ static void CAT(scalars, Q)(void) \
       OK(FN(pattern_factor, S)(a+1,n,a[n+1],a[n+2],&out,&detail),out); CHECK(out == (T)expected); } \
     LOAD(T, flow_unit_factor, FIXTURE, 0); OK(FN(flow_unit_factor, S)((int32_t)a[0],&out,&detail),out); \
     CAT(curves,Q)(); \
-    out = 99; pair[0] = 99; pair[1] = 99; \
+} \
+static void CAT(errors,Q)(void) \
+{ \
+    T out = 99; T pair[2] = {99,99}; T triple[3] = {99,99,99}; RmFluidnetworkErrorDetail detail; \
     ERROR(FN(emitter_flow, S)(-1,1,1,&pair,&detail),257,"coefficient","must be finite and not less than 0"); \
     CHECK(pair[0] == 99 && pair[1] == 99); \
     ERROR(FN(reynolds, S)(0,0,1,&out,&detail),513,"diameter","must be finite and greater than 0"); \
@@ -194,8 +234,8 @@ static void CAT(scalars, Q)(void) \
 } \
 static void CAT(curves,Q)(void) \
 { \
-    double args[64] = {0}, expected = 0, bound = 0; T a[64] = {0}, out = 99; \
-    const double epsilon = EPSILON, tiny = TINY; RmFluidnetworkErrorDetail detail, zero = {0}; \
+    double args[64] = {0}; double expected = 0; double bound = 0; T a[64] = {0}; T out = 99; \
+    const double epsilon = (EPSILON); const double tiny = (TINY); RmFluidnetworkErrorDetail detail; \
     LOAD(T, curve_tank_volume, "tests/data/tank_curve" DATA ".tsv", 0); \
     { T curve[16][2] = {{0}}; const size_t n = (size_t)a[0]; CHECK(n <= 16); if (n > 16) { return; } \
       for (size_t i = 0; i < n; ++i) { curve[i][0]=a[1+2*i]; curve[i][1]=a[2+2*i]; } \
@@ -215,11 +255,11 @@ static void CAT(curves,Q)(void) \
 } \
 static void CAT(network,Q)(void) \
 { \
-    RmFluidnetworkErrorDetail detail, zero = {0}; uint8_t bytes[8192] = {0}; \
+    RmFluidnetworkErrorDetail detail; uint8_t bytes[8192] = {0}; \
     const RmSlice_u8 scratch = {bytes,sizeof(bytes)}; \
     CAT(RmJunction,S) j[1] = {{0,0}}; CAT(RmFixedHead,S) f[1] = {{0}}; \
     CAT(RmTank,S) tanks[1] = {{0,0,0,1,1}}; CAT(RmPipe,S) p[1] = {{0,1,1,1,1,0,1}}; \
-    RmText ji[1] = {{0}}, ri[1] = {{0}}, ti[1] = {{0}}, pi[1] = {{0}}; \
+    RmText ji[1] = {{0}}; RmText ri[1] = {{0}}; RmText ti[1] = {{0}}; RmText pi[1] = {{0}}; \
     CAT(RmInpTables,S) tables = {{ji,1},{j,1},{ri,1},{f,1},{ti,0},{tanks,0},{pi,1},{p,1},scratch}; \
     CAT(RmNetwork,S) net = {{j,1},{f,1},{p,1},scratch}; \
     RmInpCounts counts = {0}; RmInpOptions parsed = {-1,-1}; uint8_t text[4096]; size_t len; \
@@ -233,29 +273,29 @@ static void CAT(network,Q)(void) \
       ERROR(FN(inp_counts,S)(invalid,1,&counts,&detail),257,"text","must be UTF-8"); } \
     { size_t length = 99; CHECK(FN(work_len,S)(1,1,&length,&detail) == 0); CHECK(length == 4); \
       ERROR(FN(work_len,S)(SIZE_MAX,1,&length,&detail),257,"junctions","work length overflows"); CHECK(length == 4); } \
-    { T matrix[1] = {1}, rhs[1] = {f[0].head}; \
+    { T matrix[1] = {1}; T rhs[1] = {f[0].head}; \
       CHECK(FN(ldlt_solve,S)(matrix,1,rhs,1,scratch,&detail) == 0); CHECK(rhs[0] == f[0].head); \
       matrix[0] = -1; CHECK(FN(ldlt_solve,S)(matrix,1,rhs,1,scratch,&detail) == 2); \
       CHECK(matrix[0] == -1 && rhs[0] == f[0].head); \
       detail_check(&detail,2,"junction","junction has no path to a fixed-head node",RM_FLUIDNETWORK_DETAIL_INDEX); } \
-    { T work[4] = {0}, heads[1] = {99}, flows[1] = {99}; \
+    { T work[4] = {0}; T heads[1] = {99}; T flows[1] = {99}; \
       const CAT(RmOptions,S) options = {(T)0.0001,100}; CAT(RmStats,S) stats = {0,99}; \
       CHECK(FN(check_slices,S)(net,work,4,heads,1,flows,1,&detail) == 0); \
       ERROR(FN(check_slices,S)(net,work,0,heads,1,flows,1,&detail),513,"work","must hold at least work_len values"); \
       CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,&stats,&detail) == 0); \
       CHECK(fabs((double)(heads[0] - (f[0].head-j[0].demand))) <= 0.001); \
-      CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? -j[0].demand : j[0].demand))) <= 4 * EPSILON * fabs((double)f[0].head)); CHECK(stats.iterations > 0 && stats.change >= 0); \
+      CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? -j[0].demand : j[0].demand))) <= 4 * (EPSILON) * fabs((double)f[0].head)); CHECK(stats.iterations > 0 && stats.change >= 0); \
       ERROR(FN(gga_solve,S)(net,NULL,NULL,options,work,4,heads,1,flows,1,&stats,&detail),518,"loss","the pointer is null"); \
       CHECK(FN(gga_solve,S)(net,CAT(loss,Q),NULL,options,work,4,heads,1,flows,1,NULL,NULL) == 2822); \
-      { T pattern[1] = {1}, levels[1] = {99}; CAT(RmLaw,S) law = {0,1}; \
+      { T pattern[1] = {1}; T levels[1] = {99}; CAT(RmLaw,S) law = {0,1}; \
         CAT(RmEpsModel,S) model = {{j,1},{f,1},{tanks,0},{p,1},law,{pattern,1},1,1,1}; \
         const CAT(RmEpsBuffers,S) buffers = {{work,4},scratch}; \
         const CAT(RmEpsResults,S) results = {{heads,1},{flows,1},{levels,0}}; \
         CHECK(FN(eps_run,S)(model,options,buffers,results,&detail) == 0); CHECK(isfinite((double)heads[0])); \
-        CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? -j[0].demand : j[0].demand))) <= 4 * EPSILON * fabs((double)f[0].head)); \
+        CHECK(fabs((double)(flows[0] - (p[0].start == 0 ? -j[0].demand : j[0].demand))) <= 4 * (EPSILON) * fabs((double)f[0].head)); \
         model.law.kind = 9; \
         ERROR(FN(eps_run,S)(model,options,buffers,results,&detail),1,"law","unknown law code"); } \
-      CHECK(memcmp(&detail,&zero,sizeof(detail)) != 0); } \
+      CHECK(detail.code == 1); } \
 }
 
 DEFINE_TESTS(double, , f64, "tests/fixtures/values.tsv", "", 0x1p-52, 0x1p-1022)
@@ -266,7 +306,7 @@ int main(void)
     layouts();
     LAYOUT_PAIR(RmText); LAYOUT_PAIR(RmSlice_u8); LAYOUT_PAIR(RmSlice_RmText);
     layoutsf64(); layoutsf32();
-    scalarsf64(); scalarsf32(); networkf64(); networkf32();
+    scalarsf64(); scalarsf32(); pumpsf64(); pumpsf32(); errorsf64(); errorsf32(); networkf64(); networkf32();
     CHECK(rm_fluidnetwork_error_kind(1030) == RM_FLUIDNETWORK_NULL_POINTER);
     CHECK(strcmp(rm_fluidnetwork_error_kind_name(1030), "null_pointer") == 0);
     CHECK(strcmp(rm_fluidnetwork_error_kind_name(255), "unknown") == 0);
