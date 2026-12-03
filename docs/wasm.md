@@ -1,0 +1,57 @@
+# WebAssembly module and JavaScript wrapper
+
+## Status
+
+| Part | Status |
+|---|---|
+| 1: Module ABI and 34 core calls | Implemented in `wasm/`; not published |
+| 2: JavaScript wrapper | Later work |
+| 3: Types and fixture replay in the gate | Later work |
+| 4: Wrapper guide and example | Later work |
+
+## Module ABI
+
+Build with `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm`. The only import is `env.rm_fluidnetwork_host_call(slot: u32, x: f64) -> f64`. The module also exports its linear `memory`; linked C library exports are available as well.
+
+Call `rm_fluidnetwork_wasm_args(count: u32) -> u32`, write `count` f64 slots at the returned byte address, then call `rm_fluidnetwork_wasm_call(function: u32) -> i32` or `rm_fluidnetwork_wasm_call_f32(function: u32) -> i32`. The f32 form rounds each floating argument through the core `Float` trait, then widens results to f64. Integers, enum codes, booleans and UTF-8 bytes remain exact. Counts and indices are nonnegative integers up to 16777216. Lists larger than 16777216 slots, unknown functions, invalid encodings and wrong argument counts return 100 (`bad_call`). Status 0 means success; other statuses and detail fields use the C library codes in [c-api.md](c-api.md). Results are empty after failure. A successful call clears the detail record.
+
+`rm_fluidnetwork_wasm_result_ptr() -> u32` and `rm_fluidnetwork_wasm_result_len() -> u32` describe f64 results. `rm_fluidnetwork_wasm_error_ptr() -> u32` addresses the C detail: code i32, set u32, expected/found/index u64, expected_value/found_value f64, field[32] and reason[128] null-terminated UTF-8 bytes (offsets 0, 4, 8, 16, 24, 32, 40, 48, 80; 208 bytes). Wide integer values use `f64::from_bits` slots rather than numeric rounding; a JavaScript wrapper must expose these as BigInt. `rm_fluidnetwork_wasm_function_count() -> u32` returns 34; `rm_fluidnetwork_wasm_function_name(function: u32) -> u32` returns a static C string address, or 0 for an unknown number. `rm_fluidnetwork_wasm_status_name(status: i32) -> u32` and `rm_fluidnetwork_wasm_version() -> u32` return static C strings. All addresses are byte offsets in wasm32 memory. Storage is thread-local. Argument/result addresses last until the next allocation or call; recreate memory views after memory growth. Callbacks are synchronous and must not reenter these exports. For pipe k, GGA calls `slot + 2*k` for loss and `slot + 2*k + 1` for slope.
+
+`list(x)` starts with an element count; `records(x)` starts with a record count. `rest(x)` consumes remaining slots. Fixed records flatten in declaration order: junction=(elevation,demand), fixed=(head), tank=(elevation,init_level,min_level,max_level,diameter), pipe=(start,end,length,diameter,roughness,minor_loss,open), options=(tolerance,max_iterations), law=(kind,viscosity). Law kinds are 0 Hazen-Williams, 1 Darcy-Weisbach, 2 Chezy-Manning. Open is 0 or 1. Unit codes 0..9 follow the C API. Network `net` is records(junctions), records(fixed), records(pipes). EPS model is records(junctions), records(reservoirs), records(tanks), records(pipes), law, list(pattern), pattern_step, hydraulic_step, steps. EPS buffers are list(work), records(junctions), records(fixed); results are list(heads), list(flows), rest(levels). INP table capacities nj,nr,nt,np size both IDs and values. Outputs follow table field order: junction IDs, junctions, reservoir IDs, reservoirs, tank IDs, tanks, pipe IDs, pipes; each ID is (UTF-8 byte offset in input text, byte length). Numeric records use layouts above. INP options end with units then headloss (0 H-W, 1 D-W, 2 C-M). No result slice has a length prefix; input counts determine boundaries.
+
+| Number | Function | Argument slots | Result slots |
+|---|---|---|---|
+| 0 | `emitter_flow` | coefficient, exponent, pressure | flow, slope |
+| 1 | `pressure_demand` | required, p_min, p_required, pressure, exponent | flow, slope |
+| 2 | `reynolds` | q, diameter, viscosity | value |
+| 3 | `darcy_friction_factor` | re, rel_roughness | value |
+| 4 | `darcy_weisbach_loss` | q, length, diameter, roughness, viscosity | loss, slope |
+| 5 | `colebrook_friction_factor` | re, rel_roughness | factor, derivative |
+| 6 | `churchill_friction_factor` | re, rel_roughness | factor |
+| 7 | `haaland_friction_factor` | re, rel_roughness | factor |
+| 8 | `hazen_williams_resistance` | length, diameter, c | resistance |
+| 9 | `hazen_williams_loss` | q, length, diameter, c | loss, slope |
+| 10 | `work_len` | junctions, pipes | length |
+| 11 | `check_slices` | net, list(work), list(heads), rest(flows) | empty |
+| 12 | `ldlt_solve` | list(a), rest(b) | a then b, overwritten |
+| 13 | `gga_solve` | net, slot, options, list(work), list(heads), rest(flows) | heads, flows, iterations, change |
+| 14 | `inp_counts` | rest(UTF-8 bytes) | junctions, reservoirs, tanks, pipes |
+| 15 | `inp_read` | list(UTF-8 bytes), nj, nr, nt, np | tables, units, headloss |
+| 16 | `flow_unit_factor` | units | factor |
+| 17 | `manning_loss` | q, length, diameter, n | loss, slope |
+| 18 | `minor_loss` | q, diameter, k | loss, slope |
+| 19 | `pipe_loss` | law, pipe, q | loss, slope |
+| 20 | `pump_curve_one_point` | flow, head | h0, r, c |
+| 21 | `pump_curve_three_points` | q0, h0, q1, h1, q2, h2 | h0, r, c |
+| 22 | `pump_gain` | curve[3], speed, q | gain, slope |
+| 23 | `pump_flow_at_head` | curve[3], speed, head | flow, derivative |
+| 24 | `tank_area` | tank | area |
+| 25 | `tank_volume` | tank, level | volume |
+| 26 | `tank_step` | tank, level, inflow, dt | level |
+| 27 | `pattern_factor` | list(factors), step, time | factor |
+| 28 | `curve_tank_volume` | records(curve[2]), level | volume |
+| 29 | `curve_tank_level` | records(curve[2]), volume | level |
+| 30 | `tank_fill_time` | tank, level, inflow | time |
+| 31 | `curve_tank_fill_time` | records(curve[2]), level, inflow | time |
+| 32 | `curve_tank_step` | records(curve[2]), level, inflow, dt | level |
+| 33 | `eps_run` | eps_model, options, buffers, results | heads, flows, levels |
