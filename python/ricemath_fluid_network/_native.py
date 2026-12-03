@@ -50,37 +50,28 @@ Slice_RmJunction data=*Junction len=z
 Slice_RmFixedHead data=*FixedHead len=z
 Slice_RmTank data=*Tank len=z
 Slice_RmPipe data=*Pipe len=z
-EpsModel junctions=Slice_RmJunction reservoirs=Slice_RmFixedHead tanks=Slice_RmTank pipes=Slice_RmPipe law=Law pattern=Slice pattern_step=d hydraulic_step=d steps=z
+EpsModel junctions=Slice_RmJunction reservoirs=Slice_RmFixedHead tanks=Slice_RmTank \
+pipes=Slice_RmPipe law=Law pattern=Slice pattern_step=d hydraulic_step=d steps=z
 Slice_u8 data=*b len=z
 EpsBuffers work=Slice scratch=Slice_u8
 EpsResults heads=Slice flows=Slice levels=Slice
 Network junctions=Slice_RmJunction fixed=Slice_RmFixedHead pipes=Slice_RmPipe scratch=Slice_u8
 Slice_RmText data=*Text len=z
-InpTables junction_ids=Slice_RmText junctions=Slice_RmJunction reservoir_ids=Slice_RmText reservoirs=Slice_RmFixedHead tank_ids=Slice_RmText tanks=Slice_RmTank pipe_ids=Slice_RmText pipes=Slice_RmPipe scratch=Slice_u8
-FluidnetworkErrorDetail code=i set=u expected=q found=q index=q expected_value=d found_value=d field=32:c reason=128:c
+InpTables junction_ids=Slice_RmText junctions=Slice_RmJunction reservoir_ids=Slice_RmText \
+reservoirs=Slice_RmFixedHead tank_ids=Slice_RmText tanks=Slice_RmTank \
+pipe_ids=Slice_RmText pipes=Slice_RmPipe scratch=Slice_u8
+FluidnetworkErrorDetail code=i set=u expected=q found=q index=q expected_value=d \
+found_value=d field=32:c reason=128:c
 """
 for _suffix in ("", "_f32"):
     for _row in _STRUCTS.strip().splitlines():
         _name, *_fields = _row.split()
-        # Precision-independent records must be reused, including their pointer types.
-        if _suffix and _name in {
-            "Text",
-            "Slice_u8",
-            "Slice_RmText",
-            "InpCounts",
-            "InpOptions",
-            "FluidnetworkErrorDetail",
-        }:
-            TYPES[_name + _suffix] = TYPES[_name]
-            continue
-        TYPES[_name + _suffix] = type(
-            _name + _suffix,
-            (ct.Structure,),
-            {
-                "_fields_": [
-                    (field.split("=")[0], ctype(field.split("=")[1], _suffix)) for field in _fields
-                ],
-            },
+        _members = [(f, ctype(k, _suffix)) for f, k in (p.split("=") for p in _fields)]
+        # Reuse precision-independent records and their pointer types.
+        TYPES[_name + _suffix] = (
+            TYPES[_name]
+            if _suffix and _members == TYPES[_name]._fields_
+            else type(_name + _suffix, (ct.Structure,), {"_fields_": _members})
         )
     TYPES["callback" + _suffix] = ct.CFUNCTYPE(
         None,

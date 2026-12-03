@@ -13,19 +13,10 @@ from ._native import LIB, PROTOTYPES, TYPES, ctype
 
 FlowUnits = enum.IntEnum("FlowUnits", "CFS GPM MGD IMGD AFD LPS LPM MLD CMH CMD", start=0)
 HeadlossFormula = enum.IntEnum(
-    "HeadlossFormula",
-    "HazenWilliams DarcyWeisbach ChezyManning",
-    start=0,
+    "HeadlossFormula", "HazenWilliams DarcyWeisbach ChezyManning", start=0
 )
 RESULTS = {
-    name: make_dataclass(
-        name,
-        [
-            (field, float if kind in (ct.c_double, ct.c_float) else int)
-            for field, kind in TYPES[name]._fields_
-        ],
-        frozen=True,
-    )
+    name: make_dataclass(name, [(f, type(k().value)) for f, k in TYPES[name]._fields_], frozen=True)
     for name in ("InpCounts", "InpOptions", "Stats")
 }
 PARAMETERS = """
