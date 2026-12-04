@@ -73,14 +73,12 @@ Darcy-Weisbach, or Manning n in s/m^(1/3). `law` is (code, viscosity m^2/s). The
 Darcy-Weisbach and 2 Manning. Network pipes have positive length, diameter and roughness, and nonnegative
 minor-loss coefficients.
 
-`EPS_RUN` uses counted junction, reservoir, tank and pipe records, then law,
-counted pattern factors, pattern_step, hydraulic_step and steps. Tank records
-are (elevation, init, min, max, diameter), all in m. Its buffers are counted
-scratch values, junction records and fixed-head records. Results storage is
-counted heads, counted flows and remaining levels; the returned column contains
-heads, flows and levels in step order. `INP_READ` returns ID byte-offset/length
-pairs and numeric records per table, followed by units and headloss codes; it
-retains file units. `LDLT_SOLVE` returns the overwritten matrix, then the solution.
+`EPS_RUN` uses counted junction, reservoir, tank and pipe records, then law, counted pattern factors,
+pattern_step, hydraulic_step and steps. Tank records are (elevation, init, min, max, diameter), all in m. Its
+buffers are counted scratch values, junction records and fixed-head records. Results storage is counted heads,
+counted flows and remaining levels; the returned column contains heads, flows and levels in step order.
+`INP_READ` returns ID byte-offset/length pairs and numeric records per table, followed by units and headloss
+codes; it retains file units. `LDLT_SOLVE` returns the overwritten matrix, then the solution.
 
 `gga::gga_solve` needs a loss callback and has no Excel form. The wasm wrapper's
 `load(..., { hostCall })` callback hook is also unavailable in worksheet formulas.
