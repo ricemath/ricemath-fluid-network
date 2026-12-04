@@ -11,7 +11,11 @@ function result = ricemath_fluidnetwork_call(name, args)
         if isa(value, 'single')
             precision = 'single';
         end
-        shape = bsxfun(@plus, shape, zeros(size(value)));
+        try
+            shape = bsxfun(@plus, shape, zeros(size(value)));
+        catch
+            error('ricemath:fluidnetwork:invalid_input', 'Input shapes cannot broadcast.');
+        end
     end
     for index = 1:numel(args)
         args{index} = double(bsxfun(@plus, cast(args{index}, precision), shape));
