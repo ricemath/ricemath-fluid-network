@@ -78,17 +78,19 @@ export function work_len(junctions: number, pipes: number): number {
   return call(() => engine().f64.workLen(count(junctions, "junctions"), count(pipes, "pipes")));
 }
 
-function row(value: Readonly<Record<string, number>>): number[][] {
+type Range = number[][];
+
+function row(value: Readonly<Record<string, number>>): Range {
   return [Object.values(value)];
 }
-function column(value: { readonly values: readonly number[] }): number[][] {
+function column(value: { readonly values: readonly number[] }): Range {
   return value.values.map((v): number[] => [v]);
 }
-function list(range: number[][]): number[] {
+function list(range: Range): number[] {
   const values = range.flat();
   return [values.length, ...values];
 }
-function curveSlots(range: number[][]): number[] {
+function curveSlots(range: Range): number[] {
   const values = range.flat();
   return [values.length / 2, ...values];
 }
@@ -100,11 +102,11 @@ function curveSlots(range: number[][]): number[] {
  * @param flows Flow range, m^3/s; one per pipe.
  * @returns Column of result slots, dimensionless; empty on success. */
 export const check_slices = (
-  net: number[][],
-  work: number[][],
-  heads: number[][],
-  flows: number[][],
-): number[][] => call(() => column(engine().f64.checkSlices(net, list(work), list(heads), flows)));
+  net: Range,
+  work: Range,
+  heads: Range,
+  flows: Range,
+): Range => call(() => column(engine().f64.checkSlices(net, list(work), list(heads), flows)));
 /** Calculate the pipe Reynolds number.
  * @customfunction REYNOLDS
  * @param q Finite flow, m^3/s, either sign.
@@ -134,14 +136,14 @@ export const darcy_weisbach_loss = (
   diameter: number,
   roughness: number,
   viscosity: number,
-): number[][] =>
+): Range =>
   call(() => row(engine().f64.darcyWeisbachLoss(q, length, diameter, roughness, viscosity)));
 /** Calculate Colebrook friction and its Reynolds derivative.
  * @customfunction COLEBROOK_FRICTION_FACTOR
  * @param re Finite Reynolds number >= 4000, dimensionless.
  * @param rel_roughness Finite roughness/diameter in [0,1], dimensionless.
  * @returns One row [factor, derivative], dimensionless. */
-export const colebrook_friction_factor = (re: number, rel_roughness: number): number[][] =>
+export const colebrook_friction_factor = (re: number, rel_roughness: number): Range =>
   call(() => row(engine().f64.colebrookFrictionFactor(re, rel_roughness)));
 /** Calculate the Churchill Darcy factor.
  * @customfunction CHURCHILL_FRICTION_FACTOR
@@ -177,19 +179,19 @@ export const hazen_williams_loss = (
   length: number,
   diameter: number,
   c: number,
-): number[][] => call(() => row(engine().f64.hazenWilliamsLoss(q, length, diameter, c)));
+): Range => call(() => row(engine().f64.hazenWilliamsLoss(q, length, diameter, c)));
 /** Count input-file records.
  * @customfunction INP_COUNTS
  * @param text Input text in file units; supported junction, reservoir, tank, pipe and options sections.
  * @returns One row [junctions, reservoirs, tanks, pipes], dimensionless. */
-export const inp_counts = (text: string): number[][] =>
+export const inp_counts = (text: string): Range =>
   call(() => row(engine().f64.inpCounts(Array.from(new TextEncoder().encode(text)))));
 /** Read input-file numeric tables.
  * @customfunction INP_READ
  * @param text Input text in file units; supported junction, reservoir, tank, pipe and options sections.
  * @param tables [junctions,reservoirs,tanks,pipes] integer capacities, each 0..16777216, dimensionless.
- * @returns Column: junctions, reservoirs, tanks, pipes in field order, units code, headloss code; file units retained. */
-export const inp_read = (text: string, tables: number[][]): number[][] =>
+ * @returns Column: IDs (byte offset,length), numeric records per table, units code, headloss code; file units retained. */
+export const inp_read = (text: string, tables: Range): Range =>
   call(() =>
     column(
       engine().f64.inpRead(
@@ -214,7 +216,7 @@ export const flow_unit_factor = (units: number): number =>
  * @param diameter Finite diameter > 0, m.
  * @param n Finite Manning coefficient > 0, s/m^(1/3).
  * @returns One row [loss m, slope s/m^2]. */
-export const manning_loss = (q: number, length: number, diameter: number, n: number): number[][] =>
+export const manning_loss = (q: number, length: number, diameter: number, n: number): Range =>
   call(() => row(engine().f64.manningLoss(q, length, diameter, n)));
 /** Calculate minor head loss and slope.
  * @customfunction MINOR_LOSS
@@ -222,7 +224,7 @@ export const manning_loss = (q: number, length: number, diameter: number, n: num
  * @param diameter Finite diameter > 0, m.
  * @param k Finite loss coefficient >= 0, dimensionless.
  * @returns One row [loss m, slope s/m^2]. */
-export const minor_loss = (q: number, diameter: number, k: number): number[][] =>
+export const minor_loss = (q: number, diameter: number, k: number): Range =>
   call(() => row(engine().f64.minorLoss(q, diameter, k)));
 /** Calculate major and minor pipe head loss.
  * @customfunction PIPE_LOSS
@@ -230,48 +232,48 @@ export const minor_loss = (q: number, diameter: number, k: number): number[][] =
  * @param pipe [start,end,length m,diameter m,roughness,minor_loss,open]; length, diameter, roughness > 0, minor_loss >= 0.
  * @param q Finite flow, m^3/s, either sign.
  * @returns One row [loss m, slope s/m^2]. */
-export const pipe_loss = (law: number[][], pipe: number[][], q: number): number[][] =>
+export const pipe_loss = (law: Range, pipe: Range, q: number): Range =>
   call(() => row(engine().f64.pipeLoss(law, pipe, q)));
 /** Fit a pump curve through a design point.
  * @customfunction PUMP_CURVE_ONE_POINT
  * @param flow Finite design flow > 0, m^3/s.
  * @param head Finite head > 0, m.
  * @returns One row [h0 m, r m/(m^3/s)^c, c dimensionless]. */
-export const pump_curve_one_point = (flow: number, head: number): number[][] =>
+export const pump_curve_one_point = (flow: number, head: number): Range =>
   call(() => row(engine().f64.pumpCurveOnePoint(flow, head)));
 /** Fit a pump curve through three points.
  * @customfunction PUMP_CURVE_THREE_POINTS
  * @param points Three (flow m^3/s, head m) pairs: q0=0<q1<q2, h0>h1>h2>=0.
  * @returns One row [h0 m, r m/(m^3/s)^c, c dimensionless]. */
-export const pump_curve_three_points = (points: number[][]): number[][] =>
+export const pump_curve_three_points = (points: Range): Range =>
   call(() => row(engine().f64.pumpCurveThreePoints(points)));
 /** Evaluate pump gain and its flow derivative.
  * @customfunction PUMP_GAIN
- * @param curve Finite [h0>0,r>=0,c>0] pump curve, m and m/(m^3/s)^c; r>0 for inversion.
+ * @param curve Finite [h0>0,r>=0,c>0] pump curve, m and m/(m^3/s)^c.
  * @param speed Finite relative speed > 0, dimensionless.
  * @param q Finite flow >= 0, m^3/s.
  * @returns One row [gain m, slope s/m^2]. */
-export const pump_gain = (curve: number[][], speed: number, q: number): number[][] =>
+export const pump_gain = (curve: Range, speed: number, q: number): Range =>
   call(() => row(engine().f64.pumpGain(curve, speed, q)));
 /** Invert pump gain at a requested head.
  * @customfunction PUMP_FLOW_AT_HEAD
- * @param curve Finite [h0>0,r>=0,c>0] pump curve, m and m/(m^3/s)^c; r>0 for inversion.
+ * @param curve Finite [h0>0,r>0,c>0] pump curve, m and m/(m^3/s)^c.
  * @param speed Finite relative speed > 0, dimensionless.
  * @param head Finite head >= 0 and below shutoff, m.
  * @returns One row [flow m^3/s, derivative m^2/s]. */
-export const pump_flow_at_head = (curve: number[][], speed: number, head: number): number[][] =>
+export const pump_flow_at_head = (curve: Range, speed: number, head: number): Range =>
   call(() => row(engine().f64.pumpFlowAtHead(curve, speed, head)));
 /** Calculate cylindrical tank area.
  * @customfunction TANK_AREA
  * @param tank [elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.
  * @returns Area, m^2. */
-export const tank_area = (tank: number[][]): number => call(() => engine().f64.tankArea(tank));
+export const tank_area = (tank: Range): number => call(() => engine().f64.tankArea(tank));
 /** Calculate cylindrical tank volume.
  * @customfunction TANK_VOLUME
  * @param tank [elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.
  * @param level Finite level within tank limits, m.
  * @returns Volume, m^3. */
-export const tank_volume = (tank: number[][], level: number): number =>
+export const tank_volume = (tank: Range, level: number): number =>
   call(() => engine().f64.tankVolume(tank, level));
 /** Advance and clamp a cylindrical tank level.
  * @customfunction TANK_STEP
@@ -280,7 +282,7 @@ export const tank_volume = (tank: number[][], level: number): number =>
  * @param inflow Finite inflow, m^3/s, either sign.
  * @param dt Finite time step > 0, s.
  * @returns Level, m. */
-export const tank_step = (tank: number[][], level: number, inflow: number, dt: number): number =>
+export const tank_step = (tank: Range, level: number, inflow: number, dt: number): number =>
   call(() => engine().f64.tankStep(tank, level, inflow, dt));
 /** Read a repeating demand pattern.
  * @customfunction PATTERN_FACTOR
@@ -288,21 +290,21 @@ export const tank_step = (tank: number[][], level: number, inflow: number, dt: n
  * @param step Finite pattern step > 0, s.
  * @param time Finite time >= 0, s.
  * @returns Factor, dimensionless. */
-export const pattern_factor = (factors: number[][], step: number, time: number): number =>
+export const pattern_factor = (factors: Range, step: number, time: number): number =>
   call(() => engine().f64.patternFactor(list(factors), step, time));
 /** Interpolate tank volume from a level.
  * @customfunction CURVE_TANK_VOLUME
  * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
  * @param level Finite level within tank limits, m.
  * @returns Volume, m^3. */
-export const curve_tank_volume = (curve: number[][], level: number): number =>
+export const curve_tank_volume = (curve: Range, level: number): number =>
   call(() => engine().f64.curveTankVolume(curveSlots(curve), level));
 /** Interpolate tank level from a volume.
  * @customfunction CURVE_TANK_LEVEL
  * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
  * @param volume Finite volume within curve limits, m^3.
  * @returns Level, m. */
-export const curve_tank_level = (curve: number[][], volume: number): number =>
+export const curve_tank_level = (curve: Range, volume: number): number =>
   call(() => engine().f64.curveTankLevel(curveSlots(curve), volume));
 /** Calculate time to the tank limit in the flow direction.
  * @customfunction TANK_FILL_TIME
@@ -310,7 +312,7 @@ export const curve_tank_level = (curve: number[][], volume: number): number =>
  * @param level Finite level within tank limits, m.
  * @param inflow Finite inflow, m^3/s; sign selects the limit; zero gives NoValue.
  * @returns Time, s; zero at the limit. */
-export const tank_fill_time = (tank: number[][], level: number, inflow: number): number =>
+export const tank_fill_time = (tank: Range, level: number, inflow: number): number =>
   call(() => engine().f64.tankFillTime(tank, level, inflow));
 /** Calculate time to a volume-curve tank limit.
  * @customfunction CURVE_TANK_FILL_TIME
@@ -318,7 +320,7 @@ export const tank_fill_time = (tank: number[][], level: number, inflow: number):
  * @param level Finite level within tank limits, m.
  * @param inflow Finite inflow, m^3/s; sign selects the limit; zero gives NoValue.
  * @returns Time, s; zero at the limit. */
-export const curve_tank_fill_time = (curve: number[][], level: number, inflow: number): number =>
+export const curve_tank_fill_time = (curve: Range, level: number, inflow: number): number =>
   call(() => engine().f64.curveTankFillTime(curveSlots(curve), level, inflow));
 /** Advance and clamp a volume-curve tank level.
  * @customfunction CURVE_TANK_STEP
@@ -328,7 +330,7 @@ export const curve_tank_fill_time = (curve: number[][], level: number, inflow: n
  * @param dt Finite time step > 0, s.
  * @returns Level, m. */
 export const curve_tank_step = (
-  curve: number[][],
+  curve: Range,
   level: number,
   inflow: number,
   dt: number,
@@ -341,8 +343,8 @@ export const curve_tank_step = (
  * @param results Counted heads (m), counted flows (m^3/s), remaining levels (m); sizes steps*nj, steps*np, (steps+1)*nt.
  * @returns Column of heads m, flows m^3/s, levels m in step order. */
 export const eps_run = (
-  model: number[][],
-  options: number[][],
-  buffers: number[][],
-  results: number[][],
-): number[][] => call(() => column(engine().f64.epsRun(model, options, buffers, results)));
+  model: Range,
+  options: Range,
+  buffers: Range,
+  results: Range,
+): Range => call(() => column(engine().f64.epsRun(model, options, buffers, results)));
