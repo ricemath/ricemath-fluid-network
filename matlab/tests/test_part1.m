@@ -114,6 +114,10 @@ end
 %! command = ['python3 -I "', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), '"'];
 %! assert(system(command), 0);
 %! file = fullfile(root, 'matlab', 'generated', 'miss_hit.cfg');
+%! fid = fopen(file, 'wb'); fprintf(fid, 'enable: false\r\n'); fclose(fid);
+%! [status, text] = system([command, ' --check']);
+%! assert(status, 1); assert(~isempty(strfind(text, 'generated file mismatch')));
+%! assert(system(command), 0);
 %! fid = fopen(file, 'a'); fprintf(fid, '# simulated edit\n'); fclose(fid);
 %! [status, text] = system([command, ' --check']);
 %! assert(status, 1); assert(~isempty(strfind(text, '-# simulated edit')));
