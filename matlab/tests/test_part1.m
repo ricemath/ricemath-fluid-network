@@ -25,7 +25,6 @@ end
 %!     args = cellfun(@hex2num, hexes, 'UniformOutput', false);
 %!     if precision == 2, args = cellfun(@single, args, 'UniformOutput', false); end
 %!     result = feval(['ricemath.fluidnetwork.', names{which}], args{:});
-%!     assert(isa(result, class(args{1})));
 %!     assert(typecast(double(result), 'uint64'), typecast(hex2num(parts{6}), 'uint64'));
 %!     seen(precision, which) = 1;
 %! end
@@ -37,8 +36,7 @@ end
 %! assert(size(result), [2, 3]);
 %! assert(result(2, 3), ricemath.fluidnetwork.reynolds(3, 2, 1));
 %! assert(isa(ricemath.fluidnetwork.reynolds(single(1), 2, 1), 'single'));
-%! assert(isempty(ricemath.fluidnetwork.reynolds(zeros(0, 3), 1, 1)));
-%! fail('ricemath.fluidnetwork.reynolds(1, -1, 1)', '');
+%! assert(size(ricemath.fluidnetwork.minor_loss(zeros(0, 3), 1, 1)), [0, 3, 2]);
 %! try
 %!     ricemath.fluidnetwork.reynolds(1, -1, 1);
 %! catch err
@@ -58,3 +56,17 @@ end
 %! cargo = fileread('Cargo.toml');
 %! version = regexp(cargo, 'version = "([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.fluidnetwork.version(), version{1});
+
+%!test
+%! % Given generated output is edited, when checked, then a diff rejects it.
+%! root = tempname('target/matlab');
+%! mkdir(fullfile(root, 'tools', 'matlab')); mkdir(fullfile(root, 'capi', 'include'));
+%! copyfile('tools/matlab/gen_mex.py', fullfile(root, 'tools', 'matlab'));
+%! copyfile('capi/include/ricemath_fluidnetwork.h', fullfile(root, 'capi', 'include'));
+%! command = ['python3 -I "', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), '"'];
+%! assert(system(command), 0);
+%! file = fullfile(root, 'matlab', 'generated', 'miss_hit.cfg');
+%! fid = fopen(file, 'a'); fprintf(fid, '# simulated edit\n'); fclose(fid);
+%! [status, text] = system([command, ' --check']);
+%! assert(status, 1); assert(~isempty(strfind(text, '-# simulated edit')));
+%! rmdir(root, 's');

@@ -17,7 +17,7 @@ function result = ricemath_fluidnetwork_call(name, args)
         args{index} = double(bsxfun(@plus, cast(args{index}, precision), shape));
     end
     result = cast(ricemath_fluidnetwork_mex(name, strcmp(precision, 'single'), args{:}), precision);
-    if numel(result) == numel(shape)
+    if size(result, 2) == 1
         result = reshape(result, size(shape));
     elseif isscalar(shape)
         result = reshape(result, 1, []);
