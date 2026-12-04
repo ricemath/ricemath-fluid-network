@@ -46,3 +46,5 @@ at lines 58 and 60; `perl/t/lib/Replay.pm` also has existing lint findings at
 lines 19, 96 and 213. Neither file differs from the supplied baseline.
 The rerun uses writable XDG and golangci-lint caches under `target/` because
 the default staticcheck cache is read-only in this environment.
+The remaining Perl tests were run separately: all six files and 4,353 assertions
+pass against the rebuilt C library.
