@@ -6,3 +6,4 @@ Investigation: existing direct stddef.h includes address retained include-cleane
 Confirmed MinGW C11 thread-local DLL imports libgcc_s_seh-1.dll; -static-libgcc removes that external dependency. Applied it to XLL and harness links. Focused clang-tidy passed; full gate is running.
 Focused GCC -Werror compilation of xll.c and harness.c and cppcheck passed. Wine probe execution is blocked by the sandbox read-only /run/user runtime directory; real UDF harness also requires the missing Windows Rust target.
 The full gate has passed the fixture, spec, docs, formatting, Rust/C lint and script lint checks and is compiling the Rust test suites. Only the two XLL link commands and their explanatory comment were changed.
+Full-gate standard Rust tests and all 41 documentation tests passed; no_std and remaining language binding checks are in progress. The runtime dependency fix is limited to the authorized XLL gate section.
