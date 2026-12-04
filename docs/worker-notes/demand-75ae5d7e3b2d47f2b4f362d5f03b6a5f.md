@@ -6,3 +6,4 @@ Wrote replay tests first; they fail without the required results environment var
 - 2026-12-04T12:37:07Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-75ae5d7e3b2d47f2b4f362d5f03b6a5f.md, excel/tests/lib/fixtures.ts, excel/tests/replay.test.ts.
 Added all 29 wrappers with Rust parameter names and JSDoc. TypeScript source checks pass; now checking strict lint and replay argument decoding, including empty result fields.
 Native reference generation succeeded. Corrected strict test typing and fixture relative paths; the gate is running. Reviewing line budget and composite argument validation next.
+Strict TypeScript, eslint and prettier now pass. Native references contain 1,539 non-callback f64 rows and 59 callback rows. Corrected error-kind decoding to use the low byte of the detailed status. The first gate run hit a read-only staticcheck cache; rerunning with writable temporary caches.
