@@ -91,7 +91,7 @@ function list(range: Range): number[] {
 }
 function curveSlots(range: Range): number[] {
   const values = range.flat();
-  return [values.length / 2, ...values];
+  return [count(values.length / 2, "curve"), ...values];
 }
 /** Check network scratch and result sizes.
  * @customfunction CHECK_SLICES
@@ -99,7 +99,7 @@ function curveSlots(range: Range): number[] {
  * @param work Scratch range, dimensionless; at least work_len values.
  * @param heads Head range, m; one per junction.
  * @param flows Flow range, m^3/s; one per pipe.
- * @returns TRUE when all slice lengths match, dimensionless. */
+ * @returns TRUE when slice lengths satisfy network requirements, dimensionless. */
 export const check_slices = (net: Range, work: Range, heads: Range, flows: Range): boolean =>
   call(() => {
     engine().f64.checkSlices(net, list(work), list(heads), flows);
