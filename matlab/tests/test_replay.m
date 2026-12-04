@@ -88,9 +88,12 @@ end
 function values = decode(text)
     values = [];
     if ~strcmp(text, '-')
-        words = strsplit(text, ',');
-        assert(all(cellfun(@(word) ~isempty(regexp(word, '^[0-9a-f]{16}$', 'once')), words)));
-        values = hex2num(char(words));
+        assert(mod(numel(text) + 1, 17), 0);
+        words = reshape([text, ','], 17, []).';
+        assert(all(words(:, 17) == ','));
+        digits = words(:, 1:16);
+        assert(all(ismember(digits(:), '0123456789abcdef')));
+        values = hex2num(digits);
     end
 end
 
