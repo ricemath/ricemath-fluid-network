@@ -16,10 +16,11 @@ my @catalogue = (
     'tank_area', 'tank_volume', 'tank_step', 'pattern_factor', 'curve_tank_volume',
     'curve_tank_level', 'tank_fill_time', 'curve_tank_fill_time', 'curve_tank_step', 'eps_run',
 );
-my @functions = map {
-    my ( $name, @integers ) = split /[ ]/msx;
-    [ $name, Math::RiceMath::FluidNetwork->can($name), \@integers ];
-} @catalogue;
+my @functions;
+for my $entry (@catalogue) {
+    my ( $name, @integers ) = split /[ ]/msx, $entry;
+    push @functions, [ $name, Math::RiceMath::FluidNetwork->can($name), \@integers ];
+}
 my @junction = qw(elevation demand);
 my @tank = qw(elevation init_level min_level max_level diameter);
 my @pipe = qw(start end length diameter roughness minor_loss open);
@@ -93,7 +94,7 @@ sub size {
 
 sub numbers { my ($slots) = @_; return take( $slots, size($slots) ); }
 
-sub record {
+sub decode_record {
     my ( $slots, $fields ) = @_;
     my %item;
     @item{ @{$fields} } = @{ take( $slots, scalar @{$fields} ) };
@@ -102,10 +103,10 @@ sub record {
 
 sub records {
     my ( $slots, $fields ) = @_;
-    return [ map { record( $slots, $fields ) } 1 .. size($slots) ];
+    return [ map { decode_record( $slots, $fields ) } 1 .. size($slots) ];
 }
 
-sub options { my ($slots) = @_; return record( $slots, [qw(tolerance max_iterations)] ); }
+sub options { my ($slots) = @_; return decode_record( $slots, [qw(tolerance max_iterations)] ); }
 
 sub network_call {
     my ( $name, $slots, $suffix ) = @_;
@@ -181,7 +182,7 @@ sub eps_call {
     my ($slots) = @_;
     my $model = { junctions => records( $slots, \@junction ),
         reservoirs => records( $slots, ['head'] ), tanks => records( $slots, \@tank ),
-        pipes => records( $slots, \@pipe ), law => record( $slots, [qw(kind viscosity)] ),
+        pipes => records( $slots, \@pipe ), law => decode_record( $slots, [qw(kind viscosity)] ),
         pattern => numbers($slots) };
     @{$model}{qw(pattern_step hydraulic_step steps)} = @{ take( $slots, 3 ) };
     my $opts = options($slots);
@@ -209,22 +210,23 @@ sub arguments_for {
             my ($counts) = @_; return [ @{$counts}{qw(junctions reservoirs tanks pipes)} ];
         } );
     }
-    my @head;
-    if ( $name eq 'pipe_loss' ) {
-        @head = ( record( $slots, [qw(kind viscosity)] ), record( $slots, \@pipe ) );
-    } elsif ( $name eq 'pump_curve_three_points' ) {
-        @head = ( [ map { take( $slots, 2 ) } 1 .. 3 ] );
-    } elsif ( $name eq 'pump_gain' || $name eq 'pump_flow_at_head' ) {
-        @head = ( take( $slots, 3 ) );
-    } elsif ( $name =~ /\Atank_/msx ) {
-        @head = ( record( $slots, \@tank ) );
-    } elsif ( $name eq 'pattern_factor' ) {
-        @head = ( numbers($slots) );
-    } elsif ( $name =~ /\Acurve_/msx ) {
+    my $head = leading_arguments( $name, $slots );
+    return ( [ @{$head}, @{ take( $slots, scalar @{$slots} ) } ], undef );
+}
+
+sub leading_arguments {
+    my ( $name, $slots ) = @_;
+    return [ decode_record( $slots, [qw(kind viscosity)] ), decode_record( $slots, \@pipe ) ]
+        if $name eq 'pipe_loss';
+    return [ [ map { take( $slots, 2 ) } 1 .. 3 ] ] if $name eq 'pump_curve_three_points';
+    return [ take( $slots, 3 ) ] if $name eq 'pump_gain' || $name eq 'pump_flow_at_head';
+    return [ decode_record( $slots, \@tank ) ] if $name =~ /\Atank_/msx;
+    return [ numbers($slots) ] if $name eq 'pattern_factor';
+    if ( $name =~ /\Acurve_/msx ) {
         my $count = size($slots);
-        @head = ( [ map { take( $slots, 2 ) } 1 .. $count ] );
+        return [ [ map { take( $slots, 2 ) } 1 .. $count ] ];
     }
-    return ( [ @head, @{ take( $slots, scalar @{$slots} ) } ], undef );
+    return [];
 }
 
 sub compare_row {
