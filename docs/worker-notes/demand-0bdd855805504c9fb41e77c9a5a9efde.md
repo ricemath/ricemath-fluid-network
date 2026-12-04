@@ -12,3 +12,4 @@ Workspace Rust, C-binding and WASM-binding tests and doctests passed, including 
 The generated validation report matches the committed report. Waiting for the separate no_std test compilation before the remaining gate steps.
 The no_std tests, documentation and thumb target build passed. Gate is now checking the Go port, followed by C smoke and Node fixture replay.
 Gate stopped at staticcheck because its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/ to resolve the environment restriction.
+The gate rerun passed all earlier checks again and reached staticcheck with writable caches. No implementation or configuration edits were needed for this rerun.
