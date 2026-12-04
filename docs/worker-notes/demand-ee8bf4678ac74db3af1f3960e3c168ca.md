@@ -9,3 +9,4 @@ The gate stopped at staticcheck because its default cache is outside writable ro
 - 2026-12-04T06:30:50Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-ee8bf4678ac74db3af1f3960e3c168ca.md, perl/t/10-replay.t.
 The writable-cache rerun passes Go lint with zero issues and Go race tests. Cross builds and the remaining binding checks are running.
 The gate now passes the original three findings and JavaScript replay (3196 rows, equal bits), but exposes three further critic findings in perl/t/lib/Replay.pm. I will refactor only those test-helper sites and rerun Perl checks.
+Refactored the replay helper catalogue loop, renamed record to decode_record, and extracted early-return argument decoding. Focused Perl critic and tidy checks pass; full Perl tests are running against native-generated references.
