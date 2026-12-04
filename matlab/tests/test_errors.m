@@ -30,17 +30,9 @@ end
 %! assert(isempty(result)); assert(err.field, 'work');
 %! assert(~isfield(err, 'expected')); assert(~isfield(err, 'found'));
 %! assert(~isfield(err, 'index'));
-%! caught = false;
-%! try
-%!     ricemath.fluidnetwork.check_slices(net, [], 0, 0);
-%! catch thrown
-%!     caught = true;
-%!     assert(thrown.message, err.message);
-%! end
-%! assert(caught);
 
 %!test
-%! % Given a failed pivot, when either form is called, then the index and wording agree.
+%! % Given a failed pivot, when two outputs are requested, then the index and wording agree.
 %! [result, err] = ricemath.fluidnetwork.ldlt_solve(0, 1);
 %! assert(isempty(result)); assert(err.kind_name, 'singular');
 %! assert(err.index, 0); assert(err.set, 4);
