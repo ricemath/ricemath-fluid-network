@@ -59,7 +59,7 @@ function test_replay(errors_only)
         end
         expected = decode(fields{6});
         equal = isequal(num2hex(double(result(:))), num2hex(expected(:)));
-        if ~equal || status ~= str2double(fields{7}) || ~strcmp(field, fields{8})
+        if different(equal, status, field, fields)
             differences = differences + 1;
             if differences <= 10
                 fprintf('Difference at line %d, function %s (%s)\n', count, name, fields{2});
@@ -69,12 +69,7 @@ function test_replay(errors_only)
         seen{end + 1} = [fields{2}, ':', name];
     end
     assert(ended, 'Missing END');
-    if ~errors_only
-        for precision = {'f64', 'f32'}
-            expected = strcat(precision{1}, ':', setdiff(bound, {'version'}));
-            assert(all(ismember(expected, seen)), 'Missing bound function or precision');
-        end
-    end
+    check_coverage(errors_only, bound, seen);
     fprintf('MATLAB replay: %d rows read, %d bound rows replayed, %d differences.\n', ...
             count, replayed, differences);
     assert(differences, 0);
@@ -114,6 +109,20 @@ function [status, field] = error_fields(err)
         assert(ischar(err.reason));
         assert(ischar(err.message));
     end
+end
+
+function check_coverage(errors_only, bound, seen)
+    if errors_only
+        return
+    end
+    for precision = {'f64', 'f32'}
+        expected = strcat(precision{1}, ':', setdiff(bound, {'version'}));
+        assert(all(ismember(expected, seen)), 'Missing bound function or precision');
+    end
+end
+
+function differs = different(equal, status, field, fields)
+    differs = ~equal || status ~= str2double(fields{7}) || ~strcmp(field, fields{8});
 end
 
 function check_thrown(name, args, err)
