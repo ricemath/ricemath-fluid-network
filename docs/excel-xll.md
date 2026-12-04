@@ -87,8 +87,6 @@ Packed output is limited to 16384 values; input ranges to 1048576 cells.
 | Invalid numeric input or no finite result (`invalid_input`, `no_value`), including malformed numeric ranges | `#NUM!` |
 | Other C failures, including singular matrix, no convergence, parse failure, or allocation failure | `#VALUE!` |
 
-C error details are not exposed in cells; Excel may also reject scalar conversions.
-
 ## Build
 
 From the repository root, run the project gate:
@@ -100,8 +98,7 @@ nice -n 10 tools/gate.sh
 Required: `x86_64-w64-mingw32-gcc`, Rust target `x86_64-pc-windows-gnu`, and Wine.
 The gate builds the C static library offline/locked with two jobs, uses rustc's native link libraries,
 and compiles `excel-xll/src/xll.c` with `-shared -static-libgcc` and the harness with `-static-libgcc`.
-Outputs: `target/xll/ricemath_fluidnetwork.xll` and `target/xll/harness.exe`;
-the static library is under `target/x86_64-pc-windows-gnu/release/`.
+Outputs: `target/xll/ricemath_fluidnetwork.xll` and `target/xll/harness.exe`.
 Missing optional tools print SKIPPED; XLL execution is verified only when its prerequisites are available.
 
 ## Install and unblock
@@ -110,10 +107,8 @@ These are **owner steps** in 64-bit Windows desktop Excel. The XLL is never sign
 
 1. Copy `ricemath_fluidnetwork.xll` to a trusted local folder you control.
 2. Right-click the downloaded XLL, select **Properties**, tick **Unblock**, then **Apply** and **OK**.
-   If Unblock is absent, the file may have no download mark.
 3. Open **File > Options > Add-ins**; choose **Excel Add-ins > Go > Browse**, select the XLL, tick it and select **OK**.
 4. Windows SmartScreen or Excel may warn about an unsigned add-in. Follow your organization's policy.
-   Unblock neither signs the binary nor overrides administrator policy.
 5. Load only one FLUIDNETWORK route, then enter an example formula.
 
 ## The declarations
