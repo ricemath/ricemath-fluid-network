@@ -102,6 +102,7 @@ await test("Given missing tools, when Excel gate runs, then skips and no source 
     assert.match(result.stdout, new RegExp(`SKIPPED: ${tool}`));
   }
   assert.match(result.stdout, /GATE GREEN\n$/);
+  assert.deepEqual(await readdir(folder, { recursive: true, withFileTypes: true }), files);
   assert.deepEqual(await Promise.all(paths.map((file): Promise<Buffer> => readFile(file))), before);
 });
 
