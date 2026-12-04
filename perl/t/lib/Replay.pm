@@ -16,7 +16,7 @@ my @catalogue = (
     'tank_area', 'tank_volume', 'tank_step', 'pattern_factor', 'curve_tank_volume',
     'curve_tank_level', 'tank_fill_time', 'curve_tank_fill_time', 'curve_tank_step', 'eps_run',
 );
-my @functions = map {
+my @functions = map { ## no critic (BuiltinFunctions::ProhibitComplexMappings) -- Decode each catalogue entry once into its name, callable and integer positions.
     my ( $name, @integers ) = split /[ ]/msx;
     [ $name, Math::RiceMath::FluidNetwork->can($name), \@integers ];
 } @catalogue;
@@ -93,7 +93,7 @@ sub size {
 
 sub numbers { my ($slots) = @_; return take( $slots, size($slots) ); }
 
-sub record {
+sub decode_record {
     my ( $slots, $fields ) = @_;
     my %item;
     @item{ @{$fields} } = @{ take( $slots, scalar @{$fields} ) };
@@ -102,10 +102,10 @@ sub record {
 
 sub records {
     my ( $slots, $fields ) = @_;
-    return [ map { record( $slots, $fields ) } 1 .. size($slots) ];
+    return [ map { decode_record( $slots, $fields ) } 1 .. size($slots) ];
 }
 
-sub options { my ($slots) = @_; return record( $slots, [qw(tolerance max_iterations)] ); }
+sub options { my ($slots) = @_; return decode_record( $slots, [qw(tolerance max_iterations)] ); }
 
 sub network_call {
     my ( $name, $slots, $suffix ) = @_;
@@ -181,7 +181,7 @@ sub eps_call {
     my ($slots) = @_;
     my $model = { junctions => records( $slots, \@junction ),
         reservoirs => records( $slots, ['head'] ), tanks => records( $slots, \@tank ),
-        pipes => records( $slots, \@pipe ), law => record( $slots, [qw(kind viscosity)] ),
+        pipes => records( $slots, \@pipe ), law => decode_record( $slots, [qw(kind viscosity)] ),
         pattern => numbers($slots) };
     @{$model}{qw(pattern_step hydraulic_step steps)} = @{ take( $slots, 3 ) };
     my $opts = options($slots);
@@ -210,14 +210,14 @@ sub arguments_for {
         } );
     }
     my @head;
-    if ( $name eq 'pipe_loss' ) {
-        @head = ( record( $slots, [qw(kind viscosity)] ), record( $slots, \@pipe ) );
+    if ( $name eq 'pipe_loss' ) { ## no critic (ControlStructures::ProhibitCascadingIfElse) -- The protocol adapters dispatch by the native public function name.
+        @head = ( decode_record( $slots, [qw(kind viscosity)] ), decode_record( $slots, \@pipe ) );
     } elsif ( $name eq 'pump_curve_three_points' ) {
         @head = ( [ map { take( $slots, 2 ) } 1 .. 3 ] );
     } elsif ( $name eq 'pump_gain' || $name eq 'pump_flow_at_head' ) {
         @head = ( take( $slots, 3 ) );
     } elsif ( $name =~ /\Atank_/msx ) {
-        @head = ( record( $slots, \@tank ) );
+        @head = ( decode_record( $slots, \@tank ) );
     } elsif ( $name eq 'pattern_factor' ) {
         @head = ( numbers($slots) );
     } elsif ( $name =~ /\Acurve_/msx ) {
