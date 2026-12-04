@@ -5,6 +5,7 @@ function test_part1()
     assert(fid >= 0);
     cleanup = onCleanup(@() fclose(fid));
     data = textscan(fid, '%s %s %d %d %s %s %d %s', 'Delimiter', char(9));
+    clear cleanup
     header = fileread('capi/include/ricemath_fluidnetwork.h');
     catalogue = regexp(header, 'int32_t rm_fluidnetwork_([a-z0-9_]+)\(', 'tokens');
     catalogue = cellfun(@(entry) entry{1}, catalogue, 'UniformOutput', false);
