@@ -10,3 +10,4 @@ Full-gate standard Rust tests and all 41 documentation tests passed; no_std and 
 First full gate stopped at Go staticcheck because its default cache is outside the writable checkout. Rerun with XDG_CACHE_HOME under target to preserve all gate checks without changing repository settings.
 Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
 Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
+Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
