@@ -8,3 +8,4 @@ Workspace tests, no_std tests, rustdoc, report comparison, and microcontroller b
 Gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerunning the unchanged gate with XDG_CACHE_HOME under target/ to allow tool cache writes.
 Rerun passed all Rust checks and Go staticcheck/golangci-lint (0 issues) with the writable cache; Go race tests and binding replay remain in the gate.
 Go race tests passed. Gate is cross-building Go targets with the writable cache before C and WebAssembly validation; no source changes needed.
+C smoke passed 1177 checks; JavaScript declarations match 3 value exports and 35 methods; WebAssembly replay passed 3196 rows with equal native bits. Remaining gate stages cover Perl, MATLAB and Excel bindings.
