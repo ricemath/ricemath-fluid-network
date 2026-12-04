@@ -61,10 +61,9 @@ def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]
 
 def slice_result(name: str) -> list[str]:
     """Return buffer columns or the scalar output."""
-    lines = []
     if name in {"ldlt_solve", "gga_solve"}:
         names = ["a", "b"] if name == "ldlt_solve" else ["heads", "flows", "iterations", "change"]
-        lines += ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
+        lines = ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
                   f"    *result = mxCreateStructMatrix(1, 1, {len(names)}, names);"]
         values = [("v0", "n0"), ("v1", "n1")] if name == "ldlt_solve" else [
             ("heads", "n_junctions"), ("flows", "n_pipes")]
@@ -80,7 +79,7 @@ def slice_result(name: str) -> list[str]:
     else:
         output = "mxCreateDoubleMatrix(0, 1, mxREAL);" if name == "check_slices" else (
             "mxCreateDoubleScalar((double)out);")
-        lines.append("    *result = " + output)
+        return ["    *result = " + output]
     return lines
 
 
