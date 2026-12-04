@@ -192,3 +192,10 @@ fprintf('failed call: %.12g %s (%s)\n', err.status, err.kind_name, err.field);
 
 <!-- expected output of matlab/examples/example.m -->
 ```text
+head loss: 4.63462693754 m; slope: 85.8264247692
+Re (single): 318309.875
+emitter flow: 2.2360679775 m^3/s
+pump curve: 66.6666666667 6666.66666667 2
+pattern factor: 2
+failed call: 513 invalid_input (diameter)
+```
