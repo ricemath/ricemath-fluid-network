@@ -36,7 +36,7 @@ end
 %!              struct('tolerance', 1e-8, 'max_iterations', 100));
 %!     assert(isa(result.heads, class(values))); assert(result.heads, cast(9, class(values)));
 %!     assert(result.flows, cast(1, class(values))); assert(size(result.heads), [1, 1]);
-%!     assert(result.iterations, cast(3, class(values))); assert(result.change, cast(0, class(values)));
+%!     assert(double(result.iterations), 3); assert(double(result.change), 0);
 %! end
 
 %!test
@@ -77,8 +77,7 @@ end
 %! for narrow = [false, true]
 %!     if narrow, net.junctions = single(net.junctions); end
 %!     for index = 1:numel(callbacks)
-%!         id = 'ricemath:fluidnetwork:callback';
-%!         if index == 1, id = 'caller:failure'; end
+%!         id = 'ricemath:fluidnetwork:callback'; if index == 1, id = 'caller:failure'; end
 %!         caught = false;
 %!         try, ricemath.fluidnetwork.gga_solve(net, callbacks{index}, options); catch err
 %!             caught = true; assert(err.identifier, id);

@@ -8,11 +8,8 @@ function result = ricemath_fluidnetwork_call(name, args, slices)
     precision = 'double';
     shape = 0;
     for index = 1:numel(args)
-        value = args{index};
-        if ~isnumeric(value) || ~isreal(value) || issparse(value)
-            error('ricemath:fluidnetwork:invalid_input', 'Inputs must be real full arrays.');
-        end
-        if isa(value, 'single')
+        value = real_array(args{index});
+        if isa(args{index}, 'single')
             precision = 'single';
         end
         try
