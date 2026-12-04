@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,7 @@ function runGate(options = {}) {
     mkdirSync(join(root, '.github/workflows'), { recursive: true });
     copyFileSync(gate, join(root, 'tools/gate.sh'));
     symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
-    for (const tool of tools) {
+    for (const tool of [...tools, 'python3']) {
       if (tool === options.missingTool) continue;
       let body = 'exit 0';
       if (tool === 'cargo') {
@@ -109,7 +109,7 @@ for (const line of [
 }
 for (const workflow of [undefined,
   '      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v4\n',
-  '      uses: owner/repo/path@ABCDEF0123456789abcdef0123456789abcdef0123 # v1\n',
+  '      uses: owner/repo/path@ABCDEF0123456789abcdef0123456789abcdef01 # v1\n',
 ]) {
   test(`Given ${workflow === undefined ? 'no workflow' : 'a full action pin'}, when checked, then builds can start`, () => {
     const result = runGate({ workflow });
@@ -120,3 +120,14 @@ for (const workflow of [undefined,
     assert.match(result.stderr, /unexpected cargo invocation/);
   });
 }
+
+test('Given the gate steps, when inspected, then only repository-file skip paths remain', () => {
+  const source = readFileSync(gate, 'utf8');
+  const skips = source.split('\n').filter((line) => line.includes('SKIPPED:'));
+  assert.equal(skips.length, 5);
+  for (const line of skips) {
+    assert.match(line, /SKIPPED: (no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
+  }
+  assert.doesNotMatch(source, /\bhave(?:_go)?\b|xll_ready|if.*(?:command -v|rustup target list)/);
+  assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
+});
