@@ -74,7 +74,7 @@ macro_rules! boundary_tests {
 
         #[test]
         fn $pipe() {
-            let core: fluid::Pipe<$t> = fluid::Pipe {
+            let mut core: fluid::Pipe<$t> = fluid::Pipe {
                 start: 0,
                 end: 1,
                 length: 11.0,
@@ -91,12 +91,9 @@ macro_rules! boundary_tests {
             for open in [0, 1] {
                 // Given either valid open flag and the Manning law code.
                 pipe.open = open;
+                core.open = open == 1;
                 for flow in [-0.03, 0.0, 0.03] {
-                    let expected = fluid::pipe_loss(
-                        fluid::Law::ChezyManning,
-                        &fluid::Pipe { open: open == 1, ..core },
-                        flow,
-                    );
+                    let expected = fluid::pipe_loss(fluid::Law::ChezyManning, &core, flow);
                     let mut out: [$t; 2] = [17.0; 2];
                     let mut detail = Detail {
                         code: 99,
