@@ -8,10 +8,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
-SKIP = {
-    "check_slices", "ldlt_solve", "gga_solve", "inp_counts", "inp_read", "pattern_factor",
-    "curve_tank_volume", "curve_tank_level", "curve_tank_fill_time", "curve_tank_step", "eps_run",
-}
 BOUND = {
     "emitter_flow", "pressure_demand", "reynolds", "darcy_friction_factor", "darcy_weisbach_loss",
     "colebrook_friction_factor", "churchill_friction_factor", "haaland_friction_factor",
@@ -98,10 +94,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     for name, signature in re.findall(r"int32_t rm_fluidnetwork_(\w+)\(([^;]+)\);", header):
         if name.endswith("_f32") or name.startswith("error_"):
             continue
-        if name in SKIP:
-            skipped.append(name)
-            continue
         if name not in BOUND:
+            skipped.append(name)
             continue
         params = signature.split(", ")
         for single in (False, True):
