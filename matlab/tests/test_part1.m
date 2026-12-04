@@ -66,7 +66,6 @@ end
 
 function args = wrapper_args(name, args)
     % WRAPPER_ARGS Decode native flattened arguments into public MATLAB inputs.
-    % Copyright (c) 2026 Kevin J. Rice
     switch name
         case {'pattern_factor', 'ldlt_solve'}
             count = double(args{1});

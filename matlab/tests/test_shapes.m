@@ -1,7 +1,6 @@
 % Copyright (c) 2026 Kevin J. Rice
 %!test
-%! % Given simple inputs, when each wrapper runs, then native Rust bits agree.
-%! % Expected bits recorded from one native Rust run of these eight functions.
+%! % Given simple inputs, when wrappers run, then bits from one native Rust run agree.
 %! curve = [0, 0; 2, 8];
 %! names = {'pattern_factor', 'curve_tank_volume', 'curve_tank_level', ...
 %!          'curve_tank_fill_time', 'curve_tank_step'};
