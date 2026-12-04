@@ -120,8 +120,8 @@ await test("Given fixture tables, when read, then every row has a native referen
   ];
   let count = 0;
   for (const file of files) {
-    const f64 = await rows(new URL(`../../../tests/${file}.tsv`, import.meta.url));
-    const f32 = await rows(new URL(`../../../tests/${file}_f32.tsv`, import.meta.url));
+    const f64 = await rows(new URL(`../../tests/${file}.tsv`, import.meta.url));
+    const f32 = await rows(new URL(`../../tests/${file}_f32.tsv`, import.meta.url));
     assert.equal(f64.length, f32.length);
     count += f64.length;
   }
