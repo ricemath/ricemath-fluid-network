@@ -3,6 +3,9 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
 static XllCallback callback;
 static _Thread_local XLOPER12 result;
 static _Thread_local XLOPER12 *cells;
@@ -28,7 +31,7 @@ static int count_value(double v, size_t *out) {
     *out = (size_t)v; return 1;
 }
 static XLOPER12 *counts(double a, double b) {
-    size_t na = 0, nb = 0, n = 0;
+    size_t na = 0; size_t nb = 0; size_t n = 0;
     if (!count_value(a, &na) || !count_value(b, &nb)) { return error_result(xlerrNum); }
     int32_t code = rm_fluidnetwork_work_len(na, nb, &n, NULL);
     if (code != 0) { return status_result(code); }
@@ -36,7 +39,7 @@ static XLOPER12 *counts(double a, double b) {
     result = (XLOPER12){.val.num = (double)n, .xltype = xltypeNum}; return &result;
 }
 static int range(XLOPER12 *input, double **out, size_t *n) {
-    XLOPER12 multi = {0}, type = {.val.w = xltypeMulti, .xltype = xltypeInt};
+    XLOPER12 multi = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     XLOPER12 *args[] = {input, &type};
     if (callback == NULL || callback(xlCoerce, 2, args, &multi) != xlretSuccess) { return 0; }
     int ok = 0;
@@ -57,7 +60,7 @@ static int range(XLOPER12 *input, double **out, size_t *n) {
     (void)callback(xlFree, 1, release, NULL); return ok;
 }
 static XLOPER12 *solve(XLOPER12 *a, XLOPER12 *b) {
-    double *ma = NULL, *mb = NULL; size_t na = 0, nb = 0;
+    double *ma = NULL; double *mb = NULL; size_t na = 0; size_t nb = 0;
     XLOPER12 *out = error_result(xlerrNum);
     if (range(a, &ma, &na) && range(b, &mb, &nb) && nb <= 1023 && na == nb * nb && na + nb <= 1048576U) {
         size_t len = na + nb;
@@ -76,6 +79,7 @@ static XLOPER12 *solve(XLOPER12 *a, XLOPER12 *b) {
 #define BODY_PAIR5(fn) double v[2]; int32_t code = rm_fluidnetwork_##fn(a,b,c,d,e,&v,NULL); return code == 0 ? values(v,2,0) : status_result(code);
 #define BODY_SOLVE(fn) return solve(a,b);
 #define BODY_COUNTS(fn) return counts(a,b);
+// NOLINTNEXTLINE(bugprone-macro-parentheses): expands complete function definitions from the registration list.
 #define UDF(fn, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##fn(PARAM_##shape) { BODY_##shape(fn) }
 #include "udf_list.h"
 #undef UDF
@@ -97,22 +101,22 @@ static XLOPER12 text(const char *s, XCHAR *buf) {
 XLL_EXPORT int WINAPI xlAutoOpen(void) {
     FARPROC proc = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
     _Static_assert(sizeof callback == sizeof proc, "callback pointer size");
-    if (proc == NULL) { return 0; } memcpy(&callback, &proc, sizeof callback);
+    if (proc == NULL) { return 0; } memcpy((void *)&callback, (const void *)&proc, sizeof callback);
     XLOPER12 module = {0};
     if (callback(xlGetName, 0, NULL, &module) != xlretSuccess) { return 0; }
     int ok = 1;
     for (size_t i = 0; i < sizeof rows / sizeof rows[0]; ++i) {
         const char *strings[] = {rows[i].proc, rows[i].type, rows[i].name, "", "", "ricemath fluidnetwork", "", "", rows[i].help};
-        XCHAR buffers[9][256]; XLOPER12 args[10], registered = {0}; XLOPER12 *ptrs[10];
+        XCHAR buffers[9][256]; XLOPER12 args[10]; XLOPER12 registered = {0}; XLOPER12 *ptrs[10];
         args[0] = module; ptrs[0] = &args[0];
         for (size_t j = 0; j < 9; ++j) { args[j + 1] = text(strings[j], buffers[j]); ptrs[j + 1] = &args[j + 1]; }
-        args[5] = (XLOPER12){.val.num = 1, .xltype = xltypeNum};
+        XLOPER12 function_type = {.val.num = 1, .xltype = xltypeNum}; ptrs[5] = &function_type;
         if (callback(xlfRegister, 10, ptrs, &registered) != xlretSuccess || registered.xltype != xltypeNum) { ok = 0; }
     }
     XLOPER12 *release[] = {&module}; (void)callback(xlFree, 1, release, NULL); return ok;
 }
 XLL_EXPORT int WINAPI xlAutoClose(void) { free(cells); cells = NULL; return 1; }
-XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     static _Thread_local XCHAR name[256];
     if (action == NULL || action->xltype != xltypeNum || action->val.num != 1) { return error_result(xlerrValue); }
     result = text("ricemath fluidnetwork", name); return &result;

@@ -29,7 +29,7 @@ enum { xltypeNum = 1, xltypeStr = 2, xltypeErr = 16, xltypeMulti = 64, xltypeInt
 typedef int (WINAPI *XllCallback)(int, int, XLOPER12 **, XLOPER12 *);
 XLL_EXPORT int WINAPI xlAutoOpen(void);
 XLL_EXPORT int WINAPI xlAutoClose(void);
-XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
+XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 #define PARAM_PAIR3 double a, double b, double c
 #define PARAM_PAIR5 double a, double b, double c, double d, double e
 #define PARAM_SOLVE XLOPER12 *a, XLOPER12 *b
