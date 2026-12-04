@@ -599,7 +599,7 @@ static int32_t slice_gga_solve(const mxArray **args,
     size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);
     RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};
     RmNetwork net = {{v_junctions, n_junctions}, {v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};
-    RmOptions options = {scalar_number(member_array(args[2], "tolerance"), read_size_t(scalar_number(member_array(args[2], "max_iterations"))};
+    RmOptions options = {scalar_number(member_array(args[2], "tolerance")), read_size_t(scalar_number(member_array(args[2], "max_iterations"))) };
     size_t nw = 0;
     int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);
     if (code != 0) { return code; }
@@ -660,7 +660,7 @@ static int32_t slice_gga_solve_f32(const mxArray **args,
     size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);
     RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};
     RmNetwork_f32 net = {{v_junctions, n_junctions}, {v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};
-    RmOptions_f32 options = {(float)scalar_number(member_array(args[2], "tolerance"), read_size_t(scalar_number(member_array(args[2], "max_iterations"))};
+    RmOptions_f32 options = {(float)scalar_number(member_array(args[2], "tolerance")), read_size_t(scalar_number(member_array(args[2], "max_iterations"))) };
     size_t nw = 0;
     int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);
     if (code != 0) { return code; }

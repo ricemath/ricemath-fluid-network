@@ -39,17 +39,15 @@ function result = slice_call(name, args)
         [args{2}, pending] = ricemath_fluidnetwork_guard(args{2});
     end
     for index = 1:numel(args)
-        value = args{index};
-        if isstruct(value)
-            if ~isscalar(value)
+        if isstruct(args{index})
+            if ~isscalar(args{index})
                 error('ricemath:fluidnetwork:invalid_input', 'Expected a scalar struct.');
             end
-            narrow = narrow || any(cellfun(@(entry) isa(entry, 'single'), struct2cell(value)));
-            value = structfun(@real_array, value, 'UniformOutput', false);
-        elseif ~isa(value, 'function_handle')
-            value = real_array(value);
+            narrow = narrow || any(cellfun(@(entry) isa(entry, 'single'), struct2cell(args{index})));
+            args{index} = structfun(@real_array, args{index}, 'UniformOutput', false);
+        elseif ~isa(args{index}, 'function_handle')
+            args{index} = real_array(args{index});
         end
-        args{index} = value;
     end
     try
         result = ricemath_fluidnetwork_mex(name, narrow, args{:});
