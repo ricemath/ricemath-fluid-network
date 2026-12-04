@@ -38,6 +38,9 @@ function test_replay(errors_only)
             assert(any(strcmp(name, {'eps_run', 'inp_counts', 'inp_read'})));
             continue
         end
+        if errors_only && ~new_error(fields{7}, kinds)
+            continue
+        end
         args = num2cell(reshape(decode(fields{5}), 1, []));
         if strcmp(fields{2}, 'f32')
             args = cellfun(@single, args, 'UniformOutput', false);
@@ -65,10 +68,7 @@ function test_replay(errors_only)
         seen{end + 1} = [fields{2}, ':', name];
     end
     assert(ended, 'Missing END');
-    for precision = {'f64', 'f32'}
-        expected = strcat(precision{1}, ':', setdiff(bound, {'version'}));
-        assert(all(ismember(expected, seen)), 'Missing bound function or precision');
-    end
+    check_coverage(errors_only, bound, seen);
     fprintf('MATLAB replay: %d rows read, %d bound rows replayed, %d differences.\n', ...
             count, replayed, differences);
     assert(differences, 0);
@@ -104,6 +104,21 @@ function [status, field] = error_fields(err)
         end
         assert(ischar(err.reason));
         assert(ischar(err.message));
+    end
+end
+
+function fresh = new_error(code, kinds)
+    kind = mod(str2double(code), 256);
+    fresh = kind ~= 0 && ~any(kinds == kind);
+end
+
+function check_coverage(errors_only, bound, seen)
+    if errors_only
+        return
+    end
+    for precision = {'f64', 'f32'}
+        expected = strcat(precision{1}, ':', setdiff(bound, {'version'}));
+        assert(all(ismember(expected, seen)), 'Missing bound function or precision');
     end
 end
 
