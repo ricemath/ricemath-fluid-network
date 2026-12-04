@@ -4,3 +4,4 @@ Inspect the merged diff, remove duplication, then run focused checks and tools/g
 Reused structfun for precision conversion and unified slice buffer staging; focused checks next.
 Shape tests, generation check and MATLAB lint pass; buffer result fields now share one emission path.
 Rebuilt MEX and replayed 2,826 native cases across 31 functions successfully; reused replay argument decoding.
+Gate reached Go lint but staticcheck could not write its sandboxed cache; rerunning with writable cache paths.

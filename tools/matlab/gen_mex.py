@@ -21,7 +21,6 @@ UNITS = {
     "length": "m", "diameter": "m", "roughness": "m", "level": "m", "head": "m",
     "pressure": "m", "p_min": "m", "p_required": "m", "viscosity": "m^2/s", "dt": "s",
 }
-
 SPECIAL = {
     "ldlt_solve": ["a", "b"], "pattern_factor": ["factors", "step", "time"],
     "check_slices": ["net", "work", "heads", "flows"], "gga_solve": ["net", "loss", "options"],
