@@ -1,0 +1,3 @@
+Task: reduce MATLAB slice/buffer binding changes to the 400-line budget.
+Preserve existing wrapper behavior and tests; do not change the task plan.
+Inspect the merged diff, remove duplication, then run focused checks and tools/gate.sh.
