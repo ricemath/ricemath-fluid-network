@@ -1,9 +1,14 @@
-function result = gga_solve(net, loss, options)
+function [result, err] = gga_solve(net, loss, options)
 % GGA_SOLVE Slice/buffer call in SI units; real vectors or N-by-field matrices.
 % Network: junctions [elevation demand], fixed [head], pipes in C field order.
 % Node and callback indices are zero based. Loss returns two real scalars [h, slope].
 % Buffers: columns in result.a/b or result.heads/flows; stats: iterations/change.
-% Errors: ricemath:fluidnetwork:<C kind>; callback errors retain their identifier.
+% Errors: one output throws ricemath:fluidnetwork:<C kind>.
+% Two outputs return [] and err. Callback errors keep their identifier.
 % Copyright (c) 2026 Kevin J. Rice
-result = ricemath_fluidnetwork_call('gga_solve', {net, loss, options}, true);
+if nargout > 1
+    [result, err] = ricemath_fluidnetwork_call('gga_solve', {net, loss, options}, true);
+else
+    result = ricemath_fluidnetwork_call('gga_solve', {net, loss, options}, true);
+end
 end
