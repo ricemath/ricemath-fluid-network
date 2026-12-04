@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <stringapiset.h>
+#include <winnls.h>
 static XllCallback callback;
 static _Thread_local XLOPER12 result;
 static _Thread_local XLOPER12 *cells;
@@ -76,6 +78,130 @@ static XLOPER12 *solve(XLOPER12 *a, XLOPER12 *b) {
     }
     free(mb); free(ma); return out;
 }
+
+/* Packed models use counted records: junctions(2), fixed(1), tanks(5), pipes(7).
+ * EPS appends law(kind,viscosity), counted pattern, pattern step, hydraulic step,
+ * steps. Buffers contain counted work, junction and fixed records; results contain
+ * counted heads, counted flows, then levels. All ranges are copied row by row. */
+typedef struct { double *p; size_t n; int ok; } Reader;
+typedef struct { double *x[4]; size_t n[4]; double s[3]; double v[16384]; size_t len; void *owned[16]; size_t used; int ok; } Call;
+static void *owned(Call *c, size_t n, size_t width) {
+    if (c->used == 16 || n > 1048576 || width > 1048576 || n > 16777216 / width) { c->ok = 0; return NULL; }
+    void *p = calloc(n == 0 ? 1 : n,width); if (p == NULL) { c->ok = 0; } c->owned[c->used++] = p; return p;
+}
+static double take_number(Reader *r) { if (r->n == 0) { r->ok = 0; return 0; } double v = *r->p++; --r->n; return v; }
+static size_t take_count(Reader *r) { size_t n = 0; if (!count_value(take_number(r),&n) || n > 1048576) { r->ok = 0; return 0; } return n; }
+static double *take(Reader *r, size_t n) { double *p = r->p; if (n > r->n) { r->ok = 0; return NULL; } r->p += n; r->n -= n; return p; }
+static RmSlice list(Reader *r) { size_t n = take_count(r); double *p = take(r,n); return (RmSlice){p,n}; }
+static void *records(Call *c, Reader *r, size_t width, size_t *n) {
+    *n = take_count(r); void *p = owned(c,*n,width*sizeof(double)); double *a = take(r,*n*width);
+    if (p != NULL && a != NULL) { memcpy(p,a,*n*width*sizeof(double)); } return p;
+}
+static int read_pipe(Reader *r, RmPipe *p) {
+    p->start = take_count(r); p->end = take_count(r); p->length = take_number(r); p->diameter = take_number(r); p->roughness = take_number(r); p->minor_loss = take_number(r);
+    size_t open = take_count(r); p->open = open == 1 ? 1 : 0; return r->ok && open <= 1;
+}
+static RmSlice_RmPipe_f64 pipes(Call *c, Reader *r) {
+    size_t n = take_count(r); RmPipe *p = owned(c,n,sizeof *p);
+    if (p != NULL) { for (size_t i = 0; i < n; ++i) { if (!read_pipe(r,p+i)) { r->ok = 0; break; } } } return (RmSlice_RmPipe_f64){p,n};
+}
+static RmSlice_u8 scratch(Call *c, size_t n) { size_t bytes = n <= 60000 ? 256*(n+1) : 0; if (bytes == 0) { c->ok = 0; } return (RmSlice_u8){owned(c,bytes,1),bytes}; }
+static int32_t check_network(Call *c) {
+    Reader r = {c->x[0],c->n[0],1}; RmNetwork net = {0};
+    net.junctions.data = records(c,&r,2,&net.junctions.len); net.fixed.data = records(c,&r,1,&net.fixed.len); net.pipes = pipes(c,&r); net.scratch = scratch(c,net.junctions.len+net.fixed.len+net.pipes.len);
+    c->len = 0; if (!c->ok || !r.ok || r.n != 0) { return 1; }
+    return rm_fluidnetwork_check_slices(net,c->x[1],c->n[1],c->x[2],c->n[2],c->x[3],c->n[3],NULL);
+}
+static int32_t run_eps(Call *c) {
+    Reader r = {c->x[0],c->n[0],1}; Reader b = {c->x[2],c->n[2],1}; Reader out = {c->x[3],c->n[3],1}; Reader opt = {c->x[1],c->n[1],1}; RmEpsModel m = {0};
+    m.junctions.data = records(c,&r,2,&m.junctions.len); m.reservoirs.data = records(c,&r,1,&m.reservoirs.len); m.tanks.data = records(c,&r,5,&m.tanks.len); m.pipes = pipes(c,&r);
+    size_t kind = take_count(&r); m.law = (RmLaw){kind <= 2 ? (int32_t)kind : -1,take_number(&r)}; m.pattern = list(&r); m.pattern_step = take_number(&r); m.hydraulic_step = take_number(&r); m.steps = take_count(&r);
+    RmOptions options = {take_number(&opt),0}; options.max_iterations = take_count(&opt);
+    RmSlice work = list(&b); size_t nj = 0; size_t nf = 0; (void)records(c,&b,2,&nj); (void)records(c,&b,1,&nf);
+    RmEpsResults results = {list(&out),{0},{0}}; results.flows = list(&out); results.levels = (RmSlice){out.p,out.n};
+    c->len = results.heads.len+results.flows.len+results.levels.len;
+    RmEpsBuffers buffers = {work,scratch(c,m.junctions.len+m.reservoirs.len+m.tanks.len+m.pipes.len+c->len+work.len)};
+    if (!c->ok || !r.ok || r.n != 0 || !opt.ok || opt.n != 0 || !b.ok || b.n != 0 || !out.ok || c->len > 16384) { return 1; }
+    if (nj < m.junctions.len || nf < m.reservoirs.len+m.tanks.len) { return 1; }
+    int32_t code = rm_fluidnetwork_eps_run(m,options,buffers,results,NULL);
+    if (code == 0) { memcpy(c->v,results.heads.data,results.heads.len*sizeof(double)); memcpy(c->v+results.heads.len,results.flows.data,results.flows.len*sizeof(double)); memcpy(c->v+results.heads.len+results.flows.len,results.levels.data,results.levels.len*sizeof(double)); } return code;
+}
+static uint8_t *input_bytes(Call *c) {
+    uint8_t *bytes = owned(c,c->n[0],1); if (bytes == NULL) { return NULL; }
+    for (size_t i = 0; i < c->n[0]; ++i) { size_t v = 0; if (!count_value(c->x[0][i],&v) || v > 255) { c->ok = 0; break; } bytes[i] = (uint8_t)v; } return bytes;
+}
+static int32_t count_inp(Call *c) {
+    uint8_t *bytes = input_bytes(c); RmInpCounts out = {0}; if (!c->ok) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_counts(bytes,c->n[0],&out,NULL); c->v[0]=(double)out.junctions; c->v[1]=(double)out.reservoirs; c->v[2]=(double)out.tanks; c->v[3]=(double)out.pipes; c->len=4; return code;
+}
+static int32_t read_inp(Call *c) {
+    uint8_t *bytes = input_bytes(c); Reader r = {c->x[1],c->n[1],1}; size_t counts[4]; RmText *ids[4]; void *data[4]; const size_t widths[] = {sizeof(RmJunction),sizeof(RmFixedHead),sizeof(RmTank),sizeof(RmPipe)};
+    for (size_t i = 0; i < 4; ++i) { counts[i]=take_count(&r); ids[i]=owned(c,counts[i],sizeof(RmText)); data[i]=owned(c,counts[i],widths[i]); }
+    RmInpTables t = {{ids[0],counts[0]},{data[0],counts[0]},{ids[1],counts[1]},{data[1],counts[1]},{ids[2],counts[2]},{data[2],counts[2]},{ids[3],counts[3]},{data[3],counts[3]},scratch(c,counts[0]+counts[1]+counts[2]+counts[3])}; RmInpOptions options = {0};
+    if (!c->ok || !r.ok || r.n != 0 || 4*counts[0]+3*counts[1]+7*counts[2]+9*counts[3]+2 > 16384) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_read(bytes,c->n[0],t,&options,NULL); if (code != 0) { return code; } c->len=0;
+    for (size_t i = 0; i < 4; ++i) {
+        for (size_t j = 0; j < counts[i]; ++j) { c->v[c->len++]=(double)(ids[i][j].data-bytes); c->v[c->len++]=(double)ids[i][j].len; }
+        if (i < 3) { size_t n = counts[i]*(widths[i]/sizeof(double)); memcpy(c->v+c->len,data[i],n*sizeof(double)); c->len+=n; }
+        else { RmPipe *p = data[i]; for (size_t j = 0; j < counts[i]; ++j) { double row[] = {(double)p[j].start,(double)p[j].end,p[j].length,p[j].diameter,p[j].roughness,p[j].minor_loss,(double)p[j].open}; memcpy(c->v+c->len,row,sizeof row); c->len+=7; } }
+    }
+    c->v[c->len++]=(double)options.units; c->v[c->len++]=(double)options.headloss; return 0;
+}
+static int text_range(XLOPER12 *v, double **out, size_t *n) {
+    if (v == NULL) { return 0; } if (v->xltype != xltypeStr) { return range(v,out,n); }
+    if (v->val.str == NULL) { return 0; } int len = v->val.str[0];
+    int bytes = WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,v->val.str+1,len,NULL,0,NULL,NULL); if (len != 0 && bytes == 0) { return 0; }
+    char *text_bytes = malloc((size_t)bytes+1); *out = malloc(((size_t)bytes+1)*sizeof **out);
+    if (text_bytes == NULL || *out == NULL) { free(text_bytes); return 0; }
+    (void)WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,v->val.str+1,len,text_bytes,bytes,NULL,NULL); *n=(size_t)bytes;
+    for (size_t i = 0; i < *n; ++i) { (*out)[i]=(unsigned char)text_bytes[i]; } free(text_bytes); return 1;
+}
+typedef int32_t (*Adapter)(Call *);
+static XLOPER12 *apply(Adapter adapter, XLOPER12 **inputs, size_t n, const double scalars[3], int is_text) {
+    Call c = {.s={scalars[0],scalars[1],scalars[2]},.len=1,.ok=1};
+    for (size_t i = 0; i < n; ++i) { if (!(is_text != 0 && i == 0 ? text_range(inputs[i],&c.x[i],&c.n[i]) : range(inputs[i],&c.x[i],&c.n[i]))) { c.ok=0; break; } }
+    XLOPER12 *out = error_result(xlerrNum);
+    if (c.ok) { int32_t code = adapter(&c); if (code != 0) { out=status_result(code); } else if (c.len <= 1) { result=(XLOPER12){.val.num=c.len == 0 ? 0 : c.v[0],.xltype=xltypeNum}; out=&result; } else { out=values(c.v,c.len,0); } }
+    for (size_t i = 0; i < 4; ++i) { free(c.x[i]); } for (size_t i = 0; i < c.used; ++i) { free(c.owned[i]); } return out;
+}
+#define ADAPTER(fn, valid, length, expression) static int32_t adapt_##fn(Call *c) { if (!(valid)) { return 1; } c->len=length; return (expression); }
+#define TANK_VALID (c->n[0] == 5)
+#define TANK_VALUE ((RmTank){c->x[0][0],c->x[0][1],c->x[0][2],c->x[0][3],c->x[0][4]})
+#define CURVE ((const double (*)[2])c->x[0])
+ADAPTER(check_slices,1,0,check_network(c))
+ADAPTER(eps_run,1,1,run_eps(c))
+ADAPTER(inp_counts,1,4,count_inp(c))
+ADAPTER(inp_read,1,1,read_inp(c))
+ADAPTER(pump_curve_three_points,c->n[0] == 6,3,rm_fluidnetwork_pump_curve_three_points((const double (*)[3][2])c->x[0],(double (*)[3])c->v,NULL))
+ADAPTER(pump_gain,c->n[0] == 3,2,rm_fluidnetwork_pump_gain((const double (*)[3])c->x[0],c->s[0],c->s[1],(double (*)[2])c->v,NULL))
+ADAPTER(pump_flow_at_head,c->n[0] == 3,2,rm_fluidnetwork_pump_flow_at_head((const double (*)[3])c->x[0],c->s[0],c->s[1],(double (*)[2])c->v,NULL))
+ADAPTER(tank_area,TANK_VALID,1,rm_fluidnetwork_tank_area(&TANK_VALUE,c->v,NULL))
+ADAPTER(tank_volume,TANK_VALID,1,rm_fluidnetwork_tank_volume(&TANK_VALUE,c->s[0],c->v,NULL))
+ADAPTER(tank_step,TANK_VALID,1,rm_fluidnetwork_tank_step(&TANK_VALUE,c->s[0],c->s[1],c->s[2],c->v,NULL))
+ADAPTER(tank_fill_time,TANK_VALID,1,rm_fluidnetwork_tank_fill_time(&TANK_VALUE,c->s[0],c->s[1],c->v,NULL))
+ADAPTER(pattern_factor,1,1,rm_fluidnetwork_pattern_factor(c->x[0],c->n[0],c->s[0],c->s[1],c->v,NULL))
+ADAPTER(curve_tank_volume,c->n[0]%2 == 0,1,rm_fluidnetwork_curve_tank_volume(CURVE,c->n[0]/2,c->s[0],c->v,NULL))
+ADAPTER(curve_tank_level,c->n[0]%2 == 0,1,rm_fluidnetwork_curve_tank_level(CURVE,c->n[0]/2,c->s[0],c->v,NULL))
+ADAPTER(curve_tank_fill_time,c->n[0]%2 == 0,1,rm_fluidnetwork_curve_tank_fill_time(CURVE,c->n[0]/2,c->s[0],c->s[1],c->v,NULL))
+ADAPTER(curve_tank_step,c->n[0]%2 == 0,1,rm_fluidnetwork_curve_tank_step(CURVE,c->n[0]/2,c->s[0],c->s[1],c->s[2],c->v,NULL))
+static int32_t adapt_pipe_loss(Call *c) {
+    if (c->n[0] != 2 || c->n[1] != 7) { return 1; } Reader r={c->x[1],7,1}; RmPipe p={0}; size_t kind=0;
+    if (!read_pipe(&r,&p) || !count_value(c->x[0][0],&kind) || kind > 2) { return 1; } c->len=2;
+    return rm_fluidnetwork_pipe_loss((RmLaw){(int32_t)kind,c->x[0][1]},&p,c->s[0],(double (*)[2])c->v,NULL);
+}
+#define BODY_S1(fn) size_t units=0; double v=0; if (!count_value(a,&units) || units > 9) { return error_result(xlerrNum); } int32_t code=rm_fluidnetwork_##fn((int32_t)units,&v,NULL); if (code != 0) { return status_result(code); } result=(XLOPER12){.val.num=v,.xltype=xltypeNum}; return &result;
+#define BODY_S2(fn) double v=0; int32_t code=rm_fluidnetwork_##fn(a,b,&v,NULL); if (code != 0) { return status_result(code); } result=(XLOPER12){.val.num=v,.xltype=xltypeNum}; return &result;
+#define BODY_S3(fn) double v=0; int32_t code=rm_fluidnetwork_##fn(a,b,c,&v,NULL); if (code != 0) { return status_result(code); } result=(XLOPER12){.val.num=v,.xltype=xltypeNum}; return &result;
+#define BODY_PAIR2(fn) double v[2]; int32_t code=rm_fluidnetwork_##fn(a,b,&v,NULL); return code == 0 ? values(v,2,0) : status_result(code);
+#define BODY_P2(fn) double v[3]; int32_t code=rm_fluidnetwork_##fn(a,b,&v,NULL); return code == 0 ? values(v,sizeof v/sizeof v[0],0) : status_result(code);
+#define BODY_P4(fn) double v[2]; int32_t code=rm_fluidnetwork_##fn(a,b,c,d,&v,NULL); return code == 0 ? values(v,2,0) : status_result(code);
+#define BODY_Q1(fn) return apply(adapt_##fn,(XLOPER12 *[]){a},1,(double[3]){0},strcmp(#fn,"inp_counts") == 0);
+#define BODY_QB(fn) return apply(adapt_##fn,(XLOPER12 *[]){a},1,(double[3]){b,0,0},0);
+#define BODY_QBB(fn) return apply(adapt_##fn,(XLOPER12 *[]){a},1,(double[3]){b,c,0},0);
+#define BODY_QBBB(fn) return apply(adapt_##fn,(XLOPER12 *[]){a},1,(double[3]){b,c,d},0);
+#define BODY_QQB(fn) return apply(adapt_##fn,(XLOPER12 *[]){a,b},2,(double[3]){c,0,0},0);
+#define BODY_QQ(fn) return apply(adapt_##fn,(XLOPER12 *[]){a,b},2,(double[3]){0},1);
+#define BODY_Q4(fn) return apply(adapt_##fn,(XLOPER12 *[]){a,b,c,d},4,(double[3]){0},0);
 #define BODY_PAIR3(fn) double v[2]; int32_t code = rm_fluidnetwork_##fn(a,b,c,&v,NULL); return code == 0 ? values(v,2,0) : status_result(code);
 #define BODY_PAIR5(fn) double v[2]; int32_t code = rm_fluidnetwork_##fn(a,b,c,d,e,&v,NULL); return code == 0 ? values(v,2,0) : status_result(code);
 #define BODY_SOLVE(fn) return solve(a,b);
