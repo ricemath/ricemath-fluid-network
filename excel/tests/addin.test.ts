@@ -1,25 +1,19 @@
 import assert from "node:assert/strict";
-import {
-  cpSync,
-  mkdtempSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-  rmSync,
-  existsSync,
-} from "node:fs";
+import * as fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 function sandbox(run: (root: string) => void): void {
-  const root = mkdtempSync(join(tmpdir(), "fluid-addin-"));
+  const root = fs.mkdtempSync(join(tmpdir(), "fluid-addin-"));
   try {
-    cpSync(new URL("../", import.meta.url), join(root, "excel"), { recursive: true });
-    cpSync(new URL("../../wasm/js", import.meta.url), join(root, "wasm/js"), { recursive: true });
+    fs.cpSync(new URL("../", import.meta.url), join(root, "excel"), { recursive: true });
+    fs.cpSync(new URL("../../wasm/js", import.meta.url), join(root, "wasm/js"), {
+      recursive: true,
+    });
     run(root);
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true });
   }
 }
 function command(root: string, ...args: string[]): ReturnType<typeof spawnSync> {
@@ -31,7 +25,7 @@ function command(root: string, ...args: string[]): ReturnType<typeof spawnSync> 
 }
 function edit(root: string, file: string, from: string, to: string): void {
   const path = join(root, "excel", file);
-  writeFileSync(path, readFileSync(path, "utf8").replace(from, to));
+  fs.writeFileSync(path, fs.readFileSync(path, "utf8").replace(from, to));
 }
 await test("Given JSDoc, when checked, then 33 functions match and changes name the function", (): void => {
   sandbox((root): void => {
@@ -73,18 +67,18 @@ await test("Given a manifest, when checked, then invalid namespace, resources an
       ["0.1.0.0", "0.2.0.0"],
     ]) {
       const file = join(root, "excel/manifest.xml");
-      const original = readFileSync(file, "utf8");
-      writeFileSync(file, original.replace(from ?? "", to ?? ""));
+      const original = fs.readFileSync(file, "utf8");
+      fs.writeFileSync(file, original.replace(from ?? "", to ?? ""));
       assert.notEqual(command(root, "check-manifest").status, 0);
-      writeFileSync(file, original);
+      fs.writeFileSync(file, original);
     }
   });
 });
 await test("Given metadata, when registering, then the map contains exactly every id", (): void => {
   const metadata = JSON.parse(
-    readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
+    fs.readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as { functions: { id: string }[] };
-  const source = readFileSync(new URL("../src/register.ts", import.meta.url), "utf8");
+  const source = fs.readFileSync(new URL("../src/register.ts", import.meta.url), "utf8");
   const ids = [...source.matchAll(/^  ([A-Z_]+): functions\./gm)].map(
     (match): string => match[1] ?? "",
   );
@@ -105,16 +99,16 @@ await test("Given tsc, when built without wasm, then layout and resources exist"
       "excel/generated/functions.json",
       "excel/manifest.xml",
     ]) {
-      assert.ok(existsSync(join(root, "dist", file)), file);
+      assert.ok(fs.existsSync(join(root, "dist", file)), file);
     }
     edit(root, "manifest.xml", "functions.html", "missing.html");
     assert.notEqual(command(root, "build", "bad-dist").status, 0);
     edit(root, "manifest.xml", "missing.html", "functions.html");
-    mkdirSync(join(root, "target/wasm"), { recursive: true });
+    fs.mkdirSync(join(root, "target/wasm"), { recursive: true });
     const wasm = "ricemath_fluid_network_wasm.wasm";
-    writeFileSync(join(root, "target/wasm", wasm), "module copy test");
+    fs.writeFileSync(join(root, "target/wasm", wasm), "module copy test");
     assert.equal(command(root, "build", "dist").status, 0);
-    assert.equal(readFileSync(join(root, "dist/excel/src", wasm), "utf8"), "module copy test");
+    assert.equal(fs.readFileSync(join(root, "dist/excel/src", wasm), "utf8"), "module copy test");
   });
 });
 await test("Given Excel globals, when ready, then wasm loads before all ids are associated", async (t): Promise<void> => {
@@ -140,7 +134,7 @@ await test("Given Excel globals, when ready, then wasm loads before all ids are 
       ErrorCode: {},
     },
   });
-  globalThis.fetch = (): Promise<Response> => Promise.resolve(new Response(readFileSync(path)));
+  globalThis.fetch = (): Promise<Response> => Promise.resolve(new Response(fs.readFileSync(path)));
   try {
     await import("../src/register.ts");
     assert.equal(ids.length, 0);
