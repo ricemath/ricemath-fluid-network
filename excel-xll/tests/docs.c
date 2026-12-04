@@ -1,4 +1,7 @@
 /* Included by harness.c so the fixed gate checks the document too. */
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
 static int docs_result(char *line, size_t capacity, const char *formula,
                        const XLOPER12 *value) {
     int written = -1;
@@ -47,34 +50,39 @@ static int docs_functions(const char *line, unsigned *documented) {
     return 1;
 }
 
-static int docs_compare(FILE *file, char expected[4][256]) {
+typedef struct { int state; size_t example; } DocsBlock;
+static int docs_block(DocsBlock *block, const char *line, size_t number,
+                      char expected[4][256]) {
     const char marker[] = "<!-- expected output of the XLL harness example -->";
+    if (strcmp(line, marker) == 0) {
+        if (block->state != 0) { return 0; }
+        block->state = 1;
+        return 1;
+    }
+    if (block->state == 0 || block->state == 3) { return 1; }
+    const char *wanted = "```text";
+    if (block->state == 2) { wanted = block->example < 4 ? expected[block->example] : "```"; }
+    if (strcmp(line, wanted) != 0) {
+        (void)fprintf(stderr, "docs/excel-xll.md:%zu: first differing example line\nexpected: %s\nfound: %s\n", number, wanted, line);
+        return 0;
+    }
+    if (block->state == 1) { block->state = 2; }
+    else if (block->example == 4) { block->state = 3; }
+    else { ++block->example; }
+    return 1;
+}
+
+static int docs_compare(FILE *file, char expected[4][256]) {
     char line[4096];
     unsigned documented[sizeof names / sizeof names[0]] = {0};
     size_t number = 0;
-    size_t example = 0;
-    int state = 0;
+    DocsBlock block = {0};
     while (fgets(line, sizeof line, file) != NULL) {
         ++number;
         line[strcspn(line, "\r\n")] = '\0';
-        if (!docs_functions(line, documented)) { return 0; }
-        if (state == 0 && strcmp(line, marker) == 0) { state = 1; continue; }
-        if (state == 1) {
-            if (strcmp(line, "```text") != 0) {
-                (void)fprintf(stderr, "docs/excel-xll.md:%zu: expected ```text, found: %s\n", number, line);
-                return 0;
-            }
-            state = 2;
-        } else if (state == 2) {
-            const char *wanted = example < 4 ? expected[example] : "```";
-            if (strcmp(line, wanted) != 0) {
-                (void)fprintf(stderr, "docs/excel-xll.md:%zu: first differing example line\nexpected: %s\nfound: %s\n", number, wanted, line);
-                return 0;
-            }
-            if (example == 4) { state = 3; } else { ++example; }
-        }
+        if (!docs_functions(line, documented) || !docs_block(&block, line, number, expected)) { return 0; }
     }
-    if (ferror(file) != 0 || state != 3) {
+    if (ferror(file) != 0 || block.state != 3) {
         (void)fprintf(stderr, "docs/excel-xll.md: missing or incomplete example block\n");
         return 0;
     }
