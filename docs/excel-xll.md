@@ -55,10 +55,9 @@ common `rm_fluidnetwork_` prefix.
 | `FLUIDNETWORK.CURVE_TANK_STEP` | level-volume pairs, level (m), net inflow (m^3/s), dt (s) | `curve_tank_step` |
 | `FLUIDNETWORK.EPS_RUN` | packed model, options [tolerance,max_iterations], work buffers, result buffers (layouts below) | `eps_run` |
 
-Counts and indices are dimensionless integers. `WORK_LEN` accepts counts up to
-9007199254740991 and rejects results above that value. Packed counts are at most
-1048576; actual array, allocation and solver limits can be smaller. No worksheet
-form of `gga_solve` is registered: it requires a C loss callback. `EPS_RUN` supplies the selected pipe law internally.
+Counts/indices are dimensionless integers. `WORK_LEN` rejects counts/results above 9007199254740991;
+packed counts are at most 1048576, subject to smaller allocation/solver limits.
+`gga_solve` needs a C loss callback and is not registered; `EPS_RUN` selects its law internally.
 
 Loss functions return a row [head loss (m), flow derivative (s/m^2)]. Demand functions return [flow (m^3/s), pressure
 derivative (m^2/s)]. Pump curves return [h0 (m), r (m/(m^3/s)^c), c (dimensionless)]. Pump gain returns [head (m),
@@ -95,8 +94,7 @@ copied; worksheet cells are not overwritten. The adapter limits packed output to
 | Invalid numeric input or no finite result (`invalid_input`, `no_value`), including malformed numeric ranges | `#NUM!` |
 | Other C failures, including singular matrix, no convergence, parse failure, or allocation failure | `#VALUE!` |
 
-The XLL returns Excel error cells. It does not expose the C error detail structure in the worksheet. A bad scalar
-conversion can also be rejected by Excel itself.
+C error details are not exposed in cells; Excel may also reject scalar conversions.
 
 ## Build
 
@@ -106,19 +104,12 @@ From the repository root, run the project gate:
 nice -n 10 tools/gate.sh
 ```
 
-The XLL steps require `x86_64-w64-mingw32-gcc`, the installed Rust target `x86_64-pc-windows-gnu`, and Wine for
-execution. They build the C static library:
-
-```sh
-nice -n 10 cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-fluid-network-capi
-nice -n 10 cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-fluid-network-capi --crate-type staticlib -- --print native-static-libs
-```
-
-The gate uses the native link libraries printed by rustc, then invokes the MinGW compiler on `excel-xll/src/xll.c` with
-`-shared -static-libgcc` and on `excel-xll/tests/harness.c` with `-static-libgcc`. The output add-in is
-`target/xll/ricemath_fluidnetwork.xll`; the test executable is `target/xll/harness.exe`. The static library is under
-`target/x86_64-pc-windows-gnu/release/`. The gate prints SKIPPED for unavailable optional tools. A green run proves XLL
-execution only when the cross compiler, target and Wine steps actually run.
+Required: `x86_64-w64-mingw32-gcc`, Rust target `x86_64-pc-windows-gnu`, and Wine.
+The gate builds the C static library offline/locked with two jobs, uses rustc's native link libraries,
+and compiles `excel-xll/src/xll.c` with `-shared -static-libgcc` and the harness with `-static-libgcc`.
+Outputs: `target/xll/ricemath_fluidnetwork.xll` and `target/xll/harness.exe`;
+the static library is under `target/x86_64-pc-windows-gnu/release/`.
+Missing optional tools print SKIPPED; XLL execution is verified only when its prerequisites are available.
 
 ## Install and unblock
 
