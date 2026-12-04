@@ -19,14 +19,11 @@ require_tool() {
 require_target() {
   local installed
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
-  case "
-$installed
-" in
-    *"
-$1
-"*) ;;
-    *) fail "required Rust target $1 is not installed (rustup target add $1)" ;;
-  esac
+  local target
+  while IFS= read -r target; do
+    [ "$target" != "$1" ] || return 0
+  done <<< "$installed"
+  fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
@@ -133,7 +130,7 @@ step "Go: staticcheck and golangci-lint"
 (cd go && staticcheck ./...)
 (cd go && golangci-lint run ./...)
 step "Go: tests with the race detector, benchmarks once"
-  (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+(cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
 for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
   (cd go && CGO_ENABLED=0 GOOS=${pair%/*} GOARCH=${pair#*/} go build ./...)
@@ -210,10 +207,10 @@ for f in $(perl_files); do
 done
 
 step "Perl: tests under prove"
-  cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
-  mkdir -p target/perl
-  cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/perl/fixture_results.tsv
-  RICEMATH_FLUID_NETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" RICEMATH_FLUID_NETWORK_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/perl/fixture_results.tsv
+RICEMATH_FLUID_NETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" RICEMATH_FLUID_NETWORK_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
 matlab_start=$SECONDS
 step "MATLAB: generated files match the C header"
@@ -253,7 +250,7 @@ step "Excel: eslint (typescript-eslint strict) and prettier --check"
 if grep -rnE --include='*.ts' --include='*.mjs' 'eslint-disable' excel | grep -vE '^[^:]+:[0-9]+:[[:space:]]*// eslint-disable-next-line [@a-zA-Z0-9_/-]+(, [@a-zA-Z0-9_/-]+)* -- [^[:space:]].*$'; then
   echo "Excel lint exception lacks a named rule and a reason"; exit 1
 fi
-  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
 prettier --config excel/package.json --check excel
 
 step "Excel: manifest check"
