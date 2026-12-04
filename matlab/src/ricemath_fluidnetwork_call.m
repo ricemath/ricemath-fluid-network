@@ -85,7 +85,8 @@ function err = finish_error(err, outputs)
         case 'invalid_input'
             message = sprintf('invalid input %s: %s', err.field, err.reason);
         case 'singular'
-            message = sprintf('singular: junction %.17g has no path to a fixed-head node', err.index);
+            message = sprintf('singular: junction %.17g has no path to a fixed-head node', ...
+                              err.index);
         case 'no_convergence'
             message = sprintf('no convergence after %.17g iterations', err.found);
         case 'no_value'

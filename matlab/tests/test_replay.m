@@ -9,11 +9,7 @@ function test_replay(errors_only)
     fid = fopen(path, 'r');
     assert(fid >= 0, 'Cannot open RICEMATH_FLUID_NETWORK_RESULTS');
     cleanup = onCleanup(@() fclose(fid));
-    header = fileread('capi/include/ricemath_fluidnetwork.h');
-    names = regexp(header, 'int32_t rm_fluidnetwork_([a-z0-9_]+)\(', 'tokens');
-    names = cellfun(@(entry) entry{1}, names, 'UniformOutput', false);
-    names = names(cellfun(@(name) isempty(regexp(name, '_f32$|^error_', 'once')), names));
-    bound = ricemath_fluidnetwork_mex('functions');
+    [names, bound] = catalogue();
     count = 0;
     replayed = 0;
     differences = 0;
@@ -49,7 +45,7 @@ function test_replay(errors_only)
         args = wrapper_args(name, args);
         [result, err] = feval(['ricemath.fluidnetwork.', name], args{:});
         [status, field] = error_fields(err);
-        if errors_only && ~isempty(err) && ~any(kinds == mod(status, 256))
+        if errors_only && first_kind(err, kinds)
             check_thrown(name, args, err);
             kinds(end + 1) = mod(status, 256);
         end
@@ -81,6 +77,14 @@ function test_replay(errors_only)
     end
 end
 
+function [names, bound] = catalogue()
+    header = fileread('capi/include/ricemath_fluidnetwork.h');
+    names = regexp(header, 'int32_t rm_fluidnetwork_([a-z0-9_]+)\(', 'tokens');
+    names = cellfun(@(entry) entry{1}, names, 'UniformOutput', false);
+    names = names(cellfun(@(name) isempty(regexp(name, '_f32$|^error_', 'once')), names));
+    bound = ricemath_fluidnetwork_mex('functions');
+end
+
 function values = decode(text)
     values = [];
     if ~strcmp(text, '-')
@@ -101,6 +105,10 @@ function [status, field] = error_fields(err)
         assert(ischar(err.reason));
         assert(ischar(err.message));
     end
+end
+
+function first = first_kind(err, kinds)
+    first = ~isempty(err) && ~any(kinds == mod(err.status, 256));
 end
 
 function check_thrown(name, args, err)
