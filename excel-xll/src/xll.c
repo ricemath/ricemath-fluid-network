@@ -1,4 +1,5 @@
 #include "xll_abi.h"
+#include <corecrt.h>
 #include <stddef.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
