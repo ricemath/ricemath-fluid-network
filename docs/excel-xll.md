@@ -14,10 +14,9 @@ Functions compute hydraulic quantities without assessing network adequacy.
 
 ## Functions
 
-Arguments appear in worksheet order. All numeric inputs must be finite. Lengths and pressure heads use m, flow uses
-m^3/s, and time uses s unless stated otherwise. Pressure is a head, not Pa. Ranges are copied row by row. Leave adjacent
-cells empty for array results; Excel versions without dynamic arrays need array entry. The C function column omits its
-common `rm_fluidnetwork_` prefix.
+Arguments use worksheet order; finite numeric inputs, SI units (m, m^3/s, s) unless stated otherwise.
+Pressure is head (m), not Pa. Ranges copy row by row; leave spill cells empty (older Excel needs array entry).
+C names below omit `rm_fluidnetwork_`.
 
 | Excel name | Arguments with units | C function |
 |---|---|---|
@@ -126,12 +125,12 @@ the XLOPER12 type field at offset 24 and total size 32 bytes.
 
 ## Lint and tests
 
-The gate uses C11, `-O2`, `-Wall -Wextra -Wpedantic -Werror`, `-Wconversion -Wsign-conversion -Wshadow
--Wstrict-prototypes -Wmissing-prototypes`, `-Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference`,
-`-Wdouble-promotion -Wvla -fanalyzer`, with `-Icapi/include -Iexcel-xll/src`. It runs clang-tidy with
-`excel-xll/.clang-tidy`, Windows target headers and warnings as errors, and cppcheck with `--platform=win64`, C11,
-warning/style/performance/ portability checks and `--error-exitcode=1`. Exception syntax is `// NOLINT(<check>):
-<reason>` or `// cppcheck-suppress <id> ; <reason>`; exceptions must also meet the fixed lint baseline.
+GCC flags: C11, `-O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow`,
+`-Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference`,
+`-Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src`.
+clang-tidy uses `excel-xll/.clang-tidy`, Windows headers and warnings as errors; cppcheck uses C11,
+`--platform=win64 --enable=warning,style,performance,portability --error-exitcode=1`.
+Exceptions: `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`; fixed lint baselines apply.
 
 The Wine harness stubs Excel callbacks, loads the XLL, checks every registration and exercises exported UDFs.
 It checks errors and malformed inputs, and replays generated f64 fixtures bit for bit against native C results;
