@@ -234,6 +234,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
               for body, name in re.findall(r"typedef struct \{([^}]+)\} (Rm\w+);", header)
               if "*" not in body and "_f32" not in name}
     table, rows, files, bound, skipped = [], [], {}, ["version"], []
+    exports = set(re.findall(r"int32_t rm_fluidnetwork_(\w+)\(", header))
     for name, signature in re.findall(r"int32_t rm_fluidnetwork_(\w+)\(([^;]+)\);", header):
         if name.endswith("_f32") or name.startswith("error_"):
             continue
@@ -266,6 +267,9 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         bound.append(name)
     special_rows = []
     for name, args in SPECIAL.items():
+        if name not in exports or name + "_f32" not in exports:
+            skipped.append(name)
+            continue
         table.extend(special_adapter(name, fields, single=single) for single in (False, True))
         special_rows.append(f'    {{"{name}", {len(args)}, slice_{name}, slice_{name}_f32}},')
         files[f"+ricemath/+fluidnetwork/{name}.m"] = "\n".join([
@@ -299,7 +303,9 @@ def main() -> int:
     options = parser.parse_args()
     files, bound, skipped = generate()
     if options.list or options.list_skipped:
-        print("\n".join(skipped if options.list_skipped else bound))
+        names = skipped if options.list_skipped else bound
+        if names:
+            print("\n".join(names))
         return 0
     paths = {p.relative_to(DEST).as_posix() for p in DEST.rglob("*") if p.is_file()}
     different = False
