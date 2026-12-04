@@ -28,7 +28,7 @@ end
 %! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
 %! [result, err] = ricemath.fluidnetwork.check_slices(net, [], 0, 0);
 %! assert(isempty(result)); assert(err.field, 'work');
-%! assert(err.expected, 4); assert(err.found, 0);
+%! assert(~isfield(err, 'expected')); assert(~isfield(err, 'found'));
 %! assert(~isfield(err, 'index'));
 %! caught = false;
 %! try
