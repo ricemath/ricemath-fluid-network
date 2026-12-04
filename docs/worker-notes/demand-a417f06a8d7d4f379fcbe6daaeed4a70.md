@@ -13,3 +13,4 @@ Full gate stopped at staticcheck because its default cache is read-only in this 
 Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
 Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
 Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
+Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
