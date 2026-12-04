@@ -60,7 +60,7 @@ static int docs_block(DocsBlock *block, const char *line, size_t number,
     const char *wanted = "```text";
     if (block->state == 2) { wanted = block->example < 4 ? expected[block->example] : "```"; }
     if (strcmp(line, wanted) != 0) {
-        (void)fprintf(stderr, "docs/excel-xll.md:%zu: first differing example line\nexpected: %s\nfound: %s\n", number, wanted, line);
+        (void)fprintf(stderr, "docs/excel-xll.md:%llu: first differing example line\nexpected: %s\nfound: %s\n", (unsigned long long)number, wanted, line);
         return 0;
     }
     if (block->state == 1) { block->state = 2; }
