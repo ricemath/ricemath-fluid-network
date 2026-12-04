@@ -100,8 +100,8 @@ def validation(params: list[str], fields: dict) -> list[str]:
         else:
             continue
         lines.extend([f"if {condition}",
-                      "    error('ricemath:fluidnetwork:invalid_input', "
-                      f"'Invalid {name} shape or fields.');", "end"])
+                      ("    error('ricemath:fluidnetwork:invalid_input', "
+                       f"'Invalid {name} shape or fields.');"), "end"])
     return lines
 
 
