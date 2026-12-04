@@ -50,7 +50,6 @@ macro_rules! boundary_tests {
             let before = out.map(<$t>::to_bits);
             let mut detail = Detail::default();
             // When the C caller requests gain at that boundary.
-            // SAFETY: curve and both outputs are live, aligned and disjoint.
             let code =
                 // SAFETY: curve and outputs point to live, aligned, disjoint objects.
                 unsafe { capi::$gain(&raw const curve, 1.0, 0.0, &raw mut out, &raw mut detail) };
@@ -75,7 +74,7 @@ macro_rules! boundary_tests {
 
         #[test]
         fn $pipe() {
-            let core: fluid::Pipe<$t> = fluid::Pipe {
+            let mut core: fluid::Pipe<$t> = fluid::Pipe {
                 start: 0,
                 end: 1,
                 length: 11.0,
@@ -92,6 +91,7 @@ macro_rules! boundary_tests {
             for open in [0, 1] {
                 // Given either valid open flag and the Manning law code.
                 pipe.open = open;
+                core.open = open == 1;
                 for flow in [-0.03, 0.0, 0.03] {
                     let expected = fluid::pipe_loss(fluid::Law::ChezyManning, &core, flow);
                     let mut out: [$t; 2] = [17.0; 2];
@@ -178,3 +178,52 @@ boundary_tests!(
     rm_fluidnetwork_pump_gain_f32,
     rm_fluidnetwork_pipe_loss_f32
 );
+
+#[test]
+fn invalid_law_preserves_outputs_and_reports_first_argument() {
+    // Given an unknown law code and an otherwise valid pipe.
+    let pipe = capi::RmPipe {
+        start: 0,
+        end: 1,
+        length: 11.0,
+        diameter: 0.4,
+        roughness: 0.02,
+        minor_loss: 0.0,
+        open: 1,
+    };
+    for kind in [-1, 3] {
+        let law = capi::RmLaw {
+            kind,
+            viscosity: 0.0,
+        };
+        let mut out = [17.0_f64, -19.0];
+        let before = out.map(f64::to_bits);
+        let mut detail = Detail::default();
+        // When called through the exported C function.
+        // SAFETY: pipe, outputs and detail are live, aligned and disjoint.
+        let code = unsafe {
+            capi::rm_fluidnetwork_pipe_loss(
+                law,
+                &raw const pipe,
+                0.0,
+                &raw mut out,
+                &raw mut detail,
+            )
+        };
+        // Then the positioned law error leaves output bits unchanged.
+        assert_eq!(code, 257);
+        assert_kind(code, 1, "invalid_input");
+        assert_text(detail.field, "law");
+        assert_text(detail.reason, "unknown law code");
+        assert_eq!(
+            detail,
+            Detail {
+                code,
+                field: detail.field,
+                reason: detail.reason,
+                ..Detail::default()
+            }
+        );
+        assert_eq!(out.map(f64::to_bits), before);
+    }
+}
