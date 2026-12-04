@@ -247,4 +247,4 @@ if have octave && have mkoctfile; then
   RICEMATH_FLUID_NETWORK_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 fi
 printf 'MATLAB steps: %s seconds\n' "$((SECONDS - matlab_start))"
-printf '\nGATE GREEN\n' 
+printf '\nGATE GREEN\n'
