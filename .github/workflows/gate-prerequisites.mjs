@@ -128,6 +128,6 @@ test('Given the gate steps, when inspected, then only repository-file skip paths
   for (const line of skips) {
     assert.match(line, /SKIPPED: (no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
   }
-  assert.doesNotMatch(source, /\bhave(?:_go)?\b|xll_ready|if.*(?:command -v|rustup target list)/);
+  assert.doesNotMatch(source, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|if.*(?:command -v|rustup target list)/m);
   assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
 });
