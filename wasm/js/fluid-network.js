@@ -33,8 +33,28 @@ export class FluidNetworkError extends Error {
   }
 }
 
+/**
+ * @typedef {import('./fluid-network.js').Arg} Arg
+ * @typedef {import('./fluid-network.js').Functions} Functions
+ * @typedef {Readonly<Record<string, number>> | import('./fluid-network.js').Values | number} Result
+ * @typedef {WebAssembly.Exports & {
+ *   memory: WebAssembly.Memory,
+ *   rm_fluidnetwork_wasm_function_count: () => number,
+ *   rm_fluidnetwork_wasm_function_name: (index: number) => number,
+ *   rm_fluidnetwork_wasm_status_name: (status: number) => number,
+ *   rm_fluidnetwork_wasm_error_ptr: () => number,
+ *   rm_fluidnetwork_wasm_args: (length: number) => number,
+ *   rm_fluidnetwork_wasm_result_ptr: () => number,
+ *   rm_fluidnetwork_wasm_result_len: () => number,
+ *   rm_fluidnetwork_wasm_version: () => number,
+ *   rm_fluidnetwork_wasm_call: (index: number) => number,
+ *   rm_fluidnetwork_wasm_call_f32: (index: number) => number
+ * }} ModuleExports
+ */
+
 // One row per function: member, function name, argument names, result.
 // A result is a name (one number), a list of names (an object) or null (an object with `values`).
+/** @type {[Exclude<keyof Functions, 'call'>, string, string, string | null][]} */
 const TABLE = [
   ['emitterFlow', 'emitter_flow', 'coefficient exponent pressure', 'flow slope'],
   ['pressureDemand', 'pressure_demand', 'required p_min p_required pressure exponent', 'flow slope'],
@@ -77,7 +97,24 @@ const SCALAR = new Set(['value', 'factor', 'resistance', 'length', 'area', 'volu
 const DETAIL_SIZE = 208;
 const decoder = new TextDecoder();
 
-/** Turns the result slots into a frozen number or object. */
+/**
+ * @overload
+ * @param {null} names
+ * @param {number[]} values
+ * @returns {import('./fluid-network.js').Values}
+ */
+/**
+ * @overload
+ * @param {string | null} names
+ * @param {number[]} values
+ * @returns {Result}
+ */
+/**
+ * Turns the result slots into a frozen number or object.
+ * @param {string | null} names
+ * @param {number[]} values
+ * @returns {Result}
+ */
 function shape(names, values) {
   if (names === null) return Object.freeze({ values: Object.freeze(values) });
   const fields = names.split(' ');
@@ -85,9 +122,14 @@ function shape(names, values) {
   return Object.freeze(Object.fromEntries(fields.map((name, i) => [name, values[i]])));
 }
 
-/** Flattens numbers, BigInt and nested arrays into a list of slot values. */
+/**
+ * Flattens numbers, BigInt and nested arrays into a list of slot values.
+ * @param {readonly Arg[]} args
+ * @returns {(number | bigint)[]}
+ */
 function flatten(args) {
-  return args.flat(Infinity);
+  // Infinity removes every array level; the recursive Arg type has only numeric leaves.
+  return /** @type {(number | bigint)[]} */ (args.flat(Infinity));
 }
 
 /**
@@ -96,15 +138,19 @@ function flatten(args) {
  * @param {{ hostCall?: (slot: number, x: number) => number }} [options] The callback of gga_solve.
  */
 export async function load(source, options = {}) {
-  const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(source);
+  const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(/** @type {BufferSource} */ (source));
   const hostCall = options.hostCall ?? (() => Number.NaN);
+  /** @type {(slot: number, x: number) => number} */
+  const callback = (slot, x) => hostCall(slot, x);
   const instance = await WebAssembly.instantiate(module, {
-    env: { rm_fluidnetwork_host_call: (slot, x) => hostCall(slot, x) },
+    env: { rm_fluidnetwork_host_call: callback },
   });
-  const exports = instance.exports;
+  // The module ABI supplies these memory and numeric function exports.
+  const exports = /** @type {ModuleExports} */ (instance.exports);
   const memory = exports.memory;
   // A view is made at each use: the memory can grow during an export call.
   const bytes = () => new Uint8Array(memory.buffer);
+  /** @param {number} ptr */
   const text = (ptr) => {
     const all = bytes();
     let end = ptr;
@@ -117,17 +163,32 @@ export async function load(source, options = {}) {
   );
   const numbers = new Map(functionNames.map((name, i) => [name, i]));
 
+  /**
+   * @param {number} status
+   * @param {string} input
+   * @param {string} reason
+   */
   const fail = (status, input, reason) =>
     new FluidNetworkError(status, text(exports.rm_fluidnetwork_wasm_status_name(status)), input, reason);
 
+  /** @param {number} status */
   const detailError = (status) => {
     const view = new DataView(memory.buffer, exports.rm_fluidnetwork_wasm_error_ptr(), DETAIL_SIZE);
+    /**
+     * @param {number} offset
+     * @param {number} size
+     */
     const field = (offset, size) => text(view.byteOffset + offset).slice(0, size);
     return fail(status, field(48, 32), field(80, 128));
   };
 
+  /** @param {'rm_fluidnetwork_wasm_call' | 'rm_fluidnetwork_wasm_call_f32'} entry */
   const make = (entry) => {
     const run = exports[entry];
+    /**
+     * @param {string} name
+     * @param {readonly Arg[]} [args]
+     */
     const call = (name, args = []) => {
       const number = numbers.get(name);
       if (number === undefined) throw fail(STATUS.BAD_CALL, 'name', 'unknown function');
@@ -144,6 +205,7 @@ export async function load(source, options = {}) {
       const length = exports.rm_fluidnetwork_wasm_result_len();
       return Array.from(new Float64Array(memory.buffer, start, length));
     };
+    /** @type {{ call: Functions['call'] } & Partial<Record<Exclude<keyof Functions, 'call'>, (...args: Arg[]) => Result>>} */
     const api = { call: (name, args) => shape(null, call(name, args)).values };
     for (const [member, name, , result] of TABLE) {
       api[member] = (...args) => shape(result, call(name, args));
