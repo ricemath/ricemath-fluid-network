@@ -13,3 +13,5 @@ Strict MinGW compilation, cppcheck and clang-tidy now pass with no XLL findings 
 Reviewed the complete diff against the pre-task checkout: only the five XLL files, gate insertion, AGENTS item, approved provenance text and required worker notes changed; 331 added lines before final notes.
 The normal Rust test suite passed. The gate is compiling and running its no_std suite next; Windows runtime timings remain unavailable because the required Rust target is absent.
 Scope and whitespace checks pass. The gate has passed no_std and embedded builds and reached Go lint; no XLL implementation changes remain.
+Gate stopped in existing Go staticcheck: its default cache is read-only. Rerunning with XDG_CACHE_HOME under target/; no repository or gate change is needed for that host restriction.
+Final runtime limitation: fresh-prefix and kept-prefix Wine harness seconds cannot be measured without x86_64-pc-windows-gnu; the gate explicitly skips those builds and runs. All four named C signatures remain available and unchanged.
