@@ -24,7 +24,7 @@ static XLOPER12 *values(const double *data, size_t n, int column) {
 }
 static int count_value(double v, size_t *out) {
     /* Exclude values not exactly representable as an Excel integer or size_t. */
-    if (!isfinite(v) || v < 0 || v > 9007199254740991.0 || floor(v) != v) { return 0; }
+    if (!(v >= 0) || v > 9007199254740991.0 || floor(v) != v) { return 0; }
     *out = (size_t)v; return 1;
 }
 static XLOPER12 *counts(double a, double b) {
