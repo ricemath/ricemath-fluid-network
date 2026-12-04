@@ -96,14 +96,14 @@ by the gateway. Inputs are copied; caller arrays are not modified.
 | `rm_fluidnetwork_tank_area` | `ricemath.fluidnetwork.tank_area(tank)` | tank | area |
 | `rm_fluidnetwork_tank_volume` | `ricemath.fluidnetwork.tank_volume(tank, level)` | tank, level | volume |
 | `rm_fluidnetwork_tank_step` | `ricemath.fluidnetwork.tank_step(tank, level, inflow, dt)` | tank, level, inflow, dt | new level |
-| `rm_fluidnetwork_tank_fill_time` | `ricemath.fluidnetwork.tank_fill_time(tank, level, inflow)` | tank, level, inflow | seconds to top level |
+| `rm_fluidnetwork_tank_fill_time` | `ricemath.fluidnetwork.tank_fill_time(tank, level, inflow)` | tank, level, inflow | seconds to boundary level |
 | `rm_fluidnetwork_ldlt_solve` | `ricemath.fluidnetwork.ldlt_solve(a, b)` | a, b | struct: a, b (factorization and solution) |
 | `rm_fluidnetwork_pattern_factor` | `ricemath.fluidnetwork.pattern_factor(factors, step, time)` | factors, step, time | factor |
 | `rm_fluidnetwork_check_slices` | `ricemath.fluidnetwork.check_slices(net, work, heads, flows)` | net, work, heads, flows | [] on success |
 | `rm_fluidnetwork_gga_solve` | `ricemath.fluidnetwork.gga_solve(net, loss, options)` | net, loss, options | struct: heads, flows, iterations, change |
 | `rm_fluidnetwork_curve_tank_volume` | `ricemath.fluidnetwork.curve_tank_volume(curve, level)` | curve, level | volume |
 | `rm_fluidnetwork_curve_tank_level` | `ricemath.fluidnetwork.curve_tank_level(curve, volume)` | curve, volume | level |
-| `rm_fluidnetwork_curve_tank_fill_time` | `ricemath.fluidnetwork.curve_tank_fill_time(curve, level, inflow)` | curve, level, inflow | seconds to top level |
+| `rm_fluidnetwork_curve_tank_fill_time` | `ricemath.fluidnetwork.curve_tank_fill_time(curve, level, inflow)` | curve, level, inflow | seconds to boundary level |
 | `rm_fluidnetwork_curve_tank_step` | `ricemath.fluidnetwork.curve_tank_step(curve, level, inflow, dt)` | curve, level, inflow, dt | new level |
 
 Tank scalar wrappers take a scalar struct `tank` with fields `elevation`, `init_level`,
