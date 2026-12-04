@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <stdlib.h>
+#include <corecrt.h>
 #include <wchar.h>
 #include "xll_abi.h"
 #include <minwindef.h>
