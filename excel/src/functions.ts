@@ -99,9 +99,12 @@ function curveSlots(range: Range): number[] {
  * @param work Scratch range, dimensionless; at least work_len values.
  * @param heads Head range, m; one per junction.
  * @param flows Flow range, m^3/s; one per pipe.
- * @returns Column of result slots, dimensionless; empty on success. */
-export const check_slices = (net: Range, work: Range, heads: Range, flows: Range): Range =>
-  call(() => column(engine().f64.checkSlices(net, list(work), list(heads), flows)));
+ * @returns TRUE when all slice lengths match, dimensionless. */
+export const check_slices = (net: Range, work: Range, heads: Range, flows: Range): boolean =>
+  call(() => {
+    engine().f64.checkSlices(net, list(work), list(heads), flows);
+    return true;
+  });
 /** Calculate the pipe Reynolds number.
  * @customfunction REYNOLDS
  * @param q Finite flow, m^3/s, either sign.
