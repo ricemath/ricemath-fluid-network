@@ -9,7 +9,7 @@ function test_part1()
     catalogue = regexp(header, 'int32_t rm_fluidnetwork_([a-z0-9_]+)\(', 'tokens');
     catalogue = cellfun(@(entry) entry{1}, catalogue, 'UniformOutput', false);
     catalogue = catalogue(~cellfun(@(name) ~isempty(regexp(name, '_f32$|^error_', 'once')), ...
-                                  catalogue));
+                                   catalogue));
     bound = ricemath_fluidnetwork_mex('functions');
     seen = {};
     for row = 1:numel(data{2})
@@ -43,7 +43,9 @@ function test_part1()
             expected = cellfun(@hex2num, strsplit(data{6}{row}, ','));
             assert(typecast(double(result(:)), 'uint64'), typecast(expected(:), 'uint64'));
             precision = 'double';
-            if strcmp(data{2}{row}, 'f32'), precision = 'single'; end
+            if strcmp(data{2}{row}, 'f32')
+                precision = 'single';
+            end
             assert(isa(result, precision));
         end
         seen{end + 1} = name;
@@ -58,8 +60,8 @@ function args = wrapper_args(name, args)
         case 'pipe_loss'
             law = struct('kind', args{1}, 'viscosity', args{2});
             pipe = cell2struct(args(3:9), ...
-                              {'start', 'end', 'length', 'diameter', 'roughness', ...
-                               'minor_loss', 'open'}, 2);
+                               {'start', 'end', 'length', 'diameter', 'roughness', ...
+                                'minor_loss', 'open'}, 2);
             args = {law, pipe, args{10}};
         case 'pump_curve_three_points'
             args = {reshape([args{:}], 2, 3).'};
@@ -67,7 +69,7 @@ function args = wrapper_args(name, args)
             args = {[args{1:3}], args{4:end}};
         case {'tank_area', 'tank_volume', 'tank_step', 'tank_fill_time'}
             tank = cell2struct(args(1:5), ...
-                              {'elevation', 'init_level', 'min_level', 'max_level', 'diameter'}, 2);
+                               {'elevation', 'init_level', 'min_level', 'max_level', 'diameter'}, 2);
             args = {tank, args{6:end}};
     end
 end
