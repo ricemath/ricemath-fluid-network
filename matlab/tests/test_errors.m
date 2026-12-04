@@ -1,0 +1,40 @@
+function test_errors()
+    % TEST_ERRORS Check both output forms for fixture error kinds and detail fields.
+    % Copyright (c) 2026 Kevin J. Rice
+    test_replay(true);
+end
+
+%!test
+%! % Given fixture errors, when called in both forms, then status and details agree.
+%! test_errors();
+
+%!test
+%! % Given invalid diameter, when two outputs are requested, then detail is returned.
+%! [result, err] = ricemath.fluidnetwork.reynolds(1, -1, 1);
+%! assert(isempty(result));
+%! assert(err.status, 513);
+%! assert(err.kind_name, 'invalid_input');
+%! assert(err.field, 'diameter');
+%! assert(err.position, 1);
+%! assert(err.message, 'invalid input diameter: must be finite and greater than 0');
+%! assert(~isfield(err, 'expected'));
+%! [result, err] = ricemath.fluidnetwork.reynolds(1, 1, 1);
+%! assert(~isempty(result)); assert(isempty(err));
+%! [result, err] = ricemath.fluidnetwork.version();
+%! assert(ischar(result)); assert(isempty(err));
+
+%!test
+%! % Given short buffers, when returned as detail, then only set numbers are present.
+%! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+%! [result, err] = ricemath.fluidnetwork.check_slices(net, [], 0, 0);
+%! assert(isempty(result)); assert(err.field, 'work');
+%! assert(err.expected, 4); assert(err.found, 0);
+%! assert(~isfield(err, 'index'));
+%! caught = false;
+%! try
+%!     ricemath.fluidnetwork.check_slices(net, [], 0, 0);
+%! catch thrown
+%!     caught = true;
+%!     assert(thrown.message, err.message);
+%! end
+%! assert(caught);
