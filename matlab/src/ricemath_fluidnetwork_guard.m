@@ -5,9 +5,10 @@ function [guarded, pending] = ricemath_fluidnetwork_guard(loss)
         error('ricemath:fluidnetwork:invalid_input', 'Loss must be a function handle.');
     end
     saved = [];
-    guarded = @evaluate;
-    pending = @raise_saved;
-    function pair = evaluate(index, flow)
+    guarded = @nEvaluate;
+    pending = @nRaiseSaved;
+
+    function pair = nEvaluate(index, flow)
         pair = [NaN; NaN];
         if ~isempty(saved)
             return
@@ -23,9 +24,11 @@ function [guarded, pending] = ricemath_fluidnetwork_guard(loss)
             saved = err;
         end
     end
-    function raise_saved()
+
+    function nRaiseSaved()
         if ~isempty(saved)
             rethrow(saved);
         end
     end
+
 end

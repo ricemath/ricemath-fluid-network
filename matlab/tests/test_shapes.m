@@ -32,7 +32,8 @@ end
 %!test
 %! % Given invalid lengths, when called, then the C input identifier is retained.
 %! calls = {@() ricemath.fluidnetwork.ldlt_solve([], 1), ...
-%!          @() ricemath.fluidnetwork.curve_tank_volume([0, 1, 2], 1)};
+%!          @() ricemath.fluidnetwork.curve_tank_volume([0, 1, 2], 1), ...
+%!          @() ricemath.fluidnetwork.pattern_factor([], 1, 0)};
 %! for index = 1:numel(calls)
 %!     caught = false;
 %!     try, calls{index}(); catch err
@@ -40,7 +41,6 @@ end
 %!     end
 %!     assert(caught);
 %! end
-%! assert(ricemath.fluidnetwork.pattern_factor([], 1, 0), 1);
 %! result = ricemath.fluidnetwork.ldlt_solve([], []);
 %! assert(size(result.b), [0, 1]);
 
