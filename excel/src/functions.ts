@@ -49,13 +49,20 @@ export function pressure_demand(
 export function ldlt_solve(a: number[][], b: number[][]): number[][] {
   return call(() => {
     const matrix = a.flat();
-    return engine().f64.ldltSolve([matrix.length, matrix], b).values.map((v): number[] => [v]);
+    return engine()
+      .f64.ldltSolve([matrix.length, matrix], b)
+      .values.map((v): number[] => [v]);
   });
 }
 
 function count(value: number, name: string): number {
   if (!Number.isInteger(value) || value < 0 || value > 16777216) {
-    throw new FluidNetworkError(STATUS.INVALID_INPUT, "invalid_input", name, "integer in 0..16777216");
+    throw new FluidNetworkError(
+      STATUS.INVALID_INPUT,
+      "invalid_input",
+      name,
+      "integer in 0..16777216",
+    );
   }
   return value;
 }

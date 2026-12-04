@@ -1,4 +1,4 @@
-import { FluidNetworkError, STATUS } from "../../wasm/js/fluid-network.js";
+import { FluidNetworkError } from "../../wasm/js/fluid-network.js";
 import type { Loaded } from "../../wasm/js/fluid-network.js";
 
 export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
@@ -24,8 +24,7 @@ export function call<T>(fn: () => T): T {
     return fn();
   } catch (error: unknown) {
     if (!(error instanceof FluidNetworkError)) throw error;
-    const code =
-      error.status === STATUS.INVALID_INPUT || error.status === STATUS.NO_VALUE ? "#NUM!" : "#VALUE!";
+    const code = error.code === "invalid_input" || error.code === "no_value" ? "#NUM!" : "#VALUE!";
     throw errorFactory(code, error.message);
   }
 }
