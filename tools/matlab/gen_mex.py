@@ -38,7 +38,7 @@ def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]
                           ("pipes", "RmPipe")):
         lines += [f'    const mxArray *{member} = member_array(args[0], "{member}");',
                   f"    size_t n_{member} = vector_count({member}, {len(fields[ctype])});",
-                  f"    {ctype}{suffix} *v_{member} = mxCalloc(n_{member} + 1, sizeof(*v_{member}));",
+                f"    {ctype}{suffix} *v_{member} = mxCalloc(n_{member} + 1, sizeof(*v_{member}));",
                   f"    for (size_t k = 0; k < n_{member}; ++k) {{"]
         for j, (t, field) in enumerate(fields[ctype]):
             value = f"read_number({member}, k + {j} * n_{member})"
@@ -110,7 +110,8 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
                   f"    {scalar} *work = mxCalloc(nw + 1, sizeof(*work));",
                   f"    {scalar} *heads = mxCalloc(n_junctions + 1, sizeof(*heads));",
                   f"    {scalar} *flows = mxCalloc(n_pipes + 1, sizeof(*flows));",
-                  f"    RmStats{suffix} stats = {{0}};", "    mxArray *guard = mxDuplicateArray(args[1]);"]
+                  f"    RmStats{suffix} stats = {{0}};",
+                  "    mxArray *guard = mxDuplicateArray(args[1]);"]
         calls += [f"loss_callback{suffix}", "guard", "options", "work", "nw",
                   "heads", "n_junctions", "flows", "n_pipes", "&stats"]
         cleanup += ["    mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);"]
@@ -118,7 +119,8 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         calls += [f"({scalar})scalar_number(args[{i}])" for i in range(1, len(SPECIAL[name]))]
         lines.append(f"    {scalar} out = 0;")
         calls.append("&out")
-    lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join([*calls, 'detail'])});")
+    calls.append("detail")
+    lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join(calls)});")
     code = "\n".join(lines + slice_result(name) + cleanup + ["    return status;", "}"])
     casts = r"\(double\)(?=read_number|scalar_|out|v[01]\[|heads\[|flows\[|stats.change)"
     return code if single else re.sub(casts, "", code)
@@ -256,7 +258,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "% Node and callback indices are zero based. Loss returns two real scalars [h, slope].",
             "% Buffers: columns in result.a/b or result.heads/flows; stats: iterations/change.",
             "% Errors: ricemath:fluidnetwork:<C kind>; callback errors retain their identifier.",
-            f"% {COPYRIGHT}", f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(args)}}}, true);",
+            f"% {COPYRIGHT}",
+            f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(args)}}}, true);",
             "end", ""])
         bound.append(name)
     files["+ricemath/+fluidnetwork/version.m"] = (
