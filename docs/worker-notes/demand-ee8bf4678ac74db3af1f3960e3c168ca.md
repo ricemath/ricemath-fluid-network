@@ -11,3 +11,4 @@ The writable-cache rerun passes Go lint with zero issues and Go race tests. Cros
 The gate now passes the original three findings and JavaScript replay (3196 rows, equal bits), but exposes three further critic findings in perl/t/lib/Replay.pm. I will refactor only those test-helper sites and rerun Perl checks.
 Refactored the replay helper catalogue loop, renamed record to decode_record, and extracted early-return argument decoding. Focused Perl critic and tidy checks pass; full Perl tests are running against native-generated references.
 All 4353 Perl tests pass in two seconds, including native bit replay and malformed protocol rejection. The final full gate is running with a writable cache.
+Complete: the full tools/gate.sh exits 0 and ends GATE GREEN with XDG_CACHE_HOME under the writable task temporary directory. JavaScript replay matches 3196 rows bit-for-bit; all 4353 Perl tests pass. No public API, arithmetic, fixture, or lint-baseline changes were needed.
