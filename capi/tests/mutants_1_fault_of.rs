@@ -52,6 +52,7 @@ macro_rules! boundary_tests {
             // When the C caller requests gain at that boundary.
             // SAFETY: curve and both outputs are live, aligned and disjoint.
             let code =
+                // SAFETY: curve and outputs point to live, aligned, disjoint objects.
                 unsafe { capi::$gain(&raw const curve, 1.0, 0.0, &raw mut out, &raw mut detail) };
             // Then the exact core reason survives, with no numeric fields or output writes.
             assert_eq!(code, 4);
