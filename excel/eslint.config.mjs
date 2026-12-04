@@ -17,7 +17,11 @@ const parsed = ts.parseJsonConfigFileContent(
   ts.sys,
   root,
 );
-const program = ts.createProgram(parsed.fileNames, parsed.options);
+const program = ts.createProgram(parsed.fileNames, {
+  ...parsed.options,
+  types: ["node"],
+  typeRoots: [resolve(prefix, "node_modules/@types")],
+});
 export default tseslint.config({
   files: ["excel/src/**/*.ts", "excel/tests/**/*.ts"],
   extends: [...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],

@@ -37,6 +37,7 @@ await test("Given f64 inputs, when dispatched, then wrapper bits and Excel shape
 await test("Given invalid inputs, when called, then Excel errors name the input", (): void => {
   assert.throws((): unknown => emitter_flow(-1, 0.5, 10), /#NUM!.*coefficient/);
   assert.throws((): unknown => ldlt_solve([[0]], [[1]]), /#VALUE!/);
+  assert.throws((): unknown => emitter_flow(Number.MAX_VALUE, 2, 2), /#NUM!/);
   for (const value of [-1, 0.5, NaN, Infinity, 2 ** 32]) {
     assert.throws((): unknown => work_len(value, 1), /#NUM!.*junctions/);
     assert.throws((): unknown => work_len(1, value), /#NUM!.*pipes/);
