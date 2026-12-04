@@ -563,7 +563,8 @@ static int32_t slice_gga_solve(const mxArray **args,
     double *heads = mxCalloc(n_junctions + 1, sizeof(double));
     double *flows = mxCalloc(n_pipes + 1, sizeof(double));
     RmStats stats = {0};
-    int32_t status = rm_fluidnetwork_gga_solve(net, loss_callback, (void *)args[1], options, work, nw, heads, n_junctions, flows, n_pipes, &stats, detail);
+    mxArray *guard = mxDuplicateArray(args[1]);
+    int32_t status = rm_fluidnetwork_gga_solve(net, loss_callback, guard, options, work, nw, heads, n_junctions, flows, n_pipes, &stats, detail);
     const char *names[] = {"heads", "flows", "iterations", "change"};
     *result = mxCreateStructMatrix(1, 1, 4, names);
     mxArray *r0 = mxCreateDoubleMatrix((mwSize)n_junctions, 1, mxREAL);
@@ -581,7 +582,7 @@ static int32_t slice_gga_solve(const mxArray **args,
     mxFree(v_junctions);
     mxFree(v_fixed);
     mxFree(v_pipes);
-    mxFree(work); mxFree(heads); mxFree(flows);
+    mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);
     mxFree(scratch.data);
     return status;
 }
@@ -623,7 +624,8 @@ static int32_t slice_gga_solve_f32(const mxArray **args,
     float *heads = mxCalloc(n_junctions + 1, sizeof(float));
     float *flows = mxCalloc(n_pipes + 1, sizeof(float));
     RmStats_f32 stats = {0};
-    int32_t status = rm_fluidnetwork_gga_solve_f32(net, loss_callback_f32, (void *)args[1], options, work, nw, heads, n_junctions, flows, n_pipes, &stats, detail);
+    mxArray *guard = mxDuplicateArray(args[1]);
+    int32_t status = rm_fluidnetwork_gga_solve_f32(net, loss_callback_f32, guard, options, work, nw, heads, n_junctions, flows, n_pipes, &stats, detail);
     const char *names[] = {"heads", "flows", "iterations", "change"};
     *result = mxCreateStructMatrix(1, 1, 4, names);
     mxArray *r0 = mxCreateDoubleMatrix((mwSize)n_junctions, 1, mxREAL);
@@ -641,7 +643,7 @@ static int32_t slice_gga_solve_f32(const mxArray **args,
     mxFree(v_junctions);
     mxFree(v_fixed);
     mxFree(v_pipes);
-    mxFree(work); mxFree(heads); mxFree(flows);
+    mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);
     mxFree(scratch.data);
     return status;
 }

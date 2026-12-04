@@ -125,10 +125,11 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
                   f"    {scalar} *work = mxCalloc(nw + 1, sizeof({scalar}));",
                   f"    {scalar} *heads = mxCalloc(n_junctions + 1, sizeof({scalar}));",
                   f"    {scalar} *flows = mxCalloc(n_pipes + 1, sizeof({scalar}));",
-                  f"    RmStats{suffix} stats = {{0}};"]
-        calls += [f"loss_callback{suffix}", "(void *)args[1]", "options", "work", "nw",
+                  f"    RmStats{suffix} stats = {{0}};",
+                  "    mxArray *guard = mxDuplicateArray(args[1]);"]
+        calls += [f"loss_callback{suffix}", "guard", "options", "work", "nw",
                   "heads", "n_junctions", "flows", "n_pipes", "&stats"]
-        cleanup += ["    mxFree(work); mxFree(heads); mxFree(flows);"]
+        cleanup += ["    mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);"]
     else:
         calls += [f"({scalar})scalar_number(args[{i}])" for i in range(1, len(SPECIAL[name]))]
         lines.append(f"    {scalar} out = 0;")
