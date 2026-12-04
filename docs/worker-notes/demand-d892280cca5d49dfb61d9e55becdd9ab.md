@@ -13,3 +13,5 @@ Scope review: changes are limited to the generator, eight regenerated wrappers, 
 Focused verification: 6/6 Octave blocks pass in 29.26 seconds, replaying 2556 native cases across 23 bound functions. Generated-file check, ruff, mh_style, mh_lint, and mh_metric pass.
 Full gate remains in first-time Go cross builds; no failures since redirecting the cache. Final whitespace and generated-output checks pass.
 Full gate passed Go cross builds, 1177 C smoke checks, and C documentation examples; Perl checks are running before the MATLAB steps. No changes beyond the named MATLAB paths and required notes.
+MATLAB gate steps all pass in 24 seconds, including generated output checks, miss_hit, gcc/clang-tidy/cppcheck, MEX build, and all six Octave blocks. Full gate is finishing the existing Excel checks.
+Finished: full project gate exited 0 with GATE GREEN using XDG_CACHE_HOME under target/. All requested part 1 infrastructure is present; validation gaps are fixed and covered. No C API, fixtures, dependency files, or existing gate steps changed.
