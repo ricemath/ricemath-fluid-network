@@ -38,3 +38,11 @@ After the new tests: 63 mutants, zero missed, 48 caught, 14 unviable and 1 timeo
 Thus all three supplied survivors fail tests; the text mutation still times out.
 All 25 C API tests pass, including the six new tests; the five new exported-call
 tests complete together in less than one second.
+
+The full gate passes workspace tests, no_std tests, clippy, C checks and the
+WebAssembly replay, but stops before `GATE GREEN` on pre-existing Perl lint
+violations. `perl/t/10-replay.t` has uninitialized `local` at line 12 and `die`
+at lines 58 and 60; `perl/t/lib/Replay.pm` also has existing lint findings at
+lines 19, 96 and 213. Neither file differs from the supplied baseline.
+The rerun uses writable XDG and golangci-lint caches under `target/` because
+the default staticcheck cache is read-only in this environment.
