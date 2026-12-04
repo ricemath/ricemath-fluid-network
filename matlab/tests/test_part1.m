@@ -69,7 +69,8 @@ function args = wrapper_args(name, args)
             args = {[args{1:3}], args{4:end}};
         case {'tank_area', 'tank_volume', 'tank_step', 'tank_fill_time'}
             tank = cell2struct(args(1:5), ...
-                               {'elevation', 'init_level', 'min_level', 'max_level', 'diameter'}, 2);
+                               {'elevation', 'init_level', 'min_level', 'max_level', ...
+                                'diameter'}, 2);
             args = {tank, args{6:end}};
     end
 end
