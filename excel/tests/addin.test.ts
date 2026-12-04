@@ -35,7 +35,12 @@ await test("Given JSDoc, when checked, then 33 functions match and changes name 
     assert.match(String(result.stderr), /EMITTER_FLOW.*line/i);
     assert.equal(command(root, "functions-json").status, 0);
     assert.equal(command(root, "functions-json", "--check").status, 0);
-    edit(root, "src/functions.ts", "@param coefficient Changed coefficient >= 0, m^3/s at 1 m of head.", "@param coefficient");
+    edit(
+      root,
+      "src/functions.ts",
+      "@param coefficient Changed coefficient >= 0, m^3/s at 1 m of head.",
+      "@param coefficient",
+    );
     assert.match(String(command(root, "functions-json").stderr), /EMITTER_FLOW/);
   });
 });
@@ -48,7 +53,12 @@ await test("Given missing descriptions, when generated, then the function is nam
 await test("Given a manifest, when checked, then invalid namespace, resources and XML fail", (): void => {
   sandbox((root): void => {
     assert.equal(command(root, "check-manifest").status, 0);
-    for (const [from, to] of [["FLUIDNETWORK", "WRONG"], ["functions.html", "missing.html"], ["</Id>", "</Bad>"], ["0.1.0.0", "0.2.0.0"]]) {
+    for (const [from, to] of [
+      ["FLUIDNETWORK", "WRONG"],
+      ["functions.html", "missing.html"],
+      ["</Id>", "</Bad>"],
+      ["0.1.0.0", "0.2.0.0"],
+    ]) {
       const file = join(root, "excel/manifest.xml");
       const original = readFileSync(file, "utf8");
       writeFileSync(file, original.replace(from ?? "", to ?? ""));
@@ -58,9 +68,13 @@ await test("Given a manifest, when checked, then invalid namespace, resources an
   });
 });
 await test("Given metadata, when registering, then the map contains exactly every id", (): void => {
-  const metadata = JSON.parse(readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8")) as { functions: { id: string }[] };
+  const metadata = JSON.parse(
+    readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
+  ) as { functions: { id: string }[] };
   const source = readFileSync(new URL("../src/register.ts", import.meta.url), "utf8");
-  const ids = [...source.matchAll(/^  ([A-Z_]+): functions\./gm)].map((match): string => match[1] ?? "");
+  const ids = [...source.matchAll(/^  ([A-Z_]+): functions\./gm)].map(
+    (match): string => match[1] ?? "",
+  );
   assert.equal(metadata.functions.length, 33);
   assert.deepEqual(ids.sort(), metadata.functions.map((fn): string => fn.id).sort());
 });
@@ -69,7 +83,15 @@ await test("Given tsc, when built without wasm, then layout and resources exist"
     const result = command(root, "build", "dist");
     assert.equal(result.status, 0, String(result.stderr));
     assert.match(String(result.stdout), /SKIPPED:.*wasm/);
-    for (const file of ["excel/src/register.js", "excel/src/functions.js", "excel/src/engine.js", "wasm/js/fluid-network.js", "excel/src/functions.html", "excel/generated/functions.json", "excel/manifest.xml"]) {
+    for (const file of [
+      "excel/src/register.js",
+      "excel/src/functions.js",
+      "excel/src/engine.js",
+      "wasm/js/fluid-network.js",
+      "excel/src/functions.html",
+      "excel/generated/functions.json",
+      "excel/manifest.xml",
+    ]) {
       assert.ok(existsSync(join(root, "dist", file)), file);
     }
     edit(root, "manifest.xml", "functions.html", "missing.html");
