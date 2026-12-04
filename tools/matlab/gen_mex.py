@@ -89,32 +89,25 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
              "    mxArray **result, RmFluidnetworkErrorDetail *detail) {"]
     calls, cleanup = [], []
     width = 2 if name.startswith("curve_tank_") else 1
-    if name in {"ldlt_solve", "pattern_factor"} or name.startswith("curve_tank_"):
-        inputs = 2 if name == "ldlt_solve" else 1
-        for i in range(inputs):
-            lines += [f"    size_t n{i} = vector_count(args[{i}], {width});",
-                      f"    {scalar} *v{i} = mxCalloc(n{i} * {width} + 1, sizeof({scalar}));",
-                      f"    for (size_t k = 0; k < n{i} * {width}; ++k) {{",
-                      f"        v{i}[k] = ({scalar})read_number(args[{i}], "
-                      + (f"k / 2 + (k % 2) * n{i}" if width == 2 else "k") + ");",
-                      "    }"]
-            cleanup.append(f"    mxFree(v{i});")
-            calls += [f"(const {scalar} (*)[2])v{i}" if width == 2 else f"v{i}", f"n{i}"]
-    else:
+    if name in {"check_slices", "gga_solve"}:
         net_lines, cleanup = network_adapter(fields, suffix, scalar)
         lines += net_lines
         calls = ["net"]
+    inputs = range(1, 4) if name == "check_slices" else range(
+        0 if name == "gga_solve" else (2 if name == "ldlt_solve" else 1))
+    for i in inputs:
+        lines += [f"    size_t n{i} = vector_count(args[{i}], {width});",
+                  f"    {scalar} *v{i} = mxCalloc(n{i} * {width} + 1, sizeof({scalar}));",
+                  f"    for (size_t k = 0; k < n{i} * {width}; ++k) {{",
+                  f"        v{i}[k] = ({scalar})read_number(args[{i}], "
+                  + (f"k / 2 + (k % 2) * n{i}" if width == 2 else "k") + ");", "    }"]
+        cleanup.append(f"    mxFree(v{i});")
+        calls += [f"(const {scalar} (*)[2])v{i}" if width == 2 else f"v{i}", f"n{i}"]
     if name == "ldlt_solve":
         lines += ["    size_t bytes = scratch_bytes(n0 + n1);",
                   "    RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};"]
         calls.append("scratch")
         cleanup.append("    mxFree(scratch.data);")
-    elif name == "check_slices":
-        for i in range(1, 4):
-            lines += [f"    size_t n{i} = vector_count(args[{i}], 1);",
-                      f"    {scalar} *v{i} = mxCalloc(n{i} + 1, sizeof({scalar}));"]
-            calls += [f"v{i}", f"n{i}"]
-            cleanup.append(f"    mxFree(v{i});")
     elif name == "gga_solve":
         lines += [(f"    RmOptions{suffix} options = {{({scalar})scalar_member(args[2], "
                   '"tolerance"), read_size_t(scalar_member(args[2], "max_iterations"))};'),
@@ -129,7 +122,7 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         calls += [f"loss_callback{suffix}", "guard", "options", "work", "nw",
                   "heads", "n_junctions", "flows", "n_pipes", "&stats"]
         cleanup += ["    mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);"]
-    else:
+    elif name != "check_slices":
         calls += [f"({scalar})scalar_number(args[{i}])" for i in range(1, len(SPECIAL[name]))]
         lines.append(f"    {scalar} out = 0;")
         calls.append("&out")
