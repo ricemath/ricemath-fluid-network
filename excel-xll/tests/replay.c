@@ -60,10 +60,10 @@ static int replay_parts(unsigned fn, const double *a, size_t n, size_t ends[4]) 
 #define CALL_QQB p(&q[0],&q[1],a[ends[1]])
 #define CALL_QQ CALL_SOLVE
 #define CALL_Q4 p(&q[0],&q[1],&q[2],&q[3])
-#define UDF(f, id, shape, help) static XLOPER12 *invoke_##f(HMODULE dll, double *a, XLOPER12 *q, const size_t *ends) { (void)a; (void)q; (void)ends; XLOPER12 *(WINAPI *p)(PARAM_##shape) = NULL; load(dll,"xll_" #f,(void *)&p,sizeof p); return p == NULL ? NULL : CALL_##shape; }
+#define UDF(f, id, shape, help) static XLOPER12 *invoke_##f(HMODULE dll, const double *a, XLOPER12 *q, const size_t *ends) { (void)a; (void)q; (void)ends; XLOPER12 *(WINAPI *p)(PARAM_##shape) = NULL; load(dll,"xll_" #f,(void *)&p,sizeof p); return p == NULL ? NULL : CALL_##shape; }
 #include "udf_list.h"
 #undef UDF
-static const struct { const char *name; XLOPER12 *(*invoke)(HMODULE,double *,XLOPER12 *,const size_t *); } invocations[] = {
+static const struct { const char *name; XLOPER12 *(*invoke)(HMODULE,const double *,XLOPER12 *,const size_t *); } invocations[] = {
 #define UDF(f, id, shape, help) {#f,invoke_##f},
 #include "udf_list.h"
 #undef UDF
