@@ -27,7 +27,7 @@ def convert(ctype: str, index: int) -> str:
     return f"({ctype})({value})"
 
 
-def argument(decl: str, single: bool, fields: dict) -> tuple[str, list[str], str]:
+def argument(decl: str, fields: dict, *, single: bool) -> tuple[str, list[str], str]:
     """Describe a fixed scalar, struct, or fixed-array input."""
     name = re.search(r"\b(\w+)(?:\)\[[^;]*)?$", decl)[1]
     ctype = decl.removeprefix("const ").split()[0]
@@ -44,7 +44,7 @@ def argument(decl: str, single: bool, fields: dict) -> tuple[str, list[str], str
     return name, [name], actual
 
 
-def adapter(name: str, params: list[str], fields: dict, single: bool) -> tuple[str, list[str]]:
+def adapter(name: str, params: list[str], fields: dict, *, single: bool) -> tuple[str, list[str]]:
     """Emit one typed adapter; arrays retain their C row ordering."""
     suffix = "_f32" if single else ""
     output = params[-2]
@@ -54,7 +54,7 @@ def adapter(name: str, params: list[str], fields: dict, single: bool) -> tuple[s
              "    double *result, RmFluidnetworkErrorDetail *detail) {"]
     expressions, calls = [], []
     for param in params[:-2]:
-        argname, entries, ctype = argument(param, single, fields)
+        argname, entries, ctype = argument(param, fields, single=single)
         base = ctype.removesuffix("_f32")
         types = [t.replace("double", "float") if single else t for t, _ in fields[base]] \
             if base in fields else [ctype] * len(entries)
@@ -73,8 +73,8 @@ def adapter(name: str, params: list[str], fields: dict, single: bool) -> tuple[s
     lines.append(f"    {outtype} out{f'[{width}]' if width > 1 else ''} = {{0}};")
     calls.extend(["&out", "detail"])
     lines.append(f"    const int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join(calls)});")
-    for i in range(width):
-        lines.append(f"    result[{i}] = (double)out" + (f"[{i}];" if width > 1 else ";"))
+    lines.extend(f"    result[{i}] = (double)out" + (f"[{i}];" if width > 1 else ";")
+                 for i in range(width))
     lines.extend(["    return status;", "}"])
     return "\n".join(lines), expressions
 
@@ -94,9 +94,9 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             continue
         params = signature.split(", ")
         for single in (False, True):
-            code, expressions = adapter(name, params, fields, single)
+            code, expressions = adapter(name, params, fields, single=single)
             table.append(code)
-        args = [argument(p, False, fields)[0] for p in params[:-2]]
+        args = [argument(p, fields, single=False)[0] for p in params[:-2]]
         width = re.search(r"\[(\d)\]", params[-2])
         rows.append(f'    {{"{name}", {len(expressions)}, {width[1] if width else 1}, '
                     f'call_{name}, call_{name}_f32}},')
@@ -108,7 +108,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         helptext.extend(["% Output: C out entries in the last dimension; input shape retained.",
                          "% Errors: ricemath:fluidnetwork:<C kind name> with C detail.",
                          f"% {COPYRIGHT}"])
-        helptext.extend([f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(expressions)}}});",
+        call = f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(expressions)}}});"
+        helptext.extend([call,
                          "end", ""])
         files[f"+ricemath/+fluidnetwork/{name}.m"] = "\n".join(helptext)
         bound.append(name)
@@ -142,7 +143,8 @@ def main() -> int:
         if old != new or name not in files:
             different = True
             if options.check:
-                print("".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True),
+                print("".join(difflib.unified_diff(
+                    old.splitlines(keepends=True), new.splitlines(keepends=True),
                                                  fromfile=name, tofile=name + " (generated)")))
                 print(f"generated file mismatch: {name}")
             elif name in files:
