@@ -9,3 +9,5 @@ Confirmed and fixed a failing regression: manifest validation ignored missing re
 Checking HTTP and relative URL variants next; focused Node tests and full gate remain the validation route.
 Extended the manifest regression to HTTP and relative resource URLs, which were also ignored; validation now examines resource elements.
 Added byte-for-byte wasm copy coverage alongside the existing missing-wasm build test, without executing the copy-test bytes.
+Focused add-in tests pass in about six seconds, including the new URL validation and wasm-copy regressions.
+The gate has passed standard Rust tests and reached no_std checks; checking Excel formatting and strict lint in parallel.
