@@ -85,7 +85,7 @@ static void new_edges(HMODULE dll) {
     error_is(unit(-1),xlerrNum); error_is(unit(0.5),xlerrNum); error_is(unit(10),xlerrNum); error_is(unit(HUGE_VAL),xlerrNum);
     XLOPER12 cell={.val.num=0,.xltype=xltypeNum}; XLOPER12 odd={.val.array={&cell,1,1},.xltype=xltypeMulti}; error_is(curve(&odd,0),xlerrNum);
     XCHAR empty[]={0}; XLOPER12 text_input={.val.str=empty,.xltype=xltypeStr}; RmInpCounts expected_counts={0}; const uint8_t empty_bytes[]={0};
-    check(rm_fluidnetwork_inp_counts(empty_bytes,0,&expected_counts,NULL) == 0); double expected[]={ (double)expected_counts.junctions,(double)expected_counts.reservoirs,(double)expected_counts.tanks,(double)expected_counts.pipes }; bits(count(&text_input),expected,4);
+    check(rm_fluidnetwork_inp_counts(empty_bytes,0,&expected_counts,NULL) == 0); const double expected[]={ (double)expected_counts.junctions,(double)expected_counts.reservoirs,(double)expected_counts.tanks,(double)expected_counts.pipes }; bits(count(&text_input),expected,4);
 }
 int main(int argc, char **argv) {
     wchar_t path[1024];
