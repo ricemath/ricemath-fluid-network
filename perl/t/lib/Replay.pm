@@ -217,11 +217,11 @@ sub arguments_for {
 sub leading_arguments {
     my ( $name, $slots ) = @_;
     return [ decode_record( $slots, [qw(kind viscosity)] ), decode_record( $slots, \@pipe ) ]
-        if $name eq pipe_loss;
-    return [ [ map { take( $slots, 2 ) } 1 .. 3 ] ] if $name eq pump_curve_three_points;
-    return [ take( $slots, 3 ) ] if $name eq pump_gain || $name eq pump_flow_at_head;
+        if $name eq 'pipe_loss';
+    return [ [ map { take( $slots, 2 ) } 1 .. 3 ] ] if $name eq 'pump_curve_three_points';
+    return [ take( $slots, 3 ) ] if $name eq 'pump_gain' || $name eq 'pump_flow_at_head';
     return [ decode_record( $slots, \@tank ) ] if $name =~ /\Atank_/msx;
-    return [ numbers($slots) ] if $name eq pattern_factor;
+    return [ numbers($slots) ] if $name eq 'pattern_factor';
     if ( $name =~ /\Acurve_/msx ) {
         my $count = size($slots);
         return [ [ map { take( $slots, 2 ) } 1 .. $count ] ];
