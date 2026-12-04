@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
 export function decode(bits: string): number[] {
   if (bits === "-") return [];
   const view = new DataView(new ArrayBuffer(8));
@@ -10,7 +9,6 @@ export function decode(bits: string): number[] {
     return view.getFloat64(0);
   });
 }
-
 export async function rows(path: string | URL): Promise<string[][]> {
   return (await readFile(path, "utf8"))
     .trimEnd()
@@ -18,7 +16,6 @@ export async function rows(path: string | URL): Promise<string[][]> {
     .filter((line): boolean => !!line && !line.startsWith("#") && !line.startsWith("function\t"))
     .map((line): string[] => line.split("\t"));
 }
-
 export async function references(): Promise<string[][]> {
   const path = process.env.RICEMATH_FLUID_NETWORK_RESULTS;
   assert.ok(path, "RICEMATH_FLUID_NETWORK_RESULTS must name native fixture results");
