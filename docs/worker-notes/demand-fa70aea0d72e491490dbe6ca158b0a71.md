@@ -5,3 +5,5 @@ The requested files already exist in the supplied head; inspect and test them be
 The manifest contains literal truncation markers; the focused tests will establish the current failure before repairs.
 Initial add-in tests pass; the displayed XML truncation was a tool rendering artifact, not file damage.
 Added a regression for single-quoted manifest resource URLs; running it before updating validation. Full gate is underway.
+Confirmed and fixed a failing regression: manifest validation ignored missing resource URLs written with single quotes.
+Checking HTTP and relative URL variants next; focused Node tests and full gate remain the validation route.
