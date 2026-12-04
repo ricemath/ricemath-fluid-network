@@ -1,4 +1,4 @@
-function result = darcy_weisbach_loss(q, length, diameter, roughness, viscosity)
+function [result, err] = darcy_weisbach_loss(q, length, diameter, roughness, viscosity)
 % DARCY_WEISBACH_LOSS C library hydraulic calculation.
 % Usage: result = ricemath.fluidnetwork.darcy_weisbach_loss(q, length, diameter, roughness, viscosity)
 % Input q: m^3/s.
@@ -7,7 +7,12 @@ function result = darcy_weisbach_loss(q, length, diameter, roughness, viscosity)
 % Input roughness: m.
 % Input viscosity: m^2/s.
 % Output: C out entries in the last dimension; input shape retained.
-% Errors: ricemath:fluidnetwork:<C kind name> with C detail.
+% Errors: one output throws ricemath:fluidnetwork:<C kind>.
+% Two outputs return [] and err, with the set detail fields.
 % Copyright (c) 2026 Kevin J. Rice
-result = ricemath_fluidnetwork_call('darcy_weisbach_loss', {q, length, diameter, roughness, viscosity});
+if nargout > 1
+    [result, err] = ricemath_fluidnetwork_call('darcy_weisbach_loss', {q, length, diameter, roughness, viscosity});
+else
+    result = ricemath_fluidnetwork_call('darcy_weisbach_loss', {q, length, diameter, roughness, viscosity});
+end
 end

@@ -66,6 +66,42 @@ static void loss_callback_f32(size_t index, float q, float *pair, void *ctx) {
     loss_callback(index, (double)q, values, ctx);
     pair[0] = (float)values[0]; pair[1] = (float)values[1];
 }
+static mxArray *empty_matrix(void) {
+    return mxCreateDoubleMatrix(0, 0, mxREAL);
+}
+static void clear_error(mxArray **err) {
+    if (err != NULL) { *err = empty_matrix(); }
+}
+static double u64_number(uint64_t value) {
+    return (double)value;
+}
+/* High bytes of a C status are the 1-based argument position; -1 means none. */
+static double argument_position(int32_t status) {
+    if (status < 256) {
+        return -1.0;
+    }
+    const int32_t position = status / 256 - 1;
+    return (double)position;
+}
+static mxArray *detail_struct(int32_t status, const RmFluidnetworkErrorDetail *detail) {
+    const char *names[] = {
+        "status", "kind_name", "field", "reason", "set", "position",
+        "expected", "found", "index", "expected_value", "found_value"
+    };
+    mxArray *out = mxCreateStructMatrix(1, 1, 11, names);
+    mxSetField(out, 0, "status", mxCreateDoubleScalar((double)status));
+    mxSetField(out, 0, "kind_name", mxCreateString(rm_fluidnetwork_error_kind_name(status)));
+    mxSetField(out, 0, "field", mxCreateString(detail->field));
+    mxSetField(out, 0, "reason", mxCreateString(detail->reason));
+    mxSetField(out, 0, "set", mxCreateDoubleScalar((double)detail->set));
+    mxSetField(out, 0, "position", mxCreateDoubleScalar(argument_position(status)));
+    mxSetField(out, 0, "expected", mxCreateDoubleScalar(u64_number(detail->expected)));
+    mxSetField(out, 0, "found", mxCreateDoubleScalar(u64_number(detail->found)));
+    mxSetField(out, 0, "index", mxCreateDoubleScalar(u64_number(detail->index)));
+    mxSetField(out, 0, "expected_value", mxCreateDoubleScalar(detail->expected_value));
+    mxSetField(out, 0, "found_value", mxCreateDoubleScalar(detail->found_value));
+    return out;
+}
 static void check_status(int32_t status, const RmFluidnetworkErrorDetail *detail) {
     if (status != 0) {
         char identifier[100];
@@ -74,8 +110,31 @@ static void check_status(int32_t status, const RmFluidnetworkErrorDetail *detail
         mexErrMsgIdAndTxt(identifier, "%s: %s", detail->field, detail->reason);
     }
 }
+static void report_status(int32_t status, const RmFluidnetworkErrorDetail *detail,
+                          mxArray **result, mxArray **err) {
+    if (status == 0) {
+        if (err != NULL) {
+            *err = empty_matrix();
+        }
+        return;
+    }
+    if (err != NULL) {
+        if (*result != NULL) {
+            mxDestroyArray(*result);
+        }
+        *result = empty_matrix();
+        *err = detail_struct(status, detail);
+        return;
+    }
+    if (*result != NULL) {
+        mxDestroyArray(*result);
+        *result = NULL;
+    }
+    check_status(status, detail);
+}
 #include "ricemath_fluidnetwork_mex_table.h"
-static void evaluate(const Entry *entry, mxArray **output, int nrhs, const mxArray **prhs) {
+static void evaluate(const Entry *entry, mxArray **output, mxArray **err,
+                     int nrhs, const mxArray **prhs) {
     if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
     const size_t count = mxGetNumberOfElements(prhs[2]);
     for (int arg = 2; arg < nrhs; ++arg) {
@@ -88,18 +147,34 @@ static void evaluate(const Entry *entry, mxArray **output, int nrhs, const mxArr
         RmFluidnetworkErrorDetail detail = {0};
         const Call call = mxIsLogicalScalarTrue(prhs[1]) ? entry->narrow : entry->wide;
         const int32_t status = call(prhs + 2, item, values, &detail);
-        check_status(status, &detail);
+        if (status != 0) {
+            report_status(status, &detail, output, err);
+            return;
+        }
         for (int col = 0; col < entry->outputs; ++col) {
             ((double *)mxGetData(*output))[item + count * (size_t)col] = values[col];
         }
     }
+    clear_error(err);
+}
+static void evaluate_slice(const SliceEntry *entry, mxArray **output, mxArray **err,
+                           int nrhs, const mxArray **prhs) {
+    if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
+    RmFluidnetworkErrorDetail detail = {0};
+    const SliceCall calls[2] = {entry->wide, entry->narrow};
+    mxArray *produced = NULL;
+    const int32_t status = calls[mxIsLogicalScalarTrue(prhs[1])](prhs + 2, &produced, &detail);
+    report_status(status, &detail, &produced, err);
+    *output = produced == NULL ? empty_matrix() : produced;
 }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[100];
-    if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
+    if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], name, sizeof(name)) != 0) { bad_input(); }
+    mxArray **err = nlhs > 1 ? &plhs[1] : NULL;
     if (strcmp(name, "version") == 0 && nrhs == 1) {
         plhs[0] = mxCreateString(rm_fluidnetwork_version());
+        clear_error(err);
         return;
     }
     const size_t count = sizeof(entries) / sizeof(entries[0]);
@@ -113,21 +188,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
         for (size_t i = 0; i < slices; ++i) {
             mxSetCell(plhs[0], (mwIndex)(count + i + 1), mxCreateString(slice_entries[i].name));
         }
+        clear_error(err);
         return;
     }
     for (size_t i = 0; i < slices; ++i) {
         const SliceEntry *entry = &slice_entries[i];
         if (strcmp(name, entry->name) == 0) {
-            if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
-            RmFluidnetworkErrorDetail detail = {0};
-            const SliceCall calls[2] = {entry->wide, entry->narrow};
-            check_status(calls[mxIsLogicalScalarTrue(prhs[1])](prhs + 2, &plhs[0], &detail), &detail);
+            evaluate_slice(entry, &plhs[0], err, nrhs, prhs);
             return;
         }
     }
     for (size_t i = 0; i < count; ++i) {
         if (strcmp(name, entries[i].name) == 0) {
-            evaluate(&entries[i], &plhs[0], nrhs, prhs);
+            evaluate(&entries[i], &plhs[0], err, nrhs, prhs);
             return;
         }
     }
