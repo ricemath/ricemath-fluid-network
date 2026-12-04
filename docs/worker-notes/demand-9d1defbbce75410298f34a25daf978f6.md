@@ -5,3 +5,4 @@ Intent: two-output MATLAB error form and Octave replay of fixture rows with the 
 Plan: read the call helper, mex core, generated wrappers, fixture result format and part-1 tests. Then implement `[r, err] = f(...)` without a throw, keep the one-output throw, and add `test_errors.m` plus `test_replay.m`. Owner R5(a) widens the row to `gen_mex.py`, `mex_core.c` and regenerated wrappers. Gate must end GATE GREEN. Octave tests under 1 minute. No hand-typed fixture values.
 
 Next: inspect current MATLAB call path and the fixture `R`/`END` line format.
+- 2026-12-04T15:28:23Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-9d1defbbce75410298f34a25daf978f6.md.
