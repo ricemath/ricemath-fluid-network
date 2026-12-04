@@ -1,0 +1,10 @@
+Name: ricemath-fluidnetwork
+Version: 0.1.0
+Date: 2026-12-04
+Title: Hydraulic network calculations
+Author: Copyright (c) 2026 Kevin J. Rice
+Maintainer: Copyright (c) 2026 Kevin J. Rice
+Description: MATLAB/Octave functions over the RiceMath fluid network C library.
+ SI inputs and single or double precision results describe hydraulic mechanics.
+Depends: octave (>= 8.0.0)
+License: MIT OR Apache-2.0
