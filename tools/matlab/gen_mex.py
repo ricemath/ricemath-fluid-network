@@ -36,7 +36,7 @@ SPECIAL = {
 
 def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]:
     """Build a network from column-major field matrices."""
-    lines, cleanup = [], []
+    lines, cleanup = [], ["    mxFree(scratch.data);"]
     for member, ctype in (("junctions", "RmJunction"), ("fixed", "RmFixedHead"),
                           ("pipes", "RmPipe")):
         entries = fields[ctype]
@@ -91,10 +91,10 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
     lines = [f"static int32_t slice_{name}{suffix}(const mxArray **args,",
              "    mxArray **result, RmFluidnetworkErrorDetail *detail) {"]
     calls, cleanup = [], []
+    width = 2 if name.startswith("curve_tank_") else 1
     if name in {"ldlt_solve", "pattern_factor"} or name.startswith("curve_tank_"):
         inputs = 2 if name == "ldlt_solve" else 1
         for i in range(inputs):
-            width = 2 if name.startswith("curve_tank_") else 1
             lines += [f"    size_t n{i} = vector_count(args[{i}], {width});",
                       f"    {scalar} *v{i} = mxCalloc(n{i} * {width} + 1, sizeof({scalar}));",
                       f"    for (size_t k = 0; k < n{i} * {width}; ++k) {{",
@@ -111,6 +111,7 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         lines += ["    size_t bytes = scratch_bytes(n0 + n1);",
                   "    RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};"]
         calls.append("scratch")
+        cleanup.append("    mxFree(scratch.data);")
     elif name == "check_slices":
         for i in range(1, 4):
             lines += [f"    size_t n{i} = vector_count(args[{i}], 1);",
@@ -138,8 +139,6 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
     calls.append("detail")
     lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join(calls)});")
     lines += slice_result(name)
-    if name in {"ldlt_solve", "check_slices", "gga_solve"}:
-        cleanup.append("    mxFree(scratch.data);")
     code = "\n".join(lines + cleanup + ["    return status;", "}"])
     casts = r"\(double\)(?=read_number|scalar_|out|v[01]\[|heads\[|flows\[|stats.change)"
     return code if single else re.sub(casts, "", code)
