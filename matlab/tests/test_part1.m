@@ -115,6 +115,15 @@ end
 %! fid = fopen(file, 'a'); fprintf(fid, '# simulated edit\n'); fclose(fid);
 %! [status, text] = system([command, ' --check']);
 %! assert(status, 1); assert(~isempty(strfind(text, '-# simulated edit')));
+%! assert(system(command), 0);
+%! stale = fullfile(root, 'matlab', 'generated', 'stale.m');
+%! fid = fopen(stale, 'w'); fprintf(fid, '%% stale generated file\n'); fclose(fid);
+%! [status, text] = system([command, ' --check']);
+%! assert(status, 1); assert(~isempty(strfind(text, '-% stale generated file')));
+%! assert(system(command), 0);
+%! movefile(file, fullfile(root, 'missing.cfg'));
+%! [status, text] = system([command, ' --check']);
+%! assert(status, 1); assert(~isempty(strfind(text, '+enable: false')));
 %! rmdir(root, 's');
 
 %!test
