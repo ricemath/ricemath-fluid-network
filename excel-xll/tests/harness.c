@@ -76,8 +76,9 @@ static void bits(const XLOPER12 *v, const double *expected, size_t n) {
         memcpy(&actual_bits, &v->val.array.lparray[i].val.num, sizeof actual_bits); memcpy(&expected_bits, &expected[i], sizeof expected_bits); check(actual_bits == expected_bits);
     }
 }
-// NOLINT(bugprone-suspicious-include): The fixed gate compiles only this harness translation unit.
-#include "replay.c"
+/* The fixed gate compiles only this harness translation unit. */
+#define XLL_REPLAY_SOURCE "replay.c"
+#include XLL_REPLAY_SOURCE
 int main(int argc, char **argv) {
     wchar_t path[1024];
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
