@@ -80,6 +80,7 @@ await test("Given error kinds, when mapped, then factory receives Excel codes", 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
 const excelGate = gate.slice(gate.indexOf("excel_start=$SECONDS"));
 const withoutTools = `set -euo pipefail
+JS_TOOLS="$RICEMATH_JS_TOOLS"
 step() { :; }
 tsc() { :; }
 ${excelGate}`;
