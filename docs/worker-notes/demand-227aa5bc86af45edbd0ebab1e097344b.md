@@ -5,3 +5,4 @@ The tests fail on the base due to missing wrappers; added generated typed slice 
 The base also skips inp_counts, inp_read and eps_run, outside the eight-function scope; their visibility in --list-skipped remains an acceptance conflict.
 Focused tests confirmed valid bindings and preserved callback identifiers; corrected the empty-pattern test to follow Rust rejection and refactored generator lint complexity.
 All three focused Octave blocks now pass; started the full gate and the strict C lint tools, and verified test expectations with a separate native Rust invocation.
+Strict C checks found redundant generated casts and gateway dispatch complexity; fixed both. The separate Rust probe initially lacked dependency search paths; repairing its invocation before claiming the bit check.

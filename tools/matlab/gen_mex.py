@@ -47,7 +47,8 @@ def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]
                   f"    for (size_t k = 0; k < n_{member}; ++k) {{"]
         for j, (t, field) in enumerate(entries):
             value = f"read_number({member}, k + {j} * n_{member})"
-            value = f"read_{t}({value})" if t != "double" else f"({scalar}){value}"
+            value = (f"read_{t}({value})" if t != "double" else
+                     (f"({scalar}){value}" if suffix else value))
             lines.append(f"        v_{member}[k].{field} = {value};")
         lines.append("    }")
         cleanup.append(f"    mxFree(v_{member});")
@@ -139,7 +140,9 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
     lines += slice_result(name)
     if name in {"ldlt_solve", "check_slices", "gga_solve"}:
         cleanup.append("    mxFree(scratch.data);")
-    return "\n".join(lines + cleanup + ["    return status;", "}"])
+    code = "\n".join(lines + cleanup + ["    return status;", "}"])
+    casts = r"\(double\)(?=read_number|scalar_|out|v[01]\[|heads\[|flows\[|stats.change)"
+    return code if single else re.sub(casts, "", code)
 
 
 def convert(ctype: str, index: int) -> str:

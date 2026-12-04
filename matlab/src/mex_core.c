@@ -98,6 +98,13 @@ static void evaluate(const Entry *entry, mxArray **output, int nrhs, const mxArr
         }
     }
 }
+static void evaluate_slice(const SliceEntry *entry, mxArray **output,
+                           int nrhs, const mxArray **prhs) {
+    if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
+    RmFluidnetworkErrorDetail detail = {0};
+    const SliceCall call = mxIsLogicalScalarTrue(prhs[1]) ? entry->narrow : entry->wide;
+    check_status(call(prhs + 2, output, &detail), &detail);
+}
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[100];
     if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
@@ -122,10 +129,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     for (size_t i = 0; i < slices; ++i) {
         const SliceEntry *entry = &slice_entries[i];
         if (strcmp(name, entry->name) == 0) {
-            if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
-            RmFluidnetworkErrorDetail detail = {0};
-            const SliceCall call = mxIsLogicalScalarTrue(prhs[1]) ? entry->narrow : entry->wide;
-            check_status(call(prhs + 2, &plhs[0], &detail), &detail);
+            evaluate_slice(entry, &plhs[0], nrhs, prhs);
             return;
         }
     }
