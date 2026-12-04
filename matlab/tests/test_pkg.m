@@ -1,45 +1,51 @@
-function test_pkg()
-    % TEST_PKG Install and exercise only the staged package, restoring Octave state.
+function test_pkg(out_dir)
+    % TEST_PKG Isolate pkg settings in a child process and clean temporary files.
     % Copyright (c) 2026 Kevin J. Rice
+    if nargin == 1
+        install_package(out_dir);
+        return
+    end
     original_path = path();
-    [prefix, archprefix] = pkg('prefix');
-    local_list = pkg('local_list');
+    restore_path = onCleanup(@() path(original_path));
+    addpath(fullfile(pwd(), 'matlab', 'pkg'));
     out_dir = tempname();
     mkdir(out_dir);
-    cleanup = onCleanup(@() restore_package(out_dir, original_path, ...
-                                           prefix, archprefix, local_list));
-    addpath(fullfile(pwd(), 'matlab', 'pkg'));
-    mex_file = which('ricemath_fluidnetwork_mex');
-    archive = build_pkg(fullfile(out_dir, 'build'), mex_file);
+    cleanup = onCleanup(@() rmdir(out_dir, 's'));
+    archive = build_pkg(out_dir, which('ricemath_fluidnetwork_mex'));
     assert(exist(archive, 'file'), 2);
-    pkg('prefix', fullfile(out_dir, 'install'), fullfile(out_dir, 'arch'));
-    pkg('local_list', fullfile(out_dir, 'packages'));
-    pkg('install', '-local', archive);
-    rmpath(fullfile(pwd(), 'matlab', 'src'), fullfile(pwd(), 'matlab', 'generated'), ...
-           fileparts(mex_file));
-    clear ricemath_fluidnetwork_mex;
-    pkg('load', 'ricemath-fluidnetwork');
-    installed = which('ricemath_fluidnetwork_mex');
-    assert(strncmp(installed, out_dir, numel(out_dir)));
-    value = ricemath.fluidnetwork.reynolds(1, 1, 1);
-    assert(value, 4 / pi, eps * 4);
-    assert(ricemath.fluidnetwork.version(), '0.1.0');
-    pkg('unload', 'ricemath-fluidnetwork');
-    pkg('uninstall', '-local', 'ricemath-fluidnetwork');
-    assert(isempty(pkg('list', 'ricemath-fluidnetwork')));
+    % A fresh interpreter prevents cached source wrappers from masking package files.
+    expression = sprintf('addpath(''matlab/tests''); test_pkg(''%s'');', ...
+                         strrep(out_dir, '''', ''''''));
+    command = ['octave --no-gui --no-window-system --norc --quiet --eval "', ...
+               strrep(strrep(strrep(strrep(expression, '\', '\\'), ...
+                                    '"', '\"'), '$', '\$'), '`', '\`'), '"'];
+    [status, output] = system(command);
+    assert(status == 0, 'Package subprocess failed: %s', output);
     clear cleanup;
     assert(~exist(out_dir, 'dir'));
 end
 
-function restore_package(out_dir, original_path, prefix, archprefix, local_list)
-    % Restore process settings even if installation or a numerical assertion fails.
-    clear ricemath_fluidnetwork_mex;
-    pkg('prefix', prefix, archprefix);
-    pkg('local_list', local_list);
-    path(original_path);
-    if exist(out_dir, 'dir')
-        rmdir(out_dir, 's');
-    end
+function install_package(out_dir)
+    % All package metadata and installation paths belong to this temporary tree.
+    pkg('prefix', fullfile(out_dir, 'install'), fullfile(out_dir, 'arch'));
+    pkg('local_list', fullfile(out_dir, 'packages'));
+    archives = dir(fullfile(out_dir, '*.tar.gz'));
+    assert(numel(archives), 1);
+    pkg('install', '-local', fullfile(out_dir, archives(1).name));
+    cleanup = onCleanup(@() pkg('uninstall', '-local', 'ricemath-fluidnetwork'));
+    pkg('load', 'ricemath-fluidnetwork');
+    installed = which('ricemath_fluidnetwork_mex');
+    assert(strncmp(installed, out_dir, numel(out_dir)));
+    wrapper = which('ricemath.fluidnetwork.reynolds');
+    assert(strncmp(wrapper, out_dir, numel(out_dir)));
+    value = ricemath.fluidnetwork.reynolds(1, 1, 1);
+    assert(value, 4 / pi, eps * 4);
+    description = fileread(fullfile('matlab', 'pkg', 'DESCRIPTION'));
+    version = regexp(description, '(?m)^Version: ([^\n]+)', 'tokens', 'once');
+    assert(ricemath.fluidnetwork.version(), version{1});
+    pkg('unload', 'ricemath-fluidnetwork');
+    clear cleanup;
+    assert(isempty(pkg('list', 'ricemath-fluidnetwork')));
 end
 
 %!test
