@@ -384,16 +384,16 @@ static int32_t slice_ldlt_solve(const mxArray **args,
     int32_t status = rm_fluidnetwork_ldlt_solve(v0, n0, v1, n1, scratch, detail);
     const char *names[] = {"a", "b"};
     *result = mxCreateStructMatrix(1, 1, 2, names);
-    mxArray *r0 = mxCreateDoubleMatrix((mwSize)n0, 1, mxREAL);
+    mxArray *a_out = mxCreateDoubleMatrix((mwSize)n0, 1, mxREAL);
     for (size_t k = 0; k < n0; ++k) {
-        ((double *)mxGetData(r0))[k] = v0[k];
+        ((double *)mxGetData(a_out))[k] = v0[k];
     }
-    mxSetFieldByNumber(*result, 0, 0, r0);
-    mxArray *r1 = mxCreateDoubleMatrix((mwSize)n1, 1, mxREAL);
+    mxArray *b_out = mxCreateDoubleMatrix((mwSize)n1, 1, mxREAL);
     for (size_t k = 0; k < n1; ++k) {
-        ((double *)mxGetData(r1))[k] = v1[k];
+        ((double *)mxGetData(b_out))[k] = v1[k];
     }
-    mxSetFieldByNumber(*result, 0, 1, r1);
+    mxSetField(*result, 0, "a", a_out);
+    mxSetField(*result, 0, "b", b_out);
     mxFree(v0);
     mxFree(v1);
     mxFree(scratch.data);
@@ -416,16 +416,16 @@ static int32_t slice_ldlt_solve_f32(const mxArray **args,
     int32_t status = rm_fluidnetwork_ldlt_solve_f32(v0, n0, v1, n1, scratch, detail);
     const char *names[] = {"a", "b"};
     *result = mxCreateStructMatrix(1, 1, 2, names);
-    mxArray *r0 = mxCreateDoubleMatrix((mwSize)n0, 1, mxREAL);
+    mxArray *a_out = mxCreateDoubleMatrix((mwSize)n0, 1, mxREAL);
     for (size_t k = 0; k < n0; ++k) {
-        ((double *)mxGetData(r0))[k] = (double)v0[k];
+        ((double *)mxGetData(a_out))[k] = (double)v0[k];
     }
-    mxSetFieldByNumber(*result, 0, 0, r0);
-    mxArray *r1 = mxCreateDoubleMatrix((mwSize)n1, 1, mxREAL);
+    mxArray *b_out = mxCreateDoubleMatrix((mwSize)n1, 1, mxREAL);
     for (size_t k = 0; k < n1; ++k) {
-        ((double *)mxGetData(r1))[k] = (double)v1[k];
+        ((double *)mxGetData(b_out))[k] = (double)v1[k];
     }
-    mxSetFieldByNumber(*result, 0, 1, r1);
+    mxSetField(*result, 0, "a", a_out);
+    mxSetField(*result, 0, "b", b_out);
     mxFree(v0);
     mxFree(v1);
     mxFree(scratch.data);
@@ -585,18 +585,18 @@ static int32_t slice_gga_solve(const mxArray **args,
     int32_t status = rm_fluidnetwork_gga_solve(net, loss_callback, guard, options, work, nw, heads, n_junctions, flows, n_pipes, &stats, detail);
     const char *names[] = {"heads", "flows", "iterations", "change"};
     *result = mxCreateStructMatrix(1, 1, 4, names);
-    mxArray *r0 = mxCreateDoubleMatrix((mwSize)n_junctions, 1, mxREAL);
+    mxArray *heads_out = mxCreateDoubleMatrix((mwSize)n_junctions, 1, mxREAL);
     for (size_t k = 0; k < n_junctions; ++k) {
-        ((double *)mxGetData(r0))[k] = heads[k];
+        ((double *)mxGetData(heads_out))[k] = heads[k];
     }
-    mxSetFieldByNumber(*result, 0, 0, r0);
-    mxArray *r1 = mxCreateDoubleMatrix((mwSize)n_pipes, 1, mxREAL);
+    mxArray *flows_out = mxCreateDoubleMatrix((mwSize)n_pipes, 1, mxREAL);
     for (size_t k = 0; k < n_pipes; ++k) {
-        ((double *)mxGetData(r1))[k] = flows[k];
+        ((double *)mxGetData(flows_out))[k] = flows[k];
     }
-    mxSetFieldByNumber(*result, 0, 1, r1);
-    mxSetFieldByNumber(*result, 0, 2, mxCreateDoubleScalar((double)stats.iterations));
-    mxSetFieldByNumber(*result, 0, 3, mxCreateDoubleScalar(stats.change));
+    mxSetField(*result, 0, "heads", heads_out);
+    mxSetField(*result, 0, "flows", flows_out);
+    mxSetField(*result, 0, "iterations", mxCreateDoubleScalar((double)stats.iterations));
+    mxSetField(*result, 0, "change", mxCreateDoubleScalar(stats.change));
     mxFree(scratch.data);
     mxFree(v_junctions);
     mxFree(v_fixed);
@@ -646,18 +646,18 @@ static int32_t slice_gga_solve_f32(const mxArray **args,
     int32_t status = rm_fluidnetwork_gga_solve_f32(net, loss_callback_f32, guard, options, work, nw, heads, n_junctions, flows, n_pipes, &stats, detail);
     const char *names[] = {"heads", "flows", "iterations", "change"};
     *result = mxCreateStructMatrix(1, 1, 4, names);
-    mxArray *r0 = mxCreateDoubleMatrix((mwSize)n_junctions, 1, mxREAL);
+    mxArray *heads_out = mxCreateDoubleMatrix((mwSize)n_junctions, 1, mxREAL);
     for (size_t k = 0; k < n_junctions; ++k) {
-        ((double *)mxGetData(r0))[k] = (double)heads[k];
+        ((double *)mxGetData(heads_out))[k] = (double)heads[k];
     }
-    mxSetFieldByNumber(*result, 0, 0, r0);
-    mxArray *r1 = mxCreateDoubleMatrix((mwSize)n_pipes, 1, mxREAL);
+    mxArray *flows_out = mxCreateDoubleMatrix((mwSize)n_pipes, 1, mxREAL);
     for (size_t k = 0; k < n_pipes; ++k) {
-        ((double *)mxGetData(r1))[k] = (double)flows[k];
+        ((double *)mxGetData(flows_out))[k] = (double)flows[k];
     }
-    mxSetFieldByNumber(*result, 0, 1, r1);
-    mxSetFieldByNumber(*result, 0, 2, mxCreateDoubleScalar((double)stats.iterations));
-    mxSetFieldByNumber(*result, 0, 3, mxCreateDoubleScalar((double)stats.change));
+    mxSetField(*result, 0, "heads", heads_out);
+    mxSetField(*result, 0, "flows", flows_out);
+    mxSetField(*result, 0, "iterations", mxCreateDoubleScalar((double)stats.iterations));
+    mxSetField(*result, 0, "change", mxCreateDoubleScalar((double)stats.change));
     mxFree(scratch.data);
     mxFree(v_junctions);
     mxFree(v_fixed);

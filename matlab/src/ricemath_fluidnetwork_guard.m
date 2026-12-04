@@ -7,7 +7,6 @@ function [guarded, pending] = ricemath_fluidnetwork_guard(loss)
     saved = [];
     guarded = @nEvaluate;
     pending = @nRaiseSaved;
-
     function pair = nEvaluate(index, flow) % mh:ignore_style -- Closure retains callback errors.
         pair = [NaN; NaN];
         if ~isempty(saved)
@@ -24,11 +23,9 @@ function [guarded, pending] = ricemath_fluidnetwork_guard(loss)
             saved = err;
         end
     end
-
     function nRaiseSaved() % mh:ignore_style -- Closure rethrows the retained error.
         if ~isempty(saved)
             rethrow(saved);
         end
     end
-
 end
