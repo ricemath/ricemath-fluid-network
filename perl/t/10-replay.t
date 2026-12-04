@@ -1,6 +1,7 @@
 package main;
 use strict;
 use warnings;
+use Carp qw(croak);
 use Test2::V0;
 use FindBin ();
 use lib "$FindBin::Bin/lib";
@@ -9,7 +10,7 @@ use Replay ();
 
 # Given an unset results variable, when reading, then the error names it.
 {
-    local $ENV{RICEMATH_FLUID_NETWORK_RESULTS};
+    local $ENV{RICEMATH_FLUID_NETWORK_RESULTS} = undef;
     like( dies { Replay::read_rows() }, qr/RICEMATH_FLUID_NETWORK_RESULTS/msx,
         'missing reference variable is fatal' );
 }
@@ -55,9 +56,9 @@ for my $text (
     join( "\t", @{ $rows->[0] }[ 0 .. 6 ] ) . "\nEND 1",
     )
 {
-    open my $input, '<', \$text or die "scalar input: $!";
+    open my $input, '<', \$text or croak "scalar input: $!";
     like( dies { Replay::parse_rows($input) }, qr/\S/msx, 'invalid protocol fails' );
-    close $input or die "scalar input: $!";
+    close $input or croak "scalar input: $!";
 }
 done_testing;
 #>>>
