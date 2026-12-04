@@ -55,37 +55,31 @@ common `rm_fluidnetwork_` prefix.
 | `FLUIDNETWORK.CURVE_TANK_STEP` | level-volume pairs, level (m), net inflow (m^3/s), dt (s) | `curve_tank_step` |
 | `FLUIDNETWORK.EPS_RUN` | packed model, options [tolerance,max_iterations], work buffers, result buffers (layouts below) | `eps_run` |
 
-Counts/indices are dimensionless integers. `WORK_LEN` rejects counts/results above 9007199254740991;
-packed counts are at most 1048576, subject to smaller allocation/solver limits.
-`gga_solve` needs a C loss callback and is not registered; `EPS_RUN` selects its law internally.
+Counts/indices are dimensionless integers: `WORK_LEN` accepts counts/results through 9007199254740991;
+packed counts through 1048576, subject to allocation/solver limits. `gga_solve` needs a C callback and is not registered.
 
-Loss functions return a row [head loss (m), flow derivative (s/m^2)]. Demand functions return [flow (m^3/s), pressure
-derivative (m^2/s)]. Pump curves return [h0 (m), r (m/(m^3/s)^c), c (dimensionless)]. Pump gain returns [head (m),
-derivative (s/m^2)]; pump flow at head returns [flow (m^3/s), derivative (m^2/s)]. Colebrook returns [friction factor,
-Reynolds derivative], both dimensionless. Resistance uses m/(m^3/s)^(1/0.54). Tank functions return area (m^2), volume
-(m^3), level (m) or fill time (s), as named. Reynolds number, friction factors and pattern factors are dimensionless.
-`CHECK_SLICES` returns numeric 0 on success. `INP_COUNTS` returns a row [junctions,reservoirs,tanks,pipes].
+Losses return [head (m), derivative (s/m^2)]; demands return [flow (m^3/s), derivative (m^2/s)].
+Pump curves return [h0 (m), r (m/(m^3/s)^c), c]; gain returns [head (m), derivative (s/m^2)],
+flow at head returns [flow (m^3/s), derivative (m^2/s)]. Colebrook returns [factor, Reynolds derivative].
+Resistance uses m/(m^3/s)^(1/0.54); tank outputs use m^2, m^3, m or s, as named.
+Reynolds numbers, factors and exponents are dimensionless. `CHECK_SLICES` returns 0 on success.
 
-A counted record sequence starts with its record count. A network packs counted junctions [elevation m,demand m^3/s],
-counted fixed heads [head m], then counted pipes [start,end,length m,diameter m,roughness,minor_loss,open]. Node indices
-start at zero, junctions first, fixed heads next. `open` is 0 or 1; minor_loss is dimensionless. Roughness is C
-(dimensionless), absolute roughness (m), or Manning n (s/m^(1/3)). A law is [code,viscosity m^2/s]: 0 Hazen-Williams, 1
-Darcy-Weisbach, 2 Manning. The input headloss codes are also 0 H-W, 1 D-W, 2 C-M.
+Counted sequences start with a count. A network packs counted junctions [elevation m,demand m^3/s],
+fixed heads [head m], then pipes [start,end,length m,diameter m,roughness,minor_loss,open].
+Nodes start at zero: junctions, then fixed heads. `open` is 0/1; minor_loss is dimensionless.
+Roughness is C (dimensionless), absolute roughness (m), or Manning n (s/m^(1/3)).
+Law [code,viscosity m^2/s] codes: 0 Hazen-Williams, 1 Darcy-Weisbach, 2 Manning; input headloss codes match.
 
-Flow unit codes are 0 CFS, 1 GPM, 2 MGD, 3 IMGD, 4 AFD, 5 LPS, 6 LPM, 7 MLD,
-8 CMH, 9 CMD. `FLOW_UNIT_FACTOR` gives (m^3/s) per input unit. `INP_READ` retains
-file values and units; it does not convert the network to SI. Its row contains, for each table in
-junction/reservoir/tank/pipe order, all ID byte-offset/length pairs followed by the numeric records, then the flow-unit
-and headloss codes. Reservoir records contain head; tank records use the five fields above.
+Flow-unit codes: 0 CFS, 1 GPM, 2 MGD, 3 IMGD, 4 AFD, 5 LPS, 6 LPM, 7 MLD, 8 CMH, 9 CMD.
+`FLOW_UNIT_FACTOR` gives (m^3/s) per unit. `INP_COUNTS` returns [junctions,reservoirs,tanks,pipes].
+`INP_READ` retains file units. Its row packs each table's ID byte-offset/length pairs then numeric records
+in junction/reservoir/tank/pipe order, followed by unit/headloss codes. Reservoir records contain head.
 
-`LDLT_SOLVE` returns a column of the overwritten matrix followed by the solution. The matrix has at least n*n entries
-for an n-entry right-hand side; n is at most
-1024. `EPS_RUN` packs counted junctions, reservoirs, tanks and pipes, then law,
-counted pattern factors, pattern_step s, hydraulic_step s and integer steps. Its work buffers contain counted scratch
-values, counted junction records and counted fixed-head records. Result buffers contain counted heads, counted flows,
-then remaining tank levels. The returned row concatenates heads, flows and levels, each in step order. Range inputs are
-copied; worksheet cells are not overwritten. The adapter limits packed output to 16384 values and range inputs to
-1048576 cells.
+`LDLT_SOLVE` returns the overwritten matrix followed by the solution as a column; a needs n*n entries, n <= 1024.
+`EPS_RUN` model: counted junctions/reservoirs/tanks/pipes, law, counted pattern, pattern_step s, hydraulic_step s, steps.
+Work: counted scratch values, junction records, fixed-head records. Results: counted heads, counted flows, tank levels.
+The output row concatenates heads/flows/levels in step order. Inputs are copied; cells are not overwritten.
+Packed output is limited to 16384 values; input ranges to 1048576 cells.
 
 ## Errors
 
