@@ -8,3 +8,4 @@ Focused Node assertions passed: both documentation links are retained, their tar
 Workspace Rust tests and documentation tests passed, including README link checks. The gate now checks no_std and language bindings; no resolution change is needed.
 The gate stopped because staticcheck tried to write a read-only home cache. Rerun with tool caches redirected to writable temporary storage; repository code stays unchanged.
 The writable-cache rerun passed Go static analysis. Gate validation continues through runtime and binding tests; the README resolution remains complete.
+Go race tests passed; the gate is compiling the Go platform matrix. No test failure or additional source edit is required so far.
