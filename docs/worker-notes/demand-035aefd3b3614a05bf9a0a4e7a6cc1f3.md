@@ -1,2 +1,3 @@
 Start: run gate, fix failing factor_at test from review.
 - 2026-12-04T15:37:12Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: AGENTS.md, PROVENANCE.md, docs/worker-notes/demand-035aefd3b3614a05bf9a0a4e7a6cc1f3.md, excel-xll/.clang-tidy, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c, matlab/generated/+ricemath/+fluidnetwork/check_slices.m, matlab/generated/+ricemath/+fluidnetwork/curve_tank_fill_time.m, matlab/generated/+ricemath/+fluidnetwork/curve_tank_level.m, matlab/generated/+ricemath/+fluidnetwork/curve_tank_step.m.
+Fixed fmt in tank.rs factor_at test; gate rerun in progress.
