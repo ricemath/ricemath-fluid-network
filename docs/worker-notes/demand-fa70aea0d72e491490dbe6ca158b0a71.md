@@ -15,3 +15,5 @@ Excel strict ESLint passes; the five implementation/test files total 399 lines, 
 No_std and documentation checks passed; the gate is running the existing Go checks. No changes to gate, wrappers, or dependencies.
 The full gate stopped in Go staticcheck because its default cache is read-only; this is an environment failure, not an Excel failure.
 Rerun the unchanged project gate with XDG_CACHE_HOME set to a writable temporary directory.
+Compared with the dependency head, the Excel diff is exactly the five named new files plus generated functions.json; implementation and tests total 399 lines.
+Only the host Rust target is installed, so the gate will skip actual wasm replay; focused add-in tests independently cover metadata, manifest, and both build paths.
