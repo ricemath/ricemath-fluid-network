@@ -1,6 +1,5 @@
 % TEST_SHAPES Slice, buffer, and callback contracts.
 % Copyright (c) 2026 Kevin J. Rice
-
 %!test
 %! % Given simple inputs, when each wrapper runs, then native Rust bits agree.
 %! % Expected bits recorded from one native Rust run of these eight functions.
@@ -52,11 +51,10 @@
 %!          @() ricemath.fluidnetwork.curve_tank_fill_time([], 1, 1), ...
 %!          @() ricemath.fluidnetwork.curve_tank_step([], 1, 1, 1)};
 %! for index = 1:numel(calls)
-%!     caught = false;
 %!     try, calls{index}(); catch err
-%!         caught = true; assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+%!         assert(err.identifier, 'ricemath:fluidnetwork:invalid_input'); continue;
 %!     end
-%!     assert(caught);
+%!     error('Expected invalid_input');
 %! end
 %! result = ricemath.fluidnetwork.ldlt_solve([], []); assert(size(result.b), [0, 1]);
 %! net = struct('junctions', zeros(0, 2), 'fixed', [], 'pipes', zeros(0, 7));
@@ -72,12 +70,12 @@
 %!     if narrow, net.junctions = single(net.junctions); end
 %!     for index = 1:numel(callbacks)
 %!         id = 'ricemath:fluidnetwork:callback'; if index == 1, id = 'caller:failure'; end
-%!         caught = false;
 %!         try, ricemath.fluidnetwork.gga_solve(net, callbacks{index}, options); catch err
-%!             caught = true; assert(err.identifier, id);
+%!             assert(err.identifier, id);
 %!             if index == 1, assert(err.message, 'original'); end
+%!             continue;
 %!         end
-%!         assert(caught);
+%!         error('Expected callback error');
 %!     end
 %! end
 %! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), options);

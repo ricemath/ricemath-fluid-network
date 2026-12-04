@@ -215,9 +215,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     table, rows, files, bound, skipped = [], [], {}, ["version"], []
     exports = set(re.findall(r"int32_t rm_fluidnetwork_(\w+)\(", header))
     for name, signature in re.findall(r"int32_t rm_fluidnetwork_(\w+)\(([^;]+)\);", header):
-        if name.endswith("_f32") or name.startswith("error_"):
-            continue
-        if name in SPECIAL:
+        if name.endswith("_f32") or name.startswith("error_") or name in SPECIAL:
             continue
         if name not in BOUND:
             skipped.append(name)
