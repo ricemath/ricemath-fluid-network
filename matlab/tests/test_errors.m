@@ -38,3 +38,28 @@ end
 %!     assert(thrown.message, err.message);
 %! end
 %! assert(caught);
+
+%!test
+%! % Given a failed pivot, when either form is called, then the index and wording agree.
+%! [result, err] = ricemath.fluidnetwork.ldlt_solve(0, 1);
+%! assert(isempty(result)); assert(err.kind_name, 'singular');
+%! assert(err.index, 0); assert(err.set, 4);
+%! assert(err.message, 'singular: junction 0 has no path to a fixed-head node');
+%! assert(~isfield(err, 'found'));
+%! caught = false;
+%! try
+%!     ricemath.fluidnetwork.ldlt_solve(0, 1);
+%! catch thrown
+%!     caught = true; assert(thrown.message, err.message);
+%! end
+%! assert(caught);
+
+%!test
+%! % Given one allowed iteration, when solving, then convergence detail has the count.
+%! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+%! options = struct('tolerance', 1e-8, 'max_iterations', 1);
+%! [result, err] = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), options);
+%! assert(isempty(result)); assert(err.kind_name, 'no_convergence');
+%! assert(err.found, 1); assert(err.set, 2);
+%! assert(err.message, 'no convergence after 1 iterations');
+%! assert(~isfield(err, 'index'));
