@@ -106,13 +106,16 @@ by the gateway. Inputs are copied; caller arrays are not modified.
 | `rm_fluidnetwork_curve_tank_fill_time` | `ricemath.fluidnetwork.curve_tank_fill_time(curve, level, inflow)` | curve, level, inflow | seconds to top level |
 | `rm_fluidnetwork_curve_tank_step` | `ricemath.fluidnetwork.curve_tank_step(curve, level, inflow, dt)` | curve, level, inflow, dt | new level |
 
-Tank scalar wrappers take the five tank fields separately: elevation, initial level,
-minimum level, maximum level, diameter. `pipe_loss` takes kind, viscosity, start, end,
-length, diameter, roughness, minor loss, open, q. Kind is 0 (Hazen-Williams), 1
-(Darcy-Weisbach), or 2 (Manning); open is 0 or 1. `pump_gain` and `pump_flow_at_head`
-take h0, r, c separately. Three-point pump inputs are q0, h0, q1, h1, q2, h2.
+Tank scalar wrappers take a scalar struct `tank` with fields `elevation`, `init_level`,
+`min_level`, `max_level`, and `diameter`. `pipe_loss` takes a scalar struct `law` with
+fields `kind`, `viscosity`, a scalar struct `pipe` with fields `start`, `end`, `length`,
+`diameter`, `roughness`, `minor_loss`, `open`, and a flow `q`. Kind is 0 (Hazen-Williams),
+1 (Darcy-Weisbach), or 2 (Manning); open is numeric 0 or 1. `pump_gain` and
+`pump_flow_at_head` take a three-element vector `curve = [h0, r, c]`. The `points`
+argument of `pump_curve_three_points` is a 3-by-2 matrix with [flow, head] rows.
 Flow-unit codes are 0 CFS, 1 GPM, 2 MGD, 3 IMGD, 4 AFD, 5 LPS, 6 LPM, 7 MLD,
-8 CMH, 9 CMD. `curve` is an N-by-2 matrix [level, volume]; `factors` is a vector.
+8 CMH, 9 CMD. For `curve_tank_*`, `curve` is an N-by-2 matrix [level, volume];
+`factors` is a vector.
 
 `net` is a scalar struct: `junctions` is N-by-2 [elevation, demand], `fixed` is a
 vector of heads, `pipes` is N-by-7 [start, end, length, diameter, roughness, minor loss,
