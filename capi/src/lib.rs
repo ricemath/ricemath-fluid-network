@@ -614,6 +614,18 @@ pub use part_three::*;
 mod tests {
     use super::*;
     use core::{mem::{offset_of, size_of}, ptr};
+    #[test]
+    fn text_exact_capacity_and_utf8_truncation() {
+        // Given empty, exact-capacity and split-codepoint inputs, when copied,
+        // then the bytes before and at the final nul match independent literals.
+        assert_eq!(text::<0>("é"), []);
+        assert_eq!(text::<1>("é"), [0]);
+        assert_eq!(text::<4>("abc").map(c_char::to_ne_bytes), [[b'a'], [b'b'], [b'c'], [0]]);
+        assert_eq!(text::<4>("abcd").map(c_char::to_ne_bytes), [[b'a'], [b'b'], [b'c'], [0]]);
+        assert_eq!(text::<4>("aé").map(c_char::to_ne_bytes), [[b'a'], [0xc3], [0xa9], [0]]);
+        assert_eq!(text::<3>("aé").map(c_char::to_ne_bytes), [[b'a'], [0], [0]]);
+        assert_eq!(text::<3>("€").map(c_char::to_ne_bytes), [[0], [0], [0]]);
+    }
     macro_rules! emitter_test {
         ($test:ident, $t:ty, $call:ident, $fixture:literal) => {
             #[test]
