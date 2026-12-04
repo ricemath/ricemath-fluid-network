@@ -7,3 +7,4 @@ Focused Rust implementation-type test, configured tsc, and lint checker all pass
 Workspace tests, no_std tests, rustdoc, report comparison, and microcontroller build passed. The implementation conformance test passes in both Rust test modes; full gate has reached Go checks.
 Gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerunning the unchanged gate with XDG_CACHE_HOME under target/ to allow tool cache writes.
 Rerun passed all Rust checks and Go staticcheck/golangci-lint (0 issues) with the writable cache; Go race tests and binding replay remain in the gate.
+Go race tests passed. Gate is cross-building Go targets with the writable cache before C and WebAssembly validation; no source changes needed.
