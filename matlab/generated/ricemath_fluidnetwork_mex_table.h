@@ -462,11 +462,20 @@ static int32_t slice_check_slices(const mxArray **args,
     RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};
     RmNetwork net = {{v_junctions, n_junctions}, {v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};
     size_t n1 = vector_count(args[1], 1);
-    double *v1 = mxCalloc(n1 + 1, sizeof(double));
+    double *v1 = mxCalloc(n1 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n1 * 1; ++k) {
+        v1[k] = read_number(args[1], k);
+    }
     size_t n2 = vector_count(args[2], 1);
-    double *v2 = mxCalloc(n2 + 1, sizeof(double));
+    double *v2 = mxCalloc(n2 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n2 * 1; ++k) {
+        v2[k] = read_number(args[2], k);
+    }
     size_t n3 = vector_count(args[3], 1);
-    double *v3 = mxCalloc(n3 + 1, sizeof(double));
+    double *v3 = mxCalloc(n3 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n3 * 1; ++k) {
+        v3[k] = read_number(args[3], k);
+    }
     int32_t status = rm_fluidnetwork_check_slices(net, v1, n1, v2, n2, v3, n3, detail);
     *result = mxCreateDoubleMatrix(0, 1, mxREAL);
     mxFree(scratch.data);
@@ -509,11 +518,20 @@ static int32_t slice_check_slices_f32(const mxArray **args,
     RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};
     RmNetwork_f32 net = {{v_junctions, n_junctions}, {v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};
     size_t n1 = vector_count(args[1], 1);
-    float *v1 = mxCalloc(n1 + 1, sizeof(float));
+    float *v1 = mxCalloc(n1 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n1 * 1; ++k) {
+        v1[k] = (float)read_number(args[1], k);
+    }
     size_t n2 = vector_count(args[2], 1);
-    float *v2 = mxCalloc(n2 + 1, sizeof(float));
+    float *v2 = mxCalloc(n2 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n2 * 1; ++k) {
+        v2[k] = (float)read_number(args[2], k);
+    }
     size_t n3 = vector_count(args[3], 1);
-    float *v3 = mxCalloc(n3 + 1, sizeof(float));
+    float *v3 = mxCalloc(n3 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n3 * 1; ++k) {
+        v3[k] = (float)read_number(args[3], k);
+    }
     int32_t status = rm_fluidnetwork_check_slices_f32(net, v1, n1, v2, n2, v3, n3, detail);
     *result = mxCreateDoubleMatrix(0, 1, mxREAL);
     mxFree(scratch.data);
