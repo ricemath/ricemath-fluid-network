@@ -131,3 +131,126 @@ test('Given the gate steps, when inspected, then only repository-file skip paths
   assert.doesNotMatch(source, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|if.*(?:command -v|rustup target list)/m);
   assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
 });
+
+const repository = fileURLToPath(new URL('../../', import.meta.url));
+const releaseStep = 'step "release files: CITATION.cff and .zenodo.json"';
+
+function checkRelease(mutate = () => {}) {
+  const source = readFileSync(gate, 'utf8');
+  const start = source.indexOf(releaseStep);
+  assert.notEqual(start, -1, 'the gate must check release files');
+  const end = source.indexOf('\nstep ', start + releaseStep.length);
+  assert.notEqual(end, -1, 'the release check must be a separate gate step');
+  const root = mkdtempSync(join(tmpdir(), 'gate-release-'));
+  try {
+    for (const name of ['CITATION.cff', '.zenodo.json']) {
+      copyFileSync(join(repository, name), join(root, name));
+    }
+    mutate(root);
+    return spawnSync('/bin/bash', ['-euc', `step() { :; }\n${source.slice(start, end)}`], {
+      cwd: root, encoding: 'utf8', timeout: 5000,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('Given real release files, when the gate checks them, then empty owner fields pass', () => {
+  const result = checkRelease();
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+for (const [file, field] of [
+  ['CITATION.cff', 'doi'], ['CITATION.cff', 'orcid'], ['CITATION.cff', 'date-released'],
+  ['.zenodo.json', 'doi'], ['.zenodo.json', 'publication_date'], ['.zenodo.json', 'orcid'],
+]) {
+  test(`Given a filled ${field} in ${file}, when the gate checks it, then it fails`, () => {
+    const result = checkRelease((root) => {
+      const path = join(root, file);
+      if (file === 'CITATION.cff') {
+        writeFileSync(path, `${readFileSync(path, 'utf8')}\n${field}: "filled"\n`);
+      } else {
+        const metadata = JSON.parse(readFileSync(path, 'utf8'));
+        if (field === 'orcid') metadata.creators[0].orcid = 'filled';
+        else metadata[field] = 'filled';
+        writeFileSync(path, JSON.stringify(metadata));
+      }
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /release files:/);
+  });
+}
+
+test('Given the CI workflow, when inspected, then it installs prerequisites and runs the gate for both events', () => {
+  const source = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(source, /^name: gate$/m);
+  assert.match(source, /^on: \[push, pull_request\]$/m);
+  assert.match(source, /^permissions:\n  contents: read$/m);
+  assert.match(source, /^  gate:\n    runs-on: ubuntu-24\.04$/m);
+  assert.doesNotMatch(source, /dtolnay\/rust-toolchain/);
+  const steps = [
+    'uses: actions/checkout@',
+    'rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt',
+    'rustup default 1.100.1', 'uses: actions/setup-node@', 'node-version: 22',
+    'uses: actions/setup-go@', "go-version: '1.26.11'", 'cache: false',
+    'bash .github/workflows/gate-setup.sh',
+    'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh',
+  ];
+  let previous = -1;
+  for (const step of steps) {
+    const position = source.indexOf(step);
+    assert.ok(position > previous, `missing or out-of-order CI step: ${step}`);
+    previous = position;
+  }
+  const actions = source.split('\n').filter((line) => /\buses:/.test(line));
+  assert.equal(actions.length, 3);
+  for (const action of actions) {
+    assert.match(action, /uses: actions\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
+  }
+});
+
+for (const [label, mutate] of [
+  ['malformed JSON', (root) => writeFileSync(join(root, '.zenodo.json'), '{')],
+  ['a mismatched title', (root) => {
+    const path = join(root, '.zenodo.json');
+    const metadata = JSON.parse(readFileSync(path, 'utf8'));
+    metadata.title = 'different';
+    writeFileSync(path, JSON.stringify(metadata));
+  }],
+  ['a different Zenodo license', (root) => {
+    const path = join(root, '.zenodo.json');
+    const metadata = JSON.parse(readFileSync(path, 'utf8'));
+    metadata.license = 'different';
+    writeFileSync(path, JSON.stringify(metadata));
+  }],
+  ['a missing CFF version', (root) => {
+    const path = join(root, 'CITATION.cff');
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/^cff-version:.*\n/m, ''));
+  }],
+  ['a missing CFF title', (root) => {
+    const path = join(root, 'CITATION.cff');
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/^title:.*\n/m, ''));
+  }],
+  ['a different CFF license', (root) => {
+    const path = join(root, 'CITATION.cff');
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/^license:.*$/m, 'license: "different"'));
+  }],
+]) {
+  test(`Given ${label}, when release files are checked, then the gate fails`, () => {
+    const result = checkRelease(mutate);
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /release files:/);
+  });
+}
+
+test('Given explicitly empty CFF owner fields, when checked, then the gate passes', () => {
+  const result = checkRelease((root) => {
+    const path = join(root, 'CITATION.cff');
+    writeFileSync(path, `${readFileSync(path, 'utf8')}\norcid: ""\ndoi: ""\ndate-released: ""\n`);
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
