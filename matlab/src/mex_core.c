@@ -45,7 +45,6 @@ static const mxArray *member_array(const mxArray *arg, const char *name) {
     return value;
 }
 static size_t scratch_bytes(size_t count) {
-    /* Each staged model/result item fits 128 bytes, including alignment padding. */
     if (count >= SIZE_MAX / 128 - 1) { bad_input(); }
     return (count + 1) * 128;
 }

@@ -32,7 +32,6 @@ function result = ricemath_fluidnetwork_call(name, args, slices)
 end
 
 function result = slice_call(name, args)
-    % Prepare compound inputs without broadcasting slice lengths.
     narrow = any(cellfun(@(value) isa(value, 'single'), args));
     pending = @() [];
     if strcmp(name, 'gga_solve')
@@ -43,7 +42,7 @@ function result = slice_call(name, args)
             if ~isscalar(args{index})
                 error('ricemath:fluidnetwork:invalid_input', 'Expected a scalar struct.');
             end
-            narrow = narrow || any(cellfun(@(entry) isa(entry, 'single'), struct2cell(args{index})));
+            narrow = narrow || any(cellfun(@(v) isa(v, 'single'), struct2cell(args{index})));
             args{index} = structfun(@real_array, args{index}, 'UniformOutput', false);
         elseif ~isa(args{index}, 'function_handle')
             args{index} = real_array(args{index});
