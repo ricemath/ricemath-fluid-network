@@ -24,7 +24,7 @@ export async function references(): Promise<string[][]> {
   assert.ok(path, "RICEMATH_FLUID_NETWORK_RESULTS must name native fixture results");
   const all = await rows(path);
   const end = all.pop();
-  assert.equal(end?.[0], `END ${all.length}`);
+  assert.equal(end?.[0], `END ${String(all.length)}`);
   all.forEach((row, i): void => {
     assert.equal(row.length, 8);
     assert.equal(row[0], "R");

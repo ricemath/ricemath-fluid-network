@@ -5,3 +5,4 @@ Keep fixture generators, shared code, and the existing branch unchanged.
 Wrote replay tests first; they fail without the required results environment variable. The host lacks the wasm target; next implement bindings and run static checks plus the project gate.
 - 2026-12-04T12:37:07Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-75ae5d7e3b2d47f2b4f362d5f03b6a5f.md, excel/tests/lib/fixtures.ts, excel/tests/replay.test.ts.
 Added all 29 wrappers with Rust parameter names and JSDoc. TypeScript source checks pass; now checking strict lint and replay argument decoding, including empty result fields.
+Native reference generation succeeded. Corrected strict test typing and fixture relative paths; the gate is running. Reviewing line budget and composite argument validation next.
