@@ -8,3 +8,4 @@ Rust workspace tests, no_std tests, documentation checks, and validation-report 
 The gate stopped at staticcheck because its default cache is outside writable roots. I will rerun with XDG_CACHE_HOME under /tmp, keeping repository configuration unchanged.
 - 2026-12-04T06:30:50Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-ee8bf4678ac74db3af1f3960e3c168ca.md, perl/t/10-replay.t.
 The writable-cache rerun passes Go lint with zero issues and Go race tests. Cross builds and the remaining binding checks are running.
+The gate now passes the original three findings and JavaScript replay (3196 rows, equal bits), but exposes three further critic findings in perl/t/lib/Replay.pm. I will refactor only those test-helper sites and rerun Perl checks.
