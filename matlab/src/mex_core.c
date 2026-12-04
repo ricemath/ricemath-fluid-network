@@ -32,7 +32,7 @@ static void evaluate(const Entry *entry, mxArray **output, int nrhs, const mxArr
         if (!mxIsDouble(prhs[arg]) || mxIsComplex(prhs[arg]) || mxIsSparse(prhs[arg]) ||
             mxGetNumberOfElements(prhs[arg]) != count) { bad_input(); }
     }
-    *output = mxCreateDoubleMatrix(count, (size_t)entry->outputs, mxREAL);
+    *output = mxCreateDoubleMatrix((mwSize)count, (mwSize)entry->outputs, mxREAL);
     for (size_t item = 0; item < count; ++item) {
         double values[3] = {0};
         RmFluidnetworkErrorDetail detail = {0};
@@ -59,10 +59,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     }
     const size_t count = sizeof(entries) / sizeof(entries[0]);
     if (strcmp(name, "functions") == 0 && nrhs == 1) {
-        plhs[0] = mxCreateCellMatrix(count + 1, 1);
+        plhs[0] = mxCreateCellMatrix((mwSize)(count + 1), 1);
         mxSetCell(plhs[0], 0, mxCreateString("version"));
         for (size_t i = 0; i < count; ++i) {
-            mxSetCell(plhs[0], i + 1, mxCreateString(entries[i].name));
+            mxSetCell(plhs[0], (mwIndex)(i + 1), mxCreateString(entries[i].name));
         }
         return;
     }
