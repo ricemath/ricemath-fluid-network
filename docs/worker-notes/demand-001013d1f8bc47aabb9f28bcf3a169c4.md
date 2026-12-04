@@ -3,3 +3,4 @@ Read PLAN.md and AGENTS.md before inspecting the authorized XLL files.
 Check the Wine loader failure and include-cleaner findings, then make a scoped fix.
 Run the focused XLL harness and the declared tools/gate.sh gate; record results here.
 Investigation: existing direct stddef.h includes address retained include-cleaner findings. Checking MinGW TLS runtime dependencies; Windows Rust target is absent on this host.
+Confirmed MinGW C11 thread-local DLL imports libgcc_s_seh-1.dll; -static-libgcc removes that external dependency. Applied it to XLL and harness links. Focused clang-tidy passed; full gate is running.
