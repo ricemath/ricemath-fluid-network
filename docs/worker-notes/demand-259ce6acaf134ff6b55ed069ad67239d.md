@@ -10,3 +10,4 @@ The gate stopped because staticcheck tried to write a read-only home cache. Reru
 The writable-cache rerun passed Go static analysis. Gate validation continues through runtime and binding tests; the README resolution remains complete.
 Go race tests passed; the gate is compiling the Go platform matrix. No test failure or additional source edit is required so far.
 Go cross builds, C checks, WebAssembly replay, and all 4353 Perl tests passed. MATLAB lint passed; the gate continues through MATLAB and Excel checks.
+MATLAB/Octave tests passed, including documentation examples and package installation; native replay reported zero differences. Excel checks are running.
