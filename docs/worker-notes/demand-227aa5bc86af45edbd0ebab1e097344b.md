@@ -1,3 +1,5 @@
 Implement the eight MATLAB slice, buffer, and callback wrappers within the named paths.
 Read the plan and binding contracts, then write shape and callback tests before implementation.
 Use generated wrappers and guarded callbacks; verify generator checks and the project gate.
+The tests fail on the base due to missing wrappers; added generated typed slice adapters and a callback guard, and started the focused Octave build.
+The base also skips inp_counts, inp_read and eps_run, outside the eight-function scope; their visibility in --list-skipped remains an acceptance conflict.
