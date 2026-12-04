@@ -11,3 +11,7 @@ First full gate stopped at Go staticcheck because its default cache is outside t
 Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
 Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
 Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
+Final: XDG_CACHE_HOME="$PWD/target/gate-cache" nice -n 10 tools/gate.sh exited 0; last line GATE GREEN. XLL lint steps took 19 seconds.
+Focused GCC -Werror builds, clang-tidy, cppcheck, shell syntax, and DLL-import regression probe passed; static linking removes libgcc_s_seh-1.dll.
+The Windows Rust target is absent, so the real XLL build and UDF harness were SKIPPED. Fresh/kept Wine timings cannot be measured here; Wine additionally encounters an unwritable runtime directory in this sandbox.
+Completed the scoped link fix; no fixture, C API signature, core behavior, or API error changes. Excel C API facts: public Microsoft reference, own declarations (owner decision 2026-12-04).
