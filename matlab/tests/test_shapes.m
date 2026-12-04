@@ -59,17 +59,24 @@ end
 %! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
 %! options = struct('tolerance', 1e-8, 'max_iterations', 100);
 %! callbacks = {@(k, q) error('caller:failure', 'original'), ...
-%!              @(k, q) deal([q, q], 1), @(k, q) deal(q, 1i)};
-%! ids = {'caller:failure', 'ricemath:fluidnetwork:callback', 'ricemath:fluidnetwork:callback'};
-%! for index = 1:numel(callbacks)
-%!     caught = false;
-%!     try, ricemath.fluidnetwork.gga_solve(net, callbacks{index}, options); catch err
-%!         caught = true; assert(err.identifier, ids{index});
+%!              @(k, q) deal([q, q], 1), @(k, q) deal(q, 1i), ...
+%!              @(k, q) deal([], 1), @(k, q) deal('a', 1)};
+%! ids = {'caller:failure', 'ricemath:fluidnetwork:callback', ...
+%!        'ricemath:fluidnetwork:callback', 'ricemath:fluidnetwork:callback', ...
+%!        'ricemath:fluidnetwork:callback'};
+%! for narrow = [false, true]
+%!     if narrow, net.junctions = single(net.junctions); end
+%!     for index = 1:numel(callbacks)
+%!         caught = false;
+%!         try, ricemath.fluidnetwork.gga_solve(net, callbacks{index}, options); catch err
+%!             caught = true; assert(err.identifier, ids{index});
+%!             if index == 1, assert(err.message, 'original'); end
+%!         end
+%!         assert(caught);
 %!     end
-%!     assert(caught);
 %! end
 %! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), options);
-%! assert(result.heads, 9);
+%! assert(result.heads, single(9));
 
 %!test
 %! % Given the current C catalogue, when listed, then only unbound forms are skipped.
