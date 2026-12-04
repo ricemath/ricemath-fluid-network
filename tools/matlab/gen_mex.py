@@ -23,12 +23,9 @@ UNITS = {
 }
 
 SPECIAL = {
-    "ldlt_solve": ["a", "b"],
-    "check_slices": ["net", "work", "heads", "flows"],
-    "gga_solve": ["net", "loss", "options"],
-    "pattern_factor": ["factors", "step", "time"],
-    "curve_tank_volume": ["curve", "level"],
-    "curve_tank_level": ["curve", "volume"],
+    "ldlt_solve": ["a", "b"], "pattern_factor": ["factors", "step", "time"],
+    "check_slices": ["net", "work", "heads", "flows"], "gga_solve": ["net", "loss", "options"],
+    "curve_tank_volume": ["curve", "level"], "curve_tank_level": ["curve", "volume"],
     "curve_tank_fill_time": ["curve", "level", "inflow"],
     "curve_tank_step": ["curve", "level", "inflow", "dt"],
 }
@@ -65,17 +62,17 @@ def slice_result(name: str) -> list[str]:
         output = "mxCreateDoubleMatrix(0, 1, mxREAL)" if name == "check_slices" else (
             "mxCreateDoubleScalar((double)out)")
         return [f"    *result = {output};"]
-    buffers = [("a", "v0", "n0"), ("b", "v1", "n1")] if name == "ldlt_solve" else [
-        ("heads", "heads", "n_junctions"), ("flows", "flows", "n_pipes")]
-    names = [field for field, _, _ in buffers] + (["iterations", "change"] if name == "gga_solve" else [])
+    buffers = {"a": ("v0", "n0"), "b": ("v1", "n1")} if name == "ldlt_solve" else {
+        "heads": ("heads", "n_junctions"), "flows": ("flows", "n_pipes")}
+    names = [*buffers, *([] if name == "ldlt_solve" else ["iterations", "change"])]
     lines = ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
              f"    *result = mxCreateStructMatrix(1, 1, {len(names)}, names);"]
-    for field, value, count in buffers:
+    for field, (value, count) in buffers.items():
         lines += [f"    mxArray *{field}_out = mxCreateDoubleMatrix((mwSize){count}, 1, mxREAL);",
                   f"    for (size_t k = 0; k < {count}; ++k) {{",
                   f"        ((double *)mxGetData({field}_out))[k] = (double){value}[k];", "    }"]
     for field in names:
-        value = f"{field}_out" if field in {"a", "b", "heads", "flows"} else (
+        value = f"{field}_out" if field in buffers else (
             f"mxCreateDoubleScalar((double)stats.{field})")
         lines.append(f'    mxSetField(*result, 0, "{field}", {value});')
     return lines
