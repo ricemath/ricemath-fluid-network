@@ -1,3 +1,7 @@
 Implement the Excel metadata generator, manifest, runtime registration, and build within the named paths.
 Read the repository plan and provenance before implementation; use existing Excel functions and gate conventions.
 Write focused Node tests first, verify their failure, then implement and run the project gate.
+The requested files already exist in the supplied head; inspect and test them before making targeted corrections.
+The manifest contains literal truncation markers; the focused tests will establish the current failure before repairs.
+Initial add-in tests pass; the displayed XML truncation was a tool rendering artifact, not file damage.
+Added a regression for single-quoted manifest resource URLs; running it before updating validation. Full gate is underway.
