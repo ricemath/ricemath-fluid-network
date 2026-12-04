@@ -94,7 +94,7 @@ sub size {
 
 sub numbers { my ($slots) = @_; return take( $slots, size($slots) ); }
 
-sub take_record {
+sub decode_record {
     my ( $slots, $fields ) = @_;
     my %item;
     @item{ @{$fields} } = @{ take( $slots, scalar @{$fields} ) };
@@ -103,10 +103,10 @@ sub take_record {
 
 sub records {
     my ( $slots, $fields ) = @_;
-    return [ map { take_record( $slots, $fields ) } 1 .. size($slots) ];
+    return [ map { decode_record( $slots, $fields ) } 1 .. size($slots) ];
 }
 
-sub options { my ($slots) = @_; return take_record( $slots, [qw(tolerance max_iterations)] ); }
+sub options { my ($slots) = @_; return decode_record( $slots, [qw(tolerance max_iterations)] ); }
 
 sub network_call {
     my ( $name, $slots, $suffix ) = @_;
@@ -182,7 +182,7 @@ sub eps_call {
     my ($slots) = @_;
     my $model = { junctions => records( $slots, \@junction ),
         reservoirs => records( $slots, ['head'] ), tanks => records( $slots, \@tank ),
-        pipes => records( $slots, \@pipe ), law => take_record( $slots, [qw(kind viscosity)] ),
+        pipes => records( $slots, \@pipe ), law => decode_record( $slots, [qw(kind viscosity)] ),
         pattern => numbers($slots) };
     @{$model}{qw(pattern_step hydraulic_step steps)} = @{ take( $slots, 3 ) };
     my $opts = options($slots);
@@ -210,24 +210,23 @@ sub arguments_for {
             my ($counts) = @_; return [ @{$counts}{qw(junctions reservoirs tanks pipes)} ];
         } );
     }
-    my @head = head_arguments( $name, $slots );
-    return ( [ @head, @{ take( $slots, scalar @{$slots} ) } ], undef );
+    my $head = leading_arguments( $name, $slots );
+    return ( [ @{$head}, @{ take( $slots, scalar @{$slots} ) } ], undef );
 }
 
-sub head_arguments {
+sub leading_arguments {
     my ( $name, $slots ) = @_;
-    if ( $name eq 'pipe_loss' ) {
-        return ( take_record( $slots, [qw(kind viscosity)] ), take_record( $slots, \@pipe ) );
-    }
-    return ( [ map { take( $slots, 2 ) } 1 .. 3 ] ) if $name eq 'pump_curve_three_points';
-    return ( take( $slots, 3 ) ) if $name eq 'pump_gain' || $name eq 'pump_flow_at_head';
-    return ( take_record( $slots, \@tank ) ) if $name =~ /\Atank_/msx;
-    return ( numbers($slots) ) if $name eq 'pattern_factor';
+    return [ decode_record( $slots, [qw(kind viscosity)] ), decode_record( $slots, \@pipe ) ]
+        if $name eq 'pipe_loss';
+    return [ [ map { take( $slots, 2 ) } 1 .. 3 ] ] if $name eq 'pump_curve_three_points';
+    return [ take( $slots, 3 ) ] if $name eq 'pump_gain' || $name eq 'pump_flow_at_head';
+    return [ decode_record( $slots, \@tank ) ] if $name =~ /\Atank_/msx;
+    return [ numbers($slots) ] if $name eq 'pattern_factor';
     if ( $name =~ /\Acurve_/msx ) {
         my $count = size($slots);
-        return ( [ map { take( $slots, 2 ) } 1 .. $count ] );
+        return [ [ map { take( $slots, 2 ) } 1 .. $count ] ];
     }
-    return ();
+    return [];
 }
 
 sub compare_row {
