@@ -2,9 +2,9 @@
 static int32_t call_emitter_flow(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_emitter_flow((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_emitter_flow(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_emitter_flow_f32(const mxArray **args, size_t item,
@@ -18,9 +18,9 @@ static int32_t call_emitter_flow_f32(const mxArray **args, size_t item,
 static int32_t call_pressure_demand(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_pressure_demand((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), (double)(read_number(args[3], item)), (double)(read_number(args[4], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_pressure_demand(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_pressure_demand_f32(const mxArray **args, size_t item,
@@ -34,8 +34,8 @@ static int32_t call_pressure_demand_f32(const mxArray **args, size_t item,
 static int32_t call_reynolds(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out = {0};
-    const int32_t status = rm_fluidnetwork_reynolds((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), &out, detail);
-    result[0] = (double)out;
+    const int32_t status = rm_fluidnetwork_reynolds(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), &out, detail);
+    result[0] = out;
     return status;
 }
 static int32_t call_reynolds_f32(const mxArray **args, size_t item,
@@ -48,8 +48,8 @@ static int32_t call_reynolds_f32(const mxArray **args, size_t item,
 static int32_t call_darcy_friction_factor(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out = {0};
-    const int32_t status = rm_fluidnetwork_darcy_friction_factor((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), &out, detail);
-    result[0] = (double)out;
+    const int32_t status = rm_fluidnetwork_darcy_friction_factor(read_number(args[0], item), read_number(args[1], item), &out, detail);
+    result[0] = out;
     return status;
 }
 static int32_t call_darcy_friction_factor_f32(const mxArray **args, size_t item,
@@ -62,9 +62,9 @@ static int32_t call_darcy_friction_factor_f32(const mxArray **args, size_t item,
 static int32_t call_darcy_weisbach_loss(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_darcy_weisbach_loss((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), (double)(read_number(args[3], item)), (double)(read_number(args[4], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_darcy_weisbach_loss(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_darcy_weisbach_loss_f32(const mxArray **args, size_t item,
@@ -78,9 +78,9 @@ static int32_t call_darcy_weisbach_loss_f32(const mxArray **args, size_t item,
 static int32_t call_colebrook_friction_factor(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_colebrook_friction_factor((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_colebrook_friction_factor(read_number(args[0], item), read_number(args[1], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_colebrook_friction_factor_f32(const mxArray **args, size_t item,
@@ -94,8 +94,8 @@ static int32_t call_colebrook_friction_factor_f32(const mxArray **args, size_t i
 static int32_t call_churchill_friction_factor(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out = {0};
-    const int32_t status = rm_fluidnetwork_churchill_friction_factor((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), &out, detail);
-    result[0] = (double)out;
+    const int32_t status = rm_fluidnetwork_churchill_friction_factor(read_number(args[0], item), read_number(args[1], item), &out, detail);
+    result[0] = out;
     return status;
 }
 static int32_t call_churchill_friction_factor_f32(const mxArray **args, size_t item,
@@ -108,8 +108,8 @@ static int32_t call_churchill_friction_factor_f32(const mxArray **args, size_t i
 static int32_t call_haaland_friction_factor(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out = {0};
-    const int32_t status = rm_fluidnetwork_haaland_friction_factor((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), &out, detail);
-    result[0] = (double)out;
+    const int32_t status = rm_fluidnetwork_haaland_friction_factor(read_number(args[0], item), read_number(args[1], item), &out, detail);
+    result[0] = out;
     return status;
 }
 static int32_t call_haaland_friction_factor_f32(const mxArray **args, size_t item,
@@ -122,8 +122,8 @@ static int32_t call_haaland_friction_factor_f32(const mxArray **args, size_t ite
 static int32_t call_hazen_williams_resistance(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out = {0};
-    const int32_t status = rm_fluidnetwork_hazen_williams_resistance((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), &out, detail);
-    result[0] = (double)out;
+    const int32_t status = rm_fluidnetwork_hazen_williams_resistance(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), &out, detail);
+    result[0] = out;
     return status;
 }
 static int32_t call_hazen_williams_resistance_f32(const mxArray **args, size_t item,
@@ -136,9 +136,9 @@ static int32_t call_hazen_williams_resistance_f32(const mxArray **args, size_t i
 static int32_t call_hazen_williams_loss(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_hazen_williams_loss((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), (double)(read_number(args[3], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_hazen_williams_loss(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_hazen_williams_loss_f32(const mxArray **args, size_t item,
@@ -167,7 +167,7 @@ static int32_t call_flow_unit_factor(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out = {0};
     const int32_t status = rm_fluidnetwork_flow_unit_factor(read_int32_t(read_number(args[0], item)), &out, detail);
-    result[0] = (double)out;
+    result[0] = out;
     return status;
 }
 static int32_t call_flow_unit_factor_f32(const mxArray **args, size_t item,
@@ -180,9 +180,9 @@ static int32_t call_flow_unit_factor_f32(const mxArray **args, size_t item,
 static int32_t call_manning_loss(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_manning_loss((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), (double)(read_number(args[3], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_manning_loss(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_manning_loss_f32(const mxArray **args, size_t item,
@@ -196,9 +196,9 @@ static int32_t call_manning_loss_f32(const mxArray **args, size_t item,
 static int32_t call_minor_loss(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_minor_loss((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_minor_loss(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_minor_loss_f32(const mxArray **args, size_t item,
@@ -211,12 +211,12 @@ static int32_t call_minor_loss_f32(const mxArray **args, size_t item,
 }
 static int32_t call_pipe_loss(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
-    RmLaw law = {read_int32_t(read_number(args[0], item)), (double)(read_number(args[1], item))};
-    RmPipe pipe = {read_size_t(read_number(args[2], item)), read_size_t(read_number(args[3], item)), (double)(read_number(args[4], item)), (double)(read_number(args[5], item)), (double)(read_number(args[6], item)), (double)(read_number(args[7], item)), read_int32_t(read_number(args[8], item))};
+    RmLaw law = {read_int32_t(read_number(args[0], item)), read_number(args[1], item)};
+    RmPipe pipe = {read_size_t(read_number(args[2], item)), read_size_t(read_number(args[3], item)), read_number(args[4], item), read_number(args[5], item), read_number(args[6], item), read_number(args[7], item), read_int32_t(read_number(args[8], item))};
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_pipe_loss(law, &pipe, (double)(read_number(args[9], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_pipe_loss(law, &pipe, read_number(args[9], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_pipe_loss_f32(const mxArray **args, size_t item,
@@ -232,10 +232,10 @@ static int32_t call_pipe_loss_f32(const mxArray **args, size_t item,
 static int32_t call_pump_curve_one_point(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
     double out[3] = {0};
-    const int32_t status = rm_fluidnetwork_pump_curve_one_point((double)(read_number(args[0], item)), (double)(read_number(args[1], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
-    result[2] = (double)out[2];
+    const int32_t status = rm_fluidnetwork_pump_curve_one_point(read_number(args[0], item), read_number(args[1], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
+    result[2] = out[2];
     return status;
 }
 static int32_t call_pump_curve_one_point_f32(const mxArray **args, size_t item,
@@ -249,12 +249,12 @@ static int32_t call_pump_curve_one_point_f32(const mxArray **args, size_t item,
 }
 static int32_t call_pump_curve_three_points(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
-    double points[3][2] = {{(double)(read_number(args[0], item)), (double)(read_number(args[1], item))}, {(double)(read_number(args[2], item)), (double)(read_number(args[3], item))}, {(double)(read_number(args[4], item)), (double)(read_number(args[5], item))}};
+    double points[3][2] = {{read_number(args[0], item), read_number(args[1], item)}, {read_number(args[2], item), read_number(args[3], item)}, {read_number(args[4], item), read_number(args[5], item)}};
     double out[3] = {0};
     const int32_t status = rm_fluidnetwork_pump_curve_three_points((const double (*)[3][2])&points, &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
-    result[2] = (double)out[2];
+    result[0] = out[0];
+    result[1] = out[1];
+    result[2] = out[2];
     return status;
 }
 static int32_t call_pump_curve_three_points_f32(const mxArray **args, size_t item,
@@ -269,11 +269,11 @@ static int32_t call_pump_curve_three_points_f32(const mxArray **args, size_t ite
 }
 static int32_t call_pump_gain(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
-    double curve[3] = {(double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item))};
+    double curve[3] = {read_number(args[0], item), read_number(args[1], item), read_number(args[2], item)};
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_pump_gain((const double (*)[3])&curve, (double)(read_number(args[3], item)), (double)(read_number(args[4], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_pump_gain((const double (*)[3])&curve, read_number(args[3], item), read_number(args[4], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_pump_gain_f32(const mxArray **args, size_t item,
@@ -287,11 +287,11 @@ static int32_t call_pump_gain_f32(const mxArray **args, size_t item,
 }
 static int32_t call_pump_flow_at_head(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
-    double curve[3] = {(double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item))};
+    double curve[3] = {read_number(args[0], item), read_number(args[1], item), read_number(args[2], item)};
     double out[2] = {0};
-    const int32_t status = rm_fluidnetwork_pump_flow_at_head((const double (*)[3])&curve, (double)(read_number(args[3], item)), (double)(read_number(args[4], item)), &out, detail);
-    result[0] = (double)out[0];
-    result[1] = (double)out[1];
+    const int32_t status = rm_fluidnetwork_pump_flow_at_head((const double (*)[3])&curve, read_number(args[3], item), read_number(args[4], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
     return status;
 }
 static int32_t call_pump_flow_at_head_f32(const mxArray **args, size_t item,
@@ -305,10 +305,10 @@ static int32_t call_pump_flow_at_head_f32(const mxArray **args, size_t item,
 }
 static int32_t call_tank_area(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
-    RmTank tank = {(double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), (double)(read_number(args[3], item)), (double)(read_number(args[4], item))};
+    RmTank tank = {read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item)};
     double out = {0};
     const int32_t status = rm_fluidnetwork_tank_area(&tank, &out, detail);
-    result[0] = (double)out;
+    result[0] = out;
     return status;
 }
 static int32_t call_tank_area_f32(const mxArray **args, size_t item,
@@ -321,10 +321,10 @@ static int32_t call_tank_area_f32(const mxArray **args, size_t item,
 }
 static int32_t call_tank_volume(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
-    RmTank tank = {(double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), (double)(read_number(args[3], item)), (double)(read_number(args[4], item))};
+    RmTank tank = {read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item)};
     double out = {0};
-    const int32_t status = rm_fluidnetwork_tank_volume(&tank, (double)(read_number(args[5], item)), &out, detail);
-    result[0] = (double)out;
+    const int32_t status = rm_fluidnetwork_tank_volume(&tank, read_number(args[5], item), &out, detail);
+    result[0] = out;
     return status;
 }
 static int32_t call_tank_volume_f32(const mxArray **args, size_t item,
@@ -337,10 +337,10 @@ static int32_t call_tank_volume_f32(const mxArray **args, size_t item,
 }
 static int32_t call_tank_step(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
-    RmTank tank = {(double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), (double)(read_number(args[3], item)), (double)(read_number(args[4], item))};
+    RmTank tank = {read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item)};
     double out = {0};
-    const int32_t status = rm_fluidnetwork_tank_step(&tank, (double)(read_number(args[5], item)), (double)(read_number(args[6], item)), (double)(read_number(args[7], item)), &out, detail);
-    result[0] = (double)out;
+    const int32_t status = rm_fluidnetwork_tank_step(&tank, read_number(args[5], item), read_number(args[6], item), read_number(args[7], item), &out, detail);
+    result[0] = out;
     return status;
 }
 static int32_t call_tank_step_f32(const mxArray **args, size_t item,
@@ -353,10 +353,10 @@ static int32_t call_tank_step_f32(const mxArray **args, size_t item,
 }
 static int32_t call_tank_fill_time(const mxArray **args, size_t item,
     double *result, RmFluidnetworkErrorDetail *detail) {
-    RmTank tank = {(double)(read_number(args[0], item)), (double)(read_number(args[1], item)), (double)(read_number(args[2], item)), (double)(read_number(args[3], item)), (double)(read_number(args[4], item))};
+    RmTank tank = {read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item)};
     double out = {0};
-    const int32_t status = rm_fluidnetwork_tank_fill_time(&tank, (double)(read_number(args[5], item)), (double)(read_number(args[6], item)), &out, detail);
-    result[0] = (double)out;
+    const int32_t status = rm_fluidnetwork_tank_fill_time(&tank, read_number(args[5], item), read_number(args[6], item), &out, detail);
+    result[0] = out;
     return status;
 }
 static int32_t call_tank_fill_time_f32(const mxArray **args, size_t item,

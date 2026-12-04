@@ -24,7 +24,7 @@ def convert(ctype: str, index: int) -> str:
     value = f"read_number(args[{index}], item)"
     if ctype in {"size_t", "int32_t"}:
         return f"read_{ctype}({value})"
-    return f"({ctype})({value})"
+    return value if ctype == "double" else f"({ctype})({value})"
 
 
 def argument(decl: str, fields: dict, *, single: bool) -> tuple[str, list[str], str]:
@@ -73,7 +73,7 @@ def adapter(name: str, params: list[str], fields: dict, *, single: bool) -> tupl
     lines.append(f"    {outtype} out{f'[{width}]' if width > 1 else ''} = {{0}};")
     calls.extend(["&out", "detail"])
     lines.append(f"    const int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join(calls)});")
-    lines.extend(f"    result[{i}] = (double)out" + (f"[{i}];" if width > 1 else ";")
+    lines.extend(f"    result[{i}] = {'' if outtype == 'double' else '(double)'}out" + (f"[{i}];" if width > 1 else ";")
                  for i in range(width))
     lines.extend(["    return status;", "}"])
     return "\n".join(lines), expressions
