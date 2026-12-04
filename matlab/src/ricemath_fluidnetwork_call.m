@@ -40,9 +40,16 @@ function result = slice_call(name, args)
     for index = 1:numel(args)
         value = args{index};
         if isstruct(value)
+            if ~isscalar(value)
+                error('ricemath:fluidnetwork:invalid_input', 'Expected a scalar struct.');
+            end
             fields = fieldnames(value);
             for field = 1:numel(fields)
-                narrow = narrow || isa(value.(fields{field}), 'single');
+                entry = value.(fields{field});
+                if ~isnumeric(entry) || ~isreal(entry) || issparse(entry)
+                    error('ricemath:fluidnetwork:invalid_input', 'Expected real full fields.');
+                end
+                narrow = narrow || isa(entry, 'single');
                 value.(fields{field}) = double(value.(fields{field}));
             end
         elseif isnumeric(value) && isreal(value) && ~issparse(value)
