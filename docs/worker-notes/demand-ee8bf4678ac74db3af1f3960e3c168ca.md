@@ -4,3 +4,5 @@ I will resolve only failures needed for this task and run the project gate.
 JavaScript strict type checking passes. Perl critic reproduces the retained three findings in perl/t/10-replay.t; I will fix that test helper without changing calculations.
 Fixed the three reproduced Perl critic findings with explicit undef initialization and Carp::croak. Focused critic and tidy checks pass; the complete gate is running.
 The gate has passed JavaScript strict checking and all lint-standard checks. Diff from the starting head changes only the Perl replay test and worker notes; public API, baseline counts, and fixtures are unchanged.
+Rust workspace tests, no_std tests, documentation checks, and validation-report comparison pass. The gate is continuing through cross builds and language binding tests.
+The gate stopped at staticcheck because its default cache is outside writable roots. I will rerun with XDG_CACHE_HOME under /tmp, keeping repository configuration unchanged.
