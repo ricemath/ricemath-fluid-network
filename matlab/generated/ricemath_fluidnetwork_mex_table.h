@@ -461,20 +461,20 @@ static int32_t slice_check_slices(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     const mxArray *junctions = member_array(args[0], "junctions");
     size_t n_junctions = vector_count(junctions, 2);
-    RmJunction *v_junctions = mxCalloc(n_junctions + 1, sizeof(RmJunction));
+    RmJunction *v_junctions = mxCalloc(n_junctions + 1, sizeof(*v_junctions));
     for (size_t k = 0; k < n_junctions; ++k) {
         v_junctions[k].elevation = read_number(junctions, k + 0 * n_junctions);
         v_junctions[k].demand = read_number(junctions, k + 1 * n_junctions);
     }
     const mxArray *fixed = member_array(args[0], "fixed");
     size_t n_fixed = vector_count(fixed, 1);
-    RmFixedHead *v_fixed = mxCalloc(n_fixed + 1, sizeof(RmFixedHead));
+    RmFixedHead *v_fixed = mxCalloc(n_fixed + 1, sizeof(*v_fixed));
     for (size_t k = 0; k < n_fixed; ++k) {
         v_fixed[k].head = read_number(fixed, k + 0 * n_fixed);
     }
     const mxArray *pipes = member_array(args[0], "pipes");
     size_t n_pipes = vector_count(pipes, 7);
-    RmPipe *v_pipes = mxCalloc(n_pipes + 1, sizeof(RmPipe));
+    RmPipe *v_pipes = mxCalloc(n_pipes + 1, sizeof(*v_pipes));
     for (size_t k = 0; k < n_pipes; ++k) {
         v_pipes[k].start = read_size_t(read_number(pipes, k + 0 * n_pipes));
         v_pipes[k].end = read_size_t(read_number(pipes, k + 1 * n_pipes));
@@ -517,20 +517,20 @@ static int32_t slice_check_slices_f32(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     const mxArray *junctions = member_array(args[0], "junctions");
     size_t n_junctions = vector_count(junctions, 2);
-    RmJunction_f32 *v_junctions = mxCalloc(n_junctions + 1, sizeof(RmJunction_f32));
+    RmJunction_f32 *v_junctions = mxCalloc(n_junctions + 1, sizeof(*v_junctions));
     for (size_t k = 0; k < n_junctions; ++k) {
         v_junctions[k].elevation = (float)read_number(junctions, k + 0 * n_junctions);
         v_junctions[k].demand = (float)read_number(junctions, k + 1 * n_junctions);
     }
     const mxArray *fixed = member_array(args[0], "fixed");
     size_t n_fixed = vector_count(fixed, 1);
-    RmFixedHead_f32 *v_fixed = mxCalloc(n_fixed + 1, sizeof(RmFixedHead_f32));
+    RmFixedHead_f32 *v_fixed = mxCalloc(n_fixed + 1, sizeof(*v_fixed));
     for (size_t k = 0; k < n_fixed; ++k) {
         v_fixed[k].head = (float)read_number(fixed, k + 0 * n_fixed);
     }
     const mxArray *pipes = member_array(args[0], "pipes");
     size_t n_pipes = vector_count(pipes, 7);
-    RmPipe_f32 *v_pipes = mxCalloc(n_pipes + 1, sizeof(RmPipe_f32));
+    RmPipe_f32 *v_pipes = mxCalloc(n_pipes + 1, sizeof(*v_pipes));
     for (size_t k = 0; k < n_pipes; ++k) {
         v_pipes[k].start = read_size_t(read_number(pipes, k + 0 * n_pipes));
         v_pipes[k].end = read_size_t(read_number(pipes, k + 1 * n_pipes));
@@ -573,20 +573,20 @@ static int32_t slice_gga_solve(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     const mxArray *junctions = member_array(args[0], "junctions");
     size_t n_junctions = vector_count(junctions, 2);
-    RmJunction *v_junctions = mxCalloc(n_junctions + 1, sizeof(RmJunction));
+    RmJunction *v_junctions = mxCalloc(n_junctions + 1, sizeof(*v_junctions));
     for (size_t k = 0; k < n_junctions; ++k) {
         v_junctions[k].elevation = read_number(junctions, k + 0 * n_junctions);
         v_junctions[k].demand = read_number(junctions, k + 1 * n_junctions);
     }
     const mxArray *fixed = member_array(args[0], "fixed");
     size_t n_fixed = vector_count(fixed, 1);
-    RmFixedHead *v_fixed = mxCalloc(n_fixed + 1, sizeof(RmFixedHead));
+    RmFixedHead *v_fixed = mxCalloc(n_fixed + 1, sizeof(*v_fixed));
     for (size_t k = 0; k < n_fixed; ++k) {
         v_fixed[k].head = read_number(fixed, k + 0 * n_fixed);
     }
     const mxArray *pipes = member_array(args[0], "pipes");
     size_t n_pipes = vector_count(pipes, 7);
-    RmPipe *v_pipes = mxCalloc(n_pipes + 1, sizeof(RmPipe));
+    RmPipe *v_pipes = mxCalloc(n_pipes + 1, sizeof(*v_pipes));
     for (size_t k = 0; k < n_pipes; ++k) {
         v_pipes[k].start = read_size_t(read_number(pipes, k + 0 * n_pipes));
         v_pipes[k].end = read_size_t(read_number(pipes, k + 1 * n_pipes));
@@ -599,13 +599,13 @@ static int32_t slice_gga_solve(const mxArray **args,
     size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);
     RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};
     RmNetwork net = {{v_junctions, n_junctions}, {v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};
-    RmOptions options = {scalar_member(args[2], "tolerance"), read_size_t(scalar_member(args[2], "max_iterations"))};
+    RmOptions options = {scalar_number(member_array(args[2], "tolerance"), read_size_t(scalar_number(member_array(args[2], "max_iterations"))};
     size_t nw = 0;
     int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);
     if (code != 0) { return code; }
-    double *work = mxCalloc(nw + 1, sizeof(double));
-    double *heads = mxCalloc(n_junctions + 1, sizeof(double));
-    double *flows = mxCalloc(n_pipes + 1, sizeof(double));
+    double *work = mxCalloc(nw + 1, sizeof(*work));
+    double *heads = mxCalloc(n_junctions + 1, sizeof(*heads));
+    double *flows = mxCalloc(n_pipes + 1, sizeof(*flows));
     RmStats stats = {0};
     mxArray *guard = mxDuplicateArray(args[1]);
     int32_t status = rm_fluidnetwork_gga_solve(net, loss_callback, guard, options, work, nw, heads, n_junctions, flows, n_pipes, &stats, detail);
@@ -634,20 +634,20 @@ static int32_t slice_gga_solve_f32(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     const mxArray *junctions = member_array(args[0], "junctions");
     size_t n_junctions = vector_count(junctions, 2);
-    RmJunction_f32 *v_junctions = mxCalloc(n_junctions + 1, sizeof(RmJunction_f32));
+    RmJunction_f32 *v_junctions = mxCalloc(n_junctions + 1, sizeof(*v_junctions));
     for (size_t k = 0; k < n_junctions; ++k) {
         v_junctions[k].elevation = (float)read_number(junctions, k + 0 * n_junctions);
         v_junctions[k].demand = (float)read_number(junctions, k + 1 * n_junctions);
     }
     const mxArray *fixed = member_array(args[0], "fixed");
     size_t n_fixed = vector_count(fixed, 1);
-    RmFixedHead_f32 *v_fixed = mxCalloc(n_fixed + 1, sizeof(RmFixedHead_f32));
+    RmFixedHead_f32 *v_fixed = mxCalloc(n_fixed + 1, sizeof(*v_fixed));
     for (size_t k = 0; k < n_fixed; ++k) {
         v_fixed[k].head = (float)read_number(fixed, k + 0 * n_fixed);
     }
     const mxArray *pipes = member_array(args[0], "pipes");
     size_t n_pipes = vector_count(pipes, 7);
-    RmPipe_f32 *v_pipes = mxCalloc(n_pipes + 1, sizeof(RmPipe_f32));
+    RmPipe_f32 *v_pipes = mxCalloc(n_pipes + 1, sizeof(*v_pipes));
     for (size_t k = 0; k < n_pipes; ++k) {
         v_pipes[k].start = read_size_t(read_number(pipes, k + 0 * n_pipes));
         v_pipes[k].end = read_size_t(read_number(pipes, k + 1 * n_pipes));
@@ -660,13 +660,13 @@ static int32_t slice_gga_solve_f32(const mxArray **args,
     size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);
     RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};
     RmNetwork_f32 net = {{v_junctions, n_junctions}, {v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};
-    RmOptions_f32 options = {(float)scalar_member(args[2], "tolerance"), read_size_t(scalar_member(args[2], "max_iterations"))};
+    RmOptions_f32 options = {(float)scalar_number(member_array(args[2], "tolerance"), read_size_t(scalar_number(member_array(args[2], "max_iterations"))};
     size_t nw = 0;
     int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);
     if (code != 0) { return code; }
-    float *work = mxCalloc(nw + 1, sizeof(float));
-    float *heads = mxCalloc(n_junctions + 1, sizeof(float));
-    float *flows = mxCalloc(n_pipes + 1, sizeof(float));
+    float *work = mxCalloc(nw + 1, sizeof(*work));
+    float *heads = mxCalloc(n_junctions + 1, sizeof(*heads));
+    float *flows = mxCalloc(n_pipes + 1, sizeof(*flows));
     RmStats_f32 stats = {0};
     mxArray *guard = mxDuplicateArray(args[1]);
     int32_t status = rm_fluidnetwork_gga_solve_f32(net, loss_callback_f32, guard, options, work, nw, heads, n_junctions, flows, n_pipes, &stats, detail);

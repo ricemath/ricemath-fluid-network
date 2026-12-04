@@ -44,9 +44,6 @@ static const mxArray *member_array(const mxArray *arg, const char *name) {
     if (value == NULL) { bad_input(); }
     return value;
 }
-static double scalar_member(const mxArray *arg, const char *name) {
-    return scalar_number(member_array(arg, name));
-}
 static size_t scratch_bytes(size_t count) {
     /* Each staged model/result item fits 128 bytes, including alignment padding. */
     if (count >= SIZE_MAX / 128 - 1) { bad_input(); }

@@ -39,8 +39,7 @@ def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]
         entries = fields[ctype]
         lines += [f'    const mxArray *{member} = member_array(args[0], "{member}");',
                   f"    size_t n_{member} = vector_count({member}, {len(entries)});",
-                  (f"    {ctype}{suffix} *v_{member} = "
-                  f"mxCalloc(n_{member} + 1, sizeof({ctype}{suffix}));"),
+                  f"    {ctype}{suffix} *v_{member} = mxCalloc(n_{member} + 1, sizeof(*v_{member}));",
                   f"    for (size_t k = 0; k < n_{member}; ++k) {{"]
         for j, (t, field) in enumerate(entries):
             value = f"read_number({member}, k + {j} * n_{member})"
@@ -105,14 +104,14 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         calls.append("scratch")
         cleanup.append("    mxFree(scratch.data);")
     elif name == "gga_solve":
-        lines += [(f"    RmOptions{suffix} options = {{({scalar})scalar_member(args[2], "
-                  '"tolerance"), read_size_t(scalar_member(args[2], "max_iterations"))};'),
+        lines += [(f"    RmOptions{suffix} options = {{({scalar})scalar_number(member_array(args[2], "
+                  '"tolerance"), read_size_t(scalar_number(member_array(args[2], "max_iterations"))};'),
                   "    size_t nw = 0;",
                   "    int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);",
                   "    if (code != 0) { return code; }",
-                  f"    {scalar} *work = mxCalloc(nw + 1, sizeof({scalar}));",
-                  f"    {scalar} *heads = mxCalloc(n_junctions + 1, sizeof({scalar}));",
-                  f"    {scalar} *flows = mxCalloc(n_pipes + 1, sizeof({scalar}));",
+                  f"    {scalar} *work = mxCalloc(nw + 1, sizeof(*work));",
+                  f"    {scalar} *heads = mxCalloc(n_junctions + 1, sizeof(*heads));",
+                  f"    {scalar} *flows = mxCalloc(n_pipes + 1, sizeof(*flows));",
                   f"    RmStats{suffix} stats = {{0}};", "    mxArray *guard = mxDuplicateArray(args[1]);"]
         calls += [f"loss_callback{suffix}", "guard", "options", "work", "nw",
                   "heads", "n_junctions", "flows", "n_pipes", "&stats"]

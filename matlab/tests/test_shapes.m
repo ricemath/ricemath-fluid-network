@@ -1,7 +1,5 @@
-function test_shapes()
     % TEST_SHAPES Slice, buffer, and callback contracts.
     % Copyright (c) 2026 Kevin J. Rice
-end
 
 %!test
 %! % Given simple inputs, when each wrapper runs, then native Rust bits agree.
