@@ -58,6 +58,50 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY_RELEASE'
+import json
+import re
+import sys
+from pathlib import Path
+
+try:
+    citation = Path("CITATION.cff").read_text(encoding="utf-8")
+    metadata = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+    # Read only the scalar fields of this repository's CFF form, without YAML dependencies.
+    fields = {}
+    for line in citation.splitlines():
+        match = re.fullmatch(r"(?:\s*-\s*)?\s*([a-z-]+):\s*(.*?)\s*", line)
+        if match:
+            key, value = match.groups()
+            fields.setdefault(key, []).append(value)
+    for key, expected in (("cff-version", "1.2.0"), ("license", "MIT OR Apache-2.0")):
+        values = fields.get(key, [])
+        if len(values) != 1 or values[0].strip('"') != expected:
+            raise ValueError(f"CITATION.cff requires {key}: {expected}")
+    titles = fields.get("title", [])
+    if len(titles) != 1 or not titles[0]:
+        raise ValueError("CITATION.cff requires a title")
+    title = json.loads(titles[0]) if titles[0].startswith('"') else titles[0]
+    if not title or metadata["title"] != title:
+        raise ValueError("release titles must match and be nonempty")
+    if metadata["license"] != "MIT OR Apache-2.0":
+        raise ValueError(".zenodo.json requires the dual license")
+    for key in ("orcid", "doi", "date-released"):
+        if any(value != '""' for value in fields.get(key, [])):
+            raise ValueError(f"CITATION.cff {key} must be absent or an empty string")
+    for key in ("doi", "publication_date"):
+        if metadata[key] != "":
+            raise ValueError(f".zenodo.json {key} must be an empty string")
+    if not isinstance(metadata["creators"], list) or not metadata["creators"]:
+        raise ValueError(".zenodo.json requires creators")
+    if any(creator["orcid"] != "" for creator in metadata["creators"]):
+        raise ValueError(".zenodo.json creator orcid must be an empty string")
+except (OSError, ValueError, KeyError, TypeError) as error:
+    sys.exit(f"release files: {error}")
+print("release files: ok")
+PY_RELEASE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
