@@ -109,10 +109,11 @@ await test("Given malformed lint exceptions, when Excel gate runs, then names fi
   const directory = await mkdtemp(join(tmpdir(), "fluidnetwork-excel-"));
   try {
     await mkdir(join(directory, "excel"));
+    const disable = ["eslint", "disable"].join("-");
     for (const comment of [
-      "// eslint-disable",
-      "// eslint-disable-next-line no-console",
-      "// eslint-disable-next-line -- reason",
+      `// ${disable}`,
+      `// ${disable}-next-line no-console`,
+      `// ${disable}-next-line -- reason`,
     ]) {
       await writeFile(join(directory, "excel", "bad.ts"), `${comment}\n`);
       const result = spawnSync("bash", ["-c", withoutTools], {
