@@ -46,10 +46,10 @@ static int range(XLOPER12 *input, double **out, size_t *n) {
     XLOPER12 *args[] = {input, &type};
     if (callback == NULL || callback(xlCoerce, 2, args, &multi) != xlretSuccess) { return 0; }
     int ok = 0;
-    if ((multi.xltype & 0xfffU) == xltypeMulti && multi.val.array.rows > 0 && multi.val.array.columns > 0 && multi.val.array.lparray != NULL) {
+    if ((multi.xltype & 0xfffU) == xltypeMulti && multi.val.array.rows >= 0 && multi.val.array.columns >= 0 && multi.val.array.lparray != NULL) {
         size_t len = (size_t)multi.val.array.rows * (size_t)multi.val.array.columns;
         if (len <= 1048576U) {
-            *out = malloc(len * sizeof **out);
+            *out = malloc((len == 0 ? 1 : len) * sizeof **out);
             if (*out != NULL) {
                 ok = 1; *n = len;
                 for (size_t i = 0; i < len; ++i) {
