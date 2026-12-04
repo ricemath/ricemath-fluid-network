@@ -23,9 +23,11 @@ function [guarded, pending] = ricemath_fluidnetwork_guard(loss)
             saved = err;
         end
     end
+
     function nRaiseSaved() % mh:ignore_style -- Closure rethrows the retained error.
         if ~isempty(saved)
             rethrow(saved);
         end
     end
+
 end

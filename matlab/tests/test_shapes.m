@@ -2,6 +2,7 @@ function test_shapes()
     % TEST_SHAPES Slice, buffer, and callback contracts.
     % Copyright (c) 2026 Kevin J. Rice
 end
+
 %!test
 %! % Given simple inputs, when each wrapper runs, then native Rust bits agree.
 %! % Expected bits recorded from one native Rust run of these eight functions.
@@ -16,7 +17,7 @@ end
 %!         input = args{index};
 %!         if narrow, input = cellfun(@single, input, 'UniformOutput', false); end
 %!         value = feval(['ricemath.fluidnetwork.', names{index}], input{:});
-%!         assert(typecast(double(value), 'uint64'), typecast(hex2num(bits{index}), 'uint64'));
+%!         assert(num2hex(double(value)), bits{index});
 %!     end
 %! end
 %! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
@@ -24,8 +25,7 @@ end
 %!     values = [4, 2, 2, 3, 99]; rhs = [6, 5];
 %!     if narrow, values = single(values); rhs = single(rhs); end
 %!     result = ricemath.fluidnetwork.ldlt_solve(values, rhs);
-%!     assert(typecast(double(result.a), 'uint64'), ...
-%!            typecast([4; 2; 0.5; 2; 99], 'uint64'));
+%!     assert(num2hex(double(result.a)), num2hex([4; 2; 0.5; 2; 99]));
 %!     assert(isa(result.b, class(values)));
 %!     assert(typecast(double(result.b), 'uint64'), typecast([1; 1], 'uint64'));
 %!     assert(values(end), cast(99, class(values)));

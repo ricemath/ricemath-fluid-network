@@ -431,6 +431,32 @@ static int32_t slice_ldlt_solve_f32(const mxArray **args,
     mxFree(scratch.data);
     return status;
 }
+static int32_t slice_pattern_factor(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 1);
+    double *v0 = mxCalloc(n0 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n0 * 1; ++k) {
+        v0[k] = read_number(args[0], k);
+    }
+    double out = 0;
+    int32_t status = rm_fluidnetwork_pattern_factor(v0, n0, scalar_number(args[1]), scalar_number(args[2]), &out, detail);
+    *result = mxCreateDoubleScalar(out);
+    mxFree(v0);
+    return status;
+}
+static int32_t slice_pattern_factor_f32(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 1);
+    float *v0 = mxCalloc(n0 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n0 * 1; ++k) {
+        v0[k] = (float)read_number(args[0], k);
+    }
+    float out = 0;
+    int32_t status = rm_fluidnetwork_pattern_factor_f32(v0, n0, (float)scalar_number(args[1]), (float)scalar_number(args[2]), &out, detail);
+    *result = mxCreateDoubleScalar((double)out);
+    mxFree(v0);
+    return status;
+}
 static int32_t slice_check_slices(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     const mxArray *junctions = member_array(args[0], "junctions");
@@ -665,32 +691,6 @@ static int32_t slice_gga_solve_f32(const mxArray **args,
     mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);
     return status;
 }
-static int32_t slice_pattern_factor(const mxArray **args,
-    mxArray **result, RmFluidnetworkErrorDetail *detail) {
-    size_t n0 = vector_count(args[0], 1);
-    double *v0 = mxCalloc(n0 * 1 + 1, sizeof(double));
-    for (size_t k = 0; k < n0 * 1; ++k) {
-        v0[k] = read_number(args[0], k);
-    }
-    double out = 0;
-    int32_t status = rm_fluidnetwork_pattern_factor(v0, n0, scalar_number(args[1]), scalar_number(args[2]), &out, detail);
-    *result = mxCreateDoubleScalar(out);
-    mxFree(v0);
-    return status;
-}
-static int32_t slice_pattern_factor_f32(const mxArray **args,
-    mxArray **result, RmFluidnetworkErrorDetail *detail) {
-    size_t n0 = vector_count(args[0], 1);
-    float *v0 = mxCalloc(n0 * 1 + 1, sizeof(float));
-    for (size_t k = 0; k < n0 * 1; ++k) {
-        v0[k] = (float)read_number(args[0], k);
-    }
-    float out = 0;
-    int32_t status = rm_fluidnetwork_pattern_factor_f32(v0, n0, (float)scalar_number(args[1]), (float)scalar_number(args[2]), &out, detail);
-    *result = mxCreateDoubleScalar((double)out);
-    mxFree(v0);
-    return status;
-}
 static int32_t slice_curve_tank_volume(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     size_t n0 = vector_count(args[0], 2);
@@ -797,9 +797,9 @@ static int32_t slice_curve_tank_step_f32(const mxArray **args,
 }
 static const SliceEntry slice_entries[] = {
     {"ldlt_solve", 2, slice_ldlt_solve, slice_ldlt_solve_f32},
+    {"pattern_factor", 3, slice_pattern_factor, slice_pattern_factor_f32},
     {"check_slices", 4, slice_check_slices, slice_check_slices_f32},
     {"gga_solve", 3, slice_gga_solve, slice_gga_solve_f32},
-    {"pattern_factor", 3, slice_pattern_factor, slice_pattern_factor_f32},
     {"curve_tank_volume", 2, slice_curve_tank_volume, slice_curve_tank_volume_f32},
     {"curve_tank_level", 2, slice_curve_tank_level, slice_curve_tank_level_f32},
     {"curve_tank_fill_time", 3, slice_curve_tank_fill_time, slice_curve_tank_fill_time_f32},
