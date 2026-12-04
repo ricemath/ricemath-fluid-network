@@ -20,3 +20,6 @@ Only the host Rust target is installed, so the gate will skip actual wasm replay
 The writable-cache gate rerun passed Go staticcheck and golangci-lint with zero issues; it has reached race tests and benchmarks.
 Go analyzers and race tests passed; cross-platform builds are running. The Excel code is unchanged after passing focused tests and lint.
 Cross-platform Go builds, C smoke checks, and all 4353 Perl checks passed. The gate is checking MATLAB before the final Excel steps.
+Final: unchanged tools/gate.sh exited 0 and ended GATE GREEN with XDG_CACHE_HOME=/tmp/fluid-network-excel-cache.
+Excel metadata, strict TypeScript, ESLint, Prettier, manifest validation, and add-in build passed; focused Node tests passed (five passed, wasm registration skipped).
+Actual wasm replay and runtime registration require the unavailable wasm32 target; missing-module builds report the required SKIPPED message. Work is complete on disk for launcher capture.
