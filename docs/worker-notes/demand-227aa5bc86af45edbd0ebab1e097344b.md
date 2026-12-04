@@ -8,3 +8,5 @@ All three focused Octave blocks now pass; started the full gate and the strict C
 Strict C checks found redundant generated casts and gateway dispatch complexity; fixed both. The separate Rust probe initially lacked dependency search paths; repairing its invocation before claiming the bit check.
 The native Rust probe now confirms all expected values and stats. Added f32 solver coverage and malformed shape tests; the first gate encountered transient ruff findings during edits, so the final stable tree will be rerun.
 Focused Octave suite passed in 0.12 seconds; strict generated C checks pass. Added numeric-field validation before struct conversion to prevent character or complex network fields from being accepted.
+Final review confirms only named implementation paths plus the required notes changed from the starting checkout; generated files match. Recorded the eight-versus-eleven acceptance conflict in NEEDS_OWNER.json for an owner decision.
+The gate reached Go lint, then stopped because staticcheck's default cache is read-only; rerunning with XDG_CACHE_HOME inside target fixes the environment without changing the gate.
