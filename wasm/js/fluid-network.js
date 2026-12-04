@@ -129,7 +129,7 @@ function shape(names, values) {
  */
 function flatten(args) {
   // Infinity removes every array level; the recursive Arg type has only numeric leaves.
-  return /** @type {(number | bigint)[]} */ (args.flat(Infinity));
+  return /** @type {(number | bigint)[]} */ ((/** @type {readonly unknown[]} */ (args)).flat(Infinity));
 }
 
 /**
@@ -140,10 +140,11 @@ function flatten(args) {
 export async function load(source, options = {}) {
   const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(/** @type {BufferSource} */ (source));
   const hostCall = options.hostCall ?? (() => Number.NaN);
-  /** @type {(slot: number, x: number) => number} */
-  const callback = (slot, x) => hostCall(slot, x);
   const instance = await WebAssembly.instantiate(module, {
-    env: { rm_fluidnetwork_host_call: callback },
+    env: {
+      rm_fluidnetwork_host_call:
+        /** @type {(slot: number, x: number) => number} */ ((slot, x) => hostCall(slot, x)),
+    },
   });
   // The module ABI supplies these memory and numeric function exports.
   const exports = /** @type {ModuleExports} */ (instance.exports);
