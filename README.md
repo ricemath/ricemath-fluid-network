@@ -270,7 +270,9 @@ The private, unpublished WebAssembly package in `wasm/` has a JavaScript wrapper
 See [docs/wasm.md](docs/wasm.md) for build instructions, call rules and a Node example checked by the gate.
 
 - [Excel add-in](docs/excel.md)
+- MATLAB/Octave functions: [docs/matlab.md](docs/matlab.md)
 - [Excel XLL](docs/excel-xll.md)
+
 ## Python
 
 The package `ricemath_fluid_network` in `python/` uses ctypes to call the C library. It is not published.
