@@ -2,21 +2,21 @@
 
 ## Status
 
-The Office.js add-in and checked example are implemented. Nothing is published to AppSource or npm.
-The XLL chain follows; this add-in uses Office.js and WebAssembly.
+The Office.js add-in and checked example are implemented. Nothing is published to AppSource or npm. The XLL
+chain follows; this add-in uses Office.js and WebAssembly.
 
 ## Functions
 
-Use namespace `FLUIDNETWORK`, for example `=FLUIDNETWORK.REYNOLDS(0.1,0.2,0.000001)`.
-Calculations use double precision (`f64`) only. Inputs use SI units unless stated otherwise.
-Functions calculate hydraulic quantities without assessing network adequacy. Scalar floating inputs
-must be finite; counts and indices are dimensionless integers in 0..16777216 unless stated otherwise.
+Use namespace `FLUIDNETWORK`, for example `=FLUIDNETWORK.REYNOLDS(0.1,0.2,0.000001)`. Calculations use double
+precision (`f64`) only. Inputs use SI units unless stated otherwise. Functions calculate hydraulic quantities
+without assessing network adequacy. Scalar floating inputs must be finite; counts and indices are
+dimensionless integers in 0..16777216 unless stated otherwise.
 
-Arguments below appear in formula order. A range is read row by row. A result row
-spills into adjacent columns; a result column spills down. Leave those cells empty.
-`CHECK_SLICES` returns TRUE; `LDLT_SOLVE`, `INP_READ`, and `EPS_RUN` return columns.
-The other multi-value results are rows with the order given in the result table below.
-Excel installations with different formula separators may need semicolons in place of commas.
+Arguments below appear in formula order. A range is read row by row. A result row spills into adjacent
+columns; a result column spills down. Leave those cells empty. `CHECK_SLICES` returns TRUE; `LDLT_SOLVE`,
+`INP_READ`, and `EPS_RUN` return columns. The other multi-value results are rows with the order given in the
+result table below. Excel installations with different formula separators may need semicolons in place of
+commas.
 
 | Excel name | Arguments, units and ranges | Rust function |
 |---|---|---|
@@ -64,16 +64,14 @@ Excel installations with different formula separators may need semicolons in pla
 | PUMP_FLOW_AT_HEAD | flow (m^3/s), head derivative (m^2/s) |
 | INP_COUNTS | junctions, reservoirs, tanks, pipes (counts) |
 
-For the advanced range arguments, the layouts follow [the wasm slots](wasm.md):
-`net` consists of counted junction, fixed-head and pipe records. A count is the
-first value, followed by that many records. Junction records are (elevation m,
-demand m^3/s); fixed-head records contain head m; pipe records are (start, end,
-length m, diameter m, roughness, minor_loss, open). Node indices start at zero,
-junctions first and fixed-head nodes after them. `open` is 0 or 1. Roughness is C
-for Hazen-Williams, absolute roughness m for Darcy-Weisbach, or Manning n in
-s/m^(1/3). `law` is (code, viscosity m^2/s). The codes are 0 Hazen-Williams,
-1 Darcy-Weisbach and 2 Manning. Network pipes have positive length, diameter and
-roughness, and nonnegative minor-loss coefficients.
+For the advanced range arguments, the layouts follow [the wasm slots](wasm.md): `net` consists of counted
+junction, fixed-head and pipe records. A count is the first value, followed by that many records. Junction
+records are (elevation m, demand m^3/s); fixed-head records contain head m; pipe records are (start, end,
+length m, diameter m, roughness, minor_loss, open). Node indices start at zero, junctions first and fixed-head
+nodes after them. `open` is 0 or 1. Roughness is C for Hazen-Williams, absolute roughness m for
+Darcy-Weisbach, or Manning n in s/m^(1/3). `law` is (code, viscosity m^2/s). The codes are 0 Hazen-Williams, 1
+Darcy-Weisbach and 2 Manning. Network pipes have positive length, diameter and roughness, and nonnegative
+minor-loss coefficients.
 
 `EPS_RUN` uses counted junction, reservoir, tank and pipe records, then law,
 counted pattern factors, pattern_step, hydraulic_step and steps. Tank records
@@ -95,25 +93,22 @@ Use the JavaScript wrapper for callbacks; `EPS_RUN` uses its supplied pipe law.
 | `invalid_input` (invalid argument), `no_value` (no finite result) | `#NUM!` |
 | Other `FluidNetworkError` codes, including `singular`, `no_convergence`, `parse` and `bad_call` | `#VALUE!` |
 
-The shared runtime creates `CustomFunctions.Error` with the original error
-message. Hover over an error cell to read the code, numeric status, input name
-and reason when present. `#N/A` has a runtime registration mapping, but the
-current dispatcher emits no `#N/A`. Errors outside `FluidNetworkError`, such as
-module initialization failures or wasm traps, propagate to the host.
+The shared runtime creates `CustomFunctions.Error` with the original error message. Hover over an error cell
+to read the code, numeric status, input name and reason when present. `#N/A` has a runtime registration
+mapping, but the current dispatcher emits no `#N/A`. Errors outside `FluidNetworkError`, such as module
+initialization failures or wasm traps, propagate to the host.
 
 ## How it works
 
-The manifest uses a long-lived shared runtime page,
-`excel/src/functions.html`. The page loads Office.js and `register.js`.
-After `Office.onReady`, registration fetches the wasm bytes, calls `load`, sets
-the engine and error factory, and associates every function ID. The generated
-`excel/generated/functions.json` supplies descriptions, parameter types and
-spill shapes from JSDoc in `excel/src/functions.ts`.
+The manifest uses a long-lived shared runtime page, `excel/src/functions.html`. The page loads Office.js and
+`register.js`. After `Office.onReady`, registration fetches the wasm bytes, calls `load`, sets the engine and
+error factory, and associates every function ID. The generated `excel/generated/functions.json` supplies
+descriptions, parameter types and spill shapes from JSDoc in `excel/src/functions.ts`.
 
-Functions call the local JavaScript wrapper's `f64` methods; the Rust wasm crate calls the hydraulic
-core and returns results and error details. Office.js calculates no hydraulic formulas.
-The build rewrites JavaScript imports and copies metadata, manifest, page, wrapper and the wasm module
-when available. A build reporting a missing wasm module needs that module to calculate worksheet results.
+Functions call the local JavaScript wrapper's `f64` methods; the Rust wasm crate calls the hydraulic core and
+returns results and error details. Office.js calculates no hydraulic formulas. The build rewrites JavaScript
+imports and copies metadata, manifest, page, wrapper and the wasm module when available. A build reporting a
+missing wasm module needs that module to calculate worksheet results.
 
 ## Build and sideload
 
@@ -165,16 +160,16 @@ TypeScript is erasable and strictly checked. Exceptions use `// eslint-disable-n
   the wasm gate build and native fixture replay. No Excel installation is needed.
 - Build the add-in at `target/excel/dist`.
 
-Missing host tools or the wasm target produce `SKIPPED` messages. Complete checks need Node 22,
-the wasm Rust target and host tools. The gate installs no npm packages and runs no online validation.
-Node tests check dispatch, metadata, runtime registration, build layout, fixture replay and this guide.
-Each new documentation test runs in under one minute.
+Missing host tools or the wasm target produce `SKIPPED` messages. Complete checks need Node 22, the wasm Rust
+target and host tools. The gate installs no npm packages and runs no online validation. Node tests check
+dispatch, metadata, runtime registration, build layout, fixture replay and this guide. Each new documentation
+test runs in under one minute.
 
 ## Example
 
-Synthetic inputs are example data, not network design recommendations. Results print with 12
-significant digits; `|` separates spill columns. Text after an error code represents the hover message.
-The Node example uses the worksheet functions and error mapping without Excel.
+Synthetic inputs are example data, not network design recommendations. Results print with 12 significant
+digits; `|` separates spill columns. Text after an error code represents the hover message. The Node example
+uses the worksheet functions and error mapping without Excel.
 
 Run from the repository root after building the wasm module:
 
