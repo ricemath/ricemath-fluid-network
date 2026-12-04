@@ -12,3 +12,5 @@ The gate reached XLL lint and reproduced misc-include-cleaner errors for size_t 
 Moved stddef.h before all other includes in the two affected XLL translation units so it supplies size_t directly. Running the exact failing clang-tidy command before repeating the full gate; no checks or tests were weakened.
 Header ordering alone failed. Clang-tidy exported its exact required fix: include corecrt.h, MinGW runtime owner of size_t. Added that header to both files, restored original include ordering, and restarted the full gate with live stage summaries.
 The final gate run has passed Rust, Go, C, WebAssembly and Perl checks and reached MATLAB tests. Waiting for Excel/XLL lint and the Windows harness to verify the direct runtime-header fix.
+MATLAB and Excel stages passed; the gate is now checking XLL clang-tidy and cppcheck after successful Windows cross builds. No further edits have been needed.
+The runtime-header fix passed XLL lint. The gate then hit a sandbox-only Wine failure: /run/user/1001 is read-only. Retrying the harness with a private target/runtime directory through XDG_RUNTIME_DIR.
