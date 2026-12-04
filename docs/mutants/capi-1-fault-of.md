@@ -31,20 +31,20 @@ cargo-mutants bounds the test process externally.
 
 ## Validation
 
-Both runs used cargo-mutants 27.1.0 with the task's package, file, ordering,
-four-job and output-directory options, offline.
-Before the new tests: 63 mutants, 3 missed, 45 caught, 14 unviable and 1 timeout.
-After the new tests: 63 mutants, zero missed, 48 caught, 14 unviable and 1 timeout.
-Thus all three supplied survivors fail tests; the text mutation still times out.
-All 25 C API tests pass, including the six new tests; the five new exported-call
-tests complete together in less than one second.
+The supplied checkout already contains the five exported-call regression tests and
+`text_exact_capacity_and_utf8_truncation`; unlike the redo description, these
+changes are present. This row retains their coverage, matches the core pipe open
+flag to each C input, adds invalid law codes -1 and 3, and adds four-byte UTF-8
+truncation and full-buffer zero-padding assertions in
+`text_four_byte_boundaries_and_zero_padding`.
 
-The full gate passes workspace tests, no_std tests, clippy, C checks and the
-WebAssembly replay, but stops before `GATE GREEN` on pre-existing Perl lint
-violations. `perl/t/10-replay.t` has uninitialized `local` at line 12 and `die`
-at lines 58 and 60; `perl/t/lib/Replay.pm` also has existing lint findings at
-lines 19, 96 and 213. Neither file differs from the supplied baseline.
-The rerun uses writable XDG and golangci-lint caches under `target/` because
-the default staticcheck cache is read-only in this environment.
-The remaining Perl tests were run separately: all six files and 4,353 assertions
-pass against the rebuilt C library.
+The first fresh run used cargo-mutants 27.1.0 with the task's package, file,
+ordering, four-job and output-directory options, offline. It tested 63 mutants:
+48 caught, 14 unviable, one timeout, zero missed. Thus all three supplied
+survivors are already killed by the retained regression tests; the `text`
+mutation still times out. No additional MISSED entries need equivalence reasons.
+A final run after the test changes is pending.
+
+All 27 C API tests pass (18 unit tests, six exported-call boundary tests, three
+replay tests). Each test group finishes in less than one second. Workspace
+clippy passes with warnings denied. Full gate validation is pending.
