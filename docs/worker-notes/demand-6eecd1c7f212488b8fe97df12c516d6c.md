@@ -15,3 +15,4 @@ C smoke tests, wasm bit replay, and Perl tests pass; full gate MATLAB generator 
 Gate reached GATE GREEN; MATLAB steps took 25 seconds. Octave warned of a retained replay file handle; close it immediately after textscan and rerun gate.
 Final gate rerun checks the explicit replay file closure; prior complete gate was green. No changes to binding source were necessary.
 Final rerun caught a missing semicolon on explicit cleanup; corrected. Rerunning required gate on final file content.
+Final cleanup statement passes MATLAB style; gate rerun is in progress with the same writable cache environment.
