@@ -469,13 +469,13 @@ static int32_t slice_check_slices(const mxArray **args,
     double *v3 = mxCalloc(n3 + 1, sizeof(double));
     int32_t status = rm_fluidnetwork_check_slices(net, v1, n1, v2, n2, v3, n3, detail);
     *result = mxCreateDoubleMatrix(0, 1, mxREAL);
+    mxFree(scratch.data);
     mxFree(v_junctions);
     mxFree(v_fixed);
     mxFree(v_pipes);
     mxFree(v1);
     mxFree(v2);
     mxFree(v3);
-    mxFree(scratch.data);
     return status;
 }
 static int32_t slice_check_slices_f32(const mxArray **args,
@@ -516,13 +516,13 @@ static int32_t slice_check_slices_f32(const mxArray **args,
     float *v3 = mxCalloc(n3 + 1, sizeof(float));
     int32_t status = rm_fluidnetwork_check_slices_f32(net, v1, n1, v2, n2, v3, n3, detail);
     *result = mxCreateDoubleMatrix(0, 1, mxREAL);
+    mxFree(scratch.data);
     mxFree(v_junctions);
     mxFree(v_fixed);
     mxFree(v_pipes);
     mxFree(v1);
     mxFree(v2);
     mxFree(v3);
-    mxFree(scratch.data);
     return status;
 }
 static int32_t slice_gga_solve(const mxArray **args,
@@ -579,11 +579,11 @@ static int32_t slice_gga_solve(const mxArray **args,
     mxSetFieldByNumber(*result, 0, 1, r1);
     mxSetFieldByNumber(*result, 0, 2, mxCreateDoubleScalar((double)stats.iterations));
     mxSetFieldByNumber(*result, 0, 3, mxCreateDoubleScalar(stats.change));
+    mxFree(scratch.data);
     mxFree(v_junctions);
     mxFree(v_fixed);
     mxFree(v_pipes);
     mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);
-    mxFree(scratch.data);
     return status;
 }
 static int32_t slice_gga_solve_f32(const mxArray **args,
@@ -640,11 +640,11 @@ static int32_t slice_gga_solve_f32(const mxArray **args,
     mxSetFieldByNumber(*result, 0, 1, r1);
     mxSetFieldByNumber(*result, 0, 2, mxCreateDoubleScalar((double)stats.iterations));
     mxSetFieldByNumber(*result, 0, 3, mxCreateDoubleScalar((double)stats.change));
+    mxFree(scratch.data);
     mxFree(v_junctions);
     mxFree(v_fixed);
     mxFree(v_pipes);
     mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);
-    mxFree(scratch.data);
     return status;
 }
 static int32_t slice_pattern_factor(const mxArray **args,
