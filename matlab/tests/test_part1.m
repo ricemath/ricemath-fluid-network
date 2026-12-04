@@ -65,7 +65,6 @@ function test_part1()
 end
 
 function args = wrapper_args(name, args)
-    % WRAPPER_ARGS Decode native flattened arguments into public MATLAB inputs.
     switch name
         case {'pattern_factor', 'ldlt_solve'}
             count = double(args{1});
