@@ -61,25 +61,24 @@ def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]
 
 def slice_result(name: str) -> list[str]:
     """Return buffer columns or the scalar output."""
-    if name in {"ldlt_solve", "gga_solve"}:
-        names = ["a", "b"] if name == "ldlt_solve" else ["heads", "flows", "iterations", "change"]
-        lines = ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
-                  f"    *result = mxCreateStructMatrix(1, 1, {len(names)}, names);"]
-        values = [("v0", "n0"), ("v1", "n1")] if name == "ldlt_solve" else [
-            ("heads", "n_junctions"), ("flows", "n_pipes")]
-        for i, (value, count) in enumerate(values):
-            lines += [f"    mxArray *r{i} = mxCreateDoubleMatrix((mwSize){count}, 1, mxREAL);",
-                      f"    for (size_t k = 0; k < {count}; ++k) {{",
-                      f"        ((double *)mxGetData(r{i}))[k] = (double){value}[k];", "    }",
-                      f"    mxSetFieldByNumber(*result, 0, {i}, r{i});"]
-        if name == "gga_solve":
-            for i, field in enumerate(("iterations", "change"), 2):
-                lines.append(f"    mxSetFieldByNumber(*result, 0, {i}, "
-                             f"mxCreateDoubleScalar((double)stats.{field}));")
-    else:
-        output = "mxCreateDoubleMatrix(0, 1, mxREAL);" if name == "check_slices" else (
-            "mxCreateDoubleScalar((double)out);")
-        return ["    *result = " + output]
+    if name not in {"ldlt_solve", "gga_solve"}:
+        output = "mxCreateDoubleMatrix(0, 1, mxREAL)" if name == "check_slices" else (
+            "mxCreateDoubleScalar((double)out)")
+        return [f"    *result = {output};"]
+    buffers = [("a", "v0", "n0"), ("b", "v1", "n1")] if name == "ldlt_solve" else [
+        ("heads", "heads", "n_junctions"), ("flows", "flows", "n_pipes")]
+    names = [field for field, _, _ in buffers] + (["iterations", "change"] if name == "gga_solve" else [])
+    lines = ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
+             f"    *result = mxCreateStructMatrix(1, 1, {len(names)}, names);"]
+    for i, (_, value, count) in enumerate(buffers):
+        lines += [f"    mxArray *r{i} = mxCreateDoubleMatrix((mwSize){count}, 1, mxREAL);",
+                  f"    for (size_t k = 0; k < {count}; ++k) {{",
+                  f"        ((double *)mxGetData(r{i}))[k] = (double){value}[k];", "    }",
+                  f"    mxSetFieldByNumber(*result, 0, {i}, r{i});"]
+    if name == "gga_solve":
+        for i, field in enumerate(("iterations", "change"), 2):
+            lines.append(f"    mxSetFieldByNumber(*result, 0, {i}, "
+                         f"mxCreateDoubleScalar((double)stats.{field}));")
     return lines
 
 

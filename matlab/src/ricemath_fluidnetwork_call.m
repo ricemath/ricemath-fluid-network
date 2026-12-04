@@ -44,12 +44,8 @@ function result = slice_call(name, args)
             if ~isscalar(value)
                 error('ricemath:fluidnetwork:invalid_input', 'Expected a scalar struct.');
             end
-            fields = fieldnames(value);
-            for field = 1:numel(fields)
-                entry = value.(fields{field});
-                narrow = narrow || isa(entry, 'single');
-                value.(fields{field}) = real_array(entry);
-            end
+            narrow = narrow || any(cellfun(@(entry) isa(entry, 'single'), struct2cell(value)));
+            value = structfun(@real_array, value, 'UniformOutput', false);
         elseif ~isa(value, 'function_handle')
             value = real_array(value);
         end
@@ -64,10 +60,7 @@ function result = slice_call(name, args)
     pending();
     if narrow
         if isstruct(result)
-            fields = fieldnames(result);
-            for field = 1:numel(fields)
-                result.(fields{field}) = single(result.(fields{field}));
-            end
+            result = structfun(@single, result, 'UniformOutput', false);
         else
             result = single(result);
         end
