@@ -28,3 +28,13 @@ checks empty and one-byte buffers, exact capacity, ASCII truncation and split
 two-byte and three-byte code points against independent byte literals, including
 the final nul. The existing UTF-8 test already exposes the timeout mutation;
 cargo-mutants bounds the test process externally.
+
+## Validation
+
+Both runs used cargo-mutants 27.1.0 with the task's package, file, ordering,
+four-job and output-directory options, offline.
+Before the new tests: 63 mutants, 3 missed, 45 caught, 14 unviable and 1 timeout.
+After the new tests: 63 mutants, zero missed, 48 caught, 14 unviable and 1 timeout.
+Thus all three supplied survivors fail tests; the text mutation still times out.
+All 25 C API tests pass, including the six new tests; the five new exported-call
+tests complete together in less than one second.
