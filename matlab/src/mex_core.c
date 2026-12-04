@@ -69,6 +69,9 @@ static void loss_callback_f32(size_t index, float q, float *pair, void *ctx) {
 static mxArray *empty_matrix(void) {
     return mxCreateDoubleMatrix(0, 0, mxREAL);
 }
+static void clear_error(mxArray **err) {
+    if (err != NULL) { *err = empty_matrix(); }
+}
 static double u64_number(uint64_t value) {
     return (double)value;
 }
@@ -77,7 +80,8 @@ static double argument_position(int32_t status) {
     if (status < 256) {
         return -1.0;
     }
-    return (double)(status / 256 - 1);
+    const int32_t position = status / 256 - 1;
+    return (double)position;
 }
 static mxArray *detail_struct(int32_t status, const RmFluidnetworkErrorDetail *detail) {
     const char *names[] = {
@@ -153,6 +157,16 @@ static void evaluate(const Entry *entry, mxArray **output, mxArray **err,
     }
     report_status(0, NULL, output, err);
 }
+static void evaluate_slice(const SliceEntry *entry, mxArray **output, mxArray **err,
+                           int nrhs, const mxArray **prhs) {
+    if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
+    RmFluidnetworkErrorDetail detail = {0};
+    const SliceCall calls[2] = {entry->wide, entry->narrow};
+    mxArray *produced = NULL;
+    const int32_t status = calls[mxIsLogicalScalarTrue(prhs[1])](prhs + 2, &produced, &detail);
+    report_status(status, &detail, &produced, err);
+    *output = produced == NULL ? empty_matrix() : produced;
+}
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[100];
     if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
@@ -160,7 +174,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     mxArray **err = nlhs > 1 ? &plhs[1] : NULL;
     if (strcmp(name, "version") == 0 && nrhs == 1) {
         plhs[0] = mxCreateString(rm_fluidnetwork_version());
-        if (err != NULL) { *err = empty_matrix(); }
+        clear_error(err);
         return;
     }
     const size_t count = sizeof(entries) / sizeof(entries[0]);
@@ -174,24 +188,13 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
         for (size_t i = 0; i < slices; ++i) {
             mxSetCell(plhs[0], (mwIndex)(count + i + 1), mxCreateString(slice_entries[i].name));
         }
-        if (err != NULL) { *err = empty_matrix(); }
+        clear_error(err);
         return;
     }
     for (size_t i = 0; i < slices; ++i) {
         const SliceEntry *entry = &slice_entries[i];
         if (strcmp(name, entry->name) == 0) {
-            if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
-            RmFluidnetworkErrorDetail detail = {0};
-            const SliceCall calls[2] = {entry->wide, entry->narrow};
-            mxArray *produced = NULL;
-            const int32_t status = calls[mxIsLogicalScalarTrue(prhs[1])](prhs + 2, &produced, &detail);
-            if (status != 0) {
-                report_status(status, &detail, &produced, err);
-                plhs[0] = produced == NULL ? empty_matrix() : produced;
-                return;
-            }
-            plhs[0] = produced == NULL ? empty_matrix() : produced;
-            if (err != NULL) { *err = empty_matrix(); }
+            evaluate_slice(entry, &plhs[0], err, nrhs, prhs);
             return;
         }
     }
