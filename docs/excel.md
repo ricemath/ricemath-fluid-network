@@ -2,18 +2,15 @@
 
 ## Status
 
-The Office.js custom functions, metadata, shared runtime, build, and checked example
-are implemented. Nothing is published to AppSource or npm. The XLL chain follows;
-this add-in uses Office.js and WebAssembly.
+The Office.js add-in and checked example are implemented. Nothing is published to AppSource or npm.
+The XLL chain follows; this add-in uses Office.js and WebAssembly.
 
 ## Functions
 
 Use namespace `FLUIDNETWORK`, for example `=FLUIDNETWORK.REYNOLDS(0.1,0.2,0.000001)`.
-All calculations use double precision (`f64`); there is no Excel single-precision form.
-Inputs are caller data in SI units unless a function explicitly retains input-file units.
-The functions calculate hydraulic quantities; they do not assess network adequacy.
-Every scalar floating input must be finite. Counts and indices are dimensionless
-integers in 0..16777216 unless a narrower range is stated.
+Calculations use double precision (`f64`) only. Inputs use SI units unless stated otherwise.
+Functions calculate hydraulic quantities without assessing network adequacy. Scalar floating inputs
+must be finite; counts and indices are dimensionless integers in 0..16777216 unless stated otherwise.
 
 Arguments below appear in formula order. A range is read row by row. A result row
 spills into adjacent columns; a result column spills down. Leave those cells empty.
@@ -113,12 +110,10 @@ the engine and error factory, and associates every function ID. The generated
 `excel/generated/functions.json` supplies descriptions, parameter types and
 spill shapes from JSDoc in `excel/src/functions.ts`.
 
-The functions call the local JavaScript wrapper's `f64` methods. The Rust wasm
-crate calls the hydraulic core and returns results and error details. No
-hydraulic formula is calculated in Office.js. The build emits JavaScript with
-rewritten relative imports and copies metadata, manifest, page, wrapper and the
-wasm module when available. A build that reports a missing wasm module cannot
-calculate worksheet results until that module is provided.
+Functions call the local JavaScript wrapper's `f64` methods; the Rust wasm crate calls the hydraulic
+core and returns results and error details. Office.js calculates no hydraulic formulas.
+The build rewrites JavaScript imports and copies metadata, manifest, page, wrapper and the wasm module
+when available. A build reporting a missing wasm module needs that module to calculate worksheet results.
 
 ## Build and sideload
 
@@ -155,9 +150,8 @@ npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescri
 export PATH="$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$PATH"
 ```
 
-`RICEMATH_JS_TOOLS` may select a different host prefix. There are no runtime
-npm dependencies. TypeScript is erasable and follows strict type checking.
-Lint exceptions must use `// eslint-disable-next-line <rule> -- <reason>`.
+`RICEMATH_JS_TOOLS` selects an alternative host prefix. There are no runtime npm dependencies.
+TypeScript is erasable and strictly checked. Exceptions use `// eslint-disable-next-line <rule> -- <reason>`.
 
 `tools/gate.sh` runs these Excel steps:
 
@@ -171,19 +165,16 @@ Lint exceptions must use `// eslint-disable-next-line <rule> -- <reason>`.
   the wasm gate build and native fixture replay. No Excel installation is needed.
 - Build the add-in at `target/excel/dist`.
 
-Missing host tools or the wasm target produce `SKIPPED` messages. A complete
-local check needs Node 22, the wasm Rust target, and the host tools. The gate
-does not install npm packages or run online manifest validation. The Node tests
-check dispatch, metadata, runtime registration, build layout, fixture replay and
-this guide. Each new documentation test runs in under one minute.
+Missing host tools or the wasm target produce `SKIPPED` messages. Complete checks need Node 22,
+the wasm Rust target and host tools. The gate installs no npm packages and runs no online validation.
+Node tests check dispatch, metadata, runtime registration, build layout, fixture replay and this guide.
+Each new documentation test runs in under one minute.
 
 ## Example
 
-These are synthetic example inputs, not network design recommendations. Numeric
-results print with 12 significant digits. A row result spills into columns;
-`|` separates those columns below. Error text after the cell code represents the
-hover message. The Node example uses the same worksheet functions and error
-mapping without Excel.
+Synthetic inputs are example data, not network design recommendations. Results print with 12
+significant digits; `|` separates spill columns. Text after an error code represents the hover message.
+The Node example uses the worksheet functions and error mapping without Excel.
 
 Run from the repository root after building the wasm module:
 
@@ -191,9 +182,8 @@ Run from the repository root after building the wasm module:
 node --experimental-strip-types excel/examples/example.ts target/wasm/ricemath_fluid_network_wasm.wasm
 ```
 
-`excel/tests/docs.test.ts` checks every output line, reports the physical document
-line on a mismatch, checks the source block verbatim and requires every metadata
-ID in the function table. It also proves that a changed output line is rejected.
+`excel/tests/docs.test.ts` checks output and source against this guide and requires every metadata ID.
+It proves that changed output is rejected with the physical document line in the failure message.
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
