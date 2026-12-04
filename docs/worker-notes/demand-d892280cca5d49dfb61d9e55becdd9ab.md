@@ -8,3 +8,6 @@ Correction to baseline comparison: the historical header has a literally truncat
 Expanded native replay from three functions to every bound function in both precisions, including fixed arrays, records, and C error identifiers; checking these against the existing native fixture stream.
 All 23 bound calculations now replay successfully in both precisions, including C errors. Extended drift tests to stale and missing generated files. Full gate rerun uses a writable XDG cache after staticcheck hit the sandbox boundary.
 Verified the MATLAB gate section with tools simulated absent: every optional tool emits SKIPPED and generated-file checking still runs. Fixed test formatting; no existing gate step or AGENTS text needs alteration because both are already present.
+Generated-file mismatch checks and simulated missing-tool skips pass; the full gate has cleared Rust and staticcheck and is running Go race tests. Recording focused test runtime next.
+Scope review: changes are limited to the generator, eight regenerated wrappers, call helper, tests, and required worker notes; no gate or AGENTS edits are needed. All three MATLAB lint tools report clean results.
+Focused verification: 6/6 Octave blocks pass in 29.26 seconds, replaying 2556 native cases across 23 bound functions. Generated-file check, ruff, mh_style, mh_lint, and mh_metric pass.
