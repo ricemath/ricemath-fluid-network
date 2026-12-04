@@ -94,7 +94,7 @@ static size_t take_count(Reader *r) { size_t n = 0; if (!count_value(take_number
 static double *take(Reader *r, size_t n) { double *p = r->p; if (n > r->n) { r->ok = 0; return NULL; } r->p += n; r->n -= n; return p; }
 static RmSlice list(Reader *r) { size_t n = take_count(r); double *p = take(r,n); return (RmSlice){p,n}; }
 static void *records(Call *c, Reader *r, size_t width, size_t *n) {
-    *n = take_count(r); void *p = owned(c,*n,width*sizeof(double)); double *a = take(r,*n*width);
+    *n = take_count(r); void *p = owned(c,*n,width*sizeof(double)); const double *a = take(r,*n*width);
     if (p != NULL && a != NULL) { memcpy(p,a,*n*width*sizeof(double)); } return p;
 }
 static int read_pipe(Reader *r, RmPipe *p) {
@@ -131,19 +131,19 @@ static uint8_t *input_bytes(Call *c) {
     for (size_t i = 0; i < c->n[0]; ++i) { size_t v = 0; if (!count_value(c->x[0][i],&v) || v > 255) { c->ok = 0; break; } bytes[i] = (uint8_t)v; } return bytes;
 }
 static int32_t count_inp(Call *c) {
-    uint8_t *bytes = input_bytes(c); RmInpCounts out = {0}; if (!c->ok) { return 1; }
+    const uint8_t *bytes = input_bytes(c); RmInpCounts out = {0}; if (!c->ok) { return 1; }
     int32_t code = rm_fluidnetwork_inp_counts(bytes,c->n[0],&out,NULL); c->v[0]=(double)out.junctions; c->v[1]=(double)out.reservoirs; c->v[2]=(double)out.tanks; c->v[3]=(double)out.pipes; c->len=4; return code;
 }
 static int32_t read_inp(Call *c) {
-    uint8_t *bytes = input_bytes(c); Reader r = {c->x[1],c->n[1],1}; size_t counts[4]; RmText *ids[4]; void *data[4]; const size_t widths[] = {sizeof(RmJunction),sizeof(RmFixedHead),sizeof(RmTank),sizeof(RmPipe)};
-    for (size_t i = 0; i < 4; ++i) { counts[i]=take_count(&r); ids[i]=owned(c,counts[i],sizeof(RmText)); data[i]=owned(c,counts[i],widths[i]); }
-    RmInpTables t = {{ids[0],counts[0]},{data[0],counts[0]},{ids[1],counts[1]},{data[1],counts[1]},{ids[2],counts[2]},{data[2],counts[2]},{ids[3],counts[3]},{data[3],counts[3]},scratch(c,counts[0]+counts[1]+counts[2]+counts[3])}; RmInpOptions options = {0};
-    if (!c->ok || !r.ok || r.n != 0 || 4*counts[0]+3*counts[1]+7*counts[2]+9*counts[3]+2 > 16384) { return 1; }
+    const uint8_t *bytes = input_bytes(c); Reader r = {c->x[1],c->n[1],1}; size_t sizes[4]; RmText *ids[4]; void *data[4]; const size_t widths[] = {sizeof(RmJunction),sizeof(RmFixedHead),sizeof(RmTank),sizeof(RmPipe)};
+    for (size_t i = 0; i < 4; ++i) { sizes[i]=take_count(&r); ids[i]=owned(c,sizes[i],sizeof(RmText)); data[i]=owned(c,sizes[i],widths[i]); }
+    RmInpTables t = {{ids[0],sizes[0]},{data[0],sizes[0]},{ids[1],sizes[1]},{data[1],sizes[1]},{ids[2],sizes[2]},{data[2],sizes[2]},{ids[3],sizes[3]},{data[3],sizes[3]},scratch(c,sizes[0]+sizes[1]+sizes[2]+sizes[3])}; RmInpOptions options = {0};
+    if (!c->ok || !r.ok || r.n != 0 || 4*sizes[0]+3*sizes[1]+7*sizes[2]+9*sizes[3]+2 > 16384) { return 1; }
     int32_t code = rm_fluidnetwork_inp_read(bytes,c->n[0],t,&options,NULL); if (code != 0) { return code; } c->len=0;
     for (size_t i = 0; i < 4; ++i) {
-        for (size_t j = 0; j < counts[i]; ++j) { c->v[c->len++]=(double)(ids[i][j].data-bytes); c->v[c->len++]=(double)ids[i][j].len; }
-        if (i < 3) { size_t n = counts[i]*(widths[i]/sizeof(double)); memcpy(c->v+c->len,data[i],n*sizeof(double)); c->len+=n; }
-        else { RmPipe *p = data[i]; for (size_t j = 0; j < counts[i]; ++j) { double row[] = {(double)p[j].start,(double)p[j].end,p[j].length,p[j].diameter,p[j].roughness,p[j].minor_loss,(double)p[j].open}; memcpy(c->v+c->len,row,sizeof row); c->len+=7; } }
+        for (size_t j = 0; j < sizes[i]; ++j) { c->v[c->len++]=(double)(ids[i][j].data-bytes); c->v[c->len++]=(double)ids[i][j].len; }
+        if (i < 3) { size_t n = sizes[i]*(widths[i]/sizeof(double)); memcpy(c->v+c->len,data[i],n*sizeof(double)); c->len+=n; }
+        else { const RmPipe *p = data[i]; for (size_t j = 0; j < sizes[i]; ++j) { double row[] = {(double)p[j].start,(double)p[j].end,p[j].length,p[j].diameter,p[j].roughness,p[j].minor_loss,(double)p[j].open}; memcpy(c->v+c->len,row,sizeof row); c->len+=7; } }
     }
     c->v[c->len++]=(double)options.units; c->v[c->len++]=(double)options.headloss; return 0;
 }

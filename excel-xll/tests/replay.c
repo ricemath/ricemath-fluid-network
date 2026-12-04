@@ -5,7 +5,7 @@ static const char *const fixture_names[] = {
 };
 static size_t decode_bits(char *s, double *out, size_t capacity) {
     if (strcmp(s, "-") == 0) { return 0; }
-    size_t n = 0; char *next = s;
+    size_t n = 0; const char *next = s;
     while (*next != '\0' && n < capacity) {
         char *end = NULL; uint64_t word = strtoull(next, &end, 16);
         if (end - next != 16 || (*end != ',' && *end != '\0')) { return capacity + 1; }
@@ -14,7 +14,7 @@ static size_t decode_bits(char *s, double *out, size_t capacity) {
     }
     return *next == '\0' ? n : capacity + 1;
 }
-static XLOPER12 replay_range(double *a, size_t n, XLOPER12 **storage) {
+static XLOPER12 replay_range(const double *a, size_t n, XLOPER12 **storage) {
     *storage = calloc(n == 0 ? 1 : n, sizeof **storage);
     if (*storage == NULL || n > 1048576) { return (XLOPER12){.xltype = xltypeErr}; }
     for (size_t i = 0; i < n; ++i) { (*storage)[i] = (XLOPER12){.val.num = a[i], .xltype = xltypeNum}; }
@@ -24,7 +24,7 @@ static size_t skip_records(const double *a, size_t n, size_t p, size_t width) {
     if (p >= n || a[p] < 0 || a[p] > (double)n || floor(a[p]) != a[p]) { return n + 1; }
     size_t count = (size_t)a[p]; return count <= (n - p - 1) / width ? p + 1 + count * width : n + 1;
 }
-static int replay_parts(unsigned fn, double *a, size_t n, size_t ends[4]) {
+static int replay_parts(unsigned fn, const double *a, size_t n, size_t ends[4]) {
     ends[0] = n; ends[1] = n; ends[2] = n; ends[3] = n;
     switch (fn) {
     case 11: ends[0] = skip_records(a,n,skip_records(a,n,skip_records(a,n,0,2),1),7); ends[1] = skip_records(a,n,ends[0],1); ends[2] = skip_records(a,n,ends[1],1); break;
