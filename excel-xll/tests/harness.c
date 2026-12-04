@@ -78,6 +78,7 @@ static void bits(const XLOPER12 *v, const double *expected, size_t n) {
 }
 /* The fixed gate compiles only this harness translation unit. */
 #include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate builds the replay in the harness translation unit.
+#include "docs.c" // NOLINT(bugprone-suspicious-include): The fixed gate builds the document check in the harness translation unit.
 static void new_edges(HMODULE dll) {
     XLOPER12 *(WINAPI *unit)(double) = NULL; XLOPER12 *(WINAPI *curve)(XLOPER12 *,double) = NULL; XLOPER12 *(WINAPI *count)(XLOPER12 *) = NULL;
     load(dll,"xll_flow_unit_factor",(void *)&unit,sizeof unit); load(dll,"xll_curve_tank_volume",(void *)&curve,sizeof curve); load(dll,"xll_inp_counts",(void *)&count,sizeof count);
@@ -127,6 +128,7 @@ int main(int argc, char **argv) {
     XLOPER12 negative = {.val.num = -1, .xltype = xltypeNum}; XLOPER12 singular = {.val.array = {&negative, 1, 1}, .xltype = xltypeMulti};
     error_is(solve(&singular, &singular), xlerrValue);
     new_edges(dll);
+    check(docs_check(dll));
     check(argc >= 3); if (argc >= 3) { check(replay(dll,argv[2]) == 0); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
     (void)printf("XLL: 33 registrations and 33 UDFs, %d failures\n", failures);
