@@ -38,7 +38,8 @@ function test_replay(errors_only)
             assert(any(strcmp(name, {'eps_run', 'inp_counts', 'inp_read'})));
             continue
         end
-        if errors_only && ~new_error(fields{7}, kinds)
+        kind = mod(str2double(fields{7}), 256);
+        if errors_only && (kind == 0 || any(kinds == kind))
             continue
         end
         args = num2cell(reshape(decode(fields{5}), 1, []));
@@ -48,9 +49,9 @@ function test_replay(errors_only)
         args = wrapper_args(name, args);
         [result, err] = feval(['ricemath.fluidnetwork.', name], args{:});
         [status, field] = error_fields(err);
-        if errors_only && first_kind(err, kinds)
+        if errors_only
             check_thrown(name, args, err);
-            kinds(end + 1) = mod(status, 256);
+            kinds(end + 1) = kind;
         end
         if isstruct(result)
             values = struct2cell(result);
@@ -58,7 +59,7 @@ function test_replay(errors_only)
         end
         expected = decode(fields{6});
         equal = isequal(num2hex(double(result(:))), num2hex(expected(:)));
-        if different(equal, status, field, fields)
+        if ~equal || status ~= str2double(fields{7}) || ~strcmp(field, fields{8})
             differences = differences + 1;
             if differences <= 10
                 fprintf('Difference at line %d, function %s (%s)\n', count, name, fields{2});
@@ -68,7 +69,12 @@ function test_replay(errors_only)
         seen{end + 1} = [fields{2}, ':', name];
     end
     assert(ended, 'Missing END');
-    check_coverage(errors_only, bound, seen);
+    if ~errors_only
+        for precision = {'f64', 'f32'}
+            expected = strcat(precision{1}, ':', setdiff(bound, {'version'}));
+            assert(all(ismember(expected, seen)), 'Missing bound function or precision');
+        end
+    end
     fprintf('MATLAB replay: %d rows read, %d bound rows replayed, %d differences.\n', ...
             count, replayed, differences);
     assert(differences, 0);
@@ -108,29 +114,6 @@ function [status, field] = error_fields(err)
         assert(ischar(err.reason));
         assert(ischar(err.message));
     end
-end
-
-function fresh = new_error(code, kinds)
-    kind = mod(str2double(code), 256);
-    fresh = kind ~= 0 && ~any(kinds == kind);
-end
-
-function check_coverage(errors_only, bound, seen)
-    if errors_only
-        return
-    end
-    for precision = {'f64', 'f32'}
-        expected = strcat(precision{1}, ':', setdiff(bound, {'version'}));
-        assert(all(ismember(expected, seen)), 'Missing bound function or precision');
-    end
-end
-
-function differs = different(equal, status, field, fields)
-    differs = ~equal || status ~= str2double(fields{7}) || ~strcmp(field, fields{8});
-end
-
-function first = first_kind(err, kinds)
-    first = ~isempty(err) && ~any(kinds == mod(err.status, 256));
 end
 
 function check_thrown(name, args, err)
