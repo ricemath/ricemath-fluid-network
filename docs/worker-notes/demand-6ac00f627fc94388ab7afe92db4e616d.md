@@ -12,3 +12,4 @@ C smoke passed 1177 checks; JavaScript declarations match 3 value exports and 35
 Perl passed all 4353 tests. MATLAB style/lint/metrics and completed Octave cases passed; its full replay and Excel gate stages are still running.
 MATLAB replay completed with 2826 bound rows and 0 differences. All 20 Excel tests passed, including 1539 f64 fixture rows with equal bits. Gate is in XLL validation.
 XLL lint passed, but Wine could not write its server directory under read-only /run/user/1000. Rerunning the unchanged gate with both cache and runtime directories under target/; all preceding stages passed.
+Final gate rerun again passed Rust, Go, C and WebAssembly stages; 3196 JavaScript rows remain bit-identical. Writable cache/runtime overrides are invocation-only and change no tracked configuration.
