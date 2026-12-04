@@ -7,3 +7,4 @@ Baseline shape tests pass; native replay fails. Added flattened slice/network de
 Native replay now passes 2826 cases across all 31 bound functions; miss_hit found two indentation issues, corrected. Full gate running.
 All MATLAB style, lint and metric checks pass. Generator --check passes. Existing source adapters pass native replay without changes.
 Reviewed final replay diff: changes are confined to the authorized MATLAB replay test plus required worker notes. Waiting for full gate.
+Full gate passed Rust checks, then Go staticcheck failed writing its read-only cache. Rerun with writable temporary XDG and Go lint caches.
