@@ -1,5 +1,4 @@
 function [guarded, pending] = ricemath_fluidnetwork_guard(loss)
-    % RICEMATH_FLUIDNETWORK_GUARD Retain callback exceptions until the library returns.
     % Copyright (c) 2026 Kevin J. Rice
     if ~isa(loss, 'function_handle')
         error('ricemath:fluidnetwork:invalid_input', 'Loss must be a function handle.');

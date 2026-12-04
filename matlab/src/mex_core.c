@@ -120,8 +120,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
         if (strcmp(name, entry->name) == 0) {
             if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
             RmFluidnetworkErrorDetail detail = {0};
-            const SliceCall call = mxIsLogicalScalarTrue(prhs[1]) ? entry->narrow : entry->wide;
-            check_status(call(prhs + 2, &plhs[0], &detail), &detail);
+            const SliceCall calls[2] = {entry->wide, entry->narrow};
+            check_status(calls[mxIsLogicalScalarTrue(prhs[1])](prhs + 2, &plhs[0], &detail), &detail);
             return;
         }
     }
