@@ -9,3 +9,4 @@ The full gate has passed the fixture, spec, docs, formatting, Rust/C lint and sc
 Full-gate standard Rust tests and all 41 documentation tests passed; no_std and remaining language binding checks are in progress. The runtime dependency fix is limited to the authorized XLL gate section.
 First full gate stopped at Go staticcheck because its default cache is outside the writable checkout. Rerun with XDG_CACHE_HOME under target to preserve all gate checks without changing repository settings.
 Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
+Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
