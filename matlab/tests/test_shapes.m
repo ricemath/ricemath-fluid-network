@@ -62,8 +62,7 @@ end
 %!     end
 %!     assert(caught);
 %! end
-%! result = ricemath.fluidnetwork.ldlt_solve([], []);
-%! assert(size(result.b), [0, 1]);
+%! result = ricemath.fluidnetwork.ldlt_solve([], []); assert(size(result.b), [0, 1]);
 %! net = struct('junctions', zeros(0, 2), 'fixed', [], 'pipes', zeros(0, 7));
 %! assert(isempty(ricemath.fluidnetwork.check_slices(net, [], [], [])));
 
