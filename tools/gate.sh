@@ -292,7 +292,7 @@ printf 'Excel steps: %s seconds\n' "$((SECONDS - excel_start))"
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
 xll_ready() {
-  if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: $XLL_CC is not installed"; return 1; fi
+  if ! have "$XLL_CC"; then return 1; fi
   if ! rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET"; then echo "SKIPPED: rust target $XLL_TARGET is not installed"; return 1; fi
 }
 xll_start=$SECONDS
@@ -312,7 +312,7 @@ if xll_ready; then
   "$XLL_CC" $XLL_FLAGS excel-xll/tests/harness.c "$xll_lib" $NATIVE -o target/xll/harness.exe
 fi
 step "XLL: clang-tidy and cppcheck"
-if command -v "$XLL_CC" >/dev/null 2>&1; then
+if have "$XLL_CC"; then
   xll_include=$("$XLL_CC" -print-sysroot)/mingw/include
   if [ ! -d "$xll_include" ]; then xll_include=/usr/x86_64-w64-mingw32/include; fi
   if have clang-tidy; then clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$xll_include"; fi
