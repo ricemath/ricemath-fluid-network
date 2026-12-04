@@ -19,7 +19,7 @@ function [guarded, pending] = ricemath_fluidnetwork_guard(loss)
                ~isnumeric(slope) || ~isreal(slope) || ~isscalar(slope)
                 error('ricemath:fluidnetwork:callback', 'Loss must return two real scalars.');
             end
-            pair = double([head; slope]);
+            pair = full(double([head; slope]));
         catch err
             saved = err;
         end

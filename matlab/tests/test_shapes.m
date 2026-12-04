@@ -21,19 +21,29 @@ end
 %!     end
 %! end
 %! result = ricemath.fluidnetwork.ldlt_solve([4, 2, 2, 3], [6, 5]);
-%! assert(result.a, [4; 2; 0.5; 2]); assert(result.b, [1; 1]);
+%! assert(typecast(result.a, 'uint64'), typecast([4; 2; 0.5; 2], 'uint64'));
+%! assert(typecast(result.b, 'uint64'), typecast([1; 1], 'uint64'));
 %! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
 %! assert(isempty(ricemath.fluidnetwork.check_slices(net, zeros(4, 1), 0, 0)));
 %! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), ...
 %!          struct('tolerance', 1e-8, 'max_iterations', 100));
 %! assert(result.heads, 9); assert(result.flows, 1);
-%! assert(size(result.heads), [1, 1]);
+%! assert(size(result.heads), [1, 1]); assert(result.iterations, 3); assert(result.change, 0);
+%! net.junctions = single(net.junctions);
+%! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), ...
+%!          struct('tolerance', 1e-8, 'max_iterations', 100));
+%! assert(isa(result.heads, 'single')); assert(result.heads, single(9));
+%! result = ricemath.fluidnetwork.ldlt_solve(single([4, 2, 2, 3]), [6, 5]);
+%! assert(isa(result.b, 'single')); assert(result.b, single([1; 1]));
 
 %!test
 %! % Given invalid lengths, when called, then the C input identifier is retained.
 %! calls = {@() ricemath.fluidnetwork.ldlt_solve([], 1), ...
 %!          @() ricemath.fluidnetwork.curve_tank_volume([0, 1, 2], 1), ...
-%!          @() ricemath.fluidnetwork.pattern_factor([], 1, 0)};
+%!          @() ricemath.fluidnetwork.pattern_factor([], 1, 0), ...
+%!          @() ricemath.fluidnetwork.pattern_factor(ones(2), 1, 0), ...
+%!          @() ricemath.fluidnetwork.pattern_factor(1i, 1, 0), ...
+%!          @() ricemath.fluidnetwork.pattern_factor(sparse(1), 1, 0)};
 %! for index = 1:numel(calls)
 %!     caught = false;
 %!     try, calls{index}(); catch err
