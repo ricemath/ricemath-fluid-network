@@ -41,26 +41,16 @@ static XLOPER12 *counts(double a, double b) {
     if (n > 9007199254740991ULL) { return error_result(xlerrNum); }
     result = (XLOPER12){.val.num = (double)n, .xltype = xltypeNum}; return &result;
 }
+static int copy_range(const XLOPER12 *multi, double **out, size_t *n) {
+    if ((multi->xltype & 0xfffU) != xltypeMulti || multi->val.array.rows < 0 || multi->val.array.columns < 0 || multi->val.array.lparray == NULL) { return 0; }
+    size_t len = (size_t)multi->val.array.rows * (size_t)multi->val.array.columns;
+    if (len > 1048576U) { return 0; } *out = malloc((len+1)*sizeof **out); if (*out == NULL) { return 0; } *n=len;
+    for (size_t i = 0; i < len; ++i) { if (multi->val.array.lparray[i].xltype != xltypeNum) { return 0; } (*out)[i]=multi->val.array.lparray[i].val.num; } return 1;
+}
 static int range(XLOPER12 *input, double **out, size_t *n) {
-    XLOPER12 multi = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
-    XLOPER12 *args[] = {input, &type};
-    if (callback == NULL || callback(xlCoerce, 2, args, &multi) != xlretSuccess) { return 0; }
-    int ok = 0;
-    if ((multi.xltype & 0xfffU) == xltypeMulti && multi.val.array.rows >= 0 && multi.val.array.columns >= 0 && multi.val.array.lparray != NULL) {
-        size_t len = (size_t)multi.val.array.rows * (size_t)multi.val.array.columns;
-        if (len <= 1048576U) {
-            *out = malloc((len == 0 ? 1 : len) * sizeof **out);
-            if (*out != NULL) {
-                ok = 1; *n = len;
-                for (size_t i = 0; i < len; ++i) {
-                    if (multi.val.array.lparray[i].xltype != xltypeNum) { ok = 0; break; }
-                    (*out)[i] = multi.val.array.lparray[i].val.num;
-                }
-            }
-        }
-    }
-    XLOPER12 *release[] = {&multi};
-    (void)callback(xlFree, 1, release, NULL); return ok;
+    XLOPER12 multi = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt}; XLOPER12 *args[] = {input,&type};
+    if (input == NULL || callback == NULL || callback(xlCoerce,2,args,&multi) != xlretSuccess) { return 0; }
+    int ok = copy_range(&multi,out,n); XLOPER12 *release[] = {&multi}; (void)callback(xlFree,1,release,NULL); return ok;
 }
 static XLOPER12 *solve(XLOPER12 *a, XLOPER12 *b) {
     double *ma = NULL; double *mb = NULL; size_t na = 0; size_t nb = 0;
