@@ -3,6 +3,8 @@
 #define PARAM_S2 double a, double b
 #define PARAM_S3 PARAM_PAIR3
 #define PARAM_P2 PARAM_S2
+#define PARAM_PAIR2 PARAM_S2
+#define TYPE_PAIR2 TYPE_S2
 #define PARAM_P4 double a, double b, double c, double d
 #define PARAM_Q1 XLOPER12 *a
 #define PARAM_QB XLOPER12 *a, double b
@@ -32,7 +34,7 @@ UDF(check_slices, CHECK_SLICES, Q4, "Validate packed network, work, heads (m), f
 UDF(reynolds, REYNOLDS, S3, "Reynolds number; flow (m^3/s), diameter (m), viscosity (m^2/s).")
 UDF(darcy_friction_factor, DARCY_FRICTION_FACTOR, S2, "Dimensionless friction factor; Reynolds number, relative roughness.")
 UDF(darcy_weisbach_loss, DARCY_WEISBACH_LOSS, PAIR5, "Loss (m), derivative; flow (m^3/s), length, diameter, roughness (m), viscosity (m^2/s).")
-UDF(colebrook_friction_factor, COLEBROOK_FRICTION_FACTOR, P2, "Dimensionless factor and derivative; Reynolds number, relative roughness.")
+UDF(colebrook_friction_factor, COLEBROOK_FRICTION_FACTOR, PAIR2, "Dimensionless factor and derivative; Reynolds number, relative roughness.")
 UDF(churchill_friction_factor, CHURCHILL_FRICTION_FACTOR, S2, "Dimensionless friction factor; Reynolds number, relative roughness.")
 UDF(haaland_friction_factor, HAALAND_FRICTION_FACTOR, S2, "Dimensionless friction factor; Reynolds number, relative roughness.")
 UDF(hazen_williams_resistance, HAZEN_WILLIAMS_RESISTANCE, S3, "Resistance in SI; length, diameter (m), coefficient.")

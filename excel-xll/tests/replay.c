@@ -52,6 +52,7 @@ static int replay_parts(unsigned fn, double *a, size_t n, size_t ends[4]) {
 #define CALL_S2 CALL_COUNTS
 #define CALL_S3 CALL_PAIR3
 #define CALL_P2 CALL_COUNTS
+#define CALL_PAIR2 CALL_COUNTS
 #define CALL_P4 p(a[0],a[1],a[2],a[3])
 #define CALL_Q1 p(&q[0])
 #define CALL_QB p(&q[0],a[ends[0]])
