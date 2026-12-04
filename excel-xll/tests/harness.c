@@ -2,6 +2,9 @@
 #include "ricemath_fluidnetwork.h"
 #include <stdio.h>
 #include <string.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
 
 static unsigned seen[4];
 static int failures;
@@ -34,17 +37,18 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 
 static void load(HMODULE dll, const char *name, void *dest, size_t size) {
     FARPROC proc = GetProcAddress(dll, name);
     check(proc != NULL && size == sizeof proc);
-    if (proc != NULL && size == sizeof proc) { memcpy(dest, &proc, size); }
+    if (proc != NULL && size == sizeof proc) { memcpy(dest, (const void *)&proc, size); }
 }
-static void error_is(XLOPER12 *v, int error) { check(v != NULL && v->xltype == xltypeErr && v->val.err == error); }
-static void bits(XLOPER12 *v, const double *expected, size_t n) {
+static void error_is(const XLOPER12 *v, int error) { check(v != NULL && v->xltype == xltypeErr && v->val.err == error); }
+static void bits(const XLOPER12 *v, const double *expected, size_t n) {
     check(v != NULL && v->xltype == xltypeMulti);
     if (v == NULL || v->xltype != xltypeMulti) { return; }
     check((size_t)v->val.array.rows * (size_t)v->val.array.columns == n);
     for (size_t i = 0; i < n; ++i) {
         if (i >= (size_t)v->val.array.rows * (size_t)v->val.array.columns) { break; }
         check(v->val.array.lparray[i].xltype == xltypeNum);
-        check(memcmp(&v->val.array.lparray[i].val.num, &expected[i], sizeof(double)) == 0);
+        uint64_t actual_bits = 0; uint64_t expected_bits = 0;
+        memcpy(&actual_bits, &v->val.array.lparray[i].val.num, sizeof actual_bits); memcpy(&expected_bits, &expected[i], sizeof expected_bits); check(actual_bits == expected_bits);
     }
 }
 int main(int argc, char **argv) {
@@ -58,9 +62,9 @@ int main(int argc, char **argv) {
     XLOPER12 * (WINAPI *pressure)(double, double, double, double, double) = NULL;
     XLOPER12 * (WINAPI *solve)(XLOPER12 *, XLOPER12 *) = NULL;
     XLOPER12 * (WINAPI *work)(double, double) = NULL;
-    load(dll, "xlAutoOpen", &open_xll, sizeof open_xll); load(dll, "xlAutoClose", &close_xll, sizeof close_xll);
-    load(dll, "xll_emitter_flow", &emitter, sizeof emitter); load(dll, "xll_pressure_demand", &pressure, sizeof pressure);
-    load(dll, "xll_ldlt_solve", &solve, sizeof solve); load(dll, "xll_work_len", &work, sizeof work);
+    load(dll, "xlAutoOpen", (void *)&open_xll, sizeof open_xll); load(dll, "xlAutoClose", (void *)&close_xll, sizeof close_xll);
+    load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter); load(dll, "xll_pressure_demand", (void *)&pressure, sizeof pressure);
+    load(dll, "xll_ldlt_solve", (void *)&solve, sizeof solve); load(dll, "xll_work_len", (void *)&work, sizeof work);
     if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
     check(open_xll() == 1);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
@@ -71,10 +75,10 @@ int main(int argc, char **argv) {
     bits(pressure(0.1, 2, 20, 10, 0.5), pair, 2); error_is(pressure(-1, 2, 20, 10, 0.5), xlerrNum);
     size_t length = 0;
     check(rm_fluidnetwork_work_len(3, 4, &length, NULL) == 0);
-    XLOPER12 *v = work(3, 4); check(v->xltype == xltypeNum && v->val.num == (double)length);
+    const XLOPER12 *v = work(3, 4); check(v->xltype == xltypeNum && v->val.num == (double)length);
     error_is(work(-1, 4), xlerrNum); error_is(work(0.5, 4), xlerrNum);
-    double a[] = {4, 1, 1, 3}, b[] = {1, 2}, expected[6];
-    XLOPER12 ac[4], bc[2];
+    double a[] = {4, 1, 1, 3}; double b[] = {1, 2}; double expected[6];
+    XLOPER12 ac[4]; XLOPER12 bc[2];
     for (size_t i = 0; i < 4; ++i) { ac[i] = (XLOPER12){.val.num = a[i], .xltype = xltypeNum}; }
     for (size_t i = 0; i < 2; ++i) { bc[i] = (XLOPER12){.val.num = b[i], .xltype = xltypeNum}; }
     XLOPER12 av = {.val.array = {ac, 2, 2}, .xltype = xltypeMulti};
@@ -83,7 +87,7 @@ int main(int argc, char **argv) {
     check(rm_fluidnetwork_ldlt_solve(a, 4, b, 2, (RmSlice_u8){scratch, sizeof scratch}, NULL) == 0);
     memcpy(expected, a, sizeof a); memcpy(expected + 4, b, sizeof b); bits(solve(&av, &bv), expected, 6);
     ac[0].xltype = xltypeErr; error_is(solve(&av, &bv), xlerrNum);
-    ac[0] = (XLOPER12){.val.num = -1, .xltype = xltypeNum}; error_is(solve(&av, &bv), xlerrValue);
+    ac[0].val.num = -1; ac[0].xltype = xltypeNum; error_is(solve(&av, &bv), xlerrValue);
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
     (void)printf("XLL: 4 registrations and 4 UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
