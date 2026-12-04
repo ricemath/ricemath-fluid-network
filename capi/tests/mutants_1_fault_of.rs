@@ -46,7 +46,7 @@ macro_rules! boundary_tests {
             let curve: [$t; 3] = [1.0, 1.0, 0.5];
             let expected = fluid::pump_gain(curve, 1.0, 0.0);
             assert!(matches!(expected, Err(Error::NoValue { .. })));
-            let mut out = [17.0 as $t, -19.0];
+            let mut out: [$t; 2] = [17.0, -19.0];
             let before = out.map(<$t>::to_bits);
             let mut detail = Detail::default();
             // When the C caller requests gain at that boundary.
@@ -74,26 +74,26 @@ macro_rules! boundary_tests {
 
         #[test]
         fn $pipe() {
-            let core = fluid::Pipe {
+            let core: fluid::Pipe<$t> = fluid::Pipe {
                 start: 0,
                 end: 1,
-                length: 11.0 as $t,
+                length: 11.0,
                 diameter: 0.4,
                 roughness: 0.02,
                 minor_loss: 0.0,
                 open: true,
             };
-            let law = capi::RmLaw {
+            let law: capi::RmLaw<$t> = capi::RmLaw {
                 kind: 2,
-                viscosity: 0.0 as $t,
+                viscosity: 0.0,
             };
             let mut pipe = capi::RmPipe::from(core);
             for open in [0, 1] {
                 // Given either valid open flag and the Manning law code.
                 pipe.open = open;
-                for flow in [-0.03 as $t, 0.0, 0.03] {
+                for flow in [-0.03, 0.0, 0.03] {
                     let expected = fluid::pipe_loss(fluid::Law::ChezyManning, &core, flow);
-                    let mut out = [17.0 as $t; 2];
+                    let mut out: [$t; 2] = [17.0; 2];
                     let mut detail = Detail {
                         code: 99,
                         set: 31,
@@ -115,7 +115,7 @@ macro_rules! boundary_tests {
             for open in [-1, 2] {
                 // Given a flag outside the two valid boundary values.
                 pipe.open = open;
-                let mut out = [17.0 as $t; 2];
+                let mut out: [$t; 2] = [17.0; 2];
                 let before = out.map(<$t>::to_bits);
                 let mut detail = Detail::default();
                 // SAFETY: pipe and output objects are live, aligned and disjoint.
@@ -138,13 +138,16 @@ macro_rules! boundary_tests {
                 );
                 assert_eq!(out.map(<$t>::to_bits), before);
             }
-            let mut out = [17.0 as $t; 2];
+            let mut out: [$t; 2] = [17.0; 2];
             let mut detail = Detail::default();
             // SAFETY: null pipe is rejected before access; outputs are live and disjoint.
             let code = unsafe { capi::$loss(law, ptr::null(), 0.0, &raw mut out, &raw mut detail) };
             assert_eq!(code, 518);
             assert_kind(code, 6, "null_pointer");
-            assert_eq!(out.map(<$t>::to_bits), [17.0 as $t; 2].map(<$t>::to_bits));
+            assert_eq!(
+                out.map(<$t>::to_bits),
+                [<$t>::from(17_u8); 2].map(<$t>::to_bits)
+            );
             assert_text(detail.field, "pipe");
             assert_text(detail.reason, "the pointer is null");
             assert_eq!(
