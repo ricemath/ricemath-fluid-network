@@ -18,3 +18,4 @@ Rerun the unchanged project gate with XDG_CACHE_HOME set to a writable temporary
 Compared with the dependency head, the Excel diff is exactly the five named new files plus generated functions.json; implementation and tests total 399 lines.
 Only the host Rust target is installed, so the gate will skip actual wasm replay; focused add-in tests independently cover metadata, manifest, and both build paths.
 The writable-cache gate rerun passed Go staticcheck and golangci-lint with zero issues; it has reached race tests and benchmarks.
+Go analyzers and race tests passed; cross-platform builds are running. The Excel code is unchanged after passing focused tests and lint.
