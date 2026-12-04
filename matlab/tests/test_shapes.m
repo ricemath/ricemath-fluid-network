@@ -70,3 +70,7 @@ end
 %! end
 %! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), options);
 %! assert(result.heads, 9);
+
+%!test
+%! % Given the current C catalogue, when listed, then only unbound forms are skipped.
+%! [status, text] = system(python3
