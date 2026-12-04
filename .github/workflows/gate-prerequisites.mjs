@@ -210,3 +210,47 @@ test('Given the CI workflow, when inspected, then it installs prerequisites and 
     assert.match(action, /uses: actions\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
   }
 });
+
+for (const [label, mutate] of [
+  ['malformed JSON', (root) => writeFileSync(join(root, '.zenodo.json'), '{')],
+  ['a mismatched title', (root) => {
+    const path = join(root, '.zenodo.json');
+    const metadata = JSON.parse(readFileSync(path, 'utf8'));
+    metadata.title = 'different';
+    writeFileSync(path, JSON.stringify(metadata));
+  }],
+  ['a different Zenodo license', (root) => {
+    const path = join(root, '.zenodo.json');
+    const metadata = JSON.parse(readFileSync(path, 'utf8'));
+    metadata.license = 'different';
+    writeFileSync(path, JSON.stringify(metadata));
+  }],
+  ['a missing CFF version', (root) => {
+    const path = join(root, 'CITATION.cff');
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/^cff-version:.*\n/m, ''));
+  }],
+  ['a missing CFF title', (root) => {
+    const path = join(root, 'CITATION.cff');
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/^title:.*\n/m, ''));
+  }],
+  ['a different CFF license', (root) => {
+    const path = join(root, 'CITATION.cff');
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/^license:.*$/m, 'license: "different"'));
+  }],
+]) {
+  test(`Given ${label}, when release files are checked, then the gate fails`, () => {
+    const result = checkRelease(mutate);
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /release files:/);
+  });
+}
+
+test('Given explicitly empty CFF owner fields, when checked, then the gate passes', () => {
+  const result = checkRelease((root) => {
+    const path = join(root, 'CITATION.cff');
+    writeFileSync(path, `${readFileSync(path, 'utf8')}\norcid: ""\ndoi: ""\ndate-released: ""\n`);
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
