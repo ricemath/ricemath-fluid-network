@@ -74,10 +74,9 @@ def slice_result(name: str) -> list[str]:
                       f"        ((double *)mxGetData(r{i}))[k] = (double){value}[k];", "    }",
                       f"    mxSetFieldByNumber(*result, 0, {i}, r{i});"]
         if name == "gga_solve":
-            lines += [("    mxSetFieldByNumber(*result, 0, 2, "
-                      "mxCreateDoubleScalar((double)stats.iterations));"),
-                      ("    mxSetFieldByNumber(*result, 0, 3, "
-                      "mxCreateDoubleScalar((double)stats.change));")]
+            for i, field in enumerate(("iterations", "change"), 2):
+                lines.append(f"    mxSetFieldByNumber(*result, 0, {i}, "
+                             f"mxCreateDoubleScalar((double)stats.{field}));")
     else:
         output = "mxCreateDoubleMatrix(0, 1, mxREAL);" if name == "check_slices" else (
             "mxCreateDoubleScalar((double)out);")
