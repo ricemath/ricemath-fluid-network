@@ -7,7 +7,10 @@ import * as functions from "../src/functions.ts";
 import { decode, references, rows } from "./lib/fixtures.ts";
 
 type Input = number | string | number[][];
-const bindings = functions as unknown as Record<string, (...args: Input[]) => number | number[][] | boolean>;
+const bindings = functions as unknown as Record<
+  string,
+  (...args: Input[]) => number | number[][] | boolean
+>;
 const refs = await references();
 const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
 assert.ok(path, "RICEMATH_FLUID_NETWORK_WASM must name the wasm module");
@@ -16,7 +19,7 @@ setEngine(loaded);
 
 function inputs(name: string, a: number[]): Input[] {
   let pos = 0;
-  const take = (n: number): number[][] => [a.slice(pos, pos += n)];
+  const take = (n: number): number[][] => [a.slice(pos, (pos += n))];
   const list = (width = 1): number[][] => take((a[pos++] ?? 0) * width);
   const records = (width: number): number[][] => {
     const start = pos;
@@ -24,11 +27,26 @@ function inputs(name: string, a: number[]): Input[] {
     return [a.slice(start, pos)];
   };
   if (name === "inp_counts") return [new TextDecoder().decode(Uint8Array.from(a))];
-  if (name === "inp_read") return [new TextDecoder().decode(Uint8Array.from(list().flat())), take(4)];
+  if (name === "inp_read")
+    return [new TextDecoder().decode(Uint8Array.from(list().flat())), take(4)];
   if (name === "ldlt_solve") return [list(), take(a.length - pos)];
-  if (name === "check_slices") return [[...records(2)[0]!, ...records(1)[0]!, ...records(7)[0]!].map((v): number[] => [v]), list(), list(), take(a.length - pos)];
+  if (name === "check_slices")
+    return [
+      [...records(2)[0]!, ...records(1)[0]!, ...records(7)[0]!].map((v): number[] => [v]),
+      list(),
+      list(),
+      take(a.length - pos),
+    ];
   if (name === "eps_run") {
-    const model = [records(2), records(1), records(5), records(7), take(2), records(1), take(3)].flat(2);
+    const model = [
+      records(2),
+      records(1),
+      records(5),
+      records(7),
+      take(2),
+      records(1),
+      take(3),
+    ].flat(2);
     const options = take(2);
     const buffers = [records(1), records(2), records(1)].flat(2);
     return [[model], options, [buffers], take(a.length - pos)];
@@ -49,33 +67,57 @@ await test("Given wrapper members, when checked, then each non-callback member h
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
     assert.equal(typeof bindings[name], "function", `missing custom function for ${member}`);
     assert.ok(source.includes(`@customfunction ${name.toUpperCase()}`), member);
-    assert.ok(refs.some((r): boolean => loaded.functionNames[Number(r[2])] === name), `no replay for ${member}`);
+    assert.ok(
+      refs.some((r): boolean => loaded.functionNames[Number(r[2])] === name),
+      `no replay for ${member}`,
+    );
   }
 });
 
 await test("Given native R lines, when custom functions run, then bits and Excel errors match", (): void => {
-  let replayed = 0, callbacks = 0;
+  let replayed = 0,
+    callbacks = 0;
   for (const row of refs) {
     const name = loaded.functionNames[Number(row[2])];
     assert.ok(name);
-    if (name === "gga_solve") { callbacks++; continue; }
+    if (name === "gga_solve") {
+      callbacks++;
+      continue;
+    }
     const fn = bindings[name];
     assert.ok(fn, `missing custom function ${name}`);
     const args = inputs(name, decode(row[4]!));
     if (row[6] !== "0") {
       const code = row[6] === "1" || row[6] === "4" ? "#NUM!" : "#VALUE!";
-      assert.throws((): unknown => fn(...args), new RegExp(code.replace(/[!#]/g, "\\$&")), `${name} ${row[3]}`);
+      assert.throws(
+        (): unknown => fn(...args),
+        new RegExp(code.replace(/[!#]/g, "\\$&")),
+        `${name} ${row[3]}`,
+      );
     } else {
       const actual = fn(...args);
-      assert.deepEqual(typeof actual === "number" ? [actual] : typeof actual === "boolean" ? [] : actual.flat(), decode(row[5]!), `${name} ${row[3]}`);
+      assert.deepEqual(
+        typeof actual === "number" ? [actual] : typeof actual === "boolean" ? [] : actual.flat(),
+        decode(row[5]!),
+        `${name} ${row[3]}`,
+      );
     }
     replayed++;
   }
-  console.log(`Excel replay: ${replayed} f64 R lines with equal bits; ${callbacks} callback lines excluded; 0 unbound`);
+  console.log(
+    `Excel replay: ${replayed} f64 R lines with equal bits; ${callbacks} callback lines excluded; 0 unbound`,
+  );
 });
 
 await test("Given fixture tables, when read, then every row has a native reference", async (): Promise<void> => {
-  const files = ["fixtures/values", "data/colebrook", "data/friction_explicit", "data/pump_inverse", "data/tank_curve", "data/tank_time"];
+  const files = [
+    "fixtures/values",
+    "data/colebrook",
+    "data/friction_explicit",
+    "data/pump_inverse",
+    "data/tank_curve",
+    "data/tank_time",
+  ];
   let count = 0;
   for (const file of files) {
     const f64 = await rows(new URL(`../../tests/${file}.tsv`, import.meta.url));
