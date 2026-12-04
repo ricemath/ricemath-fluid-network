@@ -1,9 +1,14 @@
-function result = check_slices(net, work, heads, flows)
+function [result, err] = check_slices(net, work, heads, flows)
 % CHECK_SLICES Slice/buffer call in SI units; real vectors or N-by-field matrices.
 % Network: junctions [elevation demand], fixed [head], pipes in C field order.
 % Node and callback indices are zero based. Loss returns two real scalars [h, slope].
 % Buffers: columns in result.a/b or result.heads/flows; stats: iterations/change.
-% Errors: ricemath:fluidnetwork:<C kind>; callback errors retain their identifier.
+% Errors: one output throws ricemath:fluidnetwork:<C kind>.
+% Two outputs return [] and err. Callback errors keep their identifier.
 % Copyright (c) 2026 Kevin J. Rice
-result = ricemath_fluidnetwork_call('check_slices', {net, work, heads, flows}, true);
+if nargout > 1
+    [result, err] = ricemath_fluidnetwork_call('check_slices', {net, work, heads, flows}, true);
+else
+    result = ricemath_fluidnetwork_call('check_slices', {net, work, heads, flows}, true);
+end
 end
