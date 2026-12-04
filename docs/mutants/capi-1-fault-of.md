@@ -32,8 +32,7 @@ cargo-mutants bounds the test process externally.
 ## Validation
 
 The supplied checkout already contains the five exported-call regression tests and
-`text_exact_capacity_and_utf8_truncation`; unlike the redo description, these
-changes are present. This row retains their coverage, matches the core pipe open
+`text_exact_capacity_and_utf8_truncation`. This row retains their coverage, matches the core pipe open
 flag to each C input, adds invalid law codes -1 and 3, and adds four-byte UTF-8
 truncation and full-buffer zero-padding assertions in
 `text_four_byte_boundaries_and_zero_padding`.
@@ -47,4 +46,8 @@ The final run after the test changes has the same counts.
 
 All 27 C API tests pass (18 unit tests, six exported-call boundary tests, three
 replay tests). Each test group finishes in less than one second. Workspace
-clippy passes with warnings denied. Full gate validation is pending.
+clippy passes with warnings denied. `tools/gate.sh` exits zero and ends with
+`GATE GREEN`: workspace and no_std tests, C checks, WebAssembly replay, Go,
+Perl, MATLAB and Excel checks pass. Optional Excel packaging checks report
+SKIPPED because their inputs are absent. The run uses writable XDG and
+golangci-lint caches under `target/`.
