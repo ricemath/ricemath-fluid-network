@@ -11,3 +11,7 @@ Extended the manifest regression to HTTP and relative resource URLs, which were 
 Added byte-for-byte wasm copy coverage alongside the existing missing-wasm build test, without executing the copy-test bytes.
 Focused add-in tests pass in about six seconds, including the new URL validation and wasm-copy regressions.
 The gate has passed standard Rust tests and reached no_std checks; checking Excel formatting and strict lint in parallel.
+Excel strict ESLint passes; the five implementation/test files total 399 lines, within the 400-line limit.
+No_std and documentation checks passed; the gate is running the existing Go checks. No changes to gate, wrappers, or dependencies.
+The full gate stopped in Go staticcheck because its default cache is read-only; this is an environment failure, not an Excel failure.
+Rerun the unchanged project gate with XDG_CACHE_HOME set to a writable temporary directory.
