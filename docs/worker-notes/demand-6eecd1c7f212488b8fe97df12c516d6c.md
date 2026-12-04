@@ -1,0 +1,4 @@
+Inspect the merged MATLAB slice and buffer implementation and existing tests.
+Bind only C exports present in the header; preserve exact missing-export coverage.
+Fix replay decoding only within the authorized files and run focused MATLAB checks.
+Run tools/gate.sh and record results; leave git writes to the launcher.
