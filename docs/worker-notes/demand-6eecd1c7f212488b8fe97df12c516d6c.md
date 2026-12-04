@@ -6,3 +6,4 @@ Merged wrappers are present; native replay still decodes only scalar forms. Next
 Baseline shape tests pass; native replay fails. Added flattened slice/network decoding and buffer result selection in test_part1.m.
 Native replay now passes 2826 cases across all 31 bound functions; miss_hit found two indentation issues, corrected. Full gate running.
 All MATLAB style, lint and metric checks pass. Generator --check passes. Existing source adapters pass native replay without changes.
+Reviewed final replay diff: changes are confined to the authorized MATLAB replay test plus required worker notes. Waiting for full gate.
