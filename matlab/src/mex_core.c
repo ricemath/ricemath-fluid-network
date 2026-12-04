@@ -155,7 +155,7 @@ static void evaluate(const Entry *entry, mxArray **output, mxArray **err,
             ((double *)mxGetData(*output))[item + count * (size_t)col] = values[col];
         }
     }
-    report_status(0, NULL, output, err);
+    clear_error(err);
 }
 static void evaluate_slice(const SliceEntry *entry, mxArray **output, mxArray **err,
                            int nrhs, const mxArray **prhs) {
