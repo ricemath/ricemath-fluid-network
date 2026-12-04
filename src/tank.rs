@@ -431,6 +431,24 @@ pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -
 #[cfg(test)]
 mod mutation_tests {
     #[test]
+    fn factor_index_equal_to_count_selects_nothing() {
+        // Given two factors, when the index is exactly 2, then no factor is chosen (0);
+        // the last factor needs an index below 2.
+        assert_eq!(
+            super::factor_at(&[5.0_f64, 7.0], 2.0).to_bits(),
+            0.0_f64.to_bits()
+        );
+        assert_eq!(
+            super::factor_at(&[5.0_f64, 7.0], 1.0).to_bits(),
+            7.0_f64.to_bits()
+        );
+        assert_eq!(
+            super::factor_at(&[5.0_f64, 7.0], 0.5).to_bits(),
+            5.0_f64.to_bits()
+        );
+    }
+
+    #[test]
     fn clamp_preserves_signed_zero_at_equal_limits() {
         // Given equal signed-zero limits, when clamping zero, then retain the input bits.
         assert_eq!(
