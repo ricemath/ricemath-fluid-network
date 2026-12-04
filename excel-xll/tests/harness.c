@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
     load(dll, "xlAutoOpen", &open_xll, sizeof open_xll); load(dll, "xlAutoClose", &close_xll, sizeof close_xll);
     load(dll, "xll_emitter_flow", &emitter, sizeof emitter); load(dll, "xll_pressure_demand", &pressure, sizeof pressure);
     load(dll, "xll_ldlt_solve", &solve, sizeof solve); load(dll, "xll_work_len", &work, sizeof work);
-    if (failures != 0) { (void)FreeLibrary(dll); return 1; }
+    if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
     check(open_xll() == 1);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
     double pair[2];
