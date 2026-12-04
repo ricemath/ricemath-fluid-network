@@ -5,19 +5,22 @@ function test_part1()
     assert(fid >= 0);
     cleanup = onCleanup(@() fclose(fid));
     data = textscan(fid, '%s %s %d %d %s %s %d %s', 'Delimiter', char(9));
+    clear cleanup;
     header = fileread('capi/include/ricemath_fluidnetwork.h');
     catalogue = regexp(header, 'int32_t rm_fluidnetwork_([a-z0-9_]+)\(', 'tokens');
     catalogue = cellfun(@(entry) entry{1}, catalogue, 'UniformOutput', false);
     catalogue = catalogue(~cellfun(@(name) ~isempty(regexp(name, '_f32$|^error_', 'once')), ...
                                    catalogue));
     bound = ricemath_fluidnetwork_mex('functions');
+    missing = {'eps_run'; 'inp_counts'; 'inp_read'};
+    assert(sort(setdiff(catalogue(:), bound(:))), missing);
     seen = {};
     for row = 1:numel(data{2})
         if ~strcmp(data{1}{row}, 'R')
             continue
         end
         name = catalogue{double(data{3}(row)) + 1};
-        if ~any(strcmp(bound, name))
+        if any(strcmp(missing, name))
             continue
         end
         args = cellfun(@hex2num, strsplit(data{5}{row}, ','), 'UniformOutput', false);
@@ -28,6 +31,10 @@ function test_part1()
         caught = false;
         try
             result = feval(['ricemath.fluidnetwork.', name], args{:});
+            if isstruct(result)
+                fields = struct2cell(result);
+                result = vertcat(fields{:});
+            end
         catch err
             caught = true;
             kinds = {'invalid_input', 'singular', 'no_convergence', 'no_value', 'parse'};
@@ -40,7 +47,10 @@ function test_part1()
         end
         assert(caught, data{7}(row) ~= 0);
         if ~caught
-            expected = cellfun(@hex2num, strsplit(data{6}{row}, ','));
+            expected = [];
+            if ~strcmp(data{6}{row}, '-')
+                expected = cellfun(@hex2num, strsplit(data{6}{row}, ','));
+            end
             assert(typecast(double(result(:)), 'uint64'), typecast(expected(:), 'uint64'));
             precision = 'double';
             if strcmp(data{2}{row}, 'f32')
@@ -55,9 +65,38 @@ function test_part1()
 end
 
 function args = wrapper_args(name, args)
-    % WRAPPER_ARGS Decode native flattened arguments into public MATLAB inputs.
-    % Copyright (c) 2026 Kevin J. Rice
     switch name
+        case {'pattern_factor', 'ldlt_solve'}
+            count = double(args{1});
+            args = {[args{2:count + 1}].', args{count + 2:end}};
+            if strcmp(name, 'ldlt_solve')
+                args = {args{1}, [args{2:end}].'};
+            end
+        case {'curve_tank_volume', 'curve_tank_level', ...
+              'curve_tank_fill_time', 'curve_tank_step'}
+            count = double(args{1});
+            args = {reshape([args{2:2 * count + 1}], 2, count).', ...
+                    args{2 * count + 2:end}};
+        case {'check_slices', 'gga_solve'}
+            net = struct();
+            fields = {'junctions', 'fixed', 'pipes'};
+            widths = [2, 1, 7];
+            for index = 1:3
+                count = double(args{1});
+                last = count * widths(index) + 1;
+                net.(fields{index}) = reshape([args{2:last}], widths(index), count).';
+                args = args(last + 1:end);
+            end
+            if strcmp(name, 'gga_solve')
+                options = struct('tolerance', args{2}, 'max_iterations', args{3});
+                args = {net, @(k, q) replay_loss(net.pipes, k, q), options};
+            else
+                count = double(args{1});
+                work = [args{2:count + 1}].';
+                args = args(count + 2:end);
+                count = double(args{1});
+                args = {net, work, [args{2:count + 1}].', [args{count + 2:end}].'};
+            end
         case 'pipe_loss'
             law = struct('kind', args{1}, 'viscosity', args{2});
             pipe = cell2struct(args(3:9), ...
@@ -74,6 +113,15 @@ function args = wrapper_args(name, args)
                                 'diameter'}, 2);
             args = {tank, args{6:end}};
     end
+end
+
+function [head, slope] = replay_loss(pipes, index, flow)
+    % REPLAY_LOSS Match the native reference callback using the public pipe law.
+    args = wrapper_args('pipe_loss', [{0, 0}, ...
+                                      num2cell(pipes(double(index) + 1, :)), {flow}]);
+    pair = ricemath.fluidnetwork.pipe_loss(args{:});
+    head = pair(1);
+    slope = pair(2);
 end
 
 %!test

@@ -1,4 +1,4 @@
-"""Generate scalar MEX adapters and namespace wrappers from the public C header."""
+"""Generate MEX adapters and namespace wrappers from the public C header."""
 
 import argparse
 import difflib
@@ -21,6 +21,108 @@ UNITS = {
     "length": "m", "diameter": "m", "roughness": "m", "level": "m", "head": "m",
     "pressure": "m", "p_min": "m", "p_required": "m", "viscosity": "m^2/s", "dt": "s",
 }
+SPECIAL = {
+    "ldlt_solve": ["a", "b"], "pattern_factor": ["factors", "step", "time"],
+    "check_slices": ["net", "work", "heads", "flows"], "gga_solve": ["net", "loss", "options"],
+    "curve_tank_volume": ["curve", "level"], "curve_tank_level": ["curve", "volume"],
+    "curve_tank_fill_time": ["curve", "level", "inflow"],
+    "curve_tank_step": ["curve", "level", "inflow", "dt"],
+}
+
+
+def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]:
+    """Build a network from column-major field matrices."""
+    lines, cleanup = [], ["    mxFree(scratch.data);"]
+    for member, ctype in (("junctions", "RmJunction"), ("fixed", "RmFixedHead"),
+                          ("pipes", "RmPipe")):
+        lines += [f'    const mxArray *{member} = member_array(args[0], "{member}");',
+                  f"    size_t n_{member} = vector_count({member}, {len(fields[ctype])});",
+                f"    {ctype}{suffix} *v_{member} = mxCalloc(n_{member} + 1, sizeof(*v_{member}));",
+                  f"    for (size_t k = 0; k < n_{member}; ++k) {{"]
+        for j, (t, field) in enumerate(fields[ctype]):
+            value = f"read_number({member}, k + {j} * n_{member})"
+            value = (f"read_{t}({value})" if t != "double" else
+                     (f"({scalar}){value}" if suffix else value))
+            lines.append(f"        v_{member}[k].{field} = {value};")
+        lines.append("    }")
+        cleanup.append(f"    mxFree(v_{member});")
+    lines += ["    size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);",
+              "    RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};",
+              (f"    RmNetwork{suffix} net = {{{{v_junctions, n_junctions}}, "
+              "{v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};")]
+    return lines, cleanup
+
+
+def slice_result(name: str) -> list[str]:
+    """Return buffer columns or the scalar output."""
+    if name == "check_slices":
+        return ["    *result = mxCreateDoubleMatrix(0, 1, mxREAL);"]
+    if name not in {"ldlt_solve", "gga_solve"}:
+        return ["    *result = mxCreateDoubleScalar((double)out);"]
+    buffers = {"a": ("v0", "n0"), "b": ("v1", "n1")} if name == "ldlt_solve" else {
+        "heads": ("heads", "n_junctions"), "flows": ("flows", "n_pipes")}
+    names = [*buffers, *([] if name == "ldlt_solve" else ["iterations", "change"])]
+    lines = ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
+             f"    *result = mxCreateStructMatrix(1, 1, {len(names)}, names);"]
+    for field, (value, count) in buffers.items():
+        lines += [f"    mxArray *{field}_out = mxCreateDoubleMatrix((mwSize){count}, 1, mxREAL);",
+                  f"    for (size_t k = 0; k < {count}; ++k) {{",
+                  f"        ((double *)mxGetData({field}_out))[k] = (double){value}[k];", "    }"]
+    for field in names:
+        value = f"{field}_out" if field in buffers else (
+            f"mxCreateDoubleScalar((double)stats.{field})")
+        lines.append(f'    mxSetField(*result, 0, "{field}", {value});')
+    return lines
+
+
+def special_adapter(name: str, fields: dict, *, single: bool) -> str:
+    """Emit typed slice adapters, keeping all numeric storage caller owned."""
+    suffix, scalar = ("_f32", "float") if single else ("", "double")
+    lines = [f"static int32_t slice_{name}{suffix}(const mxArray **args,",
+             "    mxArray **result, RmFluidnetworkErrorDetail *detail) {"]
+    calls, cleanup = [], []
+    width = 2 if name.startswith("curve_tank_") else 1
+    if name in {"check_slices", "gga_solve"}:
+        net_lines, cleanup = network_adapter(fields, suffix, scalar)
+        lines += net_lines
+        calls = ["net"]
+    for i in {"check_slices": range(1, 4), "gga_solve": [], "ldlt_solve": [0, 1]}.get(name, [0]):
+        lines += [f"    size_t n{i} = vector_count(args[{i}], {width});",
+                  f"    {scalar} *v{i} = mxCalloc(n{i} * {width} + 1, sizeof({scalar}));",
+                  f"    for (size_t k = 0; k < n{i} * {width}; ++k) {{",
+                  f"        v{i}[k] = ({scalar})read_number(args[{i}], "
+                  + (f"k / 2 + (k % 2) * n{i}" if width == 2 else "k") + ");", "    }"]
+        cleanup.append(f"    mxFree(v{i});")
+        calls += [f"(const {scalar} (*)[2])v{i}" if width == 2 else f"v{i}", f"n{i}"]
+    if name == "ldlt_solve":
+        lines += ["    size_t bytes = scratch_bytes(n0 + n1);",
+                  "    RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};"]
+        calls.append("scratch")
+        cleanup.append("    mxFree(scratch.data);")
+    elif name == "gga_solve":
+        lines += [(f"    RmOptions{suffix} options = {{({scalar})"
+                   'scalar_number(member_array(args[2], "tolerance")), '
+                   'read_size_t(scalar_number(member_array(args[2], "max_iterations"))) };'),
+                  "    size_t nw = 0;",
+                  "    int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);",
+                  "    if (code != 0) { return code; }",
+                  f"    {scalar} *work = mxCalloc(nw + 1, sizeof(*work));",
+                  f"    {scalar} *heads = mxCalloc(n_junctions + 1, sizeof(*heads));",
+                  f"    {scalar} *flows = mxCalloc(n_pipes + 1, sizeof(*flows));",
+                  f"    RmStats{suffix} stats = {{0}};",
+                  "    mxArray *guard = mxDuplicateArray(args[1]);"]
+        calls += [f"loss_callback{suffix}", "guard", "options", "work", "nw",
+                  "heads", "n_junctions", "flows", "n_pipes", "&stats"]
+        cleanup += ["    mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);"]
+    elif name != "check_slices":
+        calls += [f"({scalar})scalar_number(args[{i}])" for i in range(1, len(SPECIAL[name]))]
+        lines.append(f"    {scalar} out = 0;")
+        calls.append("&out")
+    calls.append("detail")
+    lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join(calls)});")
+    code = "\n".join(lines + slice_result(name) + cleanup + ["    return status;", "}"])
+    casts = r"\(double\)(?=read_number|scalar_|out|v[01]\[|heads\[|flows\[|stats.change)"
+    return code if single else re.sub(casts, "", code)
 
 
 def convert(ctype: str, index: int) -> str:
@@ -112,8 +214,9 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
               for body, name in re.findall(r"typedef struct \{([^}]+)\} (Rm\w+);", header)
               if "*" not in body and "_f32" not in name}
     table, rows, files, bound, skipped = [], [], {}, ["version"], []
+    exports = set(re.findall(r"int32_t rm_fluidnetwork_(\w+)\(", header))
     for name, signature in re.findall(r"int32_t rm_fluidnetwork_(\w+)\(([^;]+)\);", header):
-        if name.endswith("_f32") or name.startswith("error_"):
+        if name.endswith("_f32") or name.startswith("error_") or name in SPECIAL:
             continue
         if name not in BOUND:
             skipped.append(name)
@@ -140,12 +243,31 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                          "end", ""])
         files[f"+ricemath/+fluidnetwork/{name}.m"] = "\n".join(helptext)
         bound.append(name)
+    special_rows = []
+    for name, args in SPECIAL.items():
+        if name not in exports or name + "_f32" not in exports:
+            skipped.append(name)
+            continue
+        table.extend(special_adapter(name, fields, single=single) for single in (False, True))
+        special_rows.append(f'    {{"{name}", {len(args)}, slice_{name}, slice_{name}_f32}},')
+        files[f"+ricemath/+fluidnetwork/{name}.m"] = "\n".join([
+            f"function result = {name}({', '.join(args)})",
+            f"% {name.upper()} Slice/buffer call in SI units; real vectors or N-by-field matrices.",
+            "% Network: junctions [elevation demand], fixed [head], pipes in C field order.",
+            "% Node and callback indices are zero based. Loss returns two real scalars [h, slope].",
+            "% Buffers: columns in result.a/b or result.heads/flows; stats: iterations/change.",
+            "% Errors: ricemath:fluidnetwork:<C kind>; callback errors retain their identifier.",
+            f"% {COPYRIGHT}",
+            f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(args)}}}, true);",
+            "end", ""])
+        bound.append(name)
     files["+ricemath/+fluidnetwork/version.m"] = (
         "function result = version()\n% VERSION C library version string.\n"
         "% Usage: result = ricemath.fluidnetwork.version()\n% Output: version text.\n"
         f"% {COPYRIGHT}\nresult = ricemath_fluidnetwork_mex('version');\nend\n")
     files["ricemath_fluidnetwork_mex_table.h"] = (
         "/* Generated by tools/matlab/gen_mex.py; do not edit. */\n" + "\n".join(table)
+        + "\nstatic const SliceEntry slice_entries[] = {\n" + "\n".join(special_rows) + "\n};\n"
         + "\nstatic const Entry entries[] = {\n" + "\n".join(rows) + "\n};\n")
     files["miss_hit.cfg"] = "enable: false\n"
     return files, bound, skipped
@@ -159,7 +281,9 @@ def main() -> int:
     options = parser.parse_args()
     files, bound, skipped = generate()
     if options.list or options.list_skipped:
-        print("\n".join(skipped if options.list_skipped else bound))
+        names = skipped if options.list_skipped else bound
+        if names:
+            print("\n".join(names))
         return 0
     paths = {p.relative_to(DEST).as_posix() for p in DEST.rglob("*") if p.is_file()}
     different = False
