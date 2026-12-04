@@ -88,9 +88,10 @@ function xml(text) {
         fail("Malformed XML text");
       continue;
     }
-    const tag = /^<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>$/.exec(
-      token,
-    );
+    const tag =
+      /^<(\/?)([A-Za-z_:][\w:.-]*)((?:\s+[A-Za-z_:][\w:.-]*\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>$/.exec(
+        token,
+      );
     if (!tag) fail("Malformed XML tag");
     if (tag[1]) {
       if (tag[3].trim() || tag[4] || stack.pop() !== tag[2]) fail("Mismatched XML tag");
@@ -125,6 +126,9 @@ function manifest() {
   const ns = /<Namespace resid="([^"]+)"\s*\//.exec(text)?.[1];
   if (ns !== "Namespace" || !/<bt:String id="Namespace" DefaultValue="FLUIDNETWORK"/.test(text))
     fail("Manifest namespace must be FLUIDNETWORK");
+  const ids = new Set([...text.matchAll(/\bid="([^"\s]+)"/g)].map((m) => m[1]));
+  for (const match of text.matchAll(/\bresid="([^"\s]+)"/g))
+    if (!ids.has(match[1])) fail(`Manifest resource missing: ${match[1]}`);
   const urls = [...text.matchAll(/(?:DefaultValue|SourceLocation)="(https:\/\/[^"\s]+)"/g)].map(
     (m) => m[1],
   );

@@ -98,3 +98,33 @@ await test("Given tsc, when built without wasm, then layout and resources exist"
     assert.notEqual(command(root, "build", "bad-dist").status, 0);
   });
 });
+await test("Given Excel globals, when ready, then wasm loads before all ids are associated", async (): Promise<void> => {
+  const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
+  if (!path) return;
+  let ready = async (): Promise<void> => {};
+  const ids: string[] = [];
+  const original = globalThis.fetch;
+  Object.assign(globalThis, {
+    Office: {
+      onReady: (fn: () => Promise<void>): void => {
+        ready = fn;
+      },
+    },
+    CustomFunctions: {
+      associate: (id: string): void => {
+        ids.push(id);
+      },
+      Error,
+      ErrorCode: {},
+    },
+  });
+  globalThis.fetch = (): Promise<Response> => Promise.resolve(new Response(readFileSync(path)));
+  try {
+    await import("../src/register.ts");
+    assert.equal(ids.length, 0);
+    await ready();
+    assert.equal(new Set(ids).size, 33);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
