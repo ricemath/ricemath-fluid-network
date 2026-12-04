@@ -77,8 +77,9 @@ static int replay(HMODULE dll, const char *path) {
     unsigned total = 0; unsigned rows_replayed = 0; unsigned skipped = 0; unsigned differences = 0; unsigned valid[34] = {0}; int ended = 0;
     while (fgets(line,1048576,file) != NULL) {
         if (strncmp(line,"END ",4) == 0) { ended = strtoul(line+4,NULL,10) == total; break; }
-        char *fields[8]; char *pos = line;
+        char *fields[8] = {NULL}; char *pos = line;
         for (size_t i = 0; i < 8; ++i) { fields[i] = pos; pos = strpbrk(pos,"\t\r\n"); if (pos == NULL) { break; } *pos = '\0'; ++pos; }
+        if (fields[7] == NULL || strcmp(fields[0],"R") != 0) { ++differences; break; }
         ++total; if (strcmp(fields[1],"f64") != 0) { ++skipped; continue; }
         unsigned fn = (unsigned)strtoul(fields[2],NULL,10); if (fn >= 34) { ++differences; continue; }
         if (fn == 13) { ++skipped; continue; }
