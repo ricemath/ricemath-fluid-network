@@ -1,6 +1,5 @@
 #include "xll_abi.h"
 #include <stddef.h>
-#include <corecrt.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include "ricemath_fluidnetwork.h"
