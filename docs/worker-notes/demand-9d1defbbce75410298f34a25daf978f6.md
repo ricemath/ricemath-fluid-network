@@ -7,3 +7,4 @@ Plan: read the call helper, mex core, generated wrappers, fixture result format 
 Next: inspect current MATLAB call path and the fixture `R`/`END` line format.
 - 2026-12-04T15:28:23Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-9d1defbbce75410298f34a25daf978f6.md.
 - 2026-12-04T15:29:24Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: docs/worker-notes/demand-9d1defbbce75410298f34a25daf978f6.md.
+- 2026-12-04T15:30:26Z launcher: no commit for 60 s; 244 s elapsed. Files changed so far: docs/worker-notes/demand-9d1defbbce75410298f34a25daf978f6.md.
