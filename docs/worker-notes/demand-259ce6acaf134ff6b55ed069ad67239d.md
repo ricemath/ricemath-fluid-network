@@ -11,3 +11,5 @@ The writable-cache rerun passed Go static analysis. Gate validation continues th
 Go race tests passed; the gate is compiling the Go platform matrix. No test failure or additional source edit is required so far.
 Go cross builds, C checks, WebAssembly replay, and all 4353 Perl tests passed. MATLAB lint passed; the gate continues through MATLAB and Excel checks.
 MATLAB/Octave tests passed, including documentation examples and package installation; native replay reported zero differences. Excel checks are running.
+Excel tests passed (20/20). The full gate stopped at unrelated XLL clang-tidy misc-include-cleaner errors: size_t lacks a direct include in excel-xll/src/xll.c and excel-xll/tests/harness.c. Those files are outside this README conflict task.
+Finished: README retains both documentation links and has no conflict markers; focused checks and git diff --check pass. Git metadata was not changed; the launcher handles the commit. Full gate limitation is recorded above.
