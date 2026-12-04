@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir, mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { FluidNetworkError, load, STATUS } from "../../wasm/js/fluid-network.js";
 import { call, engine, setEngine, setErrorFactory } from "../src/engine.ts";
@@ -72,4 +75,56 @@ await test("Given error kinds, when mapped, then factory receives Excel codes", 
       }),
     (e: unknown): boolean => e === other,
   );
+});
+
+const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
+const excelGate = gate.slice(gate.indexOf("excel_start=$SECONDS"));
+const withoutTools = `set -euo pipefail
+step() { :; }
+have() { echo "SKIPPED: $1 is not installed"; return 1; }
+${excelGate}`;
+
+await test("Given missing tools, when Excel gate runs, then skips and no source changes", async (): Promise<void> => {
+  const folder = new URL("../", import.meta.url);
+  const files = await readdir(folder, { recursive: true, withFileTypes: true });
+  const paths = files
+    .filter((entry): boolean => entry.isFile())
+    .map((entry): string => `${entry.parentPath}/${entry.name}`);
+  const before = await Promise.all(paths.map((file): Promise<Buffer> => readFile(file)));
+  const result = spawnSync("bash", ["-c", withoutTools], {
+    cwd: new URL("../../", import.meta.url),
+    env: { ...process.env, RICEMATH_JS_TOOLS: "/nonexistent-excel-tools" },
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  for (const tool of ["tsc", "typescript-eslint", "prettier", "node"]) {
+    assert.match(result.stdout, new RegExp(`SKIPPED: ${tool}`));
+  }
+  assert.match(result.stdout, /GATE GREEN\n$/);
+  assert.deepEqual(await Promise.all(paths.map((file): Promise<Buffer> => readFile(file))), before);
+});
+
+await test("Given malformed lint exceptions, when Excel gate runs, then names file and line", async (): Promise<void> => {
+  const directory = await mkdtemp(join(tmpdir(), "fluidnetwork-excel-"));
+  try {
+    await mkdir(join(directory, "excel"));
+    for (const comment of [
+      "// eslint-disable",
+      "// eslint-disable-next-line no-console",
+      "// eslint-disable-next-line -- reason",
+    ]) {
+      await writeFile(join(directory, "excel", "bad.ts"), `${comment}\n`);
+      const result = spawnSync("bash", ["-c", withoutTools], {
+        cwd: directory,
+        env: { ...process.env, RICEMATH_JS_TOOLS: "/nonexistent-excel-tools" },
+        encoding: "utf8",
+        timeout: 5000,
+      });
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /excel\/bad.ts:1:/);
+    }
+  } finally {
+    await rm(directory, { recursive: true });
+  }
 });
