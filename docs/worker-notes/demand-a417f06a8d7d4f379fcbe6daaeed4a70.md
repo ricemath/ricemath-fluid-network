@@ -19,3 +19,4 @@ Full gate rerun continues with a writable temporary cache; required tools and ta
 Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
 Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
 All code checks passed through XLL lint; Wine could not create runtime state in read-only /run/user/1000. Rerunning the full gate with both XDG cache and runtime directories under /tmp.
+Wine also ignores the temporary XDG_RUNTIME_DIR here and still attempts /run/user/1000/wine. Checking supported runtime options; no gate behavior or prerequisite is being weakened.
