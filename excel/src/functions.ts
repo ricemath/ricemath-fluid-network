@@ -77,3 +77,335 @@ function count(value: number, name: string): number {
 export function work_len(junctions: number, pipes: number): number {
   return call(() => engine().f64.workLen(count(junctions, "junctions"), count(pipes, "pipes")));
 }
+
+function row(value: Readonly<Record<string, number>>): number[][] {
+  return [Object.values(value)];
+}
+function column(value: { readonly values: readonly number[] }): number[][] {
+  return value.values.map((v): number[] => [v]);
+}
+function list(range: number[][]): number[] {
+  const values = range.flat();
+  return [values.length, ...values];
+}
+function curveSlots(range: number[][]): number[] {
+  const values = range.flat();
+  return [values.length / 2, ...values];
+}
+
+/** Check network scratch and result sizes.
+ * @customfunction CHECK_SLICES
+ * @param net Network slots: counted junction (m,m^3/s), fixed (m), pipe (indices,m,m,roughness,K,0/1) records.
+ * @param work Scratch range, dimensionless; at least work_len values.
+ * @param heads Head range, m; one per junction.
+ * @param flows Flow range, m^3/s; one per pipe.
+ * @returns Column of result slots, dimensionless; empty on success. */
+export function check_slices(
+  net: number[][],
+  work: number[][],
+  heads: number[][],
+  flows: number[][],
+): number[][] {
+  return call(() => column(engine().f64.checkSlices(net, list(work), list(heads), flows)));
+}
+
+/** Calculate the pipe Reynolds number.
+ * @customfunction REYNOLDS
+ * @param q Finite flow, m^3/s, either sign.
+ * @param diameter Finite diameter > 0, m.
+ * @param viscosity Finite kinematic viscosity > 0, m^2/s.
+ * @returns Reynolds number, dimensionless. */
+export function reynolds(q: number, diameter: number, viscosity: number): number {
+  return call(() => engine().f64.reynolds(q, diameter, viscosity));
+}
+
+/** Calculate the Darcy friction factor.
+ * @customfunction DARCY_FRICTION_FACTOR
+ * @param re Finite Reynolds number > 0, dimensionless.
+ * @param rel_roughness Finite roughness/diameter >= 0, dimensionless.
+ * @returns Darcy factor, dimensionless. */
+export function darcy_friction_factor(re: number, rel_roughness: number): number {
+  return call(() => engine().f64.darcyFrictionFactor(re, rel_roughness));
+}
+
+/** Calculate Darcy-Weisbach head loss and slope.
+ * @customfunction DARCY_WEISBACH_LOSS
+ * @param q Finite flow, m^3/s, either sign.
+ * @param length Finite length > 0, m.
+ * @param diameter Finite diameter > 0, m.
+ * @param roughness Finite absolute roughness >= 0, m.
+ * @param viscosity Finite kinematic viscosity > 0, m^2/s.
+ * @returns One row [loss m, slope s/m^2]. */
+export function darcy_weisbach_loss(
+  q: number,
+  length: number,
+  diameter: number,
+  roughness: number,
+  viscosity: number,
+): number[][] {
+  return call(() => row(engine().f64.darcyWeisbachLoss(q, length, diameter, roughness, viscosity)));
+}
+
+/** Calculate Colebrook friction and its Reynolds derivative.
+ * @customfunction COLEBROOK_FRICTION_FACTOR
+ * @param re Finite Reynolds number > 0, dimensionless.
+ * @param rel_roughness Finite roughness/diameter >= 0, dimensionless.
+ * @returns One row [factor, derivative], dimensionless. */
+export function colebrook_friction_factor(re: number, rel_roughness: number): number[][] {
+  return call(() => row(engine().f64.colebrookFrictionFactor(re, rel_roughness)));
+}
+
+/** Calculate the Churchill Darcy factor.
+ * @customfunction CHURCHILL_FRICTION_FACTOR
+ * @param re Finite Reynolds number > 0, dimensionless.
+ * @param rel_roughness Finite roughness/diameter >= 0, dimensionless.
+ * @returns Darcy factor, dimensionless. */
+export function churchill_friction_factor(re: number, rel_roughness: number): number {
+  return call(() => engine().f64.churchillFrictionFactor(re, rel_roughness));
+}
+
+/** Calculate the Haaland Darcy factor.
+ * @customfunction HAALAND_FRICTION_FACTOR
+ * @param re Finite Reynolds number > 0, dimensionless.
+ * @param rel_roughness Finite roughness/diameter >= 0, dimensionless.
+ * @returns Darcy factor, dimensionless. */
+export function haaland_friction_factor(re: number, rel_roughness: number): number {
+  return call(() => engine().f64.haalandFrictionFactor(re, rel_roughness));
+}
+
+/** Calculate Hazen-Williams resistance.
+ * @customfunction HAZEN_WILLIAMS_RESISTANCE
+ * @param length Finite length > 0, m.
+ * @param diameter Finite diameter > 0, m.
+ * @param c Finite coefficient > 0, dimensionless.
+ * @returns Resistance, s^n/m^(3n-1), n=1/0.54. */
+export function hazen_williams_resistance(length: number, diameter: number, c: number): number {
+  return call(() => engine().f64.hazenWilliamsResistance(length, diameter, c));
+}
+
+/** Calculate Hazen-Williams head loss and slope.
+ * @customfunction HAZEN_WILLIAMS_LOSS
+ * @param q Finite flow, m^3/s, either sign.
+ * @param length Finite length > 0, m.
+ * @param diameter Finite diameter > 0, m.
+ * @param c Finite coefficient > 0, dimensionless.
+ * @returns One row [loss m, slope s/m^2]. */
+export function hazen_williams_loss(
+  q: number,
+  length: number,
+  diameter: number,
+  c: number,
+): number[][] {
+  return call(() => row(engine().f64.hazenWilliamsLoss(q, length, diameter, c)));
+}
+
+/** Count input-file records.
+ * @customfunction INP_COUNTS
+ * @param text Input text in file units; supported junction, reservoir, tank, pipe and options sections.
+ * @returns One row [junctions, reservoirs, tanks, pipes], dimensionless. */
+export function inp_counts(text: string): number[][] {
+  return call(() => row(engine().f64.inpCounts(Array.from(new TextEncoder().encode(text)))));
+}
+
+/** Read input-file numeric tables.
+ * @customfunction INP_READ
+ * @param text Input text in file units; supported junction, reservoir, tank, pipe and options sections.
+ * @param tables [junctions,reservoirs,tanks,pipes] integer capacities, each 0..16777216, dimensionless.
+ * @returns Column: junctions, reservoirs, tanks, pipes in field order, units code, headloss code; file units retained. */
+export function inp_read(text: string, tables: number[][]): number[][] {
+  return call(() =>
+    column(
+      engine().f64.inpRead(
+        list([Array.from(new TextEncoder().encode(text))]),
+        count(tables.flat()[0] ?? NaN, "junctions"),
+        count(tables.flat()[1] ?? NaN, "reservoirs"),
+        count(tables.flat()[2] ?? NaN, "tanks"),
+        count(tables.flat()[3] ?? NaN, "pipes"),
+      ),
+    ),
+  );
+}
+
+/** Convert an input flow unit to SI.
+ * @customfunction FLOW_UNIT_FACTOR
+ * @param units Integer 0..9: CFS,GPM,MGD,IMGD,AFD,LPS,LPM,MLD,CMH,CMD, dimensionless.
+ * @returns m^3/s per input flow unit. */
+export function flow_unit_factor(units: number): number {
+  return call(() => engine().f64.flowUnitFactor(count(units, "units")));
+}
+
+/** Calculate Manning head loss and slope.
+ * @customfunction MANNING_LOSS
+ * @param q Finite flow, m^3/s, either sign.
+ * @param length Finite length > 0, m.
+ * @param diameter Finite diameter > 0, m.
+ * @param n Finite Manning coefficient > 0, s/m^(1/3).
+ * @returns One row [loss m, slope s/m^2]. */
+export function manning_loss(q: number, length: number, diameter: number, n: number): number[][] {
+  return call(() => row(engine().f64.manningLoss(q, length, diameter, n)));
+}
+
+/** Calculate minor head loss and slope.
+ * @customfunction MINOR_LOSS
+ * @param q Finite flow, m^3/s, either sign.
+ * @param diameter Finite diameter > 0, m.
+ * @param k Finite loss coefficient >= 0, dimensionless.
+ * @returns One row [loss m, slope s/m^2]. */
+export function minor_loss(q: number, diameter: number, k: number): number[][] {
+  return call(() => row(engine().f64.minorLoss(q, diameter, k)));
+}
+
+/** Calculate major and minor pipe head loss.
+ * @customfunction PIPE_LOSS
+ * @param law [code, viscosity m^2/s]: 0 HazenWilliams, 1 DarcyWeisbach, 2 ChezyManning; viscosity > 0 for 1.
+ * @param pipe [start,end,length m,diameter m,roughness,minor_loss,open]; length, diameter, roughness > 0, minor_loss >= 0.
+ * @param q Finite flow, m^3/s, either sign.
+ * @returns One row [loss m, slope s/m^2]. */
+export function pipe_loss(law: number[][], pipe: number[][], q: number): number[][] {
+  return call(() => row(engine().f64.pipeLoss(law, pipe, q)));
+}
+
+/** Fit a pump curve through a design point.
+ * @customfunction PUMP_CURVE_ONE_POINT
+ * @param flow Finite design flow > 0, m^3/s.
+ * @param head Finite head > 0, m.
+ * @returns One row [h0 m, r m/(m^3/s)^c, c dimensionless]. */
+export function pump_curve_one_point(flow: number, head: number): number[][] {
+  return call(() => row(engine().f64.pumpCurveOnePoint(flow, head)));
+}
+
+/** Fit a pump curve through three points.
+ * @customfunction PUMP_CURVE_THREE_POINTS
+ * @param points Three (flow m^3/s, head m) pairs: q0=0<q1<q2, h0>h1>h2>=0.
+ * @returns One row [h0 m, r m/(m^3/s)^c, c dimensionless]. */
+export function pump_curve_three_points(points: number[][]): number[][] {
+  return call(() => row(engine().f64.pumpCurveThreePoints(points)));
+}
+
+/** Evaluate pump gain and its flow derivative.
+ * @customfunction PUMP_GAIN
+ * @param curve Finite [h0>0,r>=0,c>0] pump curve, m and m/(m^3/s)^c; r>0 for inversion.
+ * @param speed Finite relative speed > 0, dimensionless.
+ * @param q Finite flow >= 0, m^3/s.
+ * @returns One row [gain m, slope s/m^2]. */
+export function pump_gain(curve: number[][], speed: number, q: number): number[][] {
+  return call(() => row(engine().f64.pumpGain(curve, speed, q)));
+}
+
+/** Invert pump gain at a requested head.
+ * @customfunction PUMP_FLOW_AT_HEAD
+ * @param curve Finite [h0>0,r>=0,c>0] pump curve, m and m/(m^3/s)^c; r>0 for inversion.
+ * @param speed Finite relative speed > 0, dimensionless.
+ * @param head Finite head >= 0 and below shutoff, m.
+ * @returns One row [flow m^3/s, derivative m^2/s]. */
+export function pump_flow_at_head(curve: number[][], speed: number, head: number): number[][] {
+  return call(() => row(engine().f64.pumpFlowAtHead(curve, speed, head)));
+}
+
+/** Calculate cylindrical tank area.
+ * @customfunction TANK_AREA
+ * @param tank [elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.
+ * @returns Area, m^2. */
+export function tank_area(tank: number[][]): number {
+  return call(() => engine().f64.tankArea(tank));
+}
+
+/** Calculate cylindrical tank volume.
+ * @customfunction TANK_VOLUME
+ * @param tank [elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.
+ * @param level Finite level within tank limits, m.
+ * @returns Volume, m^3. */
+export function tank_volume(tank: number[][], level: number): number {
+  return call(() => engine().f64.tankVolume(tank, level));
+}
+
+/** Advance and clamp a cylindrical tank level.
+ * @customfunction TANK_STEP
+ * @param tank [elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.
+ * @param level Finite level within tank limits, m.
+ * @param inflow Finite inflow, m^3/s, either sign.
+ * @param dt Finite time step > 0, s.
+ * @returns Level, m. */
+export function tank_step(tank: number[][], level: number, inflow: number, dt: number): number {
+  return call(() => engine().f64.tankStep(tank, level, inflow, dt));
+}
+
+/** Read a repeating demand pattern.
+ * @customfunction PATTERN_FACTOR
+ * @param factors Nonempty range of finite dimensionless factors >= 0.
+ * @param step Finite pattern step > 0, s.
+ * @param time Finite time >= 0, s.
+ * @returns Factor, dimensionless. */
+export function pattern_factor(factors: number[][], step: number, time: number): number {
+  return call(() => engine().f64.patternFactor(list(factors), step, time));
+}
+
+/** Interpolate tank volume from a level.
+ * @customfunction CURVE_TANK_VOLUME
+ * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
+ * @param level Finite level within tank limits, m.
+ * @returns Volume, m^3. */
+export function curve_tank_volume(curve: number[][], level: number): number {
+  return call(() => engine().f64.curveTankVolume(curveSlots(curve), level));
+}
+
+/** Interpolate tank level from a volume.
+ * @customfunction CURVE_TANK_LEVEL
+ * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
+ * @param volume Finite volume within curve limits, m^3.
+ * @returns Level, m. */
+export function curve_tank_level(curve: number[][], volume: number): number {
+  return call(() => engine().f64.curveTankLevel(curveSlots(curve), volume));
+}
+
+/** Calculate time to the tank limit in the flow direction.
+ * @customfunction TANK_FILL_TIME
+ * @param tank [elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.
+ * @param level Finite level within tank limits, m.
+ * @param inflow Finite nonzero inflow, m^3/s; sign selects the limit.
+ * @returns Time, s; zero at the limit. */
+export function tank_fill_time(tank: number[][], level: number, inflow: number): number {
+  return call(() => engine().f64.tankFillTime(tank, level, inflow));
+}
+
+/** Calculate time to a volume-curve tank limit.
+ * @customfunction CURVE_TANK_FILL_TIME
+ * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
+ * @param level Finite level within tank limits, m.
+ * @param inflow Finite nonzero inflow, m^3/s; sign selects the limit.
+ * @returns Time, s; zero at the limit. */
+export function curve_tank_fill_time(curve: number[][], level: number, inflow: number): number {
+  return call(() => engine().f64.curveTankFillTime(curveSlots(curve), level, inflow));
+}
+
+/** Advance and clamp a volume-curve tank level.
+ * @customfunction CURVE_TANK_STEP
+ * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
+ * @param level Finite level within tank limits, m.
+ * @param inflow Finite inflow, m^3/s, either sign.
+ * @param dt Finite time step > 0, s.
+ * @returns Level, m. */
+export function curve_tank_step(
+  curve: number[][],
+  level: number,
+  inflow: number,
+  dt: number,
+): number {
+  return call(() => engine().f64.curveTankStep(curveSlots(curve), level, inflow, dt));
+}
+
+/** Run a fixed-step extended-period simulation.
+ * @customfunction EPS_RUN
+ * @param model Counted junction, reservoir, tank, pipe records, law, counted pattern, pattern_step s, hydraulic_step s > 0, steps integer >= 1.
+ * @param options [tolerance, max_iterations], dimensionless, finite > 0; iterations whole <= 16777216.
+ * @param buffers Counted work, junction and fixed records; sizes >= work_len, nj and nr+nt.
+ * @param results Counted heads (m), counted flows (m^3/s), remaining levels (m); sizes steps*nj, steps*np, (steps+1)*nt.
+ * @returns Column of heads m, flows m^3/s, levels m in step order. */
+export function eps_run(
+  model: number[][],
+  options: number[][],
+  buffers: number[][],
+  results: number[][],
+): number[][] {
+  return call(() => column(engine().f64.epsRun(model, options, buffers, results)));
+}

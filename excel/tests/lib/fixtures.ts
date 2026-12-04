@@ -12,7 +12,9 @@ export function decode(bits: string): number[] {
 }
 
 export async function rows(path: string | URL): Promise<string[][]> {
-  return (await readFile(path, "utf8")).trimEnd().split("\n")
+  return (await readFile(path, "utf8"))
+    .trimEnd()
+    .split("\n")
     .filter((line): boolean => !!line && !line.startsWith("#") && !line.startsWith("function\t"))
     .map((line): string[] => line.split("\t"));
 }
