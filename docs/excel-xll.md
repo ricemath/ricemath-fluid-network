@@ -2,16 +2,15 @@
 
 ## Status
 
-The XLL is implemented for **64-bit Excel for Windows only**. It is not published. It is never code-signed (owner
-decision D55). This checkout builds an unsigned add-in; there is no signing step or certificate placeholder.
+For **64-bit Excel for Windows only**; not published and never code-signed (owner decision D55).
+The build has no signing step or certificate placeholder.
 
 ## Which route
 
-The [Office.js add-in](excel.md) serves Excel on the web, Mac and Windows where Office.js custom functions and its
-shared runtime are available. The XLL serves Windows desktop Excel without a web server. Its native calls avoid the
-JavaScript and WebAssembly bridge and can be faster on large sheets; no speed benchmark is claimed. Both use the same
-`FLUIDNETWORK.<ID>` names, so load only one route at a time. The XLL calls the [C library](c-api.md) and calculates in
-double precision (`f64`). It computes hydraulic quantities; it does not assess network adequacy.
+The [Office.js add-in](excel.md) supports web, Mac and Windows where its custom functions and shared runtime exist.
+The XLL supports Windows desktop without a web server and can be faster on large sheets through native calls.
+Both register `FLUIDNETWORK.<ID>`: load only one. The XLL calls the [C library](c-api.md) in `f64`.
+Functions compute hydraulic quantities without assessing network adequacy.
 
 ## Functions
 
@@ -123,29 +122,22 @@ execution only when the cross compiler, target and Wine steps actually run.
 
 ## Install and unblock
 
-These are **owner steps**, performed in Windows desktop Excel after reviewing the build. The XLL is never signed (D55);
-there is no certificate to install.
+These are **owner steps** in 64-bit Windows desktop Excel. The XLL is never signed (D55).
 
-1. Copy `ricemath_fluidnetwork.xll` to a trusted local folder that you control.
-2. For a downloaded file, right-click the copied XLL in File Explorer, select
-   **Properties**, tick **Unblock**, then select **Apply** and **OK**. If Unblock
-   is absent, the file may have no download mark.
-3. In 64-bit Excel, open **File > Options > Add-ins**. Select **Excel Add-ins** in
-   the Manage list, select **Go**, then **Browse** and choose the unblocked XLL.
-   Tick its entry and select **OK**.
-4. Windows SmartScreen or Excel may warn about an unsigned add-in. Follow your
-   organization's policy; obtain owner approval where required. Unblock does not
-   make the binary signed or override administrator policy.
-5. Load only one FLUIDNETWORK add-in route, then enter a formula from the example.
+1. Copy `ricemath_fluidnetwork.xll` to a trusted local folder you control.
+2. Right-click the downloaded XLL, select **Properties**, tick **Unblock**, then **Apply** and **OK**.
+   If Unblock is absent, the file may have no download mark.
+3. Open **File > Options > Add-ins**; choose **Excel Add-ins > Go > Browse**, select the XLL, tick it and select **OK**.
+4. Windows SmartScreen or Excel may warn about an unsigned add-in. Follow your organization's policy.
+   Unblock neither signs the binary nor overrides administrator policy.
+5. Load only one FLUIDNETWORK route, then enter an example formula.
 
 ## The declarations
 
-`excel-xll/src/xll_abi.h` contains our own interoperability declarations, written from facts in the public Microsoft
-Excel C API reference, as recorded in [PROVENANCE.md](../PROVENANCE.md). No Microsoft SDK file is in the tree or fetched
-by the build. These declarations are project text under the repository's MIT OR Apache-2.0 licence; they are not a
-redistributed Microsoft SDK. Compile-time size checks pin 64-bit pointers, 2-byte XCHAR, the XLOPER12 type field at
-offset 24, and total XLOPER12 size 32 bytes. This pins the supported layout; it does not claim a 32-bit ABI or a live
-Excel integration test.
+`excel-xll/src/xll_abi.h` contains our own declarations from public Microsoft Excel C API reference facts,
+recorded in [PROVENANCE.md](../PROVENANCE.md). They use the project's MIT OR Apache-2.0 licence.
+No Microsoft SDK file is in the tree or fetched. Compile-time checks pin 64-bit pointers, 2-byte XCHAR,
+the XLOPER12 type field at offset 24 and total size 32 bytes.
 
 ## Lint and tests
 
@@ -156,28 +148,25 @@ The gate uses C11, `-O2`, `-Wall -Wextra -Wpedantic -Werror`, `-Wconversion -Wsi
 warning/style/performance/ portability checks and `--error-exitcode=1`. Exception syntax is `// NOLINT(<check>):
 <reason>` or `// cppcheck-suppress <id> ; <reason>`; exceptions must also meet the fixed lint baseline.
 
-The harness exports the Excel callback stub, loads the real XLL, checks every registration and exercises exported UDFs.
-It replays generated f64 fixture results against the native C results bit for bit; f32 cases and the unregistered
-callback solver are skipped explicitly. It checks error mappings and malformed arguments. This tests the DLL boundary
-under Wine; installing in actual Excel remains an owner step.
-
-Run the same replay and document check from the repository root:
+The Wine harness stubs Excel callbacks, loads the XLL, checks every registration and exercises exported UDFs.
+It checks errors and malformed inputs, and replays generated f64 fixtures bit for bit against native C results;
+f32 and the unregistered callback solver are explicitly skipped. Actual Excel installation remains an owner step.
+Run the replay and document check from the repository root after building:
 
 ```sh
 nice -n 10 cargo run --offline --locked -j 2 --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_fluidnetwork.xll target/xll/fixture_results.tsv tests/fixtures
 ```
 
-The Wine prefix is `target/xll/wine`. The DLL overrides disable `mscoree` and `mshtml`. The harness's `docs.c` check
-requires one function-table row per registered Excel ID and compares the following text block with results of exported
-UDF calls. It prints the first differing line and fails if the document or example is absent.
+The prefix is `target/xll/wine`; DLL overrides disable `mscoree` and `mshtml`.
+The included `docs.c` requires one table row per registered Excel ID and compares the example with exported UDF results.
+A missing document/block or differing line fails the harness, which prints the first differing line.
 
 ## Example
 
-These are synthetic inputs, not network design recommendations. Prefix each function call with `=` in Excel; local
-formula separators can differ. Multi-value results spill across columns. The harness prints numeric results with 12
-significant digits (`%.12g`), omitting trailing zeroes. The examples cover demand, Darcy and minor-loss modules,
-followed by an invalid negative emitter coefficient.
+Synthetic inputs: prefix calls with `=` in Excel and adjust local formula separators if needed.
+Multi-value results spill across columns. The harness prints 12 significant digits (`%.12g`, no trailing zeroes):
+demand, Darcy and minor-loss results, then an invalid negative emitter coefficient.
 
 <!-- expected output of the XLL harness example -->
 ```text
