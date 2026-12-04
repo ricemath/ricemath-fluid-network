@@ -46,11 +46,8 @@ function result = slice_call(name, args)
             fields = fieldnames(value);
             for field = 1:numel(fields)
                 entry = value.(fields{field});
-                if ~isnumeric(entry) || ~isreal(entry) || issparse(entry)
-                    error('ricemath:fluidnetwork:invalid_input', 'Expected real full fields.');
-                end
                 narrow = narrow || isa(entry, 'single');
-                value.(fields{field}) = double(value.(fields{field}));
+                value.(fields{field}) = real_array(entry);
             end
         elseif isnumeric(value) && isreal(value) && ~issparse(value)
             value = double(value);
@@ -76,4 +73,11 @@ function result = slice_call(name, args)
             result = single(result);
         end
     end
+end
+
+function result = real_array(value)
+    if ~isnumeric(value) || ~isreal(value) || issparse(value)
+        error('ricemath:fluidnetwork:invalid_input', 'Expected real full fields.');
+    end
+    result = double(value);
 end
