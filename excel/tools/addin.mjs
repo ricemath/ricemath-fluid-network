@@ -63,13 +63,8 @@ function functionsJson(check) {
   const index = lines.findIndex((line, i) => line !== old[i]);
   if (index < 0 && lines.length === old.length) return;
   const line = index < 0 ? lines.length : index;
-  const id =
-    [
-      ...lines
-        .slice(0, line + 1)
-        .join("\n")
-        .matchAll(/"id": "([^"]+)"/g),
-    ].at(-1)?.[1] ?? "metadata";
+  const prefix = lines.slice(0, line + 1).join("\n");
+  const id = [...prefix.matchAll(/"id": "([^"]+)"/g)].at(-1)?.[1] ?? "metadata";
   fail(`${id}: functions.json differs at line ${line + 1}`);
 }
 // Validate the deliberately small XML vocabulary without a package or external entities.
@@ -110,12 +105,11 @@ const assets = [
   "excel/manifest.xml",
   "wasm/js/fluid-network.js",
 ];
-const outputs = [
-  ...assets,
+const outputs = assets.concat([
   "excel/src/register.js",
   "excel/src/functions.js",
   "excel/src/engine.js",
-];
+]);
 function manifest() {
   const text = read("excel/manifest.xml");
   xml(text);
