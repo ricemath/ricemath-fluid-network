@@ -100,7 +100,10 @@ await test("Given tsc, when built without wasm, then layout and resources exist"
 });
 await test("Given Excel globals, when ready, then wasm loads before all ids are associated", async (t): Promise<void> => {
   const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
-  if (!path) return t.skip("wasm not built");
+  if (!path) {
+    t.skip("wasm not built");
+    return;
+  }
   let ready = (): Promise<void> => Promise.reject(new Error("Office.onReady was not called"));
   const ids: string[] = [];
   const original = globalThis.fetch;
