@@ -204,4 +204,8 @@ minor-loss modules, followed by an invalid negative emitter coefficient.
 
 <!-- expected output of the XLL harness example -->
 ```text
+FLUIDNETWORK.EMITTER_FLOW(0.2,0.5,9) = 0.6, 0.0333333333333
+FLUIDNETWORK.REYNOLDS(0.01,0.1,0.000001) = 127323.954474
+FLUIDNETWORK.MINOR_LOSS(0.01,0.1,2) = 0.165310165885, 33.062033177
+FLUIDNETWORK.EMITTER_FLOW(-1,0.5,9) = #NUM!
 ```
