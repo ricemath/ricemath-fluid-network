@@ -5,7 +5,6 @@ import { load } from "../../wasm/js/fluid-network.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import { decode, references, rows } from "./lib/fixtures.ts";
-
 type Input = number | string | number[][];
 type Binding = (...args: Input[]) => number | number[][] | boolean;
 const bindings = functions as unknown as Record<string, Binding>;
@@ -14,7 +13,6 @@ const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
 assert.ok(path, "RICEMATH_FLUID_NETWORK_WASM must name the wasm module");
 const loaded = await load(await readFile(path));
 setEngine(loaded);
-
 function inputs(name: string, a: number[]): Input[] {
   let pos = 0;
   const take = (n: number): number[][] => [a.slice(pos, (pos += n))];
@@ -50,7 +48,6 @@ function inputs(name: string, a: number[]): Input[] {
   if (name.startsWith("tank_")) return [take(5), ...a.slice(pos)];
   return a;
 }
-
 await test("Given wrapper members, when checked, then each non-callback member has a custom function", async (): Promise<void> => {
   const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
   for (const member of Object.keys(loaded.f64)) {
@@ -64,7 +61,6 @@ await test("Given wrapper members, when checked, then each non-callback member h
     );
   }
 });
-
 await test("Given native R lines, when custom functions run, then bits and Excel errors match", (): void => {
   let replayed = 0,
     callbacks = 0;
@@ -81,11 +77,7 @@ await test("Given native R lines, when custom functions run, then bits and Excel
     if (row[6] !== "0") {
       const kind = Number(row[6]) & 255;
       const code = kind === 1 || kind === 4 ? "#NUM!" : "#VALUE!";
-      assert.throws(
-        (): unknown => fn(...args),
-        new RegExp(code),
-        `${name} ${row[3] ?? "missing"}`,
-      );
+      assert.throws((): unknown => fn(...args), new RegExp(code), `${name} ${row[3] ?? "missing"}`);
     } else {
       const actual = fn(...args);
       assert.deepEqual(
@@ -100,9 +92,11 @@ await test("Given native R lines, when custom functions run, then bits and Excel
     `Excel replay: ${String(replayed)} f64 R lines with equal bits; ${String(callbacks)} callback lines excluded; 0 unbound`,
   );
 });
-
 await test("Given fixture tables, when read, then every row has a native reference", async (): Promise<void> => {
-  const files = "fixtures/values data/colebrook data/friction_explicit data/pump_inverse data/tank_curve data/tank_time".split(" ");
+  const files =
+    "fixtures/values data/colebrook data/friction_explicit data/pump_inverse data/tank_curve data/tank_time".split(
+      " ",
+    );
   let count = 0;
   for (const file of files) {
     const f64 = await rows(new URL(`../../tests/${file}.tsv`, import.meta.url));

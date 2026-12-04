@@ -79,7 +79,6 @@ export function work_len(junctions: number, pipes: number): number {
 }
 
 type Range = number[][];
-
 function row(value: Readonly<Record<string, number>>): Range {
   return [Object.values(value)];
 }
@@ -101,12 +100,8 @@ function curveSlots(range: Range): number[] {
  * @param heads Head range, m; one per junction.
  * @param flows Flow range, m^3/s; one per pipe.
  * @returns Column of result slots, dimensionless; empty on success. */
-export const check_slices = (
-  net: Range,
-  work: Range,
-  heads: Range,
-  flows: Range,
-): Range => call(() => column(engine().f64.checkSlices(net, list(work), list(heads), flows)));
+export const check_slices = (net: Range, work: Range, heads: Range, flows: Range): Range =>
+  call(() => column(engine().f64.checkSlices(net, list(work), list(heads), flows)));
 /** Calculate the pipe Reynolds number.
  * @customfunction REYNOLDS
  * @param q Finite flow, m^3/s, either sign.
@@ -329,12 +324,8 @@ export const curve_tank_fill_time = (curve: Range, level: number, inflow: number
  * @param inflow Finite inflow, m^3/s, either sign.
  * @param dt Finite time step > 0, s.
  * @returns Level, m. */
-export const curve_tank_step = (
-  curve: Range,
-  level: number,
-  inflow: number,
-  dt: number,
-): number => call(() => engine().f64.curveTankStep(curveSlots(curve), level, inflow, dt));
+export const curve_tank_step = (curve: Range, level: number, inflow: number, dt: number): number =>
+  call(() => engine().f64.curveTankStep(curveSlots(curve), level, inflow, dt));
 /** Run a fixed-step extended-period simulation.
  * @customfunction EPS_RUN
  * @param model Counted junction, reservoir, tank, pipe records, law, counted pattern, pattern_step s, hydraulic_step s > 0, steps integer >= 1.
@@ -342,9 +333,5 @@ export const curve_tank_step = (
  * @param buffers Counted work, junction and fixed records; sizes >= work_len, nj and nr+nt.
  * @param results Counted heads (m), counted flows (m^3/s), remaining levels (m); sizes steps*nj, steps*np, (steps+1)*nt.
  * @returns Column of heads m, flows m^3/s, levels m in step order. */
-export const eps_run = (
-  model: Range,
-  options: Range,
-  buffers: Range,
-  results: Range,
-): Range => call(() => column(engine().f64.epsRun(model, options, buffers, results)));
+export const eps_run = (model: Range, options: Range, buffers: Range, results: Range): Range =>
+  call(() => column(engine().f64.epsRun(model, options, buffers, results)));
