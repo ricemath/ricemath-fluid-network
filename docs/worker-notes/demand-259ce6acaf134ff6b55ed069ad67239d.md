@@ -6,3 +6,4 @@ Resolved the single README conflict by retaining both the MATLAB/Octave and Exce
 README marker and whitespace checks passed, and both linked documents exist. The offline repository gate is running.
 Focused Node assertions passed: both documentation links are retained, their targets exist, and README has no conflict markers. Rust tests are compiling in the gate.
 Workspace Rust tests and documentation tests passed, including README link checks. The gate now checks no_std and language bindings; no resolution change is needed.
+The gate stopped because staticcheck tried to write a read-only home cache. Rerun with tool caches redirected to writable temporary storage; repository code stays unchanged.
