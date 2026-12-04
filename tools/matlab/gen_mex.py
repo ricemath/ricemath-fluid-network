@@ -12,11 +12,14 @@ SKIP = {
     "check_slices", "ldlt_solve", "gga_solve", "inp_counts", "inp_read", "pattern_factor",
     "curve_tank_volume", "curve_tank_level", "curve_tank_fill_time", "curve_tank_step", "eps_run",
 }
-BOUND = set("""emitter_flow pressure_demand reynolds darcy_friction_factor darcy_weisbach_loss
-colebrook_friction_factor churchill_friction_factor haaland_friction_factor hazen_williams_resistance
-hazen_williams_loss work_len flow_unit_factor manning_loss minor_loss pipe_loss pump_curve_one_point
-pump_curve_three_points pump_gain pump_flow_at_head tank_area tank_volume tank_step tank_fill_time
-""".split())
+BOUND = {
+    "emitter_flow", "pressure_demand", "reynolds", "darcy_friction_factor", "darcy_weisbach_loss",
+    "colebrook_friction_factor", "churchill_friction_factor", "haaland_friction_factor",
+    "hazen_williams_resistance", "hazen_williams_loss", "work_len", "flow_unit_factor",
+    "manning_loss",
+    "minor_loss", "pipe_loss", "pump_curve_one_point", "pump_curve_three_points", "pump_gain",
+    "pump_flow_at_head", "tank_area", "tank_volume", "tank_step", "tank_fill_time",
+}
 UNITS = {
     "q": "m^3/s", "flow": "m^3/s", "inflow": "m^3/s", "required": "m^3/s",
     "length": "m", "diameter": "m", "roughness": "m", "level": "m", "head": "m",
