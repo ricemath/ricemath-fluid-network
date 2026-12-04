@@ -20,6 +20,7 @@ end
 %!         assert(typecast(double(value), 'uint64'), typecast(hex2num(bits{index}), 'uint64'));
 %!     end
 %! end
+%! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
 %! for narrow = [false, true]
 %!     values = [4, 2, 2, 3, 99]; rhs = [6, 5];
 %!     if narrow, values = single(values); rhs = single(rhs); end
@@ -29,17 +30,14 @@ end
 %!     assert(isa(result.b, class(values)));
 %!     assert(typecast(double(result.b), 'uint64'), typecast([1; 1], 'uint64'));
 %!     assert(values(end), cast(99, class(values)));
+%!     net.junctions = cast(net.junctions, class(values));
+%!     assert(isempty(ricemath.fluidnetwork.check_slices(net, zeros(4, 1), 0, 0)));
+%!     result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), ...
+%!              struct('tolerance', 1e-8, 'max_iterations', 100));
+%!     assert(isa(result.heads, class(values))); assert(result.heads, cast(9, class(values)));
+%!     assert(result.flows, cast(1, class(values))); assert(size(result.heads), [1, 1]);
+%!     assert(result.iterations, cast(3, class(values))); assert(result.change, cast(0, class(values)));
 %! end
-%! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
-%! assert(isempty(ricemath.fluidnetwork.check_slices(net, zeros(4, 1), 0, 0)));
-%! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), ...
-%!          struct('tolerance', 1e-8, 'max_iterations', 100));
-%! assert(result.heads, 9); assert(result.flows, 1);
-%! assert(size(result.heads), [1, 1]); assert(result.iterations, 3); assert(result.change, 0);
-%! net.junctions = single(net.junctions);
-%! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), ...
-%!          struct('tolerance', 1e-8, 'max_iterations', 100));
-%! assert(isa(result.heads, 'single')); assert(result.heads, single(9));
 
 %!test
 %! % Given invalid lengths, when called, then the C input identifier is retained.
