@@ -58,13 +58,13 @@ static XLOPER12 *solve(XLOPER12 *a, XLOPER12 *b) {
     if (range(a, &ma, &na) && range(b, &mb, &nb) && nb <= 1024 && na >= nb * nb && na + nb <= 1048576U) {
         size_t len = na + nb;
         double *data = malloc(len * sizeof *data);
-        uint8_t *scratch = malloc(len * sizeof(double) + 16);
-        if (data != NULL && scratch != NULL) {
-            int32_t code = rm_fluidnetwork_ldlt_solve(ma, na, mb, nb, (RmSlice_u8){scratch, len * sizeof(double) + 16}, NULL);
+        uint8_t *solve_scratch = malloc(len * sizeof(double) + 16);
+        if (data != NULL && solve_scratch != NULL) {
+            int32_t code = rm_fluidnetwork_ldlt_solve(ma, na, mb, nb, (RmSlice_u8){solve_scratch, len * sizeof(double) + 16}, NULL);
             if (code == 0) { memcpy(data, ma, na * sizeof *data); memcpy(data + na, mb, nb * sizeof *data); out = values(data, len, 1); }
             else { out = status_result(code); }
         } else { out = error_result(xlerrValue); }
-        free(scratch); free(data);
+        free(solve_scratch); free(data);
     }
     free(mb); free(ma); return out;
 }
