@@ -1,10 +1,11 @@
+#include <windows.h>
+#include <wchar.h>
 #include "xll_abi.h"
 #include "ricemath_fluidnetwork.h"
 #include <stdio.h>
 #include <string.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <windows.h>
 
 static unsigned seen[4];
 static int failures;
