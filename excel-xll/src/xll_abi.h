@@ -7,6 +7,7 @@
 #define XLL_EXPORT __declspec(dllexport)
 typedef wchar_t XCHAR;
 typedef struct XLOPER12 XLOPER12;
+typedef XLOPER12 *XllResult;
 struct XLOPER12 {
     union {
         double num;
