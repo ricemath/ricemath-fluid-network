@@ -4,3 +4,4 @@ Check the Wine loader failure and include-cleaner findings, then make a scoped f
 Run the focused XLL harness and the declared tools/gate.sh gate; record results here.
 Investigation: existing direct stddef.h includes address retained include-cleaner findings. Checking MinGW TLS runtime dependencies; Windows Rust target is absent on this host.
 Confirmed MinGW C11 thread-local DLL imports libgcc_s_seh-1.dll; -static-libgcc removes that external dependency. Applied it to XLL and harness links. Focused clang-tidy passed; full gate is running.
+Focused GCC -Werror compilation of xll.c and harness.c and cppcheck passed. Wine probe execution is blocked by the sandbox read-only /run/user runtime directory; real UDF harness also requires the missing Windows Rust target.
