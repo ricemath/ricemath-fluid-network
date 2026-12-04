@@ -120,9 +120,9 @@ function manifest() {
   const ids = new Set([...text.matchAll(/\bid="([^"\s]+)"/g)].map((m) => m[1]));
   for (const match of text.matchAll(/\bresid="([^"\s]+)"/g))
     if (!ids.has(match[1])) fail(`Manifest resource missing: ${match[1]}`);
-  const urls = [...text.matchAll(/(?:DefaultValue|SourceLocation)="(https:\/\/[^"\s]+)"/g)].map(
-    (m) => m[1],
-  );
+  const urls = [
+    ...text.matchAll(/(?:DefaultValue|SourceLocation)=(['"])(https:\/\/[^'"\s]+)\1/g),
+  ].map((m) => m[2]);
   for (const url of urls) {
     if (!url.startsWith("https://localhost:3000/") || !outputs.includes(url.slice(23)))
       fail(`Manifest resource missing: ${url}`);
