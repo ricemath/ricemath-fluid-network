@@ -19,8 +19,9 @@ struct XLOPER12 {
     } val;
     uint32_t xltype;
 };
-/* The largest union arm needs 24 bytes, aligned to 8; type adds 4,
- * then 4 trailing bytes round the whole object to its 8-byte alignment. */
+/* An inline reference has a 2-byte count and four 32-bit bounds: 20 bytes
+ * with internal padding. The pointer-aligned union rounds to 24; type adds
+ * 4, then trailing padding rounds the whole object to 32 bytes. */
 _Static_assert(sizeof(void *) == 8 && sizeof(XCHAR) == 2, "64-bit Windows ABI");
 _Static_assert(offsetof(XLOPER12, xltype) == 24, "XLOPER12 type offset");
 _Static_assert(sizeof(XLOPER12) == 32, "XLOPER12 size");
