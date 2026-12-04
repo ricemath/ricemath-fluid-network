@@ -1,14 +1,21 @@
-#include <windows.h>
 #include <wchar.h>
 #include "xll_abi.h"
+#include <minwindef.h>
+#include <libloaderapi.h>
+#include <errhandlingapi.h>
+#include <stringapiset.h>
+#include <winnls.h>
 #include "ricemath_fluidnetwork.h"
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
 #include <stddef.h>
 #include <stdint.h>
 
 static unsigned seen[4];
 static int failures;
+static unsigned registrations;
+static const char *const procedures[] = {"xll_emitter_flow", "xll_pressure_demand", "xll_ldlt_solve", "xll_work_len"};
 static const char *const names[] = {"EMITTER_FLOW", "PRESSURE_DEMAND", "LDLT_SOLVE", "WORK_LEN"};
 static const char *const types[] = {"QBBB$", "QBBBBB$", "QQQ$", "QBB$"};
 static void check(int ok) { if (!ok) { ++failures; (void)fprintf(stderr, "check failed\n"); } }
@@ -25,11 +32,12 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 
     if (fn == xlFree) { return xlretSuccess; }
     if (fn == xlCoerce && count == 2) { *out = *args[0]; return xlretSuccess; }
     if (fn != xlfRegister || count != 10) { ++failures; return 1; }
+    ++registrations;
     for (size_t i = 0; i < 4; ++i) {
         char name[80];
         int written = snprintf(name, sizeof name, "FLUIDNETWORK.%s", names[i]);
         check(written > 0 && (size_t)written < sizeof name);
-        if (equal(args[3], name)) { ++seen[i]; check(equal(args[2], types[i])); }
+        if (equal(args[3], name)) { ++seen[i]; check(equal(args[2], types[i])); check(equal(args[1], procedures[i])); }
     }
     check(equal(args[6], "ricemath fluidnetwork"));
     *out = (XLOPER12){.val.num = 1, .xltype = xltypeNum};
@@ -67,17 +75,17 @@ int main(int argc, char **argv) {
     load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter); load(dll, "xll_pressure_demand", (void *)&pressure, sizeof pressure);
     load(dll, "xll_ldlt_solve", (void *)&solve, sizeof solve); load(dll, "xll_work_len", (void *)&work, sizeof work);
     if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
-    check(open_xll() == 1);
+    check(open_xll() == 1); check(registrations == 4);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
     double pair[2];
     check(rm_fluidnetwork_emitter_flow(0.2, 0.5, 9, &pair, NULL) == 0); bits(emitter(0.2, 0.5, 9), pair, 2);
-    error_is(emitter(-1, 0.5, 9), xlerrNum);
+    error_is(emitter(-1, 0.5, 9), xlerrNum); error_is(emitter(1e308, 2, 1e308), xlerrNum);
     check(rm_fluidnetwork_pressure_demand(0.1, 2, 20, 10, 0.5, &pair, NULL) == 0);
     bits(pressure(0.1, 2, 20, 10, 0.5), pair, 2); error_is(pressure(-1, 2, 20, 10, 0.5), xlerrNum);
     size_t length = 0;
     check(rm_fluidnetwork_work_len(3, 4, &length, NULL) == 0);
     const XLOPER12 *v = work(3, 4); check(v->xltype == xltypeNum && v->val.num == (double)length);
-    error_is(work(-1, 4), xlerrNum); error_is(work(0.5, 4), xlerrNum);
+    error_is(work(-1, 4), xlerrNum); error_is(work(0.5, 4), xlerrNum); error_is(work(HUGE_VAL, 4), xlerrNum);
     double a[] = {4, 1, 1, 3}; double b[] = {1, 2}; double expected[6];
     XLOPER12 ac[4]; XLOPER12 bc[2];
     for (size_t i = 0; i < 4; ++i) { ac[i] = (XLOPER12){.val.num = a[i], .xltype = xltypeNum}; }

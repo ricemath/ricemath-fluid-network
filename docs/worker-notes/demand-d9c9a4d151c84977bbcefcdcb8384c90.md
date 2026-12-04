@@ -6,3 +6,5 @@ Run focused checks and the project gate; record unavailable tooling and timings 
 Harness first compile failed as expected: missing xll_abi.h. Added own ABI declarations, X-macro rows, wrappers, provenance and AGENTS item; next compile and lint.
 Focused GCC checks found MinGW isfinite narrowing and analyzer uncertainty after dynamic symbol loads; replaced with bounded comparisons and explicit pointer checks. Gate steps now added.
 Cross compilation now passes the strict GCC warning set. Lint fixes add direct includes, explicit pointer conversions, isolated declarations and integer bit comparisons; full gate started.
+Full gate initially stopped because the generic lint checker counts C suppression comments against a protected baseline. Removed the suppression by using a result-pointer typedef; rerunning the gate without exceptions.
+Cppcheck now reports nothing; harness now also checks procedure names, registration count, overflow errors and a singular solve. Clang include-cleaner requires direct MinGW declaration headers rather than the Windows umbrella.

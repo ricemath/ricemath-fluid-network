@@ -1,5 +1,6 @@
-#include <windows.h>
 #include "xll_abi.h"
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include "ricemath_fluidnetwork.h"
 #include <math.h>
 #include <stdlib.h>
@@ -62,7 +63,7 @@ static int range(XLOPER12 *input, double **out, size_t *n) {
 static XLOPER12 *solve(XLOPER12 *a, XLOPER12 *b) {
     double *ma = NULL; double *mb = NULL; size_t na = 0; size_t nb = 0;
     XLOPER12 *out = error_result(xlerrNum);
-    if (range(a, &ma, &na) && range(b, &mb, &nb) && nb <= 1023 && na == nb * nb && na + nb <= 1048576U) {
+    if (range(a, &ma, &na) && range(b, &mb, &nb) && nb <= 1024 && na >= nb * nb && na + nb <= 1048576U) {
         size_t len = na + nb;
         double *data = malloc(len * sizeof *data);
         uint8_t *scratch = malloc(len * sizeof(double) + 16);
