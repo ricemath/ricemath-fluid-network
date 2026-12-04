@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  existsSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -101,6 +109,12 @@ await test("Given tsc, when built without wasm, then layout and resources exist"
     }
     edit(root, "manifest.xml", "functions.html", "missing.html");
     assert.notEqual(command(root, "build", "bad-dist").status, 0);
+    edit(root, "manifest.xml", "missing.html", "functions.html");
+    mkdirSync(join(root, "target/wasm"), { recursive: true });
+    const wasm = "ricemath_fluid_network_wasm.wasm";
+    writeFileSync(join(root, "target/wasm", wasm), "module copy test");
+    assert.equal(command(root, "build", "dist").status, 0);
+    assert.equal(readFileSync(join(root, "dist/excel/src", wasm), "utf8"), "module copy test");
   });
 });
 await test("Given Excel globals, when ready, then wasm loads before all ids are associated", async (t): Promise<void> => {

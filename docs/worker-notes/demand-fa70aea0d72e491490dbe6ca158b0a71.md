@@ -7,3 +7,5 @@ Initial add-in tests pass; the displayed XML truncation was a tool rendering art
 Added a regression for single-quoted manifest resource URLs; running it before updating validation. Full gate is underway.
 Confirmed and fixed a failing regression: manifest validation ignored missing resource URLs written with single quotes.
 Checking HTTP and relative URL variants next; focused Node tests and full gate remain the validation route.
+Extended the manifest regression to HTTP and relative resource URLs, which were also ignored; validation now examines resource elements.
+Added byte-for-byte wasm copy coverage alongside the existing missing-wasm build test, without executing the copy-test bytes.
