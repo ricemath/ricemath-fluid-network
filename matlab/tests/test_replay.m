@@ -38,7 +38,7 @@ function test_replay(errors_only)
             assert(any(strcmp(name, {'eps_run', 'inp_counts', 'inp_read'})));
             continue
         end
-        args = num2cell(decode(fields{5}));
+        args = num2cell(reshape(decode(fields{5}), 1, []));
         if strcmp(fields{2}, 'f32')
             args = cellfun(@single, args, 'UniformOutput', false);
         end
@@ -55,7 +55,7 @@ function test_replay(errors_only)
         end
         expected = decode(fields{6});
         equal = isequal(num2hex(double(result(:))), num2hex(expected(:)));
-        if ~equal || status ~= str2double(fields{7}) || ~strcmp(field, fields{8})
+        if different(equal, status, field, fields)
             differences = differences + 1;
             if differences <= 10
                 fprintf('Difference at line %d, function %s (%s)\n', count, name, fields{2});
@@ -105,6 +105,10 @@ function [status, field] = error_fields(err)
         assert(ischar(err.reason));
         assert(ischar(err.message));
     end
+end
+
+function differs = different(equal, status, field, fields)
+    differs = ~equal || status ~= str2double(fields{7}) || ~strcmp(field, fields{8});
 end
 
 function first = first_kind(err, kinds)
