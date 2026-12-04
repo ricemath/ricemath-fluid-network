@@ -56,3 +56,143 @@ Excel installations with different formula separators may need semicolons in pla
 | `FLUIDNETWORK.CURVE_TANK_FILL_TIME` | `curve`: At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.; `level`: Finite level within tank limits, m.; `inflow`: Finite inflow, m^3/s; sign selects the limit; zero gives NoValue. | `tank::curve_tank_fill_time` |
 | `FLUIDNETWORK.CURVE_TANK_STEP` | `curve`: At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.; `level`: Finite level within tank limits, m.; `inflow`: Finite inflow, m^3/s, either sign.; `dt`: Finite time step > 0, s. | `tank::curve_tank_step` |
 | `FLUIDNETWORK.EPS_RUN` | `model`: Counted junction, reservoir, tank, pipe records, law, counted pattern, pattern_step s, hydraulic_step s > 0, steps integer >= 1.; `options`: [tolerance, max_iterations], dimensionless, finite > 0; iterations whole <= 16777216.; `buffers`: Counted work, junction and fixed records; sizes >= work_len, nj and nr+nt.; `results`: Counted heads (m), counted flows (m^3/s), remaining levels (m); sizes steps*nj, steps*np, (steps+1)*nt. | `eps::eps_run` |
+
+| Row result | Spill columns and units |
+|---|---|
+| EMITTER_FLOW, PRESSURE_DEMAND | flow (m^3/s), pressure derivative (m^3/s/m) |
+| DARCY_WEISBACH_LOSS, HAZEN_WILLIAMS_LOSS, MANNING_LOSS, MINOR_LOSS, PIPE_LOSS | head loss (m), flow derivative (s/m^2) |
+| COLEBROOK_FRICTION_FACTOR | factor, Reynolds derivative (dimensionless) |
+| PUMP_CURVE_ONE_POINT, PUMP_CURVE_THREE_POINTS | h0 (m), r (m/(m^3/s)^c), c (dimensionless) |
+| PUMP_GAIN | gain (m), flow derivative (s/m^2) |
+| PUMP_FLOW_AT_HEAD | flow (m^3/s), head derivative (m^2/s) |
+| INP_COUNTS | junctions, reservoirs, tanks, pipes (counts) |
+
+For the advanced range arguments, the layouts follow [the wasm slots](wasm.md):
+`net` consists of counted junction, fixed-head and pipe records. A count is the
+first value, followed by that many records. Junction records are (elevation m,
+demand m^3/s); fixed-head records contain head m; pipe records are (start, end,
+length m, diameter m, roughness, minor_loss, open). Node indices start at zero,
+junctions first and fixed-head nodes after them. `open` is 0 or 1. Roughness is C
+for Hazen-Williams, absolute roughness m for Darcy-Weisbach, or Manning n in
+s/m^(1/3). `law` is (code, viscosity m^2/s). The codes are 0 Hazen-Williams,
+1 Darcy-Weisbach and 2 Manning. Network pipes have positive length, diameter and
+roughness, and nonnegative minor-loss coefficients.
+
+`EPS_RUN` uses counted junction, reservoir, tank and pipe records, then law,
+counted pattern factors, pattern_step, hydraulic_step and steps. Tank records
+are (elevation, init, min, max, diameter), all in m. Its buffers are counted
+scratch values, junction records and fixed-head records. Results storage is
+counted heads, counted flows and remaining levels; the returned column contains
+heads, flows and levels in step order. `INP_READ` returns ID byte-offset/length
+pairs and numeric records per table, followed by units and headloss codes; it
+retains file units. `LDLT_SOLVE` returns the overwritten matrix, then the solution.
+
+`gga::gga_solve` needs a loss callback and has no Excel form. The wasm wrapper's
+`load(..., { hostCall })` callback hook is also unavailable in worksheet formulas.
+Use the JavaScript wrapper for callbacks; `EPS_RUN` uses its supplied pipe law.
+
+## Errors
+
+| Failure from the wrapper | Cell |
+|---|---|
+| `invalid_input` (invalid argument), `no_value` (no finite result) | `#NUM!` |
+| Other `FluidNetworkError` codes, including `singular`, `no_convergence`, `parse` and `bad_call` | `#VALUE!` |
+
+The shared runtime creates `CustomFunctions.Error` with the original error
+message. Hover over an error cell to read the code, numeric status, input name
+and reason when present. `#N/A` has a runtime registration mapping, but the
+current dispatcher emits no `#N/A`. Errors outside `FluidNetworkError`, such as
+module initialization failures or wasm traps, propagate to the host.
+
+## How it works
+
+The manifest uses a long-lived shared runtime page,
+`excel/src/functions.html`. The page loads Office.js and `register.js`.
+After `Office.onReady`, registration fetches the wasm bytes, calls `load`, sets
+the engine and error factory, and associates every function ID. The generated
+`excel/generated/functions.json` supplies descriptions, parameter types and
+spill shapes from JSDoc in `excel/src/functions.ts`.
+
+The functions call the local JavaScript wrapper's `f64` methods. The Rust wasm
+crate calls the hydraulic core and returns results and error details. No
+hydraulic formula is calculated in Office.js. The build emits JavaScript with
+rewritten relative imports and copies metadata, manifest, page, wrapper and the
+wasm module when available. A build that reports a missing wasm module cannot
+calculate worksheet results until that module is provided.
+
+## Build and sideload
+
+Owner steps (not run by the gate):
+
+1. Install the wasm target and build the release module as in [the wasm guide](wasm.md).
+   Copy `target/wasm32-unknown-unknown/release/ricemath_fluid_network_wasm.wasm`
+   to `target/wasm/ricemath_fluid_network_wasm.wasm`, creating that directory first.
+   The gate prepares this copy when its wasm prerequisites are available.
+2. Install the host tools below, put their `node_modules/.bin` directory on PATH,
+   then run from the repository root:
+
+   ```sh
+   node excel/tools/addin.mjs build target/excel/dist
+   ```
+
+3. Serve `target/excel/dist` as the web root over HTTPS on `localhost:3000`, with
+   a certificate trusted by the Excel host. Keep the emitted directory structure.
+   The manifest URLs are sideload placeholders, not a published service.
+4. In an Excel host with custom functions and shared runtime support, choose
+   Insert > Add-ins > Upload My Add-in and select the built
+   `target/excel/dist/excel/manifest.xml`. Keep the HTTPS server running while
+   using formulas.
+5. The online `office-addin-manifest validate` check is an owner check, separate
+   from the offline manifest checks in the gate. Run it with the built manifest
+   before distribution. Publication remains an owner decision.
+
+## Lint and tests
+
+Install the host tools once (owner step, never run by the gate):
+
+```sh
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+export PATH="$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$PATH"
+```
+
+`RICEMATH_JS_TOOLS` may select a different host prefix. There are no runtime
+npm dependencies. TypeScript is erasable and follows strict type checking.
+Lint exceptions must use `// eslint-disable-next-line <rule> -- <reason>`.
+
+`tools/gate.sh` runs these Excel steps:
+
+- Check that `functions.json` matches the JSDoc.
+- Run `tsc --strict --noEmit` for the source and, with Node types available, tests.
+- Check exception syntax, run typescript-eslint strict rules on source and tests,
+  and run `prettier --check excel`.
+- Check the manifest's XML, namespace, version and resource paths offline.
+- Run every `excel/tests/*.test.ts` under Node with `--experimental-strip-types`,
+  using `RICEMATH_FLUID_NETWORK_WASM` and `RICEMATH_FLUID_NETWORK_RESULTS` from
+  the wasm gate build and native fixture replay. No Excel installation is needed.
+- Build the add-in at `target/excel/dist`.
+
+Missing host tools or the wasm target produce `SKIPPED` messages. A complete
+local check needs Node 22, the wasm Rust target, and the host tools. The gate
+does not install npm packages or run online manifest validation. The Node tests
+check dispatch, metadata, runtime registration, build layout, fixture replay and
+this guide. Each new documentation test runs in under one minute.
+
+## Example
+
+These are synthetic example inputs, not network design recommendations. Numeric
+results print with 12 significant digits. A row result spills into columns;
+`|` separates those columns below. Error text after the cell code represents the
+hover message. The Node example uses the same worksheet functions and error
+mapping without Excel.
+
+Run from the repository root after building the wasm module:
+
+```sh
+node --experimental-strip-types excel/examples/example.ts target/wasm/ricemath_fluid_network_wasm.wasm
+```
+
+`excel/tests/docs.test.ts` checks every output line, reports the physical document
+line on a mismatch, checks the source block verbatim and requires every metadata
+ID in the function table. It also proves that a changed output line is rejected.
+
+<!-- expected output of excel/examples/example.ts -->
