@@ -2,7 +2,6 @@ function test_part1()
     % TEST_PART1 Verify scalar bindings, broadcasting, errors, and discovery.
     % Copyright (c) 2026 Kevin J. Rice
 end
-
 %!test
 %! % Given native Rust results, when three modules run, then their bits agree.
 %! % Expected bits come from the gate's one native Rust fixture_results run.
@@ -24,7 +23,6 @@ end
 %!         assert(typecast(double(result), 'uint64'), typecast(hex2num(data{6}{row}), 'uint64'));
 %!     end
 %! end
-
 %!test
 %! % Given row and column inputs, when broadcast, then the result keeps the shape.
 %! result = ricemath.fluidnetwork.reynolds([1, 2, 3], [1; 2], 1);
@@ -39,7 +37,6 @@ end
 %!     assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
 %!     assert(~isempty(strfind(err.message, 'diameter')));
 %! end
-
 %!test
 %! % Given the header list, when discovered, then every function has a wrapper.
 %! [status, text] = system('python3 -I tools/matlab/gen_mex.py --list');
@@ -52,7 +49,6 @@ end
 %! cargo = fileread('Cargo.toml');
 %! version = regexp(cargo, 'version = "([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.fluidnetwork.version(), version{1});
-
 %!test
 %! % Given generated output is edited, when checked, then a diff rejects it.
 %! root = tempname('target/matlab');
