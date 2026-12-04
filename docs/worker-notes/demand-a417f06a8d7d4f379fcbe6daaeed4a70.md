@@ -12,3 +12,4 @@ Full gate continues after focused Excel repair and authorized unused XLL include
 Full gate stopped at staticcheck because its default cache is read-only in this sandbox. Rerun with XDG_CACHE_HOME under /tmp; this changes only the test environment, not the gate prerequisites.
 Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
 Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
+Full gate rerun continues with a writable temporary cache; required tools and targets remain mandatory.
