@@ -73,4 +73,37 @@ end
 
 %!test
 %! % Given the current C catalogue, when listed, then only unbound forms are skipped.
-%! [status, text] = system(python3
+%! [status, text] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
+%! assert(status, 0);
+%! assert(sort(strsplit(strtrim(text))), {'eps_run', 'inp_counts', 'inp_read'});
+
+%!test
+%! % Given empty slices or extra capacity, when valid, then column outputs are retained.
+%! for narrow = [false, true]
+%!     values = [4, 2, 2, 3, 99]; rhs = [6, 5];
+%!     if narrow, values = single(values); rhs = single(rhs); end
+%!     result = ricemath.fluidnetwork.ldlt_solve(values, rhs);
+%!     assert(result.a, cast([4; 2; 0.5; 2; 99], class(values)));
+%!     assert(result.b, cast([1; 1], class(values)));
+%!     assert(values(end), cast(99, class(values)));
+%! end
+%! net = struct('junctions', zeros(0, 2), 'fixed', [], 'pipes', zeros(0, 7));
+%! assert(isempty(ricemath.fluidnetwork.check_slices(net, [], [], [])));
+
+%!test
+%! % Given a short buffer or malformed model, when called, then validation rejects it.
+%! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+%! calls = {@() ricemath.fluidnetwork.check_slices(net, zeros(3, 1), 0, 0), ...
+%!          @() ricemath.fluidnetwork.check_slices(net, zeros(4, 1), [], 0), ...
+%!          @() ricemath.fluidnetwork.check_slices(net, zeros(4, 1), 0, []), ...
+%!          @() ricemath.fluidnetwork.gga_solve(net, 1, struct()), ...
+%!          @() ricemath.fluidnetwork.curve_tank_level([], 1), ...
+%!          @() ricemath.fluidnetwork.curve_tank_fill_time([], 1, 1), ...
+%!          @() ricemath.fluidnetwork.curve_tank_step([], 1, 1, 1)};
+%! for index = 1:numel(calls)
+%!     caught = false;
+%!     try, calls{index}(); catch err
+%!         caught = true; assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+%!     end
+%!     assert(caught);
+%! end
