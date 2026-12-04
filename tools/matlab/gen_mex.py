@@ -34,6 +34,56 @@ SPECIAL = {
 }
 
 
+def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]:
+    """Build a network from column-major field matrices."""
+    lines, cleanup = [], []
+    for member, ctype in (("junctions", "RmJunction"), ("fixed", "RmFixedHead"),
+                          ("pipes", "RmPipe")):
+        entries = fields[ctype]
+        lines += [f'    const mxArray *{member} = member_array(args[0], "{member}");',
+                  f"    size_t n_{member} = vector_count({member}, {len(entries)});",
+                  (f"    {ctype}{suffix} *v_{member} = "
+                  f"mxCalloc(n_{member} + 1, sizeof({ctype}{suffix}));"),
+                  f"    for (size_t k = 0; k < n_{member}; ++k) {{"]
+        for j, (t, field) in enumerate(entries):
+            value = f"read_number({member}, k + {j} * n_{member})"
+            value = f"read_{t}({value})" if t != "double" else f"({scalar}){value}"
+            lines.append(f"        v_{member}[k].{field} = {value};")
+        lines.append("    }")
+        cleanup.append(f"    mxFree(v_{member});")
+    lines += ["    size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);",
+              "    RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};",
+              (f"    RmNetwork{suffix} net = {{{{v_junctions, n_junctions}}, "
+              "{v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};")]
+    return lines, cleanup
+
+
+def slice_result(name: str) -> list[str]:
+    """Return buffer columns or the scalar output."""
+    lines = []
+    if name in {"ldlt_solve", "gga_solve"}:
+        names = ["a", "b"] if name == "ldlt_solve" else ["heads", "flows", "iterations", "change"]
+        lines += ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
+                  f"    *result = mxCreateStructMatrix(1, 1, {len(names)}, names);"]
+        values = [("v0", "n0"), ("v1", "n1")] if name == "ldlt_solve" else [
+            ("heads", "n_junctions"), ("flows", "n_pipes")]
+        for i, (value, count) in enumerate(values):
+            lines += [f"    mxArray *r{i} = mxCreateDoubleMatrix((mwSize){count}, 1, mxREAL);",
+                      f"    for (size_t k = 0; k < {count}; ++k) {{",
+                      f"        ((double *)mxGetData(r{i}))[k] = (double){value}[k];", "    }",
+                      f"    mxSetFieldByNumber(*result, 0, {i}, r{i});"]
+        if name == "gga_solve":
+            lines += [("    mxSetFieldByNumber(*result, 0, 2, "
+                      "mxCreateDoubleScalar((double)stats.iterations));"),
+                      ("    mxSetFieldByNumber(*result, 0, 3, "
+                      "mxCreateDoubleScalar((double)stats.change));")]
+    else:
+        output = "mxCreateDoubleMatrix(0, 1, mxREAL);" if name == "check_slices" else (
+            "mxCreateDoubleScalar((double)out);")
+        lines.append("    *result = " + output)
+    return lines
+
+
 def special_adapter(name: str, fields: dict, *, single: bool) -> str:
     """Emit typed slice adapters, keeping all numeric storage caller owned."""
     suffix, scalar = ("_f32", "float") if single else ("", "double")
@@ -53,24 +103,8 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
             cleanup.append(f"    mxFree(v{i});")
             calls += [f"(const {scalar} (*)[2])v{i}" if width == 2 else f"v{i}", f"n{i}"]
     else:
-        for member, ctype in (("junctions", "RmJunction"), ("fixed", "RmFixedHead"),
-                              ("pipes", "RmPipe")):
-            entries = fields[ctype]
-            lines += [f'    const mxArray *{member} = member_array(args[0], "{member}");',
-                      f"    size_t n_{member} = vector_count({member}, {len(entries)});",
-                      f"    {ctype}{suffix} *v_{member} = "
-                      f"mxCalloc(n_{member} + 1, sizeof({ctype}{suffix}));",
-                      f"    for (size_t k = 0; k < n_{member}; ++k) {{"]
-            for j, (t, field) in enumerate(entries):
-                value = f"read_number({member}, k + {j} * n_{member})"
-                value = f"read_{t}({value})" if t != "double" else f"({scalar}){value}"
-                lines.append(f"        v_{member}[k].{field} = {value};")
-            lines.append("    }")
-            cleanup.append(f"    mxFree(v_{member});")
-        lines += ["    size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);",
-                  "    RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};",
-                  f"    RmNetwork{suffix} net = {{{{v_junctions, n_junctions}}, "
-                  "{v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};"]
+        net_lines, cleanup = network_adapter(fields, suffix, scalar)
+        lines += net_lines
         calls = ["net"]
     if name == "ldlt_solve":
         lines += ["    size_t bytes = scratch_bytes(n0 + n1);",
@@ -83,8 +117,8 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
             calls += [f"v{i}", f"n{i}"]
             cleanup.append(f"    mxFree(v{i});")
     elif name == "gga_solve":
-        lines += [f"    RmOptions{suffix} options = {{({scalar})scalar_member(args[2], "
-                  '\"tolerance\"), read_size_t(scalar_member(args[2], \"max_iterations\"))};',
+        lines += [(f"    RmOptions{suffix} options = {{({scalar})scalar_member(args[2], "
+                  '"tolerance"), read_size_t(scalar_member(args[2], "max_iterations"))};'),
                   "    size_t nw = 0;",
                   "    int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);",
                   "    if (code != 0) { return code; }",
@@ -101,23 +135,7 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         calls.append("&out")
     calls.append("detail")
     lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join(calls)});")
-    if name in {"ldlt_solve", "gga_solve"}:
-        names = ["a", "b"] if name == "ldlt_solve" else ["heads", "flows", "iterations", "change"]
-        lines += ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
-                  f"    *result = mxCreateStructMatrix(1, 1, {len(names)}, names);"]
-        values = [("v0", "n0"), ("v1", "n1")] if name == "ldlt_solve" else [
-            ("heads", "n_junctions"), ("flows", "n_pipes")]
-        for i, (value, count) in enumerate(values):
-            lines += [f"    mxArray *r{i} = mxCreateDoubleMatrix((mwSize){count}, 1, mxREAL);",
-                      f"    for (size_t k = 0; k < {count}; ++k) {{",
-                      f"        ((double *)mxGetData(r{i}))[k] = (double){value}[k];", "    }",
-                      f"    mxSetFieldByNumber(*result, 0, {i}, r{i});"]
-        if name == "gga_solve":
-            lines += ["    mxSetFieldByNumber(*result, 0, 2, mxCreateDoubleScalar((double)stats.iterations));",
-                      "    mxSetFieldByNumber(*result, 0, 3, mxCreateDoubleScalar((double)stats.change));"]
-    else:
-        lines.append("    *result = " + ("mxCreateDoubleMatrix(0, 1, mxREAL);" if name == "check_slices"
-                                         else "mxCreateDoubleScalar((double)out);"))
+    lines += slice_result(name)
     if name in {"ldlt_solve", "check_slices", "gga_solve"}:
         cleanup.append("    mxFree(scratch.data);")
     return "\n".join(lines + cleanup + ["    return status;", "}"])
@@ -222,15 +240,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         bound.append(name)
     special_rows = []
     for name, args in SPECIAL.items():
-        for single in (False, True):
-            table.append(special_adapter(name, fields, single=single))
+        table.extend(special_adapter(name, fields, single=single) for single in (False, True))
         special_rows.append(f'    {{"{name}", {len(args)}, slice_{name}, slice_{name}_f32}},')
         files[f"+ricemath/+fluidnetwork/{name}.m"] = "\n".join([
             f"function result = {name}({', '.join(args)})",
             f"% {name.upper()} Slice/buffer call in SI units; real vectors or N-by-field matrices.",
-            "% Network fields: junctions [elevation demand], fixed [head], pipes as C header fields.",
+            "% Network: junctions [elevation demand], fixed [head], pipes in C field order.",
             "% Node and callback indices are zero based. Loss returns two real scalars [h, slope].",
-            "% Buffers are returned as columns in result.a/b or result.heads/flows, with stats fields.",
+            "% Buffers: columns in result.a/b or result.heads/flows; stats: iterations/change.",
             "% Errors: ricemath:fluidnetwork:<C kind>; callback errors retain their identifier.",
             f"% {COPYRIGHT}",
             f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(args)}}}, true);",
