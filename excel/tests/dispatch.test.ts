@@ -22,7 +22,7 @@ await test("Given f64 inputs, when dispatched, then wrapper bits and Excel shape
   }
   const a = [[4, 2], [2, 3]];
   const b = [[6], [5]];
-  const expected = loaded.f64.ldltSolve([4, a, 2, b]).values;
+  const expected = loaded.f64.ldltSolve([4, a], b).values;
   assert.deepEqual(ldlt_solve(a, b), expected.map((v: number): number[] => [v]));
   assert.equal(work_len(2, 3), loaded.f64.workLen(2, 3));
   assert.equal(work_len(0, 0), loaded.f64.workLen(0, 0));
