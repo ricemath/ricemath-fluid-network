@@ -16,3 +16,6 @@ Gate reached GATE GREEN; MATLAB steps took 25 seconds. Octave warned of a retain
 Final gate rerun checks the explicit replay file closure; prior complete gate was green. No changes to binding source were necessary.
 Final rerun caught a missing semicolon on explicit cleanup; corrected. Rerunning required gate on final file content.
 Final cleanup statement passes MATLAB style; gate rerun is in progress with the same writable cache environment.
+Final gate rerun passed Rust, Go, C and wasm checks; awaiting remaining MATLAB and Excel results.
+Complete: final tools/gate.sh exited 0 with GATE GREEN; MATLAB steps took 27 seconds, 2826 native cases passed, and replay file-handle warning is gone.
+Handoff: test_part1.m now decodes flattened slice/network inputs, compares returned buffer fields, and asserts the exact three-name skip list. Git writes are left to the launcher.
