@@ -14,7 +14,8 @@ function test_pkg(out_dir)
     archive = build_pkg(out_dir, which('ricemath_fluidnetwork_mex'));
     assert(exist(archive, 'file'), 2);
     % A fresh interpreter prevents cached source wrappers from masking package files.
-    expression = sprintf('addpath(''matlab/tests''); test_pkg(''%s'');', ...
+    expression = sprintf('addpath(''%s''); test_pkg(''%s'');', ...
+                         strrep(fullfile(pwd(), 'matlab', 'tests'), '''', ''''''), ...
                          strrep(out_dir, '''', ''''''));
     command = ['octave --no-gui --no-window-system --norc --quiet --eval "', ...
                strrep(strrep(strrep(strrep(expression, '\', '\\'), ...
@@ -51,3 +52,31 @@ end
 %!test
 %! % Given a built MEX, when packaged and installed locally, then a loaded call works.
 %! test_pkg();
+
+%!test
+%! % Given release metadata, when packaged, then version and copyright match the core.
+%! description = fileread(fullfile('matlab', 'pkg', 'DESCRIPTION'));
+%! cargo = fileread('Cargo.toml');
+%! version = regexp(cargo, '(?m)^version = "([^"]+)"', 'tokens', 'once');
+%! assert(~isempty(strfind(description, ['Version: ', version{1}, char(10)])));
+%! license = fileread('LICENSE-MIT');
+%! holder = regexp(license, '(?m)^Copyright[^\n]+', 'match', 'once');
+%! assert(~isempty(strfind(description, ['Author: ', holder, char(10)])));
+%! assert(~isempty(strfind(description, ['Maintainer: ', holder, char(10)])));
+%! assert(~isempty(strfind(description, 'License: MIT OR Apache-2.0')));
+%! assert(~isempty(strfind(description, 'Depends: octave (>= 8.0.0)')));
+
+%!test
+%! % Given an output path in the checkout, when building, then no staging is created.
+%! original_path = path();
+%! cleanup = onCleanup(@() path(original_path));
+%! addpath(fullfile(pwd(), 'matlab', 'pkg'));
+%! destination = fullfile(pwd(), 'matlab', 'pkg', 'rejected-output');
+%! try
+%!     build_pkg(destination, which('ricemath_fluidnetwork_mex'));
+%! catch err
+%!     assert(~isempty(strfind(err.message, 'outside the repository')));
+%!     assert(~exist(destination, 'dir'));
+%!     return
+%! end
+%! error('Package builder accepted a checkout output path');
