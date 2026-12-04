@@ -53,10 +53,8 @@ function result = slice_call(name, args)
                 narrow = narrow || isa(entry, 'single');
                 value.(fields{field}) = real_array(entry);
             end
-        elseif isnumeric(value) && isreal(value) && ~issparse(value)
-            value = double(value);
         elseif ~isa(value, 'function_handle')
-            error('ricemath:fluidnetwork:invalid_input', 'Expected real full numeric input.');
+            value = real_array(value);
         end
         args{index} = value;
     end
