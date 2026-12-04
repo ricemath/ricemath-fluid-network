@@ -38,12 +38,12 @@ flag to each C input, adds invalid law codes -1 and 3, and adds four-byte UTF-8
 truncation and full-buffer zero-padding assertions in
 `text_four_byte_boundaries_and_zero_padding`.
 
-The first fresh run used cargo-mutants 27.1.0 with the task's package, file,
-ordering, four-job and output-directory options, offline. It tested 63 mutants:
+Both fresh runs used cargo-mutants 27.1.0 with the task's package, file,
+ordering, four-job and output-directory options, offline. Each tested 63 mutants:
 48 caught, 14 unviable, one timeout, zero missed. Thus all three supplied
 survivors are already killed by the retained regression tests; the `text`
 mutation still times out. No additional MISSED entries need equivalence reasons.
-A final run after the test changes is pending.
+The final run after the test changes has the same counts.
 
 All 27 C API tests pass (18 unit tests, six exported-call boundary tests, three
 replay tests). Each test group finishes in less than one second. Workspace
