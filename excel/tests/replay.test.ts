@@ -7,10 +7,8 @@ import * as functions from "../src/functions.ts";
 import { decode, references, rows } from "./lib/fixtures.ts";
 
 type Input = number | string | number[][];
-const bindings = functions as unknown as Record<
-  string,
-  (...args: Input[]) => number | number[][] | boolean
->;
+type Binding = (...args: Input[]) => number | number[][] | boolean;
+const bindings = functions as unknown as Record<string, Binding>;
 const refs = await references();
 const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
 assert.ok(path, "RICEMATH_FLUID_NETWORK_WASM must name the wasm module");
@@ -38,15 +36,8 @@ function inputs(name: string, a: number[]): Input[] {
       take(a.length - pos),
     ];
   if (name === "eps_run") {
-    const model = [
-      records(2),
-      records(1),
-      records(5),
-      records(7),
-      take(2),
-      records(1),
-      take(3),
-    ].flat(2);
+    const net = [records(2), records(1), records(5), records(7)].flat(2);
+    const model = [...net, ...take(2).flat(), ...records(1).flat(), ...take(3).flat()];
     const options = take(2);
     const buffers = [records(1), records(2), records(1)].flat(2);
     return [[model], options, [buffers], take(a.length - pos)];
@@ -88,10 +79,11 @@ await test("Given native R lines, when custom functions run, then bits and Excel
     assert.ok(fn, `missing custom function ${name}`);
     const args = inputs(name, decode(row[4] ?? ""));
     if (row[6] !== "0") {
-      const code = row[6] === "1" || row[6] === "4" ? "#NUM!" : "#VALUE!";
+      const kind = Number(row[6]) & 255;
+      const code = kind === 1 || kind === 4 ? "#NUM!" : "#VALUE!";
       assert.throws(
         (): unknown => fn(...args),
-        new RegExp(code.replace(/[!#]/g, "\\$&")),
+        new RegExp(code),
         `${name} ${row[3] ?? "missing"}`,
       );
     } else {
@@ -110,14 +102,7 @@ await test("Given native R lines, when custom functions run, then bits and Excel
 });
 
 await test("Given fixture tables, when read, then every row has a native reference", async (): Promise<void> => {
-  const files = [
-    "fixtures/values",
-    "data/colebrook",
-    "data/friction_explicit",
-    "data/pump_inverse",
-    "data/tank_curve",
-    "data/tank_time",
-  ];
+  const files = "fixtures/values data/colebrook data/friction_explicit data/pump_inverse data/tank_curve data/tank_time".split(" ");
   let count = 0;
   for (const file of files) {
     const f64 = await rows(new URL(`../../tests/${file}.tsv`, import.meta.url));
