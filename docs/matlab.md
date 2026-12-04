@@ -2,12 +2,10 @@
 
 ## Status
 
-The `ricemath.fluidnetwork` functions are not published. They call the Rust core through
-one MEX gateway and the static C library. The wrapper contains no hydraulic formulas.
-The Octave binary package requires Octave 8 or newer and a compatible host architecture
-and MEX ABI; rebuild it for a different host. All dimensional inputs use SI units.
-Pressure arguments are heads in metres of water. Inputs in the example are synthetic
-numbers; results describe mechanics and do not assess network adequacy.
+The `ricemath.fluidnetwork` functions are not published. They call the Rust core through one MEX gateway and the static C library. The
+wrapper contains no hydraulic formulas. The Octave binary package requires Octave 8 or newer and a compatible host architecture and MEX ABI;
+rebuild it for a different host. All dimensional inputs use SI units. Pressure arguments are heads in metres of water. Inputs in the example
+are synthetic numbers; results describe mechanics and do not assess network adequacy.
 
 ## Build with Octave
 
@@ -31,18 +29,15 @@ pkg('install', '-local', archive);
 pkg('load', 'ricemath-fluidnetwork');
 ```
 
-For normal package use, start a fresh Octave session and use `pkg load ricemath-fluidnetwork`.
-The builder requires Python 3 to run `tools/matlab/gen_mex.py --list` for the package index.
-It writes the tarball only under `out_dir`, which must be outside the repository.
-Staging is temporary and removed on return or error. The archive contains the wrappers,
-helpers, compiled MEX, DESCRIPTION, INDEX, both original licence files and COPYING.
-There is no install-time compiler step. `pkg uninstall -local ricemath-fluidnetwork`
-removes an installed package.
+For normal package use, start a fresh Octave session and use `pkg load ricemath-fluidnetwork`. The builder requires Python 3 to run
+`tools/matlab/gen_mex.py --list` for the package index. It writes the tarball only under `out_dir`, which must be outside the repository.
+Staging is temporary and removed on return or error. The archive contains the wrappers, helpers, compiled MEX, DESCRIPTION, INDEX, both
+original licence files and COPYING. There is no install-time compiler step. `pkg uninstall -local ricemath-fluidnetwork` removes an
+installed package.
 
 ## Build with MATLAB
 
-Build the static library with the cargo command above, then use a supported MATLAB C
-compiler. On a Unix host, the gateway command is:
+Build the static library with the cargo command above, then use a supported MATLAB C compiler. On a Unix host, the gateway command is:
 
 ```matlab
 mex('-R2018a', 'CFLAGS=$CFLAGS -std=c99', '-Icapi/include', '-Imatlab/src', ...
@@ -52,24 +47,19 @@ mex('-R2018a', 'CFLAGS=$CFLAGS -std=c99', '-Icapi/include', '-Imatlab/src', ...
 addpath('matlab/src', 'matlab/generated', 'target/matlab');
 ```
 
-Select the host's static library name and system linker flags on other platforms.
-The gate does not run MATLAB: no MATLAB licence is available. MATLAB `checkcode` is an
-owner step (D54). Octave's `pkg` commands and `build_pkg` are for Octave only.
+Select the host's static library name and system linker flags on other platforms. The gate does not run MATLAB: no MATLAB licence is
+available. MATLAB `checkcode` is an owner step (D54). Octave's `pkg` commands and `build_pkg` are for Octave only.
 
 ## API
 
-The table lists every function in `tools/matlab/gen_mex.py --list`.
-Calls use the full namespace shown. For numerical C exports, each listed name also has
-an `_f32` twin. MATLAB names have no precision suffix: double inputs select the double
-export; any single input (including a numeric field of a scalar struct for slice calls)
-selects the single export and single numeric results. The version returns text.
+The table lists every function in `tools/matlab/gen_mex.py --list`. Calls use the full namespace shown. For numerical C exports, each listed
+name also has an `_f32` twin. MATLAB names have no precision suffix: double inputs select the double export; any single input (including a
+numeric field of a scalar struct for slice calls) selects the single export and single numeric results. The version returns text.
 
-Scalar wrappers accept real, full numeric arrays and broadcast compatible shapes.
-A scalar result retains the broadcast input shape. Multiple result entries occupy the
-last dimension (a scalar call gives a row). Slice calls use vectors or matrices with
-one record per row and return column vectors, or the named struct fields below.
-Pointers, lengths, scratch storage and error detail pointers from the C ABI are handled
-by the gateway. Inputs are copied; caller arrays are not modified.
+Scalar wrappers accept real, full numeric arrays and broadcast compatible shapes. A scalar result retains the broadcast input shape.
+Multiple result entries occupy the last dimension (a scalar call gives a row). Slice calls use vectors or matrices with one record per row
+and return column vectors, or the named struct fields below. Pointers, lengths, scratch storage and error detail pointers from the C ABI are
+handled by the gateway. Inputs are copied; caller arrays are not modified.
 
 | C export | MATLAB call | Arguments in order | Result / fields |
 |---|---|---|---|
@@ -106,71 +96,52 @@ by the gateway. Inputs are copied; caller arrays are not modified.
 | `rm_fluidnetwork_curve_tank_fill_time` | `ricemath.fluidnetwork.curve_tank_fill_time(curve, level, inflow)` | curve, level, inflow | seconds to boundary level |
 | `rm_fluidnetwork_curve_tank_step` | `ricemath.fluidnetwork.curve_tank_step(curve, level, inflow, dt)` | curve, level, inflow, dt | new level |
 
-Tank scalar wrappers take a scalar struct `tank` with fields `elevation`, `init_level`,
-`min_level`, `max_level`, and `diameter`. `pipe_loss` takes a scalar struct `law` with
-fields `kind`, `viscosity`, a scalar struct `pipe` with fields `start`, `end`, `length`,
-`diameter`, `roughness`, `minor_loss`, `open`, and a flow `q`. Kind is 0 (Hazen-Williams),
-1 (Darcy-Weisbach), or 2 (Manning); open is numeric 0 or 1. `pump_gain` and
-`pump_flow_at_head` take a three-element vector `curve = [h0, r, c]`. The `points`
-argument of `pump_curve_three_points` is a 3-by-2 matrix with [flow, head] rows.
-Flow-unit codes are 0 CFS, 1 GPM, 2 MGD, 3 IMGD, 4 AFD, 5 LPS, 6 LPM, 7 MLD,
-8 CMH, 9 CMD. For `curve_tank_*`, `curve` is an N-by-2 matrix [level, volume];
-`factors` is a vector.
+Tank scalar wrappers take a scalar struct `tank` with fields `elevation`, `init_level`, `min_level`, `max_level`, and `diameter`.
+`pipe_loss` takes a scalar struct `law` with fields `kind`, `viscosity`, a scalar struct `pipe` with fields `start`, `end`, `length`,
+`diameter`, `roughness`, `minor_loss`, `open`, and a flow `q`. Kind is 0 (Hazen-Williams), 1 (Darcy-Weisbach), or 2 (Manning); open is
+numeric 0 or 1. `pump_gain` and `pump_flow_at_head` take a three-element vector `curve = [h0, r, c]`. The `points` argument of
+`pump_curve_three_points` is a 3-by-2 matrix with [flow, head] rows. Flow-unit codes are 0 CFS, 1 GPM, 2 MGD, 3 IMGD, 4 AFD, 5 LPS, 6 LPM, 7
+MLD, 8 CMH, 9 CMD. For `curve_tank_*`, `curve` is an N-by-2 matrix [level, volume]; `factors` is a vector.
 
-`net` is a scalar struct: `junctions` is N-by-2 [elevation, demand], `fixed` is a
-vector of heads, `pipes` is N-by-7 [start, end, length, diameter, roughness, minor loss,
-open]. Node indices are zero based, junctions first and then fixed-head nodes.
-`options` has scalar fields `tolerance` and `max_iterations`. `loss` is a function
-handle `[h, slope] = loss(pipe_index, q)` with a zero-based pipe index; both outputs
-must be real scalars. Callback errors retain their original identifier.
-`ldlt_solve` takes a flattened row-major coefficient buffer `a` and vector `b`;
-the lower triangle is used. The result contains their updated copies.
+`net` is a scalar struct: `junctions` is N-by-2 [elevation, demand], `fixed` is a vector of heads, `pipes` is N-by-7 [start, end, length,
+diameter, roughness, minor loss, open]. Node indices are zero based, junctions first and then fixed-head nodes. `options` has scalar fields
+`tolerance` and `max_iterations`. `loss` is a function handle `[h, slope] = loss(pipe_index, q)` with a zero-based pipe index; both outputs
+must be real scalars. Callback errors retain their original identifier. `ldlt_solve` takes a flattened row-major coefficient buffer `a` and
+vector `b`; the lower triangle is used. The result contains their updated copies.
 
-`eps_run`, `inp_counts`, `inp_read`, `error_kind`, and `error_kind_name` are not
-exposed as namespace functions. The first three are listed by the generator's
-`--list-skipped`; error helpers are used inside the gateway. See the
-[C API](c-api.md) for the complete C surface.
+`eps_run`, `inp_counts`, `inp_read`, `error_kind`, and `error_kind_name` are not exposed as namespace functions. The first three are listed
+by the generator's `--list-skipped`; error helpers are used inside the gateway. See the [C API](c-api.md) for the complete C surface.
 
-With one output, `result = ricemath.fluidnetwork.reynolds(q, diameter, viscosity)`
-throws on failure. The identifier is `ricemath:fluidnetwork:<kind_name>`: kinds include
-`invalid_input`, `singular`, `no_convergence`, `no_value`, `parse`, `null_pointer`,
-`panic`, and `unknown_error`. Wrapper validation also throws `invalid_input`;
-invalid callback results throw `ricemath:fluidnetwork:callback`.
+With one output, `result = ricemath.fluidnetwork.reynolds(q, diameter, viscosity)` throws on failure. The identifier is
+`ricemath:fluidnetwork:<kind_name>`: kinds include `invalid_input`, `singular`, `no_convergence`, `no_value`, `parse`, `null_pointer`,
+`panic`, and `unknown_error`. Wrapper validation also throws `invalid_input`; invalid callback results throw
+`ricemath:fluidnetwork:callback`.
 
-With two outputs, `[result, err] = ricemath.fluidnetwork.reynolds(q, diameter, viscosity)`
-returns `err = []` on success, or `result = []` on a C failure. `err` contains
-`status` (the full encoded C code), `kind_name`, `field`, `reason`, `set`, `position`
-(the zero-based argument position, or -1), and `message`. Detail fields `expected`,
-`found`, `index`, `expected_value`, and `found_value` appear only when their respective
-bits 0 through 4 in `set` are present. Wrapper shape/type checks and callback errors
-still throw in either output form. Batched C failure discards the whole result.
+With two outputs, `[result, err] = ricemath.fluidnetwork.reynolds(q, diameter, viscosity)` returns `err = []` on success, or `result = []`
+on a C failure. `err` contains `status` (the full encoded C code), `kind_name`, `field`, `reason`, `set`, `position` (the zero-based
+argument position, or -1), and `message`. Detail fields `expected`, `found`, `index`, `expected_value`, and `found_value` appear only when
+their respective bits 0 through 4 in `set` are present. Wrapper shape/type checks and callback errors still throw in either output form.
+Batched C failure discards the whole result.
 
 ## Bits
 
-Double and single calls preserve the Rust core's corresponding numeric bits; single
-selects native f32 computation, rather than rounding a double computation afterward.
-The gate replays native result bits, C error codes, messages and the set detail fields.
-Use `num2hex(result)` to inspect floating-point bit patterns. Formatted decimal example
-output uses `%.12g`; it is a display check, not a bit-preserving serialization.
-The MEX gateway copies values and calls the C library; transcendental operations run
-through the core's `libm` path. Numeric metadata in results is represented in the
-selected numeric type. Error detail numbers are represented as doubles.
+Double and single calls preserve the Rust core's corresponding numeric bits; single selects native f32 computation, rather than rounding a
+double computation afterward. The gate replays native result bits, C error codes, messages and the set detail fields. Use `num2hex(result)`
+to inspect floating-point bit patterns. Formatted decimal example output uses `%.12g`; it is a display check, not a bit-preserving
+serialization. The MEX gateway copies values and calls the C library; transcendental operations run through the core's `libm` path. Numeric
+metadata in results is represented in the selected numeric type. Error detail numbers are represented as doubles.
 
 ## Lint and tests
 
-`tools/gate.sh` runs the generated check (`python3 -I tools/matlab/gen_mex.py --check`),
-miss_hit `mh_style`, `mh_lint`, and `mh_metric --ci`, gateway C compiler/lint checks,
-the MEX build, and every `matlab/tests/test_*.m` through `matlab/tests/run_tests.m`.
-C lint includes gcc, clang-tidy and cppcheck when available. The native fixture replay
-is produced by the wasm crate's `fixture_results` example; Octave compares core bits
-and error forms. The document test checks the exact script and each output line and
-requires every listed function to be documented. The package test builds and installs
-under a temporary prefix and list file, loads the installed wrappers in a fresh
+`tools/gate.sh` runs the generated check (`python3 -I tools/matlab/gen_mex.py --check`), miss_hit `mh_style`, `mh_lint`, and `mh_metric
+--ci`, gateway C compiler/lint checks, the MEX build, and every `matlab/tests/test_*.m` through `matlab/tests/run_tests.m`. C lint includes
+gcc, clang-tidy and cppcheck when available. The native fixture replay is produced by the wasm crate's `fixture_results` example; Octave
+compares core bits and error forms. The document test checks the exact script and each output line and requires every listed function to be
+documented. The package test builds and installs under a temporary prefix and list file, loads the installed wrappers in a fresh
 interpreter, calls the library, uninstalls, and removes the temporary folders.
 
-MATLAB lint exceptions use only `%| pragma Justify(mh_metric, "<metric>", "<reason>");`
-or `% mh:ignore_style -- <reason>`. Generated files must be regenerated, not edited.
-The gate prints SKIPPED when an optional tool is absent.
+MATLAB lint exceptions use only `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`. Generated files
+must be regenerated, not edited. The gate prints SKIPPED when an optional tool is absent.
 
 ## Example
 
