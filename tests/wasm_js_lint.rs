@@ -3,7 +3,8 @@
 //!
 //! The lint config lists `*.js` and then `*.d.ts`. TypeScript drops `fluid-network.js`
 //! when the sibling declaration is a higher-priority extension, so `tsc -p` on that
-//! config never sees the wrapper. This test names both files as compilation roots.
+//! config never sees the wrapper. This test checks a copy without a sibling declaration
+//! and verifies that its inferred loader type matches the published declaration.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -67,10 +68,17 @@ fn fluid_network_js_has_no_listed_tsc_findings() {
     }
     let config =
         std::env::temp_dir().join(format!("fluid-network-lint-{}.json", std::process::id()));
+    let implementation = config.with_extension("js");
+    let declaration = json_path(&repo.join("wasm/js/fluid-network.js"));
+    let checked_source = format!(
+        "{}\n/** @type {{typeof import('{declaration}').load}} */\nconst checkedLoad = load;\nvoid checkedLoad;\n",
+        source.replace("'./fluid-network.js'", &format!("'{declaration}'")),
+    );
+    fs::write(&implementation, checked_source).expect("write implementation type probe");
     let body = format!(
         "{{\n  \"extends\": \"{}\",\n  \"files\": [\"{}\", \"{}\"]\n}}\n",
         json_path(&repo.join("tools/lint/tsconfig.lint.json")),
-        json_path(&repo.join("wasm/js/fluid-network.js")),
+        json_path(&implementation),
         json_path(&repo.join("wasm/js/fluid-network.d.ts")),
     );
     fs::write(&config, body).expect("write temp tsconfig");
@@ -82,5 +90,6 @@ fn fluid_network_js_has_no_listed_tsc_findings() {
         .expect("run tsc");
     let removed = fs::remove_file(&config);
     assert!(removed.is_ok(), "remove temp tsconfig");
+    fs::remove_file(&implementation).expect("remove implementation type probe");
     assert_no_listed_codes(&output);
 }
