@@ -2,7 +2,6 @@ function test_shapes()
     % TEST_SHAPES Slice, buffer, and callback contracts.
     % Copyright (c) 2026 Kevin J. Rice
 end
-
 %!test
 %! % Given simple inputs, when each wrapper runs, then native Rust bits agree.
 %! % Expected bits recorded from one native Rust run of these eight functions.
@@ -38,7 +37,6 @@ end
 %!     assert(result.flows, cast(1, class(values))); assert(size(result.heads), [1, 1]);
 %!     assert(double(result.iterations), 3); assert(double(result.change), 0);
 %! end
-
 %!test
 %! % Given invalid lengths, when called, then the C input identifier is retained.
 %! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
@@ -65,7 +63,6 @@ end
 %! result = ricemath.fluidnetwork.ldlt_solve([], []); assert(size(result.b), [0, 1]);
 %! net = struct('junctions', zeros(0, 2), 'fixed', [], 'pipes', zeros(0, 7));
 %! assert(isempty(ricemath.fluidnetwork.check_slices(net, [], [], [])));
-
 %!test
 %! % Given callback failures, when MEX returns, then the original identifier survives.
 %! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
@@ -87,7 +84,6 @@ end
 %! end
 %! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), options);
 %! assert(result.heads, single(9));
-
 %!test
 %! % Given the current C catalogue, when listed, then only unbound forms are skipped.
 %! [status, text] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');

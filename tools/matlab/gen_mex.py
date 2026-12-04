@@ -70,15 +70,14 @@ def slice_result(name: str) -> list[str]:
     names = [field for field, _, _ in buffers] + (["iterations", "change"] if name == "gga_solve" else [])
     lines = ["    const char *names[] = {" + ", ".join(f'"{n}"' for n in names) + "};",
              f"    *result = mxCreateStructMatrix(1, 1, {len(names)}, names);"]
-    for i, (_, value, count) in enumerate(buffers):
-        lines += [f"    mxArray *r{i} = mxCreateDoubleMatrix((mwSize){count}, 1, mxREAL);",
+    for field, value, count in buffers:
+        lines += [f"    mxArray *{field}_out = mxCreateDoubleMatrix((mwSize){count}, 1, mxREAL);",
                   f"    for (size_t k = 0; k < {count}; ++k) {{",
-                  f"        ((double *)mxGetData(r{i}))[k] = (double){value}[k];", "    }",
-                  f"    mxSetFieldByNumber(*result, 0, {i}, r{i});"]
-    if name == "gga_solve":
-        for i, field in enumerate(("iterations", "change"), 2):
-            lines.append(f"    mxSetFieldByNumber(*result, 0, {i}, "
-                         f"mxCreateDoubleScalar((double)stats.{field}));")
+                  f"        ((double *)mxGetData({field}_out))[k] = (double){value}[k];", "    }"]
+    for field in names:
+        value = f"{field}_out" if field in {"a", "b", "heads", "flows"} else (
+            f"mxCreateDoubleScalar((double)stats.{field})")
+        lines.append(f'    mxSetField(*result, 0, "{field}", {value});')
     return lines
 
 
@@ -117,8 +116,7 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
                   f"    {scalar} *work = mxCalloc(nw + 1, sizeof({scalar}));",
                   f"    {scalar} *heads = mxCalloc(n_junctions + 1, sizeof({scalar}));",
                   f"    {scalar} *flows = mxCalloc(n_pipes + 1, sizeof({scalar}));",
-                  f"    RmStats{suffix} stats = {{0}};",
-                  "    mxArray *guard = mxDuplicateArray(args[1]);"]
+                  f"    RmStats{suffix} stats = {{0}};", "    mxArray *guard = mxDuplicateArray(args[1]);"]
         calls += [f"loss_callback{suffix}", "guard", "options", "work", "nw",
                   "heads", "n_junctions", "flows", "n_pipes", "&stats"]
         cleanup += ["    mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);"]
@@ -126,8 +124,7 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         calls += [f"({scalar})scalar_number(args[{i}])" for i in range(1, len(SPECIAL[name]))]
         lines.append(f"    {scalar} out = 0;")
         calls.append("&out")
-    calls.append("detail")
-    lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join(calls)});")
+    lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join([*calls, 'detail'])});")
     lines += slice_result(name)
     code = "\n".join(lines + cleanup + ["    return status;", "}"])
     casts = r"\(double\)(?=read_number|scalar_|out|v[01]\[|heads\[|flows\[|stats.change)"
