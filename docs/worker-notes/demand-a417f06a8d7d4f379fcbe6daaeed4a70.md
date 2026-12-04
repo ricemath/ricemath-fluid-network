@@ -6,3 +6,5 @@ Initial check: all three required Rust targets are installed; prerequisite regre
 Gate has passed prerequisites and Rust lint; cross-compiler syntax checks pass. Isolated Excel dispatch execution needs the generated wasm module, so reproduce it through the gate before changing assertions.
 Required-tool checks remain unchanged. C syntax and cppcheck pass; checking XLL clang-tidy and building the wasm asset needed to reproduce the Excel test failure.
 Reproduced Excel failure: the isolated gate fragment omitted JS_TOOLS and exited before lint-exception checks. Added that existing gate variable to the test harness; all original assertions remain.
+Focused Excel dispatch tests now pass 6/6, including unchanged file-integrity and lint-exception assertions. Waiting for the full gate and XLL lint before deciding whether include removal is needed.
+XLL clang-tidy reproduced both unused corecrt.h errors. Removed only those two includes as expressly authorized; the full gate will recheck XLL compilation, lint, and Wine harness.
