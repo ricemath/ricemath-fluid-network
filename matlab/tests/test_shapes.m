@@ -1,4 +1,3 @@
-% TEST_SHAPES Slice, buffer, and callback contracts.
 % Copyright (c) 2026 Kevin J. Rice
 %!test
 %! % Given simple inputs, when each wrapper runs, then native Rust bits agree.
@@ -7,14 +6,13 @@
 %! names = {'pattern_factor', 'curve_tank_volume', 'curve_tank_level', ...
 %!          'curve_tank_fill_time', 'curve_tank_step'};
 %! args = {{[2, 4], 1, 1}, {curve, 1}, {curve, 4}, {curve, 1, 2}, {curve, 1, 2, 1}};
-%! bits = {'4010000000000000', '4010000000000000', '3ff0000000000000', ...
-%!         '4000000000000000', '3ff8000000000000'};
+%! bits = num2hex([4; 4; 1; 2; 1.5]);
 %! for index = 1:numel(names)
 %!     for narrow = [false, true]
 %!         input = args{index};
 %!         if narrow, input = cellfun(@single, input, 'UniformOutput', false); end
 %!         value = feval(['ricemath.fluidnetwork.', names{index}], input{:});
-%!         assert(num2hex(double(value)), bits{index});
+%!         assert(num2hex(double(value)), bits(index, :));
 %!     end
 %! end
 %! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
