@@ -19,3 +19,4 @@ Final runtime limitation: fresh-prefix and kept-prefix Wine harness seconds cann
 The cache-directed gate rerun has passed both Rust modes and documentation again and is continuing through the remaining language checks; scope and whitespace remain clean.
 The redirected cache fixed Go staticcheck and golangci-lint (0 issues); the gate is now running Go race tests and benchmarks.
 Go race tests and benchmarks passed. Existing Go cross-platform builds are still running; XLL source and checks remain unchanged.
+The gate passed Go cross builds, the C library smoke test (1177 checks), and WebAssembly validation; Perl checks are now running.
