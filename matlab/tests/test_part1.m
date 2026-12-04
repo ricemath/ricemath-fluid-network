@@ -51,6 +51,7 @@ function test_part1()
         seen{end + 1} = name;
     end
     assert(sort(unique(seen(:))), sort(setdiff(bound(:), {'version'})));
+    fprintf('Replayed %d native cases across %d functions.\n', numel(seen), numel(unique(seen)));
 end
 
 function args = wrapper_args(name, args)
