@@ -7,3 +7,5 @@ The first full gate stopped at Staticcheck because its default cache is read-onl
 All five focused Octave documentation/package tests pass, including altered-output rejection and package installation cleanup. Git reports no unmerged entries; the cache-adjusted full gate remains in progress.
 The full gate continues with the workspace cache; focused tests and whitespace checks remain green. No additional source edits are justified while validation is still running.
 The cache-adjusted full gate has not completed yet; waiting for its exit status before reporting completion. Both README additions remain present and the focused Octave tests have passed.
+Validation is still running; no new failure output has arrived. Keeping the resolved README unchanged while awaiting the complete gate result.
+The gate reached XLL lint and reproduced misc-include-cleaner errors for size_t in both C files. Both already include stddef.h after the ABI header; checking header ordering before making the minimal gate repair.
