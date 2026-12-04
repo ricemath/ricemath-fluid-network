@@ -1,0 +1,907 @@
+{
+  "functions": [
+    {
+      "id": "EMITTER_FLOW",
+      "name": "EMITTER_FLOW",
+      "description": "Emitter flow and its derivative by pressure head.",
+      "parameters": [
+        {
+          "name": "coefficient",
+          "description": "Finite coefficient >= 0, m^3/s at 1 m of head.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "exponent",
+          "description": "Finite dimensionless exponent > 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pressure",
+          "description": "Finite pressure head, m; <= 0 gives zero flow and slope.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PRESSURE_DEMAND",
+      "name": "PRESSURE_DEMAND",
+      "description": "Pressure-driven demand and its derivative by pressure head.",
+      "parameters": [
+        {
+          "name": "required",
+          "description": "Finite required flow >= 0, m^3/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p_min",
+          "description": "Finite minimum pressure head, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p_required",
+          "description": "Finite required pressure head > p_min, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pressure",
+          "description": "Finite pressure head, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "exponent",
+          "description": "Finite dimensionless exponent > 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LDLT_SOLVE",
+      "name": "LDLT_SOLVE",
+      "description": "Solve a symmetric positive definite dense system by LDLT.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Dimensionless matrix range, row-major; at least n*n values, lower triangle read.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Dimensionless right-hand-side range, n values, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WORK_LEN",
+      "name": "WORK_LEN",
+      "description": "Scratch storage length for a network solve, including closed pipes and excluding fixed heads.",
+      "parameters": [
+        {
+          "name": "junctions",
+          "description": "Dimensionless integer count >= 0, <= 16777216; result must fit wasm usize.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pipes",
+          "description": "Dimensionless integer count >= 0, <= 16777216; result must fit wasm usize.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CHECK_SLICES",
+      "name": "CHECK_SLICES",
+      "description": "Check network scratch and result sizes.",
+      "parameters": [
+        {
+          "name": "net",
+          "description": "Network slots: counted junction (m,m^3/s), fixed (m), pipe (indices,m,m,roughness,K,0/1) records.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "work",
+          "description": "Scratch range, dimensionless; at least work_len values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "heads",
+          "description": "Head range, m; one per junction.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "flows",
+          "description": "Flow range, m^3/s; one per pipe.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "REYNOLDS",
+      "name": "REYNOLDS",
+      "description": "Calculate the pipe Reynolds number.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "viscosity",
+          "description": "Finite kinematic viscosity > 0, m^2/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DARCY_FRICTION_FACTOR",
+      "name": "DARCY_FRICTION_FACTOR",
+      "description": "Calculate the Darcy friction factor.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Finite Reynolds number > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel_roughness",
+          "description": "Finite roughness/diameter >= 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DARCY_WEISBACH_LOSS",
+      "name": "DARCY_WEISBACH_LOSS",
+      "description": "Calculate Darcy-Weisbach head loss and slope.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "roughness",
+          "description": "Finite absolute roughness >= 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "viscosity",
+          "description": "Finite kinematic viscosity > 0, m^2/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COLEBROOK_FRICTION_FACTOR",
+      "name": "COLEBROOK_FRICTION_FACTOR",
+      "description": "Calculate Colebrook friction and its Reynolds derivative.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Finite Reynolds number >= 4000, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel_roughness",
+          "description": "Finite roughness/diameter in [0,1], dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHURCHILL_FRICTION_FACTOR",
+      "name": "CHURCHILL_FRICTION_FACTOR",
+      "description": "Calculate the Churchill Darcy factor.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Finite Reynolds number > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel_roughness",
+          "description": "Finite roughness/diameter in [0,1], dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "HAALAND_FRICTION_FACTOR",
+      "name": "HAALAND_FRICTION_FACTOR",
+      "description": "Calculate the Haaland Darcy factor.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Finite Reynolds number > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel_roughness",
+          "description": "Finite roughness/diameter in [0,1], dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "HAZEN_WILLIAMS_RESISTANCE",
+      "name": "HAZEN_WILLIAMS_RESISTANCE",
+      "description": "Calculate Hazen-Williams resistance.",
+      "parameters": [
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Finite coefficient > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "HAZEN_WILLIAMS_LOSS",
+      "name": "HAZEN_WILLIAMS_LOSS",
+      "description": "Calculate Hazen-Williams head loss and slope.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Finite coefficient > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INP_COUNTS",
+      "name": "INP_COUNTS",
+      "description": "Count input-file records.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; supported junction, reservoir, tank, pipe and options sections.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INP_READ",
+      "name": "INP_READ",
+      "description": "Read input-file numeric tables.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; supported junction, reservoir, tank, pipe and options sections.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "tables",
+          "description": "[junctions,reservoirs,tanks,pipes] integer capacities, each 0..16777216, dimensionless.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FLOW_UNIT_FACTOR",
+      "name": "FLOW_UNIT_FACTOR",
+      "description": "Convert an input flow unit to SI.",
+      "parameters": [
+        {
+          "name": "units",
+          "description": "Integer 0..9: CFS,GPM,MGD,IMGD,AFD,LPS,LPM,MLD,CMH,CMD, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MANNING_LOSS",
+      "name": "MANNING_LOSS",
+      "description": "Calculate Manning head loss and slope.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Finite Manning coefficient > 0, s/m^(1/3).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MINOR_LOSS",
+      "name": "MINOR_LOSS",
+      "description": "Calculate minor head loss and slope.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Finite loss coefficient >= 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PIPE_LOSS",
+      "name": "PIPE_LOSS",
+      "description": "Calculate major and minor pipe head loss.",
+      "parameters": [
+        {
+          "name": "law",
+          "description": "[code, viscosity m^2/s]: 0 HazenWilliams, 1 DarcyWeisbach, 2 ChezyManning; viscosity > 0 for 1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pipe",
+          "description": "[start,end,length m,diameter m,roughness,minor_loss,open]; length, diameter, roughness > 0, minor_loss >= 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PUMP_CURVE_ONE_POINT",
+      "name": "PUMP_CURVE_ONE_POINT",
+      "description": "Fit a pump curve through a design point.",
+      "parameters": [
+        {
+          "name": "flow",
+          "description": "Finite design flow > 0, m^3/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "head",
+          "description": "Finite head > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PUMP_CURVE_THREE_POINTS",
+      "name": "PUMP_CURVE_THREE_POINTS",
+      "description": "Fit a pump curve through three points.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "Three (flow m^3/s, head m) pairs: q0=0<q1<q2, h0>h1>h2>=0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PUMP_GAIN",
+      "name": "PUMP_GAIN",
+      "description": "Evaluate pump gain and its flow derivative.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Finite [h0>0,r>=0,c>0] pump curve, m and m/(m^3/s)^c.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "speed",
+          "description": "Finite relative speed > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q",
+          "description": "Finite flow >= 0, m^3/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PUMP_FLOW_AT_HEAD",
+      "name": "PUMP_FLOW_AT_HEAD",
+      "description": "Invert pump gain at a requested head.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Finite [h0>0,r>0,c>0] pump curve, m and m/(m^3/s)^c.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "speed",
+          "description": "Finite relative speed > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "head",
+          "description": "Finite head >= 0 and below shutoff, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TANK_AREA",
+      "name": "TANK_AREA",
+      "description": "Calculate cylindrical tank area.",
+      "parameters": [
+        {
+          "name": "tank",
+          "description": "[elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_VOLUME",
+      "name": "TANK_VOLUME",
+      "description": "Calculate cylindrical tank volume.",
+      "parameters": [
+        {
+          "name": "tank",
+          "description": "[elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "level",
+          "description": "Finite level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_STEP",
+      "name": "TANK_STEP",
+      "description": "Advance and clamp a cylindrical tank level.",
+      "parameters": [
+        {
+          "name": "tank",
+          "description": "[elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "level",
+          "description": "Finite level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "inflow",
+          "description": "Finite inflow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Finite time step > 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PATTERN_FACTOR",
+      "name": "PATTERN_FACTOR",
+      "description": "Read a repeating demand pattern.",
+      "parameters": [
+        {
+          "name": "factors",
+          "description": "Nonempty range of finite dimensionless factors >= 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "step",
+          "description": "Finite pattern step > 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "time",
+          "description": "Finite time >= 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CURVE_TANK_VOLUME",
+      "name": "CURVE_TANK_VOLUME",
+      "description": "Interpolate tank volume from a level.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "level",
+          "description": "Finite level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CURVE_TANK_LEVEL",
+      "name": "CURVE_TANK_LEVEL",
+      "description": "Interpolate tank level from a volume.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "volume",
+          "description": "Finite volume within curve limits, m^3.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_FILL_TIME",
+      "name": "TANK_FILL_TIME",
+      "description": "Calculate time to the tank limit in the flow direction.",
+      "parameters": [
+        {
+          "name": "tank",
+          "description": "[elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "level",
+          "description": "Finite level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "inflow",
+          "description": "Finite inflow, m^3/s; sign selects the limit; zero gives NoValue.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CURVE_TANK_FILL_TIME",
+      "name": "CURVE_TANK_FILL_TIME",
+      "description": "Calculate time to a volume-curve tank limit.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "level",
+          "description": "Finite level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "inflow",
+          "description": "Finite inflow, m^3/s; sign selects the limit; zero gives NoValue.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CURVE_TANK_STEP",
+      "name": "CURVE_TANK_STEP",
+      "description": "Advance and clamp a volume-curve tank level.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "level",
+          "description": "Finite level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "inflow",
+          "description": "Finite inflow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Finite time step > 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EPS_RUN",
+      "name": "EPS_RUN",
+      "description": "Run a fixed-step extended-period simulation.",
+      "parameters": [
+        {
+          "name": "model",
+          "description": "Counted junction, reservoir, tank, pipe records, law, counted pattern, pattern_step s, hydraulic_step s > 0, steps integer >= 1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "options",
+          "description": "[tolerance, max_iterations], dimensionless, finite > 0; iterations whole <= 16777216.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "buffers",
+          "description": "Counted work, junction and fixed records; sizes >= work_len, nj and nr+nt.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "results",
+          "description": "Counted heads (m), counted flows (m^3/s), remaining levels (m); sizes steps*nj, steps*np, (steps+1)*nt.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
