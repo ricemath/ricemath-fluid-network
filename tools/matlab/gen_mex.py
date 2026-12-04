@@ -36,12 +36,11 @@ def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]
     lines, cleanup = [], ["    mxFree(scratch.data);"]
     for member, ctype in (("junctions", "RmJunction"), ("fixed", "RmFixedHead"),
                           ("pipes", "RmPipe")):
-        entries = fields[ctype]
         lines += [f'    const mxArray *{member} = member_array(args[0], "{member}");',
-                  f"    size_t n_{member} = vector_count({member}, {len(entries)});",
+                  f"    size_t n_{member} = vector_count({member}, {len(fields[ctype])});",
                   f"    {ctype}{suffix} *v_{member} = mxCalloc(n_{member} + 1, sizeof(*v_{member}));",
                   f"    for (size_t k = 0; k < n_{member}; ++k) {{"]
-        for j, (t, field) in enumerate(entries):
+        for j, (t, field) in enumerate(fields[ctype]):
             value = f"read_number({member}, k + {j} * n_{member})"
             value = (f"read_{t}({value})" if t != "double" else
                      (f"({scalar}){value}" if suffix else value))
@@ -57,10 +56,10 @@ def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]
 
 def slice_result(name: str) -> list[str]:
     """Return buffer columns or the scalar output."""
+    if name == "check_slices":
+        return ["    *result = mxCreateDoubleMatrix(0, 1, mxREAL);"]
     if name not in {"ldlt_solve", "gga_solve"}:
-        output = "mxCreateDoubleMatrix(0, 1, mxREAL)" if name == "check_slices" else (
-            "mxCreateDoubleScalar((double)out)")
-        return [f"    *result = {output};"]
+        return ["    *result = mxCreateDoubleScalar((double)out);"]
     buffers = {"a": ("v0", "n0"), "b": ("v1", "n1")} if name == "ldlt_solve" else {
         "heads": ("heads", "n_junctions"), "flows": ("flows", "n_pipes")}
     names = [*buffers, *([] if name == "ldlt_solve" else ["iterations", "change"])]
@@ -88,9 +87,7 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         net_lines, cleanup = network_adapter(fields, suffix, scalar)
         lines += net_lines
         calls = ["net"]
-    inputs = range(1, 4) if name == "check_slices" else range(
-        0 if name == "gga_solve" else (2 if name == "ldlt_solve" else 1))
-    for i in inputs:
+    for i in {"check_slices": range(1, 4), "gga_solve": [], "ldlt_solve": [0, 1]}.get(name, [0]):
         lines += [f"    size_t n{i} = vector_count(args[{i}], {width});",
                   f"    {scalar} *v{i} = mxCalloc(n{i} * {width} + 1, sizeof({scalar}));",
                   f"    for (size_t k = 0; k < n{i} * {width}; ++k) {{",
@@ -104,8 +101,9 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         calls.append("scratch")
         cleanup.append("    mxFree(scratch.data);")
     elif name == "gga_solve":
-        lines += [(f"    RmOptions{suffix} options = {{({scalar})scalar_number(member_array(args[2], "
-                  '"tolerance"), read_size_t(scalar_number(member_array(args[2], "max_iterations"))};'),
+        lines += [(f"    RmOptions{suffix} options = {{({scalar})"
+                   'scalar_number(member_array(args[2], "tolerance")), '
+                   'read_size_t(scalar_number(member_array(args[2], "max_iterations"))) };'),
                   "    size_t nw = 0;",
                   "    int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);",
                   "    if (code != 0) { return code; }",
@@ -121,8 +119,7 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         lines.append(f"    {scalar} out = 0;")
         calls.append("&out")
     lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join([*calls, 'detail'])});")
-    lines += slice_result(name)
-    code = "\n".join(lines + cleanup + ["    return status;", "}"])
+    code = "\n".join(lines + slice_result(name) + cleanup + ["    return status;", "}"])
     casts = r"\(double\)(?=read_number|scalar_|out|v[01]\[|heads\[|flows\[|stats.change)"
     return code if single else re.sub(casts, "", code)
 
@@ -261,8 +258,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "% Node and callback indices are zero based. Loss returns two real scalars [h, slope].",
             "% Buffers: columns in result.a/b or result.heads/flows; stats: iterations/change.",
             "% Errors: ricemath:fluidnetwork:<C kind>; callback errors retain their identifier.",
-            f"% {COPYRIGHT}",
-            f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(args)}}}, true);",
+            f"% {COPYRIGHT}", f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(args)}}}, true);",
             "end", ""])
         bound.append(name)
     files["+ricemath/+fluidnetwork/version.m"] = (

@@ -120,7 +120,7 @@ end
 function [head, slope] = replay_loss(pipes, index, flow)
     % REPLAY_LOSS Match the native reference callback using the public pipe law.
     args = wrapper_args('pipe_loss', [{0, 0}, ...
-                        num2cell(pipes(double(index) + 1, :)), {flow}]);
+                                      num2cell(pipes(double(index) + 1, :)), {flow}]);
     pair = ricemath.fluidnetwork.pipe_loss(args{:});
     head = pair(1);
     slope = pair(2);
