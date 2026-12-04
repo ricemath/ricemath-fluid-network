@@ -9,26 +9,21 @@ end
 %! fid = fopen(getenv('RICEMATH_FLUID_NETWORK_RESULTS'), 'r');
 %! assert(fid >= 0);
 %! cleanup = onCleanup(@() fclose(fid));
+%! data = textscan(fid, '%s %s %d %d %s %s %d %s', 'Delimiter', char(9));
 %! names = {'reynolds', 'hazen_williams_resistance', 'flow_unit_factor'};
 %! ids = [2, 8, 16];
-%! seen = zeros(2, 3);
-%! while true
-%!     line = fgetl(fid);
-%!     if ~ischar(line), break; end
-%!     parts = strsplit(line, char(9));
-%!     if numel(parts) ~= 8 || ~strcmp(parts{7}, '0'), continue; end
-%!     which = find(ids == str2double(parts{3}), 1);
-%!     if isempty(which), continue; end
-%!     precision = 1 + strcmp(parts{2}, 'f32');
-%!     if seen(precision, which), continue; end
-%!     hexes = strsplit(parts{5}, ',');
-%!     args = cellfun(@hex2num, hexes, 'UniformOutput', false);
-%!     if precision == 2, args = cellfun(@single, args, 'UniformOutput', false); end
-%!     result = feval(['ricemath.fluidnetwork.', names{which}], args{:});
-%!     assert(typecast(double(result), 'uint64'), typecast(hex2num(parts{6}), 'uint64'));
-%!     seen(precision, which) = 1;
+%! types = {'f64', 'f32'};
+%! for precision = 1:2
+%!     for index = 1:3
+%!         row = find(strcmp(data{2}, types{precision}) & data{3} == ids(index) & data{7} == 0, 1);
+%!         assert(~isempty(row));
+%!         args = cellfun(@hex2num, strsplit(data{5}{row}, ','), 'UniformOutput', false);
+%!         if precision == 2, args = cellfun(@single, args, 'UniformOutput', false); end
+%!         result = feval(['ricemath.fluidnetwork.', names{index}], args{:});
+%!         assert(isa(result, class(args{1})));
+%!         assert(typecast(double(result), 'uint64'), typecast(hex2num(data{6}{row}), 'uint64'));
+%!     end
 %! end
-%! assert(all(seen(:)));
 
 %!test
 %! % Given row and column inputs, when broadcast, then the result keeps the shape.
@@ -37,6 +32,7 @@ end
 %! assert(result(2, 3), ricemath.fluidnetwork.reynolds(3, 2, 1));
 %! assert(isa(ricemath.fluidnetwork.reynolds(single(1), 2, 1), 'single'));
 %! assert(size(ricemath.fluidnetwork.minor_loss(zeros(0, 3), 1, 1)), [0, 3, 2]);
+%! fail('ricemath.fluidnetwork.reynolds(1, -1, 1)', '');
 %! try
 %!     ricemath.fluidnetwork.reynolds(1, -1, 1);
 %! catch err
