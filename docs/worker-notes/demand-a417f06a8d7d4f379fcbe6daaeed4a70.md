@@ -3,3 +3,4 @@ Read repository rules and inspect the gate and its regression tests before chang
 Keep required-tool failures strict; update only authorized obsolete assertions or unused includes.
 Run focused regression tests and the declared full gate, recording any environment limitation.
 Initial check: all three required Rust targets are installed; prerequisite regressions pass 47/47. Full gate is running to reproduce the retained failures.
+Gate has passed prerequisites and Rust lint; cross-compiler syntax checks pass. Isolated Excel dispatch execution needs the generated wasm module, so reproduce it through the gate before changing assertions.
