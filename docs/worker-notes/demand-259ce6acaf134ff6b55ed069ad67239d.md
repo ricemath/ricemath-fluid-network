@@ -7,3 +7,4 @@ README marker and whitespace checks passed, and both linked documents exist. The
 Focused Node assertions passed: both documentation links are retained, their targets exist, and README has no conflict markers. Rust tests are compiling in the gate.
 Workspace Rust tests and documentation tests passed, including README link checks. The gate now checks no_std and language bindings; no resolution change is needed.
 The gate stopped because staticcheck tried to write a read-only home cache. Rerun with tool caches redirected to writable temporary storage; repository code stays unchanged.
+The writable-cache rerun passed Go static analysis. Gate validation continues through runtime and binding tests; the README resolution remains complete.
