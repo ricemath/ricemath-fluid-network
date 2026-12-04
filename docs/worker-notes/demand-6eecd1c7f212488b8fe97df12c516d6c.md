@@ -12,3 +12,4 @@ Gate rerun uses temporary caches; no gate or protected source files changed. Nat
 Writable caches resolved staticcheck; Go static analysis passes. Full gate continues through language bindings.
 Go race tests pass; cross-platform Go builds are still running. No additional implementation changes needed.
 C smoke tests, wasm bit replay, and Perl tests pass; full gate MATLAB generator and miss_hit checks pass, MEX C lint running.
+Gate reached GATE GREEN; MATLAB steps took 25 seconds. Octave warned of a retained replay file handle; close it immediately after textscan and rerun gate.
