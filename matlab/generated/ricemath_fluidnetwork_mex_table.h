@@ -372,12 +372,12 @@ static int32_t slice_ldlt_solve(const mxArray **args,
     size_t n0 = vector_count(args[0], 1);
     double *v0 = mxCalloc(n0 * 1 + 1, sizeof(double));
     for (size_t k = 0; k < n0 * 1; ++k) {
-        v0[k] = (double)read_number(args[0], k);
+        v0[k] = read_number(args[0], k);
     }
     size_t n1 = vector_count(args[1], 1);
     double *v1 = mxCalloc(n1 * 1 + 1, sizeof(double));
     for (size_t k = 0; k < n1 * 1; ++k) {
-        v1[k] = (double)read_number(args[1], k);
+        v1[k] = read_number(args[1], k);
     }
     size_t bytes = scratch_bytes(n0 + n1);
     RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};
@@ -386,12 +386,12 @@ static int32_t slice_ldlt_solve(const mxArray **args,
     *result = mxCreateStructMatrix(1, 1, 2, names);
     mxArray *r0 = mxCreateDoubleMatrix((mwSize)n0, 1, mxREAL);
     for (size_t k = 0; k < n0; ++k) {
-        ((double *)mxGetData(r0))[k] = (double)v0[k];
+        ((double *)mxGetData(r0))[k] = v0[k];
     }
     mxSetFieldByNumber(*result, 0, 0, r0);
     mxArray *r1 = mxCreateDoubleMatrix((mwSize)n1, 1, mxREAL);
     for (size_t k = 0; k < n1; ++k) {
-        ((double *)mxGetData(r1))[k] = (double)v1[k];
+        ((double *)mxGetData(r1))[k] = v1[k];
     }
     mxSetFieldByNumber(*result, 0, 1, r1);
     mxFree(v0);
@@ -437,14 +437,14 @@ static int32_t slice_check_slices(const mxArray **args,
     size_t n_junctions = vector_count(junctions, 2);
     RmJunction *v_junctions = mxCalloc(n_junctions + 1, sizeof(RmJunction));
     for (size_t k = 0; k < n_junctions; ++k) {
-        v_junctions[k].elevation = (double)read_number(junctions, k + 0 * n_junctions);
-        v_junctions[k].demand = (double)read_number(junctions, k + 1 * n_junctions);
+        v_junctions[k].elevation = read_number(junctions, k + 0 * n_junctions);
+        v_junctions[k].demand = read_number(junctions, k + 1 * n_junctions);
     }
     const mxArray *fixed = member_array(args[0], "fixed");
     size_t n_fixed = vector_count(fixed, 1);
     RmFixedHead *v_fixed = mxCalloc(n_fixed + 1, sizeof(RmFixedHead));
     for (size_t k = 0; k < n_fixed; ++k) {
-        v_fixed[k].head = (double)read_number(fixed, k + 0 * n_fixed);
+        v_fixed[k].head = read_number(fixed, k + 0 * n_fixed);
     }
     const mxArray *pipes = member_array(args[0], "pipes");
     size_t n_pipes = vector_count(pipes, 7);
@@ -452,10 +452,10 @@ static int32_t slice_check_slices(const mxArray **args,
     for (size_t k = 0; k < n_pipes; ++k) {
         v_pipes[k].start = read_size_t(read_number(pipes, k + 0 * n_pipes));
         v_pipes[k].end = read_size_t(read_number(pipes, k + 1 * n_pipes));
-        v_pipes[k].length = (double)read_number(pipes, k + 2 * n_pipes);
-        v_pipes[k].diameter = (double)read_number(pipes, k + 3 * n_pipes);
-        v_pipes[k].roughness = (double)read_number(pipes, k + 4 * n_pipes);
-        v_pipes[k].minor_loss = (double)read_number(pipes, k + 5 * n_pipes);
+        v_pipes[k].length = read_number(pipes, k + 2 * n_pipes);
+        v_pipes[k].diameter = read_number(pipes, k + 3 * n_pipes);
+        v_pipes[k].roughness = read_number(pipes, k + 4 * n_pipes);
+        v_pipes[k].minor_loss = read_number(pipes, k + 5 * n_pipes);
         v_pipes[k].open = read_int32_t(read_number(pipes, k + 6 * n_pipes));
     }
     size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);
@@ -531,14 +531,14 @@ static int32_t slice_gga_solve(const mxArray **args,
     size_t n_junctions = vector_count(junctions, 2);
     RmJunction *v_junctions = mxCalloc(n_junctions + 1, sizeof(RmJunction));
     for (size_t k = 0; k < n_junctions; ++k) {
-        v_junctions[k].elevation = (double)read_number(junctions, k + 0 * n_junctions);
-        v_junctions[k].demand = (double)read_number(junctions, k + 1 * n_junctions);
+        v_junctions[k].elevation = read_number(junctions, k + 0 * n_junctions);
+        v_junctions[k].demand = read_number(junctions, k + 1 * n_junctions);
     }
     const mxArray *fixed = member_array(args[0], "fixed");
     size_t n_fixed = vector_count(fixed, 1);
     RmFixedHead *v_fixed = mxCalloc(n_fixed + 1, sizeof(RmFixedHead));
     for (size_t k = 0; k < n_fixed; ++k) {
-        v_fixed[k].head = (double)read_number(fixed, k + 0 * n_fixed);
+        v_fixed[k].head = read_number(fixed, k + 0 * n_fixed);
     }
     const mxArray *pipes = member_array(args[0], "pipes");
     size_t n_pipes = vector_count(pipes, 7);
@@ -546,16 +546,16 @@ static int32_t slice_gga_solve(const mxArray **args,
     for (size_t k = 0; k < n_pipes; ++k) {
         v_pipes[k].start = read_size_t(read_number(pipes, k + 0 * n_pipes));
         v_pipes[k].end = read_size_t(read_number(pipes, k + 1 * n_pipes));
-        v_pipes[k].length = (double)read_number(pipes, k + 2 * n_pipes);
-        v_pipes[k].diameter = (double)read_number(pipes, k + 3 * n_pipes);
-        v_pipes[k].roughness = (double)read_number(pipes, k + 4 * n_pipes);
-        v_pipes[k].minor_loss = (double)read_number(pipes, k + 5 * n_pipes);
+        v_pipes[k].length = read_number(pipes, k + 2 * n_pipes);
+        v_pipes[k].diameter = read_number(pipes, k + 3 * n_pipes);
+        v_pipes[k].roughness = read_number(pipes, k + 4 * n_pipes);
+        v_pipes[k].minor_loss = read_number(pipes, k + 5 * n_pipes);
         v_pipes[k].open = read_int32_t(read_number(pipes, k + 6 * n_pipes));
     }
     size_t bytes = scratch_bytes(n_junctions + n_fixed + n_pipes);
     RmSlice_u8 scratch = {mxCalloc(bytes, 1), bytes};
     RmNetwork net = {{v_junctions, n_junctions}, {v_fixed, n_fixed}, {v_pipes, n_pipes}, scratch};
-    RmOptions options = {(double)scalar_member(args[2], "tolerance"), read_size_t(scalar_member(args[2], "max_iterations"))};
+    RmOptions options = {scalar_member(args[2], "tolerance"), read_size_t(scalar_member(args[2], "max_iterations"))};
     size_t nw = 0;
     int32_t code = rm_fluidnetwork_work_len(n_junctions, n_pipes, &nw, detail);
     if (code != 0) { return code; }
@@ -569,16 +569,16 @@ static int32_t slice_gga_solve(const mxArray **args,
     *result = mxCreateStructMatrix(1, 1, 4, names);
     mxArray *r0 = mxCreateDoubleMatrix((mwSize)n_junctions, 1, mxREAL);
     for (size_t k = 0; k < n_junctions; ++k) {
-        ((double *)mxGetData(r0))[k] = (double)heads[k];
+        ((double *)mxGetData(r0))[k] = heads[k];
     }
     mxSetFieldByNumber(*result, 0, 0, r0);
     mxArray *r1 = mxCreateDoubleMatrix((mwSize)n_pipes, 1, mxREAL);
     for (size_t k = 0; k < n_pipes; ++k) {
-        ((double *)mxGetData(r1))[k] = (double)flows[k];
+        ((double *)mxGetData(r1))[k] = flows[k];
     }
     mxSetFieldByNumber(*result, 0, 1, r1);
     mxSetFieldByNumber(*result, 0, 2, mxCreateDoubleScalar((double)stats.iterations));
-    mxSetFieldByNumber(*result, 0, 3, mxCreateDoubleScalar((double)stats.change));
+    mxSetFieldByNumber(*result, 0, 3, mxCreateDoubleScalar(stats.change));
     mxFree(v_junctions);
     mxFree(v_fixed);
     mxFree(v_pipes);
@@ -652,11 +652,11 @@ static int32_t slice_pattern_factor(const mxArray **args,
     size_t n0 = vector_count(args[0], 1);
     double *v0 = mxCalloc(n0 * 1 + 1, sizeof(double));
     for (size_t k = 0; k < n0 * 1; ++k) {
-        v0[k] = (double)read_number(args[0], k);
+        v0[k] = read_number(args[0], k);
     }
     double out = 0;
-    int32_t status = rm_fluidnetwork_pattern_factor(v0, n0, (double)scalar_number(args[1]), (double)scalar_number(args[2]), &out, detail);
-    *result = mxCreateDoubleScalar((double)out);
+    int32_t status = rm_fluidnetwork_pattern_factor(v0, n0, scalar_number(args[1]), scalar_number(args[2]), &out, detail);
+    *result = mxCreateDoubleScalar(out);
     mxFree(v0);
     return status;
 }
@@ -678,11 +678,11 @@ static int32_t slice_curve_tank_volume(const mxArray **args,
     size_t n0 = vector_count(args[0], 2);
     double *v0 = mxCalloc(n0 * 2 + 1, sizeof(double));
     for (size_t k = 0; k < n0 * 2; ++k) {
-        v0[k] = (double)read_number(args[0], k / 2 + (k % 2) * n0);
+        v0[k] = read_number(args[0], k / 2 + (k % 2) * n0);
     }
     double out = 0;
-    int32_t status = rm_fluidnetwork_curve_tank_volume((const double (*)[2])v0, n0, (double)scalar_number(args[1]), &out, detail);
-    *result = mxCreateDoubleScalar((double)out);
+    int32_t status = rm_fluidnetwork_curve_tank_volume((const double (*)[2])v0, n0, scalar_number(args[1]), &out, detail);
+    *result = mxCreateDoubleScalar(out);
     mxFree(v0);
     return status;
 }
@@ -704,11 +704,11 @@ static int32_t slice_curve_tank_level(const mxArray **args,
     size_t n0 = vector_count(args[0], 2);
     double *v0 = mxCalloc(n0 * 2 + 1, sizeof(double));
     for (size_t k = 0; k < n0 * 2; ++k) {
-        v0[k] = (double)read_number(args[0], k / 2 + (k % 2) * n0);
+        v0[k] = read_number(args[0], k / 2 + (k % 2) * n0);
     }
     double out = 0;
-    int32_t status = rm_fluidnetwork_curve_tank_level((const double (*)[2])v0, n0, (double)scalar_number(args[1]), &out, detail);
-    *result = mxCreateDoubleScalar((double)out);
+    int32_t status = rm_fluidnetwork_curve_tank_level((const double (*)[2])v0, n0, scalar_number(args[1]), &out, detail);
+    *result = mxCreateDoubleScalar(out);
     mxFree(v0);
     return status;
 }
@@ -730,11 +730,11 @@ static int32_t slice_curve_tank_fill_time(const mxArray **args,
     size_t n0 = vector_count(args[0], 2);
     double *v0 = mxCalloc(n0 * 2 + 1, sizeof(double));
     for (size_t k = 0; k < n0 * 2; ++k) {
-        v0[k] = (double)read_number(args[0], k / 2 + (k % 2) * n0);
+        v0[k] = read_number(args[0], k / 2 + (k % 2) * n0);
     }
     double out = 0;
-    int32_t status = rm_fluidnetwork_curve_tank_fill_time((const double (*)[2])v0, n0, (double)scalar_number(args[1]), (double)scalar_number(args[2]), &out, detail);
-    *result = mxCreateDoubleScalar((double)out);
+    int32_t status = rm_fluidnetwork_curve_tank_fill_time((const double (*)[2])v0, n0, scalar_number(args[1]), scalar_number(args[2]), &out, detail);
+    *result = mxCreateDoubleScalar(out);
     mxFree(v0);
     return status;
 }
@@ -756,11 +756,11 @@ static int32_t slice_curve_tank_step(const mxArray **args,
     size_t n0 = vector_count(args[0], 2);
     double *v0 = mxCalloc(n0 * 2 + 1, sizeof(double));
     for (size_t k = 0; k < n0 * 2; ++k) {
-        v0[k] = (double)read_number(args[0], k / 2 + (k % 2) * n0);
+        v0[k] = read_number(args[0], k / 2 + (k % 2) * n0);
     }
     double out = 0;
-    int32_t status = rm_fluidnetwork_curve_tank_step((const double (*)[2])v0, n0, (double)scalar_number(args[1]), (double)scalar_number(args[2]), (double)scalar_number(args[3]), &out, detail);
-    *result = mxCreateDoubleScalar((double)out);
+    int32_t status = rm_fluidnetwork_curve_tank_step((const double (*)[2])v0, n0, scalar_number(args[1]), scalar_number(args[2]), scalar_number(args[3]), &out, detail);
+    *result = mxCreateDoubleScalar(out);
     mxFree(v0);
     return status;
 }
