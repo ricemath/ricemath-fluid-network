@@ -8,3 +8,4 @@ Focused GCC -Werror compilation of xll.c and harness.c and cppcheck passed. Wine
 The full gate has passed the fixture, spec, docs, formatting, Rust/C lint and script lint checks and is compiling the Rust test suites. Only the two XLL link commands and their explanatory comment were changed.
 Full-gate standard Rust tests and all 41 documentation tests passed; no_std and remaining language binding checks are in progress. The runtime dependency fix is limited to the authorized XLL gate section.
 First full gate stopped at Go staticcheck because its default cache is outside the writable checkout. Rerun with XDG_CACHE_HOME under target to preserve all gate checks without changing repository settings.
+Full gate rerun is active with a writable cache; awaiting completion of all configured checks.
