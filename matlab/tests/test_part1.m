@@ -121,8 +121,8 @@ function [head, slope] = replay_loss(pipes, index, flow)
     % REPLAY_LOSS Match the native reference callback using the public pipe law.
     law = struct('kind', 0, 'viscosity', 0);
     pipe = cell2struct(num2cell(pipes(double(index) + 1, :)), ...
-                      {'start', 'end', 'length', 'diameter', 'roughness', ...
-                       'minor_loss', 'open'}, 2);
+                       {'start', 'end', 'length', 'diameter', 'roughness', ...
+                        'minor_loss', 'open'}, 2);
     pair = ricemath.fluidnetwork.pipe_loss(law, pipe, flow);
     head = pair(1);
     slope = pair(2);
