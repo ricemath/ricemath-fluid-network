@@ -86,8 +86,10 @@ int main(int argc, char **argv) {
     uint8_t scratch[128];
     check(rm_fluidnetwork_ldlt_solve(a, 4, b, 2, (RmSlice_u8){scratch, sizeof scratch}, NULL) == 0);
     memcpy(expected, a, sizeof a); memcpy(expected + 4, b, sizeof b); bits(solve(&av, &bv), expected, 6);
-    ac[0].xltype = xltypeErr; error_is(solve(&av, &bv), xlerrNum);
-    ac[0].val.num = -1; ac[0].xltype = xltypeNum; error_is(solve(&av, &bv), xlerrValue);
+    XLOPER12 invalid = {.xltype = xltypeErr}; XLOPER12 bad = {.val.array = {&invalid, 1, 1}, .xltype = xltypeMulti};
+    error_is(solve(&bad, &bv), xlerrNum);
+    XLOPER12 negative = {.val.num = -1, .xltype = xltypeNum}; XLOPER12 singular = {.val.array = {&negative, 1, 1}, .xltype = xltypeMulti};
+    error_is(solve(&singular, &singular), xlerrValue);
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
     (void)printf("XLL: 4 registrations and 4 UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
