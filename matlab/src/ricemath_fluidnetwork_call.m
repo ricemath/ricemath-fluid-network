@@ -1,6 +1,10 @@
-function result = ricemath_fluidnetwork_call(name, args)
+function result = ricemath_fluidnetwork_call(name, args, slices)
     % RICEMATH_FLUIDNETWORK_CALL Broadcast real inputs and call the MEX gateway.
     % Copyright (c) 2026 Kevin J. Rice
+    if nargin == 3 && slices
+        result = slice_call(name, args);
+        return
+    end
     precision = 'double';
     shape = 0;
     for index = 1:numel(args)
@@ -23,5 +27,46 @@ function result = ricemath_fluidnetwork_call(name, args)
         result = reshape(result, 1, []);
     else
         result = reshape(result, [size(shape), size(result, 2)]);
+    end
+end
+
+function result = slice_call(name, args)
+    % Prepare compound inputs without broadcasting slice lengths.
+    narrow = any(cellfun(@(value) isa(value, 'single'), args));
+    pending = @() [];
+    if strcmp(name, 'gga_solve')
+        [args{2}, pending] = ricemath_fluidnetwork_guard(args{2});
+    end
+    for index = 1:numel(args)
+        value = args{index};
+        if isstruct(value)
+            fields = fieldnames(value);
+            for field = 1:numel(fields)
+                narrow = narrow || isa(value.(fields{field}), 'single');
+                value.(fields{field}) = double(value.(fields{field}));
+            end
+        elseif isnumeric(value) && isreal(value) && ~issparse(value)
+            value = double(value);
+        elseif ~isa(value, 'function_handle')
+            error('ricemath:fluidnetwork:invalid_input', 'Expected real full numeric input.');
+        end
+        args{index} = value;
+    end
+    try
+        result = ricemath_fluidnetwork_mex(name, narrow, args{:});
+    catch err
+        pending();
+        rethrow(err);
+    end
+    pending();
+    if narrow
+        if isstruct(result)
+            fields = fieldnames(result);
+            for field = 1:numel(fields)
+                result.(fields{field}) = single(result.(fields{field}));
+            end
+        else
+            result = single(result);
+        end
     end
 end
