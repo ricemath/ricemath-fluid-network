@@ -2,27 +2,23 @@
 
 ## Status
 
-The XLL is implemented for **64-bit Excel for Windows only**. It is not published.
-It is never code-signed (owner decision D55). This checkout builds an unsigned add-in;
-there is no signing step or certificate placeholder.
+The XLL is implemented for **64-bit Excel for Windows only**. It is not published. It is never code-signed (owner
+decision D55). This checkout builds an unsigned add-in; there is no signing step or certificate placeholder.
 
 ## Which route
 
-The [Office.js add-in](excel.md) serves Excel on the web, Mac and Windows where
-Office.js custom functions and its shared runtime are available. The XLL serves
-Windows desktop Excel without a web server. Its native calls avoid the JavaScript
-and WebAssembly bridge and can be faster on large sheets; no speed benchmark is claimed.
-Both use the same `FLUIDNETWORK.<ID>` names, so load only one route at a time.
-The XLL calls the [C library](c-api.md) and calculates in double precision (`f64`).
-It computes hydraulic quantities; it does not assess network adequacy.
+The [Office.js add-in](excel.md) serves Excel on the web, Mac and Windows where Office.js custom functions and its
+shared runtime are available. The XLL serves Windows desktop Excel without a web server. Its native calls avoid the
+JavaScript and WebAssembly bridge and can be faster on large sheets; no speed benchmark is claimed. Both use the same
+`FLUIDNETWORK.<ID>` names, so load only one route at a time. The XLL calls the [C library](c-api.md) and calculates in
+double precision (`f64`). It computes hydraulic quantities; it does not assess network adequacy.
 
 ## Functions
 
-Arguments appear in worksheet order. All numeric inputs must be finite. Lengths and
-pressure heads use m, flow uses m^3/s, and time uses s unless stated otherwise.
-Pressure is a head, not Pa. Ranges are copied row by row. Leave adjacent cells empty
-for array results; Excel versions without dynamic arrays need array entry.
-The C function column omits its common `rm_fluidnetwork_` prefix.
+Arguments appear in worksheet order. All numeric inputs must be finite. Lengths and pressure heads use m, flow uses
+m^3/s, and time uses s unless stated otherwise. Pressure is a head, not Pa. Ranges are copied row by row. Leave adjacent
+cells empty for array results; Excel versions without dynamic arrays need array entry. The C function column omits its
+common `rm_fluidnetwork_` prefix.
 
 | Excel name | Arguments with units | C function |
 |---|---|---|
@@ -63,43 +59,35 @@ The C function column omits its common `rm_fluidnetwork_` prefix.
 Counts and indices are dimensionless integers. `WORK_LEN` accepts counts up to
 9007199254740991 and rejects results above that value. Packed counts are at most
 1048576; actual array, allocation and solver limits can be smaller. No worksheet
-form of `gga_solve` is registered: it requires a C loss callback. `EPS_RUN` supplies
-the selected pipe law internally.
+form of `gga_solve` is registered: it requires a C loss callback. `EPS_RUN` supplies the selected pipe law internally.
 
-Loss functions return a row [head loss (m), flow derivative (s/m^2)]. Demand functions
-return [flow (m^3/s), pressure derivative (m^2/s)]. Pump curves return
-[h0 (m), r (m/(m^3/s)^c), c (dimensionless)]. Pump gain returns [head (m), derivative
-(s/m^2)]; pump flow at head returns [flow (m^3/s), derivative (m^2/s)]. Colebrook
-returns [friction factor, Reynolds derivative], both dimensionless. Resistance uses
-m/(m^3/s)^(1/0.54). Tank functions return area (m^2), volume (m^3), level (m) or
-fill time (s), as named. Reynolds number, friction factors and pattern factors are
-dimensionless. `CHECK_SLICES` returns numeric 0 on success. `INP_COUNTS` returns a
-row [junctions,reservoirs,tanks,pipes].
+Loss functions return a row [head loss (m), flow derivative (s/m^2)]. Demand functions return [flow (m^3/s), pressure
+derivative (m^2/s)]. Pump curves return [h0 (m), r (m/(m^3/s)^c), c (dimensionless)]. Pump gain returns [head (m),
+derivative (s/m^2)]; pump flow at head returns [flow (m^3/s), derivative (m^2/s)]. Colebrook returns [friction factor,
+Reynolds derivative], both dimensionless. Resistance uses m/(m^3/s)^(1/0.54). Tank functions return area (m^2), volume
+(m^3), level (m) or fill time (s), as named. Reynolds number, friction factors and pattern factors are dimensionless.
+`CHECK_SLICES` returns numeric 0 on success. `INP_COUNTS` returns a row [junctions,reservoirs,tanks,pipes].
 
-A counted record sequence starts with its record count. A network packs counted
-junctions [elevation m,demand m^3/s], counted fixed heads [head m], then counted pipes
-[start,end,length m,diameter m,roughness,minor_loss,open]. Node indices start at zero,
-junctions first, fixed heads next. `open` is 0 or 1; minor_loss is dimensionless.
-Roughness is C (dimensionless), absolute roughness (m), or Manning n (s/m^(1/3)).
-A law is [code,viscosity m^2/s]: 0 Hazen-Williams, 1 Darcy-Weisbach, 2 Manning.
-The input headloss codes are also 0 H-W, 1 D-W, 2 C-M.
+A counted record sequence starts with its record count. A network packs counted junctions [elevation m,demand m^3/s],
+counted fixed heads [head m], then counted pipes [start,end,length m,diameter m,roughness,minor_loss,open]. Node indices
+start at zero, junctions first, fixed heads next. `open` is 0 or 1; minor_loss is dimensionless. Roughness is C
+(dimensionless), absolute roughness (m), or Manning n (s/m^(1/3)). A law is [code,viscosity m^2/s]: 0 Hazen-Williams, 1
+Darcy-Weisbach, 2 Manning. The input headloss codes are also 0 H-W, 1 D-W, 2 C-M.
 
 Flow unit codes are 0 CFS, 1 GPM, 2 MGD, 3 IMGD, 4 AFD, 5 LPS, 6 LPM, 7 MLD,
 8 CMH, 9 CMD. `FLOW_UNIT_FACTOR` gives (m^3/s) per input unit. `INP_READ` retains
-file values and units; it does not convert the network to SI. Its row contains,
-for each table in junction/reservoir/tank/pipe order, all ID byte-offset/length
-pairs followed by the numeric records, then the flow-unit and headloss codes.
-Reservoir records contain head; tank records use the five fields above.
+file values and units; it does not convert the network to SI. Its row contains, for each table in
+junction/reservoir/tank/pipe order, all ID byte-offset/length pairs followed by the numeric records, then the flow-unit
+and headloss codes. Reservoir records contain head; tank records use the five fields above.
 
-`LDLT_SOLVE` returns a column of the overwritten matrix followed by the solution.
-The matrix has at least n*n entries for an n-entry right-hand side; n is at most
+`LDLT_SOLVE` returns a column of the overwritten matrix followed by the solution. The matrix has at least n*n entries
+for an n-entry right-hand side; n is at most
 1024. `EPS_RUN` packs counted junctions, reservoirs, tanks and pipes, then law,
-counted pattern factors, pattern_step s, hydraulic_step s and integer steps.
-Its work buffers contain counted scratch values, counted junction records and
-counted fixed-head records. Result buffers contain counted heads, counted flows,
-then remaining tank levels. The returned row concatenates heads, flows and levels,
-each in step order. Range inputs are copied; worksheet cells are not overwritten.
-The adapter limits packed output to 16384 values and range inputs to 1048576 cells.
+counted pattern factors, pattern_step s, hydraulic_step s and integer steps. Its work buffers contain counted scratch
+values, counted junction records and counted fixed-head records. Result buffers contain counted heads, counted flows,
+then remaining tank levels. The returned row concatenates heads, flows and levels, each in step order. Range inputs are
+copied; worksheet cells are not overwritten. The adapter limits packed output to 16384 values and range inputs to
+1048576 cells.
 
 ## Errors
 
@@ -108,8 +96,8 @@ The adapter limits packed output to 16384 values and range inputs to 1048576 cel
 | Invalid numeric input or no finite result (`invalid_input`, `no_value`), including malformed numeric ranges | `#NUM!` |
 | Other C failures, including singular matrix, no convergence, parse failure, or allocation failure | `#VALUE!` |
 
-The XLL returns Excel error cells. It does not expose the C error detail structure
-in the worksheet. A bad scalar conversion can also be rejected by Excel itself.
+The XLL returns Excel error cells. It does not expose the C error detail structure in the worksheet. A bad scalar
+conversion can also be rejected by Excel itself.
 
 ## Build
 
@@ -119,26 +107,24 @@ From the repository root, run the project gate:
 nice -n 10 tools/gate.sh
 ```
 
-The XLL steps require `x86_64-w64-mingw32-gcc`, the installed Rust target
-`x86_64-pc-windows-gnu`, and Wine for execution. They build the C static library:
+The XLL steps require `x86_64-w64-mingw32-gcc`, the installed Rust target `x86_64-pc-windows-gnu`, and Wine for
+execution. They build the C static library:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-fluid-network-capi
 nice -n 10 cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-fluid-network-capi --crate-type staticlib -- --print native-static-libs
 ```
 
-The gate uses the native link libraries printed by rustc, then invokes the MinGW
-compiler on `excel-xll/src/xll.c` with `-shared -static-libgcc` and on
-`excel-xll/tests/harness.c` with `-static-libgcc`. The output add-in is
-`target/xll/ricemath_fluidnetwork.xll`; the test executable is `target/xll/harness.exe`.
-The static library is under `target/x86_64-pc-windows-gnu/release/`.
-The gate prints SKIPPED for unavailable optional tools. A green run proves XLL
+The gate uses the native link libraries printed by rustc, then invokes the MinGW compiler on `excel-xll/src/xll.c` with
+`-shared -static-libgcc` and on `excel-xll/tests/harness.c` with `-static-libgcc`. The output add-in is
+`target/xll/ricemath_fluidnetwork.xll`; the test executable is `target/xll/harness.exe`. The static library is under
+`target/x86_64-pc-windows-gnu/release/`. The gate prints SKIPPED for unavailable optional tools. A green run proves XLL
 execution only when the cross compiler, target and Wine steps actually run.
 
 ## Install and unblock
 
-These are **owner steps**, performed in Windows desktop Excel after reviewing the
-build. The XLL is never signed (D55); there is no certificate to install.
+These are **owner steps**, performed in Windows desktop Excel after reviewing the build. The XLL is never signed (D55);
+there is no certificate to install.
 
 1. Copy `ricemath_fluidnetwork.xll` to a trusted local folder that you control.
 2. For a downloaded file, right-click the copied XLL in File Explorer, select
@@ -154,33 +140,26 @@ build. The XLL is never signed (D55); there is no certificate to install.
 
 ## The declarations
 
-`excel-xll/src/xll_abi.h` contains our own interoperability declarations, written
-from facts in the public Microsoft Excel C API reference, as recorded in
-[PROVENANCE.md](../PROVENANCE.md). No Microsoft SDK file is in the tree or fetched
-by the build. These declarations are project text under the repository's MIT OR
-Apache-2.0 licence; they are not a redistributed Microsoft SDK.
-Compile-time size checks pin 64-bit pointers, 2-byte XCHAR, the XLOPER12 type field
-at offset 24, and total XLOPER12 size 32 bytes. This pins the supported layout;
-it does not claim a 32-bit ABI or a live Excel integration test.
+`excel-xll/src/xll_abi.h` contains our own interoperability declarations, written from facts in the public Microsoft
+Excel C API reference, as recorded in [PROVENANCE.md](../PROVENANCE.md). No Microsoft SDK file is in the tree or fetched
+by the build. These declarations are project text under the repository's MIT OR Apache-2.0 licence; they are not a
+redistributed Microsoft SDK. Compile-time size checks pin 64-bit pointers, 2-byte XCHAR, the XLOPER12 type field at
+offset 24, and total XLOPER12 size 32 bytes. This pins the supported layout; it does not claim a 32-bit ABI or a live
+Excel integration test.
 
 ## Lint and tests
 
-The gate uses C11, `-O2`, `-Wall -Wextra -Wpedantic -Werror`,
-`-Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes`,
-`-Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference`,
-`-Wdouble-promotion -Wvla -fanalyzer`, with `-Icapi/include -Iexcel-xll/src`.
-It runs clang-tidy with `excel-xll/.clang-tidy`, Windows target headers and warnings
-as errors, and cppcheck with `--platform=win64`, C11, warning/style/performance/
-portability checks and `--error-exitcode=1`. Exception syntax is
-`// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`;
-exceptions must also meet the fixed lint baseline.
+The gate uses C11, `-O2`, `-Wall -Wextra -Wpedantic -Werror`, `-Wconversion -Wsign-conversion -Wshadow
+-Wstrict-prototypes -Wmissing-prototypes`, `-Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference`,
+`-Wdouble-promotion -Wvla -fanalyzer`, with `-Icapi/include -Iexcel-xll/src`. It runs clang-tidy with
+`excel-xll/.clang-tidy`, Windows target headers and warnings as errors, and cppcheck with `--platform=win64`, C11,
+warning/style/performance/ portability checks and `--error-exitcode=1`. Exception syntax is `// NOLINT(<check>):
+<reason>` or `// cppcheck-suppress <id> ; <reason>`; exceptions must also meet the fixed lint baseline.
 
-The harness exports the Excel callback stub, loads the real XLL, checks every
-registration and exercises exported UDFs. It replays generated f64 fixture results
-against the native C results bit for bit; f32 cases and the unregistered callback
-solver are skipped explicitly. It checks error mappings and malformed arguments.
-This tests the DLL boundary under Wine; installing in actual Excel remains an
-owner step.
+The harness exports the Excel callback stub, loads the real XLL, checks every registration and exercises exported UDFs.
+It replays generated f64 fixture results against the native C results bit for bit; f32 cases and the unregistered
+callback solver are skipped explicitly. It checks error mappings and malformed arguments. This tests the DLL boundary
+under Wine; installing in actual Excel remains an owner step.
 
 Run the same replay and document check from the repository root:
 
@@ -189,18 +168,16 @@ nice -n 10 cargo run --offline --locked -j 2 --quiet -p ricemath-fluid-network-w
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_fluidnetwork.xll target/xll/fixture_results.tsv tests/fixtures
 ```
 
-The Wine prefix is `target/xll/wine`. The DLL overrides disable `mscoree` and
-`mshtml`. The harness's `docs.c` check requires one function-table row per registered
-Excel ID and compares the following text block with results of exported UDF calls.
-It prints the first differing line and fails if the document or example is absent.
+The Wine prefix is `target/xll/wine`. The DLL overrides disable `mscoree` and `mshtml`. The harness's `docs.c` check
+requires one function-table row per registered Excel ID and compares the following text block with results of exported
+UDF calls. It prints the first differing line and fails if the document or example is absent.
 
 ## Example
 
-These are synthetic inputs, not network design recommendations. Prefix each
-function call with `=` in Excel; local formula separators can differ. Multi-value
-results spill across columns. The harness prints numeric results with 12 significant
-digits (`%.12g`), omitting trailing zeroes. The examples cover demand, Darcy and
-minor-loss modules, followed by an invalid negative emitter coefficient.
+These are synthetic inputs, not network design recommendations. Prefix each function call with `=` in Excel; local
+formula separators can differ. Multi-value results spill across columns. The harness prints numeric results with 12
+significant digits (`%.12g`), omitting trailing zeroes. The examples cover demand, Darcy and minor-loss modules,
+followed by an invalid negative emitter coefficient.
 
 <!-- expected output of the XLL harness example -->
 ```text

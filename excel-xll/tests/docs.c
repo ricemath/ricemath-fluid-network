@@ -22,22 +22,19 @@ static int docs_result(char *line, size_t capacity, const char *formula,
 }
 
 static int docs_examples(HMODULE dll, char lines[4][256]) {
-    XLOPER12 *(WINAPI *emitter)(double, double, double) = NULL;
-    XLOPER12 *(WINAPI *reynolds_udf)(double, double, double) = NULL;
-    XLOPER12 *(WINAPI *minor)(double, double, double) = NULL;
-    load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter);
-    load(dll, "xll_reynolds", (void *)&reynolds_udf, sizeof reynolds_udf);
-    load(dll, "xll_minor_loss", (void *)&minor, sizeof minor);
-    if (emitter == NULL || reynolds_udf == NULL || minor == NULL) { return 0; }
-    if (!docs_result(lines[0], 256, "FLUIDNETWORK.EMITTER_FLOW(0.2,0.5,9)",
-                     emitter(0.2, 0.5, 9))) { return 0; }
-    if (!docs_result(lines[1], 256, "FLUIDNETWORK.REYNOLDS(0.01,0.1,0.000001)",
-                     reynolds_udf(0.01, 0.1, 0.000001))) { return 0; }
-    if (!docs_result(lines[2], 256, "FLUIDNETWORK.MINOR_LOSS(0.01,0.1,2)",
-                     minor(0.01, 0.1, 2))) { return 0; }
-    const XLOPER12 *invalid = emitter(-1, 0.5, 9);
-    return invalid != NULL && invalid->xltype == xltypeErr && invalid->val.err == xlerrNum &&
-           docs_result(lines[3], 256, "FLUIDNETWORK.EMITTER_FLOW(-1,0.5,9)", invalid);
+    const double emitter[] = {0.2, 0.5, 9};
+    const double reynolds[] = {0.01, 0.1, 0.000001};
+    const double minor[] = {0.01, 0.1, 2};
+    const double invalid[] = {-1, 0.5, 9};
+    return docs_result(lines[0], 256, "FLUIDNETWORK.EMITTER_FLOW(0.2,0.5,9)",
+                       invoke_emitter_flow(dll, emitter, NULL, NULL)) &&
+           docs_result(lines[1], 256, "FLUIDNETWORK.REYNOLDS(0.01,0.1,0.000001)",
+                       invoke_reynolds(dll, reynolds, NULL, NULL)) &&
+           docs_result(lines[2], 256, "FLUIDNETWORK.MINOR_LOSS(0.01,0.1,2)",
+                       invoke_minor_loss(dll, minor, NULL, NULL)) &&
+           docs_result(lines[3], 256, "FLUIDNETWORK.EMITTER_FLOW(-1,0.5,9)",
+                       invoke_emitter_flow(dll, invalid, NULL, NULL)) &&
+           strstr(lines[3], "#NUM!") != NULL;
 }
 
 static int docs_functions(const char *line, unsigned *documented) {
