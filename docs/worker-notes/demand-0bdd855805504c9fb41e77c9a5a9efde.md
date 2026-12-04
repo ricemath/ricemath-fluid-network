@@ -3,3 +3,4 @@ I will keep arithmetic, public declarations, fixtures, and unrelated source file
 I will run the focused type and JavaScript checks, then the declared repository gate.
 The configured tsc command passes because the sibling declaration file masks the JavaScript implementation; I am checking the implementation explicitly before adding types.
 Reproduced all 37 errors with explicit implementation checking. Added JSDoc for ABI exports, table tuples, result shapes, callbacks and recursive arguments; resolving TypeScript's recursive flat inference without changing execution.
+Explicit strict implementation type checking and lint checker pass. The full gate is running; JavaScript syntax-tree comparison confirms runtime code identical to the original, with public API files and the existing three Rust baseline exceptions unchanged.

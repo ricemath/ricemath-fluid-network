@@ -138,7 +138,9 @@ function flatten(args) {
  * @param {{ hostCall?: (slot: number, x: number) => number }} [options] The callback of gga_solve.
  */
 export async function load(source, options = {}) {
-  const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(/** @type {BufferSource} */ (source));
+  const module = source instanceof WebAssembly.Module
+    ? source
+    : await WebAssembly.compile(/** @type {BufferSource} */ (source));
   const hostCall = options.hostCall ?? (() => Number.NaN);
   const instance = await WebAssembly.instantiate(module, {
     env: {
@@ -206,7 +208,11 @@ export async function load(source, options = {}) {
       const length = exports.rm_fluidnetwork_wasm_result_len();
       return Array.from(new Float64Array(memory.buffer, start, length));
     };
-    /** @type {{ call: Functions['call'] } & Partial<Record<Exclude<keyof Functions, 'call'>, (...args: Arg[]) => Result>>} */
+    /**
+     * @type {{ call: Functions['call'] } & Partial<Record<
+     *   Exclude<keyof Functions, 'call'>, (...args: Arg[]) => Result
+     * >>}
+     */
     const api = { call: (name, args) => shape(null, call(name, args)).values };
     for (const [member, name, , result] of TABLE) {
       api[member] = (...args) => shape(result, call(name, args));
