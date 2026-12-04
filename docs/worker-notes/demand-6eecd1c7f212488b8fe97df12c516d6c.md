@@ -5,3 +5,4 @@ Reused structfun for precision conversion and unified slice buffer staging; focu
 Shape tests, generation check and MATLAB lint pass; buffer result fields now share one emission path.
 Rebuilt MEX and replayed 2,826 native cases across 31 functions successfully; reused replay argument decoding.
 Gate reached Go lint but staticcheck could not write its sandboxed cache; rerunning with writable cache paths.
+- 2026-12-04T14:53:24Z launcher: no commit for 60 s; 516 s elapsed. Files changed so far: README.md, docs/excel.md, docs/worker-notes/demand-6eecd1c7f212488b8fe97df12c516d6c.md, excel/examples/example.ts, excel/tests/docs.test.ts, matlab/generated/ricemath_fluidnetwork_mex_table.h, matlab/src/mex_core.c, matlab/src/ricemath_fluidnetwork_call.m, matlab/src/ricemath_fluidnetwork_guard.m, matlab/tests/test_part1.m, matlab/tests/test_shapes.m, tools/matlab/gen_mex.py.
