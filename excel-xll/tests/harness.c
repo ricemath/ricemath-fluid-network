@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <wchar.h>
 #include "xll_abi.h"
 #include <minwindef.h>
@@ -9,7 +10,6 @@
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
-#include <stddef.h>
 #include <stdint.h>
 
 static unsigned seen[4];
