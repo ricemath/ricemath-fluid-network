@@ -165,7 +165,7 @@ def main() -> int:
     different = False
     for name in sorted(paths | files.keys()):
         path = DEST / name
-        old = path.read_text() if path.is_file() else ""
+        old = path.read_bytes().decode("utf-8") if path.is_file() else ""
         new = files.get(name, "")
         if old != new or name not in files:
             different = True
@@ -176,7 +176,7 @@ def main() -> int:
                 print(f"generated file mismatch: {name}")
             elif name in files:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(new)
+                path.write_bytes(new.encode("utf-8"))
             else:
                 path.unlink()
     return int(options.check and different)
