@@ -206,6 +206,27 @@ def adapter(name: str, params: list[str], fields: dict, *, single: bool) -> tupl
     return "\n".join(lines), expressions
 
 
+def validation(params: list[str], fields: dict) -> list[str]:
+    """Reject malformed records and fixed arrays before extracting their entries."""
+    lines = []
+    for param in params:
+        name, entries, ctype = argument(param, fields, single=False)
+        if ctype in fields:
+            names = ", ".join(f"'{field}'" for _, field in fields[ctype])
+            condition = (f"~isstruct({name}) || ~isscalar({name}) || "
+                         f"~all(isfield({name}, {{{names}}}))")
+        elif "[" in param:
+            shape = f"isequal(size({name}), [3, 2])" if name == "points" else (
+                f"isvector({name}) && numel({name}) == {len(entries)}")
+            condition = f"~isnumeric({name}) || ~isreal({name}) || ~({shape})"
+        else:
+            continue
+        lines.extend([f"if {condition}",
+                      ("    error('ricemath:fluidnetwork:invalid_input', "
+                       f"'Invalid {name} shape or fields.');"), "end"])
+    return lines
+
+
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Build all outputs in memory without running the library."""
     header = (ROOT / "capi/include/ricemath_fluidnetwork.h").read_text()
@@ -238,6 +259,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                          "% Errors: ricemath:fluidnetwork:<C kind name> with C detail.",
                          f"% {COPYRIGHT}"])
         call = f"result = ricemath_fluidnetwork_call('{name}', {{{', '.join(expressions)}}});"
+        helptext.extend(validation(params[:-2], fields))
         helptext.extend([call,
                          "end", ""])
         files[f"+ricemath/+fluidnetwork/{name}.m"] = "\n".join(helptext)
@@ -283,7 +305,7 @@ def main() -> int:
     different = False
     for name in sorted(paths | files.keys()):
         path = DEST / name
-        old = path.read_text() if path.is_file() else ""
+        old = path.read_bytes().decode("utf-8") if path.is_file() else ""
         new = files.get(name, "")
         if old != new or name not in files:
             different = True
@@ -294,7 +316,7 @@ def main() -> int:
                 print(f"generated file mismatch: {name}")
             elif name in files:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(new)
+                path.write_bytes(new.encode("utf-8"))
             else:
                 path.unlink()
     return int(options.check and different)
