@@ -148,8 +148,8 @@ export function darcy_weisbach_loss(
 
 /** Calculate Colebrook friction and its Reynolds derivative.
  * @customfunction COLEBROOK_FRICTION_FACTOR
- * @param re Finite Reynolds number > 0, dimensionless.
- * @param rel_roughness Finite roughness/diameter >= 0, dimensionless.
+ * @param re Finite Reynolds number >= 4000, dimensionless.
+ * @param rel_roughness Finite roughness/diameter in [0,1], dimensionless.
  * @returns One row [factor, derivative], dimensionless. */
 export function colebrook_friction_factor(re: number, rel_roughness: number): number[][] {
   return call(() => row(engine().f64.colebrookFrictionFactor(re, rel_roughness)));
@@ -158,7 +158,7 @@ export function colebrook_friction_factor(re: number, rel_roughness: number): nu
 /** Calculate the Churchill Darcy factor.
  * @customfunction CHURCHILL_FRICTION_FACTOR
  * @param re Finite Reynolds number > 0, dimensionless.
- * @param rel_roughness Finite roughness/diameter >= 0, dimensionless.
+ * @param rel_roughness Finite roughness/diameter in [0,1], dimensionless.
  * @returns Darcy factor, dimensionless. */
 export function churchill_friction_factor(re: number, rel_roughness: number): number {
   return call(() => engine().f64.churchillFrictionFactor(re, rel_roughness));
@@ -167,7 +167,7 @@ export function churchill_friction_factor(re: number, rel_roughness: number): nu
 /** Calculate the Haaland Darcy factor.
  * @customfunction HAALAND_FRICTION_FACTOR
  * @param re Finite Reynolds number > 0, dimensionless.
- * @param rel_roughness Finite roughness/diameter >= 0, dimensionless.
+ * @param rel_roughness Finite roughness/diameter in [0,1], dimensionless.
  * @returns Darcy factor, dimensionless. */
 export function haaland_friction_factor(re: number, rel_roughness: number): number {
   return call(() => engine().f64.haalandFrictionFactor(re, rel_roughness));
@@ -362,7 +362,7 @@ export function curve_tank_level(curve: number[][], volume: number): number {
  * @customfunction TANK_FILL_TIME
  * @param tank [elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.
  * @param level Finite level within tank limits, m.
- * @param inflow Finite nonzero inflow, m^3/s; sign selects the limit.
+ * @param inflow Finite inflow, m^3/s; sign selects the limit; zero gives NoValue.
  * @returns Time, s; zero at the limit. */
 export function tank_fill_time(tank: number[][], level: number, inflow: number): number {
   return call(() => engine().f64.tankFillTime(tank, level, inflow));
@@ -372,7 +372,7 @@ export function tank_fill_time(tank: number[][], level: number, inflow: number):
  * @customfunction CURVE_TANK_FILL_TIME
  * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
  * @param level Finite level within tank limits, m.
- * @param inflow Finite nonzero inflow, m^3/s; sign selects the limit.
+ * @param inflow Finite inflow, m^3/s; sign selects the limit; zero gives NoValue.
  * @returns Time, s; zero at the limit. */
 export function curve_tank_fill_time(curve: number[][], level: number, inflow: number): number {
   return call(() => engine().f64.curveTankFillTime(curveSlots(curve), level, inflow));

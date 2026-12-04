@@ -32,7 +32,7 @@ function inputs(name: string, a: number[]): Input[] {
   if (name === "ldlt_solve") return [list(), take(a.length - pos)];
   if (name === "check_slices")
     return [
-      [...records(2)[0]!, ...records(1)[0]!, ...records(7)[0]!].map((v): number[] => [v]),
+      [records(2), records(1), records(7)].flat(2).map((v): number[] => [v]),
       list(),
       list(),
       take(a.length - pos),
@@ -86,26 +86,26 @@ await test("Given native R lines, when custom functions run, then bits and Excel
     }
     const fn = bindings[name];
     assert.ok(fn, `missing custom function ${name}`);
-    const args = inputs(name, decode(row[4]!));
+    const args = inputs(name, decode(row[4] ?? ""));
     if (row[6] !== "0") {
       const code = row[6] === "1" || row[6] === "4" ? "#NUM!" : "#VALUE!";
       assert.throws(
         (): unknown => fn(...args),
         new RegExp(code.replace(/[!#]/g, "\\$&")),
-        `${name} ${row[3]}`,
+        `${name} ${row[3] ?? "missing"}`,
       );
     } else {
       const actual = fn(...args);
       assert.deepEqual(
         typeof actual === "number" ? [actual] : typeof actual === "boolean" ? [] : actual.flat(),
-        decode(row[5]!),
-        `${name} ${row[3]}`,
+        decode(row[5] ?? ""),
+        `${name} ${row[3] ?? "missing"}`,
       );
     }
     replayed++;
   }
   console.log(
-    `Excel replay: ${replayed} f64 R lines with equal bits; ${callbacks} callback lines excluded; 0 unbound`,
+    `Excel replay: ${String(replayed)} f64 R lines with equal bits; ${String(callbacks)} callback lines excluded; 0 unbound`,
   );
 });
 
@@ -120,8 +120,8 @@ await test("Given fixture tables, when read, then every row has a native referen
   ];
   let count = 0;
   for (const file of files) {
-    const f64 = await rows(new URL(`../../tests/${file}.tsv`, import.meta.url));
-    const f32 = await rows(new URL(`../../tests/${file}_f32.tsv`, import.meta.url));
+    const f64 = await rows(new URL(`../../../tests/${file}.tsv`, import.meta.url));
+    const f32 = await rows(new URL(`../../../tests/${file}_f32.tsv`, import.meta.url));
     assert.equal(f64.length, f32.length);
     count += f64.length;
   }
