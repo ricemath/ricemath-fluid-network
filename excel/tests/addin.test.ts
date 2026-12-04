@@ -4,7 +4,6 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-
 function sandbox(run: (root: string) => void): void {
   const root = mkdtempSync(join(tmpdir(), "fluid-addin-"));
   try {
