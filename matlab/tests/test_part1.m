@@ -31,10 +31,9 @@ function test_part1()
         caught = false;
         try
             result = feval(['ricemath.fluidnetwork.', name], args{:});
-            if strcmp(name, 'ldlt_solve')
-                result = [result.a; result.b];
-            elseif strcmp(name, 'gga_solve')
-                result = [result.heads; result.flows; result.iterations; result.change];
+            if isstruct(result)
+                fields = struct2cell(result);
+                result = vertcat(fields{:});
             end
         catch err
             caught = true;
@@ -120,11 +119,9 @@ end
 
 function [head, slope] = replay_loss(pipes, index, flow)
     % REPLAY_LOSS Match the native reference callback using the public pipe law.
-    law = struct('kind', 0, 'viscosity', 0);
-    pipe = cell2struct(num2cell(pipes(double(index) + 1, :)), ...
-                       {'start', 'end', 'length', 'diameter', 'roughness', ...
-                        'minor_loss', 'open'}, 2);
-    pair = ricemath.fluidnetwork.pipe_loss(law, pipe, flow);
+    args = wrapper_args('pipe_loss', [{0, 0}, ...
+                        num2cell(pipes(double(index) + 1, :)), {flow}]);
+    pair = ricemath.fluidnetwork.pipe_loss(args{:});
     head = pair(1);
     slope = pair(2);
 end
