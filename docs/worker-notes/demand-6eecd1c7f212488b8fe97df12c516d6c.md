@@ -10,3 +10,4 @@ Reviewed final replay diff: changes are confined to the authorized MATLAB replay
 Full gate passed Rust checks, then Go staticcheck failed writing its read-only cache. Rerun with writable temporary XDG and Go lint caches.
 Gate rerun uses temporary caches; no gate or protected source files changed. Native replay and focused shape/error/callback tests have passed.
 Writable caches resolved staticcheck; Go static analysis passes. Full gate continues through language bindings.
+Go race tests pass; cross-platform Go builds are still running. No additional implementation changes needed.
