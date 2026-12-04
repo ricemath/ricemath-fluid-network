@@ -1,6 +1,7 @@
-#include <stddef.h>
 #include <wchar.h>
 #include "xll_abi.h"
+#include <stddef.h>
+#include <corecrt.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
