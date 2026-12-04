@@ -63,3 +63,31 @@ end
 %! [status, text] = system([command, ' --check']);
 %! assert(status, 1); assert(~isempty(strfind(text, '-# simulated edit')));
 %! rmdir(root, 's');
+
+%!test
+%! % Given incompatible shapes, when broadcast, then the gateway identifier is stable.
+%! caught = false;
+%! try
+%!     ricemath.fluidnetwork.reynolds(ones(2, 3), ones(4, 1), 1);
+%! catch err
+%!     caught = true;
+%!     assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+%! end
+%! assert(caught);
+
+%!test
+%! % Given a malformed fixed array, when wrapped, then no entries are silently ignored.
+%! calls = {@() ricemath.fluidnetwork.pump_gain([1, 2, 3, 4], 1, 1), ...
+%!          @() ricemath.fluidnetwork.pump_curve_three_points(ones(4, 2)), ...
+%!          @() ricemath.fluidnetwork.pump_gain('abc', 1, 1), ...
+%!          @() ricemath.fluidnetwork.tank_area(struct('diameter', 1))};
+%! for index = 1:numel(calls)
+%!     caught = false;
+%!     try
+%!         calls{index}();
+%!     catch err
+%!         caught = true;
+%!         assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+%!     end
+%!     assert(caught);
+%! end
