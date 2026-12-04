@@ -65,7 +65,10 @@ static XLOPER12 *replay_call(HMODULE dll, const char *name, double *a, size_t n,
     size_t ends[4]; XLOPER12 q[4];
     if (!replay_parts(fn,a,n,ends)) { return NULL; }
     size_t start = 0;
-    for (size_t i = 0; i < 4; ++i) { q[i] = replay_range(a+start,ends[i]-start,&storage[i]); start = ends[i]; }
+    for (size_t i = 0; i < 4; ++i) {
+        size_t offset = (i == 0 && (fn == 12 || fn == 15 || fn == 27 || fn == 28 || fn == 29 || fn == 31 || fn == 32)) || (fn == 11 && (i == 1 || i == 2)) ? 1 : 0;
+        if (ends[i]-start < offset) { return NULL; } q[i] = replay_range(a+start+offset,ends[i]-start-offset,&storage[i]); start = ends[i];
+    }
 #define UDF(f, id, shape, help) if (strcmp(name,#f) == 0) { XLOPER12 *(WINAPI *p)(PARAM_##shape) = NULL; load(dll,"xll_" #f,&p,sizeof p); return p == NULL ? NULL : CALL_##shape; }
 #include "udf_list.h"
 #undef UDF
@@ -93,6 +96,7 @@ static int replay(HMODULE dll, const char *path) {
             size_t nv = v->xltype == xltypeNum ? 1 : v->xltype == xltypeMulti ? (size_t)v->val.array.rows*(size_t)v->val.array.columns : 0; ok = nv == ne;
             for (size_t i = 0; ok && i < ne; ++i) { const XLOPER12 *cell = v->xltype == xltypeNum ? v : v->val.array.lparray+i; uint64_t x=0,y=0; memcpy(&x,&cell->val.num,8); memcpy(&y,expected+i,8); ok = cell->xltype == xltypeNum && x == y; }
         }
+        if (ok && code == 0 && ne == 0) { ok = v->xltype == xltypeNum && v->val.num == 0; }
         if (ok && code == 0) { ++valid[fn]; }
         if (!ok) { if (differences < 10) { (void)fprintf(stderr,"replay difference: %s case %s\n",fixture_names[fn],fields[3]); } ++differences; }
         for (size_t i = 0; i < 4; ++i) { free(storage[i]); } ++rows_replayed;
