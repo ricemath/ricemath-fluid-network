@@ -7,5 +7,11 @@ function result = pipe_loss(law, pipe, q)
 % Output: C out entries in the last dimension; input shape retained.
 % Errors: ricemath:fluidnetwork:<C kind name> with C detail.
 % Copyright (c) 2026 Kevin J. Rice
+if ~isstruct(law) || ~isscalar(law) || ~all(isfield(law, {'kind', 'viscosity'}))
+    error('ricemath:fluidnetwork:invalid_input', 'Invalid law shape or fields.');
+end
+if ~isstruct(pipe) || ~isscalar(pipe) || ~all(isfield(pipe, {'start', 'end', 'length', 'diameter', 'roughness', 'minor_loss', 'open'}))
+    error('ricemath:fluidnetwork:invalid_input', 'Invalid pipe shape or fields.');
+end
 result = ricemath_fluidnetwork_call('pipe_loss', {law.kind, law.viscosity, pipe.start, pipe.end, pipe.length, pipe.diameter, pipe.roughness, pipe.minor_loss, pipe.open, q});
 end
