@@ -12,3 +12,4 @@ Generated-file mismatch checks and simulated missing-tool skips pass; the full g
 Scope review: changes are limited to the generator, eight regenerated wrappers, call helper, tests, and required worker notes; no gate or AGENTS edits are needed. All three MATLAB lint tools report clean results.
 Focused verification: 6/6 Octave blocks pass in 29.26 seconds, replaying 2556 native cases across 23 bound functions. Generated-file check, ruff, mh_style, mh_lint, and mh_metric pass.
 Full gate remains in first-time Go cross builds; no failures since redirecting the cache. Final whitespace and generated-output checks pass.
+Full gate passed Go cross builds, 1177 C smoke checks, and C documentation examples; Perl checks are running before the MATLAB steps. No changes beyond the named MATLAB paths and required notes.
