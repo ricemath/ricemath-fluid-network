@@ -14,3 +14,4 @@ MATLAB replay completed with 2826 bound rows and 0 differences. All 20 Excel tes
 XLL lint passed, but Wine could not write its server directory under read-only /run/user/1000. Rerunning the unchanged gate with both cache and runtime directories under target/; all preceding stages passed.
 Final gate rerun again passed Rust, Go, C and WebAssembly stages; 3196 JavaScript rows remain bit-identical. Writable cache/runtime overrides are invocation-only and change no tracked configuration.
 Final rerun passed Perl again; MATLAB full replay is running. No additional product edits since the focused test passed.
+Final rerun again passed MATLAB replay and Excel tests; waiting for XLL lint and Wine harness with writable runtime directory.
