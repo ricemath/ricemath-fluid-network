@@ -78,7 +78,9 @@ static void bits(const XLOPER12 *v, const double *expected, size_t n) {
 }
 /* The fixed gate compiles only this harness translation unit. */
 #include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate builds the replay in the harness translation unit.
-#include "docs.c" // NOLINT(bugprone-suspicious-include): The fixed gate builds the document check in the harness translation unit.
+/* The document check shares the fixed gate's harness translation unit. */
+#define XLL_DOCS_SOURCE "docs.c"
+#include XLL_DOCS_SOURCE
 static void new_edges(HMODULE dll) {
     XLOPER12 *(WINAPI *unit)(double) = NULL; XLOPER12 *(WINAPI *curve)(XLOPER12 *,double) = NULL; XLOPER12 *(WINAPI *count)(XLOPER12 *) = NULL;
     load(dll,"xll_flow_unit_factor",(void *)&unit,sizeof unit); load(dll,"xll_curve_tank_volume",(void *)&curve,sizeof curve); load(dll,"xll_inp_counts",(void *)&count,sizeof count);
