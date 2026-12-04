@@ -17,11 +17,7 @@ function inputs(name: string, a: number[]): Input[] {
   let pos = 0;
   const take = (n: number): number[][] => [a.slice(pos, (pos += n))];
   const list = (width = 1): number[][] => take((a[pos++] ?? 0) * width);
-  const records = (width: number): number[][] => {
-    const start = pos;
-    pos += 1 + (a[pos] ?? 0) * width;
-    return [a.slice(start, pos)];
-  };
+  const records = (width: number): number[][] => take(1 + (a[pos] ?? 0) * width);
   if (name === "inp_counts") return [new TextDecoder().decode(Uint8Array.from(a))];
   if (name === "inp_read")
     return [new TextDecoder().decode(Uint8Array.from(list().flat())), take(4)];
