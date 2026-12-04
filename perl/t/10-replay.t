@@ -1,6 +1,7 @@
 package main;
 use strict;
 use warnings;
+use Carp qw(croak);
 use Test2::V0;
 use Carp    qw(croak);
 use FindBin ();
