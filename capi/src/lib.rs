@@ -981,7 +981,7 @@ mod tests {
         assert_eq!(text::<5>("aéé").map(|x| u8::from_ne_bytes(x.to_ne_bytes())), *b"a\xc3\xa9\0\0");
     }
     #[test]
-    fn text_exact_capacity_and_utf8_truncation() {
+    fn text_four_byte_boundaries_and_zero_padding() {
         // Given buffers at and below the text length, when copied, then reserve the final nul.
         let bytes = |value: [c_char; 5]| value.map(|c| u8::from_ne_bytes(c.to_ne_bytes()));
         assert_eq!(text::<0>("abc"), []);
