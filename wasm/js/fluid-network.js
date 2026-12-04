@@ -136,6 +136,7 @@ function flatten(args) {
  * Loads the module and returns the wrapper.
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source The module.
  * @param {{ hostCall?: (slot: number, x: number) => number }} [options] The callback of gga_solve.
+ * @returns {Promise<import('./fluid-network.js').Loaded>}
  */
 export async function load(source, options = {}) {
   const module = source instanceof WebAssembly.Module
@@ -185,7 +186,10 @@ export async function load(source, options = {}) {
     return fail(status, field(48, 32), field(80, 128));
   };
 
-  /** @param {'rm_fluidnetwork_wasm_call' | 'rm_fluidnetwork_wasm_call_f32'} entry */
+  /**
+   * @param {'rm_fluidnetwork_wasm_call' | 'rm_fluidnetwork_wasm_call_f32'} entry
+   * @returns {import('./fluid-network.js').Precision}
+   */
   const make = (entry) => {
     const run = exports[entry];
     /**
@@ -217,7 +221,8 @@ export async function load(source, options = {}) {
     for (const [member, name, , result] of TABLE) {
       api[member] = (...args) => shape(result, call(name, args));
     }
-    return Object.freeze(api);
+    // TABLE installs every named method with its declared result shape before freezing.
+    return Object.freeze(/** @type {Functions} */ (api));
   };
 
   return Object.freeze({
