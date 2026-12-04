@@ -11,7 +11,7 @@ sudo npm install --global typescript@5.9.3
 python3 -m pip install --user --break-system-packages ruff==0.17.6 miss_hit==0.9.44
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 npm install --prefix "$JS_TOOLS" --no-save --package-lock=false \
-  eslint@9 prettier@3 typescript-eslint@8 @types/node@22
+  eslint@9 prettier@3 typescript@5.9.3 typescript-eslint@8 @types/node@22
 export GOMAXPROCS=2 GOFLAGS='-p=2'
 go install mvdan.cc/gofumpt@v0.8.0
 go install golang.org/x/tools/cmd/goimports@v0.31.0
