@@ -20,3 +20,5 @@ The cache-directed gate rerun has passed both Rust modes and documentation again
 The redirected cache fixed Go staticcheck and golangci-lint (0 issues); the gate is now running Go race tests and benchmarks.
 Go race tests and benchmarks passed. Existing Go cross-platform builds are still running; XLL source and checks remain unchanged.
 The gate passed Go cross builds, the C library smoke test (1177 checks), and WebAssembly validation; Perl checks are now running.
+MATLAB and Excel checks passed. The new XLL gate steps correctly skipped Windows builds for the missing Rust target and are running their available clang-tidy/cppcheck checks.
+Finished: tools/gate.sh exited 0 and ended GATE GREEN with XDG_CACHE_HOME=$PWD/target/task-cache. XLL steps: 24 seconds; strict GCC and XLL linters passed. Windows link and fresh/kept Wine harness timings are unmeasured because the Rust Windows target is missing. No manual git write or publication performed.
