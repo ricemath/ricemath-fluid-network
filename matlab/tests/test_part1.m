@@ -2,6 +2,7 @@ function test_part1()
     % TEST_PART1 Verify scalar bindings, broadcasting, errors, and discovery.
     % Copyright (c) 2026 Kevin J. Rice
 end
+
 %!test
 %! % Given native Rust results, when three modules run, then their bits agree.
 %! % Expected bits come from the gate's one native Rust fixture_results run.
