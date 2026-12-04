@@ -18,3 +18,4 @@ Final runtime limitation: fresh-prefix and kept-prefix Wine harness seconds cann
 - 2026-12-04T13:44:39Z launcher: no commit for 60 s; 609 s elapsed. Files changed so far: AGENTS.md, PROVENANCE.md, docs/worker-notes/demand-d9c9a4d151c84977bbcefcdcb8384c90.md, excel-xll/.clang-tidy, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c, tools/gate.sh.
 The cache-directed gate rerun has passed both Rust modes and documentation again and is continuing through the remaining language checks; scope and whitespace remain clean.
 The redirected cache fixed Go staticcheck and golangci-lint (0 issues); the gate is now running Go race tests and benchmarks.
+Go race tests and benchmarks passed. Existing Go cross-platform builds are still running; XLL source and checks remain unchanged.
