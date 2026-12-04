@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "xll_abi.h"
 #include <minwindef.h>
 #include <libloaderapi.h>
@@ -5,7 +6,6 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stddef.h>
 #include <stdint.h>
 static XllCallback callback;
 static _Thread_local XLOPER12 result;
