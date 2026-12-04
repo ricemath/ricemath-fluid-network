@@ -6,3 +6,4 @@ Fixed the three reproduced Perl critic findings with explicit undef initializati
 The gate has passed JavaScript strict checking and all lint-standard checks. Diff from the starting head changes only the Perl replay test and worker notes; public API, baseline counts, and fixtures are unchanged.
 Rust workspace tests, no_std tests, documentation checks, and validation-report comparison pass. The gate is continuing through cross builds and language binding tests.
 The gate stopped at staticcheck because its default cache is outside writable roots. I will rerun with XDG_CACHE_HOME under /tmp, keeping repository configuration unchanged.
+- 2026-12-04T06:30:50Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-ee8bf4678ac74db3af1f3960e3c168ca.md, perl/t/10-replay.t.
