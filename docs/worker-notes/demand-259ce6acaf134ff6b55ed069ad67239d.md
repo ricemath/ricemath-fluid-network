@@ -10,3 +10,4 @@ The cache-adjusted full gate has not completed yet; waiting for its exit status 
 Validation is still running; no new failure output has arrived. Keeping the resolved README unchanged while awaiting the complete gate result.
 The gate reached XLL lint and reproduced misc-include-cleaner errors for size_t in both C files. Both already include stddef.h after the ABI header; checking header ordering before making the minimal gate repair.
 Moved stddef.h before all other includes in the two affected XLL translation units so it supplies size_t directly. Running the exact failing clang-tidy command before repeating the full gate; no checks or tests were weakened.
+Header ordering alone failed. Clang-tidy exported its exact required fix: include corecrt.h, MinGW runtime owner of size_t. Added that header to both files, restored original include ordering, and restarted the full gate with live stage summaries.
