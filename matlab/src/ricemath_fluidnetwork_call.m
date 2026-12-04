@@ -1,14 +1,15 @@
-function result = ricemath_fluidnetwork_call(name, args)
+function result = ricemath_fluidnetwork_call(name, args, slices)
     % RICEMATH_FLUIDNETWORK_CALL Broadcast real inputs and call the MEX gateway.
     % Copyright (c) 2026 Kevin J. Rice
+    if nargin == 3 && slices
+        result = slice_call(name, args);
+        return
+    end
     precision = 'double';
     shape = 0;
     for index = 1:numel(args)
-        value = args{index};
-        if ~isnumeric(value) || ~isreal(value) || issparse(value)
-            error('ricemath:fluidnetwork:invalid_input', 'Inputs must be real full arrays.');
-        end
-        if isa(value, 'single')
+        value = real_array(args{index});
+        if isa(args{index}, 'single')
             precision = 'single';
         end
         try
@@ -28,4 +29,44 @@ function result = ricemath_fluidnetwork_call(name, args)
     else
         result = reshape(result, [size(shape), size(result, 2)]);
     end
+end
+
+function result = slice_call(name, args)
+    narrow = any(cellfun(@(value) isa(value, 'single'), args));
+    pending = @() [];
+    if strcmp(name, 'gga_solve')
+        [args{2}, pending] = ricemath_fluidnetwork_guard(args{2});
+    end
+    for index = 1:numel(args)
+        if isstruct(args{index})
+            if ~isscalar(args{index})
+                error('ricemath:fluidnetwork:invalid_input', 'Expected a scalar struct.');
+            end
+            narrow = narrow || any(cellfun(@(v) isa(v, 'single'), struct2cell(args{index})));
+            args{index} = structfun(@real_array, args{index}, 'UniformOutput', false);
+        elseif ~isa(args{index}, 'function_handle')
+            args{index} = real_array(args{index});
+        end
+    end
+    try
+        result = ricemath_fluidnetwork_mex(name, narrow, args{:});
+    catch err
+        pending();
+        rethrow(err);
+    end
+    pending();
+    if narrow
+        if isstruct(result)
+            result = structfun(@single, result, 'UniformOutput', false);
+        else
+            result = single(result);
+        end
+    end
+end
+
+function result = real_array(value)
+    if ~isnumeric(value) || ~isreal(value) || issparse(value)
+        error('ricemath:fluidnetwork:invalid_input', 'Expected real full fields.');
+    end
+    result = double(value);
 end
