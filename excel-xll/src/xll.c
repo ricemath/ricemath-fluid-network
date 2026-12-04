@@ -79,8 +79,7 @@ static XLOPER12 *solve(XLOPER12 *a, XLOPER12 *b) {
 #define BODY_PAIR5(fn) double v[2]; int32_t code = rm_fluidnetwork_##fn(a,b,c,d,e,&v,NULL); return code == 0 ? values(v,2,0) : status_result(code);
 #define BODY_SOLVE(fn) return solve(a,b);
 #define BODY_COUNTS(fn) return counts(a,b);
-// NOLINTNEXTLINE(bugprone-macro-parentheses): expands complete function definitions from the registration list.
-#define UDF(fn, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##fn(PARAM_##shape) { BODY_##shape(fn) }
+#define UDF(fn, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##fn(PARAM_##shape) { BODY_##shape(fn) } // NOLINT(bugprone-macro-parentheses): generates whole functions.
 #include "udf_list.h"
 #undef UDF
 #define TYPE_PAIR3 "QBBB$"
