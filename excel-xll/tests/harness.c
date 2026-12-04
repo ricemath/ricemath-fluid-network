@@ -1,6 +1,6 @@
-#include <stddef.h>
 #include <wchar.h>
 #include "xll_abi.h"
+#include <stddef.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
@@ -12,12 +12,28 @@
 #include <string.h>
 #include <stdint.h>
 
-static unsigned seen[4];
+#define TYPE_PAIR3 "QBBB$"
+#define TYPE_PAIR5 "QBBBBB$"
+#define TYPE_SOLVE "QQQ$"
+#define TYPE_COUNTS "QBB$"
 static int failures;
 static unsigned registrations;
-static const char *const procedures[] = {"xll_emitter_flow", "xll_pressure_demand", "xll_ldlt_solve", "xll_work_len"};
-static const char *const names[] = {"EMITTER_FLOW", "PRESSURE_DEMAND", "LDLT_SOLVE", "WORK_LEN"};
-static const char *const types[] = {"QBBB$", "QBBBBB$", "QQQ$", "QBB$"};
+static const char *const procedures[] = {
+#define UDF(fn, id, shape, help) "xll_" #fn,
+#include "udf_list.h"
+#undef UDF
+};
+static const char *const names[] = {
+#define UDF(fn, id, shape, help) #id,
+#include "udf_list.h"
+#undef UDF
+};
+static const char *const types[] = {
+#define UDF(fn, id, shape, help) TYPE_##shape,
+#include "udf_list.h"
+#undef UDF
+};
+static unsigned seen[sizeof procedures/sizeof procedures[0]];
 static void check(int ok) { if (!ok) { ++failures; (void)fprintf(stderr, "check failed\n"); } }
 static int equal(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s);
@@ -33,7 +49,7 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 
     if (fn == xlCoerce && count == 2) { *out = *args[0]; return xlretSuccess; }
     if (fn != xlfRegister || count != 10) { ++failures; return 1; }
     ++registrations;
-    for (size_t i = 0; i < 4; ++i) {
+    for (size_t i = 0; i < sizeof seen/sizeof seen[0]; ++i) {
         char name[80];
         int written = snprintf(name, sizeof name, "FLUIDNETWORK.%s", names[i]);
         check(written > 0 && (size_t)written < sizeof name);
@@ -60,6 +76,17 @@ static void bits(const XLOPER12 *v, const double *expected, size_t n) {
         memcpy(&actual_bits, &v->val.array.lparray[i].val.num, sizeof actual_bits); memcpy(&expected_bits, &expected[i], sizeof expected_bits); check(actual_bits == expected_bits);
     }
 }
+/* The fixed gate compiles only this harness translation unit. */
+#include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate builds the replay in the harness translation unit.
+static void new_edges(HMODULE dll) {
+    XLOPER12 *(WINAPI *unit)(double) = NULL; XLOPER12 *(WINAPI *curve)(XLOPER12 *,double) = NULL; XLOPER12 *(WINAPI *count)(XLOPER12 *) = NULL;
+    load(dll,"xll_flow_unit_factor",(void *)&unit,sizeof unit); load(dll,"xll_curve_tank_volume",(void *)&curve,sizeof curve); load(dll,"xll_inp_counts",(void *)&count,sizeof count);
+    if (unit == NULL || curve == NULL || count == NULL) { return; }
+    error_is(unit(-1),xlerrNum); error_is(unit(0.5),xlerrNum); error_is(unit(10),xlerrNum); error_is(unit(HUGE_VAL),xlerrNum);
+    XLOPER12 cell={.val.num=0,.xltype=xltypeNum}; XLOPER12 odd={.val.array={&cell,1,1},.xltype=xltypeMulti}; error_is(curve(&odd,0),xlerrNum);
+    XCHAR empty[]={0}; XLOPER12 text_input={.val.str=empty,.xltype=xltypeStr}; RmInpCounts expected_counts={0}; const uint8_t empty_bytes[]={0};
+    check(rm_fluidnetwork_inp_counts(empty_bytes,0,&expected_counts,NULL) == 0); const double expected[]={ (double)expected_counts.junctions,(double)expected_counts.reservoirs,(double)expected_counts.tanks,(double)expected_counts.pipes }; bits(count(&text_input),expected,4);
+}
 int main(int argc, char **argv) {
     wchar_t path[1024];
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -75,8 +102,8 @@ int main(int argc, char **argv) {
     load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter); load(dll, "xll_pressure_demand", (void *)&pressure, sizeof pressure);
     load(dll, "xll_ldlt_solve", (void *)&solve, sizeof solve); load(dll, "xll_work_len", (void *)&work, sizeof work);
     if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
-    check(open_xll() == 1); check(registrations == 4);
-    for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
+    check(open_xll() == 1); check(registrations == 33);
+    for (size_t i = 0; i < sizeof seen/sizeof seen[0]; ++i) { check(seen[i] == 1); }
     double pair[2];
     check(rm_fluidnetwork_emitter_flow(0.2, 0.5, 9, &pair, NULL) == 0); bits(emitter(0.2, 0.5, 9), pair, 2);
     error_is(emitter(-1, 0.5, 9), xlerrNum); error_is(emitter(1e308, 2, 1e308), xlerrNum);
@@ -99,7 +126,9 @@ int main(int argc, char **argv) {
     error_is(solve(&bad, &bv), xlerrNum);
     XLOPER12 negative = {.val.num = -1, .xltype = xltypeNum}; XLOPER12 singular = {.val.array = {&negative, 1, 1}, .xltype = xltypeMulti};
     error_is(solve(&singular, &singular), xlerrValue);
+    new_edges(dll);
+    check(argc >= 3); if (argc >= 3) { check(replay(dll,argv[2]) == 0); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 4 registrations and 4 UDFs, %d failures\n", failures);
+    (void)printf("XLL: 33 registrations and 33 UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
 }
