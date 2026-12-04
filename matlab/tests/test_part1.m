@@ -1,29 +1,84 @@
 function test_part1()
     % TEST_PART1 Verify scalar bindings, broadcasting, errors, and discovery.
     % Copyright (c) 2026 Kevin J. Rice
+    fid = fopen(getenv('RICEMATH_FLUID_NETWORK_RESULTS'), 'r');
+    assert(fid >= 0);
+    cleanup = onCleanup(@() fclose(fid));
+    data = textscan(fid, '%s %s %d %d %s %s %d %s', 'Delimiter', char(9));
+    header = fileread('capi/include/ricemath_fluidnetwork.h');
+    catalogue = regexp(header, 'int32_t rm_fluidnetwork_([a-z0-9_]+)\(', 'tokens');
+    catalogue = cellfun(@(entry) entry{1}, catalogue, 'UniformOutput', false);
+    catalogue = catalogue(~cellfun(@(name) ~isempty(regexp(name, '_f32$|^error_', 'once')), ...
+                                   catalogue));
+    bound = ricemath_fluidnetwork_mex('functions');
+    seen = {};
+    for row = 1:numel(data{2})
+        if ~strcmp(data{1}{row}, 'R')
+            continue
+        end
+        name = catalogue{double(data{3}(row)) + 1};
+        if ~any(strcmp(bound, name))
+            continue
+        end
+        args = cellfun(@hex2num, strsplit(data{5}{row}, ','), 'UniformOutput', false);
+        if strcmp(data{2}{row}, 'f32')
+            args = cellfun(@single, args, 'UniformOutput', false);
+        end
+        args = wrapper_args(name, args);
+        caught = false;
+        try
+            result = feval(['ricemath.fluidnetwork.', name], args{:});
+        catch err
+            caught = true;
+            kinds = {'invalid_input', 'singular', 'no_convergence', 'no_value', 'parse'};
+            kind = mod(double(data{7}(row)), 256);
+            assert(kind >= 1 && kind <= numel(kinds));
+            assert(err.identifier, ['ricemath:fluidnetwork:', kinds{kind}]);
+            if ~strcmp(data{8}{row}, '-')
+                assert(~isempty(strfind(err.message, data{8}{row})));
+            end
+        end
+        assert(caught, data{7}(row) ~= 0);
+        if ~caught
+            expected = cellfun(@hex2num, strsplit(data{6}{row}, ','));
+            assert(typecast(double(result(:)), 'uint64'), typecast(expected(:), 'uint64'));
+            precision = 'double';
+            if strcmp(data{2}{row}, 'f32')
+                precision = 'single';
+            end
+            assert(isa(result, precision));
+        end
+        seen{end + 1} = name;
+    end
+    assert(sort(unique(seen(:))), sort(setdiff(bound(:), {'version'})));
+    fprintf('Replayed %d native cases across %d functions.\n', numel(seen), numel(unique(seen)));
+end
+
+function args = wrapper_args(name, args)
+    % WRAPPER_ARGS Decode native flattened arguments into public MATLAB inputs.
+    % Copyright (c) 2026 Kevin J. Rice
+    switch name
+        case 'pipe_loss'
+            law = struct('kind', args{1}, 'viscosity', args{2});
+            pipe = cell2struct(args(3:9), ...
+                               {'start', 'end', 'length', 'diameter', 'roughness', ...
+                                'minor_loss', 'open'}, 2);
+            args = {law, pipe, args{10}};
+        case 'pump_curve_three_points'
+            args = {reshape([args{:}], 2, 3).'};
+        case {'pump_gain', 'pump_flow_at_head'}
+            args = {[args{1:3}], args{4:end}};
+        case {'tank_area', 'tank_volume', 'tank_step', 'tank_fill_time'}
+            tank = cell2struct(args(1:5), ...
+                               {'elevation', 'init_level', 'min_level', 'max_level', ...
+                                'diameter'}, 2);
+            args = {tank, args{6:end}};
+    end
 end
 
 %!test
-%! % Given native Rust results, when three modules run, then their bits agree.
-%! % Expected bits come from the gate's one native Rust fixture_results run.
-%! fid = fopen(getenv('RICEMATH_FLUID_NETWORK_RESULTS'), 'r');
-%! assert(fid >= 0);
-%! cleanup = onCleanup(@() fclose(fid));
-%! data = textscan(fid, '%s %s %d %d %s %s %d %s', 'Delimiter', char(9));
-%! names = {'reynolds', 'hazen_williams_resistance', 'flow_unit_factor'};
-%! ids = [2, 8, 16];
-%! types = {'f64', 'f32'};
-%! for precision = 1:2
-%!     for index = 1:3
-%!         row = find(strcmp(data{2}, types{precision}) & data{3} == ids(index) & data{7} == 0, 1);
-%!         assert(~isempty(row));
-%!         args = cellfun(@hex2num, strsplit(data{5}{row}, ','), 'UniformOutput', false);
-%!         if precision == 2, args = cellfun(@single, args, 'UniformOutput', false); end
-%!         result = feval(['ricemath.fluidnetwork.', names{index}], args{:});
-%!         assert(isa(result, class(args{1})));
-%!         assert(typecast(double(result), 'uint64'), typecast(hex2num(data{6}{row}), 'uint64'));
-%!     end
-%! end
+%! % Given native references for every bound function, when replayed, then bits and errors agree.
+%! test_part1();
 %!test
 %! % Given row and column inputs, when broadcast, then the result keeps the shape.
 %! result = ricemath.fluidnetwork.reynolds([1, 2, 3], [1; 2], 1);
@@ -59,7 +114,48 @@ end
 %! command = ['python3 -I "', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), '"'];
 %! assert(system(command), 0);
 %! file = fullfile(root, 'matlab', 'generated', 'miss_hit.cfg');
+%! fid = fopen(file, 'wb'); fprintf(fid, 'enable: false\r\n'); fclose(fid);
+%! [status, text] = system([command, ' --check']);
+%! assert(status, 1); assert(~isempty(strfind(text, 'generated file mismatch')));
+%! assert(system(command), 0);
 %! fid = fopen(file, 'a'); fprintf(fid, '# simulated edit\n'); fclose(fid);
 %! [status, text] = system([command, ' --check']);
 %! assert(status, 1); assert(~isempty(strfind(text, '-# simulated edit')));
+%! assert(system(command), 0);
+%! stale = fullfile(root, 'matlab', 'generated', 'stale.m');
+%! fid = fopen(stale, 'w'); fprintf(fid, '%% stale generated file\n'); fclose(fid);
+%! [status, text] = system([command, ' --check']);
+%! assert(status, 1); assert(~isempty(strfind(text, '-% stale generated file')));
+%! assert(system(command), 0);
+%! movefile(file, fullfile(root, 'missing.cfg'));
+%! [status, text] = system([command, ' --check']);
+%! assert(status, 1); assert(~isempty(strfind(text, '+enable: false')));
 %! rmdir(root, 's');
+
+%!test
+%! % Given incompatible shapes, when broadcast, then the gateway identifier is stable.
+%! caught = false;
+%! try
+%!     ricemath.fluidnetwork.reynolds(ones(2, 3), ones(4, 1), 1);
+%! catch err
+%!     caught = true;
+%!     assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+%! end
+%! assert(caught);
+
+%!test
+%! % Given a malformed fixed array, when wrapped, then no entries are silently ignored.
+%! calls = {@() ricemath.fluidnetwork.pump_gain([1, 2, 3, 4], 1, 1), ...
+%!          @() ricemath.fluidnetwork.pump_curve_three_points(ones(4, 2)), ...
+%!          @() ricemath.fluidnetwork.pump_gain('abc', 1, 1), ...
+%!          @() ricemath.fluidnetwork.tank_area(struct('diameter', 1))};
+%! for index = 1:numel(calls)
+%!     caught = false;
+%!     try
+%!         calls{index}();
+%!     catch err
+%!         caught = true;
+%!         assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+%!     end
+%!     assert(caught);
+%! end
