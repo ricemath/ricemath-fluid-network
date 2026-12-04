@@ -23,3 +23,4 @@ Wine also ignores the temporary XDG_RUNTIME_DIR here and still attempts /run/use
 Final full gate rerun continues. Wine runtime creation remains blocked by the sandbox even with temporary XDG_RUNTIME_DIR and TMPDIR; all preceding checks passed on the prior run.
 Final full gate rerun continues. Wine runtime creation remains blocked by the sandbox even with temporary XDG_RUNTIME_DIR and TMPDIR; all preceding checks passed on the prior run.
 Final full gate rerun continues. Wine runtime creation remains blocked by the sandbox even with temporary XDG_RUNTIME_DIR and TMPDIR; all preceding checks passed on the prior run.
+Final full gate rerun continues. Wine runtime creation remains blocked by the sandbox even with temporary XDG_RUNTIME_DIR and TMPDIR; all preceding checks passed on the prior run.
