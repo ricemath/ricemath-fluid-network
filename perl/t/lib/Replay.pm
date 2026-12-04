@@ -16,10 +16,11 @@ my @catalogue = (
     'tank_area', 'tank_volume', 'tank_step', 'pattern_factor', 'curve_tank_volume',
     'curve_tank_level', 'tank_fill_time', 'curve_tank_fill_time', 'curve_tank_step', 'eps_run',
 );
-my @functions = map { ## no critic (BuiltinFunctions::ProhibitComplexMappings) -- Decode each catalogue entry once into its name, callable and integer positions.
-    my ( $name, @integers ) = split /[ ]/msx;
-    [ $name, Math::RiceMath::FluidNetwork->can($name), \@integers ];
-} @catalogue;
+my @functions;
+for my $entry (@catalogue) {
+    my ( $name, @integers ) = split /[ ]/msx, $entry;
+    push @functions, [ $name, Math::RiceMath::FluidNetwork->can($name), \@integers ];
+}
 my @junction = qw(elevation demand);
 my @tank = qw(elevation init_level min_level max_level diameter);
 my @pipe = qw(start end length diameter roughness minor_loss open);
@@ -209,22 +210,23 @@ sub arguments_for {
             my ($counts) = @_; return [ @{$counts}{qw(junctions reservoirs tanks pipes)} ];
         } );
     }
-    my @head;
-    if ( $name eq 'pipe_loss' ) { ## no critic (ControlStructures::ProhibitCascadingIfElse) -- The protocol adapters dispatch by the native public function name.
-        @head = ( decode_record( $slots, [qw(kind viscosity)] ), decode_record( $slots, \@pipe ) );
-    } elsif ( $name eq 'pump_curve_three_points' ) {
-        @head = ( [ map { take( $slots, 2 ) } 1 .. 3 ] );
-    } elsif ( $name eq 'pump_gain' || $name eq 'pump_flow_at_head' ) {
-        @head = ( take( $slots, 3 ) );
-    } elsif ( $name =~ /\Atank_/msx ) {
-        @head = ( decode_record( $slots, \@tank ) );
-    } elsif ( $name eq 'pattern_factor' ) {
-        @head = ( numbers($slots) );
-    } elsif ( $name =~ /\Acurve_/msx ) {
+    my $head = leading_arguments( $name, $slots );
+    return ( [ @{$head}, @{ take( $slots, scalar @{$slots} ) } ], undef );
+}
+
+sub leading_arguments {
+    my ( $name, $slots ) = @_;
+    return [ decode_record( $slots, [qw(kind viscosity)] ), decode_record( $slots, \@pipe ) ]
+        if $name eq 'pipe_loss';
+    return [ [ map { take( $slots, 2 ) } 1 .. 3 ] ] if $name eq 'pump_curve_three_points';
+    return [ take( $slots, 3 ) ] if $name eq 'pump_gain' || $name eq 'pump_flow_at_head';
+    return [ decode_record( $slots, \@tank ) ] if $name =~ /\Atank_/msx;
+    return [ numbers($slots) ] if $name eq 'pattern_factor';
+    if ( $name =~ /\Acurve_/msx ) {
         my $count = size($slots);
-        @head = ( [ map { take( $slots, 2 ) } 1 .. $count ] );
+        return [ [ map { take( $slots, 2 ) } 1 .. $count ] ];
     }
-    return ( [ @head, @{ take( $slots, scalar @{$slots} ) } ], undef );
+    return [];
 }
 
 sub compare_row {
