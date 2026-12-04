@@ -72,14 +72,18 @@ await test("Given a changed output line, when compared, then the failure names t
     expected.text,
     `changed output\n${expected.text.split("\n").slice(1).join("\n")}`,
   );
-  assert.throws((): void => checkOutput(changed, expected.text), {
-    message: new RegExp(`docs/excel\\.md: line ${String(expected.line)}`),
-  });
-  checkOutput(document, expected.text);
   assert.throws(
-    (): void => checkOutput(document, `${expected.text}extra\n`),
-    /docs\/excel\.md: line/,
+    (): void => {
+      checkOutput(changed, expected.text);
+    },
+    {
+      message: new RegExp(`docs/excel\\.md: line ${String(expected.line)}`),
+    },
   );
+  checkOutput(document, expected.text);
+  assert.throws((): void => {
+    checkOutput(document, `${expected.text}extra\n`);
+  }, /docs\/excel\.md: line/);
 });
 
 await test("Given the wasm module, when the example runs, then every printed line equals the guide", async (): Promise<void> => {
