@@ -74,12 +74,10 @@ function xml(text) {
   const tokens = clean.match(/<[^>]*>|[^<]+/g) ?? [];
   if (tokens.join("") !== clean) fail("Malformed XML");
   for (const token of tokens) {
+    if (/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[\da-fA-F]+;)/.test(token))
+      fail("Malformed XML entity");
     if (!token.startsWith("<")) {
-      if (
-        (!stack.length && token.trim()) ||
-        /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[\da-fA-F]+;)/.test(token)
-      )
-        fail("Malformed XML text");
+      if (!stack.length && token.trim()) fail("Malformed XML text");
       continue;
     }
     const tag =
