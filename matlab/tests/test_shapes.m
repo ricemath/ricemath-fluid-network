@@ -20,9 +20,16 @@ end
 %!         assert(typecast(double(value), 'uint64'), typecast(hex2num(bits{index}), 'uint64'));
 %!     end
 %! end
-%! result = ricemath.fluidnetwork.ldlt_solve([4, 2, 2, 3], [6, 5]);
-%! assert(typecast(result.a, 'uint64'), typecast([4; 2; 0.5; 2], 'uint64'));
-%! assert(typecast(result.b, 'uint64'), typecast([1; 1], 'uint64'));
+%! for narrow = [false, true]
+%!     values = [4, 2, 2, 3, 99]; rhs = [6, 5];
+%!     if narrow, values = single(values); rhs = single(rhs); end
+%!     result = ricemath.fluidnetwork.ldlt_solve(values, rhs);
+%!     assert(typecast(double(result.a), 'uint64'), ...
+%!            typecast([4; 2; 0.5; 2; 99], 'uint64'));
+%!     assert(isa(result.b, class(values)));
+%!     assert(typecast(double(result.b), 'uint64'), typecast([1; 1], 'uint64'));
+%!     assert(values(end), cast(99, class(values)));
+%! end
 %! net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
 %! assert(isempty(ricemath.fluidnetwork.check_slices(net, zeros(4, 1), 0, 0)));
 %! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), ...
@@ -33,8 +40,6 @@ end
 %! result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), ...
 %!          struct('tolerance', 1e-8, 'max_iterations', 100));
 %! assert(isa(result.heads, 'single')); assert(result.heads, single(9));
-%! result = ricemath.fluidnetwork.ldlt_solve(single([4, 2, 2, 3]), [6, 5]);
-%! assert(isa(result.b, 'single')); assert(result.b, single([1; 1]));
 
 %!test
 %! % Given invalid lengths, when called, then the C input identifier is retained.
@@ -92,15 +97,5 @@ end
 %! assert(status, 0);
 %! assert(sort(strsplit(strtrim(text))), {'eps_run', 'inp_counts', 'inp_read'});
 
-%!test
-%! % Given empty slices or extra capacity, when valid, then column outputs are retained.
-%! for narrow = [false, true]
-%!     values = [4, 2, 2, 3, 99]; rhs = [6, 5];
-%!     if narrow, values = single(values); rhs = single(rhs); end
-%!     result = ricemath.fluidnetwork.ldlt_solve(values, rhs);
-%!     assert(result.a, cast([4; 2; 0.5; 2; 99], class(values)));
-%!     assert(result.b, cast([1; 1], class(values)));
-%!     assert(values(end), cast(99, class(values)));
-%! end
 %! net = struct('junctions', zeros(0, 2), 'fixed', [], 'pipes', zeros(0, 7));
 %! assert(isempty(ricemath.fluidnetwork.check_slices(net, [], [], [])));
