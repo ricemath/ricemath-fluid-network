@@ -80,28 +80,32 @@ await test("Given error kinds, when mapped, then factory receives Excel codes", 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
 const excelGate = gate.slice(gate.indexOf("excel_start=$SECONDS"));
 const withoutTools = `set -euo pipefail
+JS_TOOLS="$RICEMATH_JS_TOOLS"
 step() { :; }
-have() { echo "SKIPPED: $1 is not installed"; return 1; }
+tsc() { :; }
+${excelGate}`;
+const missingTools = `set -euo pipefail
+step() { :; }
+tsc() { echo "required tool tsc is not installed" >&2; exit 1; }
 ${excelGate}`;
 
-await test("Given missing tools, when Excel gate runs, then skips and no source changes", async (): Promise<void> => {
+await test("Given missing tools, when Excel gate runs, then it fails and no source changes", async (): Promise<void> => {
   const folder = new URL("../", import.meta.url);
   const files = await readdir(folder, { recursive: true, withFileTypes: true });
   const paths = files
     .filter((entry): boolean => entry.isFile())
     .map((entry): string => `${entry.parentPath}/${entry.name}`);
   const before = await Promise.all(paths.map((file): Promise<Buffer> => readFile(file)));
-  const result = spawnSync("bash", ["-c", withoutTools], {
+  const result = spawnSync("bash", ["-c", missingTools], {
     cwd: new URL("../../", import.meta.url),
     env: { ...process.env, RICEMATH_JS_TOOLS: "/nonexistent-excel-tools" },
     encoding: "utf8",
     timeout: 5000,
   });
-  assert.equal(result.status, 0, result.stderr);
-  for (const tool of ["tsc", "typescript-eslint", "prettier", "node"]) {
-    assert.match(result.stdout, new RegExp(`SKIPPED: ${tool}`));
-  }
-  assert.match(result.stdout, /GATE GREEN\n$/);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /required tool tsc is not installed/);
+  assert.doesNotMatch(result.stdout, /SKIPPED: tsc/);
+  assert.doesNotMatch(result.stdout, /GATE GREEN/);
   assert.deepEqual(await readdir(folder, { recursive: true, withFileTypes: true }), files);
   assert.deepEqual(await Promise.all(paths.map((file): Promise<Buffer> => readFile(file))), before);
 });
