@@ -60,6 +60,7 @@ static void bits(const XLOPER12 *v, const double *expected, size_t n) {
         memcpy(&actual_bits, &v->val.array.lparray[i].val.num, sizeof actual_bits); memcpy(&expected_bits, &expected[i], sizeof expected_bits); check(actual_bits == expected_bits);
     }
 }
+#include "replay.c"
 int main(int argc, char **argv) {
     wchar_t path[1024];
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -99,6 +100,7 @@ int main(int argc, char **argv) {
     error_is(solve(&bad, &bv), xlerrNum);
     XLOPER12 negative = {.val.num = -1, .xltype = xltypeNum}; XLOPER12 singular = {.val.array = {&negative, 1, 1}, .xltype = xltypeMulti};
     error_is(solve(&singular, &singular), xlerrValue);
+    check(argc >= 3); if (argc >= 3) { check(replay(dll,argv[2]) == 0); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
     (void)printf("XLL: 4 registrations and 4 UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
