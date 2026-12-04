@@ -55,6 +55,8 @@ await test("Given a manifest, when checked, then invalid namespace, resources an
     for (const [from, to] of [
       ["FLUIDNETWORK", "WRONG"],
       ["functions.html", "missing.html"],
+      ["https://localhost:3000/excel/src/functions.html", "http://localhost:3000/missing.html"],
+      ["https://localhost:3000/excel/src/functions.html", "missing.html"],
       [
         'DefaultValue="https://localhost:3000/excel/src/functions.html"',
         "DefaultValue='https://localhost:3000/excel/src/missing.html'",
