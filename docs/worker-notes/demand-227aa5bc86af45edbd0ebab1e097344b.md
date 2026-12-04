@@ -7,3 +7,4 @@ Focused tests confirmed valid bindings and preserved callback identifiers; corre
 All three focused Octave blocks now pass; started the full gate and the strict C lint tools, and verified test expectations with a separate native Rust invocation.
 Strict C checks found redundant generated casts and gateway dispatch complexity; fixed both. The separate Rust probe initially lacked dependency search paths; repairing its invocation before claiming the bit check.
 The native Rust probe now confirms all expected values and stats. Added f32 solver coverage and malformed shape tests; the first gate encountered transient ruff findings during edits, so the final stable tree will be rerun.
+Focused Octave suite passed in 0.12 seconds; strict generated C checks pass. Added numeric-field validation before struct conversion to prevent character or complex network fields from being accepted.
