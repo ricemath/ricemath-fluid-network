@@ -160,7 +160,7 @@ fn line<T: Float>(
     f: impl Fn(&[T]) -> Result<T, Error>,
 ) -> std::io::Result<()> {
     let r = common::replay::<T, _>(function, f)?;
-    let (rows, error_rows, x_rows) = r.counts();
+    let (rows, error_rows, x_rows) = (r.rows, r.error_rows, r.x_rows);
     let worst = r.worst;
     let kind = if T::MANTISSA_DIGITS == 53 {
         "f64"
@@ -532,49 +532,26 @@ mod common {
         let index = int(file)?.checked_sub(1).ok_or_else(missing)?;
         fs::read_to_string(fixture_path(get(&files, index)?)).map_err(|_| missing())
     }
-    /// One data row of a fixture file.
-    #[derive(Clone, Debug)]
-    pub(crate) struct Row {
-        /// The function name.
-        pub(crate) function: String,
-        /// The arguments, as `f64` (exact values of the type).
-        pub(crate) args: Vec<f64>,
-        /// `None`, or the expected error: `NoValue`, `Singular`, `Parse:<line>` or
-        /// `InvalidInput:<name>`.
-        pub(crate) error: Option<String>,
-        /// Route O: the oracle value (rounded to `f64`).
-        pub(crate) o: f64,
-        /// The scale of the bound.
-        pub(crate) scale: f64,
-        /// The tolerance factor of the bound.
-        pub(crate) k: f64,
-        /// Route X: the independent float64 value, where the row has one.
-        pub(crate) x: Option<f64>,
-        /// Route P: `up`, `down` or `-`.
-        pub(crate) mono: String,
-        /// The group of the monotonic check.
-        pub(crate) group: String,
+    /// Parsed fixture inputs and reference values for routes O, X and P.
+    struct Row {
+        function: String,
+        args: Vec<f64>,
+        error: Option<String>,
+        o: f64,
+        scale: f64,
+        k: f64,
+        x: Option<f64>,
+        mono: String,
+        group: String,
     }
 
-    /// What a replay did. A test compares the counts with the numbers of the fixture.
-    #[derive(Clone, Copy, Debug, Default, PartialEq)]
-    pub(crate) struct Report {
-        /// The rows of the function.
-        pub(crate) rows: usize,
-        /// The rows that must give an error.
-        pub(crate) error_rows: usize,
-        /// The rows with a route X value.
-        pub(crate) x_rows: usize,
-        /// The largest error of route O, in units of `eps * scale + tiny` of its row (the bound
-        /// is `k`).
-        pub(crate) worst: f64,
-    }
-
-    impl Report {
-        /// `(rows, error_rows, x_rows)`: the counts that a test compares with the fixture.
-        pub(crate) fn counts(&self) -> (usize, usize, usize) {
-            (self.rows, self.error_rows, self.x_rows)
-        }
+    /// Replay counts and largest route O error in units of `eps * scale + tiny`.
+    #[derive(Default)]
+    pub(super) struct Report {
+        pub(super) rows: usize,
+        pub(super) error_rows: usize,
+        pub(super) x_rows: usize,
+        pub(super) worst: f64,
     }
 
     /// `err <= bound`, false for NaN: the form of every bound check of the helper.
@@ -595,17 +572,7 @@ mod common {
         }
     }
 
-    /// Replays every row of `function` through `f(args)`, in the type `T`.
-    ///
-    /// - Column `error`: `NoValue` must give `Error::NoValue`, `Singular` `Error::Singular`,
-    ///   `Parse:<line>` `Error::Parse` at that line; `InvalidInput:<name>` must give
-    ///   `Error::InvalidInput` with that name.
-    /// - Route O, other rows: `|y - o| <= k * (eps * scale + tiny)` (`tiny` the smallest normal
-    ///   value of `T`).
-    /// - Route X: `|y - x| <= bound + |x - o|` where the row has an `x`.
-    /// - Route P, column `mono` (`up` or `down`): over the rows of one `group` in the order of
-    ///   the file, no step against the direction larger than `2 * bound` (the larger bound of
-    ///   the two rows).
+    /// Check expected errors, route O/X bounds and route P monotonicity for each row.
     pub(crate) fn replay<T: Float, F: Fn(&[T]) -> Result<T, Error>>(
         function: &str,
         f: F,
@@ -683,46 +650,31 @@ mod tests {
         assert_eq!(actual, include_str!("../docs/validation-report.json"));
     }
 
-    #[test]
-    #[should_panic(expected = "failed rows")]
-    fn replay_rejects_wrong_values() {
-        // Given incorrect values, when replayed, then the report rejects the failed rows.
-        common::replay::<f64, _>("hazen_williams_loss", |a| {
-            let [i, q, l, d, c] = args(a)?;
-            hazen_williams_loss(q, l, d, c)
-                .and_then(|v| get(&v, common::int(i)?))
-                .map(|v| v * (1.0 + 1e-12))
+    fn rejects_wrong_replay<T: Float + std::panic::RefUnwindSafe>(factor: T, wrong_error: bool) {
+        let failure = std::panic::catch_unwind(|| {
+            common::replay::<T, _>("hazen_williams_loss", |a| {
+                let [i, q, l, d, c] = args(a)?;
+                hazen_williams_loss(q, l, d, c)
+                    .and_then(|v| get(&v, common::int(i)?))
+                    .map(|v| v * factor)
+                    .map_err(|e| match e {
+                        Error::InvalidInput { .. } if wrong_error => missing(),
+                        other => other,
+                    })
+            })
+            .expect("read fixtures");
         })
-        .expect("read fixtures");
+        .expect_err("incorrect replay must fail");
+        let message = failure.downcast_ref::<String>().expect("failure message");
+        assert!(message.contains("failed rows"), "{message}");
     }
 
     #[test]
-    #[should_panic(expected = "failed rows")]
-    fn replay_rejects_wrong_f32_values() {
-        // Given incorrect f32 values, when replayed, then its type-specific bounds reject them.
-        common::replay::<f32, _>("hazen_williams_loss", |a| {
-            let [i, q, l, d, c] = args(a)?;
-            hazen_williams_loss(q, l, d, c)
-                .and_then(|v| get(&v, common::int(i)?))
-                .map(|v| v * (1.0 + 1e-5))
-        })
-        .expect("read fixtures");
-    }
-
-    #[test]
-    #[should_panic(expected = "failed rows")]
-    fn replay_rejects_wrong_error_names() {
-        // Given a mismatched input error, when replayed, then the expected error name is enforced.
-        common::replay::<f64, _>("hazen_williams_loss", |a| {
-            let [i, q, l, d, c] = args(a)?;
-            hazen_williams_loss(q, l, d, c)
-                .and_then(|v| get(&v, common::int(i)?))
-                .map_err(|e| match e {
-                    Error::InvalidInput { .. } => missing(),
-                    other => other,
-                })
-        })
-        .expect("read fixtures");
+    fn replay_rejects_wrong_values_and_error_names() {
+        // Given wrong values or error names, when replayed, then the row checks reject them.
+        rejects_wrong_replay(1.0_f64 + 1e-12, false);
+        rejects_wrong_replay(1.0_f32 + 1e-5, false);
+        rejects_wrong_replay(1.0_f64, true);
     }
 
     #[test]
