@@ -325,10 +325,8 @@ mod common {
 
     fn num(field: &str) -> io::Result<f64> {
         field.parse().map_err(|e| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("bad number {field:?}: {e}"),
-            )
+            let message = format!("bad number {field:?}: {e}");
+            io::Error::new(io::ErrorKind::InvalidData, message)
         })
     }
 
@@ -521,7 +519,6 @@ mod common {
         let index = int(file)?.checked_sub(1).ok_or_else(missing)?;
         fs::read_to_string(fixture_path(get(&files, index)?)).map_err(|_| missing())
     }
-    /// Parsed fixture inputs and reference values for routes O, X and P.
     struct Row {
         function: String,
         args: Vec<f64>,
@@ -534,7 +531,6 @@ mod common {
         group: String,
     }
 
-    /// Replay counts and largest route O error in units of `eps * scale + tiny`.
     #[derive(Default)]
     pub(super) struct Report {
         pub(super) rows: usize,
@@ -566,9 +562,11 @@ mod common {
         function: &str,
         f: F,
     ) -> io::Result<Report> {
-        let file = file_of::<T>();
-        let eps = T::EPSILON.to_f64();
-        let tiny = T::MIN_POSITIVE.to_f64();
+        let (file, eps, tiny) = (
+            file_of::<T>(),
+            T::EPSILON.to_f64(),
+            T::MIN_POSITIVE.to_f64(),
+        );
         let mut report = Report::default();
         let mut failures = Vec::new();
         let mut last: HashMap<String, (f64, f64)> = HashMap::new();
