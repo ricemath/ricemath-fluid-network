@@ -684,6 +684,48 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "failed rows")]
+    fn replay_rejects_wrong_values() {
+        // Given incorrect values, when replayed, then the report rejects the failed rows.
+        common::replay::<f64, _>("hazen_williams_loss", |a| {
+            let [i, q, l, d, c] = args(a)?;
+            hazen_williams_loss(q, l, d, c)
+                .and_then(|v| get(&v, common::int(i)?))
+                .map(|v| v * (1.0 + 1e-12))
+        })
+        .expect("read fixtures");
+    }
+
+    #[test]
+    #[should_panic(expected = "failed rows")]
+    fn replay_rejects_wrong_f32_values() {
+        // Given incorrect f32 values, when replayed, then its type-specific bounds reject them.
+        common::replay::<f32, _>("hazen_williams_loss", |a| {
+            let [i, q, l, d, c] = args(a)?;
+            hazen_williams_loss(q, l, d, c)
+                .and_then(|v| get(&v, common::int(i)?))
+                .map(|v| v * (1.0 + 1e-5))
+        })
+        .expect("read fixtures");
+    }
+
+    #[test]
+    #[should_panic(expected = "failed rows")]
+    fn replay_rejects_wrong_error_names() {
+        // Given a mismatched input error, when replayed, then the expected error name is enforced.
+        common::replay::<f64, _>("hazen_williams_loss", |a| {
+            let [i, q, l, d, c] = args(a)?;
+            hazen_williams_loss(q, l, d, c)
+                .and_then(|v| get(&v, common::int(i)?))
+                .map_err(|e| match e {
+                    Error::InvalidInput { .. } => missing(),
+                    other => other,
+                })
+        })
+        .expect("read fixtures");
+    }
+
+    #[test]
     fn malformed_arguments_return_errors() {
         // Given incomplete or invalid arguments, when decoded, then no index can panic.
         assert!(args::<f64, 2>(&[1.0]).is_err());
