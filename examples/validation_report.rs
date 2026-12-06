@@ -421,12 +421,12 @@ mod common {
         Ok(Junction { elevation, demand })
     }
 
-    fn groups<'a, T: Float, const N: usize>(
-        a: &'a [T],
+    fn groups<T: Float, const N: usize>(
+        a: &[T],
         mut pos: usize,
         counts: [T; N],
         widths: [usize; N],
-    ) -> Result<[&'a [T]; N], Error> {
+    ) -> Result<[&[T]; N], Error> {
         let mut out = [&[][..]; N];
         for ((slot, c), w) in out.iter_mut().zip(counts).zip(widths) {
             let end = int(c)?
@@ -669,5 +669,38 @@ mod common {
             failures.join("\n")
         );
         Ok(report)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixture_replay_report_is_byte_identical() {
+        // Given the fixtures, when replayed, then the checked report keeps every report byte.
+        let actual = format!("[\n{}\n]\n", report().expect("replay fixtures").join(",\n"));
+        assert_eq!(actual, include_str!("../docs/validation-report.json"));
+    }
+
+    #[test]
+    fn malformed_arguments_return_errors() {
+        // Given incomplete or invalid arguments, when decoded, then no index can panic.
+        assert!(args::<f64, 2>(&[1.0]).is_err());
+        assert!(get::<f64>(&[], 0).is_err());
+        assert!(common::int(-1.0_f64).is_err());
+        assert!(common::int(f64::NAN).is_err());
+        assert!(common::tank::<f64>(&[]).is_err());
+        assert!(common::loss_pipe::<f64>(&[]).is_err());
+        assert!(common::network::<f64>(&[]).is_err());
+        assert!(common::network(&[0.0_f64, 0.0, 1.0, 0.0, 0.0]).is_err());
+        assert!(common::eps::<f64>(&[]).is_err());
+        assert!(common::inp_text(0.0_f64).is_err());
+        assert!(common::inp_text(9.0_f64).is_err());
+        let empty = common::network(&[0.0_f64; 5]).expect("empty network");
+        assert!(empty.pick(&[&[], &[]]).is_err());
+        let bad_kind = common::network(&[2.0_f64, 0.0, 0.0, 0.0, 0.0])
+            .expect("network with invalid result kind");
+        assert!(bad_kind.pick(&[&[1.0], &[2.0]]).is_err());
     }
 }
