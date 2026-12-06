@@ -3,14 +3,6 @@
 //! Each public function is replayed over its fixture rows in `f64` and `f32`. The replay
 //! helper panics on a failed row, so a written report means that every row passed.
 
-#[path = "../tests/common/mod.rs"]
-#[expect(
-    clippy::panic,
-    clippy::indexing_slicing,
-    reason = "shared test helper reused by the validation report example"
-)]
-mod common;
-
 use ricemath_fluid_network::{
     EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Float, FlowUnits, GRAVITY, InpTables,
     Junction, Law, Options, Pipe, darcy_friction_factor, darcy_weisbach_loss, emitter_flow,
@@ -48,7 +40,7 @@ fn args<T: Float, const N: usize>(a: &[T]) -> Result<[T; N], Error> {
 
 /// `gga_solve` with the pipe law of `tests/gga.rs`: Hazen-Williams plus the minor loss.
 fn gga<T: Float>(a: &[T]) -> Result<T, Error> {
-    let d = common::network(a);
+    let d = common::network(a)?;
     let (nj, np) = (d.junctions.len(), d.pipes.len());
     let mut work = vec![T::ZERO; work_len(nj, np)];
     let (mut heads, mut flows) = (vec![T::ZERO; nj], vec![T::ZERO; np]);
@@ -73,11 +65,11 @@ fn gga<T: Float>(a: &[T]) -> Result<T, Error> {
         &mut heads,
         &mut flows,
     )?;
-    Ok(d.pick(&heads, &flows))
+    d.pick(&[&heads, &flows])
 }
 
 fn eps<T: Float>(a: &[T]) -> Result<T, Error> {
-    let d = common::eps(a);
+    let d = common::eps(a)?;
     let model = EpsModel {
         junctions: &d.junctions,
         reservoirs: &d.reservoirs,
@@ -107,13 +99,13 @@ fn eps<T: Float>(a: &[T]) -> Result<T, Error> {
         levels: &mut levels,
     };
     eps_run(&model, &Options::standard(), buffers, results)?;
-    Ok(d.pick(&heads, &flows, &levels))
+    d.pick(&[&heads, &flows, &levels])
 }
 
 fn read<T: Float>(a: &[T]) -> Result<T, Error> {
     let [file, kind, entry] = args(a)?;
-    let text = common::inp_text(file);
-    let (kind, i) = (common::int(kind), common::int(entry));
+    let text = common::inp_text(file)?;
+    let (kind, i) = (common::int(kind)?, common::int(entry)?);
     let c = inp_counts(&text)?;
     let zero = Junction {
         elevation: T::ZERO,
@@ -124,9 +116,9 @@ fn read<T: Float>(a: &[T]) -> Result<T, Error> {
     let mut reservoir_ids = vec![""; c.reservoirs];
     let mut reservoirs = vec![FixedHead { head: T::ZERO }; c.reservoirs];
     let mut tank_ids = vec![""; c.tanks];
-    let mut tanks = vec![common::tank(&[T::ZERO; 5]); c.tanks];
+    let mut tanks = vec![common::tank(&[T::ZERO; 5])?; c.tanks];
     let mut pipe_ids = vec![""; c.pipes];
-    let mut pipes = vec![common::loss_pipe(&[T::ZERO; 4]); c.pipes];
+    let mut pipes = vec![common::loss_pipe(&[T::ZERO; 4])?; c.pipes];
     let o = inp_read(
         &text,
         &mut InpTables {
@@ -162,8 +154,12 @@ fn read<T: Float>(a: &[T]) -> Result<T, Error> {
 }
 
 /// Appends one line for `function` in the type `T`.
-fn line<T: Float>(out: &mut Vec<String>, function: &str, f: impl Fn(&[T]) -> Result<T, Error>) {
-    let r = common::replay::<T, _>(function, f);
+fn line<T: Float>(
+    out: &mut Vec<String>,
+    function: &str,
+    f: impl Fn(&[T]) -> Result<T, Error>,
+) -> std::io::Result<()> {
+    let r = common::replay::<T, _>(function, f)?;
     let (rows, error_rows, x_rows) = r.counts();
     let worst = r.worst;
     let kind = if T::MANTISSA_DIGITS == 53 {
@@ -175,25 +171,26 @@ fn line<T: Float>(out: &mut Vec<String>, function: &str, f: impl Fn(&[T]) -> Res
         "  {{\"function\": \"{function}\", \"type\": \"{kind}\", \"rows\": {rows}, \
          \"error_rows\": {error_rows}, \"x_rows\": {x_rows}, \"worst\": {worst:.3e}}}"
     ));
+    Ok(())
 }
 
 /// Adds the f64 line and then the f32 line of one function.
 macro_rules! both {
     ($out:ident, $name:literal, $f:expr) => {
-        line::<f64>($out, $name, $f);
-        line::<f32>($out, $name, $f);
+        line::<f64>($out, $name, $f)?;
+        line::<f32>($out, $name, $f)?;
     };
 }
 
 /// The report lines, in the order of the modules in `src/lib.rs`, f64 before f32.
-fn report() -> Vec<String> {
+fn report() -> std::io::Result<Vec<String>> {
     let mut out = Vec::new();
-    darcy_to_law(&mut out);
-    manning_to_tank(&mut out);
-    out
+    darcy_to_law(&mut out)?;
+    manning_to_tank(&mut out)?;
+    Ok(out)
 }
 
-fn darcy_to_law(out: &mut Vec<String>) {
+fn darcy_to_law(out: &mut Vec<String>) -> std::io::Result<()> {
     // darcy
     both!(out, "reynolds", |a| {
         let [q, d, nu] = args(a)?;
@@ -205,16 +202,16 @@ fn darcy_to_law(out: &mut Vec<String>) {
     });
     both!(out, "darcy_weisbach_loss", |a| {
         let [i, q, l, d, e, nu] = args(a)?;
-        darcy_weisbach_loss(q, l, d, e, nu).map(|v| common::at(v, i))
+        darcy_weisbach_loss(q, l, d, e, nu).and_then(|v| get(&v, common::int(i)?))
     });
     // demand
     both!(out, "emitter_flow", |a| {
         let [i, c, g, p] = args(a)?;
-        emitter_flow(c, g, p).map(|v| common::at(v, i))
+        emitter_flow(c, g, p).and_then(|v| get(&v, common::int(i)?))
     });
     both!(out, "pressure_demand", |a| {
         let [i, d, p, lo, hi, e] = args(a)?;
-        pressure_demand(d, p, lo, hi, e).map(|v| common::at(v, i))
+        pressure_demand(d, p, lo, hi, e).and_then(|v| get(&v, common::int(i)?))
     });
     // eps, gga
     both!(out, "eps_run", eps);
@@ -226,77 +223,79 @@ fn darcy_to_law(out: &mut Vec<String>) {
     });
     both!(out, "hazen_williams_loss", |a| {
         let [i, q, l, d, c] = args(a)?;
-        hazen_williams_loss(q, l, d, c).map(|v| common::at(v, i))
+        hazen_williams_loss(q, l, d, c).and_then(|v| get(&v, common::int(i)?))
     });
     // inp
     both!(out, "inp_counts", |a| {
         let [file, which] = args(a)?;
-        let c = inp_counts(&common::inp_text(file))?;
+        let c = inp_counts(&common::inp_text(file)?)?;
         let all = [c.junctions, c.reservoirs, c.tanks, c.pipes];
-        get(&all, common::int(which)).map(count)
+        get(&all, common::int(which)?).map(count)
     });
     both!(out, "inp_read", read);
     both!(out, "flow_unit_factor", |a| {
         let [code] = args(a)?;
-        get(&UNITS, common::int(code)).map(flow_unit_factor)
+        get(&UNITS, common::int(code)?).map(flow_unit_factor)
     });
     // law
     both!(out, "pipe_loss", |a| {
         let [i, kind, nu, q, l, d, r, k] = args(a)?;
-        let law = match common::int(kind) {
+        let law = match common::int(kind)? {
             0 => Law::HazenWilliams,
             1 => Law::DarcyWeisbach { viscosity: nu },
             _ => Law::ChezyManning,
         };
-        pipe_loss(law, &common::loss_pipe(&[l, d, r, k]), q).map(|v| common::at(v, i))
+        pipe_loss(law, &common::loss_pipe(&[l, d, r, k])?, q).and_then(|v| get(&v, common::int(i)?))
     });
+    Ok(())
 }
 
-fn manning_to_tank(out: &mut Vec<String>) {
+fn manning_to_tank(out: &mut Vec<String>) -> std::io::Result<()> {
     // manning, minor
     both!(out, "manning_loss", |a| {
         let [i, q, l, d, n] = args(a)?;
-        manning_loss(q, l, d, n).map(|v| common::at(v, i))
+        manning_loss(q, l, d, n).and_then(|v| get(&v, common::int(i)?))
     });
     both!(out, "minor_loss", |a| {
         let [i, q, d, k] = args(a)?;
-        minor_loss(q, d, k).map(|v| common::at(v, i))
+        minor_loss(q, d, k).and_then(|v| get(&v, common::int(i)?))
     });
     // pump
     both!(out, "pump_curve_one_point", |a| {
         let [i, q, h] = args(a)?;
-        pump_curve_one_point(q, h).map(|v| common::at(v, i))
+        pump_curve_one_point(q, h).and_then(|v| get(&v, common::int(i)?))
     });
     both!(out, "pump_curve_three_points", |a| {
         let [i, q0, h0, q1, h1, q2, h2] = args(a)?;
-        pump_curve_three_points([[q0, h0], [q1, h1], [q2, h2]]).map(|v| common::at(v, i))
+        pump_curve_three_points([[q0, h0], [q1, h1], [q2, h2]]).and_then(|v| get(&v, common::int(i)?))
     });
     both!(out, "pump_gain", |a| {
         let [i, c0, c1, c2, speed, q] = args(a)?;
-        pump_gain([c0, c1, c2], speed, q).map(|v| common::at(v, i))
+        pump_gain([c0, c1, c2], speed, q).and_then(|v| get(&v, common::int(i)?))
     });
     // tank
     both!(out, "tank_area", |a| {
-        tank_area(&common::tank(&args::<_, 5>(a)?))
+        tank_area(&common::tank(&args::<_, 5>(a)?)?)
     });
     both!(out, "tank_volume", |a| {
         let [e, i, lo, hi, d, level] = args(a)?;
-        tank_volume(&common::tank(&[e, i, lo, hi, d]), level)
+        tank_volume(&common::tank(&[e, i, lo, hi, d])?, level)
     });
     both!(out, "tank_step", |a| {
         let [e, i, lo, hi, d, level, inflow, dt] = args(a)?;
-        tank_step(&common::tank(&[e, i, lo, hi, d]), level, inflow, dt)
+        tank_step(&common::tank(&[e, i, lo, hi, d])?, level, inflow, dt)
     });
     both!(out, "pattern_factor", |a| {
-        let n = common::int(get(a, 0)?);
+        let n = common::int(get(a, 0)?)?;
         let factors = a.get(1..=n).ok_or_else(missing)?;
         pattern_factor(factors, get(a, n + 1)?, get(a, n + 2)?)
     });
+    Ok(())
 }
 
 fn main() -> std::io::Result<()> {
     let path = std::env::args_os().nth(1).ok_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::InvalidInput, "no output path argument")
     })?;
-    std::fs::write(path, format!("[\n{}\n]\n", report().join(",\n")))
+    std::fs::write(path, format!("[\n{}\n]\n", report()?.join(",\n")))
 }
