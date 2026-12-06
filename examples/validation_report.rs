@@ -306,8 +306,8 @@ mod common {
     use super::{args, get, missing};
     use ricemath_fluid_network::{Error, FixedHead, Float, Junction, Network, Pipe, Tank};
     use std::collections::HashMap;
-    use std::fs;
     use std::path::{Path, PathBuf};
+    use std::{fs, io};
 
     fn fixture_path(name: &str) -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -323,16 +323,16 @@ mod common {
         }
     }
 
-    fn num(field: &str) -> std::io::Result<f64> {
+    fn num(field: &str) -> io::Result<f64> {
         field.parse().map_err(|e| {
-            std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
+            io::Error::new(
+                io::ErrorKind::InvalidData,
                 format!("bad number {field:?}: {e}"),
             )
         })
     }
 
-    fn rows<T: Float>() -> std::io::Result<Vec<Row>> {
+    fn rows<T: Float>() -> io::Result<Vec<Row>> {
         let name = file_of::<T>();
         let text = fs::read_to_string(fixture_path(name))?;
         let mut lines = text.lines().filter(|l| !l.starts_with('#'));
@@ -342,10 +342,7 @@ mod common {
             .map(|l| {
                 let fields: [&str; 9] =
                     l.split('\t').collect::<Vec<_>>().try_into().map_err(|_| {
-                        std::io::Error::new(
-                            std::io::ErrorKind::InvalidData,
-                            format!("{name}: bad row {l:?}"),
-                        )
+                        io::Error::new(io::ErrorKind::InvalidData, format!("{name}: bad row {l:?}"))
                     })?;
                 let [function, arguments, error, o, scale, k, x, mono, group] = fields;
                 let value = error == "-";
@@ -355,7 +352,7 @@ mod common {
                         .split(',')
                         .filter(|_| arguments != "-")
                         .map(num)
-                        .collect::<std::io::Result<_>>()?,
+                        .collect::<io::Result<_>>()?,
                     error: (!value).then(|| error.to_string()),
                     o: if value { num(o)? } else { f64::NAN },
                     scale: if value { num(scale)? } else { f64::NAN },
@@ -432,7 +429,6 @@ mod common {
         Ok(out)
     }
 
-    #[derive(Debug)]
     pub(super) struct Data<T> {
         kind: usize,
         index: usize,
@@ -569,7 +565,7 @@ mod common {
     pub(crate) fn replay<T: Float, F: Fn(&[T]) -> Result<T, Error>>(
         function: &str,
         f: F,
-    ) -> std::io::Result<Report> {
+    ) -> io::Result<Report> {
         let file = file_of::<T>();
         let eps = T::EPSILON.to_f64();
         let tiny = T::MIN_POSITIVE.to_f64();
