@@ -100,7 +100,7 @@ fn fresh_points_f32() {
     replay::<f32>();
 }
 
-fn invalid_name<T>(r: Result<T, Error>) -> String {
+fn invalid_name<T>(r: &Result<T, Error>) -> String {
     match r {
         Err(Error::InvalidInput { name, .. }) => name.to_string(),
         _ => "none".to_string(),
@@ -110,10 +110,16 @@ fn invalid_name<T>(r: Result<T, Error>) -> String {
 #[test]
 fn nonfinite_first_bad_argument_is_named() {
     // D3.1, D3.3: NaN and infinity are rejected, the first bad argument in signature order.
-    assert_eq!(invalid_name(reynolds(f64::NAN, 0.3, 1e-6)), "q");
-    assert_eq!(invalid_name(reynolds(1.0, f64::INFINITY, 1e-6)), "diameter");
-    assert_eq!(invalid_name(reynolds(1.0, -0.3, -1.0)), "diameter");
-    assert_eq!(invalid_name(minor_loss(1.0f32, f32::NAN, -1.0)), "diameter");
+    assert_eq!(invalid_name(&reynolds(f64::NAN, 0.3, 1e-6)), "q");
+    assert_eq!(
+        invalid_name(&reynolds(1.0, f64::INFINITY, 1e-6)),
+        "diameter"
+    );
+    assert_eq!(invalid_name(&reynolds(1.0, -0.3, -1.0)), "diameter");
+    assert_eq!(
+        invalid_name(&minor_loss(1.0f32, f32::NAN, -1.0)),
+        "diameter"
+    );
     assert_eq!(
         invalid_name(emitter_flow(-1.0, 0.0, f64::NAN)),
         "coefficient"
