@@ -121,11 +121,11 @@ fn nonfinite_first_bad_argument_is_named() {
         "diameter"
     );
     assert_eq!(
-        invalid_name(emitter_flow(-1.0, 0.0, f64::NAN)),
+        invalid_name(&emitter_flow(-1.0, 0.0, f64::NAN)),
         "coefficient"
     );
     assert_eq!(
-        invalid_name(manning_loss(1.0, 100.0, 0.3, f64::NEG_INFINITY)),
+        invalid_name(&manning_loss(1.0, 100.0, 0.3, f64::NEG_INFINITY)),
         "n"
     );
 }
