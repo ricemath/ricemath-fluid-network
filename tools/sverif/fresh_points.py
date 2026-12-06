@@ -20,8 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 
-import mpmath  # noqa: E402  (the oracle module needs it first)
-import formulas as fo  # noqa: E402
+import mpmath
+import formulas as fo
 
 
 def f32(v: float) -> float:
@@ -90,7 +90,7 @@ def upstream(name: str, args: tuple, src: str | None) -> str:
     if src is None or name != "reynolds":
         return "-"
     sys.path.insert(0, src)
-    from fluids.core import Reynolds  # noqa: PLC0415
+    from fluids.core import Reynolds
 
     q, d, nu = args
     return repr(Reynolds(V=abs(q) / (math.pi * d * d / 4), D=d, nu=nu))
@@ -107,7 +107,7 @@ def main() -> None:
     version = "none"
     if ns.upstream_src:
         sys.path.insert(0, ns.upstream_src)
-        import fluids  # noqa: PLC0415
+        import fluids
 
         version = fluids.__version__
     lines = [f"# generator: tools/sverif/fresh_points.py {datetime.date.today()} "
