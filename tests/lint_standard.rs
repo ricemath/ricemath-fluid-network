@@ -83,3 +83,9 @@ fn repository_and_required_mutations_pass_self_test() {
         assert!(gate.contains(&format!("step \"{step}\"")), "{step}");
     }
 }
+
+#[test]
+fn validation_report_has_no_lint_exceptions() {
+    // Given the report source, when directives are checked, then no exception is needed.
+    check_attributes(include_str!("../examples/validation_report.rs"), 0, 0);
+}
