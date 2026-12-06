@@ -1,0 +1,27 @@
+# Draft spec; not in spec/.
+name: relative_roughness
+module: relative_roughness
+status: proposed
+row: none
+functions: [darcy_loss_relative]
+signatures: |
+  pub fn darcy_loss_relative<T: Float>(q: T, length: T, diameter: T, rel_roughness: T, nu: T) -> Result<[T; 2], Error>
+summary: "the Darcy-Weisbach loss with relative roughness e/d as input"
+fixture: none
+formula: "roughness = rel_roughness * diameter, then darcy_weisbach_loss"
+range_note: "rel_roughness finite and >= 0; other ranges as darcy_weisbach_loss"
+citations:
+  - source: "relative roughness as a textbook input form; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath value from a new generator in tools/oracle; no value typed by hand"
+    test: tests/relative_roughness.rs
+  - route: X
+    what: "an independent float64 value from fluids"
+    test: tests/relative_roughness.rs
+  - route: P
+    what: "equals darcy_weisbach_loss with roughness = rel_roughness * diameter"
+    test: tests/relative_roughness.rs
+types: [f32, f64]
