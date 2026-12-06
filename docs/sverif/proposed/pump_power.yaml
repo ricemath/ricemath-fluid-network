@@ -1,0 +1,24 @@
+# Draft spec; not in spec/.
+name: pump_power
+module: pump_power
+status: proposed
+row: none
+functions: [pump_power]
+signatures: |
+  pub fn pump_power<T: Float>(q: T, head: T, efficiency: T) -> Result<T, Error>
+summary: "the shaft power of a pump in W from flow, head gain and efficiency"
+fixture: none
+formula: "P = rho g q head / efficiency"
+range_note: "q and head finite and >= 0; 0 < efficiency <= 1"
+citations:
+  - source: "pump power as a textbook hydraulics topic; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath value from a new generator in tools/oracle; no value typed by hand"
+    test: tests/pump_power.rs
+  - route: P
+    what: "linear in q and in head; inverse in efficiency"
+    test: tests/pump_power.rs
+types: [f32, f64]
