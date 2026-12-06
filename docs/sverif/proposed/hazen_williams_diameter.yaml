@@ -1,0 +1,24 @@
+# Draft spec; not in spec/.
+name: hazen_williams_diameter
+module: hazen_williams_diameter
+status: proposed
+row: none
+functions: [hazen_williams_diameter]
+signatures: |
+  pub fn hazen_williams_diameter<T: Float>(q: T, length: T, head_loss: T, c: T) -> Result<T, Error>
+summary: "the diameter of a full circular pipe for a given flow and head loss, Hazen-Williams"
+fixture: none
+formula: "inverse of hazen_williams_loss in the diameter"
+range_note: "q, length, head_loss, c finite and > 0"
+citations:
+  - source: "inverse of the Hazen-Williams law of the crate; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath value from a new generator in tools/oracle; no value typed by hand"
+    test: tests/hazen_williams_diameter.rs
+  - route: P
+    what: "round trip with hazen_williams_loss"
+    test: tests/hazen_williams_diameter.rs
+types: [f32, f64]
