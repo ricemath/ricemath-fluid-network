@@ -562,11 +562,9 @@ mod common {
         function: &str,
         f: F,
     ) -> io::Result<Report> {
-        let (file, eps, tiny) = (
-            file_of::<T>(),
-            T::EPSILON.to_f64(),
-            T::MIN_POSITIVE.to_f64(),
-        );
+        let file = file_of::<T>();
+        let eps = T::EPSILON.to_f64();
+        let tiny = T::MIN_POSITIVE.to_f64();
         let mut report = Report::default();
         let mut failures = Vec::new();
         let mut last: HashMap<String, (f64, f64)> = HashMap::new();
