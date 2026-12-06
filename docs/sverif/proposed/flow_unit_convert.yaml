@@ -1,0 +1,24 @@
+# Draft spec; not in spec/.
+name: flow_unit_convert
+module: flow_unit_convert
+status: proposed
+row: none
+functions: [flow_unit_convert]
+signatures: |
+  pub fn flow_unit_convert<T: Float>(value: T, from: FlowUnits, to: FlowUnits) -> Result<T, Error>
+summary: "a flow value from one unit of FlowUnits to another"
+fixture: none
+formula: "value * factor(from) / factor(to), with the factors of flow_unit_factor"
+range_note: "value finite"
+citations:
+  - source: "built on flow_unit_factor of the crate; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath value from a new generator in tools/oracle; no value typed by hand"
+    test: tests/flow_unit_convert.rs
+  - route: P
+    what: "round trip from and to; equal units give the value back"
+    test: tests/flow_unit_convert.rs
+types: [f32, f64]

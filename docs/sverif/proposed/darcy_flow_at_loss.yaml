@@ -1,0 +1,27 @@
+# Draft spec; not in spec/.
+name: darcy_flow_at_loss
+module: darcy_flow_at_loss
+status: proposed
+row: none
+functions: [darcy_flow_at_loss]
+signatures: |
+  pub fn darcy_flow_at_loss<T: Float>(h: T, length: T, diameter: T, roughness: T, nu: T) -> Result<T, Error>
+summary: "the flow of a full pipe for a given head loss, Darcy-Weisbach"
+fixture: none
+formula: "inverse of darcy_weisbach_loss in q; odd in h; bracketed root"
+range_note: "h finite; length, diameter, nu > 0; roughness >= 0"
+citations:
+  - source: "inverse of the Darcy-Weisbach law of the crate; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath value from a new generator in tools/oracle; no value typed by hand"
+    test: tests/darcy_flow_at_loss.rs
+  - route: X
+    what: "an independent float64 value from fluids"
+    test: tests/darcy_flow_at_loss.rs
+  - route: P
+    what: "round trip with darcy_weisbach_loss; odd in h"
+    test: tests/darcy_flow_at_loss.rs
+types: [f32, f64]
