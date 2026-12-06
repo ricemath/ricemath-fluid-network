@@ -13,7 +13,6 @@ import argparse
 import datetime as dt
 import importlib
 import math
-import random
 import struct
 import sys
 from pathlib import Path
@@ -30,6 +29,27 @@ OUTPUTS = {
     "pump_curve_one_point": 3,
     "emitter_flow": 2,
 }
+
+
+class Lcg:
+    """A small seeded generator, so that the points are the same on every run."""
+
+    def __init__(self, seed: int) -> None:
+        """Keep the seed."""
+        self.state = seed
+
+    def unit(self) -> float:
+        """Return the next number in [0, 1)."""
+        self.state = (6364136223846793005 * self.state + 1442695040888963407) % 2**64
+        return (self.state >> 11) / 2**53
+
+    def uniform(self, lo: float, hi: float) -> float:
+        """Return a number in [lo, hi)."""
+        return lo + (hi - lo) * self.unit()
+
+    def choice(self, items: list) -> float:
+        """Return one of the items."""
+        return items[int(self.unit() * len(items))]
 
 
 def load_oracle() -> tuple:
@@ -55,12 +75,12 @@ def fixture_inputs() -> set:
     return seen
 
 
-def log_uniform(rng: random.Random, lo: float, hi: float) -> float:
+def log_uniform(rng: Lcg, lo: float, hi: float) -> float:
     """Draw uniformly in the logarithm."""
     return math.exp(rng.uniform(math.log(lo), math.log(hi)))
 
 
-def draws(rng: random.Random) -> dict:
+def draws(rng: Lcg) -> dict:
     """Return candidate inputs for each function (the first 6 fresh ones stay)."""
     out: dict = {k: [] for k in OUTPUTS}
     for _ in range(14):
@@ -107,7 +127,7 @@ def main() -> None:
     ap.add_argument("--out", default=str(ROOT / "tests/sverif/generated/fresh_points.tsv"))
     ns = ap.parse_args()
     oracle, mpmath = load_oracle()
-    rng = random.Random(20261206)
+    rng = Lcg(20261206)
     taken = fixture_inputs()
     version = "none"
     if ns.upstream_src:
