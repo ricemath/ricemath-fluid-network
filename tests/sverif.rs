@@ -19,7 +19,10 @@ struct Point {
 }
 
 fn points() -> Vec<Point> {
-    let path = format!("{}/tests/sverif/generated/fresh_points.tsv", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/tests/sverif/generated/fresh_points.tsv",
+        env!("CARGO_MANIFEST_DIR")
+    );
     let text = fs::read_to_string(path).expect("fresh_points.tsv");
     assert!(text.starts_with("# generator: tools/sverif/fresh_points.py "));
     let mut out: Vec<Point> = Vec::new();
@@ -29,7 +32,11 @@ fn points() -> Vec<Point> {
         let o: f64 = c[3].parse().expect("oracle");
         match out.last_mut() {
             Some(p) if p.function == c[0] && p.args == args => p.o.push(o),
-            _ => out.push(Point { function: c[0].to_string(), args, o: vec![o] }),
+            _ => out.push(Point {
+                function: c[0].to_string(),
+                args,
+                o: vec![o],
+            }),
         }
     }
     out
@@ -60,16 +67,27 @@ fn replay<T: Float>() {
     assert!(all.len() >= 50, "too few fresh points");
     for p in &all {
         let a: Vec<T> = p.args.iter().map(|&v| T::from_f64(v)).collect();
-        let got = call(&p.function, &a).unwrap_or_else(|e| panic!("{} {:?}: {e:?}", p.function, p.args));
+        let got =
+            call(&p.function, &a).unwrap_or_else(|e| panic!("{} {:?}: {e:?}", p.function, p.args));
         for (i, (y, o)) in got.iter().zip(&p.o).enumerate() {
             let bound = 256.0 * (eps * o.abs() + tiny);
             let err = (y.to_f64() - o).abs();
             if err > bound {
-                failures.push(format!("{} {:?} [{i}]: got {:e}, oracle {o:e}", p.function, p.args, y.to_f64()));
+                failures.push(format!(
+                    "{} {:?} [{i}]: got {:e}, oracle {o:e}",
+                    p.function,
+                    p.args,
+                    y.to_f64()
+                ));
             }
         }
     }
-    assert!(failures.is_empty(), "{} failed:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} failed:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 #[test]
@@ -96,8 +114,14 @@ fn nonfinite_first_bad_argument_is_named() {
     assert_eq!(invalid_name(reynolds(1.0, f64::INFINITY, 1e-6)), "diameter");
     assert_eq!(invalid_name(reynolds(1.0, -0.3, -1.0)), "diameter");
     assert_eq!(invalid_name(minor_loss(1.0f32, f32::NAN, -1.0)), "diameter");
-    assert_eq!(invalid_name(emitter_flow(-1.0, 0.0, f64::NAN)), "coefficient");
-    assert_eq!(invalid_name(manning_loss(1.0, 100.0, 0.3, f64::NEG_INFINITY)), "n");
+    assert_eq!(
+        invalid_name(emitter_flow(-1.0, 0.0, f64::NAN)),
+        "coefficient"
+    );
+    assert_eq!(
+        invalid_name(manning_loss(1.0, 100.0, 0.3, f64::NEG_INFINITY)),
+        "n"
+    );
 }
 
 #[test]
