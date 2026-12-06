@@ -306,20 +306,17 @@ mod common {
     use super::{args, get, missing};
     use ricemath_fluid_network::{Error, FixedHead, Float, Junction, Network, Pipe, Tank};
     use std::collections::HashMap;
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
     use std::{fs, io};
 
     fn fixture_path(name: &str) -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures")
-            .join(name)
+        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures")).join(name)
     }
 
     pub(super) fn file_of<T: Float>() -> &'static str {
-        if T::MANTISSA_DIGITS == 53 {
-            "values.tsv"
-        } else {
-            "values_f32.tsv"
+        match T::MANTISSA_DIGITS {
+            53 => "values.tsv",
+            _ => "values_f32.tsv",
         }
     }
 
