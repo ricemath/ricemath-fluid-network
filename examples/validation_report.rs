@@ -267,7 +267,8 @@ fn manning_to_tank(out: &mut Vec<String>) -> std::io::Result<()> {
     });
     both!(out, "pump_curve_three_points", |a| {
         let [i, q0, h0, q1, h1, q2, h2] = args(a)?;
-        pump_curve_three_points([[q0, h0], [q1, h1], [q2, h2]]).and_then(|v| get(&v, common::int(i)?))
+        pump_curve_three_points([[q0, h0], [q1, h1], [q2, h2]])
+            .and_then(|v| get(&v, common::int(i)?))
     });
     both!(out, "pump_gain", |a| {
         let [i, c0, c1, c2, speed, q] = args(a)?;
@@ -298,4 +299,375 @@ fn main() -> std::io::Result<()> {
         std::io::Error::new(std::io::ErrorKind::InvalidInput, "no output path argument")
     })?;
     std::fs::write(path, format!("[\n{}\n]\n", report()?.join(",\n")))
+}
+
+// The report uses checked decoders because it is an executable, outside the test harness.
+mod common {
+    use super::{args, get, missing};
+    use ricemath_fluid_network::{Error, FixedHead, Float, Junction, Network, Pipe, Tank};
+    use std::collections::HashMap;
+    use std::fs;
+    use std::path::PathBuf;
+
+    fn fixture_path(name: &str) -> PathBuf {
+        [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
+            .iter()
+            .collect()
+    }
+
+    pub(super) fn file_of<T: Float>() -> &'static str {
+        if T::MANTISSA_DIGITS == 53 {
+            "values.tsv"
+        } else {
+            "values_f32.tsv"
+        }
+    }
+
+    fn num(field: &str) -> std::io::Result<f64> {
+        field.parse().map_err(|e| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("bad number {field:?}: {e}"),
+            )
+        })
+    }
+
+    fn rows<T: Float>() -> std::io::Result<Vec<Row>> {
+        let name = file_of::<T>();
+        let text = fs::read_to_string(fixture_path(name))?;
+        let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+        let columns = "function\targs\terror\to\tscale\tk\tx\tmono\tgroup";
+        assert_eq!(lines.next(), Some(columns), "{name}: column line");
+        lines
+            .map(|l| {
+                let f: Vec<&str> = l.split('\t').collect();
+                let [function, arguments, error, o, scale, k, x, mono, group] = f
+                    .as_slice()
+                    .first_chunk::<9>()
+                    .copied()
+                    .filter(|_| f.len() == 9)
+                    .ok_or_else(|| {
+                        std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            format!("{name}: bad row {l:?}"),
+                        )
+                    })?;
+                let value = error == "-";
+                Ok(Row {
+                    function: function.to_string(),
+                    args: if arguments == "-" {
+                        Vec::new()
+                    } else {
+                        arguments
+                            .split(',')
+                            .map(num)
+                            .collect::<std::io::Result<_>>()?
+                    },
+                    error: (!value).then(|| error.to_string()),
+                    o: if value { num(o)? } else { f64::NAN },
+                    scale: if value { num(scale)? } else { f64::NAN },
+                    k: if value { num(k)? } else { f64::NAN },
+                    x: if x == "-" { None } else { Some(num(x)?) },
+                    mono: mono.to_string(),
+                    group: group.to_string(),
+                })
+            })
+            .collect()
+    }
+
+    pub(super) fn int<T: Float>(v: T) -> Result<usize, Error> {
+        format!("{}", v.to_f64()).parse().map_err(|_| missing())
+    }
+
+    pub(super) fn tank<T: Float>(v: &[T]) -> Result<Tank<T>, Error> {
+        let [elevation, init_level, min_level, max_level, diameter] = args(v)?;
+        Ok(Tank {
+            elevation,
+            init_level,
+            min_level,
+            max_level,
+            diameter,
+        })
+    }
+
+    pub(super) fn loss_pipe<T: Float>(v: &[T]) -> Result<Pipe<T>, Error> {
+        let [length, diameter, roughness, minor_loss] = args(v)?;
+        Ok(Pipe {
+            start: 0,
+            end: 1,
+            length,
+            diameter,
+            roughness,
+            minor_loss,
+            open: true,
+        })
+    }
+
+    fn pipe7<T: Float>(v: &[T]) -> Result<Pipe<T>, Error> {
+        let [start, end, length, diameter, roughness, minor_loss, open] = args(v)?;
+        Ok(Pipe {
+            start: int(start)?,
+            end: int(end)?,
+            length,
+            diameter,
+            roughness,
+            minor_loss,
+            open: int(open)? != 0,
+        })
+    }
+
+    fn junction<T: Float>(v: &[T]) -> Result<Junction<T>, Error> {
+        let [elevation, demand] = args(v)?;
+        Ok(Junction { elevation, demand })
+    }
+
+    fn groups<'a, T: Float, const N: usize>(
+        a: &'a [T],
+        mut pos: usize,
+        counts: [T; N],
+        widths: [usize; N],
+    ) -> Result<[&'a [T]; N], Error> {
+        let mut out = [&[][..]; N];
+        for ((slot, c), w) in out.iter_mut().zip(counts).zip(widths) {
+            let end = int(c)?
+                .checked_mul(w)
+                .and_then(|n| pos.checked_add(n))
+                .ok_or_else(missing)?;
+            *slot = a.get(pos..end).ok_or_else(missing)?;
+            pos = end;
+        }
+        Ok(out)
+    }
+
+    #[derive(Debug)]
+    pub(super) struct Data<T> {
+        kind: usize,
+        index: usize,
+        pub(super) steps: usize,
+        pub(super) hydraulic_step: T,
+        pub(super) pattern_step: T,
+        pub(super) junctions: Vec<Junction<T>>,
+        pub(super) reservoirs: Vec<FixedHead<T>>,
+        pub(super) tanks: Vec<Tank<T>>,
+        pub(super) pipes: Vec<Pipe<T>>,
+        pub(super) pattern: Vec<T>,
+    }
+
+    impl<T: Float> Data<T> {
+        pub(super) fn network(&self) -> Network<'_, T> {
+            Network {
+                junctions: &self.junctions,
+                fixed: &self.reservoirs,
+                pipes: &self.pipes,
+            }
+        }
+        pub(super) fn pick(&self, results: &[&[T]]) -> Result<T, Error> {
+            get(get(results, self.kind)?, self.index)
+        }
+    }
+
+    pub(super) fn network<T: Float>(a: &[T]) -> Result<Data<T>, Error> {
+        let [kind, index, nj, nf, np] = args(a)?;
+        let [junctions, fixed, pipes] = groups(a, 5, [nj, nf, np], [2, 1, 7])?;
+        Ok(Data {
+            kind: int(kind)?,
+            index: int(index)?,
+            steps: 0,
+            hydraulic_step: T::ZERO,
+            pattern_step: T::ZERO,
+            junctions: junctions
+                .chunks_exact(2)
+                .map(junction)
+                .collect::<Result<_, _>>()?,
+            reservoirs: fixed.iter().map(|&head| FixedHead { head }).collect(),
+            pipes: pipes.chunks_exact(7).map(pipe7).collect::<Result<_, _>>()?,
+            tanks: Vec::new(),
+            pattern: Vec::new(),
+        })
+    }
+
+    pub(super) fn eps<T: Float>(a: &[T]) -> Result<Data<T>, Error> {
+        let [
+            kind,
+            index,
+            nj,
+            nr,
+            nt,
+            np,
+            steps,
+            hydraulic_step,
+            pattern_step,
+            npat,
+        ] = args(a)?;
+        let [junctions, reservoirs, tanks, pipes, pattern] =
+            groups(a, 10, [nj, nr, nt, np, npat], [2, 1, 5, 7, 1])?;
+        Ok(Data {
+            kind: int(kind)?,
+            index: int(index)?,
+            steps: int(steps)?,
+            hydraulic_step,
+            pattern_step,
+            junctions: junctions
+                .chunks_exact(2)
+                .map(junction)
+                .collect::<Result<_, _>>()?,
+            reservoirs: reservoirs.iter().map(|&head| FixedHead { head }).collect(),
+            tanks: tanks.chunks_exact(5).map(tank).collect::<Result<_, _>>()?,
+            pipes: pipes.chunks_exact(7).map(pipe7).collect::<Result<_, _>>()?,
+            pattern: pattern.to_vec(),
+        })
+    }
+
+    pub(super) fn inp_text<T: Float>(file: T) -> Result<String, Error> {
+        let files = [
+            "net_1.inp",
+            "net_2.inp",
+            "bad_node.inp",
+            "bad_number.inp",
+            "bad_status.inp",
+            "before_section.inp",
+            "few_fields.inp",
+            "bad_units.inp",
+        ];
+        let index = int(file)?.checked_sub(1).ok_or_else(missing)?;
+        fs::read_to_string(fixture_path(get(&files, index)?)).map_err(|_| missing())
+    }
+    /// One data row of a fixture file.
+    #[derive(Clone, Debug)]
+    pub(crate) struct Row {
+        /// The function name.
+        pub(crate) function: String,
+        /// The arguments, as `f64` (exact values of the type).
+        pub(crate) args: Vec<f64>,
+        /// `None`, or the expected error: `NoValue`, `Singular`, `Parse:<line>` or
+        /// `InvalidInput:<name>`.
+        pub(crate) error: Option<String>,
+        /// Route O: the oracle value (rounded to `f64`).
+        pub(crate) o: f64,
+        /// The scale of the bound.
+        pub(crate) scale: f64,
+        /// The tolerance factor of the bound.
+        pub(crate) k: f64,
+        /// Route X: the independent float64 value, where the row has one.
+        pub(crate) x: Option<f64>,
+        /// Route P: `up`, `down` or `-`.
+        pub(crate) mono: String,
+        /// The group of the monotonic check.
+        pub(crate) group: String,
+    }
+
+    /// What a replay did. A test compares the counts with the numbers of the fixture.
+    #[derive(Clone, Copy, Debug, Default, PartialEq)]
+    pub(crate) struct Report {
+        /// The rows of the function.
+        pub(crate) rows: usize,
+        /// The rows that must give an error.
+        pub(crate) error_rows: usize,
+        /// The rows with a route X value.
+        pub(crate) x_rows: usize,
+        /// The largest error of route O, in units of `eps * scale + tiny` of its row (the bound
+        /// is `k`).
+        pub(crate) worst: f64,
+    }
+
+    impl Report {
+        /// `(rows, error_rows, x_rows)`: the counts that a test compares with the fixture.
+        pub(crate) fn counts(&self) -> (usize, usize, usize) {
+            (self.rows, self.error_rows, self.x_rows)
+        }
+    }
+
+    /// `err <= bound`, false for NaN: the form of every bound check of the helper.
+    fn within(err: f64, bound: f64) -> bool {
+        err <= bound
+    }
+
+    fn error_matches(want: &str, got: Result<f64, Error>) -> bool {
+        if let Some(name) = want.strip_prefix("InvalidInput:") {
+            return matches!(got, Err(Error::InvalidInput { name: n, .. }) if n == name);
+        }
+        if let Some(line) = want.strip_prefix("Parse:") {
+            return matches!(got, Err(Error::Parse { line: l, .. }) if l.to_string() == line);
+        }
+        match want {
+            "Singular" => matches!(got, Err(Error::Singular { .. })),
+            _ => matches!(got, Err(Error::NoValue { .. })),
+        }
+    }
+
+    /// Replays every row of `function` through `f(args)`, in the type `T`.
+    ///
+    /// - Column `error`: `NoValue` must give `Error::NoValue`, `Singular` `Error::Singular`,
+    ///   `Parse:<line>` `Error::Parse` at that line; `InvalidInput:<name>` must give
+    ///   `Error::InvalidInput` with that name.
+    /// - Route O, other rows: `|y - o| <= k * (eps * scale + tiny)` (`tiny` the smallest normal
+    ///   value of `T`).
+    /// - Route X: `|y - x| <= bound + |x - o|` where the row has an `x`.
+    /// - Route P, column `mono` (`up` or `down`): over the rows of one `group` in the order of
+    ///   the file, no step against the direction larger than `2 * bound` (the larger bound of
+    ///   the two rows).
+    pub(crate) fn replay<T: Float, F: Fn(&[T]) -> Result<T, Error>>(
+        function: &str,
+        f: F,
+    ) -> std::io::Result<Report> {
+        let file = file_of::<T>();
+        let eps = T::EPSILON.to_f64();
+        let tiny = T::MIN_POSITIVE.to_f64();
+        let mut report = Report::default();
+        let mut failures = Vec::new();
+        let mut last: HashMap<String, (f64, f64)> = HashMap::new();
+        for r in rows::<T>()?.iter().filter(|r| r.function == function) {
+            report.rows += 1;
+            let at = format!("{file} {function}{:?}", r.args);
+            let a: Vec<T> = r.args.iter().map(|&v| T::from_f64(v)).collect();
+            let got = f(&a).map(Float::to_f64);
+            if let Some(want) = &r.error {
+                report.error_rows += 1;
+                if !error_matches(want, got) {
+                    failures.push(format!("{at}: expected {want}, got {got:?}"));
+                }
+                continue;
+            }
+            let y = match got {
+                Ok(y) => y,
+                Err(err) => {
+                    failures.push(format!("{at}: expected {:e}, got the error {err:?}", r.o));
+                    continue;
+                }
+            };
+            let unit = eps * r.scale + tiny;
+            let bound = r.k * unit;
+            report.worst = report.worst.max((y - r.o).abs() / unit);
+            if !within((y - r.o).abs(), bound) {
+                failures.push(format!(
+                    "{at}: route O: got {y:e}, oracle {:e}, error {:e}, bound {bound:e}",
+                    r.o,
+                    (y - r.o).abs()
+                ));
+            }
+            if let Some(x) = r.x {
+                report.x_rows += 1;
+                if !within((y - x).abs(), bound + (x - r.o).abs()) {
+                    failures.push(format!("{at}: route X: got {y:e}, float64 {x:e}"));
+                }
+            }
+            if r.mono != "-" {
+                if let Some(&(py, pb)) = last.get(&r.group) {
+                    let step = if r.mono == "up" { y - py } else { py - y };
+                    if !within(-step, 2.0 * bound.max(pb)) {
+                        failures.push(format!("{at}: route P: not {}: {py:e} then {y:e}", r.mono));
+                    }
+                }
+                last.insert(r.group.clone(), (y, bound));
+            }
+        }
+        assert!(report.rows > 0, "{file}: no rows of {function}");
+        assert!(
+            failures.is_empty(),
+            "{file} {function}: {} failed rows:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
+        Ok(report)
+    }
 }
