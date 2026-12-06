@@ -307,12 +307,12 @@ mod common {
     use ricemath_fluid_network::{Error, FixedHead, Float, Junction, Network, Pipe, Tank};
     use std::collections::HashMap;
     use std::fs;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     fn fixture_path(name: &str) -> PathBuf {
-        [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
-            .iter()
-            .collect()
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .join(name)
     }
 
     pub(super) fn file_of<T: Float>() -> &'static str {
@@ -340,29 +340,22 @@ mod common {
         assert_eq!(lines.next(), Some(columns), "{name}: column line");
         lines
             .map(|l| {
-                let f: Vec<&str> = l.split('\t').collect();
-                let [function, arguments, error, o, scale, k, x, mono, group] = f
-                    .as_slice()
-                    .first_chunk::<9>()
-                    .copied()
-                    .filter(|_| f.len() == 9)
-                    .ok_or_else(|| {
+                let fields: [&str; 9] =
+                    l.split('\t').collect::<Vec<_>>().try_into().map_err(|_| {
                         std::io::Error::new(
                             std::io::ErrorKind::InvalidData,
                             format!("{name}: bad row {l:?}"),
                         )
                     })?;
+                let [function, arguments, error, o, scale, k, x, mono, group] = fields;
                 let value = error == "-";
                 Ok(Row {
                     function: function.to_string(),
-                    args: if arguments == "-" {
-                        Vec::new()
-                    } else {
-                        arguments
-                            .split(',')
-                            .map(num)
-                            .collect::<std::io::Result<_>>()?
-                    },
+                    args: arguments
+                        .split(',')
+                        .filter(|_| arguments != "-")
+                        .map(num)
+                        .collect::<std::io::Result<_>>()?,
                     error: (!value).then(|| error.to_string()),
                     o: if value { num(o)? } else { f64::NAN },
                     scale: if value { num(scale)? } else { f64::NAN },
