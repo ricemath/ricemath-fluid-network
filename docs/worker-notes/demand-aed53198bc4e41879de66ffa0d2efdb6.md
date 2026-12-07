@@ -1,0 +1,4 @@
+I will inspect the repository instructions and the reported sverif test compilation failure.
+I will make the smallest authorized fix and preserve the existing implementation and fixtures.
+I will run the focused Rust test and the declared project gate, then record the results.
+Reproduced E0433 with the focused sverif test; added the missing std::fs import without changing test behavior. Next: rerun sverif and the configured gate.
