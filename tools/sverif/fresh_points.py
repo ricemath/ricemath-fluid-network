@@ -261,7 +261,8 @@ def model_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
         nj, np = args
         result = nj * (nj + 1) + 2 * np
     else:
-        result = getattr(oracle, name)(*args)
+        result = (oracle.flow_unit_factor(int(args[0])) if name == "flow_unit_factor"
+                  else getattr(oracle, name)(*args))
     return result
 
 
@@ -326,7 +327,9 @@ def main() -> None:
         kept = 0
         for raw in cands:
             args = tuple(f32(a) for a in raw)
-            if (name, args) in taken or kept == (10 if name == "flow_unit_factor" else 6):
+            if ((name, args) in taken and name != "flow_unit_factor") or kept == (
+                10 if name == "flow_unit_factor" else 6
+            ):
                 continue
             try:
                 with mpmath.workdps(60):
@@ -338,7 +341,8 @@ def main() -> None:
             up = upstream(name, args, ns.upstream_src)
             shown = ",".join(repr(a) for a in args)
             for i, v in enumerate(vals):
-                cell = mpmath.nstr(v, 17, strip_zeros=False)
+                cell = mpmath.nstr(mpmath.mpf(int(v) if isinstance(v, bool) else v),
+                                   17, strip_zeros=False)
                 lines.append("\t".join([name, str(i), shown, cell, up if i == 0 else "-"]))
     Path(ns.out).write_text("\n".join(lines) + "\n")
 
