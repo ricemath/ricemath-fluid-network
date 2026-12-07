@@ -431,38 +431,177 @@ fn four_threads_equal_the_serial_run() {
     assert!(bad.is_empty(), "{}", fail_with(&bad));
 }
 
+/// One function with a typed body: inside `$body`, `T` is the float type and `c` the C function.
+macro_rules! typed {
+    ($name:literal, $skip:literal, $params:expr, $c64:path, $c32:path, |$a:ident| $body:block) => {
+        Func {
+            name: $name,
+            skip: $skip,
+            params: $params,
+            f64: |$a| {
+                type T = f64;
+                use $c64 as c;
+                $body
+            },
+            f32: |$a| {
+                type T = f32;
+                use $c32 as c;
+                $body
+            },
+        }
+    };
+}
+/// The arguments as values of `T`.
+fn cast<T: Float>(a: &[f64]) -> Vec<T> {
+    a.iter().map(|v| T::from_f64(*v)).collect()
+}
+/// A small whole number written as a float in a fixture, or `u8::MAX` for another value.
+fn small(v: f64) -> u8 {
+    (0_u8..=254)
+        .find(|i| f64::from(*i).to_bits() == v.to_bits())
+        .unwrap_or(u8::MAX)
+}
+/// The C pipe parameter and the core field names it stands for.
+const PIPE: &str = "pipe|length|diameter|roughness|minor_loss";
+/// Flow unit codes 0 to 9 in the order of PLAN.md section 'Fixture layout'.
+const UNITS: [fluid::FlowUnits; 10] = [
+    fluid::FlowUnits::Cfs,
+    fluid::FlowUnits::Gpm,
+    fluid::FlowUnits::Mgd,
+    fluid::FlowUnits::Imgd,
+    fluid::FlowUnits::Afd,
+    fluid::FlowUnits::Lps,
+    fluid::FlowUnits::Lpm,
+    fluid::FlowUnits::Mld,
+    fluid::FlowUnits::Cmh,
+    fluid::FlowUnits::Cmd,
+];
+/// Struct and array functions of `values.tsv`, replayed in f64 and f32.
+fn structured() -> Vec<Func> {
+    vec![
+        typed!(
+            "pump_curve_three_points",
+            1,
+            &["points"],
+            capi::rm_fluidnetwork_pump_curve_three_points,
+            capi::rm_fluidnetwork_pump_curve_three_points_f32,
+            |a| {
+                let v = cast::<T>(a);
+                let points = [[v[0], v[1]], [v[2], v[3]], [v[4], v[5]]];
+                both(fluid::pump_curve_three_points(points), |o, d| {
+                    // SAFETY: points, output and detail are live, aligned and disjoint locals.
+                    unsafe { c(&raw const points, o, d) }
+                })
+            }
+        ),
+        typed!(
+            "pipe_loss",
+            1,
+            &["law|viscosity", PIPE, "q"],
+            capi::rm_fluidnetwork_pipe_loss,
+            capi::rm_fluidnetwork_pipe_loss_f32,
+            |a| {
+                let v = cast::<T>(a);
+                let kind = small(a[0]);
+                let law = match kind {
+                    0 => fluid::Law::HazenWilliams,
+                    1 => fluid::Law::DarcyWeisbach { viscosity: v[1] },
+                    _ => fluid::Law::ChezyManning,
+                };
+                let pipe = fluid::Pipe {
+                    start: 0,
+                    end: 1,
+                    length: v[3],
+                    diameter: v[4],
+                    roughness: v[5],
+                    minor_loss: v[6],
+                    open: true,
+                };
+                let (rl, rp) = (
+                    capi::RmLaw {
+                        kind: i32::from(kind),
+                        viscosity: v[1],
+                    },
+                    capi::RmPipe::from(pipe),
+                );
+                both(fluid::pipe_loss(law, &pipe, v[2]), |o, d| {
+                    // SAFETY: pipe, output and detail are live, aligned and disjoint locals.
+                    unsafe { c(rl, &raw const rp, v[2], o, d) }
+                })
+            }
+        ),
+        typed!(
+            "flow_unit_factor",
+            0,
+            &["units"],
+            capi::rm_fluidnetwork_flow_unit_factor,
+            capi::rm_fluidnetwork_flow_unit_factor_f32,
+            |a| {
+                let code = small(a[0]);
+                // The core takes an enum; a code outside it is the C input error of `units`.
+                let want = UNITS.get(usize::from(code)).map_or(
+                    Err(Error::InvalidInput {
+                        name: "units",
+                        reason: "unknown flow unit code",
+                    }),
+                    |u| Ok(fluid::flow_unit_factor::<T>(*u)),
+                );
+                both(want, |o, d| {
+                    // SAFETY: output and detail are live, aligned and disjoint locals.
+                    unsafe { c(i32::from(code), o, d) }
+                })
+            }
+        ),
+    ]
+}
+/// Replays the functions over the files and fails with the differences or a function with no rows.
+fn replay_all(funcs: &[Func]) {
+    let (diffs, used) = replay(funcs);
+    assert!(
+        used.iter().all(|n| *n > 0),
+        "a function had no rows: {used:?}"
+    );
+    assert!(diffs.is_empty(), "{}", fail_with(&diffs));
+}
+
+#[test]
+fn struct_and_array_rows_match_the_core_in_f64_and_f32() {
+    replay_all(&structured());
+}
+
 /// Functions with fixture rows that this replay does not run, each with the reason.
-const EXCLUDED: [(&str, &str); 13] = [
+/// Reason of the six functions with `tests/data` rows.
+const SMOKE: &str =
+    "tests/data rows replayed through the C header in f64 and f32 by capi/tests/smoke.c";
+const EXCLUDED: [(&str, &str); 10] = [
+    ("pump_flow_at_head", SMOKE),
+    ("tank_fill_time", SMOKE),
+    ("curve_tank_volume", SMOKE),
+    ("curve_tank_level", SMOKE),
+    ("curve_tank_fill_time", SMOKE),
+    ("curve_tank_step", SMOKE),
     (
-        "pump_curve_three_points",
-        "point-array arguments, no scalar layout",
+        "inp_counts",
+        "row arguments are input file numbers; the text is decoded only by tests/common/mod.rs of the core crate",
     ),
-    ("pump_flow_at_head", "checked by the dedicated pump tests"),
     (
-        "pipe_loss",
-        "law and pipe structs, checked in mutants_1_fault_of.rs",
+        "inp_read",
+        "row arguments are input file numbers; the text is decoded only by tests/common/mod.rs of the core crate",
     ),
-    ("tank_fill_time", "fixture column layout not decoded here"),
-    ("curve_tank_volume", "variable-length curve rows"),
-    ("curve_tank_level", "variable-length curve rows"),
-    ("curve_tank_step", "variable-length curve rows"),
-    ("curve_tank_fill_time", "variable-length curve rows"),
-    ("flow_unit_factor", "unit code decoded in smoke.c"),
-    ("inp_counts", "text and table buffers, checked in smoke.c"),
-    ("inp_read", "text and table buffers, checked in smoke.c"),
     (
         "gga_solve",
-        "network, callback and scratch buffers, checked in smoke.c",
+        "row value is one entry of a solved network; needs callback, scratch and network decoding",
     ),
     (
         "eps_run",
-        "model, buffer and result structs, checked in smoke.c",
+        "row value is one entry of a multi-step run; needs model, buffer and pattern decoding",
     ),
 ];
 
 #[test]
 fn every_fixture_function_is_replayed_or_excluded_with_a_reason() {
-    let funcs = table();
+    let mut funcs = table();
+    funcs.extend(structured());
     let mut named: Vec<&str> = Vec::new();
     for (_, text, _) in FILES {
         for line in text
@@ -476,15 +615,15 @@ fn every_fixture_function_is_replayed_or_excluded_with_a_reason() {
         }
     }
     let missing: Vec<&str> = named
-        .iter()
-        .copied()
+        .into_iter()
         .filter(|n| !funcs.iter().any(|f| f.name == *n) && !EXCLUDED.iter().any(|(e, _)| e == n))
         .collect();
     assert!(
         missing.is_empty(),
         "fixture functions neither replayed nor excluded: {missing:?}"
     );
-    for (name, _) in EXCLUDED {
+    for (name, reason) in EXCLUDED {
+        assert!(!reason.is_empty(), "{name} has no reason");
         assert!(
             !funcs.iter().any(|f| f.name == name),
             "{name} is replayed and excluded"
