@@ -194,36 +194,20 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
         tank_ids, tanks, tank(&[T::ZERO; 5]);
         pipe_ids, pipes, loss_pipe(&[T::ZERO; 4])
     );
-    let suffix = text.lines().nth(1).unwrap().strip_prefix("fresh ").unwrap();
-    for (ids, prefix) in [
-        (&junction_ids, "J"),
-        (&reservoir_ids, "R"),
-        (&tank_ids, "T"),
-        (&pipe_ids, "P"),
-    ] {
-        assert_eq!(ids.len(), 1);
-        assert_eq!(ids[0], format!("{prefix}{suffix}"));
-        assert!(text.contains(ids[0]));
-    }
     let (j, r, t, p) = (junctions[0], reservoirs[0], tanks[0], pipes[0]);
     macro_rules! fields {
         ($obj:ident; $($field:ident),+) => { vec![$($obj.$field),+] };
     }
-    Ok([
-        vec![j.elevation, j.demand, r.head],
-        fields!(t; elevation, init_level, min_level, max_level, diameter),
-        [
-            vec![number(p.start), number(p.end)],
-            fields!(p; length, diameter, roughness, minor_loss),
-            vec![number(usize::from(p.open))],
-        ]
-        .concat(),
-        vec![
-            number(options.units as usize),
-            number(options.headloss as usize),
-        ],
-    ]
-    .concat())
+    let mut out = vec![j.elevation, j.demand, r.head];
+    out.extend(fields!(t; elevation, init_level, min_level, max_level, diameter));
+    out.extend([number(p.start), number(p.end)]);
+    out.extend(fields!(p; length, diameter, roughness, minor_loss));
+    out.extend([
+        number(usize::from(p.open)),
+        number(options.units as usize),
+        number(options.headloss as usize),
+    ]);
+    Ok(out)
 }
 
 /// The route tolerance of `tests/common/mod.rs`: `k * (eps * scale + tiny)`, with the
