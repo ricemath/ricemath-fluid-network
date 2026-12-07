@@ -121,3 +121,43 @@ The owner decides whether the release package keeps these files.
 - `tools/oracle/formulas.py`
 - `tools/oracle/gen_fixtures.py`
 - `tools/oracle/mirror.py`
+
+## crates.io package
+
+Gate step `crates.io package: file list and size` output on this tree:
+`crates.io package: ok, 73 files, archive 153266 bytes`.
+
+Extra paths in `Cargo.toml` `include` (tuple `EXTRA` of the gate step): none. The data files of the
+crate tests (`tests/data/`, `tests/fixtures/`) are under `/tests/**`.
+
+Files left out of the package with a `!` entry at the end of `include` (owner answer 2026-12-07: the
+package holds the crate and the tests of its functions, not the tests of the repository):
+
+- `tests/doc_examples.rs`: reads `docs/metadata.toml`, `docs/guide/` and the documents that
+  `README.md` links to, and compares the `Cargo.toml` that cargo rewrites in the package.
+- `tests/fn_docs.rs`: reads `tools/gate.sh` and runs `tools/lint/check_fn_docs.py`.
+- `tests/lint_standard.rs`: reads `tools/gate.sh` and runs `tools/lint/check_lints.py` on the
+  repository.
+- `tests/sverif.rs`: reads `docs/sverif/` and files of the nested packages `capi/` and `wasm/`.
+- `tests/wasm_js_lint.rs`: reads `wasm/js/` (a nested package) and `tools/lint/`.
+- `examples/validation_report.rs`: its test reads `docs/validation-report.json`.
+
+Owner steps for trusted publishing, after the first publish by hand:
+
+1. crates.io, crate `ricemath-fluid-network`, Settings, Trusted Publishing: add GitHub repository
+   `ricemath/ricemath-fluid-network-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository Settings, Environments: create the environment `crates-io` with required
+   reviewers.
+3. Push a tag `v<version>` equal to the `Cargo.toml` version; `.github/workflows/release.yml` checks
+   the tag, runs the gate and `cargo publish --dry-run`, and publishes only a version that is not on
+   crates.io.
+
+Proof (run once, not a gate step):
+
+- Earlier list (with the repository-check tests in the package), 2026-12-07:
+  `cargo package --allow-dirty --offline` passed; `cargo test --offline` in the packed copy failed only
+  in the five repository-check test files and the example named above.
+- With the `!` entries of the owner answer: `cargo package --allow-dirty --offline`, last line:
+  NOT RUN YET. `cargo test --offline` in a copy of `package/ricemath-fluid-network-0.1.0/` outside
+  the repository, last line: NOT RUN YET. The session that wrote the `!` entries could not run
+  `cargo` outside `tools/gate.sh`; the next run writes both last lines here.
