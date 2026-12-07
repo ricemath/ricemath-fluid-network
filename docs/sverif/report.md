@@ -129,4 +129,4 @@ Grade: B.
 
 SVERIF: B 2026-12-06 a48ddb5bc50dab8cee4201c1485aca9092840606
 
-Follow-up validation: pending the final gate run. Shared argument metadata drives both matrices; existing integration tests supply duplicate property/error evidence named above.
+Follow-up validation: all 10 focused tests pass with std and no_std, with no ignored tests; strict Clippy and rustfmt pass. The gate passed Rust, Go, C, WebAssembly, Perl, MATLAB and Excel checks, then the final XLL Wine harness could not start: `wineserver: mkdir /run/user/1000/wine/server-802-16224fb: Read-only file system`. Temporary Go lint caches avoided the default read-only caches. No `GATE GREEN` is claimed. Shared argument metadata and existing integration tests replace duplicate checks; partial rows retain the coverage gaps stated above.
