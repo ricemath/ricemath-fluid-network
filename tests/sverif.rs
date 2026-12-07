@@ -264,3 +264,176 @@ fn tank<T: Float>() -> Tank<T> {
 fn pipe<T: Float>() -> Pipe<T> {
     Pipe { start: 1, end: 0, length: t(73.), diameter: t(0.27), roughness: t(117.), minor_loss: T::ZERO, open: true }
 }
+
+/// Independent finite-domain classification; queries are checked after their containers.
+fn in_domain(function: &str, a: &[f64]) -> bool {
+    let positive = |indices: &[usize]| indices.iter().all(|&i| a[i] > 0.);
+    match function {
+        "three_points" => a[0] == 0. && a[2] > 0. && a[4] > a[2] && a[1] > a[3] && a[3] > a[5] && a[5] >= 0.,
+        "pressure" => a[0] >= 0. && a[2] > a[1] && a[4] > 0.,
+        "pattern" => a[0] >= 0. && a[1] >= 0. && a[2] > 0. && a[3] >= 0.,
+        "curve_volume" | "curve_level" | "curve_time" | "curve_step" => {
+            let query = if function == "curve_level" { (a[1], a[3]) } else { (a[0], a[2]) };
+            a[0] >= 0. && a[1] >= 0. && a[2] > a[0] && a[3] > a[1] && a[4] >= query.0 && a[4] <= query.1 && (function != "curve_step" || a[6] > 0.)
+        },
+        "tank_check" | "area" | "volume" | "step" | "fill_time" => {
+            a[1] >= 0. && a[2] >= a[1] && a[3] >= a[2] && a[4] > 0. && (a.len() < 6 || (a[5] >= a[1] && a[5] <= a[3])) && (function != "step" || a[7] > 0.)
+        },
+        "pipe_hw" | "pipe_cm" | "pipe_dw" => positive(&[0, 1, 2]) && a[3] >= 0. && (function != "pipe_dw" || a[5] > 0.),
+        "network" => positive(&[3, 4, 5]) && a[6] >= 0.,
+        "gain" | "inverse" => positive(&[0, 2, 3]) && a[1] >= 0. && a[4] >= 0. && (function != "inverse" || a[1] > 0.),
+        "emitter_flow" => a[0] >= 0. && a[1] > 0.,
+        "minor_loss" => a[1] > 0. && a[2] >= 0.,
+        "reynolds" => positive(&[1, 2]),
+        "darcy_weisbach_loss" => positive(&[1, 2, 4]) && a[3] >= 0.,
+        "hazen_williams_loss" | "manning_loss" => positive(&[1, 2, 3]),
+        "darcy_friction_factor" => a[0] > 0. && a[1] >= 0.,
+        "colebrook" => a[0] >= 4000. && (0. ..=1.).contains(&a[1]),
+        "churchill" | "haaland" => a[0] > 0. && (0. ..=1.).contains(&a[1]),
+        _ => a.iter().all(|&v| v > 0.),
+    }
+}
+
+fn finite_matrix<T: Float>(tiny: f64, largest: f64) {
+    // Given signed zeros, subnormals and finite extremes, when one argument changes,
+    // then domain rejection is distinct from numerical NoValue and all outputs are finite.
+    for (function, args, _) in cases() {
+        for i in 0..args.len() {
+            for value in [0., -0., -1., tiny, -tiny, largest, -largest] {
+                let mut a = args.clone();
+                a[i] = value;
+                let result = call(function, &a.iter().map(|&x| t::<T>(x)).collect::<Vec<_>>());
+                if in_domain(function, &a) {
+                    match result {
+                        Ok(v) => assert!(v.iter().all(|x| x.is_finite()), "{function} {i} {value}"),
+                        Err(Error::NoValue { .. }) => {},
+                        e => panic!("valid domain {function} {i} {value}: {e:?}"),
+                    }
+                } else {
+                    assert!(matches!(result, Err(Error::InvalidInput { .. })), "invalid domain {function} {i} {value}: {result:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn finite_edge_matrix_both_types() {
+    finite_matrix::<f64>(f64::from_bits(1), f64::MAX);
+    finite_matrix::<f32>(f64::from(f32::from_bits(1)), f64::from(f32::MAX));
+}
+
+fn loss_properties<T: Float>() {
+    // D4.1-6,13: fresh sweeps use symmetries, scaling and independent differences.
+    for q in [0.00013, 0.0073, 0.041, 0.19].map(t::<T>) {
+        for name in ["hazen_williams_loss", "darcy_weisbach_loss", "manning_loss", "minor_loss"] {
+            let (_, a, _) = cases().into_iter().find(|(n, _, _)| *n == name).unwrap();
+            let mut a: Vec<T> = a.into_iter().map(t).collect();
+            a[0] = q;
+            let pos = call(name, &a).unwrap();
+            a[0] = -q;
+            let neg = call(name, &a).unwrap();
+            assert_eq!((-pos[0]).to_f64().to_bits(), neg[0].to_f64().to_bits());
+            close(pos[1], neg[1]);
+        }
+        let h = hazen_williams_loss(q, t(73.), t(0.27), t(117.)).unwrap();
+        close(h[0] * t(2.), hazen_williams_loss(q, t(146.), t(0.27), t(117.)).unwrap()[0]);
+        close(h[0], hazen_williams_resistance(t::<T>(73.), t(0.27), t(117.)).unwrap() * q.powf(t(1. / 0.54)));
+        close(h[1], t::<T>(1. / 0.54) * h[0] / q);
+        assert!(hazen_williams_loss(q, t(73.), t(0.31), t(117.)).unwrap()[0] < h[0]);
+        assert!(hazen_williams_loss(q, t(73.), t(0.27), t(137.)).unwrap()[0] < h[0]);
+        let m = manning_loss(q, t(73.), t(0.27), t(0.014)).unwrap();
+        close(m[1], t::<T>(2.) * m[0] / q);
+        close(t::<T>(4.) * m[0], manning_loss(q * t(2.), t(73.), t(0.27), t(0.014)).unwrap()[0]);
+        close(t::<T>(4.) * m[0], manning_loss(q, t(73.), t(0.27), t(0.028)).unwrap()[0]);
+        let k = minor_loss(q, t(0.27), t(1.7)).unwrap();
+        close(k[1], t::<T>(2.) * k[0] / q);
+        close(t::<T>(2.) * k[0], minor_loss(q, t(0.27), t(3.4)).unwrap()[0]);
+        assert_eq!(minor_loss(q, t(0.27), T::ZERO).unwrap(), [T::ZERO; 2]);
+        for law in [Law::HazenWilliams, Law::ChezyManning, Law::DarcyWeisbach { viscosity: t(1.3e-6) }] {
+            let mut p = pipe::<T>();
+            if matches!(law, Law::ChezyManning) { p.roughness = t(0.014); }
+            if matches!(law, Law::DarcyWeisbach { .. }) { p.roughness = t(0.0002); }
+            let major = match law {
+                Law::HazenWilliams => hazen_williams_loss(q, p.length, p.diameter, p.roughness),
+                Law::ChezyManning => manning_loss(q, p.length, p.diameter, p.roughness),
+                Law::DarcyWeisbach { viscosity } => darcy_weisbach_loss(q, p.length, p.diameter, p.roughness, viscosity),
+            }.unwrap();
+            assert_eq!(pipe_loss(law, &p, q).unwrap(), major);
+            p.minor_loss = t(1.7);
+            let combined = pipe_loss(law, &p, q).unwrap();
+            for i in 0..2 { close(combined[i], major[i] + k[i]); }
+        }
+    }
+    let low = darcy_weisbach_loss(t::<T>(1e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
+    close(low[0] * t(2.), darcy_weisbach_loss(t(2e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap()[0]);
+    assert!(darcy_friction_factor(t::<T>(1300.), t(0.002)).unwrap() < darcy_friction_factor(t(700.), t(0.002)).unwrap());
+    for re in [13000., 73000., 270000.].map(t::<T>) {
+        for f in [darcy_friction_factor::<T>, churchill_friction_factor, haaland_friction_factor] {
+            assert!(f(re, t(0.003)).unwrap() > f(re, t(0.001)).unwrap());
+            assert!(f(re * t(2.), t(0.001)).unwrap() < f(re, t(0.001)).unwrap());
+        }
+        let [f, derivative] = colebrook_friction_factor(re, t(0.001)).unwrap();
+        assert!(derivative < T::ZERO);
+        assert!(colebrook_friction_factor(re * t(2.), t(0.001)).unwrap()[0] < f);
+        // A wider f32 step balances subtraction error; the f64 contract uses 1e-5.
+        let delta = re * t(if T::EPSILON.to_f64() > 1e-10 { 0.02 } else { 0.0001 });
+        let difference = (colebrook_friction_factor(re + delta, t(0.001)).unwrap()[0] - colebrook_friction_factor(re - delta, t(0.001)).unwrap()[0]) / (t::<T>(2.) * delta);
+        assert!(((difference - derivative) / derivative).abs().to_f64() < if T::EPSILON.to_f64() > 1e-10 { 0.001 } else { 1e-5 });
+    }
+    close(churchill_friction_factor(t::<T>(73.), T::ZERO).unwrap(), t(64. / 73.));
+}
+
+fn storage_and_pump_properties<T: Float>() {
+    // D4.7-12: fitted points, inverse derivatives, affinity and volume balances.
+    let points = [[t::<T>(0.), t(43.)], [t(0.017), t(37.)], [t(0.034), t(19.)]];
+    let curve = pump_curve_three_points(points).unwrap();
+    for [q, h] in points { close(pump_gain(curve, T::ONE, q).unwrap()[0], h); }
+    let one = pump_curve_one_point(t::<T>(0.023), t(31.)).unwrap();
+    close(pump_gain(one, T::ONE, t(0.023)).unwrap()[0], t(31.));
+    for q in [0.007, 0.013, 0.023].map(t::<T>) {
+        let speed = t::<T>(1.3);
+        let [head, slope] = pump_gain(curve, speed, q).unwrap();
+        close(head, speed * speed * pump_gain(curve, T::ONE, q / speed).unwrap()[0]);
+        assert!(pump_gain(curve, speed, q * t(1.1)).unwrap()[0] < head);
+        let [flow, inverse_slope] = pump_flow_at_head(curve, speed, head).unwrap();
+        close(flow, q);
+        close(slope * inverse_slope, T::ONE);
+        assert!(pump_flow_at_head(curve, speed, head + t(0.1)).unwrap()[0] < flow);
+    }
+    let tank = tank::<T>();
+    let area = tank_area(&tank).unwrap();
+    let curve = [[T::ZERO, T::ZERO], [t(3.), area * t(3.)], [t(7.), area * t(7.)]];
+    let mut previous = T::ZERO;
+    let mut demand = T::ZERO;
+    for level in [0., 0.3, 1.7, 3., 5.3, 7.].map(t::<T>) {
+        let volume = curve_tank_volume(&curve, level).unwrap();
+        assert!(volume >= previous); previous = volume;
+        close(curve_tank_level(&curve, volume).unwrap(), level);
+        for inflow in [-0.17, 0.17].map(t::<T>) {
+            let dt = t::<T>(0.7);
+            let next = tank_step(&tank, level, inflow, dt).unwrap();
+            close(next, curve_tank_step(&curve, level, inflow, dt).unwrap());
+            let time = tank_fill_time(&tank, level, inflow).unwrap();
+            close(time, curve_tank_fill_time(&curve, level, inflow).unwrap());
+            close(tank_step(&tank, level, inflow, time + t(0.001)).unwrap(), if inflow > T::ZERO { tank.max_level } else { tank.min_level });
+            if level > T::ZERO && level < tank.max_level {
+                close(tank_volume(&tank, next).unwrap() - tank_volume(&tank, level).unwrap(), inflow * dt);
+            }
+        }
+        close(tank_step(&tank, level, T::ZERO, T::ONE).unwrap(), level);
+        let p = level * t(4.);
+        let value = pressure_demand(t(0.017), t(3.), t(19.), p, t(0.7)).unwrap()[0];
+        assert!(value >= demand && value <= t(0.017)); demand = value;
+        if p <= T::ZERO { assert_eq!(emitter_flow(t(0.017), t(0.7), p).unwrap(), [T::ZERO; 2]); }
+    }
+    for [h, v] in curve { assert_eq!(curve_tank_volume(&curve, h).unwrap(), v); }
+    for time in [0., 6.9, 7., 13.9, 14., 700.].map(t::<T>) {
+        close(pattern_factor(&[t(0.7), t(1.3)], t(7.), time).unwrap(), pattern_factor(&[t(0.7), t(1.3)], t(7.), time + t(14.)).unwrap());
+    }
+}
+
+#[test]
+fn fresh_loss_properties_both_types() { loss_properties::<f64>(); loss_properties::<f32>(); }
+#[test]
+fn fresh_storage_and_pump_properties_both_types() { storage_and_pump_properties::<f64>(); storage_and_pump_properties::<f32>(); }
