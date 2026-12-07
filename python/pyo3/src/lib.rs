@@ -68,7 +68,13 @@ struct Detail {
 
 /// The C status and detail of a core error, as the C library writes them.
 fn detail_of(error: &Error) -> Detail {
-    let plain = |status, name, reason| Detail { status, name, reason, found: None, index: None };
+    let plain = |status, name, reason| Detail {
+        status,
+        name,
+        reason,
+        found: None,
+        index: None,
+    };
     match *error {
         Error::InvalidInput { name, reason } => plain(1, name, reason),
         Error::Singular { junction } => Detail {
@@ -80,7 +86,10 @@ fn detail_of(error: &Error) -> Detail {
             ..plain(3, "iterations", "iteration did not converge")
         },
         Error::NoValue { reason } => plain(4, "", reason),
-        Error::Parse { line, reason } => Detail { index: Some(line), ..plain(5, "line", reason) },
+        Error::Parse { line, reason } => Detail {
+            index: Some(line),
+            ..plain(5, "line", reason)
+        },
         _ => plain(UNKNOWN, "", "unknown error"),
     }
 }
@@ -88,7 +97,9 @@ fn detail_of(error: &Error) -> Detail {
 /// The class name for a C status, with the rule of `_errors.check`.
 fn class_name(status: i32) -> String {
     let kind = status & 255;
-    let slot = usize::try_from(kind - 1).unwrap_or(KINDS.len() - 1).min(KINDS.len() - 1);
+    let slot = usize::try_from(kind - 1)
+        .unwrap_or(KINDS.len() - 1)
+        .min(KINDS.len() - 1);
     let stem = KINDS.get(slot).map_or("UnknownError", |k| k.0);
     format!("{stem}Error")
 }
@@ -135,13 +146,25 @@ fn core_error(py: Python<'_>, error: &Error) -> PyErr {
 #[pyfunction]
 fn raise_status(py: Python<'_>, status: i32) -> PyResult<()> {
     let error = match status & 255 {
-        1 => Error::InvalidInput { name: "x", reason: "test" },
+        1 => Error::InvalidInput {
+            name: "x",
+            reason: "test",
+        },
         2 => Error::Singular { junction: 1 },
         3 => Error::NoConvergence { iterations: 1 },
         4 => Error::NoValue { reason: "test" },
-        5 => Error::Parse { line: 1, reason: "test" },
+        5 => Error::Parse {
+            line: 1,
+            reason: "test",
+        },
         _ => {
-            let detail = Detail { status, name: "", reason: "test", found: None, index: None };
+            let detail = Detail {
+                status,
+                name: "",
+                reason: "test",
+                found: None,
+                index: None,
+            };
             return Err(to_pyerr(py, detail).unwrap_or_else(|e| e));
         }
     };
@@ -156,12 +179,14 @@ fn make_class<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     let namespace = PyDict::new(py);
     namespace.set_item("__module__", MODULE)?;
-    py.import("builtins")?.getattr("type")?.call1((name, bases, namespace))
+    py.import("builtins")?
+        .getattr("type")?
+        .call1((name, bases, namespace))
 }
 
 /// The module `pyrmfluidnetwork._native_pyo3`.
-#[pymodule]
-fn _native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pymodule(name = "_native_pyo3")]
+fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     let builtins = py.import("builtins")?;
     let exception = builtins.getattr("Exception")?;
