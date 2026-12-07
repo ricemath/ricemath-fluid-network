@@ -61,25 +61,43 @@ fn points() -> Vec<Point> {
 }
 
 fn pipe_fields<T: Float>(a: &[T]) -> Pipe<T> {
+    let [length, diameter, roughness, minor_loss] = a[..4].try_into().unwrap();
     Pipe {
-        length: a[0],
-        diameter: a[1],
-        roughness: a[2],
-        minor_loss: a[3],
+        length,
+        diameter,
+        roughness,
+        minor_loss,
         ..pipe()
     }
 }
-
+fn tank_fields<T: Float>(a: &[T]) -> Tank<T> {
+    let [elevation, min_level, init_level, max_level, diameter] = a[..5].try_into().unwrap();
+    Tank {
+        elevation,
+        min_level,
+        init_level,
+        max_level,
+        diameter,
+    }
+}
+fn junction<T: Float>(elevation: T, demand: T) -> Junction<T> {
+    Junction { elevation, demand }
+}
+fn network<'a, T: Float>(
+    junctions: &'a [Junction<T>],
+    fixed: &'a [FixedHead<T>],
+    pipes: &'a [Pipe<T>],
+) -> Network<'a, T> {
+    Network {
+        junctions,
+        fixed,
+        pipes,
+    }
+}
 fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     Ok(match function {
         "tank_check" | "area" | "volume" | "step" | "fill_time" => {
-            let tank = Tank {
-                elevation: a[0],
-                min_level: a[1],
-                init_level: a[2],
-                max_level: a[3],
-                diameter: a[4],
-            };
+            let tank = tank_fields(a);
             vec![match function {
                 "tank_check" => {
                     tank.check()?;
@@ -101,17 +119,10 @@ fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
             pipe_loss(law, &p, a[4])?.to_vec()
         }
         "network" | "gga" => {
-            let j = [Junction {
-                elevation: a[0],
-                demand: a[1],
-            }];
+            let j = [junction(a[0], a[1])];
             let f = [FixedHead { head: a[2] }];
             let p = [pipe_fields(&a[3..])];
-            let net = Network {
-                junctions: &j,
-                fixed: &f,
-                pipes: &p,
-            };
+            let net = network(&j, &f, &p);
             net.check()?;
             if function == "gga" {
                 solve(&net, &Options::standard())?;
@@ -284,13 +295,7 @@ fn t<T: Float>(x: f64) -> T {
     T::from_f64(x)
 }
 fn tank<T: Float>() -> Tank<T> {
-    Tank {
-        elevation: t(17.),
-        min_level: T::ZERO,
-        init_level: t(3.),
-        max_level: t(7.),
-        diameter: t(2.7),
-    }
+    tank_fields(&[17., 0., 3., 7., 2.7].map(t))
 }
 fn pipe<T: Float>() -> Pipe<T> {
     Pipe {
@@ -363,6 +368,9 @@ fn finite_edge_matrix_both_types() {
     finite_matrix::<f32>(f64::from(f32::from_bits(1)), f64::from(f32::MAX));
 }
 
+macro_rules! identities {
+    ($($left:expr => $right:expr;)*) => { $(assert_eq!($left, $right);)* };
+}
 macro_rules! equivalences {
     ($($left:expr => $right:expr;)*) => { $(close($left, $right);)* };
 }
@@ -518,19 +526,6 @@ fn storage_and_pump_properties<T: Float>() {
     }
 }
 
-#[test]
-fn fresh_loss_properties_both_types() {
-    loss_properties::<f64>();
-    loss_properties::<f32>();
-    friction_properties::<f64>();
-    friction_properties::<f32>();
-}
-#[test]
-fn fresh_storage_and_pump_properties_both_types() {
-    storage_and_pump_properties::<f64>();
-    storage_and_pump_properties::<f32>();
-}
-
 fn boundaries<T: Float>() {
     for knot in [2000., 4000.].map(t::<T>) {
         let delta = knot * t(0.001);
@@ -622,16 +617,6 @@ fn storage_boundaries<T: Float>() {
 }
 
 #[test]
-fn endpoint_branches_both_types() {
-    boundaries::<f64>();
-    boundaries::<f32>();
-    pump_boundaries::<f64>();
-    pump_boundaries::<f32>();
-    storage_boundaries::<f64>();
-    storage_boundaries::<f32>();
-}
-
-#[test]
 fn representable_loss_survives_resistance_overflow() {
     let (q, length, diameter, c) = (1e-20_f64, 73., 5e-9, 117.);
     error_cases! { hazen_resistance( f32::from_f64(length), f32::from_f64(diameter), f32::from_f64(c) ) => Err(Error::NoValue { .. }), };
@@ -662,10 +647,7 @@ fn solve<T: Float>(net: &Network<'_, T>, options: &Options<T>) -> Result<(Vec<T>
 }
 
 fn network_properties<T: Float>() {
-    let junctions = [Junction {
-        elevation: t::<T>(17.),
-        demand: t(0.017),
-    }];
+    let junctions = [junction(t::<T>(17.), t(0.017))];
     let fixed = [FixedHead { head: t::<T>(43.) }, FixedHead { head: t(41.) }];
     let pipes = [
         pipe::<T>(),
@@ -679,11 +661,7 @@ fn network_properties<T: Float>() {
             ..pipe()
         },
     ];
-    let net = Network {
-        junctions: &junctions,
-        fixed: &fixed,
-        pipes: &pipes,
-    };
+    let net = network(&junctions, &fixed, &pipes);
     let (heads, flows) = solve(&net, &Options::standard()).unwrap();
     equivalences! { flows[0] => junctions[0].demand; };
     equivalences! { flows[2] => T::ZERO; };
@@ -711,23 +689,7 @@ fn network_errors<T: Float>(net: &Network<'_, T>) {
     let failure = Error::NoValue {
         reason: "test callback",
     };
-    assert_eq!(
-        gga_solve(
-            net,
-            |_, _| Err(failure),
-            &Options::standard(),
-            &mut [T::ZERO; 8],
-            &mut [T::ZERO; 1],
-            &mut [T::ZERO; 3]
-        ),
-        Err(failure)
-    );
-}
-
-#[test]
-fn network_residuals_and_errors_both_types() {
-    network_properties::<f64>();
-    network_properties::<f32>();
+    identities! { gga_solve( net, |_, _| Err(failure), &Options::standard(), &mut [T::ZERO; 8], &mut [T::ZERO; 1], &mut [T::ZERO; 3] ) => Err(failure); };
 }
 
 type EpsOutput<T> = ([T; 2], [T; 2], [T; 3]);
@@ -735,10 +697,7 @@ fn run_eps<T: Float>(
     m: &ricemath_fluid_network::eps::EpsModel<'_, T>,
 ) -> Result<EpsOutput<T>, Error> {
     use ricemath_fluid_network::eps::{EpsBuffers, EpsResults, eps_run};
-    let mut junction_buffer = [Junction {
-        elevation: T::ZERO,
-        demand: T::ZERO,
-    }];
+    let mut junction_buffer = [junction(T::ZERO, T::ZERO)];
     let (mut heads, mut flows, mut levels) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 3]);
     eps_run(
         m,
@@ -759,10 +718,7 @@ fn run_eps<T: Float>(
 
 fn eps_checks<T: Float>() {
     use ricemath_fluid_network::eps::EpsModel;
-    let j = [Junction {
-        elevation: t::<T>(17.),
-        demand: t(0.017),
-    }];
+    let j = [junction(t::<T>(17.), t(0.017))];
     let tanks = [tank::<T>()];
     let pipes = [pipe::<T>()];
     let pattern = [T::ONE, t(1.3)];
@@ -781,15 +737,7 @@ fn eps_checks<T: Float>() {
     let fixed = [FixedHead {
         head: tanks[0].elevation + tanks[0].init_level,
     }];
-    let (h, q) = solve(
-        &Network {
-            junctions: &j,
-            fixed: &fixed,
-            pipes: &pipes,
-        },
-        &Options::standard(),
-    )
-    .unwrap();
+    let (h, q) = solve(&network(&j, &fixed, &pipes), &Options::standard()).unwrap();
     equivalences! { heads[0] => h[0]; };
     equivalences! { flows[0] => q[0]; };
     for i in 0..2 {
@@ -835,10 +783,7 @@ fn parser_checks<T: Float>() {
     let text = "; fresh case\n[pipes]\nP\tR J 7.3e1 .27 117 1.7 closed\n[junctions]\nJ 17 .017\n[reservoirs]\nR 43\n[options]\nunits LPS\n[end]\n";
     let parse = |text: &str| {
         let (mut ji, mut ri, mut pi) = ([""], [""], [""]);
-        let mut j = [Junction {
-            elevation: T::ZERO,
-            demand: T::ZERO,
-        }];
+        let mut j = [junction(T::ZERO, T::ZERO)];
         let mut r = [FixedHead { head: T::ZERO }];
         let mut p = [pipe::<T>()];
         let options = inp_read(
@@ -858,15 +803,7 @@ fn parser_checks<T: Float>() {
     };
     let counts = inp_counts(text).unwrap();
     let (j, r, p, options) = parse(text).unwrap();
-    assert_eq!(
-        [
-            counts.junctions,
-            counts.reservoirs,
-            counts.pipes,
-            counts.tanks
-        ],
-        [j.len(), r.len(), p.len(), 0]
-    );
+    identities! { [ counts.junctions, counts.reservoirs, counts.pipes, counts.tanks ] => [j.len(), r.len(), p.len(), 0]; };
     equivalences! { j[0].demand => t(0.017); };
     equivalences! { j[0].elevation => t(17.); };
     equivalences! { r[0].head => t(43.); };
@@ -903,10 +840,16 @@ fn parser_checks<T: Float>() {
     error_cases! { inp_counts("bad data\n") => Err(Error::Parse { line: 1, .. }), };
 }
 
-#[test]
-fn eps_and_parser_properties_both_types() {
-    eps_checks::<f64>();
-    eps_checks::<f32>();
-    parser_checks::<f64>();
-    parser_checks::<f32>();
+macro_rules! both_types {
+    ($($name:ident: $($check:ident),+;)*) => { $(
+        #[test]
+        fn $name() { $($check::<f64>(); $check::<f32>();)+ }
+    )* };
+}
+both_types! {
+    fresh_loss_properties_both_types: loss_properties, friction_properties;
+    fresh_storage_and_pump_properties_both_types: storage_and_pump_properties;
+    endpoint_branches_both_types: boundaries, pump_boundaries, storage_boundaries;
+    network_residuals_and_errors_both_types: network_properties;
+    eps_and_parser_properties_both_types: eps_checks, parser_checks;
 }
