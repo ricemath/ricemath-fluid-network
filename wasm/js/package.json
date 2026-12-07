@@ -1,7 +1,6 @@
 {
   "name": "@ricemath/fluid-network",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "description": "JavaScript wrapper of the fluid-network WebAssembly module",
   "main": "fluid-network.js",
@@ -11,6 +10,26 @@
       "types": "./fluid-network.d.ts",
       "default": "./fluid-network.js"
     }
+  },
+  "files": [
+    "fluid-network.js",
+    "fluid-network.d.ts",
+    "ricemath_fluid_network_wasm.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-fluid-network-rust.git",
+    "directory": "wasm/js"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "license": "MIT OR Apache-2.0"
 }

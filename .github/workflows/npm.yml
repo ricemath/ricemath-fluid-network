@@ -1,0 +1,37 @@
+# Publishes the npm package @ricemath/fluid-network (wasm/js/) on a tag npm-v*.
+# Publishing uses npm trusted publishing (OIDC, id-token: write), not a stored token:
+# the job has no NPM_TOKEN and no other secret. npm 11.5.1 or later is needed for it.
+name: npm
+on:
+  push:
+    tags: ['npm-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Rust toolchain with the wasm32-unknown-unknown target
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.100.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11
+      - run: bash wasm/build-npm.sh
+      - name: Recorded results of the wasm module
+        run: |
+          mkdir -p target/wasm
+          cargo run --locked --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wasm/fixture_results.tsv
+      - run: node wasm/tests/check-types.mjs wasm/js/ricemath_fluid_network_wasm.wasm
+      - run: node wasm/tests/replay.mjs target/wasm/fixture_results.tsv wasm/js/ricemath_fluid_network_wasm.wasm
+      - run: node --test wasm/tests/package.mjs
+        env:
+          RICEMATH_FLUID_NETWORK_RESULTS: target/wasm/fixture_results.tsv
+      - run: npm publish --access public
+        working-directory: wasm/js
