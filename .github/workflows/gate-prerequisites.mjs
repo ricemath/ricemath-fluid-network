@@ -333,7 +333,7 @@ test('Given the release workflow, when inspected, then it publishes only from a 
   assert.match(publish, /uses: rust-lang\/crates-io-auth-action@[a-f0-9]{40} # v1\.0\.6\n        id: auth\n        if: steps\.exists\.outputs\.found == 'false'/);
   assert.match(publish, /if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
   const actions = source.split('\n').filter((line) => /\buses:/.test(line));
-  assert.equal(actions.length, 6);
+  assert.equal(actions.length, 5);
   for (const action of actions) {
     assert.match(action, /uses: [a-z-]+\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
   }
