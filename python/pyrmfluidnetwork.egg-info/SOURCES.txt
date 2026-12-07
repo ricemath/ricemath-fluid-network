@@ -8,6 +8,7 @@ pyrmfluidnetwork/__init__.pyi
 pyrmfluidnetwork/_errors.py
 pyrmfluidnetwork/_functions.py
 pyrmfluidnetwork/_native.py
+pyrmfluidnetwork/_native_pyo3.pyi
 pyrmfluidnetwork/py.typed
 pyrmfluidnetwork.egg-info/PKG-INFO
 pyrmfluidnetwork.egg-info/SOURCES.txt
