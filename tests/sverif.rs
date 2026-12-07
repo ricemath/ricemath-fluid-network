@@ -716,7 +716,10 @@ fn boundaries<T: Float>() {
         [t(0.01701), t(43. - 6. * (0.01701_f64 / 0.017).powi(2))],
     ])
     .unwrap();
-    close(pump_gain(near, T::ONE, t(0.01701)).unwrap()[0], t(43. - 6. * (0.01701_f64 / 0.017).powi(2)));
+    close(
+        pump_gain(near, T::ONE, t(0.01701)).unwrap()[0],
+        t(43. - 6. * (0.01701_f64 / 0.017).powi(2)),
+    );
     assert_eq!(
         invalid_name(&pump_curve_three_points([
             [T::ZERO, t(43.)],
@@ -796,7 +799,11 @@ fn representable_loss_survives_resistance_overflow() {
     // D3.4-5: independent log formula is finite even though the f32 resistance overflows.
     let (q, length, diameter, c) = (1e-20_f64, 73., 5e-9, 117.);
     assert!(matches!(
-        hazen_williams_resistance(length as f32, diameter as f32, c as f32),
+        hazen_williams_resistance(
+            f32::from_f64(length),
+            f32::from_f64(diameter),
+            f32::from_f64(c)
+        ),
         Err(Error::NoValue { .. })
     ));
     let n = 1. / 0.54;
@@ -807,8 +814,14 @@ fn representable_loss_survives_resistance_overflow() {
         expected,
     );
     close(
-        hazen_williams_loss(q as f32, length as f32, diameter as f32, c as f32).unwrap()[0],
-        expected as f32,
+        hazen_williams_loss(
+            f32::from_f64(q),
+            f32::from_f64(length),
+            f32::from_f64(diameter),
+            f32::from_f64(c),
+        )
+        .unwrap()[0],
+        f32::from_f64(expected),
     );
     assert!(matches!(
         minor_loss(1e20_f32, 0.27, 1.7),
@@ -934,65 +947,178 @@ fn network_residuals_and_errors_both_types() {
 fn eps_checks<T: Float>() {
     use ricemath_fluid_network::eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
     // D3.21 and D4.15: first-step independent solve and subsequent storage balance.
-    let j = [Junction { elevation: t::<T>(17.), demand: t(0.017) }];
+    let j = [Junction {
+        elevation: t::<T>(17.),
+        demand: t(0.017),
+    }];
     let tanks = [tank::<T>()];
     let pipes = [pipe::<T>()];
     let pattern = [T::ONE, t(1.3)];
-    let mut model = EpsModel { junctions: &j, reservoirs: &[], tanks: &tanks, pipes: &pipes, law: Law::HazenWilliams, pattern: &pattern, pattern_step: T::ONE, hydraulic_step: T::ONE, steps: 2 };
+    let mut model = EpsModel {
+        junctions: &j,
+        reservoirs: &[],
+        tanks: &tanks,
+        pipes: &pipes,
+        law: Law::HazenWilliams,
+        pattern: &pattern,
+        pattern_step: T::ONE,
+        hydraulic_step: T::ONE,
+        steps: 2,
+    };
     let run = |m: &EpsModel<'_, T>| {
+        let mut junction_buffer = j;
         let (mut heads, mut flows, mut levels) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 3]);
-        eps_run(m, &Options::standard(), EpsBuffers { work: &mut [T::ZERO; 4], junctions: &mut j.clone(), fixed: &mut [FixedHead { head: T::ZERO }] }, EpsResults { heads: &mut heads, flows: &mut flows, levels: &mut levels })?;
+        eps_run(
+            m,
+            &Options::standard(),
+            EpsBuffers {
+                work: &mut [T::ZERO; 4],
+                junctions: &mut junction_buffer,
+                fixed: &mut [FixedHead { head: T::ZERO }],
+            },
+            EpsResults {
+                heads: &mut heads,
+                flows: &mut flows,
+                levels: &mut levels,
+            },
+        )?;
         Ok::<_, Error>((heads, flows, levels))
     };
     let (heads, flows, levels) = run(&model).unwrap();
-    let fixed = [FixedHead { head: tanks[0].elevation + tanks[0].init_level }];
-    let (h, q) = solve(&Network { junctions: &j, fixed: &fixed, pipes: &pipes }, &Options::standard()).unwrap();
-    close(heads[0], h[0]); close(flows[0], q[0]);
-    for i in 0..2 { close(tank_area(&tanks[0]).unwrap() * (levels[i + 1] - levels[i]), -flows[i] * model.hydraulic_step); }
+    let fixed = [FixedHead {
+        head: tanks[0].elevation + tanks[0].init_level,
+    }];
+    let (h, q) = solve(
+        &Network {
+            junctions: &j,
+            fixed: &fixed,
+            pipes: &pipes,
+        },
+        &Options::standard(),
+    )
+    .unwrap();
+    close(heads[0], h[0]);
+    close(flows[0], q[0]);
+    for i in 0..2 {
+        close(
+            tank_area(&tanks[0]).unwrap() * (levels[i + 1] - levels[i]),
+            -flows[i] * model.hydraulic_step,
+        );
+    }
     for (field, name) in [(0, "hydraulic_step"), (1, "pattern_step"), (2, "pattern")] {
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0., -1.] {
             let factors = [t::<T>(bad)];
             let mut m = model;
-            match field { 0 => m.hydraulic_step = t(bad), 1 => m.pattern_step = t(bad), _ => m.pattern = &factors }
-            if field != 2 || bad != 0. { assert_eq!(invalid_name(&run(&m)), name); }
+            match field {
+                0 => m.hydraulic_step = t(bad),
+                1 => m.pattern_step = t(bad),
+                _ => m.pattern = &factors,
+            }
+            if field != 2 || bad != 0. {
+                assert_eq!(invalid_name(&run(&m)), name);
+            }
         }
     }
-    model.steps = 0; assert_eq!(invalid_name(&run(&model)), "steps");
-    model.steps = 2; model.pattern = &[]; assert_eq!(invalid_name(&run(&model)), "pattern");
-    let full = [Tank { init_level: tanks[0].max_level, ..tanks[0] }];
-    let inflow = [Junction { demand: t(-0.017), ..j[0] }];
-    model.tanks = &full; model.junctions = &inflow; model.pattern = &pattern;
+    model.steps = 0;
+    assert_eq!(invalid_name(&run(&model)), "steps");
+    model.steps = 2;
+    model.pattern = &[];
+    assert_eq!(invalid_name(&run(&model)), "pattern");
+    let full = [Tank {
+        init_level: tanks[0].max_level,
+        ..tanks[0]
+    }];
+    let inflow = [Junction {
+        demand: t(-0.017),
+        ..j[0]
+    }];
+    model.tanks = &full;
+    model.junctions = &inflow;
+    model.pattern = &pattern;
     let (_, flows, levels) = run(&model).unwrap();
     assert!(flows.iter().all(|q| *q < T::ZERO));
     assert!(levels.iter().all(|h| *h == full[0].max_level));
 }
 
 fn parser_checks<T: Float>() {
-    use ricemath_fluid_network::inp::{InpTables, FlowUnits, inp_counts, inp_read};
+    use ricemath_fluid_network::inp::{FlowUnits, InpTables, inp_counts, inp_read};
     // D3.22-23, D4.16: independently authored text; no unit conversion on read.
     let text = "; fresh case\n[pipes]\nP\tR J 7.3e1 .27 117 1.7 closed\n[junctions]\nJ 17 .017\n[reservoirs]\nR 43\n[options]\nunits LPS\n[end]\n";
     let parse = |text: &str| {
         let (mut ji, mut ri, mut pi) = ([""], [""], [""]);
-        let mut j = [Junction { elevation: T::ZERO, demand: T::ZERO }];
+        let mut j = [Junction {
+            elevation: T::ZERO,
+            demand: T::ZERO,
+        }];
         let mut r = [FixedHead { head: T::ZERO }];
         let mut p = [pipe::<T>()];
-        let options = inp_read(text, &mut InpTables { junction_ids: &mut ji, junctions: &mut j, reservoir_ids: &mut ri, reservoirs: &mut r, tank_ids: &mut [], tanks: &mut [], pipe_ids: &mut pi, pipes: &mut p })?;
+        let options = inp_read(
+            text,
+            &mut InpTables {
+                junction_ids: &mut ji,
+                junctions: &mut j,
+                reservoir_ids: &mut ri,
+                reservoirs: &mut r,
+                tank_ids: &mut [],
+                tanks: &mut [],
+                pipe_ids: &mut pi,
+                pipes: &mut p,
+            },
+        )?;
         Ok::<_, Error>((j, r, p, options))
     };
     let counts = inp_counts(text).unwrap();
     let (j, r, p, options) = parse(text).unwrap();
-    assert_eq!([counts.junctions, counts.reservoirs, counts.pipes, counts.tanks], [j.len(), r.len(), p.len(), 0]);
-    close(j[0].demand, t(0.017)); close(j[0].elevation, t(17.)); close(r[0].head, t(43.));
-    close(p[0].length, t(73.)); close(p[0].diameter, t(0.27)); close(p[0].roughness, t(117.)); close(p[0].minor_loss, t(1.7));
-    assert_eq!(options.units, FlowUnits::Lps); assert!(!p[0].open); assert_eq!((p[0].start, p[0].end), (1, 0));
-    let round_trip = format!("[junctions]\nJ {} {}\n[reservoirs]\nR {}\n[pipes]\nP R J {} {} {} {} CLOSED\n[options]\nUNITS LPS\n", j[0].elevation.to_f64(), j[0].demand.to_f64(), r[0].head.to_f64(), p[0].length.to_f64(), p[0].diameter.to_f64(), p[0].roughness.to_f64(), p[0].minor_loss.to_f64());
+    assert_eq!(
+        [
+            counts.junctions,
+            counts.reservoirs,
+            counts.pipes,
+            counts.tanks
+        ],
+        [j.len(), r.len(), p.len(), 0]
+    );
+    close(j[0].demand, t(0.017));
+    close(j[0].elevation, t(17.));
+    close(r[0].head, t(43.));
+    close(p[0].length, t(73.));
+    close(p[0].diameter, t(0.27));
+    close(p[0].roughness, t(117.));
+    close(p[0].minor_loss, t(1.7));
+    assert_eq!(options.units, FlowUnits::Lps);
+    assert!(!p[0].open);
+    assert_eq!((p[0].start, p[0].end), (1, 0));
+    let round_trip = format!(
+        "[junctions]\nJ {} {}\n[reservoirs]\nR {}\n[pipes]\nP R J {} {} {} {} CLOSED\n[options]\nUNITS LPS\n",
+        j[0].elevation.to_f64(),
+        j[0].demand.to_f64(),
+        r[0].head.to_f64(),
+        p[0].length.to_f64(),
+        p[0].diameter.to_f64(),
+        p[0].roughness.to_f64(),
+        p[0].minor_loss.to_f64()
+    );
     let (jj, rr, pp, oo) = parse(&round_trip).unwrap();
     assert_eq!((j, r, p, options), (jj, rr, pp, oo));
-    for (from, to, line) in [("17 .017", "bad .017", 6), ("R J", "R missing", 3), ("closed", "CV", 3)] {
-        assert!(matches!(parse(&text.replace(from, to)), Err(Error::Parse { line: n, .. }) if n == line));
+    for (from, to, line) in [
+        ("17 .017", "bad .017", 6),
+        ("R J", "R missing", 3),
+        ("closed", "CV", 3),
+    ] {
+        assert!(
+            matches!(parse(&text.replace(from, to)), Err(Error::Parse { line: n, .. }) if n == line)
+        );
     }
-    assert!(matches!(inp_counts("bad data\n"), Err(Error::Parse { line: 1, .. })));
+    assert!(matches!(
+        inp_counts("bad data\n"),
+        Err(Error::Parse { line: 1, .. })
+    ));
 }
 
 #[test]
-fn eps_and_parser_properties_both_types() { eps_checks::<f64>(); eps_checks::<f32>(); parser_checks::<f64>(); parser_checks::<f32>(); }
+fn eps_and_parser_properties_both_types() {
+    eps_checks::<f64>();
+    eps_checks::<f32>();
+    parser_checks::<f64>();
+    parser_checks::<f32>();
+}
