@@ -69,7 +69,7 @@ Scope: the original fresh oracle checks for 9 functions, plus the D3 edge matric
 | D4.1 | yes | tests/sverif.rs: fresh_loss_properties_both_types: signed sweep for all four loss laws; bitwise oddness and even slopes |
 | D4.2 | yes | tests/sverif.rs: fresh_loss_properties_both_types: length scaling, resistance form, n*h/q slope, diameter and C monotonicity |
 | D4.3 | yes | tests/darcy.rs: laminar_loss_linear_in_flow and turbulent_friction_monotonic use independent caller inputs. |
-| D4.4 | partial | tests/colebrook.rs: close_to_swamee_jain_and_falling and slope_matches_central_difference exercise fresh f64 inputs; fresh f32 derivative checks remain unverified (F2). |
+| D4.4 | yes | tests/colebrook.rs: close_to_swamee_jain_and_falling and slope_matches_central_difference exercise fresh f64 inputs; tests/sverif.rs: fresh_f32_derivative_and_composition checks fresh f32 derivatives. |
 | D4.5 | yes | tests/friction_explicit.rs: replay_and_properties_f64/f32 checks fresh low-Re Churchill and roughness sweeps. |
 | D4.6 | yes | tests/sverif.rs: fresh_loss_properties_both_types: Manning quadratic scaling, minor K scaling, 2*h/q slopes and exact K=0 |
 | D4.7 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks fitted three-point values, falling gain and speed affinity; tests/pump.rs: curve_passes_through_its_points checks one-point fits. |
@@ -78,7 +78,7 @@ Scope: the original fresh oracle checks for 9 functions, plus the D3 edge matric
 | D4.10 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types: independent volume balance, zero inflow and pattern repetition |
 | D4.11 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks monotonic volumes and inverse round trips; tests/tank_curve.rs: constant_area_and_nonfinite_results_both_types checks fresh knots. |
 | D4.12 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types: equivalent constant-area curves give matching steps/fill times and endpoint events |
-| D4.13 | partial | tests/law.rs: zero_minor_loss_is_the_major_law and positive_minor_loss_is_the_sum_of_parts check fresh f64 inputs; fresh f32 composition remains unverified (F2). |
+| D4.13 | yes | tests/law.rs: zero_minor_loss_is_the_major_law and positive_minor_loss_is_the_sum_of_parts check fresh f64 inputs; tests/sverif.rs: fresh_f32_derivative_and_composition checks fresh f32 major/minor composition. |
 | D4.14 | yes | tests/sverif.rs: call_network and eps_properties_both_types use solve, which checks independent continuity and energy residuals on fresh single-junction trees. |
 | D4.15 | yes | tests/sverif.rs: eps_properties_both_types checks step zero against a separate solve and signed volume balance at each step. |
 | D4.16 | yes | tests/inp.rs: replay_f64/f32 also runs round_trip on independently authored TEXT, including values, units and node indices. |
@@ -129,4 +129,4 @@ Grade: B.
 
 SVERIF: B 2026-12-06 a48ddb5bc50dab8cee4201c1485aca9092840606
 
-Follow-up validation: pending the final gate run. Shared argument metadata drives both matrices; existing integration tests supply duplicate property/error evidence named above. F2: fresh f32 Colebrook derivatives and pipe-law composition remain unverified; the ignored test `fresh_f32_properties_finding_f2` records this finding.
+Follow-up validation: pending the final gate run. Shared argument metadata drives both matrices; existing integration tests supply duplicate property/error evidence named above.
