@@ -793,8 +793,15 @@ fn recheck_report_and_followups_are_consistent() {
         assert!((1..=6).contains(&blocks.len()));
         for (i, block) in blocks.iter().enumerate() {
             assert!(block.starts_with(&format!("SVERIF-FIX-R2-{}-", i + 1)));
-            for required in ["TITLE:", "SIZE: m", "DEPENDS_ON: none", "TEXT:",
-                "Files it may change:", "Pass when:", "CRITERIA:"] {
+            for required in [
+                "TITLE:",
+                "SIZE: m",
+                "DEPENDS_ON: none",
+                "TEXT:",
+                "Files it may change:",
+                "Pass when:",
+                "CRITERIA:",
+            ] {
                 assert!(block.contains(required), "missing {required}");
             }
         }
