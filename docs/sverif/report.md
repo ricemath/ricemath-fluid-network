@@ -111,13 +111,13 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D6.4 | partial | F1: 41 core doctests and tests/doc_examples.rs run successfully; there is no complete per-public-item example inventory (types, fields and constants included). |
 | D6.5 | yes | README.md solver/EPS/reader paragraphs state dense small/medium scope, caller data, fixed clamped steps and unchanged input units, and expressly disclaim network adequacy. |
 | D7.1 | yes | tools/check_fixtures.py: 13 files match MANIFEST. Read fresh_points.py: no crate calls; regeneration with mpmath 1.4.1 compares byte-identical via cmp. |
-| D7.2 | partial | F1: fresh replay uses scalar 256 and network 16384 multipliers; per-spec/per-output tolerance audit remains incomplete. Successful replay alone does not prove this criterion. |
-| D7.3 | partial | F1: fresh generator calls independent tools/oracle formulas, and fresh P checks use conservation/scaling; scalar O/S comparisons pass for 16 functions (96 calls), including pump fits and tank quadrature; network S and EPS roots are checked by the scipy route above (fresh tsv #ROUTE rows). |
+| D7.2 | yes | R2-6: per-function bound, scale class and measured headroom are recorded in "Bound audit (R2-6)" (tests/sverif.rs bound_audit_records_each_scale_and_every_mismatch); the spec rows use the same k (eps scale + tiny) form. Unresolved mismatches: none. |
+| D7.3 | partial | F1: R2-6 records O/S/X/P evidence or an explicit exception per function in "Route coverage (R2-6)" (tests/sverif.rs route_coverage_and_ignored_tests_are_recorded). Fresh S covers only gga_solve and eps_run; the other functions rely on the fixture header S, so the row stays partial. |
 | D7.4 | yes | No fresh X is claimed for reader/EPS/composite laws; missing package routes and component-only checks are explicitly distinguished below. |
-| D7.5 | partial | F1: no ignored SVERIF tests exist; O replay covers 31 functions. Fresh X and independent S coverage is incomplete, so a green replay is not full route coverage. |
-| D7.6 | partial | F1: tests/replay_guard.rs rejects wrong values/errors and unstable plain resistance/three-point forms; C a_wrong_core_function_is_named and Go TestReplayRejectsAWrongResult reject selected wrong results. No complete wrong-sign/derivative/branch substitution matrix was executed. |
+| D7.5 | yes | R2-6: no ignored test exists (scanned by route_coverage_and_ignored_tests_are_recorded); each function has route evidence or a named exception in "Route coverage (R2-6)". |
+| D7.6 | yes | R2-6: tests/sverif.rs isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms rejects wrong signs, wrong slopes, wrong friction-law and flow-regime branches, another pipe law and f32-arithmetic forms at the replay bound in both types, with no production change; tests/replay_guard.rs keeps the unstable resistance and three-point checks. |
 | D7.7 | yes | fresh_points.tsv header names script, UTC date, actual mpmath version and bounds; generator normalizes fixture vector indices and excludes numeric fixture/data calls |
-| D7.8 | no | F2: required local-TMPDIR gate exits 1 in MATLAB test_pkg: Package output must be outside the repository. Rust, Go, C, wasm and Perl passed; Excel/XLL were not reached. No GATE GREEN. |
+| D7.8 | yes | F2 closed by R2-6: matlab/tests/test_pkg.m packages into the first writable temporary folder outside the checkout, so a repository-local TMPDIR is skipped. The builder check is unchanged and its checkout-output rejection test still runs. tools/gate.sh ends with GATE GREEN under a repository-local TMPDIR. |
 
 ## Findings
 
@@ -131,7 +131,92 @@ Follow-ups must add the missing checks rather than invent an ignored regression 
 Remaining D3 gaps retain their original descriptions and grade B: D3.4, D3.6, D3.7,
 D3.10, D3.11, D3.16, D3.19 and D3.22. Existing checks pass but do not establish the entire statement.
 
-F2 (grade B, open): the required gate fails in matlab/tests/test_pkg.m because the package test derives an output path from repository-local TMPDIR while the package builder rejects output inside the repository. The existing failing test remains enabled; changing MATLAB is outside this row. This supersedes the earlier Wine blocker, which was not reached in this run.
+F2 (closed): R2-6 changed matlab/tests/test_pkg.m to take its temporary output outside the checkout when TMPDIR is repository-local; build_pkg still rejects checkout output. The gate is green.
+
+## Bound audit (R2-6)
+
+`tests/sverif.rs` (`bound_audit_records_each_scale_and_every_mismatch`) replays the six fresh points of each function in f64 and f32 and records the bound per output. The bound of output i is `k*(eps*scale+tiny)`; the scale is `abs(o)` for a scalar output, and the largest magnitude of the output class for a network (gga_solve classes: flows, heads; eps_run classes: per the solver output layout). The spec rows name the same form ("the bound k (eps scale + tiny)"); this audit does not use a broad bound as proof: the last two columns give the largest measured error in units of `eps*scale+tiny`, so the headroom of each k is visible.
+
+| function | k | scale | largest f64 error | largest f32 error |
+|---|---|---|---|---|
+| hazen_williams_resistance | 256 | abs(o) | 7.3 | 1.4 |
+| hazen_williams_loss | 256 | abs(o) | 10.4 | 1.9 |
+| reynolds | 256 | abs(o) | 0.9 | 0.8 |
+| darcy_friction_factor | 256 | abs(o) | 1.0 | 0.4 |
+| darcy_weisbach_loss | 256 | abs(o) | 2.7 | 3.0 |
+| manning_loss | 256 | abs(o) | 1.4 | 1.6 |
+| minor_loss | 256 | abs(o) | 1.8 | 1.5 |
+| pump_curve_one_point | 256 | abs(o) | 0.9 | 0.4 |
+| emitter_flow | 256 | abs(o) | 0.8 | 0.5 |
+| colebrook_friction_factor | 256 | abs(o) | 3.0 | 1.6 |
+| churchill_friction_factor | 256 | abs(o) | 3.0 | 5.4 |
+| haaland_friction_factor | 256 | abs(o) | 1.2 | 1.6 |
+| pump_curve_three_points | 256 | abs(o) | 1.0 | 0.8 |
+| pump_gain | 256 | abs(o) | 0.7 | 0.9 |
+| pump_flow_at_head | 256 | abs(o) | 4.2 | 12.9 |
+| pressure_demand | 256 | abs(o) | 0.0 | 1.0 |
+| tank_area | 256 | abs(o) | 0.7 | 0.7 |
+| tank_volume | 256 | abs(o) | 0.7 | 0.7 |
+| tank_step | 256 | abs(o) | 0.0 | 0.3 |
+| tank_fill_time | 256 | abs(o) | 0.9 | 1.0 |
+| pattern_factor | 256 | abs(o) | 0.0 | 0.0 |
+| curve_tank_volume | 256 | abs(o) | 0.0 | 0.2 |
+| curve_tank_level | 256 | abs(o) | 0.9 | 0.2 |
+| curve_tank_fill_time | 256 | abs(o) | 0.0 | 0.3 |
+| curve_tank_step | 256 | abs(o) | 0.0 | 0.5 |
+| pipe_loss | 256 | abs(o) | 3.1 | 1.4 |
+| gga_solve | 16384 | class max | 551.7 | 526.7 |
+| eps_run | 16384 | class max | 147.7 | 144.4 |
+| inp_counts | 256 | abs(o) | 0.0 | 0.0 |
+| inp_read | 256 | abs(o) | 0.0 | 0.5 |
+| ldlt_solve | 256 | abs(o) | 0.8 | 0.5 |
+Unresolved mismatches: none. No function needs more than its k in either type. The network functions use the class scale; their largest measured errors (gga_solve near 550, eps_run near 150) stay well inside 16384, and a scalar per-element scale is not claimed for them. No tolerance was widened.
+
+The isolated harness `isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms` applies the same bound to deliberately wrong outputs built in the test (no production change): every nonzero point with all outputs negated (181 per type), each slope output halved and off by 1e-3 (78 per type), the other friction laws and the other flow regime for the friction factors and another pipe law for pipe_loss (52 per type), and the same calls in f32 arithmetic against the f64 bound (156 rejected; points whose f32 result equals the f64 result are not counted). Each wrong result is rejected; the unchanged results are accepted.
+
+## Route coverage (R2-6)
+
+O: fixture route O (and the fixture header's route S) in the module test; fresh O in `tests/sverif.rs`. X: the spec x column. P: the module test properties. S beyond the fixture header: the scipy roots of `route_s_scipy_network_and_eps_roots_agree`.
+
+| function | evidence |
+|---|---|
+| hazen_williams_resistance | O: tests/headloss.rs, fresh; X: numpy x column; P: tests/headloss.rs |
+| hazen_williams_loss | O: tests/headloss.rs, fresh; X: numpy x column; P: tests/headloss.rs (odd, slope n h / q) |
+| reynolds | O: tests/darcy.rs, fresh; X: fluids x column; P: tests/darcy.rs |
+| darcy_friction_factor | O: tests/darcy.rs, fresh; X: fluids x column; P: tests/darcy.rs |
+| darcy_weisbach_loss | O: tests/darcy.rs, fresh; X: numpy x column; P: tests/darcy.rs |
+| manning_loss | O: tests/manning.rs, fresh; X: fluids x column; P: tests/manning.rs |
+| minor_loss | O: tests/minor.rs, fresh; X: fluids x column; P: tests/minor.rs |
+| emitter_flow | O: tests/demand.rs, fresh; X: numpy x column; P: tests/demand.rs |
+| pressure_demand | O: tests/demand.rs, fresh; X: numpy x column; P: tests/demand.rs |
+| colebrook_friction_factor | O: tests/colebrook.rs, fresh; X: fluids Colebrook; P: tests/colebrook.rs |
+| churchill_friction_factor | O: tests/friction_explicit.rs, fresh; X: fluids Churchill_1977; P: tests/friction_explicit.rs |
+| haaland_friction_factor | O: tests/friction_explicit.rs, fresh; X: fluids Haaland; P: tests/friction_explicit.rs |
+| pump_curve_one_point | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs |
+| pump_curve_three_points | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs, tests/replay_guard.rs |
+| pump_gain | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs |
+| pump_flow_at_head | O: tests/pump_inverse.rs, fresh; X: numpy x column and fresh X_numpy_scipy rows; P: tests/pump_inverse.rs |
+| tank_area | O: tests/tank.rs, fresh; X: numpy x column; P: tests/tank.rs |
+| tank_volume | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column in the spec (closed form only) |
+| tank_step | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column (exact or clamped values) |
+| pattern_factor | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column (exact or clamped values) |
+| curve_tank_volume | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs |
+| curve_tank_level | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs |
+| tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy; P: tests/tank_time.rs |
+| curve_tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs |
+| curve_tank_step | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs |
+| pipe_loss | O: tests/law.rs, fresh; P: tests/law.rs (sum of parts); exception: X only through the part functions |
+| gga_solve | O: tests/gga.rs, fresh; S: scipy root (fresh); X: scipy.optimize.root x column; P: tests/gga.rs |
+| eps_run | O: tests/eps.rs, fresh; S: scipy root (fresh); P: tests/eps.rs; exception: no offline X package |
+| inp_counts | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader |
+| inp_read | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader |
+| ldlt_solve | O: fresh; P: src/linalg.rs unit tests; exception: seed function without a spec, so no X column |
+| version | exception: metadata string, no numeric route |
+| work_len | exception: integer size; checked against a checked integer expression in tests/sverif.rs |
+| flow_unit_factor | exception: unit constant of the reader; covered through tests/inp.rs |
+| check_slices | exception: validation only; covered by the topology validation test in tests/sverif.rs |
+
+Ignored tests: none. `route_coverage_and_ignored_tests_are_recorded` scans tests/, src/, capi/tests/, capi/src/ and wasm/src/ for an ignore attribute; a future ignored test must have a line here naming it and an open finding.
 
 ## Binding replay coverage (fix 3, read on the base)
 
