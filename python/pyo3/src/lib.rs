@@ -232,35 +232,118 @@ macro_rules! scalar {
 }
 
 // Module demand.
-scalar!(ricemath_fluid_network::demand::emitter_flow, emitter_flow, emitter_flow_f32, pair,
-    (f64, f64), (f32, f32), [coefficient, exponent, pressure]);
-scalar!(ricemath_fluid_network::demand::pressure_demand, pressure_demand, pressure_demand_f32,
-    pair, (f64, f64), (f32, f32), [required, p_min, p_required, pressure, exponent]);
+scalar!(
+    ricemath_fluid_network::demand::emitter_flow,
+    emitter_flow,
+    emitter_flow_f32,
+    pair,
+    (f64, f64),
+    (f32, f32),
+    [coefficient, exponent, pressure]
+);
+scalar!(
+    ricemath_fluid_network::demand::pressure_demand,
+    pressure_demand,
+    pressure_demand_f32,
+    pair,
+    (f64, f64),
+    (f32, f32),
+    [required, p_min, p_required, pressure, exponent]
+);
 // Module darcy.
-scalar!(ricemath_fluid_network::darcy::reynolds, reynolds, reynolds_f32, one, f64, f32,
-    [q, diameter, viscosity]);
-scalar!(ricemath_fluid_network::darcy::darcy_friction_factor, darcy_friction_factor,
-    darcy_friction_factor_f32, one, f64, f32, [re, rel_roughness]);
-scalar!(ricemath_fluid_network::darcy::darcy_weisbach_loss, darcy_weisbach_loss,
-    darcy_weisbach_loss_f32, pair, (f64, f64), (f32, f32),
-    [q, length, diameter, roughness, viscosity]);
-scalar!(ricemath_fluid_network::darcy::colebrook_friction_factor, colebrook_friction_factor,
-    colebrook_friction_factor_f32, pair, (f64, f64), (f32, f32), [re, rel_roughness]);
-scalar!(ricemath_fluid_network::darcy::churchill_friction_factor, churchill_friction_factor,
-    churchill_friction_factor_f32, one, f64, f32, [re, rel_roughness]);
-scalar!(ricemath_fluid_network::darcy::haaland_friction_factor, haaland_friction_factor,
-    haaland_friction_factor_f32, one, f64, f32, [re, rel_roughness]);
+scalar!(
+    ricemath_fluid_network::darcy::reynolds,
+    reynolds,
+    reynolds_f32,
+    one,
+    f64,
+    f32,
+    [q, diameter, viscosity]
+);
+scalar!(
+    ricemath_fluid_network::darcy::darcy_friction_factor,
+    darcy_friction_factor,
+    darcy_friction_factor_f32,
+    one,
+    f64,
+    f32,
+    [re, rel_roughness]
+);
+scalar!(
+    ricemath_fluid_network::darcy::darcy_weisbach_loss,
+    darcy_weisbach_loss,
+    darcy_weisbach_loss_f32,
+    pair,
+    (f64, f64),
+    (f32, f32),
+    [q, length, diameter, roughness, viscosity]
+);
+scalar!(
+    ricemath_fluid_network::darcy::colebrook_friction_factor,
+    colebrook_friction_factor,
+    colebrook_friction_factor_f32,
+    pair,
+    (f64, f64),
+    (f32, f32),
+    [re, rel_roughness]
+);
+scalar!(
+    ricemath_fluid_network::darcy::churchill_friction_factor,
+    churchill_friction_factor,
+    churchill_friction_factor_f32,
+    one,
+    f64,
+    f32,
+    [re, rel_roughness]
+);
+scalar!(
+    ricemath_fluid_network::darcy::haaland_friction_factor,
+    haaland_friction_factor,
+    haaland_friction_factor_f32,
+    one,
+    f64,
+    f32,
+    [re, rel_roughness]
+);
 // Module headloss.
-scalar!(ricemath_fluid_network::headloss::hazen_williams_resistance, hazen_williams_resistance,
-    hazen_williams_resistance_f32, one, f64, f32, [length, diameter, c]);
-scalar!(ricemath_fluid_network::headloss::hazen_williams_loss, hazen_williams_loss,
-    hazen_williams_loss_f32, pair, (f64, f64), (f32, f32), [q, length, diameter, c]);
+scalar!(
+    ricemath_fluid_network::headloss::hazen_williams_resistance,
+    hazen_williams_resistance,
+    hazen_williams_resistance_f32,
+    one,
+    f64,
+    f32,
+    [length, diameter, c]
+);
+scalar!(
+    ricemath_fluid_network::headloss::hazen_williams_loss,
+    hazen_williams_loss,
+    hazen_williams_loss_f32,
+    pair,
+    (f64, f64),
+    (f32, f32),
+    [q, length, diameter, c]
+);
 // Module manning.
-scalar!(ricemath_fluid_network::manning::manning_loss, manning_loss, manning_loss_f32, pair,
-    (f64, f64), (f32, f32), [q, length, diameter, n]);
+scalar!(
+    ricemath_fluid_network::manning::manning_loss,
+    manning_loss,
+    manning_loss_f32,
+    pair,
+    (f64, f64),
+    (f32, f32),
+    [q, length, diameter, n]
+);
 // Module minor.
-scalar!(ricemath_fluid_network::minor::minor_loss, minor_loss, minor_loss_f32, pair,
-    (f64, f64), (f32, f32), [q, diameter, k]);
+scalar!(
+    ricemath_fluid_network::minor::minor_loss,
+    minor_loss,
+    minor_loss_f32,
+    pair,
+    (f64, f64),
+    (f32, f32),
+    [q, diameter, k]
+);
 
 /// `ricemath_fluid_network::model::work_len` (the f64 form; the length does not depend on the
 /// float type).

@@ -80,12 +80,12 @@ fn expect(case: &str, script: &str, last: &str) -> Outcome {
 }
 
 /// Shared Python prelude: the ctypes table, the pyo3 module and the functions it binds.
-const COMMON: &str = r#"
+const COMMON: &str = r"
 import inspect, math
 from pyrmfluidnetwork._functions import FUNCTIONS
 from pyrmfluidnetwork import _native_pyo3 as p
 BOUND = sorted(n for n in FUNCTIONS if hasattr(p, n))
-"#;
+";
 
 /// The source modules that the pyo3 module binds so far; the continuation task binds the rest.
 const NAMES: &str = r#"
@@ -179,13 +179,12 @@ fn stubs_match_the_module() -> Outcome {
 /// error classes from it; with the import blocked, or with the partial module, from ctypes.
 const SWITCH_PRESENT: &str = r#"
 import sys, types
-from pyrmfluidnetwork._functions import FUNCTIONS
-from pyrmfluidnetwork._errors import ERRORS
 fake = types.ModuleType("pyrmfluidnetwork._native_pyo3")
-for n in [*FUNCTIONS, "FluidNetworkError", *(e.__name__ for e in ERRORS)]:
-    setattr(fake, n, object())
+made = {}
+fake.__getattr__ = lambda n: made.setdefault(n, object())
 sys.modules["pyrmfluidnetwork._native_pyo3"] = fake
 import pyrmfluidnetwork as r
+from pyrmfluidnetwork._functions import FUNCTIONS
 assert all(getattr(r, n) is getattr(fake, n) for n in FUNCTIONS)
 assert r.InvalidInputError is fake.InvalidInputError
 print("ok")
