@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kevin J. Rice
 //! Tests of the pyo3 package: the root workspace exclude, the manifest settings, the import of
-//! `pyrmfluidnetwork._native_pyo3` and its exception classes against `_errors.py`.
+//! `pyrmfluidnetwork._native_pyo3` and its exception classes against `_errors.py`, and the parity
+//! of the module with the ctypes layer: public names, signatures, error classes and fields, the
+//! stubs, the import switch of `__init__.py`, and the package rules (no numpy crate, no `unsafe`).
 //!
 //! The Python tests run `python3` on the built module. They need the C library of the root
 //! workspace (`target/release`, built by the gate step "C library: release build") because the
@@ -127,7 +129,7 @@ fn run_python(case: &str, script: &str) -> Result<String, String> {
     let source = root_dir().join("python").join("pyrmfluidnetwork");
     for entry in fs::read_dir(&source).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
-        if path.extension().is_some_and(|x| x == "py") {
+        if path.extension().is_some_and(|x| x == "py" || x == "pyi") {
             let name = path.file_name().ok_or("no file name")?;
             fs::copy(&path, package.join(name)).map_err(|e| e.to_string())?;
         }
@@ -236,4 +238,163 @@ fn rust_errors_map_to_the_ctypes_error_classes() -> Outcome {
     } else {
         Err(format!("mapping printed {out:?}"))
     }
+}
+
+/// Runs a script and expects its last printed line.
+fn expect(case: &str, script: &str, last: &str) -> Outcome {
+    let out = run_python(&format!("parity-{case}"), script)?;
+    if out.lines().last() == Some(last) {
+        Ok(())
+    } else {
+        Err(format!("{case} printed {out:?}"))
+    }
+}
+
+/// Shared Python prelude: the ctypes table, the pyo3 module and the functions it binds.
+const COMMON: &str = r"
+import inspect, math
+import pyrmfluidnetwork as r
+from pyrmfluidnetwork._functions import FUNCTIONS
+from pyrmfluidnetwork import _native_pyo3 as p
+BOUND = sorted(n for n in FUNCTIONS if hasattr(p, n))
+";
+
+/// The source modules that the pyo3 module binds so far (the continuation task binds the rest);
+/// while the module is partial, `import pyrmfluidnetwork` keeps every name from the ctypes layer.
+const NAMES: &str = r#"
+extra = [n for n in dir(p) if callable(getattr(p, n)) and not n[0].isupper()
+         and not n.startswith("_") and n != "raise_status" and n not in FUNCTIONS]
+assert not extra, extra
+done = {"emitter_flow", "pressure_demand", "reynolds", "darcy_friction_factor",
+        "darcy_weisbach_loss", "colebrook_friction_factor", "churchill_friction_factor",
+        "haaland_friction_factor", "hazen_williams_resistance", "hazen_williams_loss",
+        "manning_loss", "minor_loss", "work_len"}
+assert BOUND == sorted(n + s for n in done for s in ("", "_f32")), BOUND
+complete = len(BOUND) == len(FUNCTIONS)
+assert (r.emitter_flow is p.emitter_flow) == (r.InvalidInputError is p.InvalidInputError) == complete
+print("ok", len(BOUND))
+"#;
+
+#[test]
+fn bound_ctypes_public_names_exist_in_pyo3() -> Outcome {
+    expect("names", &(COMMON.to_owned() + NAMES), "ok 26")
+}
+
+const SIGNATURES: &str = r#"
+for name in BOUND:
+    a, b = inspect.signature(FUNCTIONS[name]), inspect.signature(getattr(p, name))
+    pa = [(q.name, q.kind, q.default) for q in a.parameters.values()]
+    pb = [(q.name, q.kind, q.default) for q in b.parameters.values()]
+    assert pa == pb, (name, pa, pb)
+    assert getattr(p, name).__name__ == FUNCTIONS[name].__name__ == name
+print("ok", len(BOUND))
+"#;
+
+#[test]
+fn signatures_are_equal() -> Outcome {
+    expect("signatures", &(COMMON.to_owned() + SIGNATURES), "ok 26")
+}
+
+/// Calls both layers with the same inputs: each parameter in turn set to NaN, a negative, zero and
+/// infinity, the others at one. Both return the same value or raise the same class, fields, message.
+const ERRORS: &str = r#"
+def outcome(f, args):
+    try:
+        return ("value", repr(f(*args)))
+    except Exception as e:
+        return (type(e).__name__, str(e), sorted(vars(e).items()))
+raised = 0
+for name in BOUND:
+    count = len(inspect.signature(FUNCTIONS[name]).parameters)
+    if name.startswith("work_len"):
+        cases = [[1] * count, [0] * count, [3] * count]
+    else:
+        cases = [[base] * count for base in (1.0, 5000.0)]
+        for i in range(count):
+            for bad in (math.nan, -1.0, 0.0, math.inf):
+                cases.append([bad if j == i else 1.0 for j in range(count)])
+    for args in cases:
+        c, o = outcome(FUNCTIONS[name], args), outcome(getattr(p, name), args)
+        assert c == o, (name, args, c, o)
+        raised += c[0] != "value"
+assert raised > len(BOUND)
+print("ok")
+"#;
+
+#[test]
+fn error_classes_are_equal() -> Outcome {
+    expect("errors", &(COMMON.to_owned() + ERRORS), "ok")
+}
+
+/// Each public function of the module has a stub with the same parameter names.
+const STUBS: &str = r#"
+import ast, pathlib
+tree = ast.parse(pathlib.Path(p.__file__).with_name("_native_pyo3.pyi").read_text())
+stubs = {d.name: [a.arg for a in d.args.args] for d in tree.body if isinstance(d, ast.FunctionDef)}
+classes = {d.name for d in tree.body if isinstance(d, ast.ClassDef)}
+for n in (n for n in dir(p) if not n.startswith("_")):
+    value = getattr(p, n)
+    if isinstance(value, type):
+        assert n in classes, n
+    elif callable(value):
+        assert stubs.get(n) == list(inspect.signature(value).parameters), (n, stubs.get(n))
+print("ok")
+"#;
+
+#[test]
+fn stubs_match_the_module() -> Outcome {
+    expect("stubs", &(COMMON.to_owned() + STUBS), "ok")
+}
+
+/// With a module that binds every public name, `import pyrmfluidnetwork` takes the functions and
+/// error classes from it.
+const SWITCH_PRESENT: &str = r#"
+import sys, types
+fake = types.ModuleType("pyrmfluidnetwork._native_pyo3")
+made = {}
+fake.__getattr__ = lambda n: made.setdefault(n, object())
+sys.modules["pyrmfluidnetwork._native_pyo3"] = fake
+import pyrmfluidnetwork as r
+from pyrmfluidnetwork._functions import FUNCTIONS
+assert all(getattr(r, n) is getattr(fake, n) for n in FUNCTIONS)
+assert r.InvalidInputError is fake.InvalidInputError
+print("ok")
+"#;
+
+/// With the import of the pyo3 module blocked, every name comes from the ctypes layer.
+const SWITCH_ABSENT: &str = r#"
+import sys
+sys.modules["pyrmfluidnetwork._native_pyo3"] = None
+import pyrmfluidnetwork as r
+from pyrmfluidnetwork._functions import FUNCTIONS
+from pyrmfluidnetwork._errors import ERRORS
+assert all(getattr(r, n) is FUNCTIONS[n] for n in FUNCTIONS)
+assert r.InvalidInputError is ERRORS[0]
+print("ok")
+"#;
+
+#[test]
+fn pyo3_is_used_when_present() -> Outcome {
+    expect("switch-present", SWITCH_PRESENT, "ok")
+}
+
+#[test]
+fn ctypes_is_used_when_pyo3_is_absent() -> Outcome {
+    expect("switch-absent", SWITCH_ABSENT, "ok")
+}
+
+#[test]
+fn no_numpy_crate_and_no_unsafe() -> Outcome {
+    if read(&package_dir().join("Cargo.toml"))?.contains("numpy") {
+        return Err("python/pyo3/Cargo.toml names numpy".to_owned());
+    }
+    let unsafe_word = ["un", "safe"].concat();
+    for entry in fs::read_dir(package_dir().join("src")).map_err(|e| e.to_string())? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        let text = read(&path)?;
+        if text.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == unsafe_word) {
+            return Err(format!("{} has the keyword", path.display()));
+        }
+    }
+    Ok(())
 }
