@@ -2,7 +2,6 @@
 //! (f64 and f32) and the edge checks of the definitions of done in `docs/sverif/dod.md`.
 
 mod common;
-<<<<<<< HEAD
 
 use ricemath_fluid_network::darcy::{
     churchill_friction_factor as churchill, colebrook_friction_factor as colebrook,
@@ -29,29 +28,11 @@ use ricemath_fluid_network::tank::{
 use ricemath_fluid_network::{Error, Float};
 use ricemath_fluid_network::{
     FixedHead, Junction, Law, Network, Options, Pipe, Tank, gga_solve, pipe_loss, work_len,
-=======
-
-use common::{int, loss_pipe, tank};
-use std::fs;
-
-use ricemath_fluid_network::darcy::{
-    churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor,
 };
-use ricemath_fluid_network::darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
-use ricemath_fluid_network::demand::emitter_flow;
-use ricemath_fluid_network::headloss::{hazen_williams_loss, hazen_williams_resistance};
-use ricemath_fluid_network::manning::manning_loss;
-use ricemath_fluid_network::minor::minor_loss;
-use ricemath_fluid_network::pump::pump_curve_one_point;
-use ricemath_fluid_network::pump::{pump_curve_three_points, pump_flow_at_head, pump_gain};
-use ricemath_fluid_network::tank::{
-    curve_tank_fill_time, curve_tank_level, curve_tank_step, curve_tank_volume, pattern_factor,
-    tank_area, tank_fill_time, tank_step, tank_volume,
-};
+
+use common::{int, loss_pipe, tank as oracle_tank};
 use ricemath_fluid_network::{
-    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Float, InpTables, Junction, Law, Options,
-    eps_run, gga_solve, inp_counts, inp_read, pipe_loss, pressure_demand, work_len,
->>>>>>> origin/dev-001
+    EpsBuffers, EpsModel, EpsResults, InpTables, eps_run, inp_counts, inp_read,
 };
 
 struct Point {
@@ -82,12 +63,11 @@ fn points() -> Vec<Point> {
     out
 }
 
-<<<<<<< HEAD
 fn pipe_fields<T: Float>(a: &[T]) -> Pipe<T> {
     Pipe {
         start: 1,
         end: 0,
-        ..common::loss_pipe(a)
+        ..loss_pipe(a)
     }
 }
 fn tank_fields<T: Float>(a: &[T]) -> Tank<T> {
@@ -111,39 +91,39 @@ fn call_network<T: Float>(a: &[T], run: bool) -> Result<Vec<T>, Error> {
     }
     Ok(vec![T::ZERO])
 }
-=======
-fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
+
+fn oracle_call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     Ok(match function {
-        "hazen_williams_resistance" => vec![hazen_williams_resistance(a[0], a[1], a[2])?],
-        "hazen_williams_loss" => hazen_williams_loss(a[0], a[1], a[2], a[3])?.to_vec(),
+        "hazen_williams_resistance" => vec![hazen_resistance(a[0], a[1], a[2])?],
+        "hazen_williams_loss" => hazen_loss(a[0], a[1], a[2], a[3])?.to_vec(),
         "reynolds" => vec![reynolds(a[0], a[1], a[2])?],
-        "darcy_friction_factor" => vec![darcy_friction_factor(a[0], a[1])?],
-        "darcy_weisbach_loss" => darcy_weisbach_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
+        "darcy_friction_factor" => vec![darcy_factor(a[0], a[1])?],
+        "darcy_weisbach_loss" => darcy_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
         "manning_loss" => manning_loss(a[0], a[1], a[2], a[3])?.to_vec(),
         "minor_loss" => minor_loss(a[0], a[1], a[2])?.to_vec(),
-        "pump_curve_one_point" => pump_curve_one_point(a[0], a[1])?.to_vec(),
+        "pump_curve_one_point" => one_point(a[0], a[1])?.to_vec(),
         "emitter_flow" => emitter_flow(a[0], a[1], a[2])?.to_vec(),
-        "colebrook_friction_factor" => colebrook_friction_factor(a[0], a[1])?.to_vec(),
-        "churchill_friction_factor" => vec![churchill_friction_factor(a[0], a[1])?],
-        "haaland_friction_factor" => vec![haaland_friction_factor(a[0], a[1])?],
+        "colebrook_friction_factor" => colebrook(a[0], a[1])?.to_vec(),
+        "churchill_friction_factor" => vec![churchill(a[0], a[1])?],
+        "haaland_friction_factor" => vec![haaland(a[0], a[1])?],
         "pump_curve_three_points" => {
-            pump_curve_three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec()
+            three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec()
         }
         "pump_gain" => pump_gain([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
-        "pump_flow_at_head" => pump_flow_at_head([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
+        "pump_flow_at_head" => inverse_pump([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
         "pressure_demand" => pressure_demand(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
-        "tank_area" => vec![tank_area(&tank(a))?],
-        "tank_volume" => vec![tank_volume(&tank(a), a[5])?],
-        "tank_step" => vec![tank_step(&tank(a), a[5], a[6], a[7])?],
-        "tank_fill_time" => vec![tank_fill_time(&tank(a), a[5], a[6])?],
+        "tank_area" => vec![tank_area(&oracle_tank(a))?],
+        "tank_volume" => vec![tank_volume(&oracle_tank(a), a[5])?],
+        "tank_step" => vec![tank_step(&oracle_tank(a), a[5], a[6], a[7])?],
+        "tank_fill_time" => vec![tank_fill_time(&oracle_tank(a), a[5], a[6])?],
         "pattern_factor" => vec![pattern_factor(&a[1..4], a[4], a[5])?],
         "curve_tank_volume" | "curve_tank_level" | "curve_tank_fill_time" | "curve_tank_step" => {
             let curve: Vec<[T; 2]> = a[1..7].chunks_exact(2).map(|p| [p[0], p[1]]).collect();
             vec![match function {
-                "curve_tank_volume" => curve_tank_volume(&curve, a[7])?,
-                "curve_tank_level" => curve_tank_level(&curve, a[7])?,
-                "curve_tank_fill_time" => curve_tank_fill_time(&curve, a[7], a[8])?,
-                _ => curve_tank_step(&curve, a[7], a[8], a[9])?,
+                "curve_tank_volume" => curve_volume(&curve, a[7])?,
+                "curve_tank_level" => curve_level(&curve, a[7])?,
+                "curve_tank_fill_time" => curve_fill_time(&curve, a[7], a[8])?,
+                _ => curve_step(&curve, a[7], a[8], a[9])?,
             }]
         }
         "pipe_loss" => {
@@ -245,7 +225,7 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     storage!(options;
         junction_ids, junctions, Junction { elevation: T::ZERO, demand: T::ZERO };
         reservoir_ids, reservoirs, FixedHead { head: T::ZERO };
-        tank_ids, tanks, tank(&[T::ZERO; 5]);
+        tank_ids, tanks, oracle_tank(&[T::ZERO; 5]);
         pipe_ids, pipes, loss_pipe(&[T::ZERO; 4])
     );
     let (j, r, t, p) = (junctions[0], reservoirs[0], tanks[0], pipes[0]);
@@ -265,28 +245,16 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
 }
 
 /// PLAN.md bounds: scalar k=256; network k=16384 with scales per output class.
->>>>>>> origin/dev-001
 fn replay<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let tiny = T::MIN_POSITIVE.to_f64();
+    let mut failures = Vec::new();
     let all = points();
     assert!(all.len() >= 50, "too few fresh points");
-<<<<<<< HEAD
-    for p in all {
-        let a: Vec<T> = p.args.iter().map(|&v| t(v)).collect();
-        let got = call(&p.function, &a).unwrap();
-        assert_eq!(got.len(), p.o.len(), "{} output count", p.function);
-        for (y, o) in got.iter().zip(&p.o) {
-            let bound = 256. * (T::EPSILON.to_f64() * o.abs() + T::MIN_POSITIVE.to_f64());
-            assert!(
-                (y.to_f64() - o).abs() <= bound,
-                "{} {:?}: {y:?} vs {o}",
-                p.function,
-                p.args
-            );
-=======
     for p in &all {
         let a: Vec<T> = p.args.iter().map(|&v| T::from_f64(v)).collect();
-        let got =
-            call(&p.function, &a).unwrap_or_else(|e| panic!("{} {:?}: {e:?}", p.function, p.args));
+        let got = oracle_call(&p.function, &a)
+            .unwrap_or_else(|e| panic!("{} {:?}: {e:?}", p.function, p.args));
         assert_eq!(got.len(), p.o.len(), "{} output count", p.function);
         for (i, (y, o)) in got.iter().zip(&p.o).enumerate() {
             assert!(
@@ -318,9 +286,14 @@ fn replay<T: Float>() {
                     y.to_f64()
                 ));
             }
->>>>>>> origin/dev-001
         }
     }
+    assert!(
+        failures.is_empty(),
+        "{} failed:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 fn invalid_name<T>(r: &Result<T, Error>) -> String {
@@ -339,7 +312,7 @@ macro_rules! error_cases {
     ($($call:expr => $pattern:pat,)*) => { $(assert!(matches!($call, $pattern));)* };
 }
 
-// One catalogue drives replay and both argument matrices.
+// One catalogue drives both argument matrices and the fresh property checks.
 macro_rules! argument_cases {
     ($a:ident; $($name:literal: $args:expr => $names:expr, $result:expr;)*) => {
         fn cases() -> Vec<(&'static str, Vec<f64>, Vec<&'static str>)> {
@@ -620,9 +593,7 @@ fn solve<T: Float>(net: &Network<'_, T>, options: &Options<T>) -> Result<(Vec<T>
 }
 
 type EpsOutput<T> = ([T; 2], [T; 2], [T; 3]);
-fn run_eps<T: Float>(
-    m: &ricemath_fluid_network::eps::EpsModel<'_, T>,
-) -> Result<EpsOutput<T>, Error> {
+fn run_eps<T: Float>(m: &EpsModel<'_, T>) -> Result<EpsOutput<T>, Error> {
     use ricemath_fluid_network::eps::{EpsBuffers, EpsResults, eps_run};
     let mut junction_buffer = [junction(T::ZERO, T::ZERO)];
     let (mut heads, mut flows, mut levels) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 3]);
@@ -644,7 +615,7 @@ fn run_eps<T: Float>(
 }
 
 fn eps_checks<T: Float>() {
-    use ricemath_fluid_network::eps::EpsModel;
+    use EpsModel;
     let j = [junction(t::<T>(17.), t(0.017))];
     let tanks = [tank::<T>()];
     let pipes = [pipe::<T>()];
@@ -762,7 +733,7 @@ fn remaining_functions_have_fresh_points() {
     // Given the generated TSV, when coverage is counted, then every remaining API has six calls.
     assert!(
         common::replay::<f64, _>("hazen_williams_resistance", |a| {
-            hazen_williams_resistance(a[0], a[1], a[2])
+            hazen_resistance(a[0], a[1], a[2])
         })
         .counts()
         .0 > 0
