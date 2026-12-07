@@ -310,12 +310,8 @@ fn rows(text: &str, funcs: &[Func]) -> (Vec<(usize, Vec<f64>)>, usize) {
 }
 /// Replays every row of the files; returns the diff lines and the rows used per function.
 fn replay(funcs: &[Func]) -> (Vec<String>, Vec<usize>) {
-    replay_in(funcs, &FILES)
-}
-/// Replays every row of the given files; returns the diff lines and the rows used per function.
-fn replay_in(funcs: &[Func], files: &[(&str, &str, bool)]) -> (Vec<String>, Vec<usize>) {
     let (mut diffs, mut used) = (Vec::new(), vec![0; funcs.len()]);
-    for &(file, text, single) in files {
+    for (file, text, single) in FILES {
         let (found, skipped) = rows(text, funcs);
         println!("{file}: {} rows used, {skipped} skipped", found.len());
         for (at, args) in found {
@@ -435,40 +431,6 @@ fn four_threads_equal_the_serial_run() {
     assert!(bad.is_empty(), "{}", fail_with(&bad));
 }
 
-/// Fixture files of `tests/data` with pump inverse and tank time rows: name, text, true for the f32 twin.
-const DATA: [(&str, &str, bool); 6] = [
-    (
-        "pump_inverse",
-        include_str!("../../tests/data/pump_inverse.tsv"),
-        false,
-    ),
-    (
-        "pump_inverse_f32",
-        include_str!("../../tests/data/pump_inverse_f32.tsv"),
-        true,
-    ),
-    (
-        "tank_curve",
-        include_str!("../../tests/data/tank_curve.tsv"),
-        false,
-    ),
-    (
-        "tank_curve_f32",
-        include_str!("../../tests/data/tank_curve_f32.tsv"),
-        true,
-    ),
-    (
-        "tank_time",
-        include_str!("../../tests/data/tank_time.tsv"),
-        false,
-    ),
-    (
-        "tank_time_f32",
-        include_str!("../../tests/data/tank_time_f32.tsv"),
-        true,
-    ),
-];
-
 /// One function with a typed body: inside `$body`, `T` is the float type and `c` the C function.
 macro_rules! typed {
     ($name:literal, $skip:literal, $params:expr, $c64:path, $c32:path, |$a:ident| $body:block) => {
@@ -498,19 +460,6 @@ fn small(v: f64) -> u8 {
     (0_u8..=254)
         .find(|i| f64::from(*i).to_bits() == v.to_bits())
         .unwrap_or(u8::MAX)
-}
-/// Curve pairs after the leading count column `n`.
-fn curve_pairs<T: Float>(v: &[T], n: usize) -> Vec<[T; 2]> {
-    v.get(1..)
-        .unwrap_or(&[])
-        .chunks_exact(2)
-        .take(n)
-        .map(|c| [c[0], c[1]])
-        .collect()
-}
-/// Number of curve pairs in a row with `tail` scalar columns after them.
-fn pair_count(a: &[f64], tail: usize) -> usize {
-    a.len().saturating_sub(1 + tail) / 2
 }
 /// The C pipe parameter and the core field names it stands for.
 const PIPE: &str = "pipe|length|diameter|roughness|minor_loss";
@@ -605,136 +554,9 @@ fn structured() -> Vec<Func> {
         ),
     ]
 }
-/// Functions of the `tests/data` files, replayed in f64 and f32.
-fn data_table() -> Vec<Func> {
-    let mut funcs = vec![
-        typed!(
-            "pump_flow_at_head",
-            1,
-            &["curve", "speed", "head"],
-            capi::rm_fluidnetwork_pump_flow_at_head,
-            capi::rm_fluidnetwork_pump_flow_at_head_f32,
-            |a| {
-                let v = cast::<T>(a);
-                let curve = [v[0], v[1], v[2]];
-                both(fluid::pump::pump_flow_at_head(curve, v[3], v[4]), |o, d| {
-                    // SAFETY: curve, output and detail are live, aligned and disjoint locals.
-                    unsafe { c(&raw const curve, v[3], v[4], o, d) }
-                })
-            }
-        ),
-        typed!(
-            "tank_fill_time",
-            0,
-            &[TANK, "level", "inflow"],
-            capi::rm_fluidnetwork_tank_fill_time,
-            capi::rm_fluidnetwork_tank_fill_time_f32,
-            |a| {
-                let v = cast::<T>(a);
-                let tk = fluid::Tank {
-                    elevation: v[0],
-                    init_level: v[1],
-                    min_level: v[2],
-                    max_level: v[3],
-                    diameter: v[4],
-                };
-                let rt = capi::RmTank::from(tk);
-                both(fluid::tank::tank_fill_time(&tk, v[5], v[6]), |o, d| {
-                    // SAFETY: tank, output and detail are live, aligned and disjoint locals.
-                    unsafe { c(&raw const rt, v[5], v[6], o, d) }
-                })
-            }
-        ),
-    ];
-    funcs.extend(curve_table());
-    funcs
-}
-/// Curve tank functions of the `tests/data` files, replayed in f64 and f32.
-fn curve_table() -> Vec<Func> {
-    vec![
-        typed!(
-            "curve_tank_volume",
-            0,
-            &["curve", "curve_len", "level"],
-            capi::rm_fluidnetwork_curve_tank_volume,
-            capi::rm_fluidnetwork_curve_tank_volume_f32,
-            |a| {
-                let v = cast::<T>(a);
-                let n = pair_count(a, 1);
-                let p = curve_pairs(&v, n);
-                let level = v[v.len() - 1];
-                both(fluid::tank::curve_tank_volume(&p, level), |o, d| {
-                    // SAFETY: curve, output and detail are live, aligned and disjoint.
-                    unsafe { c(p.as_ptr(), p.len(), level, o, d) }
-                })
-            }
-        ),
-        typed!(
-            "curve_tank_level",
-            0,
-            &["curve", "curve_len", "volume"],
-            capi::rm_fluidnetwork_curve_tank_level,
-            capi::rm_fluidnetwork_curve_tank_level_f32,
-            |a| {
-                let v = cast::<T>(a);
-                let n = pair_count(a, 1);
-                let p = curve_pairs(&v, n);
-                let volume = v[v.len() - 1];
-                both(fluid::tank::curve_tank_level(&p, volume), |o, d| {
-                    // SAFETY: curve, output and detail are live, aligned and disjoint.
-                    unsafe { c(p.as_ptr(), p.len(), volume, o, d) }
-                })
-            }
-        ),
-        typed!(
-            "curve_tank_fill_time",
-            0,
-            &["curve", "curve_len", "level", "inflow"],
-            capi::rm_fluidnetwork_curve_tank_fill_time,
-            capi::rm_fluidnetwork_curve_tank_fill_time_f32,
-            |a| {
-                let v = cast::<T>(a);
-                let n = pair_count(a, 2);
-                let p = curve_pairs(&v, n);
-                let (level, inflow) = (v[v.len() - 2], v[v.len() - 1]);
-                both(
-                    fluid::tank::curve_tank_fill_time(&p, level, inflow),
-                    |o, d| {
-                        // SAFETY: curve, output and detail are live, aligned and disjoint.
-                        unsafe { c(p.as_ptr(), p.len(), level, inflow, o, d) }
-                    },
-                )
-            }
-        ),
-        typed!(
-            "curve_tank_step",
-            0,
-            &["curve", "curve_len", "level", "inflow", "dt"],
-            capi::rm_fluidnetwork_curve_tank_step,
-            capi::rm_fluidnetwork_curve_tank_step_f32,
-            |a| {
-                let v = cast::<T>(a);
-                let n = pair_count(a, 3);
-                let p = curve_pairs(&v, n);
-                let (level, inflow, dt) = (v[v.len() - 3], v[v.len() - 2], v[v.len() - 1]);
-                both(
-                    fluid::tank::curve_tank_step(&p, level, inflow, dt),
-                    |o, d| {
-                        // SAFETY: curve, output and detail are live, aligned and disjoint.
-                        unsafe { c(p.as_ptr(), p.len(), level, inflow, dt, o, d) }
-                    },
-                )
-            }
-        ),
-    ]
-}
-
 /// Replays the functions over the files and fails with the differences or a function with no rows.
-fn replay_all(funcs: &[Func], files: &[(&str, &str, bool)]) {
-    let (diffs, used) = replay_in(funcs, files);
-    for (f, n) in funcs.iter().zip(&used) {
-        println!("{}: {n} rows", f.name);
-    }
+fn replay_all(funcs: &[Func]) {
+    let (diffs, used) = replay(funcs);
     assert!(
         used.iter().all(|n| *n > 0),
         "a function had no rows: {used:?}"
@@ -744,16 +566,20 @@ fn replay_all(funcs: &[Func], files: &[(&str, &str, bool)]) {
 
 #[test]
 fn struct_and_array_rows_match_the_core_in_f64_and_f32() {
-    replay_all(&structured(), &FILES);
-}
-
-#[test]
-fn pump_inverse_and_tank_time_rows_match_the_core_in_f64_and_f32() {
-    replay_all(&data_table(), &DATA);
+    replay_all(&structured());
 }
 
 /// Functions with fixture rows that this replay does not run, each with the reason.
-const EXCLUDED: [(&str, &str); 4] = [
+/// Reason of the six functions with `tests/data` rows.
+const SMOKE: &str =
+    "tests/data rows replayed through the C header in f64 and f32 by capi/tests/smoke.c";
+const EXCLUDED: [(&str, &str); 10] = [
+    ("pump_flow_at_head", SMOKE),
+    ("tank_fill_time", SMOKE),
+    ("curve_tank_volume", SMOKE),
+    ("curve_tank_level", SMOKE),
+    ("curve_tank_fill_time", SMOKE),
+    ("curve_tank_step", SMOKE),
     (
         "inp_counts",
         "row arguments are input file numbers; the text is decoded only by tests/common/mod.rs of the core crate",
@@ -776,9 +602,8 @@ const EXCLUDED: [(&str, &str); 4] = [
 fn every_fixture_function_is_replayed_or_excluded_with_a_reason() {
     let mut funcs = table();
     funcs.extend(structured());
-    funcs.extend(data_table());
     let mut named: Vec<&str> = Vec::new();
-    for (_, text, _) in FILES.iter().chain(DATA.iter()) {
+    for (_, text, _) in FILES {
         for line in text
             .lines()
             .filter(|l| !l.starts_with('#') && !l.starts_with("function\t"))
