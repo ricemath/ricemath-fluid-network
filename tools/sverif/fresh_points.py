@@ -340,7 +340,8 @@ def scipy_eps(model: dict) -> list:
     for s in range(model["steps"]):
         idx = math.floor(model["dt"] * s / model["pattern_step"]) % len(model["pattern"])
         junctions = [(e, d * model["pattern"][idx]) for e, d in model["junctions"]]
-        fixed = [*model["reservoirs"], *(t[0] + lv for t, lv in zip(model["tanks"], levels, strict=True))]
+        heads = zip(model["tanks"], levels, strict=True)
+        fixed = [*model["reservoirs"], *(t[0] + lv for t, lv in heads)]
         h, q = scipy_heads(junctions, fixed, model["pipes"])
         hs.append(h)
         qs.append(q)
