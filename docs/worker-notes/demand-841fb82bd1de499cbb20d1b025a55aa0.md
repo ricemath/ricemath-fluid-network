@@ -6,3 +6,4 @@ Plan: review the diff against base bf8d2d5, run the step 7 proof (package plus t
 - Applied owner answer: include = step 1 list plus `!` entries for 5 repository-check tests and examples/validation_report.rs; EXTRA = (); mjs extra-path test uses tools/gate.sh.
 - Direct cargo calls need approval in this session (refused); the gate runs in background. Step 7 proof cannot be run here.
 - Gate step output with new list: 73 files, archive 153266 bytes; mjs tests 67/67 pass. Checklist rewritten; step 7 last lines marked NOT RUN YET. Re-running full gate.
+- 2026-12-07T19:05:21Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/demand-841fb82bd1de499cbb20d1b025a55aa0.md, tools/gate.sh.
