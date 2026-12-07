@@ -3,7 +3,6 @@
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -13,6 +12,8 @@ from setuptools.command.build_py import build_py
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = "pyrmfluidnetwork"
 CARGO = ["cargo", "build", "--release", "--locked", "-p", "ricemath-fluid-network-capi"]
+# The manifest path selects the repository root workspace from the path of this file.
+MANIFEST = ["--manifest-path", str(ROOT / "Cargo.toml")]
 
 
 def library_name() -> str:
@@ -30,7 +31,7 @@ class BuildWithLibrary(build_py):
     def run(self) -> None:
         """Build the Python files, then add the shared library under `_lib/`."""
         super().run()
-        subprocess.run(CARGO, cwd=ROOT, check=True)
+        self.spawn([*CARGO, *MANIFEST])
         target = os.environ.get("CARGO_BUILD_TARGET")
         release = ROOT / "target" / target / "release" if target else ROOT / "target" / "release"
         destination = Path(self.build_lib) / PACKAGE / "_lib"

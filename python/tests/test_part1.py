@@ -9,8 +9,8 @@ import weakref
 from pathlib import Path
 from unittest import TestCase
 
-import pytest
 import pyrmfluidnetwork as api
+import pytest
 from pyrmfluidnetwork._native import TYPES
 
 EQ = TestCase().assertEqual
