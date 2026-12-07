@@ -207,143 +207,74 @@ const fn one<T>(value: T) -> T {
     value
 }
 
-/// Defines the f64 and f32 forms of one scalar function of the core crate. The pure math runs with
-/// the GIL released.
-macro_rules! scalar {
-    ($core:path, $f64:ident, $f32:ident, $convert:ident, $out64:ty, $out32:ty, [$($p:ident),+]) => {
-        #[doc = concat!("The f64 form of `", stringify!($core), "`.")]
-        #[pyfunction]
-        #[pyo3(signature = ($($p),+))]
-        fn $f64(py: Python<'_>, $($p: f64),+) -> PyResult<$out64> {
-            py.detach(|| $core($($p),+))
-                .map($convert)
-                .map_err(|e| call_error(py, &e, &[$(stringify!($p)),+]))
-        }
+/// Defines the f64 and f32 forms of each listed scalar function of the core crate, with the GIL
+/// released around the pure math, and `add_functions`, which adds them and `work_len` to the
+/// module.
+macro_rules! bind {
+    ($($core:path, $f64:ident, $f32:ident, $convert:ident, $o64:ty, $o32:ty, [$($p:ident),+];)+) => {
+        $(
+            #[doc = concat!("The f64 form of `", stringify!($core), "`.")]
+            #[pyfunction]
+            #[pyo3(signature = ($($p),+))]
+            fn $f64(py: Python<'_>, $($p: f64),+) -> PyResult<$o64> {
+                py.detach(|| $core($($p),+))
+                    .map($convert)
+                    .map_err(|e| call_error(py, &e, &[$(stringify!($p)),+]))
+            }
 
-        #[doc = concat!("The f32 form of `", stringify!($core), "`.")]
-        #[pyfunction]
-        #[pyo3(signature = ($($p),+))]
-        fn $f32(py: Python<'_>, $($p: f32),+) -> PyResult<$out32> {
-            py.detach(|| $core($($p),+))
-                .map($convert)
-                .map_err(|e| call_error(py, &e, &[$(stringify!($p)),+]))
+            #[doc = concat!("The f32 form of `", stringify!($core), "`.")]
+            #[pyfunction]
+            #[pyo3(signature = ($($p),+))]
+            fn $f32(py: Python<'_>, $($p: f32),+) -> PyResult<$o32> {
+                py.detach(|| $core($($p),+))
+                    .map($convert)
+                    .map_err(|e| call_error(py, &e, &[$(stringify!($p)),+]))
+            }
+        )+
+
+        /// Adds the functions of the modules that this package binds so far.
+        fn add_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
+            $(
+                module.add_function(wrap_pyfunction!($f64, module)?)?;
+                module.add_function(wrap_pyfunction!($f32, module)?)?;
+            )+
+            module.add_function(wrap_pyfunction!(work_len, module)?)?;
+            module.add_function(wrap_pyfunction!(work_len_f32, module)?)
         }
     };
 }
 
-// Module demand.
-scalar!(
-    ricemath_fluid_network::demand::emitter_flow,
-    emitter_flow,
-    emitter_flow_f32,
-    pair,
-    (f64, f64),
-    (f32, f32),
-    [coefficient, exponent, pressure]
-);
-scalar!(
-    ricemath_fluid_network::demand::pressure_demand,
-    pressure_demand,
-    pressure_demand_f32,
-    pair,
-    (f64, f64),
-    (f32, f32),
-    [required, p_min, p_required, pressure, exponent]
-);
-// Module darcy.
-scalar!(
-    ricemath_fluid_network::darcy::reynolds,
-    reynolds,
-    reynolds_f32,
-    one,
-    f64,
-    f32,
-    [q, diameter, viscosity]
-);
-scalar!(
-    ricemath_fluid_network::darcy::darcy_friction_factor,
-    darcy_friction_factor,
-    darcy_friction_factor_f32,
-    one,
-    f64,
-    f32,
-    [re, rel_roughness]
-);
-scalar!(
-    ricemath_fluid_network::darcy::darcy_weisbach_loss,
-    darcy_weisbach_loss,
-    darcy_weisbach_loss_f32,
-    pair,
-    (f64, f64),
-    (f32, f32),
-    [q, length, diameter, roughness, viscosity]
-);
-scalar!(
-    ricemath_fluid_network::darcy::colebrook_friction_factor,
-    colebrook_friction_factor,
-    colebrook_friction_factor_f32,
-    pair,
-    (f64, f64),
-    (f32, f32),
-    [re, rel_roughness]
-);
-scalar!(
-    ricemath_fluid_network::darcy::churchill_friction_factor,
-    churchill_friction_factor,
-    churchill_friction_factor_f32,
-    one,
-    f64,
-    f32,
-    [re, rel_roughness]
-);
-scalar!(
-    ricemath_fluid_network::darcy::haaland_friction_factor,
-    haaland_friction_factor,
-    haaland_friction_factor_f32,
-    one,
-    f64,
-    f32,
-    [re, rel_roughness]
-);
-// Module headloss.
-scalar!(
-    ricemath_fluid_network::headloss::hazen_williams_resistance,
-    hazen_williams_resistance,
-    hazen_williams_resistance_f32,
-    one,
-    f64,
-    f32,
-    [length, diameter, c]
-);
-scalar!(
-    ricemath_fluid_network::headloss::hazen_williams_loss,
-    hazen_williams_loss,
-    hazen_williams_loss_f32,
-    pair,
-    (f64, f64),
-    (f32, f32),
-    [q, length, diameter, c]
-);
-// Module manning.
-scalar!(
-    ricemath_fluid_network::manning::manning_loss,
-    manning_loss,
-    manning_loss_f32,
-    pair,
-    (f64, f64),
-    (f32, f32),
-    [q, length, diameter, n]
-);
-// Module minor.
-scalar!(
-    ricemath_fluid_network::minor::minor_loss,
-    minor_loss,
-    minor_loss_f32,
-    pair,
-    (f64, f64),
-    (f32, f32),
-    [q, diameter, k]
-);
+use ricemath_fluid_network::{darcy, demand, headloss, manning, minor};
+
+/// Two-value results as a tuple of the float type.
+type Pair64 = (f64, f64);
+/// Two-value results as a tuple of the float type (f32).
+type Pair32 = (f32, f32);
+
+bind! {
+    demand::emitter_flow, emitter_flow, emitter_flow_f32, pair, Pair64, Pair32,
+        [coefficient, exponent, pressure];
+    demand::pressure_demand, pressure_demand, pressure_demand_f32, pair, Pair64, Pair32,
+        [required, p_min, p_required, pressure, exponent];
+    darcy::reynolds, reynolds, reynolds_f32, one, f64, f32, [q, diameter, viscosity];
+    darcy::darcy_friction_factor, darcy_friction_factor, darcy_friction_factor_f32, one, f64, f32,
+        [re, rel_roughness];
+    darcy::darcy_weisbach_loss, darcy_weisbach_loss, darcy_weisbach_loss_f32, pair, Pair64, Pair32,
+        [q, length, diameter, roughness, viscosity];
+    darcy::colebrook_friction_factor, colebrook_friction_factor, colebrook_friction_factor_f32,
+        pair, Pair64, Pair32, [re, rel_roughness];
+    darcy::churchill_friction_factor, churchill_friction_factor, churchill_friction_factor_f32,
+        one, f64, f32, [re, rel_roughness];
+    darcy::haaland_friction_factor, haaland_friction_factor, haaland_friction_factor_f32,
+        one, f64, f32, [re, rel_roughness];
+    headloss::hazen_williams_resistance, hazen_williams_resistance, hazen_williams_resistance_f32,
+        one, f64, f32, [length, diameter, c];
+    headloss::hazen_williams_loss, hazen_williams_loss, hazen_williams_loss_f32, pair, Pair64,
+        Pair32, [q, length, diameter, c];
+    manning::manning_loss, manning_loss, manning_loss_f32, pair, Pair64, Pair32,
+        [q, length, diameter, n];
+    minor::minor_loss, minor_loss, minor_loss_f32, pair, Pair64, Pair32, [q, diameter, k];
+}
 
 /// `ricemath_fluid_network::model::work_len` (the f64 form; the length does not depend on the
 /// float type).
@@ -358,37 +289,6 @@ fn work_len(junctions: usize, pipes: usize) -> usize {
 #[pyo3(signature = (junctions, pipes))]
 fn work_len_f32(junctions: usize, pipes: usize) -> usize {
     ricemath_fluid_network::model::work_len(junctions, pipes)
-}
-
-/// Adds the functions of the modules that this package binds so far.
-fn add_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_function(wrap_pyfunction!(emitter_flow, module)?)?;
-    module.add_function(wrap_pyfunction!(emitter_flow_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(pressure_demand, module)?)?;
-    module.add_function(wrap_pyfunction!(pressure_demand_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(reynolds, module)?)?;
-    module.add_function(wrap_pyfunction!(reynolds_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(darcy_friction_factor, module)?)?;
-    module.add_function(wrap_pyfunction!(darcy_friction_factor_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(darcy_weisbach_loss, module)?)?;
-    module.add_function(wrap_pyfunction!(darcy_weisbach_loss_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(colebrook_friction_factor, module)?)?;
-    module.add_function(wrap_pyfunction!(colebrook_friction_factor_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(churchill_friction_factor, module)?)?;
-    module.add_function(wrap_pyfunction!(churchill_friction_factor_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(haaland_friction_factor, module)?)?;
-    module.add_function(wrap_pyfunction!(haaland_friction_factor_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(hazen_williams_resistance, module)?)?;
-    module.add_function(wrap_pyfunction!(hazen_williams_resistance_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(hazen_williams_loss, module)?)?;
-    module.add_function(wrap_pyfunction!(hazen_williams_loss_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(manning_loss, module)?)?;
-    module.add_function(wrap_pyfunction!(manning_loss_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(minor_loss, module)?)?;
-    module.add_function(wrap_pyfunction!(minor_loss_f32, module)?)?;
-    module.add_function(wrap_pyfunction!(work_len, module)?)?;
-    module.add_function(wrap_pyfunction!(work_len_f32, module)?)?;
-    Ok(())
 }
 
 /// Makes a class with `type(name, bases, {"__module__": MODULE})`.

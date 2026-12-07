@@ -2,6 +2,8 @@
 """Fluid network mechanics via the stateless C library (Python 3.10 and newer)."""
 
 # Export bindings generated from _errors.ERRORS and _functions.PARAMETERS.
+import importlib
+
 from ._errors import ERRORS
 from ._errors import FluidNetworkError as FluidNetworkError
 from ._functions import FUNCTIONS
@@ -90,7 +92,7 @@ eps_run_f32 = FUNCTIONS["eps_run_f32"]
 # Use the pyo3 module when it is present and binds every public function and error class;
 # otherwise keep the ctypes layer, so that functions and error classes come from one layer.
 try:
-    from . import _native_pyo3
+    _native_pyo3 = importlib.import_module("._native_pyo3", __name__)
 except ImportError:
     _native_pyo3 = None
 _SWITCHED = [*(error.__name__ for error in ERRORS), "FluidNetworkError", *FUNCTIONS]
