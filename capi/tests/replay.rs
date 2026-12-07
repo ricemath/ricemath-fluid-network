@@ -512,7 +512,9 @@ fn curve_pairs<T: Float>(v: &[T], n: usize) -> Vec<[T; 2]> {
 fn pair_count(a: &[f64], tail: usize) -> usize {
     a.len().saturating_sub(1 + tail) / 2
 }
+/// The C pipe parameter and the core field names it stands for.
 const PIPE: &str = "pipe|length|diameter|roughness|minor_loss";
+/// Flow unit codes 0 to 9 in the order of PLAN.md section 'Fixture layout'.
 const UNITS: [fluid::FlowUnits; 10] = [
     fluid::FlowUnits::Cfs,
     fluid::FlowUnits::Gpm,
@@ -587,8 +589,15 @@ fn structured() -> Vec<Func> {
             capi::rm_fluidnetwork_flow_unit_factor_f32,
             |a| {
                 let code = small(a[0]);
-                let units = UNITS[usize::from(code)];
-                both(Ok(fluid::flow_unit_factor::<T>(units)), |o, d| {
+                // The core takes an enum; a code outside it is the C input error of `units`.
+                let core = UNITS.get(usize::from(code)).map_or(
+                    Err(Error::InvalidInput {
+                        name: "units",
+                        reason: "unknown flow unit code",
+                    }),
+                    |u| Ok(fluid::flow_unit_factor::<T>(*u)),
+                );
+                both(core, |o, d| {
                     // SAFETY: output and detail are live, aligned and disjoint locals.
                     unsafe { c(i32::from(code), o, d) }
                 })
