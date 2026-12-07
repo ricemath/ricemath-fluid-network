@@ -117,6 +117,30 @@ Scope of this run: fresh oracle points (route O, mpmath 1.4.1 from a venv under 
 
 F1 (grade B): all statements marked SKIPPED above were not checked. Reason: time limit of the row (40 minutes, 30 turns); tools missing are listed below. Proof: the table. No wrong result was found in the 9 functions checked; no C, D or F finding exists, so no test is ignored (`cargo test --offline --test sverif -- --ignored` runs 0 tests).
 
+## Binding replay coverage (fix 3, read on the base)
+
+Surfaces on the base: capi, go, python, wasm, perl, matlab, excel. Only the replay tests of capi, go and python were read. The statement rows D1, D5, D6 and D7 above stay SKIPPED: this section is the reading, not a per-statement check.
+
+Uncovered functions per replay test:
+
+- capi (`capi/tests/replay.rs`, `table()`): replays 12 functions, f64 and f32: reynolds, darcy_friction_factor, darcy_weisbach_loss, manning_loss, minor_loss, hazen_williams_loss, hazen_williams_resistance, emitter_flow, pressure_demand, colebrook_friction_factor, churchill_friction_factor, haaland_friction_factor. Uncovered: work_len, check_slices, ldlt_solve, gga_solve, inp_counts, inp_read, flow_unit_factor, pipe_loss, pump_curve_one_point, pump_curve_three_points, pump_gain, pump_flow_at_head, tank_area, tank_volume, tank_step, tank_fill_time, pattern_factor, curve_tank_volume, curve_tank_level, curve_tank_fill_time, curve_tank_step, eps_run (22 of 34 exported functions; the three helpers error_kind, error_kind_name and version are not replayed).
+- go (`go/replay_test.go` and the per-module replay tests): every function with a fixture row is replayed. Uncovered by a fixture replay: work_len, check_slices, ldlt_solve (these have their own non-replay tests).
+- python (`python/tests/test_replay.py`, `FUNCTIONS`): lists all 34 functions and `test_every_function_covered` checks that both precisions have every index. None uncovered by the table. It was not run here.
+
+Uncovered error variants:
+
+- capi: `expected()` maps only InvalidInput and NoValue; any other core error is reported as "not in the table". Singular, NoConvergence and Parse are uncovered.
+- go: `errorMatches` handles InvalidInput, Parse, Singular and, as its fall-through, NoValue. NoConvergence has no branch and would be read as NoValue.
+- python: `compare_row` compares the status code and detail text of each row, with no per-variant list. None named uncovered; not run here.
+
+## The f32 rule in the docs
+
+- Core crate: each public function computes in the caller's type T (f32 or f64) through the `Float` trait; it does not compute in f64 and round once.
+- docs/c-api.md and docs/python.md: the `_f32` twins call the native f32 core path; python.md says "native single precision computation".
+- docs/wasm.md: the f32 entry rounds the inputs to f32, computes in f32, and widens the result to f64.
+- docs/go.md and `go/float.go`: float32 abs, floor and sqrt are exact; powf, ln, ln1p, log10 and exp compute in f64 and round once. Go is the only binding that computes in f64 and rounds once; its results are not bit-identical to Rust.
+- docs/perl.md and docs/matlab.md: native f32 in the caller's type; MATLAB says it is not a double computation rounded.
+
 ## Tools that were missing
 
 - mpmath: not installed; installed once into target/sverif-venv (download worked).
