@@ -835,6 +835,123 @@ fn public_item_inventory_matches_report() {
     assert!(report.contains("34 items"));
 }
 
+fn route_rows(tag: &str) -> Vec<Vec<&'static str>> {
+    let text = include_str!("sverif/generated/fresh_points.tsv");
+    text.lines()
+        .filter_map(|l| l.strip_prefix(tag))
+        .map(|l| l.split('\t').collect())
+        .collect()
+}
+
+fn floats(cell: &str) -> Vec<f64> {
+    cell.split(',')
+        .map(|v| v.parse().expect("number"))
+        .collect()
+}
+
+#[test]
+fn route_x_numpy_scipy_inverse_pump_agrees() {
+    // Given fresh inverse-pump calls, when the numpy/scipy root route X runs, then the crate agrees.
+    let rows: Vec<_> = route_rows("#ROUTE\tX_numpy_scipy\t");
+    assert_eq!(rows.len(), 6, "six X rows");
+    for r in rows {
+        assert_eq!(r[0], "pump_flow_at_head");
+        let a = floats(r[1]);
+        let want = floats(r[2])[0];
+        let got = oracle_call::<f64>("pump_flow_at_head", &a).expect("call")[0];
+        assert!(
+            (got - want).abs() <= 1e-9 * want.abs(),
+            "{a:?}: {got:e} vs {want:e}"
+        );
+    }
+}
+
+#[test]
+fn route_s_scipy_network_and_eps_roots_agree() {
+    // Given fresh networks and EPS runs, when node-head roots are solved by scipy, then heads,
+    // flows and tank levels agree with the crate, scaled per output class.
+    let rows: Vec<_> = route_rows("#ROUTE\tS_scipy_roots\t");
+    assert_eq!(rows.len(), 12, "six gga_solve and six eps_run rows");
+    for r in rows {
+        let a = floats(r[1]);
+        let want = floats(r[2]);
+        let got = oracle_call::<f64>(r[0], &a).expect("call");
+        assert_eq!(got.len(), want.len(), "{} output count", r[0]);
+        let ends: &[usize] = if r[0] == "gga_solve" {
+            &[2, 5]
+        } else {
+            &[3, 9, 13]
+        };
+        let mut start = 0;
+        let mut scale = 0.0_f64;
+        for (i, (y, o)) in got.iter().zip(&want).enumerate() {
+            if i == start {
+                let end = ends.iter().copied().find(|&e| e > i).unwrap_or(want.len());
+                scale = want[i..end].iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+                start = end;
+            }
+            assert!(
+                (y - o).abs() <= 1e-7 * scale + 1e-12,
+                "{} [{i}]: {y:e} vs {o:e}",
+                r[0]
+            );
+        }
+    }
+}
+
+#[test]
+fn route_x_fluids_is_recorded_and_never_replaced() {
+    // Given the fluids package, when route X is attempted, then the import result is recorded and
+    // no other route carries a fluids name.
+    let fluids = route_rows("#ROUTE\tfluids\t");
+    assert_eq!(fluids.len(), 1);
+    assert!(fluids[0][0] == "UNAVAILABLE" || fluids[0][0] == "AVAILABLE");
+    if fluids[0][0] == "UNAVAILABLE" {
+        assert!(
+            fluids[0][1].contains("ModuleNotFoundError"),
+            "import failure is named"
+        );
+        assert!(include_str!("../docs/sverif/report.md").contains("No module named 'fluids'"));
+    }
+    let text = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(text.lines().all(|l| !l.starts_with("#ROUTE\tX_fluids")));
+    assert!(text.lines().any(|l| l.starts_with("# routes: numpy ")));
+}
+
+#[test]
+fn work_len_matches_checked_integer_sizes_and_overflow_stays_outside() {
+    // Given representable and overflowing sizes, when sized, then the checked expression agrees
+    // with work_len and with the exact generator integer; overflow counts are not called.
+    let rows = route_rows("#SIZE\t");
+    assert!(rows.len() >= 17);
+    let (mut fits, mut over) = (0, 0);
+    for r in rows {
+        let j: usize = r[0].parse().expect("junctions");
+        let n: u128 = r[1].parse().expect("pipes");
+        let exact: u128 = r[2].parse().expect("exact");
+        let n = usize::try_from(n);
+        let checked = n.ok().and_then(|n| {
+            j.checked_add(1)
+                .and_then(|j1| j.checked_mul(j1))
+                .and_then(|a| n.checked_mul(2).and_then(|b| a.checked_add(b)))
+        });
+        assert_eq!(
+            checked.is_some(),
+            exact <= usize::MAX as u128,
+            "{j} {}",
+            r[1]
+        );
+        if let Some(v) = checked {
+            assert_eq!(v as u128, exact);
+            assert_eq!(work_len(j, n.expect("fits")), v);
+            fits += 1;
+        } else {
+            over += 1;
+        }
+    }
+    assert!(fits >= 10 && over >= 3);
+}
+
 fn first_invalid<V: core::fmt::Debug>(r: Result<V, Error>) -> &'static str {
     match r {
         Err(Error::InvalidInput { name, .. }) => name,
