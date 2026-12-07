@@ -125,5 +125,4 @@ Tank references reuse tools/oracle/gen_tank_time.py exact-rational calculations;
 Focused replay: seven tests pass in 0.03 seconds. Pyright, Ruff and Rust clippy pass.
 Regeneration to a separate target file compares byte-identical with the TSV.
 
-Grade: B.
 SVERIF: B 2026-12-06 a48ddb5bc50dab8cee4201c1485aca9092840606
