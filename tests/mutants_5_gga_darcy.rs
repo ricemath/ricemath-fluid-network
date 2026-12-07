@@ -29,7 +29,7 @@ fn colebrook_f32_roughest_lower_limit_row_is_correctly_rounded() {
     let rows = exact_rows(COLEBROOK_F32, "colebrook_friction_factor");
     let (a, o) = rows
         .iter()
-        .filter(|(a, _)| a[0] == 0.0 && a[1] == 4000.0)
+        .filter(|(a, _)| a[0] == 0.0 && a[1].to_bits() == 4000.0_f64.to_bits())
         .max_by(|x, y| x.0[2].total_cmp(&y.0[2]))
         .expect("fixture has a factor row at Re = 4000");
     assert!(a[2] > 0.0, "the row is rough");
