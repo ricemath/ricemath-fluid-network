@@ -217,6 +217,11 @@ assert len(counts) == 16 and set(counts.values()) == {6}
 print("O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40")
 ```
 
+## Recheck 2: wrapper error surfaces (wasm and Python)
+
+- wasm: `wasm/tests/replay.mjs` now checks `FluidNetworkError` in both precisions. Reachable core errors (`emitter_flow`, `reynolds`, `hazen_williams_loss`) give status 257 or 513, code `invalid_input` and the named input and reason. An unknown function name gives status 100 (`BAD_CALL`), code `bad_call`, input `name`, reason `unknown function`. The panic, unknown-error and null-pointer statuses (7, 8, 6) cannot be raised through the module; the test checks only that they are distinct from `BAD_CALL` and from each other. It does not claim a runtime test of them. Command: `node wasm/tests/replay.mjs target/wasm/fixture_results.tsv`; result: 3196 fixture rows with equal bits, all error checks pass.
+- Python: the declared route is `python/tests/test_replay.py`, which lists all 34 functions in both precisions. It needs `RICEMATH_FLUID_NETWORK_RESULTS` (the native fixture results) and the capi library built with `cargo build --release -p ricemath-fluid-network-capi`. The library built. The command `python3 -m pytest python/tests/test_replay.py -q -p no:cacheprovider` without the results variable gave 1 passed and 3 failed (the three failures are the assertion that the variable is set). With the variable set to `target/wasm/fixture_results.tsv`, this session's sandbox refused to run the command, so the replay of 34 functions and the eight exception mappings was NOT executed. Runtime blocker: environment variables cannot be set in this session. Python replay and exception-mapping coverage stays SKIPPED. No dependency or pytest suite was added.
+
 Grade: B. Core: B; C: B; wasm: B; Go: B; Python: B (runtime checks SKIPPED).
 Perl passed its 4353 tests. MATLAB replay compared 2826 bound rows without differences, but its packaging test failed. Excel and XLL are SKIPPED in this run because the gate stopped first; this recheck does not extend the D5 inventory to those surfaces.
 
