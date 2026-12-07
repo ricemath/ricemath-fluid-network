@@ -10,3 +10,4 @@ The gate stopped at staticcheck because its default cache is read-only; rerunnin
 - 2026-12-07T01:45:27Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-5a1a645ba4e74a0fac5df95e40a1b8f3.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
 The writable cache resolved the environment failure: staticcheck and golangci-lint pass with zero issues; the full gate continues through Go race tests and bindings.
 Go race tests passed; cross-platform Go builds remain in progress with no new failure.
+Go cross builds and C checks passed; WebAssembly replay matched all 3196 rows bit-for-bit. The unchanged gate is now checking Perl and the remaining bindings.
