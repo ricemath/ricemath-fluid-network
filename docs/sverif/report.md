@@ -102,9 +102,9 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D5.12 | yes | Go model/linalg/gga/eps/inp tests exercise structural APIs and both-type fixture replays; gate go test -race exercises the package. |
 | D5.13 | yes | Go model_test.go checks nodes, validation and defaults; inp_part5_test.go checks law dispatch; gate go test -race exercises the package. |
 | D5.14 | yes | Go TestErrors checks every typed error field, text, errors.Is and errors.As; solver/parser tests exercise returned errors. The replay helper still lacks a NoConvergence branch. |
-| D5.15 | SKIPPED | F1, recheck 3: retried. The capi library and fixture results built; the Python replay command needs RICEMATH_FLUID_NETWORK_LIB and RICEMATH_FLUID_NETWORK_RESULTS set, and this session's sandbox refused a command that sets them. The replay of 34 functions was not executed. |
-| D5.16 | SKIPPED | F1, recheck 3: retried with D5.15; same runtime blocker. The eight exception mappings have no executed check. |
-| D5.17 | partial | F1, recheck 3: C exclusions are listed with reasons, wasm and Go inventories are recorded below; the Python runtime replay remains unexecuted (D5.15). |
+| D5.15 | yes | F1, recheck 3 (R3-3): python/tests/test_replay.py ran with both environment variables set (command in "Recheck 3: Python runtime replay"): 4 passed. All 34 functions replay in f64 and in f32, 1598 of 1598 rows each, with equal bits, status and detail. |
+| D5.16 | yes | F1, recheck 3 (R3-3): the eight mappings (kinds 1 to 8) passed a Python check of class, base, kind, kind name, status and position; kinds 1, 2, 4 and 5 also cross ctypes in the fixture replay; a missing library raises LibraryNotFoundError (OSError). See "Recheck 3: Python runtime replay". |
+| D5.17 | partial | F1, recheck 3: C exclusions are listed with reasons, wasm and Go inventories are recorded below; the Python runtime replay ran (R3-3, D5.15). Go `errorMatches` has no NoConvergence branch, so the row stays partial. |
 | D6.1 | partial | F1, recheck 3: public_item_inventory_matches_report (R2-5) passes. It records model::work_len without an Errors section and no units statement in demand, eps, gga and tank. Fields, types and constants are not in the crosswalk. |
 | D6.2 | yes | Read spec citation blocks: all 16 specs use locator missing and read none, consistent with PROVENANCE.md. No direct reading or fabricated source locator is claimed. |
 | D6.3 | partial | F1, recheck 3: the f32 rule is stated per binding and for the core trait (section below); no per-function precision statement was found in the docs. |
@@ -129,8 +129,8 @@ There were no ignored tests to turn on, and no failing numerical test to keep ig
 Follow-ups must add the missing checks rather than invent an ignored regression name.
 
 Recheck 3 closes D2.24, D3.4, D3.6, D3.7, D3.10, D3.11, D3.16, D3.19 and D3.22 (yes, evidence in
-the table). F1 stays open with grade B for D1.10, D5.1, D5.3, D5.4, D5.9, D5.15, D5.16, D5.17, D6.1,
-D6.3, D6.4 and D7.3. No ignored test exists and no numerical defect was found.
+the table). F1 stays open with grade B for D1.10, D5.1, D5.3, D5.4, D5.9, D5.17, D6.1,
+D6.3, D6.4 and D7.3. R3-3 closes D5.15 and D5.16 (Python runtime replay). No ignored test exists and no numerical defect was found.
 
 F2 (closed): R2-6 changed matlab/tests/test_pkg.m to take its temporary output outside the checkout when TMPDIR is repository-local; build_pkg still rejects checkout output. The gate is green.
 
@@ -227,13 +227,13 @@ Uncovered functions per replay test:
 
 - capi (`capi/tests/replay.rs`, `table()`): recheck 2 replays 18 functions, f64 and f32: the 12 scalar functions of recheck 1 plus pump_curve_one_point, pump_gain, tank_area, tank_volume, tank_step and pattern_factor. Explicit exclusions (the `EXCLUDED` table, with a reason each, and a test that every fixture function is replayed or excluded): pump_curve_three_points, pump_flow_at_head, pipe_loss, tank_fill_time, curve_tank_volume, curve_tank_level, curve_tank_step, curve_tank_fill_time, flow_unit_factor, inp_counts, inp_read, gga_solve, eps_run. Those are not replayed from the fixture rows by `replay.rs`; pipe_loss, inp_counts and ldlt_solve have separate error tests in `capi/tests/mutants_1_fault_of.rs` and the rest only in `capi/tests/smoke.c`.
 - go (`go/replay_test.go` and the per-module replay tests): every function with a fixture row is replayed. Uncovered by a fixture replay: work_len, check_slices, ldlt_solve (these have their own non-replay tests).
-- python (`python/tests/test_replay.py`, `FUNCTIONS`): lists all 34 functions and `test_every_function_covered` checks that both precisions have every index. None uncovered by the table. It was not run here.
+- python (`python/tests/test_replay.py`, `FUNCTIONS`): lists all 34 functions and `test_every_function_covered` checks that both precisions have every index. None uncovered by the table. Recheck 3 (R3-3) ran it: 34 functions in f64 and in f32, no function uncovered.
 
 Uncovered error variants:
 
 - capi: `expected()` maps InvalidInput (position by name, with alternatives for tank), NoValue; other variants stay "not in the table" in the replay. Singular (ldlt_solve), Parse (inp_counts) and zeroed success detail and null detail are checked by C calls in `mutants_1_fault_of.rs`. NoConvergence has no cheap reachable C call in that file: its detail (iterations in `found`, `set` bit 2) is checked through `fault_of` only. Panic (7) and unknown (8) are ABI-only: `smoke.c` checks their decoding, and does not claim that a kind-name check triggers the failure path.
 - go: `errorMatches` handles InvalidInput, Parse, Singular and, as its fall-through, NoValue. NoConvergence has no branch and would be read as NoValue.
-- python: `compare_row` compares status and detail of fixture rows, but no per-variant runtime inventory was executed. Coverage of all eight exception mappings remains SKIPPED; none is presumed covered.
+- python: `compare_row` compares status and detail of fixture rows, and recheck 3 (R3-3) ran the per-variant check: all eight exception mappings passed (see "Recheck 3: Python runtime replay").
 
 ## The f32 rule in the docs
 
@@ -351,7 +351,7 @@ print("O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40")
 ## Recheck 2: wrapper error surfaces (wasm and Python)
 
 - wasm: `wasm/tests/replay.mjs` now checks `FluidNetworkError` in both precisions. Reachable core errors (`emitter_flow`, `reynolds`, `hazen_williams_loss`) give status 257 or 513, code `invalid_input` and the named input and reason. An unknown function name gives status 100 (`BAD_CALL`), code `bad_call`, input `name`, reason `unknown function`. The panic, unknown-error and null-pointer statuses (7, 8, 6) cannot be raised through the module; the test checks only that they are distinct from `BAD_CALL` and from each other. It does not claim a runtime test of them. Command: `node wasm/tests/replay.mjs target/wasm/fixture_results.tsv`; result: 3196 fixture rows with equal bits, all error checks pass.
-- Python: the declared route is `python/tests/test_replay.py`, which lists all 34 functions in both precisions. It needs `RICEMATH_FLUID_NETWORK_RESULTS` (the native fixture results) and the capi library built with `cargo build --release -p ricemath-fluid-network-capi`. The library built. The command `python3 -m pytest python/tests/test_replay.py -q -p no:cacheprovider` without the results variable gave 1 passed and 3 failed (the three failures are the assertion that the variable is set). With the variable set to `target/wasm/fixture_results.tsv`, this session's sandbox refused to run the command, so the replay of 34 functions and the eight exception mappings was NOT executed. Runtime blocker: environment variables cannot be set in this session. Python replay and exception-mapping coverage stays SKIPPED. No dependency or pytest suite was added.
+- Python: the declared route is `python/tests/test_replay.py`, which lists all 34 functions in both precisions. It needs `RICEMATH_FLUID_NETWORK_RESULTS` (the native fixture results) and the capi library built with `cargo build --release -p ricemath-fluid-network-capi`. The library built. The command `python3 -m pytest python/tests/test_replay.py -q -p no:cacheprovider` without the results variable gave 1 passed and 3 failed (the three failures are the assertion that the variable is set). With the variable set to `target/wasm/fixture_results.tsv`, this session's sandbox refused to run the command, so the replay of 34 functions and the eight exception mappings was NOT executed. Runtime blocker: environment variables cannot be set in this session. Python replay and exception-mapping coverage stayed SKIPPED in recheck 2. Recheck 3 (R3-3) ran them; see below. No dependency or pytest suite was added.
 
 Grade: B. Core: B; C: B; wasm: B; Go: B; Python: B (runtime checks SKIPPED).
 Perl passed its 4353 tests. MATLAB replay compared 2826 bound rows without differences, but its packaging test failed. Excel and XLL are SKIPPED in this run because the gate stopped first; this recheck does not extend the D5 inventory to those surfaces.
@@ -368,6 +368,60 @@ Edge coverage (FNET-SVERIF-FIX-R2-2): `tests/sverif.rs` now has explicit tests f
   sandbox of this session. D5.15 and D5.16 stay SKIPPED with that reason.
 - D1.10 stays SKIPPED: the provenance rule forbids reading the solver sources.
 - Grade by crate: core B (D6, D7.3); C B (D5.1, D5.3, D5.4); wasm B (D5.9); Go B (D5.17);
-  Python B (D5.15, D5.16 SKIPPED).
+  Python B (D5.15, D5.16 SKIPPED). R3-3 below executes the Python runtime checks and closes D5.15 and D5.16.
+
+## Recheck 3: Python runtime replay (FNET-SVERIF-FIX-R3-3)
+
+Build: `cargo build --offline --locked --release -p ricemath-fluid-network-capi` and
+`cargo run --offline --locked --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wasm/fixture_results.tsv`
+(3196 rows, last line `END 3196`).
+
+Replay command: `env RICEMATH_FLUID_NETWORK_LIB=$PWD/target/release/libricemath_fluid_network_capi.so RICEMATH_FLUID_NETWORK_RESULTS=$PWD/target/wasm/fixture_results.tsv python3 -m pytest python/tests/test_replay.py -v -p no:cacheprovider`
+
+Output: `test_fixture_rows_replay PASSED`, `test_every_function_covered PASSED`,
+`test_missing_results_fails PASSED`, `test_invalid_reference_protocol PASSED`; `4 passed in 2.15s`
+(Python 3.14.4, pytest 9.0.2).
+
+Pass count per function: a script outside the repository, run with the same two variables, called
+`compare_row` of `python/tests/test_replay.py` on each row and counted the empty results.
+
+| Precision | Functions | Functions with all rows passed | Rows passed |
+|---|---|---|---|
+| f64 | 34 | 34 | 1598 / 1598 |
+| f32 | 34 | 34 | 1598 / 1598 |
+
+Rows per function (equal in f64 and f32): emitter_flow 111, pressure_demand 149, reynolds 56,
+darcy_friction_factor 92, darcy_weisbach_loss 71, colebrook_friction_factor 24, churchill_friction_factor 26,
+haaland_friction_factor 14, hazen_williams_resistance 9, hazen_williams_loss 130, work_len 1, check_slices 1,
+ldlt_solve 1, gga_solve 59, inp_counts 29, inp_read 60, flow_unit_factor 11, manning_loss 52, minor_loss 123,
+pipe_loss 63, pump_curve_one_point 38, pump_curve_three_points 18, pump_gain 97, pump_flow_at_head 42,
+tank_area 8, tank_volume 9, tank_step 122, pattern_factor 29, curve_tank_volume 18, curve_tank_level 12,
+tank_fill_time 12, curve_tank_fill_time 8, curve_tank_step 7, eps_run 96.
+
+Error rows that crossed ctypes in the replay with equal status and detail (f64, f32): kind 1 invalid_input
+(90, 90), kind 2 singular (1, 1), kind 4 no_value (6, 7), kind 5 parse (7, 7). The fixtures have no row
+of kinds 3, 6, 7 or 8.
+
+Exception mappings: the same script called `ricemath_fluid_network._errors.check(code, detail)` with a
+zeroed `FluidnetworkErrorDetail` for each kind, with code = kind and code = kind + 3 * 256. For each it
+checked the class (the one exported by the package), the base class, `kind`, `kind_name` (from the C
+library), `status` and `position` (None, then 2).
+
+| Kind | Exception | Base | Kind name | Result |
+|---|---|---|---|---|
+| 1 | InvalidInputError | ValueError | invalid_input | passed |
+| 2 | SingularError | ArithmeticError | singular | passed |
+| 3 | NoConvergenceError | ArithmeticError | no_convergence | passed |
+| 4 | NoValueError | ArithmeticError | no_value | passed |
+| 5 | ParseError | ValueError | parse | passed |
+| 6 | NullPointerError | ValueError | null_pointer | passed |
+| 7 | PanicError | RuntimeError | panic | passed |
+| 8 | UnknownErrorError | RuntimeError | unknown | passed |
+
+Kinds 3, 6, 7 and 8 are checked through the mapping only; no public Python call raised them from the
+library in this check. Missing library: `env RICEMATH_FLUID_NETWORK_LIB=/nonexistent/lib.so python3 -c
+"import ricemath_fluid_network"` (with `python` on the path) raised LibraryNotFoundError, a subclass of
+OSError, whose message names the variable. D5.15 and D5.16 are yes. No dependency, no pytest suite and
+no ignored test was added or changed.
 
 SVERIF: B 2026-12-06 508ef5b8a39acb594a2598f190af99f6244c39e1
