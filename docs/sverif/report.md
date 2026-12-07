@@ -133,6 +133,10 @@ the table). F1 stays open with grade B for D1.10, D5.1, D5.9, D5.17, D6.1,
 D6.3, D6.4 and D7.3. The recheck 3 C fix closes D5.3 and D5.4; R3-3 closes D5.15 and D5.16 (Python runtime replay).
 No ignored test exists and no numerical defect was found.
 
+Recheck 4 (after the R3 fix rows): D5.9 (R3-2), D5.15 and D5.16 (R3-3), D5.3 and D5.4 (R3-1) and D7.3
+(R3-5) are closed (yes, evidence in the table). F1 stays open with grade B for D1.10 (SKIPPED), D5.1,
+D5.17, D6.1, D6.3 and D6.4 (partial). See "Recheck 4".
+
 F2 (closed): R2-6 changed matlab/tests/test_pkg.m to take its temporary output outside the checkout when TMPDIR is repository-local; build_pkg still rejects checkout output. The gate is green.
 
 ## Bound audit (R2-6)
