@@ -3,6 +3,8 @@
 
 mod common;
 
+use std::fs;
+
 use ricemath_fluid_network::darcy::{
     churchill_friction_factor as churchill, colebrook_friction_factor as colebrook,
     haaland_friction_factor as haaland,
