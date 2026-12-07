@@ -855,7 +855,6 @@ fn eps_checks<T: Float>() {
 
 fn parser_checks<T: Float>() {
     use ricemath_fluid_network::inp::{FlowUnits, InpTables, inp_counts, inp_read};
-    // D3.22-23, D4.16: independently authored text; no unit conversion on read.
     let text = "; fresh case\n[pipes]\nP\tR J 7.3e1 .27 117 1.7 closed\n[junctions]\nJ 17 .017\n[reservoirs]\nR 43\n[options]\nunits LPS\n[end]\n";
     let parse = |text: &str| {
         let (mut ji, mut ri, mut pi) = ([""], [""], [""]);
