@@ -1318,7 +1318,7 @@ fn branches<T: Float>(function: &str, a: &[T], got: &[f64], o: &[f64]) -> Vec<Ve
 
 fn faults<T: Float>() -> [usize; 4] {
     let mut counts = [0_usize; 4];
-    let wide = T::EPSILON.to_f64() == f64::EPSILON;
+    let wide = size_of::<T>() == size_of::<f64>();
     for p in points() {
         let f = p.function.as_str();
         let a: Vec<T> = p.args.iter().map(|&v| T::from_f64(v)).collect();
@@ -1408,9 +1408,9 @@ fn route_coverage_and_ignored_tests_are_recorded() {
         assert!(section.contains("Ignored tests: none."));
     }
     for f in ignored {
-        let named = section.lines().find(|l| {
+        let entry = section.lines().find(|l| {
             l.starts_with("Ignored test `") && l.split('`').nth(1).is_some_and(|n| f.contains(n))
         });
-        assert!(named.is_some_and(|l| l.contains("open finding F")), "{f}");
+        assert!(entry.is_some_and(|l| l.contains("open finding F")), "{f}");
     }
 }
