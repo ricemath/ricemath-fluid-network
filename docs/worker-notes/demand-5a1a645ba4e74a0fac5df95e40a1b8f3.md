@@ -13,3 +13,4 @@ Go race tests passed; cross-platform Go builds remain in progress with no new fa
 Go cross builds and C checks passed; WebAssembly replay matched all 3196 rows bit-for-bit. The unchanged gate is now checking Perl and the remaining bindings.
 Perl passed all 4353 tests; MATLAB/Octave checks are continuing after successful native replay of 2826 cases across 31 functions.
 MATLAB/Octave completed with zero replay differences and all 20 Excel add-in tests passed; final XLL checks are running.
+The gate reached the final Wine harness, which failed creating its runtime directory on the read-only filesystem; rerunning with XDG_RUNTIME_DIR under target as well as the writable cache.
