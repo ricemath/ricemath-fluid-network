@@ -817,7 +817,9 @@ fn route_rows(tag: &str) -> Vec<Vec<&'static str>> {
 }
 
 fn floats(cell: &str) -> Vec<f64> {
-    cell.split(',').map(|v| v.parse().expect("number")).collect()
+    cell.split(',')
+        .map(|v| v.parse().expect("number"))
+        .collect()
 }
 
 #[test]
@@ -830,7 +832,10 @@ fn route_x_numpy_scipy_inverse_pump_agrees() {
         let a = floats(r[1]);
         let want = floats(r[2])[0];
         let got = oracle_call::<f64>("pump_flow_at_head", &a).expect("call")[0];
-        assert!((got - want).abs() <= 1e-9 * want.abs(), "{a:?}: {got:e} vs {want:e}");
+        assert!(
+            (got - want).abs() <= 1e-9 * want.abs(),
+            "{a:?}: {got:e} vs {want:e}"
+        );
     }
 }
 
@@ -845,7 +850,11 @@ fn route_s_scipy_network_and_eps_roots_agree() {
         let want = floats(r[2]);
         let got = oracle_call::<f64>(r[0], &a).expect("call");
         assert_eq!(got.len(), want.len(), "{} output count", r[0]);
-        let ends: &[usize] = if r[0] == "gga_solve" { &[2, 5] } else { &[3, 9, 13] };
+        let ends: &[usize] = if r[0] == "gga_solve" {
+            &[2, 5]
+        } else {
+            &[3, 9, 13]
+        };
         let mut start = 0;
         let mut scale = 0.0_f64;
         for (i, (y, o)) in got.iter().zip(&want).enumerate() {
@@ -871,7 +880,10 @@ fn route_x_fluids_is_recorded_and_never_replaced() {
     assert_eq!(fluids.len(), 1);
     assert!(fluids[0][0] == "UNAVAILABLE" || fluids[0][0] == "AVAILABLE");
     if fluids[0][0] == "UNAVAILABLE" {
-        assert!(fluids[0][1].contains("ModuleNotFoundError"), "import failure is named");
+        assert!(
+            fluids[0][1].contains("ModuleNotFoundError"),
+            "import failure is named"
+        );
         assert!(include_str!("../docs/sverif/report.md").contains("No module named 'fluids'"));
     }
     let text = include_str!("sverif/generated/fresh_points.tsv");
@@ -896,7 +908,12 @@ fn work_len_matches_checked_integer_sizes_and_overflow_stays_outside() {
                 .and_then(|j1| j.checked_mul(j1))
                 .and_then(|a| n.checked_mul(2).and_then(|b| a.checked_add(b)))
         });
-        assert_eq!(checked.is_some(), exact <= usize::MAX as u128, "{j} {}", r[1]);
+        assert_eq!(
+            checked.is_some(),
+            exact <= usize::MAX as u128,
+            "{j} {}",
+            r[1]
+        );
         if let Some(v) = checked {
             assert_eq!(v as u128, exact);
             assert_eq!(work_len(j, n.expect("fits")), v);
