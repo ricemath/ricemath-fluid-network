@@ -210,10 +210,7 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     Ok(out)
 }
 
-/// The route tolerance of `tests/common/mod.rs`: `k * (eps * scale + tiny)`, with the
-/// scalar bound uses k=256 and |o|. Networks use the existing fixture ceiling
-/// k=16384 and the largest magnitude within each output class (PLAN.md), since
-/// head subtraction and small loop flows amplify rounding error.
+/// PLAN.md bounds: scalar k=256; network k=16384 with scales per output class.
 fn replay<T: Float>() {
     let eps = T::EPSILON.to_f64();
     let tiny = T::MIN_POSITIVE.to_f64();
