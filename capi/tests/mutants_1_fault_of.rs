@@ -388,8 +388,19 @@ fn empty_pipe() -> fluid::Pipe<f64> {
         open: false,
     }
 }
+/// The section counts of `NET`; a core failure fails the calling test.
+fn net_counts() -> fluid::InpCounts {
+    let counts = fluid::inp_counts(NET);
+    assert!(counts.is_ok(), "counts: {counts:?}");
+    counts.unwrap_or(fluid::InpCounts {
+        junctions: 0,
+        reservoirs: 0,
+        tanks: 0,
+        pipes: 0,
+    })
+}
 fn read_net() -> Tables {
-    let n = fluid::inp_counts(NET).unwrap_or_else(|e| panic!("counts: {e:?}"));
+    let n = net_counts();
     let mut t = Tables {
         junctions: vec![
             fluid::Junction {
@@ -429,10 +440,11 @@ fn loss(q: f64) -> [f64; 2] {
 unsafe extern "C" fn c_loss(_: usize, q: f64, out: *mut f64, _: *mut core::ffi::c_void) {
     let [h, d] = loss(q);
     // SAFETY: the binding passes a live buffer of two values.
-    unsafe {
-        out.write(h);
-        out.add(1).write(d);
-    }
+    unsafe { out.write(h) };
+    // SAFETY: the buffer holds two values, so index 1 is in bounds.
+    let next = unsafe { out.add(1) };
+    // SAFETY: `next` points into the same live buffer.
+    unsafe { next.write(d) };
 }
 fn junk() -> Detail {
     Detail {
@@ -500,8 +512,10 @@ fn c_gga(max_iterations: usize, detail: &mut Detail) -> (i32, Vec<u64>, Vec<u64>
         (stats.iterations, stats.change.to_bits()),
     )
 }
+/// Core GGA result: stats, heads and flows.
+type CoreSolve = (fluid::Stats<f64>, Vec<f64>, Vec<f64>);
 /// The core GGA solve on `NET` with the same loss and iteration limit.
-fn core_gga(max_iterations: usize) -> Result<(fluid::Stats<f64>, Vec<f64>, Vec<f64>), Error> {
+fn core_gga(max_iterations: usize) -> Result<CoreSolve, Error> {
     let t = read_net();
     let net = fluid::Network {
         junctions: &t.junctions,
@@ -564,7 +578,7 @@ fn gga_solve_success_zeroes_the_detail_and_equals_the_core() {
 
 /// Runs the C reader on `text` with sentinel tables: code, junction elevations, pipe lengths, options.
 fn c_read(text: &[u8], detail: &mut Detail) -> (i32, Vec<u64>, Vec<u64>, (i32, i32)) {
-    let n = fluid::inp_counts(NET).unwrap_or_else(|e| panic!("counts: {e:?}"));
+    let n = net_counts();
     let id = capi::RmText {
         data: ptr::null(),
         len: 0,

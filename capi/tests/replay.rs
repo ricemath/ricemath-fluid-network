@@ -590,14 +590,14 @@ fn structured() -> Vec<Func> {
             |a| {
                 let code = small(a[0]);
                 // The core takes an enum; a code outside it is the C input error of `units`.
-                let core = UNITS.get(usize::from(code)).map_or(
+                let want = UNITS.get(usize::from(code)).map_or(
                     Err(Error::InvalidInput {
                         name: "units",
                         reason: "unknown flow unit code",
                     }),
                     |u| Ok(fluid::flow_unit_factor::<T>(*u)),
                 );
-                both(core, |o, d| {
+                both(want, |o, d| {
                     // SAFETY: output and detail are live, aligned and disjoint locals.
                     unsafe { c(i32::from(code), o, d) }
                 })
@@ -607,7 +607,7 @@ fn structured() -> Vec<Func> {
 }
 /// Functions of the `tests/data` files, replayed in f64 and f32.
 fn data_table() -> Vec<Func> {
-    vec![
+    let mut funcs = vec![
         typed!(
             "pump_flow_at_head",
             1,
@@ -645,6 +645,13 @@ fn data_table() -> Vec<Func> {
                 })
             }
         ),
+    ];
+    funcs.extend(curve_table());
+    funcs
+}
+/// Curve tank functions of the `tests/data` files, replayed in f64 and f32.
+fn curve_table() -> Vec<Func> {
+    vec![
         typed!(
             "curve_tank_volume",
             0,
