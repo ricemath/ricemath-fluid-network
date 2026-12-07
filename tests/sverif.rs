@@ -155,3 +155,20 @@ fn emitter_is_zero_at_and_below_zero_pressure() {
     assert_eq!(emitter_flow(0.01, 0.5, 0.0).unwrap(), [0.0, 0.0]);
     assert_eq!(emitter_flow(0.01, 0.5, -3.0).unwrap(), [0.0, 0.0]);
 }
+
+#[test]
+fn report_names_binding_replay_gaps_and_the_f32_rule() {
+    // Fix 3: the report states the uncovered functions and error variants, and the f32 rule.
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/sverif/report.md");
+    let text = fs::read_to_string(path).expect("report.md");
+    for needle in [
+        "## Binding replay coverage",
+        "Uncovered functions per replay test",
+        "Uncovered error variants",
+        "## The f32 rule in the docs",
+        "computes in f64 and rounds once",
+        "caller's type",
+    ] {
+        assert!(text.contains(needle), "report.md lacks a required line");
+    }
+}
