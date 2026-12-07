@@ -120,10 +120,8 @@ Evidence below describes numerical checks; other routes remain SKIPPED.
 
 F1 (grade B): all statements marked SKIPPED above were not checked. Reason: time limit of the row (40 minutes, 30 turns); tools missing are listed below. Proof: the table. No wrong result was found in the fresh numerical calls checked; no C, D or F finding exists, so no test is ignored (`cargo test --offline --test sverif -- --ignored` runs 0 tests).
 
-Fresh route X (fluids/scipy), independent pump/network route S, tank integration,
-EPS roots, D2.20 iteration internals and D2.24 size overflow remain SKIPPED.
-Tank references reuse tools/oracle/gen_tank_time.py exact-rational calculations;
-mpmath/numpy came from cached wheels without network access.
+Fresh route X (fluids/scipy), pump/network route S, tank integration, EPS roots, D2.20 internals and D2.24 size overflow remain SKIPPED.
+Tank references reuse tools/oracle/gen_tank_time.py exact-rational calculations; mpmath/numpy came from cached wheels without network access.
 Focused replay: seven tests pass in 0.03 seconds. Pyright, Ruff and Rust clippy pass.
 Regeneration to a separate target file compares byte-identical with the TSV.
 
