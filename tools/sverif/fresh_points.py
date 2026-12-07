@@ -232,7 +232,8 @@ def tank_oracle(name: str, a: list, mp: ModuleType) -> object:
     if name in {"curve_tank_volume", "curve_tank_level"}:
         pairs = list(zip(a[1:7:2], a[2:7:2], strict=True))
         return tank.interp([(v, h) for h, v in pairs] if name.endswith("level") else pairs, a[7])
-    exact, _, _ = tank.evaluate(name, [float(v) for v in a], importlib.import_module("numpy").float64)
+    dtype = importlib.import_module("numpy").float64
+    exact, _, _ = tank.evaluate(name, [float(v) for v in a], dtype)
     return mp.mpf(exact.numerator) / mp.mpf(exact.denominator)
 
 
