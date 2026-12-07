@@ -157,6 +157,48 @@ Uncovered error variants:
 - docs/go.md and `go/float.go`: float32 abs, floor and sqrt are exact; powf, ln, ln1p, log10 and exp compute in f64 and round once. Go is the only binding that computes in f64 and rounds once; its results are not bit-identical to Rust.
 - docs/perl.md and docs/matlab.md: native f32 in the caller's type; MATLAB says it is not a double computation rounded.
 
+## Public item documentation inventory (recheck 2, F1, D1.10, D6.1, D6.3, D6.4)
+
+Checked inventory: `tests/sverif.rs` `public_item_inventory_matches_report` counts, in each `src/*.rs`
+file, the lines that start with `pub fn`, `/// # Errors` and `/// # Examples`, and compares them with the
+table. The check reads only this repository. It does not run or read any solver source.
+
+| Module | pub fn | Errors section | Examples section |
+|---|---|---|---|
+| darcy | 6 | 6 | 6 |
+| demand | 2 | 2 | 2 |
+| eps | 1 | 1 | 1 |
+| gga | 1 | 1 | 1 |
+| headloss | 2 | 2 | 2 |
+| inp | 3 | 3 | 3 |
+| law | 1 | 1 | 1 |
+| linalg | 1 | 1 | 1 |
+| manning | 1 | 1 | 1 |
+| minor | 1 | 1 | 1 |
+| model | 2 | 1 | 2 |
+| pump | 4 | 4 | 4 |
+| tank | 9 | 9 | 9 |
+
+Missing entries recorded by the check:
+
+- Errors: `model::work_len` has no Errors section (1 of 34 scoped functions).
+- Examples: none missing. Each example is a Rust doctest; the gate runs the doctests.
+- Units, range and precision: the check does not parse the prose. The `units` word appears in the docs of
+  darcy, headloss, inp, law, linalg, manning, minor, model and pump only. The modules demand, eps, gga and
+  tank have no such word. Their dimensional fields, range statements and precision statements are
+  unverified gaps, not a claim of completeness. The f32 rule is stated in the section above.
+
+Upstream inventory: PROVENANCE.md classifies solver sources as not read, and the provenance rule forbids
+reading or running them. No upstream function is classified here. The upstream inventory is unavailable and
+stays explicit; no completeness is claimed. Citation locators that were not read stay missing.
+
+Compiling examples and the public items they show:
+
+- Rust doctests: one per `pub fn` above, 34 items; each shows its own function only.
+- C: `capi/examples/example.c` is built by the gate with `-Werror`; the report does not list the items it calls.
+- Node: `wasm/js/example.mjs` runs in the gate; `wasm/tests/check-types.mjs` checks the typings.
+- Remaining gaps: the per-item map for the C and Node examples is not written. There are no ignored tests.
+
 ## Recheck commands and route availability
 
 - `cargo test --offline --locked -j 2 --test sverif`: baseline 12 passed, zero failed/ignored, 0.02 s. After adding recheck_report_and_followups_are_consistent: 13 passed, zero failed/ignored, 0.02 s. The added test first failed on the old report, whose grade was not the last line. The no-default-features focused run also passes all 13 tests (0.19 s).
