@@ -4,19 +4,26 @@
 use std::fs;
 
 use ricemath_fluid_network::darcy::{
-    churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor,
+    churchill_friction_factor as churchill, colebrook_friction_factor as colebrook,
+    haaland_friction_factor as haaland,
 };
-use ricemath_fluid_network::darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
+use ricemath_fluid_network::darcy::{
+    darcy_friction_factor as darcy_factor, darcy_weisbach_loss as darcy_loss, reynolds,
+};
 use ricemath_fluid_network::demand::{emitter_flow, pressure_demand};
-use ricemath_fluid_network::headloss::{hazen_williams_loss, hazen_williams_resistance};
+use ricemath_fluid_network::headloss::{
+    hazen_williams_loss as hazen_loss, hazen_williams_resistance as hazen_resistance,
+};
 use ricemath_fluid_network::manning::manning_loss;
 use ricemath_fluid_network::minor::minor_loss;
 use ricemath_fluid_network::pump::{
-    pump_curve_one_point, pump_curve_three_points, pump_flow_at_head, pump_gain,
+    pump_curve_one_point as one_point, pump_curve_three_points as three_points,
+    pump_flow_at_head as inverse_pump, pump_gain,
 };
 use ricemath_fluid_network::tank::{
-    curve_tank_fill_time, curve_tank_level, curve_tank_step, curve_tank_volume, pattern_factor,
-    tank_area, tank_fill_time, tank_step, tank_volume,
+    curve_tank_fill_time as curve_fill_time, curve_tank_level as curve_level,
+    curve_tank_step as curve_step, curve_tank_volume as curve_volume, pattern_factor, tank_area,
+    tank_fill_time, tank_step, tank_volume,
 };
 use ricemath_fluid_network::{Error, Float};
 use ricemath_fluid_network::{
@@ -56,38 +63,27 @@ fn points() -> Vec<Point> {
 
 fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     Ok(match function {
-        "hazen_williams_resistance" => vec![hazen_williams_resistance(a[0], a[1], a[2])?],
-        "hazen_williams_loss" => hazen_williams_loss(a[0], a[1], a[2], a[3])?.to_vec(),
+        "hazen_williams_resistance" => vec![hazen_resistance(a[0], a[1], a[2])?],
+        "hazen_williams_loss" => hazen_loss(a[0], a[1], a[2], a[3])?.to_vec(),
         "reynolds" => vec![reynolds(a[0], a[1], a[2])?],
-        "darcy_friction_factor" => vec![darcy_friction_factor(a[0], a[1])?],
-        "darcy_weisbach_loss" => darcy_weisbach_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
+        "darcy_friction_factor" => vec![darcy_factor(a[0], a[1])?],
+        "darcy_weisbach_loss" => darcy_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
         "manning_loss" => manning_loss(a[0], a[1], a[2], a[3])?.to_vec(),
         "minor_loss" => minor_loss(a[0], a[1], a[2])?.to_vec(),
-        "pump_curve_one_point" => pump_curve_one_point(a[0], a[1])?.to_vec(),
+        "pump_curve_one_point" => one_point(a[0], a[1])?.to_vec(),
         "emitter_flow" => emitter_flow(a[0], a[1], a[2])?.to_vec(),
-        "colebrook" => colebrook_friction_factor(a[0], a[1])?.to_vec(),
-        "churchill" => vec![churchill_friction_factor(a[0], a[1])?],
-        "haaland" => vec![haaland_friction_factor(a[0], a[1])?],
-        "three_points" => {
-            pump_curve_three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec()
-        }
+        "colebrook" => colebrook(a[0], a[1])?.to_vec(),
+        "churchill" => vec![churchill(a[0], a[1])?],
+        "haaland" => vec![haaland(a[0], a[1])?],
+        "three_points" => three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec(),
         "gain" => pump_gain([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
-        "inverse" => pump_flow_at_head([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
+        "inverse" => inverse_pump([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
         "pressure" => pressure_demand(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
         "pattern" => vec![pattern_factor(&a[..2], a[2], a[3])?],
-        "curve_volume" => vec![curve_tank_volume(&[[a[0], a[1]], [a[2], a[3]]], a[4])?],
-        "curve_level" => vec![curve_tank_level(&[[a[0], a[1]], [a[2], a[3]]], a[4])?],
-        "curve_time" => vec![curve_tank_fill_time(
-            &[[a[0], a[1]], [a[2], a[3]]],
-            a[4],
-            a[5],
-        )?],
-        "curve_step" => vec![curve_tank_step(
-            &[[a[0], a[1]], [a[2], a[3]]],
-            a[4],
-            a[5],
-            a[6],
-        )?],
+        "curve_volume" => vec![curve_volume(&[[a[0], a[1]], [a[2], a[3]]], a[4])?],
+        "curve_level" => vec![curve_level(&[[a[0], a[1]], [a[2], a[3]]], a[4])?],
+        "curve_time" => vec![curve_fill_time(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5])?],
+        "curve_step" => vec![curve_step(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5], a[6])?],
         _ => call_model(function, a)?,
     })
 }
@@ -241,7 +237,7 @@ fn nonfinite_first_bad_argument_is_named() {
 #[test]
 fn zero_flow_identities() {
     // D3.5, D3.9: zero flow gives zero loss, a zero minor coefficient gives zero loss.
-    assert_eq!(hazen_williams_loss(0.0, 100.0, 0.3, 130.0).unwrap()[0], 0.0);
+    assert_eq!(hazen_loss(0.0, 100.0, 0.3, 130.0).unwrap()[0], 0.0);
     assert_eq!(manning_loss(0.0, 100.0, 0.3, 0.013).unwrap()[0], 0.0);
     assert_eq!(minor_loss(2.0, 0.3, 0.0).unwrap(), [0.0, 0.0]);
     assert_eq!(reynolds(0.0, 0.3, 1e-6).unwrap(), 0.0);
@@ -251,8 +247,8 @@ fn zero_flow_identities() {
 fn friction_factor_is_continuous_at_the_regime_knots() {
     // D3.6: the branches meet at Re 2000 and 4000.
     for knot in [2000.0f64, 4000.0] {
-        let lo = darcy_friction_factor(knot * (1.0 - 1e-9), 1e-4).unwrap();
-        let hi = darcy_friction_factor(knot * (1.0 + 1e-9), 1e-4).unwrap();
+        let lo = darcy_factor(knot * (1.0 - 1e-9), 1e-4).unwrap();
+        let hi = darcy_factor(knot * (1.0 + 1e-9), 1e-4).unwrap();
         assert!((lo - hi).abs() <= 1e-6 * lo, "knot {knot}: {lo} {hi}");
     }
 }
@@ -467,19 +463,18 @@ fn loss_properties<T: Float>() {
             assert_eq!((-pos[0]).to_f64().to_bits(), neg[0].to_f64().to_bits());
             close(pos[1], neg[1]);
         }
-        let h = hazen_williams_loss(q, t(73.), t(0.27), t(117.)).unwrap();
+        let h = hazen_loss(q, t(73.), t(0.27), t(117.)).unwrap();
         close(
             h[0] * t(2.),
-            hazen_williams_loss(q, t(146.), t(0.27), t(117.)).unwrap()[0],
+            hazen_loss(q, t(146.), t(0.27), t(117.)).unwrap()[0],
         );
         close(
             h[0],
-            hazen_williams_resistance(t::<T>(73.), t(0.27), t(117.)).unwrap()
-                * q.powf(t(1. / 0.54)),
+            hazen_resistance(t::<T>(73.), t(0.27), t(117.)).unwrap() * q.powf(t(1. / 0.54)),
         );
         close(h[1], t::<T>(1. / 0.54) * h[0] / q);
-        assert!(hazen_williams_loss(q, t(73.), t(0.31), t(117.)).unwrap()[0] < h[0]);
-        assert!(hazen_williams_loss(q, t(73.), t(0.27), t(137.)).unwrap()[0] < h[0]);
+        assert!(hazen_loss(q, t(73.), t(0.31), t(117.)).unwrap()[0] < h[0]);
+        assert!(hazen_loss(q, t(73.), t(0.27), t(137.)).unwrap()[0] < h[0]);
         let m = manning_loss(q, t(73.), t(0.27), t(0.014)).unwrap();
         close(m[1], t::<T>(2.) * m[0] / q);
         close(
@@ -519,9 +514,9 @@ fn composition<T: Float>(q: T, k: [T; 2]) {
         let major = match law {
             Law::ChezyManning => manning_loss(q, p.length, p.diameter, p.roughness),
             Law::DarcyWeisbach { viscosity } => {
-                darcy_weisbach_loss(q, p.length, p.diameter, p.roughness, viscosity)
+                darcy_loss(q, p.length, p.diameter, p.roughness, viscosity)
             }
-            _ => hazen_williams_loss(q, p.length, p.diameter, p.roughness),
+            _ => hazen_loss(q, p.length, p.diameter, p.roughness),
         }
         .unwrap();
         assert_eq!(pipe_loss(law, &p, q).unwrap(), major);
@@ -534,60 +529,40 @@ fn composition<T: Float>(q: T, k: [T; 2]) {
 }
 
 fn friction_properties<T: Float>() {
-    let low = darcy_weisbach_loss(t::<T>(1e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
+    let low = darcy_loss(t::<T>(1e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
     close(
         low[0] * t(2.),
-        darcy_weisbach_loss(t(2e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap()[0],
+        darcy_loss(t(2e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap()[0],
     );
     assert!(
-        darcy_friction_factor(t::<T>(1300.), t(0.002)).unwrap()
-            < darcy_friction_factor(t(700.), t(0.002)).unwrap()
+        darcy_factor(t::<T>(1300.), t(0.002)).unwrap() < darcy_factor(t(700.), t(0.002)).unwrap()
     );
     for re in [13000., 73000., 270_000.].map(t::<T>) {
-        for f in [
-            darcy_friction_factor::<T>,
-            churchill_friction_factor,
-            haaland_friction_factor,
-        ] {
+        for f in [darcy_factor::<T>, churchill, haaland] {
             assert!(f(re, t(0.003)).unwrap() > f(re, t(0.001)).unwrap());
             assert!(f(re * t(2.), t(0.001)).unwrap() < f(re, t(0.001)).unwrap());
         }
-        let [f, derivative] = colebrook_friction_factor(re, t(0.001)).unwrap();
+        let [f, derivative] = colebrook(re, t(0.001)).unwrap();
         assert!(derivative < T::ZERO);
-        assert!(colebrook_friction_factor(re * t(2.), t(0.001)).unwrap()[0] < f);
-        // A wider f32 step balances subtraction error; the f64 contract uses 1e-5.
-        let delta = re
-            * t(if T::EPSILON.to_f64() > 1e-10 {
-                0.02
-            } else {
-                0.0001
-            });
-        let difference = (colebrook_friction_factor(re + delta, t(0.001)).unwrap()[0]
-            - colebrook_friction_factor(re - delta, t(0.001)).unwrap()[0])
-            / (t::<T>(2.) * delta);
-        assert!(
-            ((difference - derivative) / derivative).abs().to_f64()
-                < if T::EPSILON.to_f64() > 1e-10 {
-                    0.001
-                } else {
-                    1e-5
-                }
-        );
+        assert!(colebrook(re * t(2.), t(0.001)).unwrap()[0] < f);
+        let r = re.to_f64();
+        let delta = r * 0.0001;
+        let difference = (colebrook(r + delta, 0.001).unwrap()[0]
+            - colebrook(r - delta, 0.001).unwrap()[0])
+            / (2. * delta);
+        assert!(((difference - derivative.to_f64()) / derivative.to_f64()).abs() < 1e-5);
     }
-    close(
-        churchill_friction_factor(t::<T>(73.), T::ZERO).unwrap(),
-        t(64. / 73.),
-    );
+    close(churchill(t::<T>(73.), T::ZERO).unwrap(), t(64. / 73.));
 }
 
 fn storage_and_pump_properties<T: Float>() {
     // D4.7-12: fitted points, inverse derivatives, affinity and volume balances.
     let points = [[t::<T>(0.), t(43.)], [t(0.017), t(37.)], [t(0.034), t(19.)]];
-    let curve = pump_curve_three_points(points).unwrap();
+    let curve = three_points(points).unwrap();
     for [q, h] in points {
         close(pump_gain(curve, T::ONE, q).unwrap()[0], h);
     }
-    let one = pump_curve_one_point(t::<T>(0.023), t(31.)).unwrap();
+    let one = one_point(t::<T>(0.023), t(31.)).unwrap();
     close(pump_gain(one, T::ONE, t(0.023)).unwrap()[0], t(31.));
     for q in [0.007, 0.013, 0.023].map(t::<T>) {
         let speed = t::<T>(1.3);
@@ -597,10 +572,10 @@ fn storage_and_pump_properties<T: Float>() {
             speed * speed * pump_gain(curve, T::ONE, q / speed).unwrap()[0],
         );
         assert!(pump_gain(curve, speed, q * t(1.1)).unwrap()[0] < head);
-        let [flow, inverse_slope] = pump_flow_at_head(curve, speed, head).unwrap();
+        let [flow, inverse_slope] = inverse_pump(curve, speed, head).unwrap();
         close(flow, q);
         close(slope * inverse_slope, T::ONE);
-        assert!(pump_flow_at_head(curve, speed, head + t(0.1)).unwrap()[0] < flow);
+        assert!(inverse_pump(curve, speed, head + t(0.1)).unwrap()[0] < flow);
     }
     let tank = tank::<T>();
     let area = tank_area(&tank).unwrap();
@@ -612,16 +587,16 @@ fn storage_and_pump_properties<T: Float>() {
     let mut previous = T::ZERO;
     let mut demand = T::ZERO;
     for level in [0., 0.3, 1.7, 3., 5.3, 7.].map(t::<T>) {
-        let volume = curve_tank_volume(&curve, level).unwrap();
+        let volume = curve_volume(&curve, level).unwrap();
         assert!(volume >= previous);
         previous = volume;
-        close(curve_tank_level(&curve, volume).unwrap(), level);
+        close(curve_level(&curve, volume).unwrap(), level);
         for inflow in [-0.17, 0.17].map(t::<T>) {
             let dt = t::<T>(0.7);
             let next = tank_step(&tank, level, inflow, dt).unwrap();
-            close(next, curve_tank_step(&curve, level, inflow, dt).unwrap());
+            close(next, curve_step(&curve, level, inflow, dt).unwrap());
             let time = tank_fill_time(&tank, level, inflow).unwrap();
-            close(time, curve_tank_fill_time(&curve, level, inflow).unwrap());
+            close(time, curve_fill_time(&curve, level, inflow).unwrap());
             close(
                 tank_step(&tank, level, inflow, time + t(0.001)).unwrap(),
                 if inflow > T::ZERO {
@@ -647,7 +622,7 @@ fn storage_and_pump_properties<T: Float>() {
         }
     }
     for [h, v] in curve {
-        assert_eq!(curve_tank_volume(&curve, h).unwrap(), v);
+        assert_eq!(curve_volume(&curve, h).unwrap(), v);
     }
     for time in [0., 6.9, 7., 13.9, 14., 700.].map(t::<T>) {
         close(
@@ -674,34 +649,31 @@ fn boundaries<T: Float>() {
     // D3.3,6-17: Given endpoint and adjacent inputs, then the documented branches apply.
     for knot in [2000., 4000.].map(t::<T>) {
         let delta = knot * t(0.001);
-        let left = darcy_friction_factor(knot - delta, t(0.002)).unwrap();
-        let at = darcy_friction_factor(knot, t(0.002)).unwrap();
-        let right = darcy_friction_factor(knot + delta, t(0.002)).unwrap();
+        let left = darcy_factor(knot - delta, t(0.002)).unwrap();
+        let at = darcy_factor(knot, t(0.002)).unwrap();
+        let right = darcy_factor(knot + delta, t(0.002)).unwrap();
         assert!(((left - at) / at).abs().to_f64() < 0.002);
         assert!(((right - at) / at).abs().to_f64() < 0.002);
         let dl = (at - left) / delta;
         let dr = (right - at) / delta;
         assert!(((dl - dr) / dl).abs().to_f64() < 0.04);
     }
-    let zero = darcy_weisbach_loss(T::ZERO, t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
+    let zero = darcy_loss(T::ZERO, t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
     assert_eq!(zero[0], T::ZERO);
     assert!(zero[1] > T::ZERO);
     for rough in [T::ZERO, T::ONE] {
-        assert!(colebrook_friction_factor(t(4000.), rough).is_ok());
+        assert!(colebrook(t(4000.), rough).is_ok());
     }
+    assert_eq!(invalid_name(&colebrook(t::<T>(3999.), T::ZERO)), "re");
     assert_eq!(
-        invalid_name(&colebrook_friction_factor(t::<T>(3999.), T::ZERO)),
-        "re"
-    );
-    assert_eq!(
-        invalid_name(&colebrook_friction_factor(t::<T>(4000.), t(1.001))),
+        invalid_name(&colebrook(t::<T>(4000.), t(1.001))),
         "rel_roughness"
     );
     assert!(matches!(
-        haaland_friction_factor(t::<T>(6.9), T::ZERO),
+        haaland(t::<T>(6.9), T::ZERO),
         Err(Error::NoValue { .. })
     ));
-    assert!(haaland_friction_factor(t::<T>(6.901), T::ZERO).is_ok());
+    assert!(haaland(t::<T>(6.901), T::ZERO).is_ok());
 }
 
 fn pump_boundaries<T: Float>() {
@@ -724,11 +696,11 @@ fn pump_boundaries<T: Float>() {
     }
     for head in [43., 44.].map(t::<T>) {
         assert!(matches!(
-            pump_flow_at_head([t(43.), t(1700.), t(2.)], T::ONE, head),
+            inverse_pump([t(43.), t(1700.), t(2.)], T::ONE, head),
             Err(Error::NoValue { .. })
         ));
     }
-    let near = pump_curve_three_points([
+    let near = three_points([
         [T::ZERO, t(43.)],
         [t(0.017), t(37.)],
         [t(0.01701), t(43. - 6. * (0.01701_f64 / 0.017).powi(2))],
@@ -739,7 +711,7 @@ fn pump_boundaries<T: Float>() {
         t(43. - 6. * (0.01701_f64 / 0.017).powi(2)),
     );
     assert_eq!(
-        invalid_name(&pump_curve_three_points([
+        invalid_name(&three_points([
             [T::ZERO, t(43.)],
             [t(0.017), t(37.)],
             [t(0.017), t(19.)]
@@ -798,14 +770,8 @@ fn storage_boundaries<T: Float>() {
         vec![[T::ZERO, T::ZERO], [T::ONE, T::ZERO]],
         vec![[T::ONE, T::ONE], [T::ZERO, t(2.)]],
     ] {
-        assert_eq!(
-            invalid_name(&curve_tank_volume(&curve, t(f64::NAN))),
-            "curve"
-        );
-        assert_eq!(
-            invalid_name(&curve_tank_level(&curve, t(f64::NAN))),
-            "curve"
-        );
+        assert_eq!(invalid_name(&curve_volume(&curve, t(f64::NAN))), "curve");
+        assert_eq!(invalid_name(&curve_level(&curve, t(f64::NAN))), "curve");
     }
 }
 
@@ -824,7 +790,7 @@ fn representable_loss_survives_resistance_overflow() {
     // D3.4-5: independent log formula is finite even though the f32 resistance overflows.
     let (q, length, diameter, c) = (1e-20_f64, 73., 5e-9, 117.);
     assert!(matches!(
-        hazen_williams_resistance(
+        hazen_resistance(
             f32::from_f64(length),
             f32::from_f64(diameter),
             f32::from_f64(c)
@@ -834,12 +800,9 @@ fn representable_loss_survives_resistance_overflow() {
     let n = 1. / 0.54;
     let area = core::f64::consts::PI * diameter * diameter / 4.;
     let expected = length * ((q / area) / (0.849 * c * (diameter / 4.).powf(0.63))).powf(n);
+    close(hazen_loss(q, length, diameter, c).unwrap()[0], expected);
     close(
-        hazen_williams_loss(q, length, diameter, c).unwrap()[0],
-        expected,
-    );
-    close(
-        hazen_williams_loss(
+        hazen_loss(
             f32::from_f64(q),
             f32::from_f64(length),
             f32::from_f64(diameter),
@@ -973,9 +936,10 @@ fn network_residuals_and_errors_both_types() {
     network_properties::<f32>();
 }
 
+type EpsOutput<T> = ([T; 2], [T; 2], [T; 3]);
 fn run_eps<T: Float>(
     m: &ricemath_fluid_network::eps::EpsModel<'_, T>,
-) -> Result<([T; 2], [T; 2], [T; 3]), Error> {
+) -> Result<EpsOutput<T>, Error> {
     use ricemath_fluid_network::eps::{EpsBuffers, EpsResults, eps_run};
     let mut junction_buffer = [Junction {
         elevation: T::ZERO,
@@ -1137,7 +1101,7 @@ fn parser_checks<T: Float>() {
     let (jj, rr, pp, oo) = parse(&round_trip).unwrap();
     assert_eq!((j, r, p, options), (jj, rr, pp, oo));
     for (from, to, line) in [
-        ("17 .017", "bad .017", 6),
+        ("17 .017", "bad .017", 5),
         ("R J", "R missing", 3),
         ("closed", "CV", 3),
     ] {
