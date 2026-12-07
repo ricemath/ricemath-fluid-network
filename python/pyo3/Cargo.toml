@@ -1,0 +1,13 @@
+[package]
+name = "pyrmfluidnetwork-pyo3"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "*", features = ["abi3-py311", "extension-module"] }
+
+[workspace]
