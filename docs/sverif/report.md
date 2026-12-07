@@ -120,7 +120,7 @@ claim that every suggested route in dod.md was performed. Additional route limit
 | D7.5 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D7.6 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D7.7 | yes | fresh_points.tsv header names script, UTC date, actual mpmath version and bounds; generator normalizes fixture vector indices and excludes numeric fixture/data calls; fixed unit codes are disclosed as repeats |
-| D7.8 | yes | gate run, see the last gate line below |
+| D7.8 | SKIPPED | Current extension gate passed all checks before the XLL Wine harness, then Wine could not create its server directory under read-only /run/user/1000; no current GATE GREEN is claimed |
 
 ## Findings
 
@@ -160,5 +160,20 @@ SKIPPED; the EPS oracle uses its own high-precision hydraulic solve and explicit
 D2.20 iteration internals and D2.24 integer-size overflow remain SKIPPED; this row
 adds numerical observations rather than changing or certifying those contracts.
 
-Current extension gate result: pending final run with writable caches under target/.
-An earlier run stopped at staticcheck because its default cache was read-only.
+Current extension gate result: **environment-blocked at the XLL UDF harness under Wine**.
+The gate passed fixture integrity, specs, documentation, formatting, all lint checks,
+Rust workspace and no_std tests, microcontroller/Go cross-builds, Go race tests,
+C checks (1177), WebAssembly replay (3196 rows), Perl (4353 tests), MATLAB
+replay (2826 bound cases), Excel (20 tests), and the XLL cross-build and static analysis.
+It exited 1 before running the XLL harness because Wine could not create
+`/run/user/1000/wine/server-...` on the read-only runtime filesystem.
+`XDG_RUNTIME_DIR` did not redirect Wine; a temporary namespace remap was also
+blocked by the environment's namespace permissions. No gate check was skipped or weakened.
+The remaining machine-dependent check is `XLL: UDF harness under wine`; therefore
+no current `GATE GREEN` result is claimed. All requested test and generator code is written.
+
+An earlier staticcheck cache failure was resolved by setting `XDG_CACHE_HOME`,
+`GOCACHE`, `GOLANGCI_LINT_CACHE` and `STATICCHECK_CACHE` to writable directories
+under `target/`. Focused verification: `cargo test --offline --locked -j 2 --test sverif`
+passed all ten tests for both float types. Python lint and Rust clippy passed;
+regeneration to a separate target file compared byte-identical with the committed TSV.
