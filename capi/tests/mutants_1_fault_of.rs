@@ -514,7 +514,14 @@ fn core_gga(max_iterations: usize) -> Result<(fluid::Stats<f64>, Vec<f64>, Vec<f
         max_iterations,
         ..fluid::Options::standard()
     };
-    let stats = fluid::gga_solve(&net, |_, q| Ok(loss(q)), &options, &mut work, &mut h, &mut q)?;
+    let stats = fluid::gga_solve(
+        &net,
+        |_, q| Ok(loss(q)),
+        &options,
+        &mut work,
+        &mut h,
+        &mut q,
+    )?;
     Ok((stats, h, q))
 }
 
@@ -562,7 +569,11 @@ fn c_read(text: &[u8], detail: &mut Detail) -> (i32, Vec<u64>, Vec<u64>, (i32, i
         data: ptr::null(),
         len: 0,
     };
-    let (mut ji, mut ri, mut pi) = (vec![id; n.junctions], vec![id; n.reservoirs], vec![id; n.pipes]);
+    let (mut ji, mut ri, mut pi) = (
+        vec![id; n.junctions],
+        vec![id; n.reservoirs],
+        vec![id; n.pipes],
+    );
     let mut j = vec![
         capi::RmJunction {
             elevation: -3.0_f64,
@@ -624,8 +635,20 @@ fn inp_read_failure_keeps_the_tables_and_success_zeroes_the_detail() {
     let t = read_net();
     assert_eq!(code, 0);
     assert_eq!(detail, Detail::default());
-    assert_eq!(j, t.junctions.iter().map(|v| v.elevation.to_bits()).collect::<Vec<_>>());
-    assert_eq!(p, t.pipes.iter().map(|v| v.length.to_bits()).collect::<Vec<_>>());
+    assert_eq!(
+        j,
+        t.junctions
+            .iter()
+            .map(|v| v.elevation.to_bits())
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        p,
+        t.pipes
+            .iter()
+            .map(|v| v.length.to_bits())
+            .collect::<Vec<_>>()
+    );
     assert_ne!(out, (77, 77));
 }
 
