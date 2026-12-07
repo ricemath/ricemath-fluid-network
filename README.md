@@ -1,5 +1,25 @@
 # ricemath-fluid-network
 
+<!-- factory-progress:start -->
+## Factory progress
+
+Updated: 2026-12-07 02:39:00 UTC
+Development branch: `dev-001`
+Commits main..dev-001: 81
+Commits to the 500 close: 419
+
+| Done | Ready | Blocked | In work |
+| ---: | ---: | ---: | ---: |
+| 83 | 1 | 0 | 1 |
+
+Last 10 merged tasks:
+- None recorded.
+
+In work now:
+- `FNET-SVERIF-FIX-3-BINDINGS-AND-DOCS`
+
+Last cycle close: none recorded.
+<!-- factory-progress:end -->
 Compute water pipe network hydraulics in Rust: head loss and head in m of water, flow in
 m^3/s, and tank level in m. Methods include Hazen-Williams, Darcy-Weisbach, Chezy-Manning
 and the Todini-Pilati global gradient method.
