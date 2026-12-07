@@ -87,6 +87,16 @@ curve_tank_step_f32 = FUNCTIONS["curve_tank_step_f32"]
 eps_run = FUNCTIONS["eps_run"]
 eps_run_f32 = FUNCTIONS["eps_run_f32"]
 
+# Use the pyo3 module when it is present and binds every public function and error class;
+# otherwise keep the ctypes layer, so that functions and error classes come from one layer.
+try:
+    from . import _native_pyo3
+except ImportError:
+    _native_pyo3 = None
+_SWITCHED = [*(error.__name__ for error in ERRORS), "FluidNetworkError", *FUNCTIONS]
+if _native_pyo3 is not None and all(hasattr(_native_pyo3, name) for name in _SWITCHED):
+    globals().update({name: getattr(_native_pyo3, name) for name in _SWITCHED})
+
 __all__ = [
     "FluidNetworkError",
     "InvalidInputError",
