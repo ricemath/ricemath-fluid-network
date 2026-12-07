@@ -1478,7 +1478,7 @@ fn digits_at(d: &Dec, e: i64) -> Vec<u8> {
     v
 }
 
-fn mag_cmp(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+fn mag_cmp(a: &[u8], b: &[u8]) -> core::cmp::Ordering {
     let top = |v: &[u8]| v.iter().rposition(|&x| x != 0).map_or(0, |i| i + 1);
     let (ta, tb) = (top(a), top(b));
     ta.cmp(&tb)
@@ -1609,7 +1609,7 @@ fn fresh_route_s_agrees_with_fresh_o_for_scalar_functions() {
     assert_eq!(counts.len(), 16, "{counts:?}");
     assert!(counts.values().all(|&n| n == 6), "{counts:?}");
     assert_eq!(rows.len(), 96);
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert!(started.elapsed() < core::time::Duration::from_secs(5));
 }
 
 #[test]
