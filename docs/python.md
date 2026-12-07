@@ -2,10 +2,27 @@
 
 ## Status
 
-The package `ricemath_fluid_network` in `python/` is not published. There is no wheel.
-It requires Python 3.10 or newer and the shared C library built from this repository.
-The wrapper uses the Python standard library only; tests use pytest.
+The package `pyrmfluidnetwork` in `python/` is not published.
+It requires Python 3.11 or newer. The wrapper uses the Python standard library only; tests use pytest.
 The package reports the native version as `__version__`.
+
+## Wheel
+
+maturin builds the wheel (`python/pyproject.toml`: `bindings = "pyo3"`,
+`module-name = "pyrmfluidnetwork._native_pyo3"`, abi3 for CPython 3.11 and newer). The wheel uses the
+compiled pyo3 module `pyrmfluidnetwork._native_pyo3` and also holds the ctypes layer with the C
+library in `pyrmfluidnetwork/_lib/`. `import pyrmfluidnetwork` loads the compiled module; the package
+functions come from it when it binds every public name, otherwise all of them come from the ctypes
+layer, so that the functions and the error classes always come from one layer. `tools/gate.sh`
+builds the wheel, installs it in a fresh virtual environment and replays the fixtures through both
+layers with equal bits for f64 and f32. `.github/workflows/wheels.yml` builds the same wheel for each
+platform with maturin-action; it has no publish step.
+
+Call overhead, ctypes vs pyo3: a ctypes call converts each argument through ctypes objects, binds the
+Python signature and checks the C status in Python. A pyo3 call converts the arguments in compiled
+code and only builds an exception on failure. For a scalar function such as `reynolds`, the pyo3 call
+takes a fraction of the time of the ctypes call; the measured numbers of one machine are in the commit
+message that added the wheel. For network solves the math dominates and the two layers are close.
 
 ## Why ctypes
 
