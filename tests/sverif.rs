@@ -21,9 +21,8 @@ use ricemath_fluid_network::tank::{
     tank_area, tank_fill_time, tank_step, tank_volume,
 };
 use ricemath_fluid_network::{
-    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Float, FlowUnits, InpTables, Junction, Law,
-    Options, eps_run, flow_unit_factor, gga_solve, inp_counts, inp_read, pipe_loss,
-    pressure_demand, work_len,
+    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Float, InpTables, Junction, Law, Options,
+    eps_run, gga_solve, inp_counts, inp_read, pipe_loss, pressure_demand, work_len,
 };
 
 /// One function call of the tsv: the arguments and the oracle values of each output.
@@ -111,22 +110,6 @@ fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
             ricemath_fluid_network::linalg::ldlt_solve(&mut matrix, &mut rhs)?;
             rhs
         }
-        "flow_unit_factor" => {
-            let units = [
-                FlowUnits::Cfs,
-                FlowUnits::Gpm,
-                FlowUnits::Mgd,
-                FlowUnits::Imgd,
-                FlowUnits::Afd,
-                FlowUnits::Lps,
-                FlowUnits::Lpm,
-                FlowUnits::Mld,
-                FlowUnits::Cmh,
-                FlowUnits::Cmd,
-            ];
-            vec![flow_unit_factor(units[int(a[0])])]
-        }
-        "work_len" => vec![number(work_len(int(a[0]), int(a[1])))],
         other => panic!("unknown function {other}"),
     })
 }
@@ -382,7 +365,7 @@ fn remaining_functions_have_fresh_points() {
         pump_curve_three_points pump_gain pump_flow_at_head pressure_demand
         tank_area tank_volume tank_step pattern_factor curve_tank_volume curve_tank_level
         tank_fill_time curve_tank_fill_time curve_tank_step pipe_loss gga_solve eps_run
-        inp_counts inp_read ldlt_solve work_len flow_unit_factor"
+        inp_counts inp_read ldlt_solve"
         .split_whitespace()
     {
         assert!(
