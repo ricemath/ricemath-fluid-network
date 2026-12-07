@@ -8,3 +8,4 @@ The no_std suite, all doctests, documentation build and microcontroller build pa
 Go static analysis reported zero issues; race tests and benchmark invocation passed. Cross builds are in progress; the gate has not reported any test failure.
 - 2026-12-07T02:26:54Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-aed53198bc4e41879de66ffa0d2efdb6.md, tests/sverif.rs.
 Go cross builds passed. C header/symbol checks, 1177 smoke checks and documented examples passed. WebAssembly replay matched all 3196 fixture rows bit for bit; Perl validation is underway.
+The MATLAB packaging test rejected its temporary output because TMPDIR was inside the checkout. This is an environment-path issue, not a source regression; I will rerun the unchanged gate with an external /tmp directory and retain the writable cache.
