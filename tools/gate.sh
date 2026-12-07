@@ -265,13 +265,14 @@ diff -u target/capi/expected.txt target/capi/example-shared.txt
 
 step "Python: wheel build, install and replay"
 # The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.
-python3 -c 'import maturin' 2>/dev/null || fail "required Python module maturin is not installed"
+# The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 mkdir -p target/wheels target/wheel-replay python/pyrmfluidnetwork/_lib
 find target/wheels -name 'pyrmfluidnetwork-*.whl' -delete
 # The ctypes layer of the wheel loads the C library of the release build above.
 cp target/release/libricemath_fluid_network_capi.so python/pyrmfluidnetwork/_lib/
-MATURIN_PEP517_ARGS="--offline --locked" CARGO_TARGET_DIR="$PWD/target/pyo3" \
-  python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
+(cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" \
+  maturin build --release --offline --locked --compatibility linux --interpreter python3 -o ../target/wheels)
 wheels=(target/wheels/pyrmfluidnetwork-0.1.0-cp311-abi3-*.whl)
 [ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmfluidnetwork-0.1.0-cp311-abi3-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
