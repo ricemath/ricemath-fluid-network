@@ -1,6 +1,6 @@
 # SVERIF report
 
-Base commit: f38dd0d8256aff76567c6f532683be8292e4a7c4
+Base commit: 508ef5b8a39acb594a2598f190af99f6244c39e1 (recheck 3); earlier rechecks: f38dd0d8256aff76567c6f532683be8292e4a7c4
 
 Fresh calls for 31 functions replay in both types (`tests/sverif.rs`). Each has six
 calls, rounded to f32 before evaluation. The generator rejects fixture/data duplicates.
@@ -48,29 +48,29 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D2.21 | yes | tests/sverif.rs: eps_run: six fresh reservoir/tank/junction models, three hydraulic steps with changing demand factors; every head, flow, initial and final level replayed against route O |
 | D2.22 | yes | tests/sverif.rs: inp_counts and inp_read: six fresh ASCII texts encoded in TSV, all six supported sections; every count and numeric field, options and open/closed statuses checked |
 | D2.23 | yes | tests/inp.rs: flow_unit_factor: fixture replay checks all ten fixed unit variants against the exact-definition oracle; fixed codes are not fresh inputs |
-| D2.24 | partial | F1: six fresh SPD replays pass in both types; src/linalg.rs unit tests cover pivots and short workspace. work_len uses the documented unchecked size formula; overflow counts are outside its documented domain. Resolved: representable sizes agree with a checked integer expression (test work_len_matches_checked_integer_sizes_and_overflow_stays_outside); no overflow return is promised. |
+| D2.24 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. work_len_matches_checked_integer_sizes_and_overflow_stays_outside passes: representable sizes agree with a checked integer expression; overflow counts are outside the documented domain and no overflow return is promised. Six fresh SPD replays pass in both types. |
 | D3.1 | yes | tests/sverif.rs: every_nonfinite_argument_f64/f32 checks each scalar and nested float field; eps_properties_both_types covers EPS pattern and time steps. |
 | D3.2 | yes | tests/sverif.rs: finite_edge_matrix_both_types: each argument alone at signed zero, -1, signed smallest subnormal and signed largest finite; domain errors distinguished from NoValue; successful outputs checked finite |
 | D3.3 | yes | tests/sverif.rs: first_invalid_argument_across_the_matrix; tests/law.rs: invalid_inputs_and_check_order. |
-| D3.4 | partial | tests/sverif.rs: representable_loss_survives_resistance_overflow: f32/f64 Hazen-Williams resistance/loss and minor loss; full per-function overflow oracle coverage remains unverified |
+| D3.4 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. per_function_result_overflow_both_types (R2-2) and representable_loss_survives_resistance_overflow pass in f32 and f64. |
 | D3.5 | yes | tests/sverif.rs: representable_loss_survives_resistance_overflow: independent velocity-form loss for a tiny pipe; finite_edge_matrix_both_types includes maximum length |
-| D3.6 | partial | tests/darcy.rs: friction_continuous_at_knots and odd_loss_and_zero_laminar_slope; one-sided slope continuity is not rechecked in this follow-up. |
-| D3.7 | partial | tests/sverif.rs: finite_edge_matrix_both_types checks roughness endpoints and rejected Re; exact Re=4000 boundary is covered by existing Colebrook replays. |
+| D3.6 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. one_sided_knot_slopes_and_exponent_one_zero_flow (R2-2) checks one-sided slopes at the knots in both types; tests/darcy.rs friction_continuous_at_knots passes. |
+| D3.7 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. colebrook_endpoint_domains (R2-2) checks the roughness and Re endpoint domains in both types. |
 | D3.8 | yes | tests/sverif.rs: finite_edge_matrix_both_types; tests/friction_explicit.rs: replay_and_properties_f64/f32 checks the Haaland positive-t condition. |
 | D3.9 | yes | tests/sverif.rs: finite_edge_matrix_both_types; fresh_loss_properties_both_types: zero K, positive-only parameters and coefficient scaling |
-| D3.10 | partial | tests/pump.rs: close_flows_keep_the_exponent and three_point_input_errors_name_the_argument; tests/sverif.rs matrices check point ordering; no new near-equal-head oracle. |
-| D3.11 | partial | tests/pump.rs: slope_at_zero_flow covers exponents below/above one; the exact exponent-one zero-flow branch is not separately checked here. |
+| D3.10 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. near_equal_head_fits (R2-2) checks near-equal-head three-point fits in both types. |
+| D3.11 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. one_sided_knot_slopes_and_exponent_one_zero_flow (R2-2) checks the exact exponent-one zero-flow slope; tests/pump.rs slope_at_zero_flow covers the other exponents. |
 | D3.12 | yes | tests/pump_inverse.rs: fixture_rows_f64/f32 checks shutoff errors; tests/sverif.rs matrices validate inverse parameters. |
 | D3.13 | yes | tests/demand.rs: demand_is_continuous_at_both_limits and emitter_flow_and_slope_are_zero_at_and_below_zero; existing demand replays check endpoints. |
 | D3.14 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks inward/outward and crossing steps at both limits. |
 | D3.15 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks period repetition; tests/tank.rs replays cover pattern boundaries. |
-| D3.16 | partial | tests/sverif.rs: both matrices check curve coordinates and query domains; exhaustive short/duplicate/decreasing curve-before-query ordering is not rechecked here. |
+| D3.16 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. curve_errors_come_before_query_errors (R2-2) checks short, duplicate and decreasing curves before query errors. |
 | D3.17 | yes | tests/sverif.rs: finite_edge_matrix_both_types covers zero inflow and fresh_storage_and_pump_properties_both_types checks zero-flow steps and endpoint events. |
 | D3.18 | yes | tests/gga.rs: errors_and_slice_names checks the closed-pipe island and fixture_networks_conserve_flow_and_head checks fixed-to-fixed pipes. |
-| D3.19 | partial | tests/gga.rs: errors_and_slice_names checks work/heads/flows; tests/eps.rs: wrong_slices_and_inputs_are_named checks EPS buffers; exhaustive topology validation remains unverified. |
+| D3.19 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. topology_validation_names_the_first_field (R2-2) checks topology validation and the first named field; tests/gga.rs and tests/eps.rs check the buffers. |
 | D3.20 | yes | tests/gga.rs: errors_and_slice_names checks NoConvergence { iterations: 1 } and callback error propagation. |
 | D3.21 | yes | tests/sverif.rs: eps_properties_both_types checks full tank clamping with continuing flow and rejects invalid steps, step durations and patterns. |
-| D3.22 | partial | tests/inp.rs: replay_f64/f32 exercises comments, tabs, mixed case and round-trip values; planted_error_lines checks fixture parse lines. No new parser case duplicates these tests. |
+| D3.22 | yes | Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. reader_lexical_and_error_cases (R2-2) checks reader lexical and error cases; tests/inp.rs replay_f64/f32 and planted_error_lines pass. |
 | D3.23 | yes | tests/sverif.rs matrices and representable_loss_survives_resistance_overflow cover InvalidInput/NoValue; tests/gga.rs: errors_and_slice_names covers Singular/NoConvergence/Parse propagation; tests/inp.rs: planted_error_lines reaches parser errors. |
 | D4.1 | yes | tests/sverif.rs: fresh_loss_properties_both_types: signed sweep for all four loss laws; bitwise oddness and numerically equal slopes |
 | D4.2 | yes | tests/sverif.rs: fresh_loss_properties_both_types: length scaling, resistance form, n*h/q slope, diameter and C monotonicity |
@@ -88,31 +88,31 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D4.14 | yes | tests/sverif.rs: call_network and eps_properties_both_types use solve, which checks independent continuity and energy residuals on fresh single-junction trees. |
 | D4.15 | yes | tests/sverif.rs: eps_properties_both_types checks step zero against a separate solve and signed volume balance at each step. |
 | D4.16 | yes | tests/inp.rs: replay_f64/f32 also runs round_trip on independently authored TEXT, including values, units and node indices. |
-| D5.1 | partial | F1: capi/tests/replay.rs covers 12 functions in both precisions; workspace ABI tests and C smoke pass, but replay does not cover every C function. See binding inventory below. |
+| D5.1 | partial | F1, recheck 3: capi/tests/replay.rs (R2-3) replays 18 functions in f64 and f32 and lists 13 fixture functions in its EXCLUDED table with a reason each (see binding inventory below). The statement asks for every name, so the excluded functions stay open. |
 | D5.2 | yes | capi/tests/mutants_1_fault_of.rs every_kind_name_keeps_its_numeric_kind_with_position_bits checks kinds 0-8 and high position bits; C smoke checks version. |
-| D5.3 | partial | F1: C detail/kind regressions pass; capi replay maps only InvalidInput and NoValue. A kind-name test does not prove every failure path or detail field. |
-| D5.4 | partial | F1: mutants_1_fault_of boundary tests verify unchanged outputs on failure and zero detail on success for gain/pipe calls; exhaustive all-entry-point coverage remains absent. |
+| D5.3 | partial | F1, recheck 3: mutants_1_fault_of.rs (R2-3) checks Singular, Parse, zeroed success detail and null detail through C calls; smoke.c checks panic/unknown decoding only. NoConvergence has no public C witness (fault_of only), so the row stays partial. |
+| D5.4 | partial | F1, recheck 3: sentinel and zeroed-detail checks exist in capi/tests/mutants_1_fault_of.rs for gain/pipe, law, ldlt_solve and inp_counts calls; no sentinel check was found for the network and simulation entry points (gga_solve, eps_run, inp_read). |
 | D5.5 | yes | wasm workspace given_catalogue_when_checked_then_matches_c_exports and both given_all_functions_when_called_then_core_bits tests pass; Node replay checks every catalogue index in both precisions. |
 | D5.6 | yes | wasm both-precision all-functions Rust tests pass; Node replay compares native core bits for every fixture function/output. |
 | D5.7 | yes | wasm all-functions tests and Node replay include structural functions and both precisions; check-types.mjs compiles the public interface. |
 | D5.8 | yes | wasm both-precision all-functions tests and Node replay cover the remaining catalogue; fixture stream requires every function index. |
-| D5.9 | partial | F1: workspace given_bad_calls_when_run_then_empty_results_and_status_100 and given_core_errors_when_run_then_c_code_and_detail_per_module pass. Node replay does not explicitly trigger every status 0-8 and BAD_CALL through FluidNetworkError. |
+| D5.9 | partial | F1, recheck 3: wasm/tests/replay.mjs (R2-4) checks FluidNetworkError for invalid_input and BAD_CALL in both precisions. The other reachable core kinds (Singular, NoConvergence, NoValue, Parse) have no Node witness. |
 | D5.10 | yes | Go headloss replay test covers the eleven numerical functions in both precisions; gate go test -race exercises the package. |
 | D5.11 | yes | Go demand_test.go, pump_test.go and tank_test.go replays cover both precisions; gate go test -race exercises the package. |
 | D5.12 | yes | Go model/linalg/gga/eps/inp tests exercise structural APIs and both-type fixture replays; gate go test -race exercises the package. |
 | D5.13 | yes | Go model_test.go checks nodes, validation and defaults; inp_part5_test.go checks law dispatch; gate go test -race exercises the package. |
 | D5.14 | yes | Go TestErrors checks every typed error field, text, errors.Is and errors.As; solver/parser tests exercise returned errors. The replay helper still lacks a NoConvergence branch. |
-| D5.15 | SKIPPED | F1: Python replay source has all 34 names and both precisions, but the declared gate has no Python binding test step. No Python test run is claimed. |
-| D5.16 | SKIPPED | F1: Python exceptions have no executed check in the declared gate; reading compare_row does not prove all eight exception mappings. |
-| D5.17 | partial | F1: C, wasm and Go coverage rechecked as above; Python runtime replay remains unexecuted. Missing C functions/error variants are listed below; no crate is assigned F for an absent addition. |
-| D6.1 | partial | F1: gate public-function docs checker passes required Usage/Errors/Examples/See also sections; tests/doc_examples.rs checks the root function units index. Per-field dimensional/range/error inventory is not exhaustive. |
+| D5.15 | SKIPPED | F1, recheck 3: retried. The capi library and fixture results built; the Python replay command needs RICEMATH_FLUID_NETWORK_LIB and RICEMATH_FLUID_NETWORK_RESULTS set, and this session's sandbox refused a command that sets them. The replay of 34 functions was not executed. |
+| D5.16 | SKIPPED | F1, recheck 3: retried with D5.15; same runtime blocker. The eight exception mappings have no executed check. |
+| D5.17 | partial | F1, recheck 3: C exclusions are listed with reasons, wasm and Go inventories are recorded below; the Python runtime replay remains unexecuted (D5.15). |
+| D6.1 | partial | F1, recheck 3: public_item_inventory_matches_report (R2-5) passes. It records model::work_len without an Errors section and no units statement in demand, eps, gga and tank. Fields, types and constants are not in the crosswalk. |
 | D6.2 | yes | Read spec citation blocks: all 16 specs use locator missing and read none, consistent with PROVENANCE.md. No direct reading or fabricated source locator is claimed. |
-| D6.3 | partial | F1: binding-level f32 statements are recorded below; this does not establish a precision statement on every public function, type and field. |
-| D6.4 | partial | F1: 41 core doctests and tests/doc_examples.rs run successfully; there is no complete per-public-item example inventory (types, fields and constants included). |
+| D6.3 | partial | F1, recheck 3: the f32 rule is stated per binding and for the core trait (section below); no per-function precision statement was found in the docs. |
+| D6.4 | partial | F1, recheck 3: each of the 34 pub fn has a Rust doctest (R2-5 inventory); public types, fields and constants have no listed compiling example, and the C and Node example item maps are not written. |
 | D6.5 | yes | README.md solver/EPS/reader paragraphs state dense small/medium scope, caller data, fixed clamped steps and unchanged input units, and expressly disclaim network adequacy. |
 | D7.1 | yes | tools/check_fixtures.py: 13 files match MANIFEST. Read fresh_points.py: no crate calls; regeneration with mpmath 1.4.1 compares byte-identical via cmp. |
 | D7.2 | yes | R2-6: per-function bound, scale class and measured headroom are recorded in "Bound audit (R2-6)" (tests/sverif.rs bound_audit_records_each_scale_and_every_mismatch); the spec rows use the same k (eps scale + tiny) form. Unresolved mismatches: none. |
-| D7.3 | partial | F1: R2-6 records O/S/X/P evidence or an explicit exception per function in "Route coverage (R2-6)" (tests/sverif.rs route_coverage_and_ignored_tests_are_recorded). Fresh S covers only gga_solve and eps_run; the other functions rely on the fixture header S, so the row stays partial. |
+| D7.3 | partial | F1, recheck 3: route_coverage_and_ignored_tests_are_recorded passes. Fresh S covers only gga_solve and eps_run; the scalar S retry (16 functions, 96 calls) is a command, not a test; the other functions rely on the fixture header S. |
 | D7.4 | yes | No fresh X is claimed for reader/EPS/composite laws; missing package routes and component-only checks are explicitly distinguished below. |
 | D7.5 | yes | R2-6: no ignored test exists (scanned by route_coverage_and_ignored_tests_are_recorded); each function has route evidence or a named exception in "Route coverage (R2-6)". |
 | D7.6 | yes | R2-6: tests/sverif.rs isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms rejects wrong signs, wrong slopes, wrong friction-law and flow-regime branches, another pipe law and f32-arithmetic forms at the replay bound in both types, with no production change; tests/replay_guard.rs keeps the unstable resistance and three-point checks. |
@@ -128,8 +128,9 @@ This is a validation-coverage finding; no new production defect was demonstrated
 There were no ignored tests to turn on, and no failing numerical test to keep ignored.
 Follow-ups must add the missing checks rather than invent an ignored regression name.
 
-Remaining D3 gaps retain their original descriptions and grade B: D3.4, D3.6, D3.7,
-D3.10, D3.11, D3.16, D3.19 and D3.22. Existing checks pass but do not establish the entire statement.
+Recheck 3 closes D2.24, D3.4, D3.6, D3.7, D3.10, D3.11, D3.16, D3.19 and D3.22 (yes, evidence in
+the table). F1 stays open with grade B for D1.10, D5.1, D5.3, D5.4, D5.9, D5.15, D5.16, D5.17, D6.1,
+D6.3, D6.4 and D7.3. No ignored test exists and no numerical defect was found.
 
 F2 (closed): R2-6 changed matlab/tests/test_pkg.m to take its temporary output outside the checkout when TMPDIR is repository-local; build_pkg still rejects checkout output. The gate is green.
 
@@ -358,4 +359,15 @@ Perl passed its 4353 tests. MATLAB replay compared 2826 bound rows without diffe
 
 Edge coverage (FNET-SVERIF-FIX-R2-2): `tests/sverif.rs` now has explicit tests for per-function result overflow, one-sided knot slopes, exponent-one zero-flow slope, Colebrook endpoint domains, near-equal-head fits, curve-before-query errors, topology validation and reader lexical cases, in both float types. No numerical defect was found, so no ignored test was added.
 
-SVERIF: B 2026-12-06 f38dd0d8256aff76567c6f532683be8292e4a7c4
+## Recheck 3
+
+- `cargo test --offline --test sverif`: 28 passed, 0 failed, 0 ignored (0.05 s). No test was ignored before
+  this row, so no ignore attribute was removed.
+- Python retry: `cargo build --offline --release -p ricemath-fluid-network-capi` and the wasm
+  `fixture_results` example ran; the pytest command with the two environment variables was refused by the
+  sandbox of this session. D5.15 and D5.16 stay SKIPPED with that reason.
+- D1.10 stays SKIPPED: the provenance rule forbids reading the solver sources.
+- Grade by crate: core B (D6, D7.3); C B (D5.1, D5.3, D5.4); wasm B (D5.9); Go B (D5.17);
+  Python B (D5.15, D5.16 SKIPPED).
+
+SVERIF: B 2026-12-06 508ef5b8a39acb594a2598f190af99f6244c39e1
