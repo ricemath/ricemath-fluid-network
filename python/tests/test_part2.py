@@ -187,6 +187,6 @@ def test_error(row: list[str]) -> None:
         _call(row)
     error = caught.value
     EQ(error.status, int(row[6]))
-    CASE.assertIn(row[7], {"-", error.name})
-    CASE.assertIsInstance(error.position, int)
-    CASE.assertTrue(error.reason)
+    assert row[7] in {"-", error.name}
+    assert isinstance(error.position, int)
+    assert error.reason
