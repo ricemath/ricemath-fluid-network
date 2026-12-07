@@ -338,7 +338,7 @@ def scipy_eps(model: dict) -> list:
     levels = [t[1] for t in model["tanks"]]
     hs, qs, ls = [], [], [list(levels)]
     for s in range(model["steps"]):
-        idx = int(math.floor(model["dt"] * s / model["pattern_step"])) % len(model["pattern"])
+        idx = math.floor(model["dt"] * s / model["pattern_step"]) % len(model["pattern"])
         junctions = [(e, d * model["pattern"][idx]) for e, d in model["junctions"]]
         fixed = [*model["reservoirs"], *(t[0] + lv for t, lv in zip(model["tanks"], levels))]
         h, q = scipy_heads(junctions, fixed, model["pipes"])
@@ -356,6 +356,18 @@ def scipy_eps(model: dict) -> list:
     return [v for group in (hs, qs, ls) for step in group for v in step]
 
 
+def scipy_pump_flow(h0: float, r: float, c: float, speed: float, head: float) -> float:
+    """Route X: solve the inverse pump curve for the flow with scipy brentq."""
+    opt = importlib.import_module("scipy.optimize")
+    gap = speed**2 * h0 - head
+
+    def curve(q: float) -> float:
+        return speed**2 * h0 - r * speed ** (2 - c) * q**c - head
+
+    return opt.brentq(curve, 0, (gap / (r * speed ** (2 - c))) ** (1 / c) * 4 + 1,
+                      xtol=1e-15, rtol=1e-15)
+
+
 def route_rows(kept: dict) -> list:
     """Return comment rows for the independent numpy/scipy routes (X and S) and the sizes."""
     rows = []
@@ -364,17 +376,12 @@ def route_rows(kept: dict) -> list:
         rows.append("#ROUTE\tfluids\tAVAILABLE\tno fluids counterpart of these functions is called")
     except ImportError as err:
         rows.append(f"#ROUTE\tfluids\tUNAVAILABLE\t{type(err).__name__}: {err}")
-    opt = importlib.import_module("scipy.optimize")
     for a in kept["pump_flow_at_head"]:
-        h0, r, c, speed, head = a
-        gap = speed**2 * h0 - head
-        q = opt.brentq(lambda q: speed**2 * h0 - r * speed ** (2 - c) * q**c - head,
-                       0, (gap / (r * speed ** (2 - c))) ** (1 / c) * 4 + 1,
-                       xtol=1e-15, rtol=1e-15)
+        q = scipy_pump_flow(*a)
         rows.append(f"#ROUTE\tX_numpy_scipy\tpump_flow_at_head\t{','.join(map(repr, a))}\t{q!r}")
-    for name in ("gga_solve", "eps_run"):
-        for a in kept[name]:
-            if name == "gga_solve":
+    for fn in ("gga_solve", "eps_run"):
+        for a in kept[fn]:
+            if fn == "gga_solve":
                 junctions = list(zip(a[5:9:2], a[6:9:2], strict=True))
                 offset, tail = 10, 0
             else:
@@ -383,14 +390,14 @@ def route_rows(kept: dict) -> list:
                      for j in range(offset, len(a) - tail, 7)]
             for p in pipes:
                 p["s"], p["e"] = int(p["s"]), int(p["e"])
-            if name == "gga_solve":
+            if fn == "gga_solve":
                 h, q = scipy_heads(junctions, [a[9]], pipes)
                 vals = [*h, *q]
             else:
                 vals = scipy_eps({"junctions": junctions, "reservoirs": [a[12]],
                                   "tanks": [a[13:18]], "pipes": pipes, "steps": int(a[6]),
                                   "dt": a[7], "pattern_step": a[8], "pattern": a[-3:]})
-            rows.append(f"#ROUTE\tS_scipy_roots\t{name}\t{','.join(map(repr, a))}\t"
+            rows.append(f"#ROUTE\tS_scipy_roots\t{fn}\t{','.join(map(repr, a))}\t"
                         f"{','.join(repr(v) for v in vals)}")
     rng = Lcg(77)
     sizes = [(0, 0), (1, 1), (2, 3), (4096, 10000), (2**31 - 1, 5)]
