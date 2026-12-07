@@ -229,7 +229,16 @@ def fresh_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
         return [q, -q / (c * gap)]
     if name.startswith("curve_tank_") or name == "tank_fill_time":
         return tank_oracle(name, a, mp)
-    return model_oracle(name, args, oracle, mp)
+    if name == "pump_curve_three_points":
+        result = oracle.pump_curve_three_points(*args)
+        independent = oracle.pump_curve_three_points_s(*args)
+        if any(abs(x - y) > mp.mpf("1e-40") * max(1, abs(x))
+               for x, y in zip(result, independent, strict=True)):
+            msg = "fresh pump fit O/S disagreement"
+            raise ValueError(msg)
+    else:
+        result = model_oracle(name, args, oracle, mp)
+    return result
 
 
 def tank_oracle(name: str, a: list, mp: object) -> object:
@@ -302,6 +311,12 @@ def network_oracle(name: str, args: tuple, oracle: object) -> list:
     if name == "gga_solve":
         heads, flows = oracle.gga_solve(
             {"junctions": junctions, "fixed": [args[9]], "pipes": pipes})
+        independent = oracle.gga_solve_s(
+            {"junctions": junctions, "fixed": [args[9]], "pipes": pipes}, (heads, flows))
+        for x, y in zip([*heads, *flows], [*independent[0], *independent[1]], strict=True):
+            if abs(x - y) > oracle.mpf("1e-40"):
+                msg = "fresh network O/S disagreement"
+                raise ValueError(msg)
         return [*heads, *flows]
     result = oracle.eps_run({"junctions": junctions, "reservoirs": [args[12]],
                              "tanks": [args[13:18]], "pipes": pipes, "steps": int(args[6]),
@@ -334,8 +349,8 @@ def main() -> None:
     today = dt.datetime.now(tz=dt.UTC).date()
     head = f"# generator: tools/sverif/fresh_points.py {today} mpmath {mpmath.__version__}"
     lines = [f"{head} upstream {version}",
-             "# scalar bound: 256*(eps*abs(o)+tiny); network bound: "
-             "16384*(eps*max(abs(output class))+tiny), following PLAN.md",
+             ("# scalar bound: 256*(eps*abs(o)+tiny); network bound: "
+             "16384*(eps*max(abs(output class))+tiny), following PLAN.md"),
              "# flow_unit_factor enumerates all ten codes; codes are not fresh numerical inputs"]
     for name, cands in (draws(rng) | remaining_draws(rng)).items():
         kept = 0
@@ -351,6 +366,7 @@ def main() -> None:
             except oracle.InvalidError:
                 continue
             vals = result if isinstance(result, list) else [result]
+            taken.add((name, args))
             kept += 1
             up = upstream(name, args, ns.upstream_src)
             shown = ",".join(repr(a) for a in args)

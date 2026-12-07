@@ -231,6 +231,7 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
             pipe_ids: &mut pipe_ids,
         },
     )?;
+    let suffix = text.lines().nth(1).unwrap().strip_prefix("fresh ").unwrap();
     for (ids, prefix) in [
         (&junction_ids, "J"),
         (&reservoir_ids, "R"),
@@ -238,7 +239,7 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
         (&pipe_ids, "P"),
     ] {
         assert_eq!(ids.len(), 1);
-        assert!(ids[0].starts_with(prefix) && ids[0].len() == 2);
+        assert_eq!(ids[0], format!("{prefix}{suffix}"));
         assert!(text.contains(ids[0]));
     }
     let (j, r, t, p) = (junctions[0], reservoirs[0], tanks[0], pipes[0]);
@@ -412,6 +413,8 @@ fn remaining_functions_have_fresh_points() {
         "inp_counts",
         "inp_read",
         "ldlt_solve",
+        "work_len",
+        "flow_unit_factor",
     ] {
         assert!(
             all.iter().filter(|p| p.function == name).count() >= 6,
@@ -430,4 +433,59 @@ fn shared_decoder_fixture_control() {
         .counts()
         .0 > 0
     );
+}
+
+#[test]
+fn fresh_points_do_not_repeat_fixture_calls() {
+    // Given generated calls, when normalized to fixture arguments, then none repeat numeric data.
+    let mut fixtures = common::rows::<f64>();
+    fixtures.extend(common::rows::<f32>());
+    for p in points().iter().filter(|p| p.function != "flow_unit_factor") {
+        for row in fixtures
+            .iter()
+            .filter(|r| r.function == p.function && r.error.is_none())
+        {
+            let args = if matches!(
+                p.function.as_str(),
+                "hazen_williams_loss"
+                    | "darcy_weisbach_loss"
+                    | "manning_loss"
+                    | "minor_loss"
+                    | "pump_curve_one_point"
+                    | "pump_curve_three_points"
+                    | "pump_gain"
+                    | "emitter_flow"
+                    | "pressure_demand"
+                    | "pipe_loss"
+            ) {
+                &row.args[1..]
+            } else {
+                &row.args[..]
+            };
+            assert_ne!(p.args, args, "repeated fixture call {}", p.function);
+        }
+    }
+}
+
+fn pivot_checks<T: Float>() {
+    let mut matrix = [T::ONE, T::ONE, T::ONE, T::ONE];
+    let mut rhs = [T::ONE, T::ONE];
+    assert!(matches!(
+        ricemath_fluid_network::linalg::ldlt_solve(&mut matrix, &mut rhs),
+        Err(Error::Singular { junction: 1 })
+    ));
+    let tiny_pivot = T::from_f64(512.0) * T::EPSILON;
+    let off = (T::ONE - tiny_pivot).sqrt();
+    let mut matrix = [T::ONE, off, off, T::ONE];
+    assert!(matches!(
+        ricemath_fluid_network::linalg::ldlt_solve(&mut matrix, &mut rhs),
+        Err(Error::Singular { junction: 1 })
+    ));
+}
+
+#[test]
+fn ldlt_rejects_singular_and_small_relative_pivots() {
+    // Given singular or sub-threshold SPD pivots, when factored, then the pivot is rejected.
+    pivot_checks::<f64>();
+    pivot_checks::<f32>();
 }
