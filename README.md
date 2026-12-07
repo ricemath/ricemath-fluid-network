@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 15:18:00 UTC
+Updated: 2026-12-07 21:20:58 UTC
 Development branch: `dev-001`
-Commits main..dev-001: 100
-Commits to the 500 close: 400
+Commits main..dev-001: 105
+Commits to the 500 close: 395
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 102 | 0 | 0 | 0 |
+| 107 | 1 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `FNET-PYTHON-PYO3-PYRMFLUIDNETWORK-3`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
