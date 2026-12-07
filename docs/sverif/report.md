@@ -1,29 +1,30 @@
 # SVERIF report
 
-Base commit: a48ddb5bc50dab8cee4201c1485aca9092840606
+Base commit: f38dd0d8256aff76567c6f532683be8292e4a7c4
 
 Fresh calls for 31 functions replay in both types (`tests/sverif.rs`). Each has six
 calls, rounded to f32 before evaluation. The generator rejects fixture/data duplicates.
 Scalar bounds: `256*(eps*abs(o)+tiny)`; network bounds: `16384*(eps*class_max+tiny)`.
-Evidence below describes numerical checks; other routes remain SKIPPED.
+Recheck 1 distinguishes successful checks from remaining route and coverage gaps.
+No implementation or generated fixture was changed.
 
 The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run for f64 and f32. Production code is unchanged. Remaining gaps are identified in the table.
 
 | Id | Result | Evidence |
 |---|---|---|
-| D1.1 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.2 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.3 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.4 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.5 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.6 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.7 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.8 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.9 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.10 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D1.11 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
+| D1.1 | yes | tests/sverif.rs compiles both Float types and model/result structures; src/model.rs and src/error.rs declarations match G3 and the model scope; workspace tests pass. |
+| D1.2 | yes | src/linalg.rs unit tests exercise LDLT in both types; model checks and tests/sverif.rs compile the promised caller-slice interfaces. The former tests/linalg.rs reference was incorrect. |
+| D1.3 | yes | tests/sverif.rs oracle_call compiles the seven spec interfaces for both types; all fresh_points_both_types calls pass. |
+| D1.4 | yes | tests/sverif.rs oracle_call compiles pump/demand interfaces for both types; fresh replay passes. |
+| D1.5 | yes | tests/sverif.rs oracle_call compiles tank/pattern interfaces for both types; fresh replay passes. |
+| D1.6 | yes | tests/sverif.rs solve_network/solve_eps compile Law, GGA and EPS caller buffers for both types; fresh replay passes. |
+| D1.7 | yes | tests/inp.rs replay_f64/f32 and exact_unit_definitions exercise the public reader types and functions; workspace tests pass. |
+| D1.8 | yes | tests/sverif.rs imports later friction/pump functions through their modules; all both-type calls compile and replay. |
+| D1.9 | yes | tests/sverif.rs imports all five tank additions through tank; both-type calls compile and replay. |
+| D1.10 | SKIPPED | F1 remains open: PROVENANCE.md classifies solver sources as not read; no permitted upstream inventory is available. No download or solver call was made. |
+| D1.11 | yes | README.md scope paragraphs describe pipes-only solving, dense small/medium networks, fixed steps and the six-section reader; PLAN.md scope cuts remain explicit. |
 | D1.12 | yes | grep of todo!/unimplemented!/panic! in src/ found none; tools/check_specs.py ran (see gate); public-function docs lint ok |
-| D1.13 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
+| D1.13 | yes | Cargo.toml has libm only; src/lib.rs forbids unsafe and selects no_std; gate checks std/no_std, clippy and the microcontroller build. No alloc/Vec/Box use in src. |
 | D2.1 | yes | tests/sverif.rs fresh_points_both_types: hazen_williams_resistance and loss, 6 and 12 values vs route O |
 | D2.2 | yes | tests/sverif.rs fresh_points_both_types: reynolds, 6 points vs route O |
 | D2.3 | yes | tests/sverif.rs fresh_points_both_types: darcy_friction_factor, 6 points at both knots and main range |
@@ -43,11 +44,11 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D2.17 | yes | tests/sverif.rs: tank_fill_time, curve_tank_fill_time and curve_tank_step: six calls each, signed inflows, directional limits, interior steps and both volume clamps |
 | D2.18 | yes | tests/sverif.rs: pipe_loss: six signed-flow calls covering every Law with positive minor coefficients; both outputs compared with independent major-plus-minor oracle sums |
 | D2.19 | yes | tests/sverif.rs: gga_solve: six fresh two-junction loop networks, all heads and flows replayed against the 60-digit gradient oracle |
-| D2.20 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
+| D2.20 | yes | src/gga.rs:215-251 initializes open flows to area (1 m/s), floors slopes at max(sqrt(eps)*largest, MIN_POSITIVE), and requires change and last <= tolerance. Existing slope_floor_uses_largest_open_derivative passes. |
 | D2.21 | yes | tests/sverif.rs: eps_run: six fresh reservoir/tank/junction models, three hydraulic steps with changing demand factors; every head, flow, initial and final level replayed against route O |
 | D2.22 | yes | tests/sverif.rs: inp_counts and inp_read: six fresh ASCII texts encoded in TSV, all six supported sections; every count and numeric field, options and open/closed statuses checked |
 | D2.23 | yes | tests/inp.rs: flow_unit_factor: fixture replay checks all ten fixed unit variants against the exact-definition oracle; fixed codes are not fresh inputs |
-| D2.24 | SKIPPED | tests/sverif.rs: Six fresh SPD solves pass in both types; tests/linalg.rs covers workspace and pivot checks. Integer-size overflow behavior remains SKIPPED in this row |
+| D2.24 | partial | F1: six fresh SPD replays pass in both types; src/linalg.rs unit tests cover pivots and short workspace. work_len uses the documented unchecked size formula; overflow counts are outside its documented domain, and no overflow test was added. |
 | D3.1 | yes | tests/sverif.rs: every_nonfinite_argument_f64/f32 checks each scalar and nested float field; eps_properties_both_types covers EPS pattern and time steps. |
 | D3.2 | yes | tests/sverif.rs: finite_edge_matrix_both_types: each argument alone at signed zero, -1, signed smallest subnormal and signed largest finite; domain errors distinguished from NoValue; successful outputs checked finite |
 | D3.3 | yes | tests/sverif.rs: first_invalid_argument_across_the_matrix; tests/law.rs: invalid_inputs_and_check_order. |
@@ -87,45 +88,48 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D4.14 | yes | tests/sverif.rs: call_network and eps_properties_both_types use solve, which checks independent continuity and energy residuals on fresh single-junction trees. |
 | D4.15 | yes | tests/sverif.rs: eps_properties_both_types checks step zero against a separate solve and signed volume balance at each step. |
 | D4.16 | yes | tests/inp.rs: replay_f64/f32 also runs round_trip on independently authored TEXT, including values, units and node indices. |
-| D5.1 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.2 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.3 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.4 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.5 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.6 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.7 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.8 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.9 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.10 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.11 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.12 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.13 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.14 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.15 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.16 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D5.17 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D6.1 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D6.2 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D6.3 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D6.4 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D6.5 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D7.1 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D7.2 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D7.3 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D7.4 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D7.5 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D7.6 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
+| D5.1 | partial | F1: capi/tests/replay.rs covers 12 functions in both precisions; workspace ABI tests and C smoke pass, but replay does not cover every C function. See binding inventory below. |
+| D5.2 | yes | capi/tests/mutants_1_fault_of.rs every_kind_name_keeps_its_numeric_kind_with_position_bits checks kinds 0-8 and high position bits; C smoke checks version. |
+| D5.3 | partial | F1: C detail/kind regressions pass; capi replay maps only InvalidInput and NoValue. A kind-name test does not prove every failure path or detail field. |
+| D5.4 | partial | F1: mutants_1_fault_of boundary tests verify unchanged outputs on failure and zero detail on success for gain/pipe calls; exhaustive all-entry-point coverage remains absent. |
+| D5.5 | yes | wasm workspace given_catalogue_when_checked_then_matches_c_exports and both given_all_functions_when_called_then_core_bits tests pass; Node replay checks every catalogue index in both precisions. |
+| D5.6 | yes | wasm both-precision all-functions Rust tests pass; Node replay compares native core bits for every fixture function/output. |
+| D5.7 | yes | wasm all-functions tests and Node replay include structural functions and both precisions; check-types.mjs compiles the public interface. |
+| D5.8 | yes | wasm both-precision all-functions tests and Node replay cover the remaining catalogue; fixture stream requires every function index. |
+| D5.9 | partial | F1: workspace given_bad_calls_when_run_then_empty_results_and_status_100 and given_core_errors_when_run_then_c_code_and_detail_per_module pass. Node replay does not explicitly trigger every status 0-8 and BAD_CALL through FluidNetworkError. |
+| D5.10 | yes | Go headloss replay test covers the eleven numerical functions in both precisions; gate go test -race exercises the package. |
+| D5.11 | yes | Go demand_test.go, pump_test.go and tank_test.go replays cover both precisions; gate go test -race exercises the package. |
+| D5.12 | yes | Go model/linalg/gga/eps/inp tests exercise structural APIs and both-type fixture replays; gate go test -race exercises the package. |
+| D5.13 | yes | Go model_test.go checks nodes, validation and defaults; inp_part5_test.go checks law dispatch; gate go test -race exercises the package. |
+| D5.14 | yes | Go TestErrors checks every typed error field, text, errors.Is and errors.As; solver/parser tests exercise returned errors. The replay helper still lacks a NoConvergence branch. |
+| D5.15 | SKIPPED | F1: Python replay source has all 34 names and both precisions, but the declared gate has no Python binding test step. No Python test run is claimed. |
+| D5.16 | SKIPPED | F1: Python exceptions have no executed check in the declared gate; reading compare_row does not prove all eight exception mappings. |
+| D5.17 | partial | F1: C, wasm and Go coverage rechecked as above; Python runtime replay remains unexecuted. Missing C functions/error variants are listed below; no crate is assigned F for an absent addition. |
+| D6.1 | partial | F1: gate public-function docs checker passes required Usage/Errors/Examples/See also sections; tests/doc_examples.rs checks the root function units index. Per-field dimensional/range/error inventory is not exhaustive. |
+| D6.2 | yes | Read spec citation blocks: all 16 specs use locator missing and read none, consistent with PROVENANCE.md. No direct reading or fabricated source locator is claimed. |
+| D6.3 | partial | F1: binding-level f32 statements are recorded below; this does not establish a precision statement on every public function, type and field. |
+| D6.4 | partial | F1: 41 core doctests and tests/doc_examples.rs run successfully; there is no complete per-public-item example inventory (types, fields and constants included). |
+| D6.5 | yes | README.md solver/EPS/reader paragraphs state dense small/medium scope, caller data, fixed clamped steps and unchanged input units, and expressly disclaim network adequacy. |
+| D7.1 | yes | tools/check_fixtures.py: 13 files match MANIFEST. Read fresh_points.py: no crate calls; regeneration with mpmath 1.4.1 compares byte-identical via cmp. |
+| D7.2 | partial | F1: fresh replay uses scalar 256 and network 16384 multipliers; per-spec/per-output tolerance audit remains incomplete. Successful replay alone does not prove this criterion. |
+| D7.3 | partial | F1: fresh generator calls independent tools/oracle formulas, and fresh P checks use conservation/scaling; fresh pump/network S and tank integration routes have not been rerun. |
+| D7.4 | yes | No fresh X is claimed for reader/EPS/composite laws; missing package routes and component-only checks are explicitly distinguished below. |
+| D7.5 | partial | F1: no ignored SVERIF tests exist; O replay covers 31 functions. Fresh X and independent S coverage is incomplete, so a green replay is not full route coverage. |
+| D7.6 | partial | F1: existing C a_wrong_core_function_is_named, Go TestReplayRejectsAWrongResult and Rust mutation regressions reject selected wrong results. No exhaustive isolated wrong-sign/derivative/branch/unstable-formula audit was performed. |
 | D7.7 | yes | fresh_points.tsv header names script, UTC date, actual mpmath version and bounds; generator normalizes fixture vector indices and excludes numeric fixture/data calls |
-| D7.8 | SKIPPED | tools/gate.sh exited 1 at XLL: UDF harness under wine: wineserver mkdir under /run/user/1000/wine failed (read-only filesystem). Every preceding gate check passed; no GATE GREEN is claimed |
+| D7.8 | SKIPPED | Gate recheck is running; final command outcome will replace this entry before handoff. |
 
 ## Findings
 
-F1 (grade B): statements still marked SKIPPED were not checked. The edge/property follow-up covers D3 and D4 as listed above; Rows marked partial retain the explicitly listed coverage gaps. Reason: time limit of the row (40 minutes, 30 turns); tools missing are listed below. Proof: the table. No wrong result was found in the 9 functions checked; no C, D or F finding exists, so no test is ignored (`cargo test --offline --test sverif -- --ignored` runs 0 tests).
+F1 (grade B, open): the original coverage finding remains open for every partial or SKIPPED row above.
+Fresh O replay and D3/D4 property additions pass; D1 API compile checks, D2.20 inspection,
+C metadata, wasm replay, Go tests, citation declarations and release scope checks are closed with the row evidence.
+This is a validation-coverage finding; no new production defect was demonstrated and no implementation was fixed.
+There were no ignored tests to turn on, and no failing numerical test to keep ignored.
+Follow-ups must add the missing checks rather than invent an ignored regression name.
 
-Fresh route X (fluids/scipy), pump/network route S, tank integration, EPS roots, D2.20 internals and D2.24 size overflow remain SKIPPED.
-Tank references reuse tools/oracle/gen_tank_time.py exact-rational calculations; mpmath/numpy came from cached wheels without network access.
-Focused replay: seven tests pass in 0.03 seconds. Pyright, Ruff and Rust clippy pass.
-Regeneration to a separate target file compares byte-identical with the TSV.
+Remaining D3 gaps retain their original descriptions and grade B: D3.4, D3.6, D3.7,
+D3.10, D3.11, D3.16, D3.19 and D3.22. Existing checks pass but do not establish the entire statement.
 
 ## Binding replay coverage (fix 3, read on the base)
 
@@ -151,18 +155,16 @@ Uncovered error variants:
 - docs/go.md and `go/float.go`: float32 abs, floor and sqrt are exact; powf, ln, ln1p, log10 and exp compute in f64 and round once. Go is the only binding that computes in f64 and rounds once; its results are not bit-identical to Rust.
 - docs/perl.md and docs/matlab.md: native f32 in the caller's type; MATLAB says it is not a double computation rounded.
 
-## Tools that were missing
+## Recheck commands and route availability
 
-- mpmath: not installed; installed once into target/sverif-venv (download worked).
-- fluids, numpy, scipy: SKIPPED, no upstream source given, so the upstream column holds `-`.
-- cargo public-api: SKIPPED, not installed.
-- cargo llvm-cov: installed, but not run (coverage is not correctness evidence): SKIPPED.
-- Binding replay tests (capi, go, python, D5): SKIPPED, not run here; replay coverage was read as described above.
+- `cargo test --offline --locked -j 2 --test sverif`: baseline 12 passed, zero failed/ignored, 0.02 s.
+- System isolated Python cannot import mpmath. The supplied isolated oracle environment imports mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1; importing fluids raises ModuleNotFoundError. No package was downloaded.
+- With that interpreter, `python -I tools/sverif/fresh_points.py --out target/sverif-fresh-points.tsv` exits 0; `cmp target/sverif-fresh-points.tsv tests/sverif/generated/fresh_points.tsv` exits 0. All 31 functions retain six fresh calls in both types.
+- Fresh fluids X is SKIPPED: package absent. Fresh numpy/scipy X, independent pump/network S, tank integration and EPS node-head roots remain SKIPPED: the fresh generator has no such execution path. Installed packages alone do not close those checks.
+- Upstream public API inventory remains SKIPPED under the provenance restrictions. cargo public-api and llvm-cov are optional aids, not substitutes for mathematical route evidence.
+- Binding replay results refer to the core as the ABI reference; this does not count as an independent hydraulic oracle. Python binding tests are outside the declared gate and were not run.
 
-Grade: B.
+Grade: B. Core: B; C: B; wasm: B; Go: B; Python: B (runtime checks SKIPPED).
+Perl, MATLAB, Excel and XLL are exercised by the project gate; this recheck does not extend the D5 inventory to those surfaces.
 
-SVERIF: B 2026-12-06 a48ddb5bc50dab8cee4201c1485aca9092840606
-
-Follow-up validation: all 10 focused tests pass with std and no_std, with no ignored tests; strict Clippy and rustfmt pass. The gate passed Rust, Go, C, WebAssembly, Perl, MATLAB and Excel checks, then the final XLL Wine harness could not start: `wineserver: mkdir /run/user/1000/wine/server-802-16224fb: Read-only file system`. Temporary Go lint caches avoided the default read-only caches. No `GATE GREEN` is claimed. Shared argument metadata and existing integration tests replace duplicate checks; partial rows retain the coverage gaps stated above.
-
-Merge validation: the combined 31-function oracle replay and D3/D4 checks pass all 11 tests in `tests/sverif.rs` with default features and `--no-default-features` (0.01 seconds each, none ignored). Workspace Clippy, formatting, Rust tests and documentation, microcontroller and Go cross builds, C, WebAssembly, Perl, MATLAB and Excel checks passed. A writable cache directory resolved the initial staticcheck cache failure. The gate then stopped at the final XLL Wine harness because Wine could not create its server directory under read-only `/run/user/1000`, even with a writable XDG runtime directory. No `GATE GREEN` is claimed for this merge validation.
+SVERIF: B 2026-12-06 f38dd0d8256aff76567c6f532683be8292e4a7c4
