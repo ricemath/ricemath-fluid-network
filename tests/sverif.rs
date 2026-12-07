@@ -1842,3 +1842,199 @@ fn route_coverage_and_ignored_tests_are_recorded() {
         assert!(entry.is_some_and(|l| l.contains("open finding F")), "{f}");
     }
 }
+
+/// A decimal `(-1)^neg * mag * 10^exp`; `mag` holds base-10 digits, least significant first.
+struct Dec {
+    neg: bool,
+    mag: Vec<u8>,
+    exp: i64,
+}
+
+fn dec(cell: &str) -> Dec {
+    let (neg, body) = cell.strip_prefix('-').map_or((false, cell), |b| (true, b));
+    let (mant, e) = body.split_once(['e', 'E']).unwrap_or((body, "0"));
+    let (int, frac) = mant.split_once('.').unwrap_or((mant, ""));
+    let shift = i64::try_from(frac.len()).expect("digit count");
+    let mag = int
+        .bytes()
+        .chain(frac.bytes())
+        .rev()
+        .map(|b| {
+            assert!(b.is_ascii_digit(), "{cell}: not a decimal");
+            b - b'0'
+        })
+        .collect();
+    Dec {
+        neg,
+        mag,
+        exp: e.trim_start_matches('+').parse::<i64>().expect("exponent") - shift,
+    }
+}
+
+/// The digits of `d` written at the lower or equal exponent `e`.
+fn digits_at(d: &Dec, e: i64) -> Vec<u8> {
+    let pad = usize::try_from(d.exp - e).expect("exponent order");
+    let mut v = vec![0; pad];
+    v.extend_from_slice(&d.mag);
+    v
+}
+
+fn mag_cmp(a: &[u8], b: &[u8]) -> core::cmp::Ordering {
+    let top = |v: &[u8]| v.iter().rposition(|&x| x != 0).map_or(0, |i| i + 1);
+    let (ta, tb) = (top(a), top(b));
+    ta.cmp(&tb)
+        .then_with(|| a[..ta].iter().rev().cmp(b[..tb].iter().rev()))
+}
+
+/// `|a| + |b|` or `||a| - |b||` of two aligned digit vectors.
+fn mag_combine(a: &[u8], b: &[u8], add: bool) -> Vec<u8> {
+    let (hi, lo) = if add || mag_cmp(a, b).is_ge() {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    let mut out = Vec::with_capacity(hi.len().max(lo.len()) + 1);
+    let mut carry = 0_i16;
+    for i in 0..hi.len().max(lo.len()) {
+        let x = i16::from(hi.get(i).copied().unwrap_or(0));
+        let y = i16::from(lo.get(i).copied().unwrap_or(0));
+        let mut v = if add { x + y + carry } else { x - y + carry };
+        carry = 0;
+        if v >= 10 {
+            v -= 10;
+            carry = 1;
+        } else if v < 0 {
+            v += 10;
+            carry = -1;
+        }
+        out.push(u8::try_from(v).expect("digit"));
+    }
+    if carry == 1 {
+        out.push(1);
+    }
+    out
+}
+
+/// `|a| <= |b|`, exactly.
+fn dec_le(a: &Dec, b: &Dec) -> bool {
+    let e = a.exp.min(b.exp);
+    mag_cmp(&digits_at(a, e), &digits_at(b, e)).is_le()
+}
+
+/// True when `|o - s| <= 1e-40 * max(|o|, 1e-100)`, computed exactly in decimal.
+fn within_1e40(o: &Dec, s: &Dec) -> bool {
+    let e = o.exp.min(s.exp);
+    let diff = Dec {
+        neg: false,
+        mag: mag_combine(&digits_at(o, e), &digits_at(s, e), o.neg != s.neg),
+        exp: e,
+    };
+    let floor = Dec {
+        neg: false,
+        mag: vec![1],
+        exp: -140,
+    };
+    let scaled = Dec {
+        neg: false,
+        mag: o.mag.clone(),
+        exp: o.exp - 40,
+    };
+    let bound = if dec_le(&floor, &scaled) {
+        scaled
+    } else {
+        floor
+    };
+    dec_le(&diff, &bound)
+}
+
+#[test]
+fn decimal_scale_rule_is_exact() {
+    // Given decimal pairs on both sides of the 1e-40 rule, when compared, then only the close
+    // pairs pass; signs, exponents and the 1e-100 floor are honoured.
+    assert!(within_1e40(&dec("1.5"), &dec("1.5")));
+    assert!(within_1e40(&dec("0.0"), &dec("-0.0")));
+    // z39 puts the next digit at 1e-40; z40 at 1e-41.
+    let (z39, z40) = ("0".repeat(39), "0".repeat(40));
+    let two = dec("2.0");
+    assert!(within_1e40(&two, &dec(&format!("2.{z39}2"))));
+    assert!(!within_1e40(&two, &dec(&format!("2.{z39}21"))));
+    assert!(!within_1e40(&two, &dec(&format!("2.{z39}3"))));
+    assert!(within_1e40(&two, &dec(&format!("1.{}8", "9".repeat(39)))));
+    assert!(!within_1e40(&dec("1.0e-3"), &dec("-1.0e-3")));
+    assert!(within_1e40(&dec("0.0"), &dec("1.0e-140")));
+    assert!(!within_1e40(&dec("0.0"), &dec("1.1e-140")));
+    let big = dec("-3.0e+20");
+    assert!(within_1e40(&big, &dec(&format!("-3.{z40}2e20"))));
+    assert!(within_1e40(&big, &dec(&format!("-3.{z39}3e+20"))));
+    assert!(!within_1e40(&big, &dec(&format!("-3.{z39}4e20"))));
+}
+
+#[test]
+fn fresh_route_s_agrees_with_fresh_o_for_scalar_functions() {
+    // Given the generated '#S' rows (route S of tools/oracle/formulas.py at 100 digits, written by
+    // tools/sverif/fresh_points.py), when read, then each output agrees with fresh route O within
+    // 1e-40 * max(|o|, 1e-100), every scalar function has six calls on the fresh inputs, and the
+    // check takes under 5 seconds.
+    let started = std::time::Instant::now();
+    let rows = route_rows("#S\t");
+    let mut counts = std::collections::BTreeMap::new();
+    let fresh: Vec<Vec<&str>> = include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| l.split('\t').collect())
+        .collect();
+    for r in &rows {
+        assert_eq!(r.len(), 4, "{r:?}");
+        assert_eq!(r[2].split(',').count(), r[3].split(',').count(), "{}", r[0]);
+        for (i, (o, s)) in r[2].split(',').zip(r[3].split(',')).enumerate() {
+            assert!(
+                within_1e40(&dec(o), &dec(s)),
+                "{} {} [{i}]: {o} vs {s}",
+                r[0],
+                r[1]
+            );
+        }
+        let point = fresh
+            .iter()
+            .find(|p| p[0] == r[0] && p[2] == r[1])
+            .unwrap_or_else(|| panic!("{} {}: not a fresh point", r[0], r[1]));
+        for (short, long) in floats(point[3]).iter().zip(floats(r[2])) {
+            assert!(
+                (short - long).abs() <= 1e-15 * long.abs(),
+                "{}: O cells differ",
+                r[0]
+            );
+        }
+        *counts.entry(r[0]).or_insert(0) += 1;
+    }
+    assert_eq!(counts.len(), 16, "{counts:?}");
+    assert!(counts.values().all(|&n| n == 6), "{counts:?}");
+    assert_eq!(rows.len(), 96);
+    assert!(started.elapsed() < core::time::Duration::from_secs(5));
+}
+
+#[test]
+fn route_s_coverage_is_recorded_for_every_function() {
+    // Given the route coverage section, when read, then each function names fresh S evidence
+    // ("S: fresh") or an explicit S exception ("S exception:"), and the fresh S claims match the
+    // '#S' and '#ROUTE\tS_scipy_roots' rows of the generator output.
+    let section = report_section("## Route coverage (R2-6)");
+    let mut fresh_s: Vec<&str> = route_rows("#S\t").iter().map(|r| r[0]).collect();
+    fresh_s.extend(route_rows("#ROUTE\tS_scipy_roots\t").iter().map(|r| r[0]));
+    let mut names: Vec<String> = points().into_iter().map(|p| p.function).collect();
+    names.dedup();
+    names.extend(["version", "work_len", "flow_unit_factor", "check_slices"].map(String::from));
+    for name in &names {
+        let line = row(section, name);
+        let claims = line.contains("S: fresh");
+        assert!(
+            claims || line.contains("S exception:"),
+            "{name}: no S route or exception"
+        );
+        assert_eq!(
+            claims,
+            fresh_s.contains(&name.as_str()),
+            "{name}: S claim and generator rows differ"
+        );
+    }
+}
