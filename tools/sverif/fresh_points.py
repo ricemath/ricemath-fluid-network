@@ -411,6 +411,37 @@ def route_rows(kept: dict) -> list:
     return rows
 
 
+SCALAR_S = ("hazen_williams_resistance", "hazen_williams_loss", "reynolds",
+            "darcy_friction_factor", "darcy_weisbach_loss", "manning_loss", "minor_loss",
+            "pump_curve_one_point", "pump_curve_three_points", "pump_gain", "emitter_flow",
+            "pressure_demand", "tank_area", "tank_volume", "tank_step", "pattern_factor")
+
+
+def s_rows(kept: dict, oracle: ModuleType, mp: ModuleType) -> list:
+    """Return '#S' rows: fresh O and route S of the scalar functions, 50 digits each.
+
+    Route S is the '<name>_s' function of tools/oracle/formulas.py (an independent formula,
+    quadrature, mpmath.diff or exact rationals at 100 digits); it calls neither the crate nor
+    route O.
+    """
+    rows = []
+    for name in SCALAR_S:
+        route = getattr(oracle, name + "_s")
+        for a in kept[name]:
+            with mp.workdps(100):
+                o = fresh_oracle(name, a, oracle, mp)
+                s = (route(list(a[1:int(a[0]) + 1]), a[-2], a[-1])
+                     if name == "pattern_factor" else route(*a))
+                oo, ss = ([v if isinstance(v, list) else [v] for v in (o, s)])
+                if len(oo) != len(ss):
+                    msg = f"{name}: route O has {len(oo)} outputs, route S {len(ss)}"
+                    raise ValueError(msg)
+                cells = [",".join(mp.nstr(mp.mpf(v), 50, strip_zeros=False) for v in vals)
+                         for vals in (oo, ss)]
+            rows.append("\t".join(["#S", name, ",".join(map(repr, a)), *cells]))
+    return rows
+
+
 def upstream(name: str, args: tuple, src: str | None) -> str:
     """Return the upstream value (route X) where fluids has a direct counterpart."""
     if src is None or name != "reynolds":
@@ -471,6 +502,7 @@ def main() -> None:
         versions = f"unavailable ({err})"
     lines.insert(3, f"# routes: {versions}; python {sys.version.split()[0]}")
     lines += route_rows(kept_args)
+    lines += s_rows(kept_args, oracle, mpmath)
     Path(ns.out).write_text("\n".join(lines) + "\n")
 
 
