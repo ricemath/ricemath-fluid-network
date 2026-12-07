@@ -9,8 +9,12 @@ use ricemath_fluid_network::{Error, Tank};
 const COLEBROOK_F32: &str = include_str!("data/colebrook_f32.tsv");
 
 /// Non-error rows of `name`: (arguments, exact value `o`).
-fn exact_rows(text: &str, name: &str) -> Vec<(Vec<f64>, f64)> {
-    let num = |field: &str| field.parse::<f64>().unwrap();
+fn exact_rows<T>(text: &str, name: &str) -> Vec<(Vec<T>, T)>
+where
+    T: std::str::FromStr,
+    T::Err: std::fmt::Debug,
+{
+    let num = |field: &str| field.parse::<T>().unwrap();
     text.lines()
         .filter(|line| !line.starts_with('#'))
         .map(|line| line.split('\t').collect::<Vec<_>>())
@@ -26,15 +30,15 @@ fn colebrook_f32_roughest_lower_limit_row_is_correctly_rounded() {
     // then it equals the exact value `o` rounded to f32. A Newton start of
     // `sqrt(f0)` in place of `1 / sqrt(f0)` (darcy.rs, colebrook_friction_factor)
     // ends 2 ulps away at this row.
-    let rows = exact_rows(COLEBROOK_F32, "colebrook_friction_factor");
+    let rows = exact_rows::<f32>(COLEBROOK_F32, "colebrook_friction_factor");
     let (a, o) = rows
         .iter()
-        .filter(|(a, _)| a[0] == 0.0 && a[1].to_bits() == 4000.0_f64.to_bits())
+        .filter(|(a, _)| a[0] == 0.0 && a[1].to_bits() == 4000.0_f32.to_bits())
         .max_by(|x, y| x.0[2].total_cmp(&y.0[2]))
         .expect("fixture has a factor row at Re = 4000");
     assert!(a[2] > 0.0, "the row is rough");
-    #[expect(clippy::cast_possible_truncation, reason = "fixture value to f32")]
-    let (re, rel, exact) = (a[1] as f32, a[2] as f32, *o as f32);
+    // The fixture text is parsed straight to f32 (correctly rounded).
+    let (re, rel, exact) = (a[1], a[2], *o);
     let [f, _] = colebrook_friction_factor(re, rel).unwrap();
     assert_eq!(
         f.to_bits(),
