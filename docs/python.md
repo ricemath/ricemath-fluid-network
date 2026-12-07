@@ -21,8 +21,7 @@ platform with maturin-action; it has no publish step.
 Call overhead, ctypes vs pyo3: a ctypes call converts each argument through ctypes objects, binds the
 Python signature and checks the C status in Python. A pyo3 call converts the arguments in compiled
 code and only builds an exception on failure. For a scalar function such as `reynolds`, the pyo3 call
-takes a fraction of the time of the ctypes call; the measured numbers of one machine are in the commit
-message that added the wheel. For network solves the math dominates and the two layers are close.
+is expected to take less time than the ctypes call. For network solves the math dominates and the two layers are close.
 
 ## Why ctypes
 
