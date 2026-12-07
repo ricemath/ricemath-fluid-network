@@ -27,14 +27,14 @@ use ricemath_fluid_network::tank::{
     curve_tank_step as curve_step, curve_tank_volume as curve_volume, pattern_factor, tank_area,
     tank_fill_time, tank_step, tank_volume,
 };
-use ricemath_fluid_network::{Error, Float};
 use ricemath_fluid_network::{
-    FixedHead, Junction, Law, Network, Options, Pipe, Tank, gga_solve, pipe_loss, work_len,
+    gga_solve, pipe_loss, work_len, FixedHead, Junction, Law, Network, Options, Pipe, Tank,
 };
+use ricemath_fluid_network::{Error, Float};
 
 use common::{int, loss_pipe, tank as oracle_tank};
 use ricemath_fluid_network::{
-    EpsBuffers, EpsModel, EpsResults, InpTables, eps_run, inp_counts, inp_read,
+    eps_run, inp_counts, inp_read, EpsBuffers, EpsModel, EpsResults, InpTables,
 };
 
 struct Point {
@@ -596,7 +596,7 @@ fn solve<T: Float>(net: &Network<'_, T>, options: &Options<T>) -> Result<(Vec<T>
 
 type EpsOutput<T> = ([T; 2], [T; 2], [T; 3]);
 fn run_eps<T: Float>(m: &EpsModel<'_, T>) -> Result<EpsOutput<T>, Error> {
-    use ricemath_fluid_network::eps::{EpsBuffers, EpsResults, eps_run};
+    use ricemath_fluid_network::eps::{eps_run, EpsBuffers, EpsResults};
     let mut junction_buffer = [junction(T::ZERO, T::ZERO)];
     let (mut heads, mut flows, mut levels) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 3]);
     eps_run(
@@ -806,4 +806,31 @@ fn recheck_report_and_followups_are_consistent() {
             }
         }
     }
+}
+
+#[test]
+fn public_item_inventory_matches_report() {
+    // Given the sources, when pub fn, Errors and Examples lines are counted, then report rows agree.
+    let report = include_str!("../docs/sverif/report.md");
+    assert!(report.contains("## Public item documentation inventory"));
+    assert!(report.contains("Upstream inventory: PROVENANCE.md"));
+    assert!(report.contains("`model::work_len` has no Errors section"));
+    let mut total = 0;
+    for module in "darcy demand eps gga headloss inp law linalg manning minor model pump tank"
+        .split_whitespace()
+    {
+        let src = fs::read_to_string(format!("{}/src/{module}.rs", env!("CARGO_MANIFEST_DIR")))
+            .expect("source");
+        let count = |p: &str| src.lines().filter(|l| l.starts_with(p)).count();
+        let row = format!(
+            "| {module} | {} | {} | {} |",
+            count("pub fn"),
+            count("/// # Errors"),
+            count("/// # Examples")
+        );
+        assert!(report.contains(&row), "report row differs: {row}");
+        total += count("pub fn");
+    }
+    assert_eq!(total, 34);
+    assert!(report.contains("34 items"));
 }
