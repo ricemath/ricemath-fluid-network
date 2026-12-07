@@ -87,6 +87,32 @@ for (const type of ['f64', 'f32']) {
     assert.equal(typeof error.reason, 'string');
     assert.ok(error.message.includes(error.code) && error.message.includes(input), `${type} ${name} message`);
   }
+  // The other reachable core kinds (Singular, NoConvergence, NoValue, Parse), one witness each.
+  // Network of gga_solve: junction 0 fed by fixed-head node 1 through one open pipe; the loss
+  // callback is the host of this file (slot 0 reads the pipe from `args`). Test numbers only.
+  const network = (maxIterations) => [1, 0, 0.01, 1, 50, 1, 1, 0, 100, 0.2, 100, 0, 1,
+    0, 1e-12, maxIterations, 4, 0, 0, 0, 0, 1, 0, 0];
+  // An overflow of the result type: the f32 inputs are finite in f32, the f64 ones in f64.
+  const overflow = type === 'f64' ? [1e300, 1e-10, 1e-10] : [1e30, 1e-30, 1e-30];
+  for (const [name, callArgs, status, code, input, reason] of [
+    ['ldlt_solve', [1, 0, 0], STATUS.SINGULAR, 'singular', 'junction', 'junction has no path to a fixed-head node'],
+    ['gga_solve', network(1), STATUS.NO_CONVERGENCE, 'no_convergence', 'iterations', 'iteration did not converge'],
+    ['reynolds', overflow, STATUS.NO_VALUE, 'no_value', '', 'a result is not a finite value of the type'],
+    ['inp_counts', [...new TextEncoder().encode('x\n')], STATUS.PARSE, 'parse', 'line', 'data before section'],
+  ]) {
+    precision = type; args = callArgs;
+    const error = thrown(api, name, callArgs);
+    assert.ok(error instanceof FluidNetworkError, `${type} ${name}`);
+    assert.equal(error.name, 'FluidNetworkError');
+    assert.equal(error.status, status, `${type} ${name} status`);
+    assert.equal(error.code, code, `${type} ${name} code`);
+    assert.equal(error.input, input, `${type} ${name} input`);
+    assert.equal(error.reason, reason, `${type} ${name} reason`);
+    assert.ok(error.message.includes(code) && error.message.includes(reason), `${type} ${name} message`);
+  }
+  // Control: the same network with a larger iteration limit converges, so the limit made the error.
+  precision = type; args = network(50);
+  assert.equal(api.call('gga_solve', args).length, 4, `${type} gga_solve control`);
   // Invalid dispatch: an unknown function name is BAD_CALL, with no detail record read.
   const bad = thrown(api, 'no_such_function', []);
   assert.ok(bad instanceof FluidNetworkError);
