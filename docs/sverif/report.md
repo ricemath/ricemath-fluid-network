@@ -115,7 +115,7 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D7.3 | partial | F1: fresh generator calls independent tools/oracle formulas, and fresh P checks use conservation/scaling; fresh pump/network S and tank integration routes have not been rerun. |
 | D7.4 | yes | No fresh X is claimed for reader/EPS/composite laws; missing package routes and component-only checks are explicitly distinguished below. |
 | D7.5 | partial | F1: no ignored SVERIF tests exist; O replay covers 31 functions. Fresh X and independent S coverage is incomplete, so a green replay is not full route coverage. |
-| D7.6 | partial | F1: existing C a_wrong_core_function_is_named, Go TestReplayRejectsAWrongResult and Rust mutation regressions reject selected wrong results. No exhaustive isolated wrong-sign/derivative/branch/unstable-formula audit was performed. |
+| D7.6 | partial | F1: tests/replay_guard.rs rejects wrong values/errors and unstable plain resistance/three-point forms; C a_wrong_core_function_is_named and Go TestReplayRejectsAWrongResult reject selected wrong results. No complete wrong-sign/derivative/branch substitution matrix was executed. |
 | D7.7 | yes | fresh_points.tsv header names script, UTC date, actual mpmath version and bounds; generator normalizes fixture vector indices and excludes numeric fixture/data calls |
 | D7.8 | SKIPPED | Gate recheck is running; final command outcome will replace this entry before handoff. |
 
@@ -133,7 +133,7 @@ D3.10, D3.11, D3.16, D3.19 and D3.22. Existing checks pass but do not establish 
 
 ## Binding replay coverage (fix 3, read on the base)
 
-Surfaces on the base: capi, go, python, wasm, perl, matlab, excel. Only the replay tests of capi, go and python were read. The statement rows D1, D5, D6 and D7 above stay SKIPPED: this section is the reading, not a per-statement check.
+Surfaces on the base: capi, go, python, wasm, perl, matlab, excel and excel-xll. Recheck 1 reads the C/Go/Python replay inventories and wasm replay, and executes the declared gate. The per-statement table above controls the result; the inventory alone does not close a check.
 
 Uncovered functions per replay test:
 
@@ -145,7 +145,7 @@ Uncovered error variants:
 
 - capi: `expected()` maps only InvalidInput and NoValue; any other core error is reported as "not in the table". Singular, NoConvergence and Parse are uncovered.
 - go: `errorMatches` handles InvalidInput, Parse, Singular and, as its fall-through, NoValue. NoConvergence has no branch and would be read as NoValue.
-- python: `compare_row` compares the status code and detail text of each row, with no per-variant list. None named uncovered; not run here.
+- python: `compare_row` compares status and detail of fixture rows, but no per-variant runtime inventory was executed. Coverage of all eight exception mappings remains SKIPPED; none is presumed covered.
 
 ## The f32 rule in the docs
 
@@ -157,7 +157,7 @@ Uncovered error variants:
 
 ## Recheck commands and route availability
 
-- `cargo test --offline --locked -j 2 --test sverif`: baseline 12 passed, zero failed/ignored, 0.02 s.
+- `cargo test --offline --locked -j 2 --test sverif`: baseline 12 passed, zero failed/ignored, 0.02 s. After adding recheck_report_and_followups_are_consistent: 13 passed, zero failed/ignored, 0.02 s. The added test first failed on the old report, whose grade was not the last line.
 - System isolated Python cannot import mpmath. The supplied isolated oracle environment imports mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1; importing fluids raises ModuleNotFoundError. No package was downloaded.
 - With that interpreter, `python -I tools/sverif/fresh_points.py --out target/sverif-fresh-points.tsv` exits 0; `cmp target/sverif-fresh-points.tsv tests/sverif/generated/fresh_points.tsv` exits 0. All 31 functions retain six fresh calls in both types.
 - Fresh fluids X is SKIPPED: package absent. Fresh numpy/scipy X, independent pump/network S, tank integration and EPS node-head roots remain SKIPPED: the fresh generator has no such execution path. Installed packages alone do not close those checks.
