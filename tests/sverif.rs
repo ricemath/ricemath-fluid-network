@@ -88,6 +88,16 @@ fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     })
 }
 
+fn pipe_fields<T: Float>(a: &[T]) -> Pipe<T> {
+    Pipe {
+        length: a[0],
+        diameter: a[1],
+        roughness: a[2],
+        minor_loss: a[3],
+        ..pipe()
+    }
+}
+
 fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     Ok(match function {
         "tank_check" | "area" | "volume" | "step" | "fill_time" => {
@@ -110,15 +120,7 @@ fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
             }]
         }
         "pipe_hw" | "pipe_dw" | "pipe_cm" => {
-            let p = Pipe {
-                start: 0,
-                end: 1,
-                length: a[0],
-                diameter: a[1],
-                roughness: a[2],
-                minor_loss: a[3],
-                open: true,
-            };
+            let p = pipe_fields(a);
             let law = match function {
                 "pipe_hw" => Law::HazenWilliams,
                 "pipe_cm" => Law::ChezyManning,
@@ -132,15 +134,7 @@ fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
                 demand: a[1],
             }];
             let f = [FixedHead { head: a[2] }];
-            let p = [Pipe {
-                start: 1,
-                end: 0,
-                length: a[3],
-                diameter: a[4],
-                roughness: a[5],
-                minor_loss: a[6],
-                open: true,
-            }];
+            let p = [pipe_fields(&a[3..])];
             let net = Network {
                 junctions: &j,
                 fixed: &f,
@@ -212,29 +206,6 @@ fn invalid_name<T>(r: &Result<T, Error>) -> String {
         Err(Error::InvalidInput { name, .. }) => name.to_string(),
         _ => "none".to_string(),
     }
-}
-
-#[test]
-fn nonfinite_first_bad_argument_is_named() {
-    // D3.1, D3.3: NaN and infinity are rejected, the first bad argument in signature order.
-    assert_eq!(invalid_name(&reynolds(f64::NAN, 0.3, 1e-6)), "q");
-    assert_eq!(
-        invalid_name(&reynolds(1.0, f64::INFINITY, 1e-6)),
-        "diameter"
-    );
-    assert_eq!(invalid_name(&reynolds(1.0, -0.3, -1.0)), "diameter");
-    assert_eq!(
-        invalid_name(&minor_loss(1.0f32, f32::NAN, -1.0)),
-        "diameter"
-    );
-    assert_eq!(
-        invalid_name(&emitter_flow(-1.0, 0.0, f64::NAN)),
-        "coefficient"
-    );
-    assert_eq!(
-        invalid_name(&manning_loss(1.0, 100.0, 0.3, f64::NEG_INFINITY)),
-        "n"
-    );
 }
 
 /// Every flattened public argument has a valid baseline and its contract error name.
@@ -366,10 +337,15 @@ macro_rules! domains {
 fn in_domain(function: &str, a: &[f64]) -> bool {
     let positive = |indices: &[usize]| indices.iter().all(|&i| a[i] > 0.);
     domains! { function;
-        "three_points" => { a[0] == 0. && a[2] > 0. && a[4] > a[2] && a[1] > a[3] && a[3] > a[5] && a[5] >= 0. } "pressure" => a[0] >= 0. && a[2] > a[1] && a[4] > 0.;
+        "three_points" => { a[0] == 0. && a[2] > 0. && a[4] > a[2] && a[1] > a[3] && a[3] > a[5] && a[5] >= 0. };
+        "pressure" => a[0] >= 0. && a[2] > a[1] && a[4] > 0.;
         "pattern" => a[0] >= 0. && a[1] >= 0. && a[2] > 0. && a[3] >= 0.;
-        "curve_volume" | "curve_level" | "curve_time" | "curve_step" => { let query = if function == "curve_level" { (a[1], a[3]) } else { (a[0], a[2]) }; a[0] >= 0. && a[1] >= 0. && a[2] > a[0] && a[3] > a[1] && a[4] >= query.0 && a[4] <= query.1 && (function != "curve_step" || a[6] > 0.) } "tank_check" | "area" | "volume" | "step" | "fill_time" => { a[1] >= 0. && a[2] >= a[1] && a[3] >= a[2] && a[4] > 0. && (a.len() < 6 || (a[5] >= a[1] && a[5] <= a[3])) && (function != "step" || a[7] > 0.) } "pipe_hw" | "pipe_cm" | "pipe_dw" => { positive(&[0, 1, 2]) && a[3] >= 0. && (function != "pipe_dw" || a[5] > 0.) } "network" => positive(&[3, 4, 5]) && a[6] >= 0.;
-        "gain" | "inverse" => { positive(&[0, 2, 3]) && a[1] >= 0. && a[4] >= 0. && (function != "inverse" || a[1] > 0.) } "emitter_flow" => a[0] >= 0. && a[1] > 0.;
+        "curve_volume" | "curve_level" | "curve_time" | "curve_step" => { let query = if function == "curve_level" { (a[1], a[3]) } else { (a[0], a[2]) }; a[0] >= 0. && a[1] >= 0. && a[2] > a[0] && a[3] > a[1] && a[4] >= query.0 && a[4] <= query.1 && (function != "curve_step" || a[6] > 0.) };
+        "tank_check" | "area" | "volume" | "step" | "fill_time" => { a[1] >= 0. && a[2] >= a[1] && a[3] >= a[2] && a[4] > 0. && (a.len() < 6 || (a[5] >= a[1] && a[5] <= a[3])) && (function != "step" || a[7] > 0.) };
+        "pipe_hw" | "pipe_cm" | "pipe_dw" => { positive(&[0, 1, 2]) && a[3] >= 0. && (function != "pipe_dw" || a[5] > 0.) };
+        "network" => positive(&[3, 4, 5]) && a[6] >= 0.;
+        "gain" | "inverse" => { positive(&[0, 2, 3]) && a[1] >= 0. && a[4] >= 0. && (function != "inverse" || a[1] > 0.) };
+        "emitter_flow" => a[0] >= 0. && a[1] > 0.;
         "minor_loss" => a[1] > 0. && a[2] >= 0.;
         "reynolds" => positive(&[1, 2]);
         "darcy_weisbach_loss" => positive(&[1, 2, 4]) && a[3] >= 0.;

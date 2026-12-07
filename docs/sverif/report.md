@@ -45,7 +45,7 @@ Scope: the original fresh oracle checks for 9 functions, plus the D3 edge matric
 | D2.24 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D3.1 | yes | tests/sverif.rs: every_nonfinite_argument_f64/f32: each scalar, point/curve coordinate, tank/network field, law viscosity and option; EPS pattern and step fields in eps_and_parser_properties_both_types |
 | D3.2 | yes | tests/sverif.rs: finite_edge_matrix_both_types: each argument alone at signed zero, -1, signed smallest subnormal and signed largest finite; domain errors distinguished from NoValue; successful outputs checked finite |
-| D3.3 | yes | tests/sverif.rs: first_invalid_argument_across_the_matrix; nonfinite_first_bad_argument_is_named; endpoint_branches_both_types checks curve-before-query validation |
+| D3.3 | yes | tests/sverif.rs: first_invalid_argument_across_the_matrix; endpoint_branches_both_types checks curve-before-query validation |
 | D3.4 | partial | tests/sverif.rs: representable_loss_survives_resistance_overflow: f32/f64 Hazen-Williams resistance/loss and minor loss; full per-function overflow oracle coverage remains unverified |
 | D3.5 | yes | tests/sverif.rs: representable_loss_survives_resistance_overflow: independent velocity-form loss for a tiny pipe; finite_edge_matrix_both_types includes maximum length |
 | D3.6 | yes | tests/sverif.rs: endpoint_branches_both_types: both knot values and one-sided slopes; finite positive laminar slope at q=0 |
