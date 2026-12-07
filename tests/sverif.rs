@@ -1238,15 +1238,17 @@ fn row<'a>(section: &'a str, name: &str) -> &'a str {
 fn bound_audit_records_each_scale_and_every_mismatch() {
     // Given per-spec bounds and output classes, when the fresh points replay, then the report
     // records each function's bound and scale class and every unresolved mismatch.
-    let section = report_section("## Bound audit (R2-6)");
     let rows = audit_rows();
     assert_eq!(rows.len(), 31, "fresh functions");
-    let mut mismatches = Vec::new();
     for r in &rows {
         eprintln!(
             "| {} | {} | {} | {:.1} | {:.1} |",
             r.name, r.k, r.class, r.f64_need, r.f32_need
         );
+    }
+    let section = report_section("## Bound audit (R2-6)");
+    let mut mismatches = Vec::new();
+    for r in &rows {
         let line = row(section, &r.name);
         assert!(line.contains(&format!("| {} |", r.k)), "{}: k", r.name);
         assert!(
