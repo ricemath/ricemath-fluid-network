@@ -208,6 +208,26 @@ cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/exampl
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.txt
 diff -u target/capi/expected.txt target/capi/example-shared.txt
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' 2>/dev/null; then
+  mkdir -p target/wheels target/wheel-replay
+  find target/wheels -name 'pyrmfluidnetwork-*.whl' -delete
+  python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels python
+  wheels=(target/wheels/pyrmfluidnetwork-0.1.0-py3-none-*.whl)
+  [ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmfluidnetwork-0.1.0-py3-none-*.whl"
+  case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
+  python3 -m zipfile -l "${wheels[0]}" | grep -q 'pyrmfluidnetwork/_lib/libricemath_fluid_network_capi' \
+    || fail "the wheel holds no pyrmfluidnetwork/_lib/ C library"
+  [ -x target/wheel-venv/bin/python ] || python3 -m venv --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --quiet --force-reinstall --no-deps --no-index "${wheels[0]}"
+  cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wheel-replay/fixture_results.tsv
+  (cd target/wheel-replay && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH \
+    RICEMATH_FLUID_NETWORK_RESULTS="$PWD/fixture_results.tsv" \
+    ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir=. ../../python/tests/test_replay.py)
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
+
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm
 mkdir -p target/wasm
