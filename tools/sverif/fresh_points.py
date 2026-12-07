@@ -18,6 +18,7 @@ import struct
 import sys
 from itertools import pairwise
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUTS = {
@@ -203,7 +204,7 @@ def interpolate(pairs: list, query: object) -> object:
     return pairs[-1][1]
 
 
-def fresh_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
+def fresh_oracle(name: str, args: tuple, oracle: ModuleType, mp: ModuleType) -> object:
     """Evaluate independent mathematics or reuse the existing high precision oracle."""
     a = [mp.mpf(v) for v in args]
     if name == "colebrook_friction_factor":
@@ -242,7 +243,7 @@ def fresh_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
     return result
 
 
-def tank_oracle(name: str, a: list, mp: object) -> object:
+def tank_oracle(name: str, a: list, mp: ModuleType) -> object:
     """Evaluate interpolation and directional volume gaps at high precision."""
     if name.startswith("curve_tank_"):
         pairs = list(zip(a[1:7:2], a[2:7:2], strict=True))
@@ -260,7 +261,7 @@ def tank_oracle(name: str, a: list, mp: object) -> object:
     return mp.pi * a[4]**2 / 4 * gap / abs(a[6])
 
 
-def model_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
+def model_oracle(name: str, args: tuple, oracle: ModuleType, mp: ModuleType) -> object:
     """Dispatch composite models and caller workspace calculations."""
     a = [mp.mpf(v) for v in args]
     if name == "pipe_loss":
@@ -287,7 +288,7 @@ def model_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
     return result
 
 
-def input_oracle(name: str, args: tuple, oracle: object) -> list:
+def input_oracle(name: str, args: tuple, oracle: ModuleType) -> list:
     """Parse fresh ASCII inputs with the independent Python parser."""
     text = bytes(int(v) for v in args).decode("ascii")
     if name == "inp_counts":
@@ -297,7 +298,7 @@ def input_oracle(name: str, args: tuple, oracle: object) -> list:
             *model["tanks"][0][1:], *model["pipes"][0][1:], model["units"], model["headloss"]]
 
 
-def network_oracle(name: str, args: tuple, oracle: object) -> list:
+def network_oracle(name: str, args: tuple, oracle: ModuleType) -> list:
     """Decode fresh networks without calling the crate under test."""
     if name == "gga_solve":
         junctions = list(zip(args[5:9:2], args[6:9:2], strict=True))
