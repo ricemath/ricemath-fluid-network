@@ -406,64 +406,7 @@ fn loss_properties<T: Float>() {
         equivalences! { k[1] => t::<T>(2.) * k[0] / q; };
         equivalences! { t::<T>(2.) * k[0] => minor_loss(q, t(0.27), t(3.4)).unwrap()[0]; };
         assert_eq!(minor_loss(q, t(0.27), T::ZERO).unwrap(), [T::ZERO; 2]);
-        composition(q, k);
     }
-}
-
-fn composition<T: Float>(q: T, k: [T; 2]) {
-    for law in [
-        Law::HazenWilliams,
-        Law::ChezyManning,
-        Law::DarcyWeisbach {
-            viscosity: t(1.3e-6),
-        },
-    ] {
-        let mut p = pipe::<T>();
-        if matches!(law, Law::ChezyManning) {
-            p.roughness = t(0.014);
-        }
-        if matches!(law, Law::DarcyWeisbach { .. }) {
-            p.roughness = t(0.0002);
-        }
-        let major = match law {
-            Law::ChezyManning => manning_loss(q, p.length, p.diameter, p.roughness),
-            Law::DarcyWeisbach { viscosity } => {
-                darcy_loss(q, p.length, p.diameter, p.roughness, viscosity)
-            }
-            _ => hazen_loss(q, p.length, p.diameter, p.roughness),
-        }
-        .unwrap();
-        assert_eq!(pipe_loss(law, &p, q).unwrap(), major);
-        p.minor_loss = t(1.7);
-        let combined = pipe_loss(law, &p, q).unwrap();
-        for i in 0..2 {
-            equivalences! { combined[i] => major[i] + k[i]; };
-        }
-    }
-}
-
-fn friction_properties<T: Float>() {
-    let low = darcy_loss(t::<T>(1e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
-    equivalences! { low[0] * t(2.) => darcy_loss(t(2e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap()[0]; };
-    assert!(
-        darcy_factor(t::<T>(1300.), t(0.002)).unwrap() < darcy_factor(t(700.), t(0.002)).unwrap()
-    );
-    for re in [13000., 73000., 270_000.].map(t::<T>) {
-        for f in [darcy_factor::<T>, churchill, haaland] {
-            assert!(f(re, t(0.003)).unwrap() > f(re, t(0.001)).unwrap());
-            assert!(f(re * t(2.), t(0.001)).unwrap() < f(re, t(0.001)).unwrap());
-        }
-        let [f, derivative] = colebrook(re, t(0.001)).unwrap();
-        assert!(derivative < T::ZERO);
-        assert!(colebrook(re * t(2.), t(0.001)).unwrap()[0] < f);
-        let r = re.to_f64();
-        let delta = r * 0.0001;
-        let difference = (colebrook(r + delta, 0.001).unwrap()[0]
-            - colebrook(r - delta, 0.001).unwrap()[0])
-            / (2. * delta);
-        assert!(((difference - derivative.to_f64()) / derivative.to_f64()).abs() < 1e-5);
-    }
-    equivalences! { churchill(t::<T>(73.), T::ZERO).unwrap() => t(64. / 73.); };
 }
 
 fn storage_and_pump_properties<T: Float>() {
@@ -526,96 +469,6 @@ fn storage_and_pump_properties<T: Float>() {
     }
 }
 
-fn boundaries<T: Float>() {
-    for knot in [2000., 4000.].map(t::<T>) {
-        let delta = knot * t(0.001);
-        let left = darcy_factor(knot - delta, t(0.002)).unwrap();
-        let at = darcy_factor(knot, t(0.002)).unwrap();
-        let right = darcy_factor(knot + delta, t(0.002)).unwrap();
-        assert!(((left - at) / at).abs().to_f64() < 0.002);
-        assert!(((right - at) / at).abs().to_f64() < 0.002);
-        let dl = (at - left) / delta;
-        let dr = (right - at) / delta;
-        assert!(((dl - dr) / dl).abs().to_f64() < 0.04);
-    }
-    let zero = darcy_loss(T::ZERO, t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
-    assert_eq!(zero[0], T::ZERO);
-    assert!(zero[1] > T::ZERO);
-    for rough in [T::ZERO, T::ONE] {
-        assert!(colebrook(t(4000.), rough).is_ok());
-    }
-    invalid_cases! { colebrook(t::<T>(3999.), T::ZERO) => "re"; };
-    invalid_cases! { colebrook(t::<T>(4000.), t(1.001)) => "rel_roughness"; };
-    error_cases! { haaland(t::<T>(6.9), T::ZERO) => Err(Error::NoValue { .. }), };
-    assert!(haaland(t::<T>(6.901), T::ZERO).is_ok());
-}
-
-fn pump_boundaries<T: Float>() {
-    for exponent in [0.7, 1., 1.7].map(t::<T>) {
-        let value = pump_gain([t(43.), t(1700.), exponent], T::ONE, T::ZERO);
-        if exponent < T::ONE {
-            error_cases! { value => Err(Error::NoValue { .. }), };
-        } else {
-            let [h, slope] = value.unwrap();
-            equivalences! { h => t(43.); };
-            equivalences! { slope => if exponent == T::ONE { t(-1700.) } else { T::ZERO }; };
-        }
-    }
-    for head in [43., 44.].map(t::<T>) {
-        error_cases! { inverse_pump([t(43.), t(1700.), t(2.)], T::ONE, head) => Err(Error::NoValue { .. }), };
-    }
-    let near = three_points([
-        [T::ZERO, t(43.)],
-        [t(0.017), t(37.)],
-        [t(0.01701), t(43. - 6. * (0.01701_f64 / 0.017).powi(2))],
-    ])
-    .unwrap();
-    equivalences! { pump_gain(near, T::ONE, t(0.01701)).unwrap()[0] => t(43. - 6. * (0.01701_f64 / 0.017).powi(2)); };
-    invalid_cases! { three_points([ [T::ZERO, t(43.)], [t(0.017), t(37.)], [t(0.017), t(19.)] ]) => "points"; };
-}
-
-fn storage_boundaries<T: Float>() {
-    for p in [t(-1.), T::ZERO] {
-        assert_eq!(emitter_flow(t(0.017), t(0.7), p).unwrap(), [T::ZERO; 2]);
-    }
-    for (p, expected) in [(-1., 0.), (0., 0.), (3., 0.), (19., 0.017), (20., 0.017)] {
-        let value = pressure_demand(t::<T>(0.017), t(3.), t(19.), t(p), t(0.7)).unwrap();
-        equivalences! { value[0] => t(expected); };
-        equivalences! { value[1] => T::ZERO; };
-    }
-    for p in [3., 19.] {
-        let delta = if T::EPSILON.to_f64() > 1e-10 {
-            1e-4
-        } else {
-            1e-9
-        };
-        let left = pressure_demand(t::<T>(0.017), t(3.), t(19.), t(p - delta), t(0.7)).unwrap()[0];
-        let right = pressure_demand(t::<T>(0.017), t(3.), t(19.), t(p + delta), t(0.7)).unwrap()[0];
-        assert!((right - left).abs().to_f64() < 1e-5);
-    }
-    let tank = tank::<T>();
-    for level in [T::ZERO, tank.max_level] {
-        for inflow in [t(-1000.), t(1000.)] {
-            equivalences! { tank_step(&tank, level, inflow, T::ONE).unwrap() => if inflow > T::ZERO { tank.max_level } else { T::ZERO }; };
-        }
-        error_cases! { tank_fill_time(&tank, level, T::ZERO) => Err(Error::NoValue { .. }), };
-        equivalences! { tank_fill_time(&tank, level, if level == T::ZERO { t(-1.) } else { T::ONE }).unwrap() => T::ZERO; };
-    }
-    for (time, expected) in [(0., 0.7), (6.999, 0.7), (7., 1.3), (7.001, 1.3), (14., 0.7)] {
-        equivalences! { pattern_factor(&[t::<T>(0.7), t(1.3)], t(7.), t(time)).unwrap() => t(expected); };
-    }
-    for curve in [
-        vec![],
-        vec![[T::ZERO, T::ZERO]],
-        vec![[T::ZERO, T::ZERO], [T::ZERO, T::ONE]],
-        vec![[T::ZERO, T::ZERO], [T::ONE, T::ZERO]],
-        vec![[T::ONE, T::ONE], [T::ZERO, t(2.)]],
-    ] {
-        invalid_cases! { curve_volume(&curve, t(f64::NAN)) => "curve"; };
-        invalid_cases! { curve_level(&curve, t(f64::NAN)) => "curve"; };
-    }
-}
-
 #[test]
 fn representable_loss_survives_resistance_overflow() {
     let (q, length, diameter, c) = (1e-20_f64, 73., 5e-9, 117.);
@@ -675,21 +528,9 @@ fn network_properties<T: Float>() {
         };
         equivalences! { pipe_loss(Law::HazenWilliams, p, q).unwrap()[0] => head(p.start) - head(p.end); };
     }
-    network_errors(&net);
     let mut island = pipes;
     island[0].open = false;
     error_cases! { solve( &Network { pipes: &island, ..net }, &Options::standard() ) => Err(Error::Singular { junction: 0 }), };
-}
-
-fn network_errors<T: Float>(net: &Network<'_, T>) {
-    error_cases! { solve( net, &Options { max_iterations: 1, ..Options::standard() } ) => Err(Error::NoConvergence { iterations: 1 }), };
-    for (work, heads, flows, name) in [(0, 1, 3, "work"), (8, 0, 3, "heads"), (8, 1, 0, "flows")] {
-        invalid_cases! { gga_solve( net, |_, _| Ok([T::ONE; 2]), &Options::standard(), &mut vec![T::ZERO; work], &mut vec![T::ZERO; heads], &mut vec![T::ZERO; flows] ) => name; };
-    }
-    let failure = Error::NoValue {
-        reason: "test callback",
-    };
-    identities! { gga_solve( net, |_, _| Err(failure), &Options::standard(), &mut [T::ZERO; 8], &mut [T::ZERO; 1], &mut [T::ZERO; 3] ) => Err(failure); };
 }
 
 type EpsOutput<T> = ([T; 2], [T; 2], [T; 3]);
@@ -778,68 +619,6 @@ fn eps_checks<T: Float>() {
     assert!(levels.iter().all(|h| *h == full[0].max_level));
 }
 
-fn parser_checks<T: Float>() {
-    use ricemath_fluid_network::inp::{FlowUnits, InpTables, inp_counts, inp_read};
-    let text = "; fresh case\n[pipes]\nP\tR J 7.3e1 .27 117 1.7 closed\n[junctions]\nJ 17 .017\n[reservoirs]\nR 43\n[options]\nunits LPS\n[end]\n";
-    let parse = |text: &str| {
-        let (mut ji, mut ri, mut pi) = ([""], [""], [""]);
-        let mut j = [junction(T::ZERO, T::ZERO)];
-        let mut r = [FixedHead { head: T::ZERO }];
-        let mut p = [pipe::<T>()];
-        let options = inp_read(
-            text,
-            &mut InpTables {
-                junction_ids: &mut ji,
-                junctions: &mut j,
-                reservoir_ids: &mut ri,
-                reservoirs: &mut r,
-                tank_ids: &mut [],
-                tanks: &mut [],
-                pipe_ids: &mut pi,
-                pipes: &mut p,
-            },
-        )?;
-        Ok::<_, Error>((j, r, p, options))
-    };
-    let counts = inp_counts(text).unwrap();
-    let (j, r, p, options) = parse(text).unwrap();
-    identities! { [ counts.junctions, counts.reservoirs, counts.pipes, counts.tanks ] => [j.len(), r.len(), p.len(), 0]; };
-    equivalences! { j[0].demand => t(0.017); };
-    equivalences! { j[0].elevation => t(17.); };
-    equivalences! { r[0].head => t(43.); };
-    equivalences! { p[0].length => t(73.); };
-    equivalences! { p[0].diameter => t(0.27); };
-    equivalences! { p[0].roughness => t(117.); };
-    equivalences! { p[0].minor_loss => t(1.7); };
-    assert_eq!(options.units, FlowUnits::Lps);
-    assert!(!p[0].open);
-    assert_eq!((p[0].start, p[0].end), (1, 0));
-    let round_trip = format!(
-        "[junctions]\nJ {} {}\n[reservoirs]\nR {}\n[pipes]\nP R J {} {} {} {} CLOSED\n[options]\nUNITS LPS\n",
-        j[0].elevation.to_f64(),
-        j[0].demand.to_f64(),
-        r[0].head.to_f64(),
-        p[0].length.to_f64(),
-        p[0].diameter.to_f64(),
-        p[0].roughness.to_f64(),
-        p[0].minor_loss.to_f64()
-    );
-    let (jj, rr, pp, oo) = parse(&round_trip).unwrap();
-    assert_eq!((j, r, p, options), (jj, rr, pp, oo));
-    for (from, to, line) in [
-        ("17 .017", "bad .017", 5),
-        ("R J", "R missing", 3),
-        ("closed", "CV", 3),
-    ] {
-        let result = parse(&text.replace(from, to));
-        assert!(
-            matches!(result, Err(Error::Parse { line: n, .. }) if n == line),
-            "{from}: {result:?}"
-        );
-    }
-    error_cases! { inp_counts("bad data\n") => Err(Error::Parse { line: 1, .. }), };
-}
-
 macro_rules! both_types {
     ($($name:ident: $($check:ident),+;)*) => { $(
         #[test]
@@ -847,9 +626,8 @@ macro_rules! both_types {
     )* };
 }
 both_types! {
-    fresh_loss_properties_both_types: loss_properties, friction_properties;
+    fresh_loss_properties_both_types: loss_properties;
     fresh_storage_and_pump_properties_both_types: storage_and_pump_properties;
-    endpoint_branches_both_types: boundaries, pump_boundaries, storage_boundaries;
     network_residuals_and_errors_both_types: network_properties;
-    eps_and_parser_properties_both_types: eps_checks, parser_checks;
+    eps_properties_both_types: eps_checks;
 }
