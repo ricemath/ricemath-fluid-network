@@ -163,7 +163,7 @@ Uncovered error variants:
 - System isolated Python cannot import mpmath. The supplied isolated oracle environment imports mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1; importing fluids raises ModuleNotFoundError. No package was downloaded.
 - With that interpreter, `python -I tools/sverif/fresh_points.py --out target/sverif-fresh-points.tsv` exits 0; `cmp target/sverif-fresh-points.tsv tests/sverif/generated/fresh_points.tsv` exits 0. All 31 functions retain six fresh calls in both types.
 - Fresh fluids X is SKIPPED: package absent; importing the existing combined tools/oracle/gen_fixtures.py also fails with ModuleNotFoundError for fluids before any generation. Fresh numpy/scipy X, inverse-pump S, network S and EPS node-head roots remain SKIPPED: the fresh generator has no such execution path. Installed packages alone do not close those checks.
-- Upstream public API inventory remains SKIPPED under the provenance restrictions. cargo public-api and llvm-cov are optional aids, not substitutes for mathematical route evidence.
+- Upstream public API inventory remains SKIPPED under the provenance restrictions. `cargo public-api --version` exits 101 (no such command); `cargo llvm-cov --version` prints cargo-llvm-cov 0.9.1. Coverage collection remains SKIPPED: it does not replace the missing mathematical route evidence.
 - Binding replay results refer to the core as the ABI reference; this does not count as an independent hydraulic oracle. Python binding tests are outside the declared gate and were not run.
 
 
