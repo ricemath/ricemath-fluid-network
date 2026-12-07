@@ -73,7 +73,11 @@ fn call_network<T: Float>(a: &[T], run: bool) -> Result<Vec<T>, Error> {
     let j = [junction(a[0], a[1])];
     let f = [FixedHead { head: a[2] }];
     let p = [pipe_fields(&a[3..])];
-    let net = Network { junctions: &j, fixed: &f, pipes: &p };
+    let net = Network {
+        junctions: &j,
+        fixed: &f,
+        pipes: &p,
+    };
     net.check()?;
     if run {
         solve(&net, &Options::standard())?;
@@ -97,16 +101,6 @@ fn replay<T: Float>() {
             );
         }
     }
-}
-
-#[test]
-fn fresh_points_f64() {
-    replay::<f64>();
-}
-
-#[test]
-fn fresh_points_f32() {
-    replay::<f32>();
 }
 
 fn invalid_name<T>(r: &Result<T, Error>) -> String {
@@ -450,7 +444,15 @@ fn eps_checks<T: Float>() {
     let fixed = [FixedHead {
         head: tanks[0].elevation + tanks[0].init_level,
     }];
-    let (h, q) = solve(&Network { junctions: &j, fixed: &fixed, pipes: &pipes }, &Options::standard()).unwrap();
+    let (h, q) = solve(
+        &Network {
+            junctions: &j,
+            fixed: &fixed,
+            pipes: &pipes,
+        },
+        &Options::standard(),
+    )
+    .unwrap();
     equivalences! { heads[0] => h[0]; };
     equivalences! { flows[0] => q[0]; };
     for i in 0..2 {
@@ -498,6 +500,7 @@ macro_rules! both_types {
     )* };
 }
 both_types! {
+    fresh_points_both_types: replay;
     fresh_loss_properties_both_types: loss_properties;
     fresh_storage_and_pump_properties_both_types: storage_and_pump_properties;
     eps_properties_both_types: eps_checks;
