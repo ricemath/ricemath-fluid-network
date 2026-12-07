@@ -220,4 +220,7 @@ print("O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40")
 Grade: B. Core: B; C: B; wasm: B; Go: B; Python: B (runtime checks SKIPPED).
 Perl passed its 4353 tests. MATLAB replay compared 2826 bound rows without differences, but its packaging test failed. Excel and XLL are SKIPPED in this run because the gate stopped first; this recheck does not extend the D5 inventory to those surfaces.
 
+
+Edge coverage (FNET-SVERIF-FIX-R2-2): `tests/sverif.rs` now has explicit tests for per-function result overflow, one-sided knot slopes, exponent-one zero-flow slope, Colebrook endpoint domains, near-equal-head fits, curve-before-query errors, topology validation and reader lexical cases, in both float types. No numerical defect was found, so no ignored test was added.
+
 SVERIF: B 2026-12-06 f38dd0d8256aff76567c6f532683be8292e4a7c4
