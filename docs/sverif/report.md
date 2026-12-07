@@ -588,4 +588,27 @@ library in this check. Missing library: `env RICEMATH_FLUID_NETWORK_LIB=/nonexis
 OSError, whose message names the variable. D5.15 and D5.16 are yes. No dependency, no pytest suite and
 no ignored test was added or changed.
 
-SVERIF: B 2026-12-06 508ef5b8a39acb594a2598f190af99f6244c39e1
+## Recheck 4
+
+Base commit: f52eeddaf59a63e385d00aef968a185de9d11a05 (all five R3 fix rows merged).
+
+- `cargo test --offline --test sverif`: 33 passed, 0 failed, 0 ignored. No test was ignored before this
+  row, so no ignore attribute was removed. The follow-up check now expects KEY_TAIL `SVERIF-FIX-R4-<n>-`.
+- Closed since recheck 3 (yes): D5.3, D5.4 (R3-1 C witnesses), D5.9 (R3-2 Node witnesses), D5.15, D5.16
+  (R3-3 Python runtime replay), D7.3 (R3-5 generated S rows, test
+  fresh_route_s_agrees_with_fresh_o_for_scalar_functions passes).
+- D1.10 retry: PROVENANCE.md still classifies the solver sources as not read and no permitted upstream
+  documentation is in the repository; the statement forbids reading solver code. SKIPPED with that reason.
+- D5.1 open: the merged capi/tests/replay.rs replays 21 functions; 6 more are replayed by
+  capi/tests/smoke.c; inp_counts, inp_read, gga_solve and eps_run have no C fixture replay (EXCLUDED).
+  The recheck 3 text that named a `data_table()` replay did not match the merged file and is corrected.
+- D5.17 open: go/replay_test.go `errorMatches` has no NoConvergence branch, and the four C exclusions of
+  D5.1 have no C replay.
+- D6.1, D6.3, D6.4 open: the R3-4 crosswalk tests pass and list the gaps (71 items without units, 69
+  without a range, 3 without an Errors section, no precision statement in any of the 39 functions and
+  methods, 14 types, fields and constants without a doctest). The docs in src/ are unchanged, so the gaps
+  remain. Closing them needs a docs change in src/, which a later row must allow.
+- No check showed wrong code; no numerical defect was found and no code was fixed.
+- Grade by crate: core B (D1.10, D6.1, D6.3, D6.4); C B (D5.1); wasm A; Go B (D5.17); Python A.
+
+SVERIF: B 2026-12-07 f52eeddaf59a63e385d00aef968a185de9d11a05
