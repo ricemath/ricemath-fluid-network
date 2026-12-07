@@ -603,6 +603,9 @@ fn pump_boundaries<T: Float>() {
 }
 
 fn storage_boundaries<T: Float>() {
+    for p in [t(-1.), T::ZERO] {
+        assert_eq!(emitter_flow(t(0.017), t(0.7), p).unwrap(), [T::ZERO; 2]);
+    }
     for (p, expected) in [(-1., 0.), (0., 0.), (3., 0.), (19., 0.017), (20., 0.017)] {
         let value = pressure_demand(t::<T>(0.017), t(3.), t(19.), t(p), t(0.7)).unwrap();
         equivalences! { value[0] => t(expected); };
