@@ -118,7 +118,7 @@ pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], 
         }
         Law::ChezyManning => manning_loss(q, pipe.length, pipe.diameter, pipe.roughness),
     }?;
-    if pipe.minor_loss > T::ZERO {
+    if pipe.minor_loss >= T::ZERO {
         let [hm, gm] = minor_loss(q, pipe.diameter, pipe.minor_loss)?;
         values([h + hm, g + gm])
     } else {
