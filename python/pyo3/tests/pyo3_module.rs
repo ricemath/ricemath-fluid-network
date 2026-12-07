@@ -108,19 +108,14 @@ fn pyo3_manifest_settings() -> Outcome {
     Ok(())
 }
 
-/// The built cdylib of this package.
+/// The built cdylib of this package: the nearest `lib_native_pyo3.so` in a folder above the test
+/// executable (the profile folder, for the classic and the newer build-dir layouts).
 fn built_module() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let profile = exe
-        .parent()
-        .and_then(Path::parent)
-        .ok_or("no profile folder")?;
-    let library = profile.join("lib_native_pyo3.so");
-    if library.is_file() {
-        Ok(library)
-    } else {
-        Err(format!("{} is not built", library.display()))
-    }
+    exe.ancestors()
+        .map(|dir| dir.join("lib_native_pyo3.so"))
+        .find(|library| library.is_file())
+        .ok_or_else(|| format!("lib_native_pyo3.so is not built above {}", exe.display()))
 }
 
 /// Lays out the package `pyrmfluidnetwork` with the built module (as a development install does)
