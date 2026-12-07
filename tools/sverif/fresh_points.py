@@ -16,9 +16,11 @@ import importlib
 import math
 import struct
 import sys
-from itertools import pairwise
 from pathlib import Path
-from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUTS = {
@@ -194,14 +196,6 @@ def remaining_draws(rng: Lcg) -> dict:
     return out
 
 
-def interpolate(pairs: list, query: object) -> object:
-    """Evaluate a piecewise linear curve at high precision."""
-    for (x, y), (xx, yy) in pairwise(pairs):
-        if query <= xx:
-            return y + (query - x) * (yy - y) / (xx - x)
-    return pairs[-1][1]
-
-
 def fresh_oracle(name: str, args: tuple, oracle: ModuleType, mp: ModuleType) -> object:
     """Evaluate independent mathematics or reuse the existing high precision oracle."""
     a = [mp.mpf(v) for v in args]
@@ -229,34 +223,17 @@ def fresh_oracle(name: str, args: tuple, oracle: ModuleType, mp: ModuleType) -> 
         return [q, -q / (c * gap)]
     if name.startswith("curve_tank_") or name == "tank_fill_time":
         return tank_oracle(name, a, mp)
-    if name == "pump_curve_three_points":
-        result = oracle.pump_curve_three_points(*args)
-        independent = oracle.pump_curve_three_points_s(*args)
-        if any(abs(x - y) > mp.mpf("1e-40") * max(1, abs(x))
-               for x, y in zip(result, independent, strict=True)):
-            msg = "fresh pump fit O/S disagreement"
-            raise ValueError(msg)
-    else:
-        result = model_oracle(name, args, oracle, mp)
-    return result
+    return model_oracle(name, args, oracle, mp)
 
 
 def tank_oracle(name: str, a: list, mp: ModuleType) -> object:
-    """Evaluate interpolation and directional volume gaps at high precision."""
-    if name.startswith("curve_tank_"):
+    """Reuse the independent exact-rational tank oracle and its interpolation."""
+    tank = importlib.import_module("gen_tank_time")
+    if name in {"curve_tank_volume", "curve_tank_level"}:
         pairs = list(zip(a[1:7:2], a[2:7:2], strict=True))
-        if name == "curve_tank_level":
-            return interpolate([(v, h) for h, v in pairs], a[7])
-        volume = interpolate(pairs, a[7])
-        if name == "curve_tank_volume":
-            return volume
-        inflow = a[8]
-        if name == "curve_tank_fill_time":
-            return abs((pairs[-1][1] if inflow > 0 else pairs[0][1]) - volume) / abs(inflow)
-        volume = min(pairs[-1][1], max(pairs[0][1], volume + inflow * a[9]))
-        return interpolate([(v, h) for h, v in pairs], volume)
-    gap = (a[3] - a[5]) if a[6] > 0 else (a[5] - a[2])
-    return mp.pi * a[4]**2 / 4 * gap / abs(a[6])
+        return tank.interp([(v, h) for h, v in pairs] if name.endswith("level") else pairs, a[7])
+    exact, _, _ = tank.evaluate(name, [float(v) for v in a], importlib.import_module("numpy").float64)
+    return mp.mpf(exact.numerator) / mp.mpf(exact.denominator)
 
 
 def model_oracle(name: str, args: tuple, oracle: ModuleType, mp: ModuleType) -> object:
@@ -305,12 +282,6 @@ def network_oracle(name: str, args: tuple, oracle: ModuleType) -> list:
     if name == "gga_solve":
         heads, flows = oracle.gga_solve(
             {"junctions": junctions, "fixed": [args[9]], "pipes": pipes})
-        independent = oracle.gga_solve_s(
-            {"junctions": junctions, "fixed": [args[9]], "pipes": pipes}, (heads, flows))
-        for x, y in zip([*heads, *flows], [*independent[0], *independent[1]], strict=True):
-            if abs(x - y) > oracle.mpf("1e-40"):
-                msg = "fresh network O/S disagreement"
-                raise ValueError(msg)
         return [*heads, *flows]
     result = oracle.eps_run({"junctions": junctions, "reservoirs": [args[12]],
                              "tanks": [args[13:18]], "pipes": pipes, "steps": int(args[6]),

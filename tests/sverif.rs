@@ -256,21 +256,20 @@ fn replay<T: Float>() {
                 "{} nonfinite output",
                 p.function
             );
-            let (k, scale) = match p.function.as_str() {
-                "gga_solve" => {
-                    let class = if i < 2 { &p.o[..2] } else { &p.o[2..] };
-                    (16384.0, class.iter().fold(0.0_f64, |m, v| m.max(v.abs())))
-                }
-                "eps_run" => {
-                    let class = match i {
-                        0..3 => &p.o[..3],
-                        3..9 => &p.o[3..9],
-                        _ => &p.o[9..],
-                    };
-                    (16384.0, class.iter().fold(0.0_f64, |m, v| m.max(v.abs())))
-                }
-                _ => (256.0, o.abs()),
+            let ends: &[usize] = match p.function.as_str() {
+                "gga_solve" => &[2, 5],
+                "eps_run" => &[3, 9, 13],
+                _ => &[],
             };
+            let mut start = 0;
+            let mut scale = o.abs();
+            for &end in ends {
+                if (start..end).contains(&i) {
+                    scale = p.o[start..end].iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+                }
+                start = end;
+            }
+            let k = if ends.is_empty() { 256.0 } else { 16384.0 };
             let bound = k * (eps * scale + tiny);
             let err = (y.to_f64() - o).abs();
             if err > bound {
