@@ -88,6 +88,12 @@ fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
             a[5],
             a[6],
         )?],
+        _ => call_model(function, a)?,
+    })
+}
+
+fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
+    Ok(match function {
         "tank_check" | "area" | "volume" | "step" | "fill_time" => {
             let tank = Tank {
                 elevation: a[0],
@@ -491,36 +497,43 @@ fn loss_properties<T: Float>() {
             minor_loss(q, t(0.27), t(3.4)).unwrap()[0],
         );
         assert_eq!(minor_loss(q, t(0.27), T::ZERO).unwrap(), [T::ZERO; 2]);
-        for law in [
-            Law::HazenWilliams,
-            Law::ChezyManning,
-            Law::DarcyWeisbach {
-                viscosity: t(1.3e-6),
-            },
-        ] {
-            let mut p = pipe::<T>();
-            if matches!(law, Law::ChezyManning) {
-                p.roughness = t(0.014);
+        composition(q, k);
+    }
+}
+
+fn composition<T: Float>(q: T, k: [T; 2]) {
+    for law in [
+        Law::HazenWilliams,
+        Law::ChezyManning,
+        Law::DarcyWeisbach {
+            viscosity: t(1.3e-6),
+        },
+    ] {
+        let mut p = pipe::<T>();
+        if matches!(law, Law::ChezyManning) {
+            p.roughness = t(0.014);
+        }
+        if matches!(law, Law::DarcyWeisbach { .. }) {
+            p.roughness = t(0.0002);
+        }
+        let major = match law {
+            Law::ChezyManning => manning_loss(q, p.length, p.diameter, p.roughness),
+            Law::DarcyWeisbach { viscosity } => {
+                darcy_weisbach_loss(q, p.length, p.diameter, p.roughness, viscosity)
             }
-            if matches!(law, Law::DarcyWeisbach { .. }) {
-                p.roughness = t(0.0002);
-            }
-            let major = match law {
-                Law::ChezyManning => manning_loss(q, p.length, p.diameter, p.roughness),
-                Law::DarcyWeisbach { viscosity } => {
-                    darcy_weisbach_loss(q, p.length, p.diameter, p.roughness, viscosity)
-                }
-                _ => hazen_williams_loss(q, p.length, p.diameter, p.roughness),
-            }
-            .unwrap();
-            assert_eq!(pipe_loss(law, &p, q).unwrap(), major);
-            p.minor_loss = t(1.7);
-            let combined = pipe_loss(law, &p, q).unwrap();
-            for i in 0..2 {
-                close(combined[i], major[i] + k[i]);
-            }
+            _ => hazen_williams_loss(q, p.length, p.diameter, p.roughness),
+        }
+        .unwrap();
+        assert_eq!(pipe_loss(law, &p, q).unwrap(), major);
+        p.minor_loss = t(1.7);
+        let combined = pipe_loss(law, &p, q).unwrap();
+        for i in 0..2 {
+            close(combined[i], major[i] + k[i]);
         }
     }
+}
+
+fn friction_properties<T: Float>() {
     let low = darcy_weisbach_loss(t::<T>(1e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
     close(
         low[0] * t(2.),
@@ -530,7 +543,7 @@ fn loss_properties<T: Float>() {
         darcy_friction_factor(t::<T>(1300.), t(0.002)).unwrap()
             < darcy_friction_factor(t(700.), t(0.002)).unwrap()
     );
-    for re in [13000., 73000., 270000.].map(t::<T>) {
+    for re in [13000., 73000., 270_000.].map(t::<T>) {
         for f in [
             darcy_friction_factor::<T>,
             churchill_friction_factor,
@@ -648,6 +661,8 @@ fn storage_and_pump_properties<T: Float>() {
 fn fresh_loss_properties_both_types() {
     loss_properties::<f64>();
     loss_properties::<f32>();
+    friction_properties::<f64>();
+    friction_properties::<f32>();
 }
 #[test]
 fn fresh_storage_and_pump_properties_both_types() {
@@ -687,6 +702,9 @@ fn boundaries<T: Float>() {
         Err(Error::NoValue { .. })
     ));
     assert!(haaland_friction_factor(t::<T>(6.901), T::ZERO).is_ok());
+}
+
+fn pump_boundaries<T: Float>() {
     for exponent in [0.7, 1., 1.7].map(t::<T>) {
         let value = pump_gain([t(43.), t(1700.), exponent], T::ONE, T::ZERO);
         if exponent < T::ONE {
@@ -728,6 +746,9 @@ fn boundaries<T: Float>() {
         ])),
         "points"
     );
+}
+
+fn storage_boundaries<T: Float>() {
     for (p, expected) in [(-1., 0.), (0., 0.), (3., 0.), (19., 0.017), (20., 0.017)] {
         let value = pressure_demand(t::<T>(0.017), t(3.), t(19.), t(p), t(0.7)).unwrap();
         close(value[0], t(expected));
@@ -792,6 +813,10 @@ fn boundaries<T: Float>() {
 fn endpoint_branches_both_types() {
     boundaries::<f64>();
     boundaries::<f32>();
+    pump_boundaries::<f64>();
+    pump_boundaries::<f32>();
+    storage_boundaries::<f64>();
+    storage_boundaries::<f32>();
 }
 
 #[test]
@@ -887,43 +912,7 @@ fn network_properties<T: Float>() {
             head(p.start) - head(p.end),
         );
     }
-    assert!(matches!(
-        solve(
-            &net,
-            &Options {
-                max_iterations: 1,
-                ..Options::standard()
-            }
-        ),
-        Err(Error::NoConvergence { iterations: 1 })
-    ));
-    for (work, heads, flows, name) in [(0, 1, 3, "work"), (8, 0, 3, "heads"), (8, 1, 0, "flows")] {
-        assert_eq!(
-            invalid_name(&gga_solve(
-                &net,
-                |_, _| Ok([T::ONE; 2]),
-                &Options::standard(),
-                &mut vec![T::ZERO; work],
-                &mut vec![T::ZERO; heads],
-                &mut vec![T::ZERO; flows]
-            )),
-            name
-        );
-    }
-    let failure = Error::NoValue {
-        reason: "test callback",
-    };
-    assert_eq!(
-        gga_solve(
-            &net,
-            |_, _| Err(failure),
-            &Options::standard(),
-            &mut [T::ZERO; 8],
-            &mut [T::ZERO; 1],
-            &mut [T::ZERO; 3]
-        ),
-        Err(failure)
-    );
+    network_errors(&net);
     let mut island = pipes;
     island[0].open = false;
     assert!(matches!(
@@ -938,14 +927,80 @@ fn network_properties<T: Float>() {
     ));
 }
 
+fn network_errors<T: Float>(net: &Network<'_, T>) {
+    assert!(matches!(
+        solve(
+            net,
+            &Options {
+                max_iterations: 1,
+                ..Options::standard()
+            }
+        ),
+        Err(Error::NoConvergence { iterations: 1 })
+    ));
+    for (work, heads, flows, name) in [(0, 1, 3, "work"), (8, 0, 3, "heads"), (8, 1, 0, "flows")] {
+        assert_eq!(
+            invalid_name(&gga_solve(
+                net,
+                |_, _| Ok([T::ONE; 2]),
+                &Options::standard(),
+                &mut vec![T::ZERO; work],
+                &mut vec![T::ZERO; heads],
+                &mut vec![T::ZERO; flows]
+            )),
+            name
+        );
+    }
+    let failure = Error::NoValue {
+        reason: "test callback",
+    };
+    assert_eq!(
+        gga_solve(
+            net,
+            |_, _| Err(failure),
+            &Options::standard(),
+            &mut [T::ZERO; 8],
+            &mut [T::ZERO; 1],
+            &mut [T::ZERO; 3]
+        ),
+        Err(failure)
+    );
+}
+
 #[test]
 fn network_residuals_and_errors_both_types() {
     network_properties::<f64>();
     network_properties::<f32>();
 }
 
+fn run_eps<T: Float>(
+    m: &ricemath_fluid_network::eps::EpsModel<'_, T>,
+) -> Result<([T; 2], [T; 2], [T; 3]), Error> {
+    use ricemath_fluid_network::eps::{EpsBuffers, EpsResults, eps_run};
+    let mut junction_buffer = [Junction {
+        elevation: T::ZERO,
+        demand: T::ZERO,
+    }];
+    let (mut heads, mut flows, mut levels) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 3]);
+    eps_run(
+        m,
+        &Options::standard(),
+        EpsBuffers {
+            work: &mut [T::ZERO; 4],
+            junctions: &mut junction_buffer,
+            fixed: &mut [FixedHead { head: T::ZERO }],
+        },
+        EpsResults {
+            heads: &mut heads,
+            flows: &mut flows,
+            levels: &mut levels,
+        },
+    )?;
+    Ok::<_, Error>((heads, flows, levels))
+}
+
 fn eps_checks<T: Float>() {
-    use ricemath_fluid_network::eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
+    use ricemath_fluid_network::eps::EpsModel;
     // D3.21 and D4.15: first-step independent solve and subsequent storage balance.
     let j = [Junction {
         elevation: t::<T>(17.),
@@ -965,26 +1020,7 @@ fn eps_checks<T: Float>() {
         hydraulic_step: T::ONE,
         steps: 2,
     };
-    let run = |m: &EpsModel<'_, T>| {
-        let mut junction_buffer = j;
-        let (mut heads, mut flows, mut levels) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 3]);
-        eps_run(
-            m,
-            &Options::standard(),
-            EpsBuffers {
-                work: &mut [T::ZERO; 4],
-                junctions: &mut junction_buffer,
-                fixed: &mut [FixedHead { head: T::ZERO }],
-            },
-            EpsResults {
-                heads: &mut heads,
-                flows: &mut flows,
-                levels: &mut levels,
-            },
-        )?;
-        Ok::<_, Error>((heads, flows, levels))
-    };
-    let (heads, flows, levels) = run(&model).unwrap();
+    let (heads, flows, levels) = run_eps(&model).unwrap();
     let fixed = [FixedHead {
         head: tanks[0].elevation + tanks[0].init_level,
     }];
@@ -1015,15 +1051,15 @@ fn eps_checks<T: Float>() {
                 _ => m.pattern = &factors,
             }
             if field != 2 || bad != 0. {
-                assert_eq!(invalid_name(&run(&m)), name);
+                assert_eq!(invalid_name(&run_eps(&m)), name);
             }
         }
     }
     model.steps = 0;
-    assert_eq!(invalid_name(&run(&model)), "steps");
+    assert_eq!(invalid_name(&run_eps(&model)), "steps");
     model.steps = 2;
     model.pattern = &[];
-    assert_eq!(invalid_name(&run(&model)), "pattern");
+    assert_eq!(invalid_name(&run_eps(&model)), "pattern");
     let full = [Tank {
         init_level: tanks[0].max_level,
         ..tanks[0]
@@ -1035,7 +1071,7 @@ fn eps_checks<T: Float>() {
     model.tanks = &full;
     model.junctions = &inflow;
     model.pattern = &pattern;
-    let (_, flows, levels) = run(&model).unwrap();
+    let (_, flows, levels) = run_eps(&model).unwrap();
     assert!(flows.iter().all(|q| *q < T::ZERO));
     assert!(levels.iter().all(|h| *h == full[0].max_level));
 }
@@ -1105,8 +1141,10 @@ fn parser_checks<T: Float>() {
         ("R J", "R missing", 3),
         ("closed", "CV", 3),
     ] {
+        let result = parse(&text.replace(from, to));
         assert!(
-            matches!(parse(&text.replace(from, to)), Err(Error::Parse { line: n, .. }) if n == line)
+            matches!(result, Err(Error::Parse { line: n, .. }) if n == line),
+            "{from}: {result:?}"
         );
     }
     assert!(matches!(
