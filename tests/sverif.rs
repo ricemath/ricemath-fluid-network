@@ -45,21 +45,16 @@ fn points() -> Vec<Point> {
         let c: Vec<&str> = line.split('\t').collect();
         assert_eq!(c.len(), 5, "bad TSV row");
         let args: Vec<f64> = c[2].split(',').map(|v| v.parse().expect("arg")).collect();
-        let o: f64 = c[3].parse().expect("oracle");
-        match out.last_mut() {
-            Some(p) if p.function == c[0] && p.args == args => {
-                assert_eq!(c[1].parse::<usize>().unwrap(), p.o.len());
-                p.o.push(o);
-            }
-            _ => {
-                assert_eq!(c[1], "0", "first output index");
-                out.push(Point {
-                    function: c[0].to_string(),
-                    args,
-                    o: vec![o],
-                });
-            }
-        }
+        assert_eq!(c[1], "0", "first output index");
+        let o = c[3]
+            .split(',')
+            .map(|v| v.parse().expect("oracle"))
+            .collect();
+        out.push(Point {
+            function: c[0].to_string(),
+            args,
+            o,
+        });
     }
     out
 }
