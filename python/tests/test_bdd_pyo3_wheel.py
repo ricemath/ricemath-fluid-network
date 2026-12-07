@@ -6,6 +6,7 @@ installed in a fresh virtual environment, with PYRMFLUIDNETWORK_WHEEL naming the
 PYRMFLUIDNETWORK_ROOT naming the repository checkout.
 """
 
+import importlib
 import importlib.machinery
 import inspect
 import os
@@ -17,7 +18,9 @@ from pathlib import Path
 import pyrmfluidnetwork as api
 import yaml
 from pyrmfluidnetwork import _errors, _functions
-from pyrmfluidnetwork import _native_pyo3 as native_pyo3
+
+# The compiled extension has a stub but no Python source, so load it by name.
+native_pyo3 = importlib.import_module("pyrmfluidnetwork._native_pyo3")
 
 PLATFORMS = [
     ("ubuntu-24.04", "x86_64"),
@@ -99,6 +102,6 @@ def test_shared_names_match() -> None:
         ctypes_signature = inspect.signature(_functions.FUNCTIONS[name])
         pyo3_signature = inspect.signature(getattr(native_pyo3, name))
         assert list(ctypes_signature.parameters) == list(pyo3_signature.parameters), name
-    for error in [*_errors.ERRORS, _errors.FluidNetworkError]:
+    for error in (*_errors.ERRORS, _errors.FluidNetworkError):
         twin = getattr(native_pyo3, error.__name__)
         assert [b.__name__ for b in twin.__mro__] == [b.__name__ for b in error.__mro__]

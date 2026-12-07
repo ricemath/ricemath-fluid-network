@@ -2,6 +2,7 @@
 """Replay every native reference through the Python package with identical bits."""
 
 import ctypes as ct
+import importlib
 import os
 import struct
 from collections.abc import Callable
@@ -11,8 +12,10 @@ from unittest.mock import patch
 
 import pyrmfluidnetwork as api
 import pytest
-from pyrmfluidnetwork import _native_pyo3 as native_pyo3
 from pyrmfluidnetwork._native import TYPES
+
+# The compiled extension has a stub but no Python source, so load it by name.
+native_pyo3 = importlib.import_module("pyrmfluidnetwork._native_pyo3")
 
 # Native catalogue order; each entry maps to a public call and integer slot positions.
 FUNCTIONS = {
