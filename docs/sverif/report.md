@@ -13,7 +13,7 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | Id | Result | Evidence |
 |---|---|---|
 | D1.1 | yes | tests/sverif.rs compiles both Float types and model/result structures; src/model.rs and src/error.rs declarations match G3 and the model scope; workspace tests pass. |
-| D1.2 | yes | src/linalg.rs unit tests exercise LDLT in both types; model checks and tests/sverif.rs compile the promised caller-slice interfaces. The former tests/linalg.rs reference was incorrect. |
+| D1.2 | yes | src/linalg.rs unit tests exercise LDLT in both types; model checks and tests/sverif.rs compile the promised caller-slice interfaces. The former standalone linalg integration-test reference was incorrect. |
 | D1.3 | yes | tests/sverif.rs oracle_call compiles the seven spec interfaces for both types; all fresh_points_both_types calls pass. |
 | D1.4 | yes | tests/sverif.rs oracle_call compiles pump/demand interfaces for both types; fresh replay passes. |
 | D1.5 | yes | tests/sverif.rs oracle_call compiles tank/pattern interfaces for both types; fresh replay passes. |
@@ -157,10 +157,10 @@ Uncovered error variants:
 
 ## Recheck commands and route availability
 
-- `cargo test --offline --locked -j 2 --test sverif`: baseline 12 passed, zero failed/ignored, 0.02 s. After adding recheck_report_and_followups_are_consistent: 13 passed, zero failed/ignored, 0.02 s. The added test first failed on the old report, whose grade was not the last line.
+- `cargo test --offline --locked -j 2 --test sverif`: baseline 12 passed, zero failed/ignored, 0.02 s. After adding recheck_report_and_followups_are_consistent: 13 passed, zero failed/ignored, 0.02 s. The added test first failed on the old report, whose grade was not the last line. The no-default-features focused run also passes all 13 tests (0.19 s).
 - System isolated Python cannot import mpmath. The supplied isolated oracle environment imports mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1; importing fluids raises ModuleNotFoundError. No package was downloaded.
 - With that interpreter, `python -I tools/sverif/fresh_points.py --out target/sverif-fresh-points.tsv` exits 0; `cmp target/sverif-fresh-points.tsv tests/sverif/generated/fresh_points.tsv` exits 0. All 31 functions retain six fresh calls in both types.
-- Fresh fluids X is SKIPPED: package absent. Fresh numpy/scipy X, independent pump/network S, tank integration and EPS node-head roots remain SKIPPED: the fresh generator has no such execution path. Installed packages alone do not close those checks.
+- Fresh fluids X is SKIPPED: package absent; importing the existing combined tools/oracle/gen_fixtures.py also fails with ModuleNotFoundError for fluids before any generation. Fresh numpy/scipy X, independent pump/network S, tank integration and EPS node-head roots remain SKIPPED: the fresh generator has no such execution path. Installed packages alone do not close those checks.
 - Upstream public API inventory remains SKIPPED under the provenance restrictions. cargo public-api and llvm-cov are optional aids, not substitutes for mathematical route evidence.
 - Binding replay results refer to the core as the ABI reference; this does not count as an independent hydraulic oracle. Python binding tests are outside the declared gate and were not run.
 
