@@ -19,15 +19,15 @@ Scope: the original fresh oracle checks for 9 functions, plus the D3 edge matric
 | D1.11 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D1.12 | yes | grep of todo!/unimplemented!/panic! in src/ found none; tools/check_specs.py ran (see gate); public-function docs lint ok |
 | D1.13 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D2.1 | yes | tests/sverif.rs fresh_points_f64/f32: hazen_williams_resistance and loss, 6 and 12 values vs route O |
-| D2.2 | yes | tests/sverif.rs fresh_points_f64/f32: reynolds, 6 points vs route O |
-| D2.3 | yes | tests/sverif.rs fresh_points: darcy_friction_factor, 6 points at both knots and main range |
-| D2.4 | yes | tests/sverif.rs fresh_points: darcy_weisbach_loss loss and slope, 12 values |
+| D2.1 | yes | tests/sverif.rs fresh_points_both_types: hazen_williams_resistance and loss, 6 and 12 values vs route O |
+| D2.2 | yes | tests/sverif.rs fresh_points_both_types: reynolds, 6 points vs route O |
+| D2.3 | yes | tests/sverif.rs fresh_points_both_types: darcy_friction_factor, 6 points at both knots and main range |
+| D2.4 | yes | tests/sverif.rs fresh_points_both_types: darcy_weisbach_loss loss and slope, 12 values |
 | D2.5 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D2.6 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D2.7 | yes | tests/sverif.rs fresh_points: manning_loss loss and slope, 12 values |
-| D2.8 | yes | tests/sverif.rs fresh_points: minor_loss loss and slope, 12 values |
-| D2.9 | yes | tests/sverif.rs fresh_points: pump_curve_one_point, 18 values |
+| D2.7 | yes | tests/sverif.rs fresh_points_both_types: manning_loss loss and slope, 12 values |
+| D2.8 | yes | tests/sverif.rs fresh_points_both_types: minor_loss loss and slope, 12 values |
+| D2.9 | yes | tests/sverif.rs fresh_points_both_types: pump_curve_one_point, 18 values |
 | D2.10 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D2.11 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D2.12 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
@@ -66,7 +66,7 @@ Scope: the original fresh oracle checks for 9 functions, plus the D3 edge matric
 | D3.21 | yes | tests/sverif.rs: eps_properties_both_types checks full tank clamping with continuing flow and rejects invalid steps, step durations and patterns. |
 | D3.22 | partial | tests/inp.rs: replay_f64/f32 exercises comments, tabs, mixed case and round-trip values; planted_error_lines checks fixture parse lines. No new parser case duplicates these tests. |
 | D3.23 | yes | tests/sverif.rs matrices and representable_loss_survives_resistance_overflow cover InvalidInput/NoValue; tests/gga.rs: errors_and_slice_names covers Singular/NoConvergence/Parse propagation; tests/inp.rs: planted_error_lines reaches parser errors. |
-| D4.1 | yes | tests/sverif.rs: fresh_loss_properties_both_types: signed sweep for all four loss laws; bitwise oddness and even slopes |
+| D4.1 | yes | tests/sverif.rs: fresh_loss_properties_both_types: signed sweep for all four loss laws; bitwise oddness and numerically equal slopes |
 | D4.2 | yes | tests/sverif.rs: fresh_loss_properties_both_types: length scaling, resistance form, n*h/q slope, diameter and C monotonicity |
 | D4.3 | yes | tests/darcy.rs: laminar_loss_linear_in_flow and turbulent_friction_monotonic use independent caller inputs. |
 | D4.4 | yes | tests/colebrook.rs: close_to_swamee_jain_and_falling and slope_matches_central_difference exercise fresh f64 inputs; tests/sverif.rs: fresh_f32_derivative_and_composition checks fresh f32 derivatives. |
