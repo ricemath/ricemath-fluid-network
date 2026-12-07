@@ -850,6 +850,407 @@ fn public_item_inventory_matches_report() {
     assert!(report.contains("34 items"));
 }
 
+/// One public item of the crate source with its own doc text (code blocks removed).
+struct Item {
+    path: String,
+    kind: &'static str,
+    doc: String,
+}
+
+const UNIT_WORDS: [&str; 9] = [
+    "(m)",
+    "(m^",
+    "(m,",
+    "m/s",
+    "(s)",
+    "(s/",
+    "unit",
+    "dimensionless",
+    "(m/s",
+];
+const RANGE_WORDS: [&str; 11] = [
+    "greater than",
+    "less than",
+    "at least",
+    "at most",
+    "finite",
+    "range",
+    "positive",
+    "negative",
+    "between",
+    "from 1",
+    "from 0",
+];
+const PRECISION_WORDS: [&str; 8] = [
+    "precision",
+    "rounding",
+    "rounds",
+    "ulp",
+    "relative error",
+    "accura",
+    "bit-identical",
+    "error bound",
+];
+
+fn has_any(doc: &str, words: &[&str]) -> bool {
+    let lower = doc.to_lowercase();
+    words.iter().any(|w| lower.contains(w))
+}
+
+fn ident(s: &str) -> &str {
+    let end = s
+        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .unwrap_or(s.len());
+    &s[..end]
+}
+
+/// The type name of an `impl` line: `impl<T: Float> Tank<T> {` gives `Tank`.
+fn impl_owner(t: &str) -> String {
+    let rest = t.trim_start_matches("impl");
+    let rest = match rest.split_once(" for ") {
+        Some((_, ty)) => ty,
+        None if rest.starts_with('<') => rest.split_once("> ").map_or(rest, |(_, ty)| ty),
+        None => rest,
+    };
+    ident(rest.trim_start()).to_string()
+}
+
+/// The fields of one `record!` call of src/inp.rs: name, doc and (field, doc) pairs.
+fn record_items(module: &str, call: &str, items: &mut Vec<Item>) {
+    let pieces: Vec<&str> = call.split('"').collect();
+    let head = pieces[0].split(" [").next().expect("record head");
+    let name = head.split_whitespace().last().expect("record name");
+    items.push(Item {
+        path: format!("{module}::{name}"),
+        kind: "type",
+        doc: pieces[1].into(),
+    });
+    for k in (2..pieces.len() - 1).step_by(2) {
+        let field = pieces[k].trim_start_matches([';', ',', ' ', '\n']);
+        let field = field.split(':').next().expect("field").trim();
+        let path = format!("{module}::{name}.{field}");
+        items.push(Item {
+            path,
+            kind: "field",
+            doc: pieces[k + 1].into(),
+        });
+    }
+}
+
+/// Every `pub` item of src/*.rs: free functions, methods, types, fields and constants.
+fn public_items() -> Vec<Item> {
+    let mut items = Vec::new();
+    for module in
+        "darcy demand eps error float gga headloss inp law lib linalg manning minor model \
+                   pump tank"
+            .split_whitespace()
+    {
+        let src = fs::read_to_string(format!("{}/src/{module}.rs", env!("CARGO_MANIFEST_DIR")))
+            .expect("source");
+        let (mut doc, mut fence, mut owner, mut call) =
+            (String::new(), false, String::new(), String::new());
+        for line in src.lines() {
+            let t = line.trim_start();
+            let top = t.len() == line.len();
+            if !call.is_empty() || t.starts_with("record!(") {
+                call.push_str(t);
+                call.push('\n');
+                if t.ends_with(");") {
+                    record_items(module, &call, &mut items);
+                    call.clear();
+                }
+                continue;
+            }
+            if let Some(d) = t.strip_prefix("///") {
+                if d.trim_start().starts_with("```") {
+                    fence = !fence;
+                } else if !fence {
+                    doc.push_str(d);
+                    doc.push('\n');
+                }
+                continue;
+            }
+            if t.starts_with("#[") {
+                continue;
+            }
+            let mut push = |path: String, kind| {
+                items.push(Item {
+                    path,
+                    kind,
+                    doc: doc.clone(),
+                });
+            };
+            if let Some(rest) = t.strip_prefix("codes!(") {
+                let name = ident(rest);
+                let text = rest.split('"').nth(1).expect("codes doc");
+                items.push(Item {
+                    path: format!("{module}::{name}"),
+                    kind: "type",
+                    doc: text.into(),
+                });
+            } else if t.starts_with("impl") {
+                owner = impl_owner(t);
+            } else if let Some(rest) = t.strip_prefix("pub fn ") {
+                let name = ident(rest);
+                if top {
+                    push(format!("{module}::{name}"), "fn");
+                } else {
+                    push(format!("{module}::{owner}::{name}"), "method");
+                }
+            } else if let Some(rest) = ["pub struct ", "pub enum ", "pub trait "]
+                .iter()
+                .find_map(|p| t.strip_prefix(p))
+            {
+                if top {
+                    owner = ident(rest).to_string();
+                    push(format!("{module}::{owner}"), "type");
+                }
+            } else if let Some(rest) = t.strip_prefix("pub const ") {
+                push(format!("{module}::{}", ident(rest)), "const");
+            } else if let Some(rest) = t.strip_prefix("pub ") {
+                let name = ident(rest);
+                if !top && !name.is_empty() && rest[name.len()..].starts_with(':') {
+                    push(format!("{module}::{owner}.{name}"), "field");
+                }
+            }
+            doc.clear();
+        }
+    }
+    items
+}
+
+/// The text of every doctest code block in src/*.rs.
+fn doctest_code() -> String {
+    let mut code = String::new();
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+    let mut paths: Vec<_> = fs::read_dir(dir)
+        .expect("src")
+        .map(|e| e.expect("entry").path())
+        .collect();
+    paths.sort();
+    for path in paths {
+        let mut fence = false;
+        for line in fs::read_to_string(path).expect("source").lines() {
+            if let Some(d) = line.trim_start().strip_prefix("///") {
+                if d.trim_start().starts_with("```") {
+                    fence = !fence;
+                } else if fence {
+                    code.push_str(d);
+                    code.push('\n');
+                }
+            }
+        }
+    }
+    code
+}
+
+fn shown_in(code: &str, item: &Item) -> bool {
+    let last = item.path.rsplit([':', '.']).next().expect("name");
+    let found = |needle: &str| {
+        code.match_indices(needle).any(|(i, _)| {
+            let next = code[i + needle.len()..].chars().next().unwrap_or(' ');
+            !(next.is_alphanumeric() || next == '_')
+        })
+    };
+    if item.kind == "field" {
+        found(&format!(".{last}"))
+            || code.contains(&format!("{last}:"))
+            || code.contains(&format!("{last},"))
+    } else {
+        found(last)
+    }
+}
+
+/// Distinct called names after each prefix, in the order of the first call.
+fn called(text: &str, prefixes: &[&str]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for prefix in prefixes {
+        for (i, _) in text.match_indices(prefix) {
+            let name = ident(&text[i + prefix.len()..]);
+            let mut snake = String::new();
+            for c in name.trim_end_matches("_f32").chars() {
+                if c.is_uppercase() {
+                    snake.push('_');
+                }
+                snake.push(c.to_ascii_lowercase());
+            }
+            if !names.contains(&snake) {
+                names.push(snake);
+            }
+        }
+    }
+    names
+}
+
+/// The generated inventory block of the report: one row per public item, the gap lists and the
+/// map of the C and Node examples to the public functions they call.
+fn crosswalk_block() -> String {
+    let items = public_items();
+    let mut lines = item_table(&items);
+    lines.extend(example_map(&items));
+    lines.push(String::new());
+    lines.join("\n")
+}
+
+/// The table rows and the gap lists of the public items.
+fn item_table(items: &[Item]) -> Vec<String> {
+    let code = doctest_code();
+    let yes = |b: bool| if b { "yes" } else { "no" };
+    let mut out = vec![
+        "| Item | Kind | Units | Range | Errors | Precision | Example |".to_string(),
+        "|---|---|---|---|---|---|---|".to_string(),
+    ];
+    let mut gaps: [Vec<&str>; 5] = Default::default();
+    for item in items {
+        let callable = item.kind == "fn" || item.kind == "method";
+        let units = has_any(&item.doc, &UNIT_WORDS);
+        let range = has_any(&item.doc, &RANGE_WORDS);
+        let errors = item.doc.contains("# Errors");
+        let precision = has_any(&item.doc, &PRECISION_WORDS);
+        let example = if callable {
+            item.doc.contains("# Examples")
+        } else {
+            shown_in(&code, item)
+        };
+        let checks = [
+            (units, true),
+            (range, true),
+            (errors, callable),
+            (precision, callable),
+            (example, true),
+        ];
+        let mut cells = Vec::new();
+        for (k, (ok, applies)) in checks.iter().enumerate() {
+            cells.push(if *applies { yes(*ok) } else { "-" });
+            if *applies && !ok {
+                gaps[k].push(&item.path);
+            }
+        }
+        out.push(format!(
+            "| `{}` | {} | {} |",
+            item.path,
+            item.kind,
+            cells.join(" | ")
+        ));
+    }
+    out.push(String::new());
+    let titles = [
+        "units",
+        "range",
+        "Errors section",
+        "precision statement",
+        "compiling example",
+    ];
+    for (title, list) in titles.iter().zip(&gaps) {
+        out.push(format!(
+            "- Missing {title} ({} of {}): {}.",
+            list.len(),
+            items.len(),
+            list.join(", ")
+        ));
+    }
+    out
+}
+
+/// The public functions that the C and Node examples call, and those that neither calls.
+fn example_map(items: &[Item]) -> Vec<String> {
+    let mut out = Vec::new();
+    let root = env!("CARGO_MANIFEST_DIR");
+    let c = fs::read_to_string(format!("{root}/capi/examples/example.c")).expect("example.c");
+    let node = fs::read_to_string(format!("{root}/wasm/js/example.mjs")).expect("example.mjs");
+    let c_calls = called(&c, &["rm_fluidnetwork_"]);
+    let node_calls = called(&node, &["m.f64.", "m.f32."]);
+    let free: Vec<&str> = items
+        .iter()
+        .filter(|i| i.kind == "fn")
+        .map(|i| i.path.rsplit(':').next().expect("name"))
+        .collect();
+    for (file, calls) in [
+        ("capi/examples/example.c", &c_calls),
+        ("wasm/js/example.mjs", &node_calls),
+    ] {
+        let (public_calls, binding_calls): (Vec<&str>, Vec<&str>) = calls
+            .iter()
+            .map(String::as_str)
+            .partition(|n| free.contains(n));
+        out.push(format!(
+            "- `{file}` calls the public functions: {}; binding-only calls: {}.",
+            public_calls.join(", "),
+            if binding_calls.is_empty() {
+                "none".to_string()
+            } else {
+                binding_calls.join(", ")
+            }
+        ));
+    }
+    let uncalled: Vec<&str> = free
+        .iter()
+        .copied()
+        .filter(|n| !c_calls.iter().chain(&node_calls).any(|c| c == n))
+        .collect();
+    out.push(format!(
+        "- Public functions with no C or Node example call ({} of {}): {}.",
+        uncalled.len(),
+        free.len(),
+        uncalled.join(", ")
+    ));
+    out
+}
+
+#[test]
+fn public_types_fields_constants_and_examples_crosswalk_matches_report() {
+    // Given each public type, field, constant and function, when the source docs are scanned,
+    // then the report table and gap lists agree with the source.
+    let report = include_str!("../docs/sverif/report.md");
+    let block = crosswalk_block();
+    assert!(
+        report.contains(&block),
+        "report crosswalk differs; expected:\n{block}"
+    );
+    for kind in ["| type |", "| field |", "| const |", "| fn |", "| method |"] {
+        assert!(block.contains(kind), "no {kind} row");
+    }
+    assert!(block.contains("`headloss::HW_K_SI` | const"));
+    assert!(block.contains("`model::Pipe.diameter` | field"));
+    assert!(block.contains("`inp::InpCounts.junctions` | field"));
+    assert!(
+        block.contains("calls the public functions: hazen_williams_loss, reynolds, emitter_flow")
+    );
+}
+
+#[test]
+fn crosswalk_parser_edge_cases() {
+    // Given hand-made lines, when parsed, then impl owners, idents and camel names resolve.
+    assert_eq!(impl_owner("impl<'a, T: Float> Network<'a, T> {"), "Network");
+    assert_eq!(impl_owner("impl fmt::Display for Error {"), "Error");
+    assert_eq!(impl_owner("impl Options<f64> {"), "Options");
+    assert_eq!(ident("x_1<T>("), "x_1");
+    assert_eq!(
+        called(
+            "m.f64.pumpCurveOnePoint(1) m.f32.reynolds(",
+            &["m.f64.", "m.f32."]
+        ),
+        ["pump_curve_one_point", "reynolds"]
+    );
+    assert_eq!(
+        called(
+            "rm_fluidnetwork_reynolds_f32( rm_fluidnetwork_reynolds(",
+            &["rm_fluidnetwork_"]
+        ),
+        ["reynolds"]
+    );
+    let mut items = Vec::new();
+    record_items(
+        "m",
+        "record!(#[derive(Debug)] R [], \"Doc (m).\";\n a: usize => \"A count.\", b: T => \"B.\");",
+        &mut items,
+    );
+    let paths: Vec<_> = items.iter().map(|i| i.path.as_str()).collect();
+    assert_eq!(paths, ["m::R", "m::R.a", "m::R.b"]);
+    assert!(has_any(&items[0].doc, &UNIT_WORDS));
+    assert!(!has_any(&items[1].doc, &RANGE_WORDS));
+}
+
 fn route_rows(tag: &str) -> Vec<Vec<&'static str>> {
     let text = include_str!("sverif/generated/fresh_points.tsv");
     text.lines()
