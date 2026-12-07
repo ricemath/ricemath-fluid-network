@@ -112,7 +112,7 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D6.5 | yes | README.md solver/EPS/reader paragraphs state dense small/medium scope, caller data, fixed clamped steps and unchanged input units, and expressly disclaim network adequacy. |
 | D7.1 | yes | tools/check_fixtures.py: 13 files match MANIFEST. Read fresh_points.py: no crate calls; regeneration with mpmath 1.4.1 compares byte-identical via cmp. |
 | D7.2 | yes | R2-6: per-function bound, scale class and measured headroom are recorded in "Bound audit (R2-6)" (tests/sverif.rs bound_audit_records_each_scale_and_every_mismatch); the spec rows use the same k (eps scale + tiny) form. Unresolved mismatches: none. |
-| D7.3 | partial | F1, recheck 3: route_coverage_and_ignored_tests_are_recorded passes. Fresh S covers only gga_solve and eps_run; the scalar S retry (16 functions, 96 calls) is a command, not a test; the other functions rely on the fixture header S. |
+| D7.3 | yes | F1, fix R3-5: the scalar S retry (16 functions, 96 fresh calls) is now generator output (`#S` rows of tests/sverif/generated/fresh_points.tsv, written by tools/sverif/fresh_points.py) and tests/sverif.rs fresh_route_s_agrees_with_fresh_o_for_scalar_functions checks O and S within 1e-40 * max(abs(o), 1e-100) by exact decimal arithmetic. gga_solve and eps_run keep the fresh scipy S rows. route_s_coverage_is_recorded_for_every_function checks that every other function has an explicit S exception in "Route coverage (R2-6)". |
 | D7.4 | yes | No fresh X is claimed for reader/EPS/composite laws; missing package routes and component-only checks are explicitly distinguished below. |
 | D7.5 | yes | R2-6: no ignored test exists (scanned by route_coverage_and_ignored_tests_are_recorded); each function has route evidence or a named exception in "Route coverage (R2-6)". |
 | D7.6 | yes | R2-6: tests/sverif.rs isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms rejects wrong signs, wrong slopes, wrong friction-law and flow-regime branches, another pipe law and f32-arithmetic forms at the replay bound in both types, with no production change; tests/replay_guard.rs keeps the unstable resistance and three-point checks. |
@@ -177,45 +177,45 @@ The isolated harness `isolated_harness_rejects_wrong_signs_slopes_branches_and_u
 
 ## Route coverage (R2-6)
 
-O: fixture route O (and the fixture header's route S) in the module test; fresh O in `tests/sverif.rs`. X: the spec x column. P: the module test properties. S beyond the fixture header: the scipy roots of `route_s_scipy_network_and_eps_roots_agree`.
+O: fixture route O (and the fixture header's route S) in the module test; fresh O in `tests/sverif.rs`. X: the spec x column. P: the module test properties. S beyond the fixture header: the scipy roots of `route_s_scipy_network_and_eps_roots_agree`, and the `#S` rows (route S of tools/oracle/formulas.py at 100 digits on the fresh inputs) of `fresh_route_s_agrees_with_fresh_o_for_scalar_functions`. Each row has `S: fresh` or `S exception:`; `route_s_coverage_is_recorded_for_every_function` checks this against the generator rows.
 
 | function | evidence |
 |---|---|
-| hazen_williams_resistance | O: tests/headloss.rs, fresh; X: numpy x column; P: tests/headloss.rs |
-| hazen_williams_loss | O: tests/headloss.rs, fresh; X: numpy x column; P: tests/headloss.rs (odd, slope n h / q) |
-| reynolds | O: tests/darcy.rs, fresh; X: fluids x column; P: tests/darcy.rs |
-| darcy_friction_factor | O: tests/darcy.rs, fresh; X: fluids x column; P: tests/darcy.rs |
-| darcy_weisbach_loss | O: tests/darcy.rs, fresh; X: numpy x column; P: tests/darcy.rs |
-| manning_loss | O: tests/manning.rs, fresh; X: fluids x column; P: tests/manning.rs |
-| minor_loss | O: tests/minor.rs, fresh; X: fluids x column; P: tests/minor.rs |
-| emitter_flow | O: tests/demand.rs, fresh; X: numpy x column; P: tests/demand.rs |
-| pressure_demand | O: tests/demand.rs, fresh; X: numpy x column; P: tests/demand.rs |
-| colebrook_friction_factor | O: tests/colebrook.rs, fresh; X: fluids Colebrook; P: tests/colebrook.rs |
-| churchill_friction_factor | O: tests/friction_explicit.rs, fresh; X: fluids Churchill_1977; P: tests/friction_explicit.rs |
-| haaland_friction_factor | O: tests/friction_explicit.rs, fresh; X: fluids Haaland; P: tests/friction_explicit.rs |
-| pump_curve_one_point | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs |
-| pump_curve_three_points | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs, tests/replay_guard.rs |
-| pump_gain | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs |
-| pump_flow_at_head | O: tests/pump_inverse.rs, fresh; X: numpy x column and fresh X_numpy_scipy rows; P: tests/pump_inverse.rs |
-| tank_area | O: tests/tank.rs, fresh; X: numpy x column; P: tests/tank.rs |
-| tank_volume | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column in the spec (closed form only) |
-| tank_step | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column (exact or clamped values) |
-| pattern_factor | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column (exact or clamped values) |
-| curve_tank_volume | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs |
-| curve_tank_level | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs |
-| tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy; P: tests/tank_time.rs |
-| curve_tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs |
-| curve_tank_step | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs |
-| pipe_loss | O: tests/law.rs, fresh; P: tests/law.rs (sum of parts); exception: X only through the part functions |
-| gga_solve | O: tests/gga.rs, fresh; S: scipy root (fresh); X: scipy.optimize.root x column; P: tests/gga.rs |
-| eps_run | O: tests/eps.rs, fresh; S: scipy root (fresh); P: tests/eps.rs; exception: no offline X package |
-| inp_counts | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader |
-| inp_read | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader |
-| ldlt_solve | O: fresh; P: src/linalg.rs unit tests; exception: seed function without a spec, so no X column |
-| version | exception: metadata string, no numeric route |
-| work_len | exception: integer size; checked against a checked integer expression in tests/sverif.rs |
-| flow_unit_factor | exception: unit constant of the reader; covered through tests/inp.rs |
-| check_slices | exception: validation only; covered by the topology validation test in tests/sverif.rs |
+| hazen_williams_resistance | O: tests/headloss.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/headloss.rs |
+| hazen_williams_loss | O: tests/headloss.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/headloss.rs (odd, slope n h / q) |
+| reynolds | O: tests/darcy.rs, fresh; S: fresh (6 #S rows); X: fluids x column; P: tests/darcy.rs |
+| darcy_friction_factor | O: tests/darcy.rs, fresh; S: fresh (6 #S rows); X: fluids x column; P: tests/darcy.rs |
+| darcy_weisbach_loss | O: tests/darcy.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/darcy.rs |
+| manning_loss | O: tests/manning.rs, fresh; S: fresh (6 #S rows); X: fluids x column; P: tests/manning.rs |
+| minor_loss | O: tests/minor.rs, fresh; S: fresh (6 #S rows); X: fluids x column; P: tests/minor.rs |
+| emitter_flow | O: tests/demand.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/demand.rs |
+| pressure_demand | O: tests/demand.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/demand.rs |
+| colebrook_friction_factor | O: tests/colebrook.rs, fresh (mpmath findroot of the implicit equation in tools/sverif/fresh_points.py); X: fluids Colebrook; P: tests/colebrook.rs; S exception: formulas.py has no colebrook_friction_factor_s, so only the fixture header S |
+| churchill_friction_factor | O: tests/friction_explicit.rs, fresh (closed form written in tools/sverif/fresh_points.py); X: fluids Churchill_1977; P: tests/friction_explicit.rs; S exception: explicit formula with no second route S in formulas.py |
+| haaland_friction_factor | O: tests/friction_explicit.rs, fresh (closed form written in tools/sverif/fresh_points.py); X: fluids Haaland; P: tests/friction_explicit.rs; S exception: explicit formula with no second route S in formulas.py |
+| pump_curve_one_point | O: tests/pump.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/pump.rs |
+| pump_curve_three_points | O: tests/pump.rs, fresh; S: fresh (6 #S rows, independent exponent root); X: numpy x column; P: tests/pump.rs, tests/replay_guard.rs |
+| pump_gain | O: tests/pump.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/pump.rs |
+| pump_flow_at_head | O: tests/pump_inverse.rs, fresh; X: numpy x column and fresh X_numpy_scipy rows; P: tests/pump_inverse.rs; S exception: formulas.py has no pump_flow_at_head_s; the fresh scipy brentq root is the second route |
+| tank_area | O: tests/tank.rs, fresh; S: fresh (6 #S rows, mpmath.quad); X: numpy x column; P: tests/tank.rs |
+| tank_volume | O: tests/tank.rs, fresh; S: fresh (6 #S rows, mpmath.quad); P: tests/tank.rs; exception: no x column in the spec (closed form only) |
+| tank_step | O: tests/tank.rs, fresh; S: fresh (6 #S rows, volume form); P: tests/tank.rs; exception: no x column (exact or clamped values) |
+| pattern_factor | O: tests/tank.rs, fresh; S: fresh (6 #S rows, exact rationals); P: tests/tank.rs; exception: no x column (exact or clamped values) |
+| curve_tank_volume | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs; S exception: fresh O is the exact-rational interpolation of gen_tank_time; formulas.py has no route S |
+| curve_tank_level | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs; S exception: fresh O is the exact-rational interpolation of gen_tank_time; formulas.py has no route S |
+| tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy; P: tests/tank_time.rs; S exception: fresh O is the exact-rational tank oracle of gen_tank_time; formulas.py has no route S |
+| curve_tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs; S exception: fresh O is the exact-rational tank oracle of gen_tank_time; formulas.py has no route S |
+| curve_tank_step | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs; S exception: fresh O is the exact-rational tank oracle of gen_tank_time; formulas.py has no route S |
+| pipe_loss | O: tests/law.rs, fresh; P: tests/law.rs (sum of parts); exception: X only through the part functions; S exception: S only through the part functions (hazen_williams_loss, darcy_weisbach_loss, manning_loss, minor_loss) |
+| gga_solve | O: tests/gga.rs, fresh; S: fresh scipy root (S_scipy_roots rows); X: scipy.optimize.root x column; P: tests/gga.rs |
+| eps_run | O: tests/eps.rs, fresh; S: fresh scipy root (S_scipy_roots rows); P: tests/eps.rs; exception: no offline X package |
+| inp_counts | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader; S exception: text reader, no numeric route S |
+| inp_read | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader; S exception: text reader, no numeric route S |
+| ldlt_solve | O: fresh (mpmath lu_solve); P: src/linalg.rs unit tests; exception: seed function without a spec, so no X column; S exception: no second linear solver route |
+| version | exception: metadata string, no numeric route; S exception: no numeric value |
+| work_len | exception: integer size; checked against a checked integer expression in tests/sverif.rs; S exception: exact integer |
+| flow_unit_factor | exception: unit constant of the reader; covered through tests/inp.rs; S exception: fresh S not generated (fixture header S of flow_unit_factor_s only) |
+| check_slices | exception: validation only; covered by the topology validation test in tests/sverif.rs; S exception: no numeric value |
 
 Ignored tests: none. `route_coverage_and_ignored_tests_are_recorded` scans tests/, src/, capi/tests/, capi/src/ and wasm/src/ for an ignore attribute; a future ignored test must have a line here naming it and an open finding.
 
@@ -462,12 +462,17 @@ Earlier checks passed: fixtures/specs/docs/lints, Rust workspace and no_std test
 41 doctests, microcontroller build, Go race tests and cross builds, C smoke (1177 checks),
 wasm equal-bit replay (3196 rows), and Perl (4353 tests). No protected gate or MATLAB file was changed.
 
-Scalar S retry: using the same isolated interpreter, the following command body exits 0.
-Output: `O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40`.
-This includes the independent three-point exponent root and tank area/volume quadrature.
-The TSV is not used as a 40-digit reference: both routes recompute from its exact f32 inputs.
-The initial probe incorrectly passed flat network arguments to gga_solve_s; this corrected
-scalar-only probe excludes that different signature and makes no network S claim.
+Scalar S retry (fix R3-5): the check of the command below is now a test. `tools/sverif/fresh_points.py`
+writes one `#S` row per fresh scalar call (16 functions, 96 calls): the f32 inputs, fresh O and route S,
+50 significant digits each, both evaluated at 100 digits. `tests/sverif.rs`
+`fresh_route_s_agrees_with_fresh_o_for_scalar_functions` compares them exactly in decimal against
+1e-40 * max(abs(o), 1e-100), checks that the O cells match the 17-digit fresh O of the same inputs, and
+runs in under 5 seconds (0.05 s for the whole file). `decimal_scale_rule_is_exact` checks the comparison
+itself. Regenerating the tsv left every earlier row unchanged.
+
+The recheck 3 command below is kept as the record. It includes the independent three-point exponent root
+and tank area/volume quadrature. It excludes gga_solve_s, whose signature differs; network S is the
+scipy root route.
 
 ```python
 import sys
