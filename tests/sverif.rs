@@ -106,34 +106,22 @@ fn call_network<T: Float>(a: &[T], run: bool) -> Result<Vec<T>, Error> {
     Ok(vec![T::ZERO])
 }
 fn replay<T: Float>() {
-    let eps = T::EPSILON.to_f64();
-    let tiny = T::MIN_POSITIVE.to_f64();
-    let mut failures = Vec::new();
     let all = points();
     assert!(all.len() >= 50, "too few fresh points");
-    for p in &all {
-        let a: Vec<T> = p.args.iter().map(|&v| T::from_f64(v)).collect();
-        let got =
-            call(&p.function, &a).unwrap_or_else(|e| panic!("{} {:?}: {e:?}", p.function, p.args));
-        for (i, (y, o)) in got.iter().zip(&p.o).enumerate() {
-            let bound = 256.0 * (eps * o.abs() + tiny);
-            let err = (y.to_f64() - o).abs();
-            if err > bound {
-                failures.push(format!(
-                    "{} {:?} [{i}]: got {:e}, oracle {o:e}",
-                    p.function,
-                    p.args,
-                    y.to_f64()
-                ));
-            }
+    for p in all {
+        let a: Vec<T> = p.args.iter().map(|&v| t(v)).collect();
+        let got = call(&p.function, &a).unwrap();
+        assert_eq!(got.len(), p.o.len(), "{} output count", p.function);
+        for (y, o) in got.iter().zip(&p.o) {
+            let bound = 256. * (T::EPSILON.to_f64() * o.abs() + T::MIN_POSITIVE.to_f64());
+            assert!(
+                (y.to_f64() - o).abs() <= bound,
+                "{} {:?}: {y:?} vs {o}",
+                p.function,
+                p.args
+            );
         }
     }
-    assert!(
-        failures.is_empty(),
-        "{} failed:\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
 }
 
 #[test]
@@ -547,3 +535,7 @@ both_types! {
     fresh_storage_and_pump_properties_both_types: storage_and_pump_properties;
     eps_properties_both_types: eps_checks;
 }
+
+#[test]
+#[ignore = "F2: fresh f32 Colebrook derivative and pipe-law composition sweeps remain unverified"]
+fn fresh_f32_properties_finding_f2() {}
