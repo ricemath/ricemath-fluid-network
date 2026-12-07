@@ -139,13 +139,13 @@ Surfaces on the base: capi, go, python, wasm, perl, matlab, excel and excel-xll.
 
 Uncovered functions per replay test:
 
-- capi (`capi/tests/replay.rs`, `table()`): replays 12 functions, f64 and f32: reynolds, darcy_friction_factor, darcy_weisbach_loss, manning_loss, minor_loss, hazen_williams_loss, hazen_williams_resistance, emitter_flow, pressure_demand, colebrook_friction_factor, churchill_friction_factor, haaland_friction_factor. Uncovered: work_len, check_slices, ldlt_solve, gga_solve, inp_counts, inp_read, flow_unit_factor, pipe_loss, pump_curve_one_point, pump_curve_three_points, pump_gain, pump_flow_at_head, tank_area, tank_volume, tank_step, tank_fill_time, pattern_factor, curve_tank_volume, curve_tank_level, curve_tank_fill_time, curve_tank_step, eps_run (22 of 34 exported functions; the three helpers error_kind, error_kind_name and version are not replayed).
+- capi (`capi/tests/replay.rs`, `table()`): recheck 2 replays 18 functions, f64 and f32: the 12 scalar functions of recheck 1 plus pump_curve_one_point, pump_gain, tank_area, tank_volume, tank_step and pattern_factor. Explicit exclusions (the `EXCLUDED` table, with a reason each, and a test that every fixture function is replayed or excluded): pump_curve_three_points, pump_flow_at_head, pipe_loss, tank_fill_time, curve_tank_volume, curve_tank_level, curve_tank_step, curve_tank_fill_time, flow_unit_factor, inp_counts, inp_read, gga_solve, eps_run. Those are not replayed from the fixture rows by `replay.rs`; pipe_loss, inp_counts and ldlt_solve have separate error tests in `capi/tests/mutants_1_fault_of.rs` and the rest only in `capi/tests/smoke.c`.
 - go (`go/replay_test.go` and the per-module replay tests): every function with a fixture row is replayed. Uncovered by a fixture replay: work_len, check_slices, ldlt_solve (these have their own non-replay tests).
 - python (`python/tests/test_replay.py`, `FUNCTIONS`): lists all 34 functions and `test_every_function_covered` checks that both precisions have every index. None uncovered by the table. It was not run here.
 
 Uncovered error variants:
 
-- capi: `expected()` maps only InvalidInput and NoValue; any other core error is reported as "not in the table". Singular, NoConvergence and Parse are uncovered.
+- capi: `expected()` maps InvalidInput (position by name, with alternatives for tank), NoValue; other variants stay "not in the table" in the replay. Singular (ldlt_solve), Parse (inp_counts) and zeroed success detail and null detail are checked by C calls in `mutants_1_fault_of.rs`. NoConvergence has no cheap reachable C call in that file: its detail (iterations in `found`, `set` bit 2) is checked through `fault_of` only. Panic (7) and unknown (8) are ABI-only: `smoke.c` checks their decoding, and does not claim that a kind-name check triggers the failure path.
 - go: `errorMatches` handles InvalidInput, Parse, Singular and, as its fall-through, NoValue. NoConvergence has no branch and would be read as NoValue.
 - python: `compare_row` compares status and detail of fixture rows, but no per-variant runtime inventory was executed. Coverage of all eight exception mappings remains SKIPPED; none is presumed covered.
 
@@ -259,7 +259,15 @@ assert len(counts) == 16 and set(counts.values()) == {6}
 print("O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40")
 ```
 
+## Recheck 2: wrapper error surfaces (wasm and Python)
+
+- wasm: `wasm/tests/replay.mjs` now checks `FluidNetworkError` in both precisions. Reachable core errors (`emitter_flow`, `reynolds`, `hazen_williams_loss`) give status 257 or 513, code `invalid_input` and the named input and reason. An unknown function name gives status 100 (`BAD_CALL`), code `bad_call`, input `name`, reason `unknown function`. The panic, unknown-error and null-pointer statuses (7, 8, 6) cannot be raised through the module; the test checks only that they are distinct from `BAD_CALL` and from each other. It does not claim a runtime test of them. Command: `node wasm/tests/replay.mjs target/wasm/fixture_results.tsv`; result: 3196 fixture rows with equal bits, all error checks pass.
+- Python: the declared route is `python/tests/test_replay.py`, which lists all 34 functions in both precisions. It needs `RICEMATH_FLUID_NETWORK_RESULTS` (the native fixture results) and the capi library built with `cargo build --release -p ricemath-fluid-network-capi`. The library built. The command `python3 -m pytest python/tests/test_replay.py -q -p no:cacheprovider` without the results variable gave 1 passed and 3 failed (the three failures are the assertion that the variable is set). With the variable set to `target/wasm/fixture_results.tsv`, this session's sandbox refused to run the command, so the replay of 34 functions and the eight exception mappings was NOT executed. Runtime blocker: environment variables cannot be set in this session. Python replay and exception-mapping coverage stays SKIPPED. No dependency or pytest suite was added.
+
 Grade: B. Core: B; C: B; wasm: B; Go: B; Python: B (runtime checks SKIPPED).
 Perl passed its 4353 tests. MATLAB replay compared 2826 bound rows without differences, but its packaging test failed. Excel and XLL are SKIPPED in this run because the gate stopped first; this recheck does not extend the D5 inventory to those surfaces.
+
+
+Edge coverage (FNET-SVERIF-FIX-R2-2): `tests/sverif.rs` now has explicit tests for per-function result overflow, one-sided knot slopes, exponent-one zero-flow slope, Colebrook endpoint domains, near-equal-head fits, curve-before-query errors, topology validation and reader lexical cases, in both float types. No numerical defect was found, so no ignored test was added.
 
 SVERIF: B 2026-12-06 f38dd0d8256aff76567c6f532683be8292e4a7c4
