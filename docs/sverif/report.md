@@ -128,3 +128,5 @@ F1 (grade B): statements still marked SKIPPED were not checked. The edge/propert
 Grade: B.
 
 SVERIF: B 2026-12-06 a48ddb5bc50dab8cee4201c1485aca9092840606
+
+Follow-up validation: all 12 `tests/sverif.rs` tests pass (f32/f64, std and no_std), and strict Clippy passes. The full gate passed Rust, Go, C, WebAssembly, Perl, MATLAB and Excel checks, then failed to start the XLL Wine harness: `wineserver: mkdir /run/user/1000/wine/server-802-16224fb: Read-only file system`. Temporary staticcheck and golangci-lint caches solved the earlier cache permissions failure; temporary runtime/server environment settings did not solve Wine. This follow-up did not reach `GATE GREEN`. D3.4 and D3.19 retain the coverage gaps listed above.
