@@ -117,11 +117,11 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D7.5 | partial | F1: no ignored SVERIF tests exist; O replay covers 31 functions. Fresh X and independent S coverage is incomplete, so a green replay is not full route coverage. |
 | D7.6 | partial | F1: tests/replay_guard.rs rejects wrong values/errors and unstable plain resistance/three-point forms; C a_wrong_core_function_is_named and Go TestReplayRejectsAWrongResult reject selected wrong results. No complete wrong-sign/derivative/branch substitution matrix was executed. |
 | D7.7 | yes | fresh_points.tsv header names script, UTC date, actual mpmath version and bounds; generator normalizes fixture vector indices and excludes numeric fixture/data calls |
-| D7.8 | SKIPPED | Gate recheck is running; final command outcome will replace this entry before handoff. |
+| D7.8 | no | F2: required local-TMPDIR gate exits 1 in MATLAB test_pkg: Package output must be outside the repository. Rust, Go, C, wasm and Perl passed; Excel/XLL were not reached. No GATE GREEN. |
 
 ## Findings
 
-F1 (grade B, open): the original coverage finding remains open for every partial or SKIPPED row above.
+F1 (grade B, open): the original coverage finding remains open for every partial or SKIPPED coverage row above.
 Fresh O replay and D3/D4 property additions pass; D1 API compile checks, D2.20 inspection,
 C metadata, wasm replay, Go tests, citation declarations and release scope checks are closed with the row evidence.
 This is a validation-coverage finding; no new production defect was demonstrated and no implementation was fixed.
@@ -130,6 +130,8 @@ Follow-ups must add the missing checks rather than invent an ignored regression 
 
 Remaining D3 gaps retain their original descriptions and grade B: D3.4, D3.6, D3.7,
 D3.10, D3.11, D3.16, D3.19 and D3.22. Existing checks pass but do not establish the entire statement.
+
+F2 (grade B, open): the required gate fails in matlab/tests/test_pkg.m because the package test derives an output path from repository-local TMPDIR while the package builder rejects output inside the repository. The existing failing test remains enabled; changing MATLAB is outside this row. This supersedes the earlier Wine blocker, which was not reached in this run.
 
 ## Binding replay coverage (fix 3, read on the base)
 
@@ -164,6 +166,20 @@ Uncovered error variants:
 - Upstream public API inventory remains SKIPPED under the provenance restrictions. cargo public-api and llvm-cov are optional aids, not substitutes for mathematical route evidence.
 - Binding replay results refer to the core as the ABI reference; this does not count as an independent hydraulic oracle. Python binding tests are outside the declared gate and were not run.
 
+
+
+Required gate command (run from the repository root):
+
+```sh
+mkdir -p target/sverif-tmp target/sverif-cache
+TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" nice -n 10 bash tools/gate.sh
+```
+
+Exit: 1. Relevant output: `test_pkg();` followed by `!!!!! test failed` and
+`Package output must be outside the repository`. The command never prints GATE GREEN.
+Earlier checks passed: fixtures/specs/docs/lints, Rust workspace and no_std tests,
+41 doctests, microcontroller build, Go race tests and cross builds, C smoke (1177 checks),
+wasm equal-bit replay (3196 rows), and Perl (4353 tests). No protected gate or MATLAB file was changed.
 
 Scalar S retry: using the same isolated interpreter, the following command body exits 0.
 Output: `O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40`.
@@ -202,6 +218,6 @@ print("O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40")
 ```
 
 Grade: B. Core: B; C: B; wasm: B; Go: B; Python: B (runtime checks SKIPPED).
-Perl, MATLAB, Excel and XLL are exercised by the project gate; this recheck does not extend the D5 inventory to those surfaces.
+Perl passed its 4353 tests. MATLAB replay compared 2826 bound rows without differences, but its packaging test failed. Excel and XLL are SKIPPED in this run because the gate stopped first; this recheck does not extend the D5 inventory to those surfaces.
 
 SVERIF: B 2026-12-06 f38dd0d8256aff76567c6f532683be8292e4a7c4

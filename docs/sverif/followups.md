@@ -16,7 +16,7 @@ TITLE: SVERIF recheck 2: close remaining edge coverage gaps
 SIZE: m
 DEPENDS_ON: none
 TEXT: F1, D3.4, D3.6, D3.7, D3.10, D3.11, D3.16, D3.19, D3.22. Add explicit per-function result overflow, one-sided knot slopes, Colebrook endpoint domains, near-equal-head fits, exponent-one zero-flow slope, curve-before-query errors, topology validation and reader lexical/error cases. No ignored tests exist to turn on; if a defect appears, retain its ignored failing test with a finding id and do not change core implementation.
-Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
+Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, matlab/tests/test_pkg.m, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
@@ -66,11 +66,12 @@ KEY_TAIL: SVERIF-FIX-R2-6-VALIDATION-AUDIT
 TITLE: SVERIF recheck 2: audit bounds and fault detection
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1, D7.2, D7.3, D7.5, D7.6. Audit per-function/output scales and tolerance factors against specs rather than treating a passing broad-bound replay as proof. Check O/S/X independence and P properties, enumerate ignored tests, and demonstrate rejection of wrong signs, derivatives, branches and unstable formulas using an isolated harness. No ignored tests exist to turn on; do not weaken tolerances to hide a failure.
-Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
+TEXT: F1 and F2, D7.2, D7.3, D7.5, D7.6, D7.8. Audit per-function/output scales and tolerance factors against specs rather than treating a passing broad-bound replay as proof. Check O/S/X independence and P properties, enumerate ignored tests, and demonstrate rejection of wrong signs, derivatives, branches and unstable formulas using an isolated harness. No ignored tests exist to turn on; do not weaken tolerances to hide a failure. The enabled matlab/tests/test_pkg.m fails under the required repository-local TMPDIR; fix its temporary output setup without weakening the package builder exclusion or changing the gate.
+Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, matlab/tests/test_pkg.m, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given per-spec bounds and output classes, when tests/sverif.rs replays the independent points, then the report records each bound/scale and every unresolved mismatch.
 2. Given deliberately wrong signs, slopes, branches and unstable forms, when the isolated checks in tests/sverif.rs run, then each wrong result is rejected without modifying production code.
 3. Given O/S/X/P coverage and ignored tests, when the report is read, then every function has independent route evidence or an explicit exception, and each ignored test names an open finding.
+4. Given repository-local TMPDIR and cache folders, when matlab/tests/test_pkg.m and the full gate run, then packaging uses an allowed temporary output and the gate exits 0 with GATE GREEN; the builder still rejects checkout output.
