@@ -165,10 +165,10 @@ async function packagedBytes() {
  * @returns {Promise<import('./fluid-network.js').Loaded>}
  */
 export async function load(source, options = {}) {
-  const bytes = source ?? (await packagedBytes());
-  const module = bytes instanceof WebAssembly.Module
-    ? bytes
-    : await WebAssembly.compile(/** @type {BufferSource} */ (bytes));
+  const given = source ?? (await packagedBytes());
+  const module = given instanceof WebAssembly.Module
+    ? given
+    : await WebAssembly.compile(/** @type {BufferSource} */ (given));
   const hostCall = options.hostCall ?? (() => Number.NaN);
   const instance = await WebAssembly.instantiate(module, {
     env: {

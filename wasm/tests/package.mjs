@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const js = join(root, 'wasm', 'js');
 const wasmFile = 'ricemath_fluid_network_wasm.wasm';
 const work = mkdtempSync(join(tmpdir(), 'fluid-network-npm-'));
-const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'inherit'] });
 
 let packed;
 let installed;
