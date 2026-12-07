@@ -15,3 +15,4 @@ Perl passed all 4353 tests; MATLAB/Octave checks are continuing after successful
 MATLAB/Octave completed with zero replay differences and all 20 Excel add-in tests passed; final XLL checks are running.
 The gate reached the final Wine harness, which failed creating its runtime directory on the read-only filesystem; rerunning with XDG_RUNTIME_DIR under target as well as the writable cache.
 With writable cache and runtime paths, the third full-gate run has passed Rust, Go, C and WebAssembly again; waiting for the remaining binding checks and Wine.
+Perl passed again; MATLAB/Octave is progressing without failures. The conflict resolution remains unchanged while the full-gate rerun completes.
