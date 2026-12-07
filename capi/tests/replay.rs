@@ -396,7 +396,7 @@ fn four_threads_equal_the_serial_run() {
 }
 
 /// Functions with fixture rows that this replay does not run, each with the reason.
-const EXCLUDED: [(&str, &str); 12] = [
+const EXCLUDED: [(&str, &str); 13] = [
     ("pump_curve_three_points", "point-array arguments, no scalar layout"),
     ("pump_flow_at_head", "checked by the dedicated pump tests"),
     ("pipe_loss", "law and pipe structs, checked in mutants_1_fault_of.rs"),
@@ -409,6 +409,7 @@ const EXCLUDED: [(&str, &str); 12] = [
     ("inp_counts", "text and table buffers, checked in smoke.c"),
     ("inp_read", "text and table buffers, checked in smoke.c"),
     ("gga_solve", "network, callback and scratch buffers, checked in smoke.c"),
+    ("eps_run", "model, buffer and result structs, checked in smoke.c"),
 ];
 
 #[test]
