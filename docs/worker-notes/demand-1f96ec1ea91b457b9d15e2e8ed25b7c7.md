@@ -6,3 +6,4 @@
 - Replaced README block and updated the Rust test; next: run cargo test on that test.
 - Last line: test run done or not; about 5 minutes left note to be added at the end.
 - Ran cargo test readme_factory_progress; committing after.
+- cargo not on PATH; test not run here. Committed fae9f110.
