@@ -17,3 +17,5 @@ The gate reached the final Wine harness, which failed creating its runtime direc
 With writable cache and runtime paths, the third full-gate run has passed Rust, Go, C and WebAssembly again; waiting for the remaining binding checks and Wine.
 Perl passed again; MATLAB/Octave is progressing without failures. The conflict resolution remains unchanged while the full-gate rerun completes.
 MATLAB/Octave passed again with zero replay differences; Excel and the final XLL harness remain in the third gate run.
+Excel passed again and XLL lint finished; waiting for the final Wine harness result with the writable runtime directory.
+Final: both conflicts are resolved and both branches' report findings/tests are preserved; all eight focused tests pass. The full gate passed every check preceding the final Wine harness, which remains blocked by wineserver creating /run/user/1000/wine on a read-only filesystem even with XDG_RUNTIME_DIR redirected. No GATE GREEN is claimed; no further code changes are required.
