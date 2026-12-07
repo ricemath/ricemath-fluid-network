@@ -1,6 +1,8 @@
 //! SVERIF-2 checks: the fresh oracle points of `tests/sverif/generated/fresh_points.tsv`
 //! (f64 and f32) and the edge checks of the definitions of done in `docs/sverif/dod.md`.
 
+mod common;
+
 use std::fs;
 
 use ricemath_fluid_network::darcy::{
@@ -61,24 +63,14 @@ fn points() -> Vec<Point> {
 }
 
 fn pipe_fields<T: Float>(a: &[T]) -> Pipe<T> {
-    let [length, diameter, roughness, minor_loss] = a[..4].try_into().unwrap();
     Pipe {
-        length,
-        diameter,
-        roughness,
-        minor_loss,
-        ..pipe()
+        start: 1,
+        end: 0,
+        ..common::loss_pipe(a)
     }
 }
 fn tank_fields<T: Float>(a: &[T]) -> Tank<T> {
-    let [elevation, min_level, init_level, max_level, diameter] = a[..5].try_into().unwrap();
-    Tank {
-        elevation,
-        min_level,
-        init_level,
-        max_level,
-        diameter,
-    }
+    common::tank(&[a[0], a[2], a[1], a[3], a[4]])
 }
 fn junction<T: Float>(elevation: T, demand: T) -> Junction<T> {
     Junction { elevation, demand }
@@ -250,15 +242,7 @@ fn tank<T: Float>() -> Tank<T> {
     tank_fields(&[17., 0., 3., 7., 2.7].map(t))
 }
 fn pipe<T: Float>() -> Pipe<T> {
-    Pipe {
-        start: 1,
-        end: 0,
-        length: t(73.),
-        diameter: t(0.27),
-        roughness: t(117.),
-        minor_loss: T::ZERO,
-        open: true,
-    }
+    pipe_fields(&[73., 0.27, 117., 0.].map(t))
 }
 
 macro_rules! domains {
@@ -537,5 +521,26 @@ both_types! {
 }
 
 #[test]
-#[ignore = "F2: fresh f32 Colebrook derivative and pipe-law composition sweeps remain unverified"]
-fn fresh_f32_properties_finding_f2() {}
+fn fresh_f32_derivative_and_composition() {
+    for re in [13000_f32, 73000., 270_000.] {
+        let slope = colebrook(re, 0.001).unwrap()[1];
+        let r = f64::from(re);
+        let difference = (colebrook(r * 1.0001, 0.001).unwrap()[0]
+            - colebrook(r * 0.9999, 0.001).unwrap()[0])
+            / (r * 0.0002);
+        assert!(((difference - f64::from(slope)) / f64::from(slope)).abs() < 1e-5);
+    }
+    for (name, args, _) in cases()
+        .into_iter()
+        .filter(|(n, _, _)| n.starts_with("pipe_"))
+    {
+        let mut a: Vec<f32> = args.into_iter().map(t).collect();
+        let with_minor = call(name, &a).unwrap();
+        let minor = minor_loss(a[4], a[1], a[3]).unwrap();
+        a[3] = 0.;
+        let major = call(name, &a).unwrap();
+        for i in 0..2 {
+            close(with_minor[i], major[i] + minor[i]);
+        }
+    }
+}
