@@ -1552,16 +1552,20 @@ fn decimal_scale_rule_is_exact() {
     // pairs pass; signs, exponents and the 1e-100 floor are honoured.
     assert!(within_1e40(&dec("1.5"), &dec("1.5")));
     assert!(within_1e40(&dec("0.0"), &dec("-0.0")));
+    // z39 puts the next digit at 1e-40; z40 at 1e-41.
+    let (z39, z40) = ("0".repeat(39), "0".repeat(40));
     let two = dec("2.0");
-    assert!(within_1e40(&two, &dec("2.0000000000000000000000000000000000000002")));
-    assert!(!within_1e40(&two, &dec("2.00000000000000000000000000000000000000021")));
-    assert!(within_1e40(&two, &dec("1.9999999999999999999999999999999999999998")));
+    assert!(within_1e40(&two, &dec(&format!("2.{z39}2"))));
+    assert!(!within_1e40(&two, &dec(&format!("2.{z39}21"))));
+    assert!(!within_1e40(&two, &dec(&format!("2.{z39}3"))));
+    assert!(within_1e40(&two, &dec(&format!("1.{}8", "9".repeat(39)))));
     assert!(!within_1e40(&dec("1.0e-3"), &dec("-1.0e-3")));
     assert!(within_1e40(&dec("0.0"), &dec("1.0e-140")));
     assert!(!within_1e40(&dec("0.0"), &dec("1.1e-140")));
     let big = dec("-3.0e+20");
-    assert!(within_1e40(&big, &dec("-3.00000000000000000000000000000000000000002e20")));
-    assert!(!within_1e40(&big, &dec("-3.00000000000000000000000000000000000000004e20")));
+    assert!(within_1e40(&big, &dec(&format!("-3.{z40}2e20"))));
+    assert!(within_1e40(&big, &dec(&format!("-3.{z39}3e+20"))));
+    assert!(!within_1e40(&big, &dec(&format!("-3.{z39}4e20"))));
 }
 
 #[test]
