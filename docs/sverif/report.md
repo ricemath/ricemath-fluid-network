@@ -105,14 +105,14 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D5.15 | yes | F1, recheck 3 (R3-3): python/tests/test_replay.py ran with both environment variables set (command in "Recheck 3: Python runtime replay"): 4 passed. All 34 functions replay in f64 and in f32, 1598 of 1598 rows each, with equal bits, status and detail. |
 | D5.16 | yes | F1, recheck 3 (R3-3): the eight mappings (kinds 1 to 8) passed a Python check of class, base, kind, kind name, status and position; kinds 1, 2, 4 and 5 also cross ctypes in the fixture replay; a missing library raises LibraryNotFoundError (OSError). See "Recheck 3: Python runtime replay". |
 | D5.17 | partial | F1, recheck 3: C exclusions are listed with reasons, wasm and Go inventories are recorded below; the Python runtime replay ran (R3-3, D5.15). Go `errorMatches` has no NoConvergence branch, so the row stays partial. |
-| D6.1 | partial | F1, recheck 3: public_item_inventory_matches_report (R2-5) passes. It records model::work_len without an Errors section and no units statement in demand, eps, gga and tank. Fields, types and constants are not in the crosswalk. |
+| D6.1 | partial | F1, recheck 3: public_item_inventory_matches_report (R2-5) passes. It records model::work_len without an Errors section and no units statement in demand, eps, gga and tank. R3-4: the per-item crosswalk (114 types, fields, constants, functions and methods; test public_types_fields_constants_and_examples_crosswalk_matches_report) lists 71 items without a units statement, 69 without a range statement and 3 functions or methods without an Errors section. The docs keep these gaps. |
 | D6.2 | yes | Read spec citation blocks: all 16 specs use locator missing and read none, consistent with PROVENANCE.md. No direct reading or fabricated source locator is claimed. |
-| D6.3 | partial | F1, recheck 3: the f32 rule is stated per binding and for the core trait (section below); no per-function precision statement was found in the docs. |
-| D6.4 | partial | F1, recheck 3: each of the 34 pub fn has a Rust doctest (R2-5 inventory); public types, fields and constants have no listed compiling example, and the C and Node example item maps are not written. |
+| D6.3 | partial | F1, recheck 3: the f32 rule is stated per binding and for the core trait (section below); no per-function precision statement was found in the docs. R3-4: the crosswalk states for each of the 39 functions and methods whether its docs have a precision statement; none has one. |
+| D6.4 | partial | F1, recheck 3: each of the 34 pub fn has a Rust doctest (R2-5 inventory); R3-4: the crosswalk lists 14 types, fields and constants with no doctest that names them, and maps capi/examples/example.c and wasm/js/example.mjs to the 4 public functions they call; 30 of 34 public functions have no C or Node example call. |
 | D6.5 | yes | README.md solver/EPS/reader paragraphs state dense small/medium scope, caller data, fixed clamped steps and unchanged input units, and expressly disclaim network adequacy. |
 | D7.1 | yes | tools/check_fixtures.py: 13 files match MANIFEST. Read fresh_points.py: no crate calls; regeneration with mpmath 1.4.1 compares byte-identical via cmp. |
 | D7.2 | yes | R2-6: per-function bound, scale class and measured headroom are recorded in "Bound audit (R2-6)" (tests/sverif.rs bound_audit_records_each_scale_and_every_mismatch); the spec rows use the same k (eps scale + tiny) form. Unresolved mismatches: none. |
-| D7.3 | partial | F1, recheck 3: route_coverage_and_ignored_tests_are_recorded passes. Fresh S covers only gga_solve and eps_run; the scalar S retry (16 functions, 96 calls) is a command, not a test; the other functions rely on the fixture header S. |
+| D7.3 | yes | F1, fix R3-5: the scalar S retry (16 functions, 96 fresh calls) is now generator output (`#S` rows of tests/sverif/generated/fresh_points.tsv, written by tools/sverif/fresh_points.py) and tests/sverif.rs fresh_route_s_agrees_with_fresh_o_for_scalar_functions checks O and S within 1e-40 * max(abs(o), 1e-100) by exact decimal arithmetic. gga_solve and eps_run keep the fresh scipy S rows. route_s_coverage_is_recorded_for_every_function checks that every other function has an explicit S exception in "Route coverage (R2-6)". |
 | D7.4 | yes | No fresh X is claimed for reader/EPS/composite laws; missing package routes and component-only checks are explicitly distinguished below. |
 | D7.5 | yes | R2-6: no ignored test exists (scanned by route_coverage_and_ignored_tests_are_recorded); each function has route evidence or a named exception in "Route coverage (R2-6)". |
 | D7.6 | yes | R2-6: tests/sverif.rs isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms rejects wrong signs, wrong slopes, wrong friction-law and flow-regime branches, another pipe law and f32-arithmetic forms at the replay bound in both types, with no production change; tests/replay_guard.rs keeps the unstable resistance and three-point checks. |
@@ -178,45 +178,45 @@ The isolated harness `isolated_harness_rejects_wrong_signs_slopes_branches_and_u
 
 ## Route coverage (R2-6)
 
-O: fixture route O (and the fixture header's route S) in the module test; fresh O in `tests/sverif.rs`. X: the spec x column. P: the module test properties. S beyond the fixture header: the scipy roots of `route_s_scipy_network_and_eps_roots_agree`.
+O: fixture route O (and the fixture header's route S) in the module test; fresh O in `tests/sverif.rs`. X: the spec x column. P: the module test properties. S beyond the fixture header: the scipy roots of `route_s_scipy_network_and_eps_roots_agree`, and the `#S` rows (route S of tools/oracle/formulas.py at 100 digits on the fresh inputs) of `fresh_route_s_agrees_with_fresh_o_for_scalar_functions`. Each row has `S: fresh` or `S exception:`; `route_s_coverage_is_recorded_for_every_function` checks this against the generator rows.
 
 | function | evidence |
 |---|---|
-| hazen_williams_resistance | O: tests/headloss.rs, fresh; X: numpy x column; P: tests/headloss.rs |
-| hazen_williams_loss | O: tests/headloss.rs, fresh; X: numpy x column; P: tests/headloss.rs (odd, slope n h / q) |
-| reynolds | O: tests/darcy.rs, fresh; X: fluids x column; P: tests/darcy.rs |
-| darcy_friction_factor | O: tests/darcy.rs, fresh; X: fluids x column; P: tests/darcy.rs |
-| darcy_weisbach_loss | O: tests/darcy.rs, fresh; X: numpy x column; P: tests/darcy.rs |
-| manning_loss | O: tests/manning.rs, fresh; X: fluids x column; P: tests/manning.rs |
-| minor_loss | O: tests/minor.rs, fresh; X: fluids x column; P: tests/minor.rs |
-| emitter_flow | O: tests/demand.rs, fresh; X: numpy x column; P: tests/demand.rs |
-| pressure_demand | O: tests/demand.rs, fresh; X: numpy x column; P: tests/demand.rs |
-| colebrook_friction_factor | O: tests/colebrook.rs, fresh; X: fluids Colebrook; P: tests/colebrook.rs |
-| churchill_friction_factor | O: tests/friction_explicit.rs, fresh; X: fluids Churchill_1977; P: tests/friction_explicit.rs |
-| haaland_friction_factor | O: tests/friction_explicit.rs, fresh; X: fluids Haaland; P: tests/friction_explicit.rs |
-| pump_curve_one_point | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs |
-| pump_curve_three_points | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs, tests/replay_guard.rs |
-| pump_gain | O: tests/pump.rs, fresh; X: numpy x column; P: tests/pump.rs |
-| pump_flow_at_head | O: tests/pump_inverse.rs, fresh; X: numpy x column and fresh X_numpy_scipy rows; P: tests/pump_inverse.rs |
-| tank_area | O: tests/tank.rs, fresh; X: numpy x column; P: tests/tank.rs |
-| tank_volume | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column in the spec (closed form only) |
-| tank_step | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column (exact or clamped values) |
-| pattern_factor | O: tests/tank.rs, fresh; P: tests/tank.rs; exception: no x column (exact or clamped values) |
-| curve_tank_volume | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs |
-| curve_tank_level | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs |
-| tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy; P: tests/tank_time.rs |
-| curve_tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs |
-| curve_tank_step | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs |
-| pipe_loss | O: tests/law.rs, fresh; P: tests/law.rs (sum of parts); exception: X only through the part functions |
-| gga_solve | O: tests/gga.rs, fresh; S: scipy root (fresh); X: scipy.optimize.root x column; P: tests/gga.rs |
-| eps_run | O: tests/eps.rs, fresh; S: scipy root (fresh); P: tests/eps.rs; exception: no offline X package |
-| inp_counts | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader |
-| inp_read | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader |
-| ldlt_solve | O: fresh; P: src/linalg.rs unit tests; exception: seed function without a spec, so no X column |
-| version | exception: metadata string, no numeric route |
-| work_len | exception: integer size; checked against a checked integer expression in tests/sverif.rs |
-| flow_unit_factor | exception: unit constant of the reader; covered through tests/inp.rs |
-| check_slices | exception: validation only; covered by the topology validation test in tests/sverif.rs |
+| hazen_williams_resistance | O: tests/headloss.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/headloss.rs |
+| hazen_williams_loss | O: tests/headloss.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/headloss.rs (odd, slope n h / q) |
+| reynolds | O: tests/darcy.rs, fresh; S: fresh (6 #S rows); X: fluids x column; P: tests/darcy.rs |
+| darcy_friction_factor | O: tests/darcy.rs, fresh; S: fresh (6 #S rows); X: fluids x column; P: tests/darcy.rs |
+| darcy_weisbach_loss | O: tests/darcy.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/darcy.rs |
+| manning_loss | O: tests/manning.rs, fresh; S: fresh (6 #S rows); X: fluids x column; P: tests/manning.rs |
+| minor_loss | O: tests/minor.rs, fresh; S: fresh (6 #S rows); X: fluids x column; P: tests/minor.rs |
+| emitter_flow | O: tests/demand.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/demand.rs |
+| pressure_demand | O: tests/demand.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/demand.rs |
+| colebrook_friction_factor | O: tests/colebrook.rs, fresh (mpmath findroot of the implicit equation in tools/sverif/fresh_points.py); X: fluids Colebrook; P: tests/colebrook.rs; S exception: formulas.py has no colebrook_friction_factor_s, so only the fixture header S |
+| churchill_friction_factor | O: tests/friction_explicit.rs, fresh (closed form written in tools/sverif/fresh_points.py); X: fluids Churchill_1977; P: tests/friction_explicit.rs; S exception: explicit formula with no second route S in formulas.py |
+| haaland_friction_factor | O: tests/friction_explicit.rs, fresh (closed form written in tools/sverif/fresh_points.py); X: fluids Haaland; P: tests/friction_explicit.rs; S exception: explicit formula with no second route S in formulas.py |
+| pump_curve_one_point | O: tests/pump.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/pump.rs |
+| pump_curve_three_points | O: tests/pump.rs, fresh; S: fresh (6 #S rows, independent exponent root); X: numpy x column; P: tests/pump.rs, tests/replay_guard.rs |
+| pump_gain | O: tests/pump.rs, fresh; S: fresh (6 #S rows); X: numpy x column; P: tests/pump.rs |
+| pump_flow_at_head | O: tests/pump_inverse.rs, fresh; X: numpy x column and fresh X_numpy_scipy rows; P: tests/pump_inverse.rs; S exception: formulas.py has no pump_flow_at_head_s; the fresh scipy brentq root is the second route |
+| tank_area | O: tests/tank.rs, fresh; S: fresh (6 #S rows, mpmath.quad); X: numpy x column; P: tests/tank.rs |
+| tank_volume | O: tests/tank.rs, fresh; S: fresh (6 #S rows, mpmath.quad); P: tests/tank.rs; exception: no x column in the spec (closed form only) |
+| tank_step | O: tests/tank.rs, fresh; S: fresh (6 #S rows, volume form); P: tests/tank.rs; exception: no x column (exact or clamped values) |
+| pattern_factor | O: tests/tank.rs, fresh; S: fresh (6 #S rows, exact rationals); P: tests/tank.rs; exception: no x column (exact or clamped values) |
+| curve_tank_volume | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs; S exception: fresh O is the exact-rational interpolation of gen_tank_time; formulas.py has no route S |
+| curve_tank_level | O: tests/tank_curve.rs, fresh; X: numpy.interp; P: tests/tank_curve.rs; S exception: fresh O is the exact-rational interpolation of gen_tank_time; formulas.py has no route S |
+| tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy; P: tests/tank_time.rs; S exception: fresh O is the exact-rational tank oracle of gen_tank_time; formulas.py has no route S |
+| curve_tank_fill_time | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs; S exception: fresh O is the exact-rational tank oracle of gen_tank_time; formulas.py has no route S |
+| curve_tank_step | O: tests/tank_time.rs, fresh; X: numpy.interp; P: tests/tank_time.rs; S exception: fresh O is the exact-rational tank oracle of gen_tank_time; formulas.py has no route S |
+| pipe_loss | O: tests/law.rs, fresh; P: tests/law.rs (sum of parts); exception: X only through the part functions; S exception: S only through the part functions (hazen_williams_loss, darcy_weisbach_loss, manning_loss, minor_loss) |
+| gga_solve | O: tests/gga.rs, fresh; S: fresh scipy root (S_scipy_roots rows); X: scipy.optimize.root x column; P: tests/gga.rs |
+| eps_run | O: tests/eps.rs, fresh; S: fresh scipy root (S_scipy_roots rows); P: tests/eps.rs; exception: no offline X package |
+| inp_counts | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader; S exception: text reader, no numeric route S |
+| inp_read | O: tests/inp.rs, fresh; P: tests/inp.rs; exception: no offline X reader; S exception: text reader, no numeric route S |
+| ldlt_solve | O: fresh (mpmath lu_solve); P: src/linalg.rs unit tests; exception: seed function without a spec, so no X column; S exception: no second linear solver route |
+| version | exception: metadata string, no numeric route; S exception: no numeric value |
+| work_len | exception: integer size; checked against a checked integer expression in tests/sverif.rs; S exception: exact integer |
+| flow_unit_factor | exception: unit constant of the reader; covered through tests/inp.rs; S exception: fresh S not generated (fixture header S of flow_unit_factor_s only) |
+| check_slices | exception: validation only; covered by the topology validation test in tests/sverif.rs; S exception: no numeric value |
 
 Ignored tests: none. `route_coverage_and_ignored_tests_are_recorded` scans tests/, src/, capi/tests/, capi/src/ and wasm/src/ for an ignore attribute; a future ignored test must have a line here naming it and an open finding.
 
@@ -284,7 +284,157 @@ Compiling examples and the public items they show:
 - Rust doctests: one per `pub fn` above, 34 items; each shows its own function only.
 - C: `capi/examples/example.c` is built by the gate with `-Werror`; the report does not list the items it calls.
 - Node: `wasm/js/example.mjs` runs in the gate; `wasm/tests/check-types.mjs` checks the typings.
-- Remaining gaps: the per-item map for the C and Node examples is not written. There are no ignored tests.
+- Remaining gaps: listed per item in the crosswalk below. There are no ignored tests.
+
+### Per-item crosswalk (recheck 3, R3-4, F1, D6.1, D6.3, D6.4)
+
+Checked inventory: `tests/sverif.rs` `public_types_fields_constants_and_examples_crosswalk_matches_report`
+builds the block below from `src/*.rs`, `capi/examples/example.c` and `wasm/js/example.mjs` and requires
+the report to contain it unchanged. The items are each `pub fn` (free function), `pub fn` in an `impl`
+(method), `pub struct`, `pub enum` and `pub trait` (type), `pub const` and each `pub` field, including the
+`codes!` and `record!` items of src/inp.rs. Enum variants, their fields and the `Float` trait methods are
+not listed. The checks are word matches on the item's own doc text (code blocks removed), not a reading of
+the prose:
+
+- Units: one of `(m)`, `(m^`, `(m,`, `m/s`, `(s)`, `(s/`, `(m/s`, `unit`, `dimensionless`.
+- Range: one of `greater than`, `less than`, `at least`, `at most`, `finite`, `range`, `positive`,
+  `negative`, `between`, `from 1`, `from 0`.
+- Errors: a `# Errors` heading; only for functions and methods (`-` elsewhere).
+- Precision: one of `precision`, `rounding`, `rounds`, `ulp`, `relative error`, `accura`, `bit-identical`,
+  `error bound`; only for functions and methods. The crate-wide f32 rule above is not a per-item statement.
+- Example: a function or method has a `# Examples` doctest. A type, constant or field has an example when
+  its name (a field: `.name`, `name:` or `name,`) occurs in a doctest code block of `src/*.rs`. A field
+  name that another type shares can match that type's doctest, so a field `yes` is an upper bound.
+
+A `no` is a gap in the docs; src/ docs are not changed in this row.
+
+| Item | Kind | Units | Range | Errors | Precision | Example |
+|---|---|---|---|---|---|---|
+| `darcy::reynolds` | fn | yes | yes | yes | no | yes |
+| `darcy::darcy_friction_factor` | fn | no | yes | yes | no | yes |
+| `darcy::darcy_weisbach_loss` | fn | yes | yes | yes | no | yes |
+| `darcy::colebrook_friction_factor` | fn | no | yes | yes | no | yes |
+| `darcy::churchill_friction_factor` | fn | no | yes | yes | no | yes |
+| `darcy::haaland_friction_factor` | fn | no | yes | yes | no | yes |
+| `demand::emitter_flow` | fn | yes | yes | yes | no | yes |
+| `demand::pressure_demand` | fn | yes | yes | yes | no | yes |
+| `eps::EpsModel` | type | yes | no | - | - | yes |
+| `eps::EpsModel.junctions` | field | no | no | - | - | yes |
+| `eps::EpsModel.reservoirs` | field | no | no | - | - | yes |
+| `eps::EpsModel.tanks` | field | no | no | - | - | yes |
+| `eps::EpsModel.pipes` | field | no | no | - | - | yes |
+| `eps::EpsModel.law` | field | no | no | - | - | yes |
+| `eps::EpsModel.pattern` | field | no | no | - | - | yes |
+| `eps::EpsModel.pattern_step` | field | no | no | - | - | yes |
+| `eps::EpsModel.hydraulic_step` | field | no | no | - | - | yes |
+| `eps::EpsModel.steps` | field | no | no | - | - | yes |
+| `eps::EpsBuffers` | type | no | no | - | - | yes |
+| `eps::EpsBuffers.work` | field | no | yes | - | - | yes |
+| `eps::EpsBuffers.junctions` | field | no | no | - | - | yes |
+| `eps::EpsBuffers.fixed` | field | no | no | - | - | yes |
+| `eps::EpsResults` | type | no | no | - | - | yes |
+| `eps::EpsResults.heads` | field | no | no | - | - | yes |
+| `eps::EpsResults.flows` | field | no | no | - | - | yes |
+| `eps::EpsResults.levels` | field | no | no | - | - | yes |
+| `eps::eps_run` | fn | no | yes | yes | no | yes |
+| `error::Error` | type | no | no | - | - | no |
+| `float::Float` | type | no | no | - | - | no |
+| `gga::gga_solve` | fn | yes | yes | yes | no | yes |
+| `headloss::HW_K_SI` | const | yes | no | - | - | no |
+| `headloss::HW_RADIUS_EXPONENT` | const | no | no | - | - | no |
+| `headloss::HW_EXPONENT` | const | no | no | - | - | no |
+| `headloss::hazen_williams_resistance` | fn | yes | yes | yes | no | yes |
+| `headloss::hazen_williams_loss` | fn | yes | yes | yes | no | yes |
+| `inp::FlowUnits` | type | yes | no | - | - | yes |
+| `inp::HeadlossFormula` | type | no | no | - | - | no |
+| `inp::InpCounts` | type | no | no | - | - | no |
+| `inp::InpCounts.junctions` | field | no | no | - | - | yes |
+| `inp::InpCounts.reservoirs` | field | no | no | - | - | yes |
+| `inp::InpCounts.tanks` | field | no | no | - | - | yes |
+| `inp::InpCounts.pipes` | field | no | no | - | - | yes |
+| `inp::InpOptions` | type | no | no | - | - | no |
+| `inp::InpOptions.units` | field | yes | no | - | - | yes |
+| `inp::InpOptions.headloss` | field | no | no | - | - | no |
+| `inp::InpTables` | type | yes | no | - | - | yes |
+| `inp::InpTables.junction_ids` | field | no | no | - | - | yes |
+| `inp::InpTables.junctions` | field | no | no | - | - | yes |
+| `inp::InpTables.reservoir_ids` | field | no | no | - | - | yes |
+| `inp::InpTables.reservoirs` | field | no | no | - | - | yes |
+| `inp::InpTables.tank_ids` | field | no | no | - | - | yes |
+| `inp::InpTables.tanks` | field | no | no | - | - | yes |
+| `inp::InpTables.pipe_ids` | field | no | no | - | - | yes |
+| `inp::InpTables.pipes` | field | no | no | - | - | yes |
+| `inp::inp_counts` | fn | no | no | yes | no | yes |
+| `inp::inp_read` | fn | yes | yes | yes | no | yes |
+| `inp::flow_unit_factor` | fn | yes | yes | yes | no | yes |
+| `law::Law` | type | no | no | - | - | yes |
+| `law::pipe_loss` | fn | yes | yes | yes | no | yes |
+| `lib::VERSION` | const | no | no | - | - | no |
+| `linalg::PIVOT_ULPS` | const | yes | no | - | - | no |
+| `linalg::ldlt_solve` | fn | yes | yes | yes | no | yes |
+| `manning::manning_loss` | fn | yes | yes | yes | no | yes |
+| `minor::minor_loss` | fn | yes | yes | yes | no | yes |
+| `model::GRAVITY` | const | yes | no | - | - | no |
+| `model::Junction` | type | no | no | - | - | yes |
+| `model::Junction.elevation` | field | yes | no | - | - | yes |
+| `model::Junction.demand` | field | yes | yes | - | - | yes |
+| `model::FixedHead` | type | no | no | - | - | yes |
+| `model::FixedHead.head` | field | yes | no | - | - | yes |
+| `model::Pipe` | type | no | yes | - | - | yes |
+| `model::Pipe.start` | field | no | no | - | - | yes |
+| `model::Pipe.end` | field | no | no | - | - | yes |
+| `model::Pipe.length` | field | yes | yes | - | - | yes |
+| `model::Pipe.diameter` | field | yes | yes | - | - | yes |
+| `model::Pipe.roughness` | field | yes | yes | - | - | yes |
+| `model::Pipe.minor_loss` | field | no | yes | - | - | yes |
+| `model::Pipe.open` | field | no | no | - | - | yes |
+| `model::Tank` | type | no | no | - | - | yes |
+| `model::Tank.elevation` | field | yes | no | - | - | yes |
+| `model::Tank.init_level` | field | yes | no | - | - | yes |
+| `model::Tank.min_level` | field | yes | no | - | - | yes |
+| `model::Tank.max_level` | field | yes | no | - | - | yes |
+| `model::Tank.diameter` | field | yes | yes | - | - | yes |
+| `model::Tank::check` | method | no | yes | yes | no | yes |
+| `model::Network` | type | no | no | - | - | yes |
+| `model::Network.junctions` | field | no | no | - | - | yes |
+| `model::Network.fixed` | field | no | no | - | - | yes |
+| `model::Network.pipes` | field | no | no | - | - | yes |
+| `model::Network::nodes` | method | yes | no | no | no | yes |
+| `model::Network::check` | method | yes | yes | yes | no | yes |
+| `model::Options` | type | no | no | - | - | yes |
+| `model::Options.tolerance` | field | no | yes | - | - | yes |
+| `model::Options.max_iterations` | field | no | yes | - | - | yes |
+| `model::Options::standard` | method | yes | yes | no | no | yes |
+| `model::Options::check` | method | yes | yes | yes | no | yes |
+| `model::Stats` | type | no | no | - | - | no |
+| `model::Stats.iterations` | field | no | no | - | - | yes |
+| `model::Stats.change` | field | no | no | - | - | no |
+| `model::work_len` | fn | yes | no | no | no | yes |
+| `model::check_slices` | fn | yes | no | yes | no | yes |
+| `pump::pump_curve_one_point` | fn | yes | yes | yes | no | yes |
+| `pump::pump_curve_three_points` | fn | yes | yes | yes | no | yes |
+| `pump::pump_gain` | fn | yes | yes | yes | no | yes |
+| `pump::pump_flow_at_head` | fn | no | yes | yes | no | yes |
+| `tank::tank_area` | fn | yes | yes | yes | no | yes |
+| `tank::tank_volume` | fn | yes | yes | yes | no | yes |
+| `tank::tank_step` | fn | no | yes | yes | no | yes |
+| `tank::pattern_factor` | fn | yes | yes | yes | no | yes |
+| `tank::curve_tank_volume` | fn | no | yes | yes | no | yes |
+| `tank::curve_tank_level` | fn | no | yes | yes | no | yes |
+| `tank::tank_fill_time` | fn | no | yes | yes | no | yes |
+| `tank::curve_tank_fill_time` | fn | no | yes | yes | no | yes |
+| `tank::curve_tank_step` | fn | no | yes | yes | no | yes |
+
+- Missing units (71 of 114): darcy::darcy_friction_factor, darcy::colebrook_friction_factor, darcy::churchill_friction_factor, darcy::haaland_friction_factor, eps::EpsModel.junctions, eps::EpsModel.reservoirs, eps::EpsModel.tanks, eps::EpsModel.pipes, eps::EpsModel.law, eps::EpsModel.pattern, eps::EpsModel.pattern_step, eps::EpsModel.hydraulic_step, eps::EpsModel.steps, eps::EpsBuffers, eps::EpsBuffers.work, eps::EpsBuffers.junctions, eps::EpsBuffers.fixed, eps::EpsResults, eps::EpsResults.heads, eps::EpsResults.flows, eps::EpsResults.levels, eps::eps_run, error::Error, float::Float, headloss::HW_RADIUS_EXPONENT, headloss::HW_EXPONENT, inp::HeadlossFormula, inp::InpCounts, inp::InpCounts.junctions, inp::InpCounts.reservoirs, inp::InpCounts.tanks, inp::InpCounts.pipes, inp::InpOptions, inp::InpOptions.headloss, inp::InpTables.junction_ids, inp::InpTables.junctions, inp::InpTables.reservoir_ids, inp::InpTables.reservoirs, inp::InpTables.tank_ids, inp::InpTables.tanks, inp::InpTables.pipe_ids, inp::InpTables.pipes, inp::inp_counts, law::Law, lib::VERSION, model::Junction, model::FixedHead, model::Pipe, model::Pipe.start, model::Pipe.end, model::Pipe.minor_loss, model::Pipe.open, model::Tank, model::Tank::check, model::Network, model::Network.junctions, model::Network.fixed, model::Network.pipes, model::Options, model::Options.tolerance, model::Options.max_iterations, model::Stats, model::Stats.iterations, model::Stats.change, pump::pump_flow_at_head, tank::tank_step, tank::curve_tank_volume, tank::curve_tank_level, tank::tank_fill_time, tank::curve_tank_fill_time, tank::curve_tank_step.
+- Missing range (69 of 114): eps::EpsModel, eps::EpsModel.junctions, eps::EpsModel.reservoirs, eps::EpsModel.tanks, eps::EpsModel.pipes, eps::EpsModel.law, eps::EpsModel.pattern, eps::EpsModel.pattern_step, eps::EpsModel.hydraulic_step, eps::EpsModel.steps, eps::EpsBuffers, eps::EpsBuffers.junctions, eps::EpsBuffers.fixed, eps::EpsResults, eps::EpsResults.heads, eps::EpsResults.flows, eps::EpsResults.levels, error::Error, float::Float, headloss::HW_K_SI, headloss::HW_RADIUS_EXPONENT, headloss::HW_EXPONENT, inp::FlowUnits, inp::HeadlossFormula, inp::InpCounts, inp::InpCounts.junctions, inp::InpCounts.reservoirs, inp::InpCounts.tanks, inp::InpCounts.pipes, inp::InpOptions, inp::InpOptions.units, inp::InpOptions.headloss, inp::InpTables, inp::InpTables.junction_ids, inp::InpTables.junctions, inp::InpTables.reservoir_ids, inp::InpTables.reservoirs, inp::InpTables.tank_ids, inp::InpTables.tanks, inp::InpTables.pipe_ids, inp::InpTables.pipes, inp::inp_counts, law::Law, lib::VERSION, linalg::PIVOT_ULPS, model::GRAVITY, model::Junction, model::Junction.elevation, model::FixedHead, model::FixedHead.head, model::Pipe.start, model::Pipe.end, model::Pipe.open, model::Tank, model::Tank.elevation, model::Tank.init_level, model::Tank.min_level, model::Tank.max_level, model::Network, model::Network.junctions, model::Network.fixed, model::Network.pipes, model::Network::nodes, model::Options, model::Stats, model::Stats.iterations, model::Stats.change, model::work_len, model::check_slices.
+- Missing Errors section (3 of 114): model::Network::nodes, model::Options::standard, model::work_len.
+- Missing precision statement (39 of 114): darcy::reynolds, darcy::darcy_friction_factor, darcy::darcy_weisbach_loss, darcy::colebrook_friction_factor, darcy::churchill_friction_factor, darcy::haaland_friction_factor, demand::emitter_flow, demand::pressure_demand, eps::eps_run, gga::gga_solve, headloss::hazen_williams_resistance, headloss::hazen_williams_loss, inp::inp_counts, inp::inp_read, inp::flow_unit_factor, law::pipe_loss, linalg::ldlt_solve, manning::manning_loss, minor::minor_loss, model::Tank::check, model::Network::nodes, model::Network::check, model::Options::standard, model::Options::check, model::work_len, model::check_slices, pump::pump_curve_one_point, pump::pump_curve_three_points, pump::pump_gain, pump::pump_flow_at_head, tank::tank_area, tank::tank_volume, tank::tank_step, tank::pattern_factor, tank::curve_tank_volume, tank::curve_tank_level, tank::tank_fill_time, tank::curve_tank_fill_time, tank::curve_tank_step.
+- Missing compiling example (14 of 114): error::Error, float::Float, headloss::HW_K_SI, headloss::HW_RADIUS_EXPONENT, headloss::HW_EXPONENT, inp::HeadlossFormula, inp::InpCounts, inp::InpOptions, inp::InpOptions.headloss, lib::VERSION, linalg::PIVOT_ULPS, model::GRAVITY, model::Stats, model::Stats.change.
+- `capi/examples/example.c` calls the public functions: hazen_williams_loss, reynolds, emitter_flow, pump_curve_one_point; binding-only calls: error_kind, error_kind_name.
+- `wasm/js/example.mjs` calls the public functions: hazen_williams_loss, reynolds, emitter_flow, pump_curve_one_point; binding-only calls: none.
+- Public functions with no C or Node example call (30 of 34): darcy_friction_factor, darcy_weisbach_loss, colebrook_friction_factor, churchill_friction_factor, haaland_friction_factor, pressure_demand, eps_run, gga_solve, hazen_williams_resistance, inp_counts, inp_read, flow_unit_factor, pipe_loss, ldlt_solve, manning_loss, minor_loss, work_len, check_slices, pump_curve_three_points, pump_gain, pump_flow_at_head, tank_area, tank_volume, tank_step, pattern_factor, curve_tank_volume, curve_tank_level, tank_fill_time, curve_tank_fill_time, curve_tank_step.
+
+Both examples also call the f32 form of `reynolds` (`rm_fluidnetwork_reynolds_f32`, `m.f32.reynolds`).
 
 ## Recheck commands and route availability
 
@@ -313,12 +463,17 @@ Earlier checks passed: fixtures/specs/docs/lints, Rust workspace and no_std test
 41 doctests, microcontroller build, Go race tests and cross builds, C smoke (1177 checks),
 wasm equal-bit replay (3196 rows), and Perl (4353 tests). No protected gate or MATLAB file was changed.
 
-Scalar S retry: using the same isolated interpreter, the following command body exits 0.
-Output: `O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40`.
-This includes the independent three-point exponent root and tank area/volume quadrature.
-The TSV is not used as a 40-digit reference: both routes recompute from its exact f32 inputs.
-The initial probe incorrectly passed flat network arguments to gga_solve_s; this corrected
-scalar-only probe excludes that different signature and makes no network S claim.
+Scalar S retry (fix R3-5): the check of the command below is now a test. `tools/sverif/fresh_points.py`
+writes one `#S` row per fresh scalar call (16 functions, 96 calls): the f32 inputs, fresh O and route S,
+50 significant digits each, both evaluated at 100 digits. `tests/sverif.rs`
+`fresh_route_s_agrees_with_fresh_o_for_scalar_functions` compares them exactly in decimal against
+1e-40 * max(abs(o), 1e-100), checks that the O cells match the 17-digit fresh O of the same inputs, and
+runs in under 5 seconds (0.05 s for the whole file). `decimal_scale_rule_is_exact` checks the comparison
+itself. Regenerating the tsv left every earlier row unchanged.
+
+The recheck 3 command below is kept as the record. It includes the independent three-point exponent root
+and tank area/volume quadrature. It excludes gga_solve_s, whose signature differs; network S is the
+scipy root route.
 
 ```python
 import sys
@@ -368,6 +523,8 @@ Edge coverage (FNET-SVERIF-FIX-R2-2): `tests/sverif.rs` now has explicit tests f
   `fixture_results` example ran; the pytest command with the two environment variables was refused by the
   sandbox of this session. D5.15 and D5.16 stay SKIPPED with that reason.
 - D1.10 stays SKIPPED: the provenance rule forbids reading the solver sources.
+- R3-4: the per-item crosswalk (section above) is checked by two new tests in `tests/sverif.rs`; no
+  ignored test exists, so none was turned on. src/ docs were not changed.
 - Grade by crate: core B (D6, D7.3); C B (D5.1; D5.3 and D5.4 closed by the recheck 3 fix); wasm B (D5.9); Go B (D5.17);
   Python B (D5.15, D5.16 SKIPPED). R3-3 below executes the Python runtime checks and closes D5.15 and D5.16.
 - Fix R3-2 (2026-12-07): D5.9 is closed (yes): the wasm Node witnesses of each reachable core kind are in
