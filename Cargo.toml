@@ -13,6 +13,11 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
+    "/tools/gate.sh", "/tools/lint/check_lints.py", "/tools/lint/check_fn_docs.py",
+    "/tools/lint/baseline.txt", "/tools/lint/tsconfig.lint.json", "/docs/metadata.toml",
+    "/docs/guide/**", "/docs/sverif/report.md", "/docs/sverif/followups.md",
+    "/docs/validation-report.json", "/capi/examples/example.c", "/wasm/js/example.mjs",
+    "/wasm/js/fluid-network.js", "/wasm/js/fluid-network.d.ts",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
