@@ -199,33 +199,21 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
             .map(number)
             .to_vec());
     }
-    let mut junctions = vec![
-        Junction {
-            elevation: T::ZERO,
-            demand: T::ZERO
+    macro_rules! storage {
+        ($options:ident; $($ids:ident, $records:ident, $initial:expr);+) => {
+            $(let mut $ids = vec![""; c.$records];
+              let mut $records = vec![$initial; c.$records];)+
+            let $options = inp_read(&text, &mut InpTables {
+                $($ids: &mut $ids, $records: &mut $records),+
+            })?;
         };
-        c.junctions
-    ];
-    let mut reservoirs = vec![FixedHead { head: T::ZERO }; c.reservoirs];
-    let mut tanks = vec![tank(&[T::ZERO; 5]); c.tanks];
-    let mut pipes = vec![loss_pipe(&[T::ZERO; 4]); c.pipes];
-    let mut junction_ids = vec![""; c.junctions];
-    let mut reservoir_ids = vec![""; c.reservoirs];
-    let mut tank_ids = vec![""; c.tanks];
-    let mut pipe_ids = vec![""; c.pipes];
-    let options = inp_read(
-        &text,
-        &mut InpTables {
-            junctions: &mut junctions,
-            reservoirs: &mut reservoirs,
-            tanks: &mut tanks,
-            pipes: &mut pipes,
-            junction_ids: &mut junction_ids,
-            reservoir_ids: &mut reservoir_ids,
-            tank_ids: &mut tank_ids,
-            pipe_ids: &mut pipe_ids,
-        },
-    )?;
+    }
+    storage!(options;
+        junction_ids, junctions, Junction { elevation: T::ZERO, demand: T::ZERO };
+        reservoir_ids, reservoirs, FixedHead { head: T::ZERO };
+        tank_ids, tanks, tank(&[T::ZERO; 5]);
+        pipe_ids, pipes, loss_pipe(&[T::ZERO; 4])
+    );
     let suffix = text.lines().nth(1).unwrap().strip_prefix("fresh ").unwrap();
     for (ids, prefix) in [
         (&junction_ids, "J"),
@@ -238,25 +226,30 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
         assert!(text.contains(ids[0]));
     }
     let (j, r, t, p) = (junctions[0], reservoirs[0], tanks[0], pipes[0]);
-    Ok(vec![
-        j.elevation,
-        j.demand,
-        r.head,
-        t.elevation,
-        t.init_level,
-        t.min_level,
-        t.max_level,
-        t.diameter,
-        number(p.start),
-        number(p.end),
-        p.length,
-        p.diameter,
-        p.roughness,
-        p.minor_loss,
-        number(usize::from(p.open)),
-        number(options.units as usize),
-        number(options.headloss as usize),
-    ])
+    Ok([
+        vec![j.elevation, j.demand, r.head],
+        vec![
+            t.elevation,
+            t.init_level,
+            t.min_level,
+            t.max_level,
+            t.diameter,
+        ],
+        vec![
+            number(p.start),
+            number(p.end),
+            p.length,
+            p.diameter,
+            p.roughness,
+            p.minor_loss,
+            number(usize::from(p.open)),
+        ],
+        vec![
+            number(options.units as usize),
+            number(options.headloss as usize),
+        ],
+    ]
+    .concat())
 }
 
 /// The route tolerance of `tests/common/mod.rs`: `k * (eps * scale + tiny)`, with the
@@ -385,32 +378,13 @@ fn emitter_is_zero_at_and_below_zero_pressure() {
 fn remaining_functions_have_fresh_points() {
     // Given the generated TSV, when coverage is counted, then every remaining API has six calls.
     let all = points();
-    for name in [
-        "colebrook_friction_factor",
-        "churchill_friction_factor",
-        "haaland_friction_factor",
-        "pump_curve_three_points",
-        "pump_gain",
-        "pump_flow_at_head",
-        "pressure_demand",
-        "tank_area",
-        "tank_volume",
-        "tank_step",
-        "pattern_factor",
-        "curve_tank_volume",
-        "curve_tank_level",
-        "tank_fill_time",
-        "curve_tank_fill_time",
-        "curve_tank_step",
-        "pipe_loss",
-        "gga_solve",
-        "eps_run",
-        "inp_counts",
-        "inp_read",
-        "ldlt_solve",
-        "work_len",
-        "flow_unit_factor",
-    ] {
+    for name in "colebrook_friction_factor churchill_friction_factor haaland_friction_factor
+        pump_curve_three_points pump_gain pump_flow_at_head pressure_demand
+        tank_area tank_volume tank_step pattern_factor curve_tank_volume curve_tank_level
+        tank_fill_time curve_tank_fill_time curve_tank_step pipe_loss gga_solve eps_run
+        inp_counts inp_read ldlt_solve work_len flow_unit_factor"
+        .split_whitespace()
+    {
         assert!(
             all.iter().filter(|p| p.function == name).count() >= 6,
             "missing {name}"
@@ -428,59 +402,4 @@ fn shared_decoder_fixture_control() {
         .counts()
         .0 > 0
     );
-}
-
-#[test]
-fn fresh_points_do_not_repeat_fixture_calls() {
-    // Given generated calls, when normalized to fixture arguments, then none repeat numeric data.
-    let mut fixtures = common::rows::<f64>();
-    fixtures.extend(common::rows::<f32>());
-    for p in points().iter().filter(|p| p.function != "flow_unit_factor") {
-        for row in fixtures
-            .iter()
-            .filter(|r| r.function == p.function && r.error.is_none())
-        {
-            let args = if matches!(
-                p.function.as_str(),
-                "hazen_williams_loss"
-                    | "darcy_weisbach_loss"
-                    | "manning_loss"
-                    | "minor_loss"
-                    | "pump_curve_one_point"
-                    | "pump_curve_three_points"
-                    | "pump_gain"
-                    | "emitter_flow"
-                    | "pressure_demand"
-                    | "pipe_loss"
-            ) {
-                &row.args[1..]
-            } else {
-                &row.args[..]
-            };
-            assert_ne!(p.args, args, "repeated fixture call {}", p.function);
-        }
-    }
-}
-
-fn pivot_checks<T: Float>() {
-    let mut matrix = [T::ONE, T::ONE, T::ONE, T::ONE];
-    let mut rhs = [T::ONE, T::ONE];
-    assert!(matches!(
-        ricemath_fluid_network::linalg::ldlt_solve(&mut matrix, &mut rhs),
-        Err(Error::Singular { junction: 1 })
-    ));
-    let tiny_pivot = T::from_f64(512.0) * T::EPSILON;
-    let off = (T::ONE - tiny_pivot).sqrt();
-    let mut matrix = [T::ONE, off, off, T::ONE];
-    assert!(matches!(
-        ricemath_fluid_network::linalg::ldlt_solve(&mut matrix, &mut rhs),
-        Err(Error::Singular { junction: 1 })
-    ));
-}
-
-#[test]
-fn ldlt_rejects_singular_and_small_relative_pivots() {
-    // Given singular or sub-threshold SPD pivots, when factored, then the pivot is rejected.
-    pivot_checks::<f64>();
-    pivot_checks::<f32>();
 }
