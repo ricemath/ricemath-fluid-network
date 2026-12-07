@@ -807,7 +807,7 @@ fn recheck_report_and_followups_are_consistent() {
         let blocks: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
         assert!((1..=6).contains(&blocks.len()));
         for (i, block) in blocks.iter().enumerate() {
-            assert!(block.starts_with(&format!("SVERIF-FIX-R3-{}-", i + 1)));
+            assert!(block.starts_with(&format!("SVERIF-FIX-R4-{}-", i + 1)));
             for required in [
                 "TITLE:",
                 "SIZE: m",
