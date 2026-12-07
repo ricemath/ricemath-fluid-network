@@ -47,10 +47,18 @@ fn pyo3_package_is_outside_the_root_workspace() -> Outcome {
     let root = read(&root_dir().join("Cargo.toml"))?;
     let table = workspace_table(&root);
     if !table.contains(&r#"exclude = ["python/pyo3"]"#) {
-        return Err(format!("root [workspace] has no exclude of python/pyo3: {table:?}"));
+        return Err(format!(
+            "root [workspace] has no exclude of python/pyo3: {table:?}"
+        ));
     }
     let output = Command::new(env!("CARGO"))
-        .args(["metadata", "--offline", "--no-deps", "--format-version", "1"])
+        .args([
+            "metadata",
+            "--offline",
+            "--no-deps",
+            "--format-version",
+            "1",
+        ])
         .current_dir(root_dir())
         .output()
         .map_err(|e| e.to_string())?;
@@ -84,11 +92,10 @@ fn pyo3_manifest_settings() -> Outcome {
         .split("version = \"=")
         .nth(1)
         .and_then(|v| v.split('"').next())
-        .is_some_and(|v| v.split('.').count() == 3 && v.split('.').all(|p| p.parse::<u32>().is_ok()));
-    if !pinned
-        || !pyo3.contains("\"abi3-py311\"")
-        || !pyo3.contains("\"extension-module\"")
-    {
+        .is_some_and(|v| {
+            v.split('.').count() == 3 && v.split('.').all(|p| p.parse::<u32>().is_ok())
+        });
+    if !pinned || !pyo3.contains("\"abi3-py311\"") || !pyo3.contains("\"extension-module\"") {
         return Err(format!("pyo3 is not pinned with the features: {pyo3}"));
     }
     if lint_tables(&manifest)? != lint_tables(&root)? {
@@ -135,7 +142,10 @@ fn run_python(case: &str, script: &str) -> Result<String, String> {
         .join("target")
         .join("release")
         .join("libricemath_fluid_network_capi.so");
-    let prelude = format!("import sys; sys.path.insert(0, {:?})\n", site.display().to_string());
+    let prelude = format!(
+        "import sys; sys.path.insert(0, {:?})\n",
+        site.display().to_string()
+    );
     let output = Command::new("python3")
         .args(["-I", "-c", &(prelude + script)])
         .env("RICEMATH_FLUID_NETWORK_LIB", clib)

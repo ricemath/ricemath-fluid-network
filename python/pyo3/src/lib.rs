@@ -168,7 +168,15 @@ fn raise_status(py: Python<'_>, status: i32) -> PyResult<()> {
             return Err(to_pyerr(py, detail).unwrap_or_else(|e| e));
         }
     };
-    Err(core_error(py, &error))
+    if status & !255 == 0 {
+        return Err(core_error(py, &error));
+    }
+    // A status with an argument position: the same kind, with the position bits of `status`.
+    let detail = Detail {
+        status,
+        ..detail_of(&error)
+    };
+    Err(to_pyerr(py, detail).unwrap_or_else(|e| e))
 }
 
 /// Makes a class with `type(name, bases, {"__module__": MODULE})`.
