@@ -3,8 +3,6 @@
 
 mod common;
 
-use std::fs;
-
 use ricemath_fluid_network::darcy::{
     churchill_friction_factor as churchill, colebrook_friction_factor as colebrook,
     haaland_friction_factor as haaland,
@@ -39,11 +37,7 @@ struct Point {
 }
 
 fn points() -> Vec<Point> {
-    let path = format!(
-        "{}/tests/sverif/generated/fresh_points.tsv",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    let text = fs::read_to_string(path).expect("fresh_points.tsv");
+    let text = include_str!("sverif/generated/fresh_points.tsv");
     assert!(text.starts_with("# generator: tools/sverif/fresh_points.py "));
     let mut out: Vec<Point> = Vec::new();
     for line in text.lines().filter(|l| !l.starts_with('#')) {
@@ -75,22 +69,11 @@ fn tank_fields<T: Float>(a: &[T]) -> Tank<T> {
 fn junction<T: Float>(elevation: T, demand: T) -> Junction<T> {
     Junction { elevation, demand }
 }
-fn network<'a, T: Float>(
-    junctions: &'a [Junction<T>],
-    fixed: &'a [FixedHead<T>],
-    pipes: &'a [Pipe<T>],
-) -> Network<'a, T> {
-    Network {
-        junctions,
-        fixed,
-        pipes,
-    }
-}
 fn call_network<T: Float>(a: &[T], run: bool) -> Result<Vec<T>, Error> {
     let j = [junction(a[0], a[1])];
     let f = [FixedHead { head: a[2] }];
     let p = [pipe_fields(&a[3..])];
-    let net = network(&j, &f, &p);
+    let net = Network { junctions: &j, fixed: &f, pipes: &p };
     net.check()?;
     if run {
         solve(&net, &Options::standard())?;
@@ -467,7 +450,7 @@ fn eps_checks<T: Float>() {
     let fixed = [FixedHead {
         head: tanks[0].elevation + tanks[0].init_level,
     }];
-    let (h, q) = solve(&network(&j, &fixed, &pipes), &Options::standard()).unwrap();
+    let (h, q) = solve(&Network { junctions: &j, fixed: &fixed, pipes: &pipes }, &Options::standard()).unwrap();
     equivalences! { heads[0] => h[0]; };
     equivalences! { flows[0] => q[0]; };
     for i in 0..2 {
@@ -522,6 +505,12 @@ both_types! {
 
 #[test]
 fn fresh_f32_derivative_and_composition() {
+    assert!(
+        common::replay::<f32, _>("reynolds", |a| reynolds(a[0], a[1], a[2]))
+            .counts()
+            .0
+            > 0
+    );
     for re in [13000_f32, 73000., 270_000.] {
         let slope = colebrook(re, 0.001).unwrap()[1];
         let r = f64::from(re);
