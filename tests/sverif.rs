@@ -208,6 +208,15 @@ fn invalid_name<T>(r: &Result<T, Error>) -> String {
     }
 }
 
+macro_rules! invalid_cases {
+    ($($call:expr => $name:expr $(, $message:expr)?;)*) => {
+        $(assert_eq!(invalid_name(&$call), $name $(, $message)?);)*
+    };
+}
+macro_rules! error_cases {
+    ($($call:expr => $pattern:pat,)*) => { $(assert!(matches!($call, $pattern));)* };
+}
+
 /// Every flattened public argument has a valid baseline and its contract error name.
 macro_rules! argument_cases {
     ($($name:literal: [$($value:expr),*] => $names:expr;)*) => {
@@ -260,11 +269,7 @@ fn nonfinite_matrix<T: Float>() {
             for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
                 let mut a = baseline.clone();
                 a[i] = T::from_f64(bad);
-                assert_eq!(
-                    invalid_name(&call(function, &a)),
-                    *name,
-                    "{function} argument {i}: {bad}"
-                );
+                invalid_cases! { call(function, &a) => *name, "{function} argument {i}: {bad}"; };
             }
         }
     }
@@ -280,7 +285,7 @@ fn first_invalid_argument_across_the_matrix() {
             let mut a = args.clone();
             a[i] = f64::NAN;
             a[i + 1] = f64::INFINITY;
-            assert_eq!(invalid_name(&call(function, &a)), names[i], "{function}");
+            invalid_cases! { call(function, &a) => names[i], "{function}"; };
         }
     }
 }
@@ -578,15 +583,9 @@ fn boundaries<T: Float>() {
     for rough in [T::ZERO, T::ONE] {
         assert!(colebrook(t(4000.), rough).is_ok());
     }
-    assert_eq!(invalid_name(&colebrook(t::<T>(3999.), T::ZERO)), "re");
-    assert_eq!(
-        invalid_name(&colebrook(t::<T>(4000.), t(1.001))),
-        "rel_roughness"
-    );
-    assert!(matches!(
-        haaland(t::<T>(6.9), T::ZERO),
-        Err(Error::NoValue { .. })
-    ));
+    invalid_cases! { colebrook(t::<T>(3999.), T::ZERO) => "re"; };
+    invalid_cases! { colebrook(t::<T>(4000.), t(1.001)) => "rel_roughness"; };
+    error_cases! { haaland(t::<T>(6.9), T::ZERO) => Err(Error::NoValue { .. }), };
     assert!(haaland(t::<T>(6.901), T::ZERO).is_ok());
 }
 
@@ -594,7 +593,7 @@ fn pump_boundaries<T: Float>() {
     for exponent in [0.7, 1., 1.7].map(t::<T>) {
         let value = pump_gain([t(43.), t(1700.), exponent], T::ONE, T::ZERO);
         if exponent < T::ONE {
-            assert!(matches!(value, Err(Error::NoValue { .. })));
+            error_cases! { value => Err(Error::NoValue { .. }), };
         } else {
             let [h, slope] = value.unwrap();
             equivalences! { h => t(43.); };
@@ -602,10 +601,7 @@ fn pump_boundaries<T: Float>() {
         }
     }
     for head in [43., 44.].map(t::<T>) {
-        assert!(matches!(
-            inverse_pump([t(43.), t(1700.), t(2.)], T::ONE, head),
-            Err(Error::NoValue { .. })
-        ));
+        error_cases! { inverse_pump([t(43.), t(1700.), t(2.)], T::ONE, head) => Err(Error::NoValue { .. }), };
     }
     let near = three_points([
         [T::ZERO, t(43.)],
@@ -614,14 +610,7 @@ fn pump_boundaries<T: Float>() {
     ])
     .unwrap();
     equivalences! { pump_gain(near, T::ONE, t(0.01701)).unwrap()[0] => t(43. - 6. * (0.01701_f64 / 0.017).powi(2)); };
-    assert_eq!(
-        invalid_name(&three_points([
-            [T::ZERO, t(43.)],
-            [t(0.017), t(37.)],
-            [t(0.017), t(19.)]
-        ])),
-        "points"
-    );
+    invalid_cases! { three_points([ [T::ZERO, t(43.)], [t(0.017), t(37.)], [t(0.017), t(19.)] ]) => "points"; };
 }
 
 fn storage_boundaries<T: Float>() {
@@ -645,10 +634,7 @@ fn storage_boundaries<T: Float>() {
         for inflow in [t(-1000.), t(1000.)] {
             equivalences! { tank_step(&tank, level, inflow, T::ONE).unwrap() => if inflow > T::ZERO { tank.max_level } else { T::ZERO }; };
         }
-        assert!(matches!(
-            tank_fill_time(&tank, level, T::ZERO),
-            Err(Error::NoValue { .. })
-        ));
+        error_cases! { tank_fill_time(&tank, level, T::ZERO) => Err(Error::NoValue { .. }), };
         equivalences! { tank_fill_time(&tank, level, if level == T::ZERO { t(-1.) } else { T::ONE }).unwrap() => T::ZERO; };
     }
     for (time, expected) in [(0., 0.7), (6.999, 0.7), (7., 1.3), (7.001, 1.3), (14., 0.7)] {
@@ -661,8 +647,8 @@ fn storage_boundaries<T: Float>() {
         vec![[T::ZERO, T::ZERO], [T::ONE, T::ZERO]],
         vec![[T::ONE, T::ONE], [T::ZERO, t(2.)]],
     ] {
-        assert_eq!(invalid_name(&curve_volume(&curve, t(f64::NAN))), "curve");
-        assert_eq!(invalid_name(&curve_level(&curve, t(f64::NAN))), "curve");
+        invalid_cases! { curve_volume(&curve, t(f64::NAN)) => "curve"; };
+        invalid_cases! { curve_level(&curve, t(f64::NAN)) => "curve"; };
     }
 }
 
@@ -680,23 +666,13 @@ fn endpoint_branches_both_types() {
 fn representable_loss_survives_resistance_overflow() {
     // D3.4-5: independent log formula is finite even though the f32 resistance overflows.
     let (q, length, diameter, c) = (1e-20_f64, 73., 5e-9, 117.);
-    assert!(matches!(
-        hazen_resistance(
-            f32::from_f64(length),
-            f32::from_f64(diameter),
-            f32::from_f64(c)
-        ),
-        Err(Error::NoValue { .. })
-    ));
+    error_cases! { hazen_resistance( f32::from_f64(length), f32::from_f64(diameter), f32::from_f64(c) ) => Err(Error::NoValue { .. }), };
     let n = 1. / 0.54;
     let area = core::f64::consts::PI * diameter * diameter / 4.;
     let expected = length * ((q / area) / (0.849 * c * (diameter / 4.).powf(0.63))).powf(n);
     equivalences! { hazen_loss(q, length, diameter, c).unwrap()[0] => expected; };
     equivalences! { hazen_loss( f32::from_f64(q), f32::from_f64(length), f32::from_f64(diameter), f32::from_f64(c), ) .unwrap()[0] => f32::from_f64(expected); };
-    assert!(matches!(
-        minor_loss(1e20_f32, 0.27, 1.7),
-        Err(Error::NoValue { .. })
-    ));
+    error_cases! { minor_loss(1e20_f32, 0.27, 1.7) => Err(Error::NoValue { .. }), };
     let expected = 1.7 * (1e20_f64 / (core::f64::consts::PI * 0.27_f64.powi(2) / 4.)).powi(2)
         / (2. * ricemath_fluid_network::GRAVITY);
     equivalences! { minor_loss(1e20_f64, 0.27, 1.7).unwrap()[0] => expected; };
@@ -757,41 +733,13 @@ fn network_properties<T: Float>() {
     network_errors(&net);
     let mut island = pipes;
     island[0].open = false;
-    assert!(matches!(
-        solve(
-            &Network {
-                pipes: &island,
-                ..net
-            },
-            &Options::standard()
-        ),
-        Err(Error::Singular { junction: 0 })
-    ));
+    error_cases! { solve( &Network { pipes: &island, ..net }, &Options::standard() ) => Err(Error::Singular { junction: 0 }), };
 }
 
 fn network_errors<T: Float>(net: &Network<'_, T>) {
-    assert!(matches!(
-        solve(
-            net,
-            &Options {
-                max_iterations: 1,
-                ..Options::standard()
-            }
-        ),
-        Err(Error::NoConvergence { iterations: 1 })
-    ));
+    error_cases! { solve( net, &Options { max_iterations: 1, ..Options::standard() } ) => Err(Error::NoConvergence { iterations: 1 }), };
     for (work, heads, flows, name) in [(0, 1, 3, "work"), (8, 0, 3, "heads"), (8, 1, 0, "flows")] {
-        assert_eq!(
-            invalid_name(&gga_solve(
-                net,
-                |_, _| Ok([T::ONE; 2]),
-                &Options::standard(),
-                &mut vec![T::ZERO; work],
-                &mut vec![T::ZERO; heads],
-                &mut vec![T::ZERO; flows]
-            )),
-            name
-        );
+        invalid_cases! { gga_solve( net, |_, _| Ok([T::ONE; 2]), &Options::standard(), &mut vec![T::ZERO; work], &mut vec![T::ZERO; heads], &mut vec![T::ZERO; flows] ) => name; };
     }
     let failure = Error::NoValue {
         reason: "test callback",
@@ -891,15 +839,15 @@ fn eps_checks<T: Float>() {
                 _ => m.pattern = &factors,
             }
             if field != 2 || bad != 0. {
-                assert_eq!(invalid_name(&run_eps(&m)), name);
+                invalid_cases! { run_eps(&m) => name; };
             }
         }
     }
     model.steps = 0;
-    assert_eq!(invalid_name(&run_eps(&model)), "steps");
+    invalid_cases! { run_eps(&model) => "steps"; };
     model.steps = 2;
     model.pattern = &[];
-    assert_eq!(invalid_name(&run_eps(&model)), "pattern");
+    invalid_cases! { run_eps(&model) => "pattern"; };
     let full = [Tank {
         init_level: tanks[0].max_level,
         ..tanks[0]
@@ -987,10 +935,7 @@ fn parser_checks<T: Float>() {
             "{from}: {result:?}"
         );
     }
-    assert!(matches!(
-        inp_counts("bad data\n"),
-        Err(Error::Parse { line: 1, .. })
-    ));
+    error_cases! { inp_counts("bad data\n") => Err(Error::Parse { line: 1, .. }), };
 }
 
 #[test]
