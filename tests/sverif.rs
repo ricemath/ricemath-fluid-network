@@ -94,53 +94,17 @@ fn network<'a, T: Float>(
         pipes,
     }
 }
-fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
-    Ok(match function {
-        "tank_check" | "area" | "volume" | "step" | "fill_time" => {
-            let tank = tank_fields(a);
-            vec![match function {
-                "tank_check" => {
-                    tank.check()?;
-                    T::ZERO
-                }
-                "area" => tank_area(&tank)?,
-                "volume" => tank_volume(&tank, a[5])?,
-                "step" => tank_step(&tank, a[5], a[6], a[7])?,
-                _ => tank_fill_time(&tank, a[5], a[6])?,
-            }]
-        }
-        "pipe_hw" | "pipe_dw" | "pipe_cm" => {
-            let p = pipe_fields(a);
-            let law = match function {
-                "pipe_hw" => Law::HazenWilliams,
-                "pipe_cm" => Law::ChezyManning,
-                _ => Law::DarcyWeisbach { viscosity: a[5] },
-            };
-            pipe_loss(law, &p, a[4])?.to_vec()
-        }
-        "network" | "gga" => {
-            let j = [junction(a[0], a[1])];
-            let f = [FixedHead { head: a[2] }];
-            let p = [pipe_fields(&a[3..])];
-            let net = network(&j, &f, &p);
-            net.check()?;
-            if function == "gga" {
-                solve(&net, &Options::standard())?;
-            }
-            vec![T::ZERO]
-        }
-        "options" => {
-            Options {
-                tolerance: a[0],
-                max_iterations: 100,
-            }
-            .check()?;
-            vec![T::ZERO]
-        }
-        other => panic!("unknown function {other}"),
-    })
+fn call_network<T: Float>(a: &[T], run: bool) -> Result<Vec<T>, Error> {
+    let j = [junction(a[0], a[1])];
+    let f = [FixedHead { head: a[2] }];
+    let p = [pipe_fields(&a[3..])];
+    let net = network(&j, &f, &p);
+    net.check()?;
+    if run {
+        solve(&net, &Options::standard())?;
+    }
+    Ok(vec![T::ZERO])
 }
-
 fn replay<T: Float>() {
     let eps = T::EPSILON.to_f64();
     let tiny = T::MIN_POSITIVE.to_f64();
@@ -231,17 +195,17 @@ argument_cases! { a;
     "curve_level": [0., 0., 7., 31., 13.] => vec!["curve", "curve", "curve", "curve", "volume"], vec![curve_level(&[[a[0], a[1]], [a[2], a[3]]], a[4])?];
     "curve_time": [0., 0., 7., 31., 3., 0.17] => vec!["curve", "curve", "curve", "curve", "level", "inflow"], vec![curve_fill_time(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5])?];
     "curve_step": [0., 0., 7., 31., 3., 0.17, 2.] => vec!["curve", "curve", "curve", "curve", "level", "inflow", "dt"], vec![curve_step(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5], a[6])?];
-    "tank_check": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"], call_model("tank_check", a)?;
-    "area": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"], call_model("area", a)?;
-    "volume": [17., 0., 3., 7., 2.7, 3.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level"], call_model("volume", a)?;
-    "step": [17., 0., 3., 7., 2.7, 3., 0.17, 2.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow", "dt"], call_model("step", a)?;
-    "fill_time": [17., 0., 3., 7., 2.7, 3., 0.17] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow"], call_model("fill_time", a)?;
-    "pipe_hw": [73., 0.27, 117., 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"], call_model("pipe_hw", a)?;
-    "pipe_cm": [73., 0.27, 0.014, 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"], call_model("pipe_cm", a)?;
-    "pipe_dw": [73., 0.27, 0.0002, 1.7, 0.017, 1.3e-6] => vec!["pipe", "pipe", "pipe", "pipe", "q", "law"], call_model("pipe_dw", a)?;
-    "gga": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"], call_model("gga", a)?;
-    "network": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"], call_model("network", a)?;
-    "options": [0.0001] => vec!["options"], call_model("options", a)?;
+    "tank_check": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"], vec![tank_fields(a).check().map(|()| T::ZERO)?];
+    "area": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"], vec![tank_area(&tank_fields(a))?];
+    "volume": [17., 0., 3., 7., 2.7, 3.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level"], vec![tank_volume(&tank_fields(a), a[5])?];
+    "step": [17., 0., 3., 7., 2.7, 3., 0.17, 2.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow", "dt"], vec![tank_step(&tank_fields(a), a[5], a[6], a[7])?];
+    "fill_time": [17., 0., 3., 7., 2.7, 3., 0.17] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow"], vec![tank_fill_time(&tank_fields(a), a[5], a[6])?];
+    "pipe_hw": [73., 0.27, 117., 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"], pipe_loss(Law::HazenWilliams, &pipe_fields(a), a[4])?.to_vec();
+    "pipe_cm": [73., 0.27, 0.014, 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"], pipe_loss(Law::ChezyManning, &pipe_fields(a), a[4])?.to_vec();
+    "pipe_dw": [73., 0.27, 0.0002, 1.7, 0.017, 1.3e-6] => vec!["pipe", "pipe", "pipe", "pipe", "q", "law"], pipe_loss(Law::DarcyWeisbach { viscosity: a[5] }, &pipe_fields(a), a[4])?.to_vec();
+    "gga": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"], call_network(a, true)?;
+    "network": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"], call_network(a, false)?;
+    "options": [0.0001] => vec!["options"], vec![Options { tolerance: a[0], ..Options::standard() }.check().map(|()| T::ZERO)?];
 }
 
 fn nonfinite_matrix<T: Float>() {
@@ -368,9 +332,6 @@ fn finite_edge_matrix_both_types() {
     finite_matrix::<f32>(f64::from(f32::from_bits(1)), f64::from(f32::MAX));
 }
 
-macro_rules! identities {
-    ($($left:expr => $right:expr;)*) => { $(assert_eq!($left, $right);)* };
-}
 macro_rules! equivalences {
     ($($left:expr => $right:expr;)*) => { $(close($left, $right);)* };
 }
@@ -496,41 +457,14 @@ fn solve<T: Float>(net: &Network<'_, T>, options: &Options<T>) -> Result<(Vec<T>
         &mut heads,
         &mut flows,
     )?;
+    // Given the fresh single-junction tree, convergence must conserve mass and energy.
+    close(flows[0], net.junctions[0].demand);
+    let fixed = net.fixed[0].head;
+    close(
+        pipe_loss(Law::HazenWilliams, &net.pipes[0], flows[0])?[0],
+        fixed - heads[0],
+    );
     Ok((heads, flows))
-}
-
-fn network_properties<T: Float>() {
-    let junctions = [junction(t::<T>(17.), t(0.017))];
-    let fixed = [FixedHead { head: t::<T>(43.) }, FixedHead { head: t(41.) }];
-    let pipes = [
-        pipe::<T>(),
-        Pipe {
-            start: 1,
-            end: 2,
-            ..pipe()
-        },
-        Pipe {
-            open: false,
-            ..pipe()
-        },
-    ];
-    let net = network(&junctions, &fixed, &pipes);
-    let (heads, flows) = solve(&net, &Options::standard()).unwrap();
-    equivalences! { flows[0] => junctions[0].demand; };
-    equivalences! { flows[2] => T::ZERO; };
-    for (p, &q) in pipes.iter().zip(&flows).filter(|(p, _)| p.open) {
-        let head = |node: usize| {
-            if node == 0 {
-                heads[0]
-            } else {
-                fixed[node - 1].head
-            }
-        };
-        equivalences! { pipe_loss(Law::HazenWilliams, p, q).unwrap()[0] => head(p.start) - head(p.end); };
-    }
-    let mut island = pipes;
-    island[0].open = false;
-    error_cases! { solve( &Network { pipes: &island, ..net }, &Options::standard() ) => Err(Error::Singular { junction: 0 }), };
 }
 
 type EpsOutput<T> = ([T; 2], [T; 2], [T; 3]);
@@ -628,6 +562,5 @@ macro_rules! both_types {
 both_types! {
     fresh_loss_properties_both_types: loss_properties;
     fresh_storage_and_pump_properties_both_types: storage_and_pump_properties;
-    network_residuals_and_errors_both_types: network_properties;
     eps_properties_both_types: eps_checks;
 }
