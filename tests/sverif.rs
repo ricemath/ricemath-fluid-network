@@ -126,7 +126,7 @@ fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
             };
             pipe_loss(law, &p, a[4])?.to_vec()
         }
-        "network" => {
+        "network" | "gga" => {
             let j = [Junction {
                 elevation: a[0],
                 demand: a[1],
@@ -141,12 +141,15 @@ fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
                 minor_loss: a[6],
                 open: true,
             }];
-            Network {
+            let net = Network {
                 junctions: &j,
                 fixed: &f,
                 pipes: &p,
+            };
+            net.check()?;
+            if function == "gga" {
+                solve(&net, &Options::standard())?;
             }
-            .check()?;
             vec![T::ZERO]
         }
         "options" => {
@@ -271,6 +274,7 @@ fn cases() -> Vec<(&'static str, Vec<f64>, Vec<&'static str>)> {
         "pipe_hw": [73., 0.27, 117., 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"];
         "pipe_cm": [73., 0.27, 0.014, 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"];
         "pipe_dw": [73., 0.27, 0.0002, 1.7, 0.017, 1.3e-6] => vec!["pipe", "pipe", "pipe", "pipe", "q", "law"];
+        "gga": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"];
         "network": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"];
         "options": [0.0001] => vec!["options"];
     }
@@ -291,6 +295,21 @@ fn nonfinite_matrix<T: Float>() {
                     "{function} argument {i}: {bad}"
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn first_invalid_argument_across_the_matrix() {
+    for (function, args, names) in cases() {
+        if function == "pipe_dw" {
+            continue;
+        } // Viscosity is checked before the pipe.
+        for i in 0..args.len().saturating_sub(1) {
+            let mut a = args.clone();
+            a[i] = f64::NAN;
+            a[i + 1] = f64::INFINITY;
+            assert_eq!(invalid_name(&call(function, &a)), names[i], "{function}");
         }
     }
 }
@@ -365,7 +384,7 @@ fn in_domain(function: &str, a: &[f64]) -> bool {
 fn finite_matrix<T: Float>(tiny: f64, largest: f64) {
     // Given signed zeros, subnormals and finite extremes, when one argument changes,
     // then domain rejection is distinct from numerical NoValue and all outputs are finite.
-    for (function, args, _) in cases() {
+    for (function, args, _) in cases().into_iter().filter(|(name, _, _)| *name != "gga") {
         for i in 0..args.len() {
             for value in [0., -0., -1., tiny, -tiny, largest, -largest] {
                 let mut a = args.clone();
