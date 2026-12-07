@@ -12,10 +12,10 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import importlib
-from itertools import pairwise
 import math
 import struct
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -216,8 +216,6 @@ def fresh_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
         gap = speed**2 * h0 - head
         q = (gap / (r * speed ** (2 - c))) ** (1 / c)
         return [q, -q / (c * gap)]
-    if name == "pattern_factor":
-        return oracle.pattern_factor(args[1:4], args[4], args[5])
     if name.startswith("curve_tank_") or name == "tank_fill_time":
         return tank_oracle(name, a, mp)
     return model_oracle(name, args, oracle, mp)
@@ -237,9 +235,8 @@ def tank_oracle(name: str, a: list, mp: object) -> object:
             return abs((pairs[-1][1] if inflow > 0 else pairs[0][1]) - volume) / abs(inflow)
         volume = min(pairs[-1][1], max(pairs[0][1], volume + inflow * a[9]))
         return interpolate([(v, h) for h, v in pairs], volume)
-    if name == "tank_fill_time":
-        gap = (a[3] - a[5]) if a[6] > 0 else (a[5] - a[2])
-        return mp.pi * a[4]**2 / 4 * gap / abs(a[6])
+    gap = (a[3] - a[5]) if a[6] > 0 else (a[5] - a[2])
+    return mp.pi * a[4]**2 / 4 * gap / abs(a[6])
 
 
 def model_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
@@ -254,19 +251,28 @@ def model_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
         return [x + y for x, y in zip(major, minor, strict=True)]
     if name in {"gga_solve", "eps_run"}:
         return network_oracle(name, args, oracle)
+    if name == "pattern_factor":
+        return oracle.pattern_factor(args[1:4], args[4], args[5])
     if name.startswith("inp_"):
-        text = bytes(int(v) for v in args).decode("ascii")
-        if name == "inp_counts":
-            return oracle.inp_counts(text)
-        model = oracle.parse_inp(text)
-        return [*model["junctions"][0][1:], *model["reservoirs"][0][1:],
-                *model["tanks"][0][1:], *model["pipes"][0][1:], model["units"], model["headloss"]]
+        return input_oracle(name, args, oracle)
     if name == "ldlt_solve":
         return list(mp.lu_solve(mp.matrix([a[1:3], a[3:5]]), mp.matrix(a[5:7])))
     if name == "work_len":
         nj, np = args
-        return nj * (nj + 1) + 2 * np
-    return getattr(oracle, name)(*args)
+        result = nj * (nj + 1) + 2 * np
+    else:
+        result = getattr(oracle, name)(*args)
+    return result
+
+
+def input_oracle(name: str, args: tuple, oracle: object) -> list:
+    """Parse fresh ASCII inputs with the independent Python parser."""
+    text = bytes(int(v) for v in args).decode("ascii")
+    if name == "inp_counts":
+        return oracle.inp_counts(text)
+    model = oracle.parse_inp(text)
+    return [*model["junctions"][0][1:], *model["reservoirs"][0][1:],
+            *model["tanks"][0][1:], *model["pipes"][0][1:], model["units"], model["headloss"]]
 
 
 def network_oracle(name: str, args: tuple, oracle: object) -> list:
