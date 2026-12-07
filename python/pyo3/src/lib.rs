@@ -7,7 +7,7 @@
 
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
-use ricemath_fluid_network::Error;
+use ricemath_fluid_network::{Error, darcy, demand, headloss, manning, minor};
 
 /// The import name of this module.
 const MODULE: &str = "pyrmfluidnetwork._native_pyo3";
@@ -243,8 +243,6 @@ macro_rules! bind {
         }
     };
 }
-
-use ricemath_fluid_network::{darcy, demand, headloss, manning, minor};
 
 /// Two-value results as a tuple of the float type.
 type Pair64 = (f64, f64);
