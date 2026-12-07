@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Check the installed maturin wheel: the pyo3 module, the ctypes layer and the build settings.
 
-Plain pytest (this project has no pytest-bdd). tools/gate.sh runs this file against the wheel that it
-installed in a fresh virtual environment, with PYRMFLUIDNETWORK_WHEEL naming the wheel file and
+Plain pytest (this project has no pytest-bdd). tools/gate.sh runs this file against the wheel that
+it installed in a fresh virtual environment, with PYRMFLUIDNETWORK_WHEEL naming the wheel file and
 PYRMFLUIDNETWORK_ROOT naming the repository checkout.
 """
 
@@ -42,8 +42,12 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
     """Given the installed wheel, when imported, then _native_pyo3 is the compiled abi3 module."""
     assert sys.modules["pyrmfluidnetwork._native_pyo3"] is native_pyo3
     assert api._native_pyo3 is native_pyo3
-    origin = Path(native_pyo3.__file__)
-    assert origin.parent == Path(api.__file__).parent, "loaded from the installed package"
+    native_file = native_pyo3.__file__
+    package_file = api.__file__
+    assert native_file is not None, "the pyo3 module must be loaded from a file"
+    assert package_file is not None, "pyrmfluidnetwork must be loaded from a file"
+    origin = Path(native_file)
+    assert origin.parent == Path(package_file).parent, "loaded from the installed package"
     assert origin.name.endswith(".abi3.so") or origin.suffix == ".pyd", origin
     assert any(origin.name.endswith(s) for s in importlib.machinery.EXTENSION_SUFFIXES), origin
 
