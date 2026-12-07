@@ -340,17 +340,7 @@ fn no_convergence_detail_carries_the_iteration_count() {
 #[test]
 fn successful_calls_zero_the_whole_detail_and_null_detail_is_allowed() {
     // Given a detail filled with junk and a valid call.
-    let mut detail = Detail {
-        code: 99,
-        set: 31,
-        expected: 5,
-        found: 6,
-        index: 7,
-        expected_value: 1.5,
-        found_value: 2.5,
-        field: [65; 32],
-        reason: [66; 128],
-    };
+    let mut detail = junk();
     let mut out = 0.0_f64;
     // When the call succeeds.
     // SAFETY: output and detail are live, aligned and disjoint.
@@ -367,4 +357,250 @@ fn successful_calls_zero_the_whole_detail_and_null_detail_is_allowed() {
     };
     assert_eq!(code, 257);
     assert_eq!(out.to_bits(), 3.0_f64.to_bits());
+}
+
+/// A detail filled with junk that a successful call must zero.
+fn junk() -> Detail {
+    Detail {
+        code: 99,
+        set: 31,
+        expected: 5,
+        found: 6,
+        index: 7,
+        expected_value: 1.5,
+        found_value: 2.5,
+        field: [65; 32],
+        reason: [66; 128],
+    }
+}
+/// Input file of the generator with one junction, one reservoir and one pipe.
+const NET: &str = include_str!("../../tests/fixtures/net_2.inp");
+/// Value of every output and table entry before a call; a failing call must keep it.
+const S: f64 = -3.0;
+fn kept(v: &[f64]) -> bool {
+    v.iter().all(|x| x.to_bits() == S.to_bits())
+}
+fn slice<T>(v: &mut [T]) -> capi::RmSlice<T> {
+    capi::RmSlice {
+        data: v.as_mut_ptr(),
+        len: v.len(),
+    }
+}
+/// C tables sized for `NET`: junctions, reservoirs and pipes.
+struct Net(
+    Vec<capi::RmJunction<f64>>,
+    Vec<capi::RmFixedHead<f64>>,
+    Vec<capi::RmPipe<f64>>,
+);
+impl Net {
+    /// Junction elevations, reservoir heads and pipe lengths.
+    fn values(&self) -> Vec<f64> {
+        let heads = self.1.iter().map(|r| r.head);
+        let lengths = self.2.iter().map(|p| p.length);
+        self.0
+            .iter()
+            .map(|j| j.elevation)
+            .chain(heads)
+            .chain(lengths)
+            .collect()
+    }
+}
+/// Runs the C reader on `text` into sentinel tables sized for `NET`: code, tables, options.
+fn c_read(text: &[u8], detail: &mut Detail) -> (i32, Net, capi::RmInpOptions) {
+    let (nj, nr, np) =
+        fluid::inp_counts(NET).map_or((0, 0, 0), |n| (n.junctions, n.reservoirs, n.pipes));
+    let pipe = capi::RmPipe {
+        start: 0,
+        end: 0,
+        length: S,
+        diameter: S,
+        roughness: S,
+        minor_loss: S,
+        open: 0,
+    };
+    let junction = capi::RmJunction {
+        elevation: S,
+        demand: S,
+    };
+    let mut t = Net(
+        vec![junction; nj],
+        vec![capi::RmFixedHead { head: S }; nr],
+        vec![pipe; np],
+    );
+    let id = capi::RmText {
+        data: ptr::null(),
+        len: 0,
+    };
+    let (mut ji, mut ri, mut pi) = (vec![id; nj], vec![id; nr], vec![id; np]);
+    let mut scratch = vec![0_u8; 128 * (nj + nr + np + 1)];
+    let tables = capi::RmInpTables {
+        junction_ids: slice(&mut ji),
+        junctions: slice(&mut t.0),
+        reservoir_ids: slice(&mut ri),
+        reservoirs: slice(&mut t.1),
+        tank_ids: slice(&mut []),
+        tanks: slice(&mut []),
+        pipe_ids: slice(&mut pi),
+        pipes: slice(&mut t.2),
+        scratch: slice(&mut scratch),
+    };
+    let mut out = capi::RmInpOptions {
+        units: 77,
+        headloss: 77,
+    };
+    // SAFETY: text, tables, options and detail are live, aligned and disjoint.
+    let code = unsafe {
+        capi::rm_fluidnetwork_inp_read(text.as_ptr(), text.len(), tables, &raw mut out, detail)
+    };
+    (code, t, out)
+}
+unsafe extern "C" fn c_loss(_: usize, q: f64, out: *mut f64, _: *mut core::ffi::c_void) {
+    // SAFETY: the binding passes a live buffer of two values.
+    unsafe { out.write(q * q.abs() + q) };
+    // SAFETY: the buffer holds two values, so index 1 is in bounds.
+    let next = unsafe { out.add(1) };
+    // SAFETY: `next` points into the same live buffer.
+    unsafe { next.write(2.0 * q.abs() + 1.0) };
+}
+/// Runs the C GGA solve on `NET` with the loss `q |q| + q`: code, heads, flows, stats.
+fn c_gga(
+    max_iterations: usize,
+    detail: &mut Detail,
+) -> (i32, Vec<f64>, Vec<f64>, capi::RmStats<f64>) {
+    let (_, mut t, _) = c_read(NET.as_bytes(), &mut Detail::default());
+    let (nj, np) = (t.0.len(), t.2.len());
+    let mut scratch = vec![0_u8; 128 * (nj + t.1.len() + np + 1)];
+    let net = capi::RmNetwork {
+        junctions: slice(&mut t.0),
+        fixed: slice(&mut t.1),
+        pipes: slice(&mut t.2),
+        scratch: slice(&mut scratch),
+    };
+    let mut work = vec![0.0_f64; fluid::work_len(nj, np)];
+    let (mut heads, mut flows) = (vec![S; nj], vec![S; np]);
+    let mut stats = capi::RmStats {
+        iterations: 77,
+        change: S,
+    };
+    let tolerance = fluid::Options::<f64>::standard().tolerance;
+    let options = capi::RmOptions {
+        tolerance,
+        max_iterations,
+    };
+    let (h, q) = (slice(&mut heads), slice(&mut flows));
+    // SAFETY: callback, network, buffers, stats and detail are live, aligned and disjoint.
+    let code = unsafe {
+        capi::rm_fluidnetwork_gga_solve(
+            net,
+            Some(c_loss),
+            ptr::null_mut(),
+            options,
+            work.as_mut_ptr(),
+            work.len(),
+            h.data,
+            h.len,
+            q.data,
+            q.len,
+            &raw mut stats,
+            detail,
+        )
+    };
+    (code, heads, flows, stats)
+}
+
+#[test]
+fn gga_solve_no_convergence_keeps_outputs_and_success_zeroes_the_detail() {
+    // Given a network that is not solved within one iteration.
+    let mut detail = Detail::default();
+    // When the C GGA solve runs with sentinel outputs.
+    let (code, heads, flows, stats) = c_gga(1, &mut detail);
+    // Then NO_CONVERGENCE carries the iteration count, and outputs keep their sentinels.
+    assert_eq!(code, capi::RM_FLUIDNETWORK_NO_CONVERGENCE);
+    assert_kind(code, 3, "no_convergence");
+    assert_eq!((detail.code, detail.found), (code, 1));
+    assert_text(detail.field, "iterations");
+    fields_zero_except(&detail, 2);
+    assert!(kept(&heads) && kept(&flows) && kept(&[stats.change]));
+    // When the C GGA solve succeeds with a junk detail, then the detail is zero.
+    let mut detail = junk();
+    let (code, heads, ..) = c_gga(
+        fluid::Options::<f64>::standard().max_iterations,
+        &mut detail,
+    );
+    assert_eq!((code, detail), (0, Detail::default()));
+    assert!(heads.iter().all(|h| h.is_finite() && !kept(&[*h])));
+}
+
+#[test]
+fn inp_read_failure_keeps_the_tables_and_success_zeroes_the_detail() {
+    // Given text with an unterminated section header, when the C reader fails.
+    let mut detail = Detail::default();
+    let (code, t, out) = c_read(b"[JUNCTIONS]\n[PIPES\n", &mut detail);
+    // Then the code is Parse and every table and the options keep their sentinels.
+    assert_kind(code, 5, "parse");
+    assert_eq!(detail.code, code);
+    assert!(kept(&t.values()));
+    assert_eq!((out.units, out.headloss), (77, 77));
+    // When the C reader succeeds with a junk detail, then the detail is zero and the tables are written.
+    let mut detail = junk();
+    let (code, t, out) = c_read(NET.as_bytes(), &mut detail);
+    assert_eq!((code, detail), (0, Detail::default()));
+    assert!(t.values().iter().all(|v| !kept(&[*v])));
+    assert_ne!((out.units, out.headloss), (77, 77));
+}
+
+/// Runs the C EPS run on `NET` with two steps and sentinel results: code, heads, flows.
+fn c_eps(hydraulic_step: f64, detail: &mut Detail) -> (i32, Vec<f64>, Vec<f64>) {
+    let (_, mut t, _) = c_read(NET.as_bytes(), &mut Detail::default());
+    let (mut pattern, steps) = ([1.0_f64], 2);
+    let mut work = vec![0.0_f64; fluid::work_len(t.0.len(), t.2.len())];
+    let mut scratch = vec![0_u8; 8192];
+    let (mut heads, mut flows) = (vec![S; steps * t.0.len()], vec![S; steps * t.2.len()]);
+    let model = capi::RmEpsModel {
+        junctions: slice(&mut t.0),
+        reservoirs: slice(&mut t.1),
+        tanks: slice(&mut []),
+        pipes: slice(&mut t.2),
+        law: capi::RmLaw {
+            kind: 0,
+            viscosity: 0.0,
+        },
+        pattern: slice(&mut pattern),
+        pattern_step: 3600.0,
+        hydraulic_step,
+        steps,
+    };
+    let o = fluid::Options::<f64>::standard();
+    let options = capi::RmOptions {
+        tolerance: o.tolerance,
+        max_iterations: o.max_iterations,
+    };
+    let buffers = capi::RmEpsBuffers {
+        work: slice(&mut work),
+        scratch: slice(&mut scratch),
+    };
+    let results = capi::RmEpsResults {
+        heads: slice(&mut heads),
+        flows: slice(&mut flows),
+        levels: slice(&mut []),
+    };
+    // SAFETY: model, buffers, results and detail are live, aligned and disjoint.
+    let code = unsafe { capi::rm_fluidnetwork_eps_run(model, options, buffers, results, detail) };
+    (code, heads, flows)
+}
+
+#[test]
+fn eps_run_failure_keeps_the_results_and_success_zeroes_the_detail() {
+    // Given a model with a negative hydraulic step, when the C run fails.
+    let mut detail = Detail::default();
+    let (code, heads, flows) = c_eps(-1.0, &mut detail);
+    // Then an input error is reported and the results keep their sentinels.
+    assert_kind(code, 1, "invalid_input");
+    assert_eq!(detail.code, code);
+    assert!(kept(&heads) && kept(&flows));
+    // When the C run succeeds with a junk detail, then the detail is zero and the results are written.
+    let mut detail = junk();
+    let (code, heads, _) = c_eps(3600.0, &mut detail);
+    assert_eq!((code, detail), (0, Detail::default()));
+    assert!(heads.iter().all(|h| !kept(&[*h])));
 }

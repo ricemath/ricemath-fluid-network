@@ -88,10 +88,10 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D4.14 | yes | tests/sverif.rs: call_network and eps_properties_both_types use solve, which checks independent continuity and energy residuals on fresh single-junction trees. |
 | D4.15 | yes | tests/sverif.rs: eps_properties_both_types checks step zero against a separate solve and signed volume balance at each step. |
 | D4.16 | yes | tests/inp.rs: replay_f64/f32 also runs round_trip on independently authored TEXT, including values, units and node indices. |
-| D5.1 | partial | F1, recheck 3: capi/tests/replay.rs (R2-3) replays 18 functions in f64 and f32 and lists 13 fixture functions in its EXCLUDED table with a reason each (see binding inventory below). The statement asks for every name, so the excluded functions stay open. |
+| D5.1 | partial | F1, recheck 3 fix: capi/tests/replay.rs replays 27 functions in f64 and f32 against the core, error rows included: the 18 of R2-3, plus pump_curve_three_points, pipe_loss and flow_unit_factor from values.tsv (`structured()`) and pump_flow_at_head, tank_fill_time and the four curve_tank functions from tests/data (`data_table()`). Four functions stay in EXCLUDED with a reason each: inp_counts, inp_read (rows name input files decoded only by tests/common/mod.rs of the core crate), gga_solve and eps_run (one entry of a solved network or run). The statement asks for every name, so these four stay open. |
 | D5.2 | yes | capi/tests/mutants_1_fault_of.rs every_kind_name_keeps_its_numeric_kind_with_position_bits checks kinds 0-8 and high position bits; C smoke checks version. |
-| D5.3 | partial | F1, recheck 3: mutants_1_fault_of.rs (R2-3) checks Singular, Parse, zeroed success detail and null detail through C calls; smoke.c checks panic/unknown decoding only. NoConvergence has no public C witness (fault_of only), so the row stays partial. |
-| D5.4 | partial | F1, recheck 3: sentinel and zeroed-detail checks exist in capi/tests/mutants_1_fault_of.rs for gain/pipe, law, ldlt_solve and inp_counts calls; no sentinel check was found for the network and simulation entry points (gga_solve, eps_run, inp_read). |
+| D5.3 | yes | F1, recheck 3 fix: capi/tests/mutants_1_fault_of.rs checks Singular, Parse, zeroed success detail and null detail through C calls, and `gga_solve_no_convergence_keeps_outputs_and_success_zeroes_the_detail` calls rm_fluidnetwork_gga_solve with an iteration limit of 1: the code is RM_FLUIDNETWORK_NO_CONVERGENCE and detail.found is the iteration count (1), with field `iterations`. |
+| D5.4 | yes | F1, recheck 3 fix: capi/tests/mutants_1_fault_of.rs checks sentinels and zeroed detail for gain/pipe, law, ldlt_solve and inp_counts, and now for gga_solve (NoConvergence keeps heads, flows and stats; success zeroes a junk detail and writes finite heads), eps_run (negative hydraulic step keeps heads and flows; success zeroes the detail) and inp_read (Parse keeps the tables and options; success zeroes the detail and writes every table entry). |
 | D5.5 | yes | wasm workspace given_catalogue_when_checked_then_matches_c_exports and both given_all_functions_when_called_then_core_bits tests pass; Node replay checks every catalogue index in both precisions. |
 | D5.6 | yes | wasm both-precision all-functions Rust tests pass; Node replay compares native core bits for every fixture function/output. |
 | D5.7 | yes | wasm all-functions tests and Node replay include structural functions and both precisions; check-types.mjs compiles the public interface. |
@@ -129,8 +129,9 @@ There were no ignored tests to turn on, and no failing numerical test to keep ig
 Follow-ups must add the missing checks rather than invent an ignored regression name.
 
 Recheck 3 closes D2.24, D3.4, D3.6, D3.7, D3.10, D3.11, D3.16, D3.19 and D3.22 (yes, evidence in
-the table). F1 stays open with grade B for D1.10, D5.1, D5.3, D5.4, D5.9, D5.17, D6.1,
-D6.3, D6.4 and D7.3. R3-3 closes D5.15 and D5.16 (Python runtime replay). No ignored test exists and no numerical defect was found.
+the table). F1 stays open with grade B for D1.10, D5.1, D5.9, D5.17, D6.1,
+D6.3, D6.4 and D7.3. The recheck 3 C fix closes D5.3 and D5.4; R3-3 closes D5.15 and D5.16 (Python runtime replay).
+No ignored test exists and no numerical defect was found.
 
 F2 (closed): R2-6 changed matlab/tests/test_pkg.m to take its temporary output outside the checkout when TMPDIR is repository-local; build_pkg still rejects checkout output. The gate is green.
 
@@ -225,7 +226,7 @@ Surfaces on the base: capi, go, python, wasm, perl, matlab, excel and excel-xll.
 
 Uncovered functions per replay test:
 
-- capi (`capi/tests/replay.rs`, `table()`): recheck 2 replays 18 functions, f64 and f32: the 12 scalar functions of recheck 1 plus pump_curve_one_point, pump_gain, tank_area, tank_volume, tank_step and pattern_factor. Explicit exclusions (the `EXCLUDED` table, with a reason each, and a test that every fixture function is replayed or excluded): pump_curve_three_points, pump_flow_at_head, pipe_loss, tank_fill_time, curve_tank_volume, curve_tank_level, curve_tank_step, curve_tank_fill_time, flow_unit_factor, inp_counts, inp_read, gga_solve, eps_run. Those are not replayed from the fixture rows by `replay.rs`; pipe_loss, inp_counts and ldlt_solve have separate error tests in `capi/tests/mutants_1_fault_of.rs` and the rest only in `capi/tests/smoke.c`.
+- capi (`capi/tests/replay.rs`, `table()`, `structured()`, `data_table()`): recheck 3 fix replays 27 functions, f64 and f32: the 18 of recheck 2 plus pump_curve_three_points, pipe_loss, flow_unit_factor, pump_flow_at_head, tank_fill_time, curve_tank_volume, curve_tank_level, curve_tank_step and curve_tank_fill_time. The flow_unit_factor error row (code 10) names `code` in the fixture; the C detail names the parameter `units`, and the replay expects `units`. Explicit exclusions (the `EXCLUDED` table, with a reason each, and a test that every function of values.tsv and the tests/data files is replayed or excluded): inp_counts, inp_read, gga_solve, eps_run. inp_counts and inp_read have error and sentinel tests in `capi/tests/mutants_1_fault_of.rs`; gga_solve and eps_run have sentinel, NoConvergence and success tests there and checks in `capi/tests/smoke.c`.
 - go (`go/replay_test.go` and the per-module replay tests): every function with a fixture row is replayed. Uncovered by a fixture replay: work_len, check_slices, ldlt_solve (these have their own non-replay tests).
 - python (`python/tests/test_replay.py`, `FUNCTIONS`): lists all 34 functions and `test_every_function_covered` checks that both precisions have every index. None uncovered by the table. Recheck 3 (R3-3) ran it: 34 functions in f64 and in f32, no function uncovered.
 
@@ -524,7 +525,7 @@ Edge coverage (FNET-SVERIF-FIX-R2-2): `tests/sverif.rs` now has explicit tests f
 - D1.10 stays SKIPPED: the provenance rule forbids reading the solver sources.
 - R3-4: the per-item crosswalk (section above) is checked by two new tests in `tests/sverif.rs`; no
   ignored test exists, so none was turned on. src/ docs were not changed.
-- Grade by crate: core B (D6, D7.3); C B (D5.1, D5.3, D5.4); wasm B (D5.9); Go B (D5.17);
+- Grade by crate: core B (D6, D7.3); C B (D5.1; D5.3 and D5.4 closed by the recheck 3 fix); wasm B (D5.9); Go B (D5.17);
   Python B (D5.15, D5.16 SKIPPED). R3-3 below executes the Python runtime checks and closes D5.15 and D5.16.
 - Fix R3-2 (2026-12-07): D5.9 is closed (yes): the wasm Node witnesses of each reachable core kind are in
   wasm/tests/replay.mjs; wasm grade A. The grade line above is the record of recheck 3.
