@@ -132,16 +132,43 @@ function flatten(args) {
   return /** @type {(number | bigint)[]} */ ((/** @type {readonly unknown[]} */ (args)).flat(Infinity));
 }
 
+// File name of the module in the npm package, next to this file.
+const WASM_FILE = 'ricemath_fluid_network_wasm.wasm';
+
+/**
+ * Reads the bytes of the module packaged next to this file: from the file system for a file:
+ * URL (Node), with fetch otherwise (browser).
+ * @returns {Promise<ArrayBuffer | ArrayBufferView>}
+ */
+async function packagedBytes() {
+  const url = new URL(WASM_FILE, import.meta.url);
+  if (url.protocol === 'file:') {
+    // The specifiers are variables so that a browser bundler does not resolve them.
+    const fsName = 'node:fs/promises';
+    const urlName = 'node:url';
+    /** @type {{ readFile(path: string): Promise<ArrayBufferView> }} */
+    const fs = await import(fsName);
+    /** @type {{ fileURLToPath(url: URL): string }} */
+    const nodeUrl = await import(urlName);
+    return fs.readFile(nodeUrl.fileURLToPath(url));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('cannot load ' + url.href + ': HTTP ' + String(response.status));
+  return response.arrayBuffer();
+}
+
 /**
  * Loads the module and returns the wrapper.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source The module.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source] The module; without it,
+ *   the .wasm file packaged next to this file.
  * @param {{ hostCall?: (slot: number, x: number) => number }} [options] The callback of gga_solve.
  * @returns {Promise<import('./fluid-network.js').Loaded>}
  */
 export async function load(source, options = {}) {
-  const module = source instanceof WebAssembly.Module
-    ? source
-    : await WebAssembly.compile(/** @type {BufferSource} */ (source));
+  const bytes = source ?? (await packagedBytes());
+  const module = bytes instanceof WebAssembly.Module
+    ? bytes
+    : await WebAssembly.compile(/** @type {BufferSource} */ (bytes));
   const hostCall = options.hostCall ?? (() => Number.NaN);
   const instance = await WebAssembly.instantiate(module, {
     env: {

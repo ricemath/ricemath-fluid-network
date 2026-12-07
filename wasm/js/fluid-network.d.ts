@@ -86,7 +86,8 @@ export interface LoadOptions {
   hostCall?: (slot: number, x: number) => number;
 }
 
+/** Without `source`, loads the .wasm file packaged next to the JavaScript file. */
 export function load(
-  source: ArrayBuffer | ArrayBufferView | WebAssembly.Module,
+  source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module,
   options?: LoadOptions,
 ): Promise<Loaded>;

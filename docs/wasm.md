@@ -98,7 +98,7 @@ Call `rm_fluidnetwork_wasm_args(count: u32) -> u32`, write `count` f64 slots at 
 
 ## JavaScript wrapper
 
-`wasm/js/fluid-network.js` is an ES module for Node 22 and browsers with JSDoc types and hand-written declarations in `wasm/js/fluid-network.d.ts`. It has no import, no `require` and no network access, and it computes nothing: every number comes from the module.
+`wasm/js/fluid-network.js` is an ES module for Node 22 and browsers with JSDoc types and hand-written declarations in `wasm/js/fluid-network.d.ts`. It has no static import and no `require`, and it computes nothing: every number comes from the module. `load()` with no argument reads the module packaged next to the JavaScript file (`ricemath_fluid_network_wasm.wasm`): in Node with `node:fs/promises` (dynamic import), in a browser with `fetch`. `load(bytes)` and `load(module)` read nothing. `wasm/build-npm.sh` makes the npm package `@ricemath/fluid-network`; `.github/workflows/npm.yml` publishes it.
 
 Exports:
 
