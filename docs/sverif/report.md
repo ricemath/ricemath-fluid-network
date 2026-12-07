@@ -160,4 +160,5 @@ SKIPPED; the EPS oracle uses its own high-precision hydraulic solve and explicit
 D2.20 iteration internals and D2.24 integer-size overflow remain SKIPPED; this row
 adds numerical observations rather than changing or certifying those contracts.
 
-Current extension gate result: pending final run.
+Current extension gate result: pending final run with writable caches under target/.
+An earlier run stopped at staticcheck because its default cache was read-only.
