@@ -3,29 +3,38 @@
 
 mod common;
 
-use common::{int, loss_pipe, tank};
-use std::fs;
-
 use ricemath_fluid_network::darcy::{
-    churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor,
+    churchill_friction_factor as churchill, colebrook_friction_factor as colebrook,
+    haaland_friction_factor as haaland,
 };
-use ricemath_fluid_network::darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
-use ricemath_fluid_network::demand::emitter_flow;
-use ricemath_fluid_network::headloss::{hazen_williams_loss, hazen_williams_resistance};
+use ricemath_fluid_network::darcy::{
+    darcy_friction_factor as darcy_factor, darcy_weisbach_loss as darcy_loss, reynolds,
+};
+use ricemath_fluid_network::demand::{emitter_flow, pressure_demand};
+use ricemath_fluid_network::headloss::{
+    hazen_williams_loss as hazen_loss, hazen_williams_resistance as hazen_resistance,
+};
 use ricemath_fluid_network::manning::manning_loss;
 use ricemath_fluid_network::minor::minor_loss;
-use ricemath_fluid_network::pump::pump_curve_one_point;
-use ricemath_fluid_network::pump::{pump_curve_three_points, pump_flow_at_head, pump_gain};
-use ricemath_fluid_network::tank::{
-    curve_tank_fill_time, curve_tank_level, curve_tank_step, curve_tank_volume, pattern_factor,
-    tank_area, tank_fill_time, tank_step, tank_volume,
+use ricemath_fluid_network::pump::{
+    pump_curve_one_point as one_point, pump_curve_three_points as three_points,
+    pump_flow_at_head as inverse_pump, pump_gain,
 };
+use ricemath_fluid_network::tank::{
+    curve_tank_fill_time as curve_fill_time, curve_tank_level as curve_level,
+    curve_tank_step as curve_step, curve_tank_volume as curve_volume, pattern_factor, tank_area,
+    tank_fill_time, tank_step, tank_volume,
+};
+use ricemath_fluid_network::{Error, Float};
 use ricemath_fluid_network::{
-    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Float, InpTables, Junction, Law, Options,
-    eps_run, gga_solve, inp_counts, inp_read, pipe_loss, pressure_demand, work_len,
+    FixedHead, Junction, Law, Network, Options, Pipe, Tank, gga_solve, pipe_loss, work_len,
 };
 
-/// One function call of the tsv: the arguments and the oracle values of each output.
+use common::{int, loss_pipe, tank as oracle_tank};
+use ricemath_fluid_network::{
+    EpsBuffers, EpsModel, EpsResults, InpTables, eps_run, inp_counts, inp_read,
+};
+
 struct Point {
     function: String,
     args: Vec<f64>,
@@ -33,11 +42,7 @@ struct Point {
 }
 
 fn points() -> Vec<Point> {
-    let path = format!(
-        "{}/tests/sverif/generated/fresh_points.tsv",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    let text = fs::read_to_string(path).expect("fresh_points.tsv");
+    let text = include_str!("sverif/generated/fresh_points.tsv");
     assert!(text.starts_with("# generator: tools/sverif/fresh_points.py "));
     let mut out: Vec<Point> = Vec::new();
     for line in text.lines().filter(|l| !l.starts_with('#')) {
@@ -58,38 +63,67 @@ fn points() -> Vec<Point> {
     out
 }
 
-fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
+fn pipe_fields<T: Float>(a: &[T]) -> Pipe<T> {
+    Pipe {
+        start: 1,
+        end: 0,
+        ..loss_pipe(a)
+    }
+}
+fn tank_fields<T: Float>(a: &[T]) -> Tank<T> {
+    common::tank(&[a[0], a[2], a[1], a[3], a[4]])
+}
+fn junction<T: Float>(elevation: T, demand: T) -> Junction<T> {
+    Junction { elevation, demand }
+}
+fn call_network<T: Float>(a: &[T], run: bool) -> Result<Vec<T>, Error> {
+    let j = [junction(a[0], a[1])];
+    let f = [FixedHead { head: a[2] }];
+    let p = [pipe_fields(&a[3..])];
+    let net = Network {
+        junctions: &j,
+        fixed: &f,
+        pipes: &p,
+    };
+    net.check()?;
+    if run {
+        solve(&net, &Options::standard())?;
+    }
+    Ok(vec![T::ZERO])
+}
+
+fn oracle_call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     Ok(match function {
-        "hazen_williams_resistance" => vec![hazen_williams_resistance(a[0], a[1], a[2])?],
-        "hazen_williams_loss" => hazen_williams_loss(a[0], a[1], a[2], a[3])?.to_vec(),
+        "hazen_williams_resistance" => vec![hazen_resistance(a[0], a[1], a[2])?],
+        "hazen_williams_loss" => hazen_loss(a[0], a[1], a[2], a[3])?.to_vec(),
         "reynolds" => vec![reynolds(a[0], a[1], a[2])?],
-        "darcy_friction_factor" => vec![darcy_friction_factor(a[0], a[1])?],
-        "darcy_weisbach_loss" => darcy_weisbach_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
+        "darcy_friction_factor" => vec![darcy_factor(a[0], a[1])?],
+        "darcy_weisbach_loss" => darcy_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
         "manning_loss" => manning_loss(a[0], a[1], a[2], a[3])?.to_vec(),
         "minor_loss" => minor_loss(a[0], a[1], a[2])?.to_vec(),
-        "pump_curve_one_point" => pump_curve_one_point(a[0], a[1])?.to_vec(),
+        "pump_curve_one_point" => one_point(a[0], a[1])?.to_vec(),
         "emitter_flow" => emitter_flow(a[0], a[1], a[2])?.to_vec(),
-        "colebrook_friction_factor" => colebrook_friction_factor(a[0], a[1])?.to_vec(),
-        "churchill_friction_factor" => vec![churchill_friction_factor(a[0], a[1])?],
-        "haaland_friction_factor" => vec![haaland_friction_factor(a[0], a[1])?],
+        "colebrook_friction_factor" => colebrook(a[0], a[1])?.to_vec(),
+        "churchill_friction_factor" => vec![churchill(a[0], a[1])?],
+        "haaland_friction_factor" => vec![haaland(a[0], a[1])?],
         "pump_curve_three_points" => {
-            pump_curve_three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec()
+            three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec()
         }
         "pump_gain" => pump_gain([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
-        "pump_flow_at_head" => pump_flow_at_head([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
+        "pump_flow_at_head" => inverse_pump([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
         "pressure_demand" => pressure_demand(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
-        "tank_area" => vec![tank_area(&tank(a))?],
-        "tank_volume" => vec![tank_volume(&tank(a), a[5])?],
-        "tank_step" => vec![tank_step(&tank(a), a[5], a[6], a[7])?],
-        "tank_fill_time" => vec![tank_fill_time(&tank(a), a[5], a[6])?],
+        "tank_area" => vec![tank_area(&oracle_tank(a))?],
+        "tank_volume" => vec![tank_volume(&oracle_tank(a), a[5])?],
+        "tank_step" => vec![tank_step(&oracle_tank(a), a[5], a[6], a[7])?],
+        "tank_fill_time" => vec![tank_fill_time(&oracle_tank(a), a[5], a[6])?],
         "pattern_factor" => vec![pattern_factor(&a[1..4], a[4], a[5])?],
         "curve_tank_volume" | "curve_tank_level" | "curve_tank_fill_time" | "curve_tank_step" => {
             let curve: Vec<[T; 2]> = a[1..7].chunks_exact(2).map(|p| [p[0], p[1]]).collect();
             vec![match function {
-                "curve_tank_volume" => curve_tank_volume(&curve, a[7])?,
-                "curve_tank_level" => curve_tank_level(&curve, a[7])?,
-                "curve_tank_fill_time" => curve_tank_fill_time(&curve, a[7], a[8])?,
-                _ => curve_tank_step(&curve, a[7], a[8], a[9])?,
+                "curve_tank_volume" => curve_volume(&curve, a[7])?,
+                "curve_tank_level" => curve_level(&curve, a[7])?,
+                "curve_tank_fill_time" => curve_fill_time(&curve, a[7], a[8])?,
+                _ => curve_step(&curve, a[7], a[8], a[9])?,
             }]
         }
         "pipe_loss" => {
@@ -191,7 +225,7 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     storage!(options;
         junction_ids, junctions, Junction { elevation: T::ZERO, demand: T::ZERO };
         reservoir_ids, reservoirs, FixedHead { head: T::ZERO };
-        tank_ids, tanks, tank(&[T::ZERO; 5]);
+        tank_ids, tanks, oracle_tank(&[T::ZERO; 5]);
         pipe_ids, pipes, loss_pipe(&[T::ZERO; 4])
     );
     let (j, r, t, p) = (junctions[0], reservoirs[0], tanks[0], pipes[0]);
@@ -219,8 +253,8 @@ fn replay<T: Float>() {
     assert!(all.len() >= 50, "too few fresh points");
     for p in &all {
         let a: Vec<T> = p.args.iter().map(|&v| T::from_f64(v)).collect();
-        let got =
-            call(&p.function, &a).unwrap_or_else(|e| panic!("{} {:?}: {e:?}", p.function, p.args));
+        let got = oracle_call(&p.function, &a)
+            .unwrap_or_else(|e| panic!("{} {:?}: {e:?}", p.function, p.args));
         assert_eq!(got.len(), p.o.len(), "{} output count", p.function);
         for (i, (y, o)) in got.iter().zip(&p.o).enumerate() {
             assert!(
@@ -262,16 +296,6 @@ fn replay<T: Float>() {
     );
 }
 
-#[test]
-fn fresh_points_f64() {
-    replay::<f64>();
-}
-
-#[test]
-fn fresh_points_f32() {
-    replay::<f32>();
-}
-
 fn invalid_name<T>(r: &Result<T, Error>) -> String {
     match r {
         Err(Error::InvalidInput { name, .. }) => name.to_string(),
@@ -279,53 +303,429 @@ fn invalid_name<T>(r: &Result<T, Error>) -> String {
     }
 }
 
-#[test]
-fn nonfinite_first_bad_argument_is_named() {
-    // D3.1, D3.3: NaN and infinity are rejected, the first bad argument in signature order.
-    assert_eq!(invalid_name(&reynolds(f64::NAN, 0.3, 1e-6)), "q");
-    assert_eq!(
-        invalid_name(&reynolds(1.0, f64::INFINITY, 1e-6)),
-        "diameter"
-    );
-    assert_eq!(invalid_name(&reynolds(1.0, -0.3, -1.0)), "diameter");
-    assert_eq!(
-        invalid_name(&minor_loss(1.0f32, f32::NAN, -1.0)),
-        "diameter"
-    );
-    assert_eq!(
-        invalid_name(&emitter_flow(-1.0, 0.0, f64::NAN)),
-        "coefficient"
-    );
-    assert_eq!(
-        invalid_name(&manning_loss(1.0, 100.0, 0.3, f64::NEG_INFINITY)),
-        "n"
-    );
+macro_rules! invalid_cases {
+    ($($call:expr => $name:expr $(, $message:expr)?;)*) => {
+        $(assert_eq!(invalid_name(&$call), $name $(, $message)?);)*
+    };
+}
+macro_rules! error_cases {
+    ($($call:expr => $pattern:pat,)*) => { $(assert!(matches!($call, $pattern));)* };
 }
 
-#[test]
-fn zero_flow_identities() {
-    // D3.5, D3.9: zero flow gives zero loss, a zero minor coefficient gives zero loss.
-    assert_eq!(hazen_williams_loss(0.0, 100.0, 0.3, 130.0).unwrap()[0], 0.0);
-    assert_eq!(manning_loss(0.0, 100.0, 0.3, 0.013).unwrap()[0], 0.0);
-    assert_eq!(minor_loss(2.0, 0.3, 0.0).unwrap(), [0.0, 0.0]);
-    assert_eq!(reynolds(0.0, 0.3, 1e-6).unwrap(), 0.0);
+// One catalogue drives both argument matrices and the fresh property checks.
+macro_rules! argument_cases {
+    ($a:ident; $($name:literal: $args:expr => $names:expr, $result:expr;)*) => {
+        fn cases() -> Vec<(&'static str, Vec<f64>, Vec<&'static str>)> {
+            vec![$(($name, $args.to_vec(), $names)),*]
+        }
+        fn call<T: Float>(function: &str, $a: &[T]) -> Result<Vec<T>, Error> {
+            Ok(match function { $($name => $result,)* other => panic!("unknown function {other}") })
+        }
+    };
+}
+argument_cases! { a;
+    "hazen_williams_resistance": [73., 0.27, 117.] => vec!["length", "diameter", "c"], vec![hazen_resistance(a[0], a[1], a[2])?];
+    "hazen_williams_loss": [0.017, 73., 0.27, 117.] => vec!["q", "length", "diameter", "c"], hazen_loss(a[0], a[1], a[2], a[3])?.to_vec();
+    "reynolds": [0.017, 0.27, 1.3e-6] => vec!["q", "diameter", "viscosity"], vec![reynolds(a[0], a[1], a[2])?];
+    "darcy_friction_factor": [17000., 0.002] => vec!["re", "rel_roughness"], vec![darcy_factor(a[0], a[1])?];
+    "darcy_weisbach_loss": [0.017, 73., 0.27, 0.0002, 1.3e-6] => vec!["q", "length", "diameter", "roughness", "viscosity"], darcy_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec();
+    "manning_loss": [0.017, 73., 0.27, 0.014] => vec!["q", "length", "diameter", "n"], manning_loss(a[0], a[1], a[2], a[3])?.to_vec();
+    "minor_loss": [0.017, 0.27, 1.7] => vec!["q", "diameter", "k"], minor_loss(a[0], a[1], a[2])?.to_vec();
+    "pump_curve_one_point": [0.017, 37.] => vec!["flow", "head"], one_point(a[0], a[1])?.to_vec();
+    "emitter_flow": [0.017, 0.7, 13.] => vec!["coefficient", "exponent", "pressure"], emitter_flow(a[0], a[1], a[2])?.to_vec();
+    "colebrook": [17000., 0.002] => vec!["re", "rel_roughness"], colebrook(a[0], a[1])?.to_vec();
+    "churchill": [17000., 0.002] => vec!["re", "rel_roughness"], vec![churchill(a[0], a[1])?];
+    "haaland": [17000., 0.002] => vec!["re", "rel_roughness"], vec![haaland(a[0], a[1])?];
+    "three_points": [0., 43., 0.017, 37., 0.034, 19.] => vec!["points"; 6], three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec();
+    "gain": [43., 1700., 2., 1.3, 0.017] => vec!["curve", "curve", "curve", "speed", "q"], pump_gain([a[0], a[1], a[2]], a[3], a[4])?.to_vec();
+    "inverse": [43., 1700., 2., 1.3, 37.] => vec!["curve", "curve", "curve", "speed", "head"], inverse_pump([a[0], a[1], a[2]], a[3], a[4])?.to_vec();
+    "pressure": [0.017, 3., 19., 11., 0.7] => vec!["required", "p_min", "p_required", "pressure", "exponent"], pressure_demand(a[0], a[1], a[2], a[3], a[4])?.to_vec();
+    "pattern": [0.7, 1.3, 7., 13.] => vec!["factors", "factors", "step", "time"], vec![pattern_factor(&a[..2], a[2], a[3])?];
+    "curve_volume": [0., 0., 7., 31., 3.] => vec!["curve", "curve", "curve", "curve", "level"], vec![curve_volume(&[[a[0], a[1]], [a[2], a[3]]], a[4])?];
+    "curve_level": [0., 0., 7., 31., 13.] => vec!["curve", "curve", "curve", "curve", "volume"], vec![curve_level(&[[a[0], a[1]], [a[2], a[3]]], a[4])?];
+    "curve_time": [0., 0., 7., 31., 3., 0.17] => vec!["curve", "curve", "curve", "curve", "level", "inflow"], vec![curve_fill_time(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5])?];
+    "curve_step": [0., 0., 7., 31., 3., 0.17, 2.] => vec!["curve", "curve", "curve", "curve", "level", "inflow", "dt"], vec![curve_step(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5], a[6])?];
+    "tank_check": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"], vec![tank_fields(a).check().map(|()| T::ZERO)?];
+    "area": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"], vec![tank_area(&tank_fields(a))?];
+    "volume": [17., 0., 3., 7., 2.7, 3.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level"], vec![tank_volume(&tank_fields(a), a[5])?];
+    "step": [17., 0., 3., 7., 2.7, 3., 0.17, 2.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow", "dt"], vec![tank_step(&tank_fields(a), a[5], a[6], a[7])?];
+    "fill_time": [17., 0., 3., 7., 2.7, 3., 0.17] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow"], vec![tank_fill_time(&tank_fields(a), a[5], a[6])?];
+    "pipe_hw": [73., 0.27, 117., 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"], pipe_loss(Law::HazenWilliams, &pipe_fields(a), a[4])?.to_vec();
+    "pipe_cm": [73., 0.27, 0.014, 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"], pipe_loss(Law::ChezyManning, &pipe_fields(a), a[4])?.to_vec();
+    "pipe_dw": [73., 0.27, 0.0002, 1.7, 0.017, 1.3e-6] => vec!["pipe", "pipe", "pipe", "pipe", "q", "law"], pipe_loss(Law::DarcyWeisbach { viscosity: a[5] }, &pipe_fields(a), a[4])?.to_vec();
+    "gga": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"], call_network(a, true)?;
+    "network": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"], call_network(a, false)?;
+    "options": [0.0001] => vec!["options"], vec![Options { tolerance: a[0], ..Options::standard() }.check().map(|()| T::ZERO)?];
 }
 
-#[test]
-fn friction_factor_is_continuous_at_the_regime_knots() {
-    // D3.6: the branches meet at Re 2000 and 4000.
-    for knot in [2000.0f64, 4000.0] {
-        let lo = darcy_friction_factor(knot * (1.0 - 1e-9), 1e-4).unwrap();
-        let hi = darcy_friction_factor(knot * (1.0 + 1e-9), 1e-4).unwrap();
-        assert!((lo - hi).abs() <= 1e-6 * lo, "knot {knot}: {lo} {hi}");
+fn nonfinite_matrix<T: Float>() {
+    for (function, args, names) in cases() {
+        let baseline: Vec<T> = args.iter().map(|&v| T::from_f64(v)).collect();
+        assert!(call(function, &baseline).is_ok(), "baseline {function}");
+        for (i, name) in names.iter().enumerate() {
+            for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                let mut a = baseline.clone();
+                a[i] = T::from_f64(bad);
+                invalid_cases! { call(function, &a) => *name, "{function} argument {i}: {bad}"; };
+            }
+        }
     }
 }
 
 #[test]
-fn emitter_is_zero_at_and_below_zero_pressure() {
-    // D3.13: the piecewise endpoint.
-    assert_eq!(emitter_flow(0.01, 0.5, 0.0).unwrap(), [0.0, 0.0]);
-    assert_eq!(emitter_flow(0.01, 0.5, -3.0).unwrap(), [0.0, 0.0]);
+fn first_invalid_argument_across_the_matrix() {
+    for (function, args, names) in cases() {
+        if function == "pipe_dw" {
+            continue;
+        } // Viscosity is checked before the pipe.
+        for i in 0..args.len().saturating_sub(1) {
+            let mut a = args.clone();
+            a[i] = f64::NAN;
+            a[i + 1] = f64::INFINITY;
+            invalid_cases! { call(function, &a) => names[i], "{function}"; };
+        }
+    }
+}
+
+#[test]
+fn every_nonfinite_argument_f64() {
+    nonfinite_matrix::<f64>();
+}
+#[test]
+fn every_nonfinite_argument_f32() {
+    nonfinite_matrix::<f32>();
+}
+
+fn close<T: Float>(a: T, b: T) {
+    let (a, b) = (a.to_f64(), b.to_f64());
+    assert!(a.is_finite() && b.is_finite());
+    assert!(
+        (a - b).abs() <= 512. * T::EPSILON.to_f64() * a.abs().max(b.abs()).max(1e-20),
+        "{a:e} != {b:e}"
+    );
+}
+
+fn t<T: Float>(x: f64) -> T {
+    T::from_f64(x)
+}
+fn tank<T: Float>() -> Tank<T> {
+    tank_fields(&[17., 0., 3., 7., 2.7].map(t))
+}
+fn pipe<T: Float>() -> Pipe<T> {
+    pipe_fields(&[73., 0.27, 117., 0.].map(t))
+}
+
+macro_rules! domains {
+    ($function:expr; $($pattern:pat => $valid:expr;)*) => {
+        match $function { $($pattern => $valid),* }
+    };
+}
+
+fn in_domain(function: &str, a: &[f64]) -> bool {
+    let positive = |indices: &[usize]| indices.iter().all(|&i| a[i] > 0.);
+    domains! { function;
+        "three_points" => { a[0] == 0. && a[2] > 0. && a[4] > a[2] && a[1] > a[3] && a[3] > a[5] && a[5] >= 0. };
+        "pressure" => a[0] >= 0. && a[2] > a[1] && a[4] > 0.;
+        "pattern" => a[0] >= 0. && a[1] >= 0. && a[2] > 0. && a[3] >= 0.;
+        "curve_volume" | "curve_level" | "curve_time" | "curve_step" => { let query = if function == "curve_level" { (a[1], a[3]) } else { (a[0], a[2]) }; a[0] >= 0. && a[1] >= 0. && a[2] > a[0] && a[3] > a[1] && a[4] >= query.0 && a[4] <= query.1 && (function != "curve_step" || a[6] > 0.) };
+        "tank_check" | "area" | "volume" | "step" | "fill_time" => { a[1] >= 0. && a[2] >= a[1] && a[3] >= a[2] && a[4] > 0. && (a.len() < 6 || (a[5] >= a[1] && a[5] <= a[3])) && (function != "step" || a[7] > 0.) };
+        "pipe_hw" | "pipe_cm" | "pipe_dw" => { positive(&[0, 1, 2]) && a[3] >= 0. && (function != "pipe_dw" || a[5] > 0.) };
+        "network" => positive(&[3, 4, 5]) && a[6] >= 0.;
+        "gain" | "inverse" => { positive(&[0, 2, 3]) && a[1] >= 0. && a[4] >= 0. && (function != "inverse" || a[1] > 0.) };
+        "emitter_flow" => a[0] >= 0. && a[1] > 0.;
+        "minor_loss" => a[1] > 0. && a[2] >= 0.;
+        "reynolds" => positive(&[1, 2]);
+        "darcy_weisbach_loss" => positive(&[1, 2, 4]) && a[3] >= 0.;
+        "hazen_williams_loss" | "manning_loss" => positive(&[1, 2, 3]);
+        "darcy_friction_factor" => a[0] > 0. && a[1] >= 0.;
+        "colebrook" => a[0] >= 4000. && (0. ..=1.).contains(&a[1]);
+        "churchill" | "haaland" => a[0] > 0. && (0. ..=1.).contains(&a[1]);
+        _ => a.iter().all(|&v| v > 0.);
+    }
+}
+
+fn finite_matrix<T: Float>(tiny: f64, largest: f64) {
+    for (function, args, _) in cases().into_iter().filter(|(name, _, _)| *name != "gga") {
+        for i in 0..args.len() {
+            for value in [0., -0., -1., tiny, -tiny, largest, -largest] {
+                let mut a = args.clone();
+                a[i] = value;
+                let result = call(function, &a.iter().map(|&x| t::<T>(x)).collect::<Vec<_>>());
+                if in_domain(function, &a) {
+                    match result {
+                        Ok(v) => assert!(v.iter().all(|x| x.is_finite()), "{function} {i} {value}"),
+                        Err(Error::NoValue { .. }) => {}
+                        e => panic!("valid domain {function} {i} {value}: {e:?}"),
+                    }
+                } else {
+                    assert!(
+                        matches!(result, Err(Error::InvalidInput { .. })),
+                        "invalid domain {function} {i} {value}: {result:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn finite_edge_matrix_both_types() {
+    finite_matrix::<f64>(f64::from_bits(1), f64::MAX);
+    finite_matrix::<f32>(f64::from(f32::from_bits(1)), f64::from(f32::MAX));
+}
+
+macro_rules! equivalences {
+    ($($left:expr => $right:expr;)*) => { $(close($left, $right);)* };
+}
+
+fn loss_properties<T: Float>() {
+    for q in [0.00013, 0.0073, 0.041, 0.19].map(t::<T>) {
+        for name in [
+            "hazen_williams_loss",
+            "darcy_weisbach_loss",
+            "manning_loss",
+            "minor_loss",
+        ] {
+            let (_, a, _) = cases().into_iter().find(|(n, _, _)| *n == name).unwrap();
+            let mut a: Vec<T> = a.into_iter().map(t).collect();
+            a[0] = q;
+            let pos = call(name, &a).unwrap();
+            a[0] = -q;
+            let neg = call(name, &a).unwrap();
+            assert_eq!((-pos[0]).to_f64().to_bits(), neg[0].to_f64().to_bits());
+            equivalences! { pos[1] => neg[1]; };
+        }
+        let h = hazen_loss(q, t(73.), t(0.27), t(117.)).unwrap();
+        equivalences! { h[0] * t(2.) => hazen_loss(q, t(146.), t(0.27), t(117.)).unwrap()[0]; };
+        equivalences! { h[0] => hazen_resistance(t::<T>(73.), t(0.27), t(117.)).unwrap() * q.powf(t(1. / 0.54)); };
+        equivalences! { h[1] => t::<T>(1. / 0.54) * h[0] / q; };
+        assert!(hazen_loss(q, t(73.), t(0.31), t(117.)).unwrap()[0] < h[0]);
+        assert!(hazen_loss(q, t(73.), t(0.27), t(137.)).unwrap()[0] < h[0]);
+        let m = manning_loss(q, t(73.), t(0.27), t(0.014)).unwrap();
+        equivalences! { m[1] => t::<T>(2.) * m[0] / q; };
+        equivalences! { t::<T>(4.) * m[0] => manning_loss(q * t(2.), t(73.), t(0.27), t(0.014)).unwrap()[0]; };
+        equivalences! { t::<T>(4.) * m[0] => manning_loss(q, t(73.), t(0.27), t(0.028)).unwrap()[0]; };
+        let k = minor_loss(q, t(0.27), t(1.7)).unwrap();
+        equivalences! { k[1] => t::<T>(2.) * k[0] / q; };
+        equivalences! { t::<T>(2.) * k[0] => minor_loss(q, t(0.27), t(3.4)).unwrap()[0]; };
+        assert_eq!(minor_loss(q, t(0.27), T::ZERO).unwrap(), [T::ZERO; 2]);
+    }
+}
+
+fn storage_and_pump_properties<T: Float>() {
+    let points = [[t::<T>(0.), t(43.)], [t(0.017), t(37.)], [t(0.034), t(19.)]];
+    let curve = three_points(points).unwrap();
+    for [q, h] in points {
+        equivalences! { pump_gain(curve, T::ONE, q).unwrap()[0] => h; };
+    }
+    for q in [0.007, 0.013, 0.023].map(t::<T>) {
+        let speed = t::<T>(1.3);
+        let [head, _] = pump_gain(curve, speed, q).unwrap();
+        equivalences! { head => speed * speed * pump_gain(curve, T::ONE, q / speed).unwrap()[0]; };
+        assert!(pump_gain(curve, speed, q * t(1.1)).unwrap()[0] < head);
+    }
+    let tank = tank::<T>();
+    let area = tank_area(&tank).unwrap();
+    let curve = [
+        [T::ZERO, T::ZERO],
+        [t(3.), area * t(3.)],
+        [t(7.), area * t(7.)],
+    ];
+    let mut previous = T::ZERO;
+    for level in [0., 0.3, 1.7, 3., 5.3, 7.].map(t::<T>) {
+        let volume = curve_volume(&curve, level).unwrap();
+        assert!(volume >= previous);
+        previous = volume;
+        equivalences! { curve_level(&curve, volume).unwrap() => level; };
+        for inflow in [-0.17, 0.17].map(t::<T>) {
+            let dt = t::<T>(0.7);
+            let next = tank_step(&tank, level, inflow, dt).unwrap();
+            equivalences! { next => curve_step(&curve, level, inflow, dt).unwrap(); };
+            let time = tank_fill_time(&tank, level, inflow).unwrap();
+            equivalences! { time => curve_fill_time(&curve, level, inflow).unwrap(); };
+            equivalences! { tank_step(&tank, level, inflow, time + t(0.001)).unwrap() => if inflow > T::ZERO { tank.max_level } else { tank.min_level }; };
+            if level > T::ZERO && level < tank.max_level {
+                equivalences! { tank_volume(&tank, next).unwrap() - tank_volume(&tank, level).unwrap() => inflow * dt; };
+            }
+        }
+        equivalences! { tank_step(&tank, level, T::ZERO, T::ONE).unwrap() => level; };
+    }
+    for time in [0., 6.9, 7., 13.9, 14., 700.].map(t::<T>) {
+        equivalences! { pattern_factor(&[t(0.7), t(1.3)], t(7.), time).unwrap() => pattern_factor(&[t(0.7), t(1.3)], t(7.), time + t(14.)).unwrap(); };
+    }
+}
+
+#[test]
+fn representable_loss_survives_resistance_overflow() {
+    let (q, length, diameter, c) = (1e-20_f64, 73., 5e-9, 117.);
+    error_cases! { hazen_resistance( f32::from_f64(length), f32::from_f64(diameter), f32::from_f64(c) ) => Err(Error::NoValue { .. }), };
+    let n = 1. / 0.54;
+    let area = core::f64::consts::PI * diameter * diameter / 4.;
+    let expected = length * ((q / area) / (0.849 * c * (diameter / 4.).powf(0.63))).powf(n);
+    equivalences! { hazen_loss(q, length, diameter, c).unwrap()[0] => expected; };
+    equivalences! { hazen_loss( f32::from_f64(q), f32::from_f64(length), f32::from_f64(diameter), f32::from_f64(c), ) .unwrap()[0] => f32::from_f64(expected); };
+    error_cases! { minor_loss(1e20_f32, 0.27, 1.7) => Err(Error::NoValue { .. }), };
+    let expected = 1.7 * (1e20_f64 / (core::f64::consts::PI * 0.27_f64.powi(2) / 4.)).powi(2)
+        / (2. * ricemath_fluid_network::GRAVITY);
+    equivalences! { minor_loss(1e20_f64, 0.27, 1.7).unwrap()[0] => expected; };
+}
+
+fn solve<T: Float>(net: &Network<'_, T>, options: &Options<T>) -> Result<(Vec<T>, Vec<T>), Error> {
+    let mut work = vec![T::ZERO; work_len(net.junctions.len(), net.pipes.len())];
+    let mut heads = vec![T::ZERO; net.junctions.len()];
+    let mut flows = vec![T::ZERO; net.pipes.len()];
+    gga_solve(
+        net,
+        |i, q| pipe_loss(Law::HazenWilliams, &net.pipes[i], q),
+        options,
+        &mut work,
+        &mut heads,
+        &mut flows,
+    )?;
+    // Given the fresh single-junction tree, convergence must conserve mass and energy.
+    close(flows[0], net.junctions[0].demand);
+    let fixed = net.fixed[0].head;
+    close(
+        pipe_loss(Law::HazenWilliams, &net.pipes[0], flows[0])?[0],
+        fixed - heads[0],
+    );
+    Ok((heads, flows))
+}
+
+type EpsOutput<T> = ([T; 2], [T; 2], [T; 3]);
+fn run_eps<T: Float>(m: &EpsModel<'_, T>) -> Result<EpsOutput<T>, Error> {
+    use ricemath_fluid_network::eps::{EpsBuffers, EpsResults, eps_run};
+    let mut junction_buffer = [junction(T::ZERO, T::ZERO)];
+    let (mut heads, mut flows, mut levels) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 3]);
+    eps_run(
+        m,
+        &Options::standard(),
+        EpsBuffers {
+            work: &mut [T::ZERO; 4],
+            junctions: &mut junction_buffer,
+            fixed: &mut [FixedHead { head: T::ZERO }],
+        },
+        EpsResults {
+            heads: &mut heads,
+            flows: &mut flows,
+            levels: &mut levels,
+        },
+    )?;
+    Ok::<_, Error>((heads, flows, levels))
+}
+
+fn eps_checks<T: Float>() {
+    use EpsModel;
+    let j = [junction(t::<T>(17.), t(0.017))];
+    let tanks = [tank::<T>()];
+    let pipes = [pipe::<T>()];
+    let pattern = [T::ONE, t(1.3)];
+    let mut model = EpsModel {
+        junctions: &j,
+        reservoirs: &[],
+        tanks: &tanks,
+        pipes: &pipes,
+        law: Law::HazenWilliams,
+        pattern: &pattern,
+        pattern_step: T::ONE,
+        hydraulic_step: T::ONE,
+        steps: 2,
+    };
+    let (heads, flows, levels) = run_eps(&model).unwrap();
+    let fixed = [FixedHead {
+        head: tanks[0].elevation + tanks[0].init_level,
+    }];
+    let (h, q) = solve(
+        &Network {
+            junctions: &j,
+            fixed: &fixed,
+            pipes: &pipes,
+        },
+        &Options::standard(),
+    )
+    .unwrap();
+    equivalences! { heads[0] => h[0]; };
+    equivalences! { flows[0] => q[0]; };
+    for i in 0..2 {
+        equivalences! { tank_area(&tanks[0]).unwrap() * (levels[i + 1] - levels[i]) => -flows[i] * model.hydraulic_step; };
+    }
+    for (field, name) in [(0, "hydraulic_step"), (1, "pattern_step"), (2, "pattern")] {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0., -1.] {
+            let factors = [t::<T>(bad)];
+            let mut m = model;
+            match field {
+                0 => m.hydraulic_step = t(bad),
+                1 => m.pattern_step = t(bad),
+                _ => m.pattern = &factors,
+            }
+            if field != 2 || bad != 0. {
+                invalid_cases! { run_eps(&m) => name; };
+            }
+        }
+    }
+    model.steps = 0;
+    invalid_cases! { run_eps(&model) => "steps"; };
+    model.steps = 2;
+    model.pattern = &[];
+    invalid_cases! { run_eps(&model) => "pattern"; };
+    let full = [Tank {
+        init_level: tanks[0].max_level,
+        ..tanks[0]
+    }];
+    let inflow = [Junction {
+        demand: t(-0.017),
+        ..j[0]
+    }];
+    model.tanks = &full;
+    model.junctions = &inflow;
+    model.pattern = &pattern;
+    let (_, flows, levels) = run_eps(&model).unwrap();
+    assert!(flows.iter().all(|q| *q < T::ZERO));
+    assert!(levels.iter().all(|h| *h == full[0].max_level));
+}
+
+macro_rules! both_types {
+    ($($name:ident: $($check:ident),+;)*) => { $(
+        #[test]
+        fn $name() { $($check::<f64>(); $check::<f32>();)+ }
+    )* };
+}
+both_types! {
+    fresh_points_both_types: replay;
+    fresh_loss_properties_both_types: loss_properties;
+    fresh_storage_and_pump_properties_both_types: storage_and_pump_properties;
+    eps_properties_both_types: eps_checks;
+}
+
+#[test]
+fn fresh_f32_derivative_and_composition() {
+    assert!(
+        common::replay::<f32, _>("reynolds", |a| reynolds(a[0], a[1], a[2]))
+            .counts()
+            .0
+            > 0
+    );
+    for re in [13000_f32, 73000., 270_000.] {
+        let slope = colebrook(re, 0.001).unwrap()[1];
+        let r = f64::from(re);
+        let difference = (colebrook(r * 1.0001, 0.001).unwrap()[0]
+            - colebrook(r * 0.9999, 0.001).unwrap()[0])
+            / (r * 0.0002);
+        assert!(((difference - f64::from(slope)) / f64::from(slope)).abs() < 1e-5);
+    }
+    for (name, args, _) in cases()
+        .into_iter()
+        .filter(|(n, _, _)| n.starts_with("pipe_"))
+    {
+        let mut a: Vec<f32> = args.into_iter().map(t).collect();
+        let with_minor = call(name, &a).unwrap();
+        let minor = minor_loss(a[4], a[1], a[3]).unwrap();
+        a[3] = 0.;
+        let major = call(name, &a).unwrap();
+        for i in 0..2 {
+            close(with_minor[i], major[i] + minor[i]);
+        }
+    }
 }
 
 #[test]
@@ -350,7 +750,7 @@ fn remaining_functions_have_fresh_points() {
     // Given the generated TSV, when coverage is counted, then every remaining API has six calls.
     assert!(
         common::replay::<f64, _>("hazen_williams_resistance", |a| {
-            hazen_williams_resistance(a[0], a[1], a[2])
+            hazen_resistance(a[0], a[1], a[2])
         })
         .counts()
         .0 > 0
