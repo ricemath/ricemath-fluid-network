@@ -9,6 +9,11 @@ from pathlib import Path
 from setuptools import Distribution, setup
 from setuptools.command.build_py import build_py
 
+try:
+    from setuptools.command.bdist_wheel import bdist_wheel
+except ImportError:  # setuptools before 70.1 keeps the command in the wheel package
+    from wheel.bdist_wheel import bdist_wheel
+
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = "pyrmfluidnetwork"
 CARGO = ["cargo", "build", "--release", "--locked", "-p", "ricemath-fluid-network-capi"]
@@ -39,6 +44,15 @@ class BuildWithLibrary(build_py):
         shutil.copy2(release / library_name(), destination / library_name())
 
 
+class PlatformWheel(bdist_wheel):
+    """Tag the wheel `py3-none-<platform>`: ctypes loads the library, so no Python ABI applies."""
+
+    def get_tag(self) -> tuple[str, str, str]:
+        """Keep the platform tag and replace the interpreter and ABI tags."""
+        _, _, platform = super().get_tag()
+        return "py3", "none", platform
+
+
 class PlatformDistribution(Distribution):
     """Mark the distribution as platform specific so the wheel tag is never `any`."""
 
@@ -47,4 +61,4 @@ class PlatformDistribution(Distribution):
         return True
 
 
-setup(cmdclass={"build_py": BuildWithLibrary}, distclass=PlatformDistribution)
+setup(cmdclass={"build_py": BuildWithLibrary, "bdist_wheel": PlatformWheel}, distclass=PlatformDistribution)
