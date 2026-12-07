@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import importlib
+from itertools import pairwise
 import math
 import struct
 import sys
@@ -182,9 +183,9 @@ def remaining_draws(rng: Lcg) -> dict:
     return out
 
 
-def interpolate(mp: object, pairs: list, query: object) -> object:
+def interpolate(pairs: list, query: object) -> object:
     """Evaluate a piecewise linear curve at high precision."""
-    for (x, y), (xx, yy) in zip(pairs, pairs[1:]):
+    for (x, y), (xx, yy) in pairwise(pairs):
         if query <= xx:
             return y + (query - x) * (yy - y) / (xx - x)
     return pairs[-1][1]
@@ -217,21 +218,33 @@ def fresh_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
         return [q, -q / (c * gap)]
     if name == "pattern_factor":
         return oracle.pattern_factor(args[1:4], args[4], args[5])
+    if name.startswith("curve_tank_") or name == "tank_fill_time":
+        return tank_oracle(name, a, mp)
+    return model_oracle(name, args, oracle, mp)
+
+
+def tank_oracle(name: str, a: list, mp: object) -> object:
+    """Evaluate interpolation and directional volume gaps at high precision."""
     if name.startswith("curve_tank_"):
         pairs = list(zip(a[1:7:2], a[2:7:2], strict=True))
         if name == "curve_tank_level":
-            return interpolate(mp, [(v, h) for h, v in pairs], a[7])
-        volume = interpolate(mp, pairs, a[7])
+            return interpolate([(v, h) for h, v in pairs], a[7])
+        volume = interpolate(pairs, a[7])
         if name == "curve_tank_volume":
             return volume
         inflow = a[8]
         if name == "curve_tank_fill_time":
             return abs((pairs[-1][1] if inflow > 0 else pairs[0][1]) - volume) / abs(inflow)
         volume = min(pairs[-1][1], max(pairs[0][1], volume + inflow * a[9]))
-        return interpolate(mp, [(v, h) for h, v in pairs], volume)
+        return interpolate([(v, h) for h, v in pairs], volume)
     if name == "tank_fill_time":
         gap = (a[3] - a[5]) if a[6] > 0 else (a[5] - a[2])
         return mp.pi * a[4]**2 / 4 * gap / abs(a[6])
+
+
+def model_oracle(name: str, args: tuple, oracle: object, mp: object) -> object:
+    """Dispatch composite models and caller workspace calculations."""
+    a = [mp.mpf(v) for v in args]
     if name == "pipe_loss":
         law, nu, q, length, diameter, rough, k = args
         major = (oracle.hazen_williams_loss(q, length, diameter, rough) if law == 0 else
@@ -269,7 +282,8 @@ def network_oracle(name: str, args: tuple, oracle: object) -> list:
     for p in pipes:
         p["s"], p["e"] = int(p["s"]), int(p["e"])
     if name == "gga_solve":
-        heads, flows = oracle.gga_solve({"junctions": junctions, "fixed": [args[9]], "pipes": pipes})
+        heads, flows = oracle.gga_solve(
+            {"junctions": junctions, "fixed": [args[9]], "pipes": pipes})
         return [*heads, *flows]
     result = oracle.eps_run({"junctions": junctions, "reservoirs": [args[12]],
                              "tanks": [args[13:18]], "pipes": pipes, "steps": int(args[6]),
