@@ -445,6 +445,10 @@ fn finite_edge_matrix_both_types() {
     finite_matrix::<f32>(f64::from(f32::from_bits(1)), f64::from(f32::MAX));
 }
 
+macro_rules! equivalences {
+    ($($left:expr => $right:expr;)*) => { $(close($left, $right);)* };
+}
+
 fn loss_properties<T: Float>() {
     // D4.1-6,13: fresh sweeps use symmetries, scaling and independent differences.
     for q in [0.00013, 0.0073, 0.041, 0.19].map(t::<T>) {
@@ -461,36 +465,21 @@ fn loss_properties<T: Float>() {
             a[0] = -q;
             let neg = call(name, &a).unwrap();
             assert_eq!((-pos[0]).to_f64().to_bits(), neg[0].to_f64().to_bits());
-            close(pos[1], neg[1]);
+            equivalences! { pos[1] => neg[1]; };
         }
         let h = hazen_loss(q, t(73.), t(0.27), t(117.)).unwrap();
-        close(
-            h[0] * t(2.),
-            hazen_loss(q, t(146.), t(0.27), t(117.)).unwrap()[0],
-        );
-        close(
-            h[0],
-            hazen_resistance(t::<T>(73.), t(0.27), t(117.)).unwrap() * q.powf(t(1. / 0.54)),
-        );
-        close(h[1], t::<T>(1. / 0.54) * h[0] / q);
+        equivalences! { h[0] * t(2.) => hazen_loss(q, t(146.), t(0.27), t(117.)).unwrap()[0]; };
+        equivalences! { h[0] => hazen_resistance(t::<T>(73.), t(0.27), t(117.)).unwrap() * q.powf(t(1. / 0.54)); };
+        equivalences! { h[1] => t::<T>(1. / 0.54) * h[0] / q; };
         assert!(hazen_loss(q, t(73.), t(0.31), t(117.)).unwrap()[0] < h[0]);
         assert!(hazen_loss(q, t(73.), t(0.27), t(137.)).unwrap()[0] < h[0]);
         let m = manning_loss(q, t(73.), t(0.27), t(0.014)).unwrap();
-        close(m[1], t::<T>(2.) * m[0] / q);
-        close(
-            t::<T>(4.) * m[0],
-            manning_loss(q * t(2.), t(73.), t(0.27), t(0.014)).unwrap()[0],
-        );
-        close(
-            t::<T>(4.) * m[0],
-            manning_loss(q, t(73.), t(0.27), t(0.028)).unwrap()[0],
-        );
+        equivalences! { m[1] => t::<T>(2.) * m[0] / q; };
+        equivalences! { t::<T>(4.) * m[0] => manning_loss(q * t(2.), t(73.), t(0.27), t(0.014)).unwrap()[0]; };
+        equivalences! { t::<T>(4.) * m[0] => manning_loss(q, t(73.), t(0.27), t(0.028)).unwrap()[0]; };
         let k = minor_loss(q, t(0.27), t(1.7)).unwrap();
-        close(k[1], t::<T>(2.) * k[0] / q);
-        close(
-            t::<T>(2.) * k[0],
-            minor_loss(q, t(0.27), t(3.4)).unwrap()[0],
-        );
+        equivalences! { k[1] => t::<T>(2.) * k[0] / q; };
+        equivalences! { t::<T>(2.) * k[0] => minor_loss(q, t(0.27), t(3.4)).unwrap()[0]; };
         assert_eq!(minor_loss(q, t(0.27), T::ZERO).unwrap(), [T::ZERO; 2]);
         composition(q, k);
     }
@@ -523,17 +512,14 @@ fn composition<T: Float>(q: T, k: [T; 2]) {
         p.minor_loss = t(1.7);
         let combined = pipe_loss(law, &p, q).unwrap();
         for i in 0..2 {
-            close(combined[i], major[i] + k[i]);
+            equivalences! { combined[i] => major[i] + k[i]; };
         }
     }
 }
 
 fn friction_properties<T: Float>() {
     let low = darcy_loss(t::<T>(1e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap();
-    close(
-        low[0] * t(2.),
-        darcy_loss(t(2e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap()[0],
-    );
+    equivalences! { low[0] * t(2.) => darcy_loss(t(2e-6), t(73.), t(0.27), t(0.0002), t(1.3e-6)).unwrap()[0]; };
     assert!(
         darcy_factor(t::<T>(1300.), t(0.002)).unwrap() < darcy_factor(t(700.), t(0.002)).unwrap()
     );
@@ -552,7 +538,7 @@ fn friction_properties<T: Float>() {
             / (2. * delta);
         assert!(((difference - derivative.to_f64()) / derivative.to_f64()).abs() < 1e-5);
     }
-    close(churchill(t::<T>(73.), T::ZERO).unwrap(), t(64. / 73.));
+    equivalences! { churchill(t::<T>(73.), T::ZERO).unwrap() => t(64. / 73.); };
 }
 
 fn storage_and_pump_properties<T: Float>() {
@@ -560,21 +546,18 @@ fn storage_and_pump_properties<T: Float>() {
     let points = [[t::<T>(0.), t(43.)], [t(0.017), t(37.)], [t(0.034), t(19.)]];
     let curve = three_points(points).unwrap();
     for [q, h] in points {
-        close(pump_gain(curve, T::ONE, q).unwrap()[0], h);
+        equivalences! { pump_gain(curve, T::ONE, q).unwrap()[0] => h; };
     }
     let one = one_point(t::<T>(0.023), t(31.)).unwrap();
-    close(pump_gain(one, T::ONE, t(0.023)).unwrap()[0], t(31.));
+    equivalences! { pump_gain(one, T::ONE, t(0.023)).unwrap()[0] => t(31.); };
     for q in [0.007, 0.013, 0.023].map(t::<T>) {
         let speed = t::<T>(1.3);
         let [head, slope] = pump_gain(curve, speed, q).unwrap();
-        close(
-            head,
-            speed * speed * pump_gain(curve, T::ONE, q / speed).unwrap()[0],
-        );
+        equivalences! { head => speed * speed * pump_gain(curve, T::ONE, q / speed).unwrap()[0]; };
         assert!(pump_gain(curve, speed, q * t(1.1)).unwrap()[0] < head);
         let [flow, inverse_slope] = inverse_pump(curve, speed, head).unwrap();
-        close(flow, q);
-        close(slope * inverse_slope, T::ONE);
+        equivalences! { flow => q; };
+        equivalences! { slope * inverse_slope => T::ONE; };
         assert!(inverse_pump(curve, speed, head + t(0.1)).unwrap()[0] < flow);
     }
     let tank = tank::<T>();
@@ -590,29 +573,19 @@ fn storage_and_pump_properties<T: Float>() {
         let volume = curve_volume(&curve, level).unwrap();
         assert!(volume >= previous);
         previous = volume;
-        close(curve_level(&curve, volume).unwrap(), level);
+        equivalences! { curve_level(&curve, volume).unwrap() => level; };
         for inflow in [-0.17, 0.17].map(t::<T>) {
             let dt = t::<T>(0.7);
             let next = tank_step(&tank, level, inflow, dt).unwrap();
-            close(next, curve_step(&curve, level, inflow, dt).unwrap());
+            equivalences! { next => curve_step(&curve, level, inflow, dt).unwrap(); };
             let time = tank_fill_time(&tank, level, inflow).unwrap();
-            close(time, curve_fill_time(&curve, level, inflow).unwrap());
-            close(
-                tank_step(&tank, level, inflow, time + t(0.001)).unwrap(),
-                if inflow > T::ZERO {
-                    tank.max_level
-                } else {
-                    tank.min_level
-                },
-            );
+            equivalences! { time => curve_fill_time(&curve, level, inflow).unwrap(); };
+            equivalences! { tank_step(&tank, level, inflow, time + t(0.001)).unwrap() => if inflow > T::ZERO { tank.max_level } else { tank.min_level }; };
             if level > T::ZERO && level < tank.max_level {
-                close(
-                    tank_volume(&tank, next).unwrap() - tank_volume(&tank, level).unwrap(),
-                    inflow * dt,
-                );
+                equivalences! { tank_volume(&tank, next).unwrap() - tank_volume(&tank, level).unwrap() => inflow * dt; };
             }
         }
-        close(tank_step(&tank, level, T::ZERO, T::ONE).unwrap(), level);
+        equivalences! { tank_step(&tank, level, T::ZERO, T::ONE).unwrap() => level; };
         let p = level * t(4.);
         let value = pressure_demand(t(0.017), t(3.), t(19.), p, t(0.7)).unwrap()[0];
         assert!(value >= demand && value <= t(0.017));
@@ -625,10 +598,7 @@ fn storage_and_pump_properties<T: Float>() {
         assert_eq!(curve_volume(&curve, h).unwrap(), v);
     }
     for time in [0., 6.9, 7., 13.9, 14., 700.].map(t::<T>) {
-        close(
-            pattern_factor(&[t(0.7), t(1.3)], t(7.), time).unwrap(),
-            pattern_factor(&[t(0.7), t(1.3)], t(7.), time + t(14.)).unwrap(),
-        );
+        equivalences! { pattern_factor(&[t(0.7), t(1.3)], t(7.), time).unwrap() => pattern_factor(&[t(0.7), t(1.3)], t(7.), time + t(14.)).unwrap(); };
     }
 }
 
@@ -683,15 +653,8 @@ fn pump_boundaries<T: Float>() {
             assert!(matches!(value, Err(Error::NoValue { .. })));
         } else {
             let [h, slope] = value.unwrap();
-            close(h, t(43.));
-            close(
-                slope,
-                if exponent == T::ONE {
-                    t(-1700.)
-                } else {
-                    T::ZERO
-                },
-            );
+            equivalences! { h => t(43.); };
+            equivalences! { slope => if exponent == T::ONE { t(-1700.) } else { T::ZERO }; };
         }
     }
     for head in [43., 44.].map(t::<T>) {
@@ -706,10 +669,7 @@ fn pump_boundaries<T: Float>() {
         [t(0.01701), t(43. - 6. * (0.01701_f64 / 0.017).powi(2))],
     ])
     .unwrap();
-    close(
-        pump_gain(near, T::ONE, t(0.01701)).unwrap()[0],
-        t(43. - 6. * (0.01701_f64 / 0.017).powi(2)),
-    );
+    equivalences! { pump_gain(near, T::ONE, t(0.01701)).unwrap()[0] => t(43. - 6. * (0.01701_f64 / 0.017).powi(2)); };
     assert_eq!(
         invalid_name(&three_points([
             [T::ZERO, t(43.)],
@@ -723,8 +683,8 @@ fn pump_boundaries<T: Float>() {
 fn storage_boundaries<T: Float>() {
     for (p, expected) in [(-1., 0.), (0., 0.), (3., 0.), (19., 0.017), (20., 0.017)] {
         let value = pressure_demand(t::<T>(0.017), t(3.), t(19.), t(p), t(0.7)).unwrap();
-        close(value[0], t(expected));
-        close(value[1], T::ZERO);
+        equivalences! { value[0] => t(expected); };
+        equivalences! { value[1] => T::ZERO; };
     }
     for p in [3., 19.] {
         let delta = if T::EPSILON.to_f64() > 1e-10 {
@@ -739,29 +699,16 @@ fn storage_boundaries<T: Float>() {
     let tank = tank::<T>();
     for level in [T::ZERO, tank.max_level] {
         for inflow in [t(-1000.), t(1000.)] {
-            close(
-                tank_step(&tank, level, inflow, T::ONE).unwrap(),
-                if inflow > T::ZERO {
-                    tank.max_level
-                } else {
-                    T::ZERO
-                },
-            );
+            equivalences! { tank_step(&tank, level, inflow, T::ONE).unwrap() => if inflow > T::ZERO { tank.max_level } else { T::ZERO }; };
         }
         assert!(matches!(
             tank_fill_time(&tank, level, T::ZERO),
             Err(Error::NoValue { .. })
         ));
-        close(
-            tank_fill_time(&tank, level, if level == T::ZERO { t(-1.) } else { T::ONE }).unwrap(),
-            T::ZERO,
-        );
+        equivalences! { tank_fill_time(&tank, level, if level == T::ZERO { t(-1.) } else { T::ONE }).unwrap() => T::ZERO; };
     }
     for (time, expected) in [(0., 0.7), (6.999, 0.7), (7., 1.3), (7.001, 1.3), (14., 0.7)] {
-        close(
-            pattern_factor(&[t::<T>(0.7), t(1.3)], t(7.), t(time)).unwrap(),
-            t(expected),
-        );
+        equivalences! { pattern_factor(&[t::<T>(0.7), t(1.3)], t(7.), t(time)).unwrap() => t(expected); };
     }
     for curve in [
         vec![],
@@ -800,24 +747,15 @@ fn representable_loss_survives_resistance_overflow() {
     let n = 1. / 0.54;
     let area = core::f64::consts::PI * diameter * diameter / 4.;
     let expected = length * ((q / area) / (0.849 * c * (diameter / 4.).powf(0.63))).powf(n);
-    close(hazen_loss(q, length, diameter, c).unwrap()[0], expected);
-    close(
-        hazen_loss(
-            f32::from_f64(q),
-            f32::from_f64(length),
-            f32::from_f64(diameter),
-            f32::from_f64(c),
-        )
-        .unwrap()[0],
-        f32::from_f64(expected),
-    );
+    equivalences! { hazen_loss(q, length, diameter, c).unwrap()[0] => expected; };
+    equivalences! { hazen_loss( f32::from_f64(q), f32::from_f64(length), f32::from_f64(diameter), f32::from_f64(c), ) .unwrap()[0] => f32::from_f64(expected); };
     assert!(matches!(
         minor_loss(1e20_f32, 0.27, 1.7),
         Err(Error::NoValue { .. })
     ));
     let expected = 1.7 * (1e20_f64 / (core::f64::consts::PI * 0.27_f64.powi(2) / 4.)).powi(2)
         / (2. * ricemath_fluid_network::GRAVITY);
-    close(minor_loss(1e20_f64, 0.27, 1.7).unwrap()[0], expected);
+    equivalences! { minor_loss(1e20_f64, 0.27, 1.7).unwrap()[0] => expected; };
 }
 
 fn solve<T: Float>(net: &Network<'_, T>, options: &Options<T>) -> Result<(Vec<T>, Vec<T>), Error> {
@@ -860,8 +798,8 @@ fn network_properties<T: Float>() {
         pipes: &pipes,
     };
     let (heads, flows) = solve(&net, &Options::standard()).unwrap();
-    close(flows[0], junctions[0].demand);
-    close(flows[2], T::ZERO);
+    equivalences! { flows[0] => junctions[0].demand; };
+    equivalences! { flows[2] => T::ZERO; };
     for (p, &q) in pipes.iter().zip(&flows).filter(|(p, _)| p.open) {
         let head = |node: usize| {
             if node == 0 {
@@ -870,10 +808,7 @@ fn network_properties<T: Float>() {
                 fixed[node - 1].head
             }
         };
-        close(
-            pipe_loss(Law::HazenWilliams, p, q).unwrap()[0],
-            head(p.start) - head(p.end),
-        );
+        equivalences! { pipe_loss(Law::HazenWilliams, p, q).unwrap()[0] => head(p.start) - head(p.end); };
     }
     network_errors(&net);
     let mut island = pipes;
@@ -997,13 +932,10 @@ fn eps_checks<T: Float>() {
         &Options::standard(),
     )
     .unwrap();
-    close(heads[0], h[0]);
-    close(flows[0], q[0]);
+    equivalences! { heads[0] => h[0]; };
+    equivalences! { flows[0] => q[0]; };
     for i in 0..2 {
-        close(
-            tank_area(&tanks[0]).unwrap() * (levels[i + 1] - levels[i]),
-            -flows[i] * model.hydraulic_step,
-        );
+        equivalences! { tank_area(&tanks[0]).unwrap() * (levels[i + 1] - levels[i]) => -flows[i] * model.hydraulic_step; };
     }
     for (field, name) in [(0, "hydraulic_step"), (1, "pattern_step"), (2, "pattern")] {
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0., -1.] {
@@ -1078,13 +1010,13 @@ fn parser_checks<T: Float>() {
         ],
         [j.len(), r.len(), p.len(), 0]
     );
-    close(j[0].demand, t(0.017));
-    close(j[0].elevation, t(17.));
-    close(r[0].head, t(43.));
-    close(p[0].length, t(73.));
-    close(p[0].diameter, t(0.27));
-    close(p[0].roughness, t(117.));
-    close(p[0].minor_loss, t(1.7));
+    equivalences! { j[0].demand => t(0.017); };
+    equivalences! { j[0].elevation => t(17.); };
+    equivalences! { r[0].head => t(43.); };
+    equivalences! { p[0].length => t(73.); };
+    equivalences! { p[0].diameter => t(0.27); };
+    equivalences! { p[0].roughness => t(117.); };
+    equivalences! { p[0].minor_loss => t(1.7); };
     assert_eq!(options.units, FlowUnits::Lps);
     assert!(!p[0].open);
     assert_eq!((p[0].start, p[0].end), (1, 0));
