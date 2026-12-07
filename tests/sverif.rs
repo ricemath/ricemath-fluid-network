@@ -60,33 +60,6 @@ fn points() -> Vec<Point> {
     out
 }
 
-fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
-    Ok(match function {
-        "hazen_williams_resistance" => vec![hazen_resistance(a[0], a[1], a[2])?],
-        "hazen_williams_loss" => hazen_loss(a[0], a[1], a[2], a[3])?.to_vec(),
-        "reynolds" => vec![reynolds(a[0], a[1], a[2])?],
-        "darcy_friction_factor" => vec![darcy_factor(a[0], a[1])?],
-        "darcy_weisbach_loss" => darcy_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
-        "manning_loss" => manning_loss(a[0], a[1], a[2], a[3])?.to_vec(),
-        "minor_loss" => minor_loss(a[0], a[1], a[2])?.to_vec(),
-        "pump_curve_one_point" => one_point(a[0], a[1])?.to_vec(),
-        "emitter_flow" => emitter_flow(a[0], a[1], a[2])?.to_vec(),
-        "colebrook" => colebrook(a[0], a[1])?.to_vec(),
-        "churchill" => vec![churchill(a[0], a[1])?],
-        "haaland" => vec![haaland(a[0], a[1])?],
-        "three_points" => three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec(),
-        "gain" => pump_gain([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
-        "inverse" => inverse_pump([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
-        "pressure" => pressure_demand(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
-        "pattern" => vec![pattern_factor(&a[..2], a[2], a[3])?],
-        "curve_volume" => vec![curve_volume(&[[a[0], a[1]], [a[2], a[3]]], a[4])?],
-        "curve_level" => vec![curve_level(&[[a[0], a[1]], [a[2], a[3]]], a[4])?],
-        "curve_time" => vec![curve_fill_time(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5])?],
-        "curve_step" => vec![curve_step(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5], a[6])?],
-        _ => call_model(function, a)?,
-    })
-}
-
 fn pipe_fields<T: Float>(a: &[T]) -> Pipe<T> {
     Pipe {
         length: a[0],
@@ -214,46 +187,50 @@ macro_rules! error_cases {
     ($($call:expr => $pattern:pat,)*) => { $(assert!(matches!($call, $pattern));)* };
 }
 
+// One catalogue drives replay and both argument matrices.
 macro_rules! argument_cases {
-    ($($name:literal: [$($value:expr),*] => $names:expr;)*) => {
-        vec![$(($name, vec![$($value),*], $names)),*]
+    ($a:ident; $($name:literal: $args:expr => $names:expr, $result:expr;)*) => {
+        fn cases() -> Vec<(&'static str, Vec<f64>, Vec<&'static str>)> {
+            vec![$(($name, $args.to_vec(), $names)),*]
+        }
+        fn call<T: Float>(function: &str, $a: &[T]) -> Result<Vec<T>, Error> {
+            Ok(match function { $($name => $result,)* other => panic!("unknown function {other}") })
+        }
     };
 }
-fn cases() -> Vec<(&'static str, Vec<f64>, Vec<&'static str>)> {
-    argument_cases! {
-        "hazen_williams_resistance": [73., 0.27, 117.] => vec!["length", "diameter", "c"];
-        "hazen_williams_loss": [0.017, 73., 0.27, 117.] => vec!["q", "length", "diameter", "c"];
-        "reynolds": [0.017, 0.27, 1.3e-6] => vec!["q", "diameter", "viscosity"];
-        "darcy_friction_factor": [17000., 0.002] => vec!["re", "rel_roughness"];
-        "darcy_weisbach_loss": [0.017, 73., 0.27, 0.0002, 1.3e-6] => vec!["q", "length", "diameter", "roughness", "viscosity"];
-        "manning_loss": [0.017, 73., 0.27, 0.014] => vec!["q", "length", "diameter", "n"];
-        "minor_loss": [0.017, 0.27, 1.7] => vec!["q", "diameter", "k"];
-        "pump_curve_one_point": [0.017, 37.] => vec!["flow", "head"];
-        "emitter_flow": [0.017, 0.7, 13.] => vec!["coefficient", "exponent", "pressure"];
-        "colebrook": [17000., 0.002] => vec!["re", "rel_roughness"];
-        "churchill": [17000., 0.002] => vec!["re", "rel_roughness"];
-        "haaland": [17000., 0.002] => vec!["re", "rel_roughness"];
-        "three_points": [0., 43., 0.017, 37., 0.034, 19.] => vec!["points"; 6];
-        "gain": [43., 1700., 2., 1.3, 0.017] => vec!["curve", "curve", "curve", "speed", "q"];
-        "inverse": [43., 1700., 2., 1.3, 37.] => vec!["curve", "curve", "curve", "speed", "head"];
-        "pressure": [0.017, 3., 19., 11., 0.7] => vec!["required", "p_min", "p_required", "pressure", "exponent"];
-        "pattern": [0.7, 1.3, 7., 13.] => vec!["factors", "factors", "step", "time"];
-        "curve_volume": [0., 0., 7., 31., 3.] => vec!["curve", "curve", "curve", "curve", "level"];
-        "curve_level": [0., 0., 7., 31., 13.] => vec!["curve", "curve", "curve", "curve", "volume"];
-        "curve_time": [0., 0., 7., 31., 3., 0.17] => vec!["curve", "curve", "curve", "curve", "level", "inflow"];
-        "curve_step": [0., 0., 7., 31., 3., 0.17, 2.] => vec!["curve", "curve", "curve", "curve", "level", "inflow", "dt"];
-        "tank_check": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"];
-        "area": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"];
-        "volume": [17., 0., 3., 7., 2.7, 3.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level"];
-        "step": [17., 0., 3., 7., 2.7, 3., 0.17, 2.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow", "dt"];
-        "fill_time": [17., 0., 3., 7., 2.7, 3., 0.17] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow"];
-        "pipe_hw": [73., 0.27, 117., 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"];
-        "pipe_cm": [73., 0.27, 0.014, 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"];
-        "pipe_dw": [73., 0.27, 0.0002, 1.7, 0.017, 1.3e-6] => vec!["pipe", "pipe", "pipe", "pipe", "q", "law"];
-        "gga": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"];
-        "network": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"];
-        "options": [0.0001] => vec!["options"];
-    }
+argument_cases! { a;
+    "hazen_williams_resistance": [73., 0.27, 117.] => vec!["length", "diameter", "c"], vec![hazen_resistance(a[0], a[1], a[2])?];
+    "hazen_williams_loss": [0.017, 73., 0.27, 117.] => vec!["q", "length", "diameter", "c"], hazen_loss(a[0], a[1], a[2], a[3])?.to_vec();
+    "reynolds": [0.017, 0.27, 1.3e-6] => vec!["q", "diameter", "viscosity"], vec![reynolds(a[0], a[1], a[2])?];
+    "darcy_friction_factor": [17000., 0.002] => vec!["re", "rel_roughness"], vec![darcy_factor(a[0], a[1])?];
+    "darcy_weisbach_loss": [0.017, 73., 0.27, 0.0002, 1.3e-6] => vec!["q", "length", "diameter", "roughness", "viscosity"], darcy_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec();
+    "manning_loss": [0.017, 73., 0.27, 0.014] => vec!["q", "length", "diameter", "n"], manning_loss(a[0], a[1], a[2], a[3])?.to_vec();
+    "minor_loss": [0.017, 0.27, 1.7] => vec!["q", "diameter", "k"], minor_loss(a[0], a[1], a[2])?.to_vec();
+    "pump_curve_one_point": [0.017, 37.] => vec!["flow", "head"], one_point(a[0], a[1])?.to_vec();
+    "emitter_flow": [0.017, 0.7, 13.] => vec!["coefficient", "exponent", "pressure"], emitter_flow(a[0], a[1], a[2])?.to_vec();
+    "colebrook": [17000., 0.002] => vec!["re", "rel_roughness"], colebrook(a[0], a[1])?.to_vec();
+    "churchill": [17000., 0.002] => vec!["re", "rel_roughness"], vec![churchill(a[0], a[1])?];
+    "haaland": [17000., 0.002] => vec!["re", "rel_roughness"], vec![haaland(a[0], a[1])?];
+    "three_points": [0., 43., 0.017, 37., 0.034, 19.] => vec!["points"; 6], three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec();
+    "gain": [43., 1700., 2., 1.3, 0.017] => vec!["curve", "curve", "curve", "speed", "q"], pump_gain([a[0], a[1], a[2]], a[3], a[4])?.to_vec();
+    "inverse": [43., 1700., 2., 1.3, 37.] => vec!["curve", "curve", "curve", "speed", "head"], inverse_pump([a[0], a[1], a[2]], a[3], a[4])?.to_vec();
+    "pressure": [0.017, 3., 19., 11., 0.7] => vec!["required", "p_min", "p_required", "pressure", "exponent"], pressure_demand(a[0], a[1], a[2], a[3], a[4])?.to_vec();
+    "pattern": [0.7, 1.3, 7., 13.] => vec!["factors", "factors", "step", "time"], vec![pattern_factor(&a[..2], a[2], a[3])?];
+    "curve_volume": [0., 0., 7., 31., 3.] => vec!["curve", "curve", "curve", "curve", "level"], vec![curve_volume(&[[a[0], a[1]], [a[2], a[3]]], a[4])?];
+    "curve_level": [0., 0., 7., 31., 13.] => vec!["curve", "curve", "curve", "curve", "volume"], vec![curve_level(&[[a[0], a[1]], [a[2], a[3]]], a[4])?];
+    "curve_time": [0., 0., 7., 31., 3., 0.17] => vec!["curve", "curve", "curve", "curve", "level", "inflow"], vec![curve_fill_time(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5])?];
+    "curve_step": [0., 0., 7., 31., 3., 0.17, 2.] => vec!["curve", "curve", "curve", "curve", "level", "inflow", "dt"], vec![curve_step(&[[a[0], a[1]], [a[2], a[3]]], a[4], a[5], a[6])?];
+    "tank_check": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"], call_model("tank_check", a)?;
+    "area": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"], call_model("area", a)?;
+    "volume": [17., 0., 3., 7., 2.7, 3.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level"], call_model("volume", a)?;
+    "step": [17., 0., 3., 7., 2.7, 3., 0.17, 2.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow", "dt"], call_model("step", a)?;
+    "fill_time": [17., 0., 3., 7., 2.7, 3., 0.17] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow"], call_model("fill_time", a)?;
+    "pipe_hw": [73., 0.27, 117., 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"], call_model("pipe_hw", a)?;
+    "pipe_cm": [73., 0.27, 0.014, 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"], call_model("pipe_cm", a)?;
+    "pipe_dw": [73., 0.27, 0.0002, 1.7, 0.017, 1.3e-6] => vec!["pipe", "pipe", "pipe", "pipe", "q", "law"], call_model("pipe_dw", a)?;
+    "gga": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"], call_model("gga", a)?;
+    "network": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"], call_model("network", a)?;
+    "options": [0.0001] => vec!["options"], call_model("options", a)?;
 }
 
 fn nonfinite_matrix<T: Float>() {
