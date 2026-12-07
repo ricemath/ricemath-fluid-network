@@ -1,5 +1,15 @@
-/* Included by harness.c: the gate links one harness translation unit. */
+/* Fixture replay of the XLL user functions as its own translation unit.
+ * It needs the Windows XLL ABI; the program that links it defines load(). */
+#ifdef _WIN32
+#include "xll_abi.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <math.h>
+void load(HMODULE dll, const char *name, void *dest, size_t size);
+int replay(HMODULE dll, const char *path);
 static const char *const fixture_names[] = {
     "emitter_flow", "pressure_demand", "reynolds", "darcy_friction_factor", "darcy_weisbach_loss", "colebrook_friction_factor", "churchill_friction_factor", "haaland_friction_factor", "hazen_williams_resistance", "hazen_williams_loss", "work_len", "check_slices", "ldlt_solve", "gga_solve", "inp_counts", "inp_read", "flow_unit_factor", "manning_loss", "minor_loss", "pipe_loss", "pump_curve_one_point", "pump_curve_three_points", "pump_gain", "pump_flow_at_head", "tank_area", "tank_volume", "tank_step", "pattern_factor", "curve_tank_volume", "curve_tank_level", "tank_fill_time", "curve_tank_fill_time", "curve_tank_step", "eps_run"
 };
@@ -103,7 +113,7 @@ static int replay_line(HMODULE dll, char *line, double *a, double *expected, Rep
     if (!ok) { if (state->differences < 10) { (void)fprintf(stderr,"replay difference: %s case %s\n",fixture_names[fn],fields[3]); } ++state->differences; }
     for (size_t i = 0; i < 4; ++i) { free(storage[i]); } ++state->rows; return 1;
 }
-static int replay(HMODULE dll, const char *path) {
+int replay(HMODULE dll, const char *path) {
     FILE *file=fopen(path,"r"); if (file == NULL) { (void)fprintf(stderr,"missing results file: %s\n",path); return 1; }
     char *line=malloc(1048576); double *a=malloc(1048576*sizeof *a); double *expected=malloc(1048576*sizeof *expected); Replay state={0}; int ended=0;
     if (line != NULL && a != NULL && expected != NULL) {
@@ -116,3 +126,7 @@ static int replay(HMODULE dll, const char *path) {
     (void)printf("XLL replay: %u lines, %u replayed, %u unregistered/other precision, %u differences\n",state.total,state.rows,state.skipped,state.differences);
     free(expected); free(a); free(line); (void)fclose(file); return state.differences != 0 || !ended;
 }
+#else
+/* ISO C needs one declaration in a translation unit. */
+typedef int replay_needs_windows;
+#endif
