@@ -4,7 +4,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
-import ricemath_fluid_network as api
+import pyrmfluidnetwork as api
 
 from .test_replay import (
     FUNCTIONS,

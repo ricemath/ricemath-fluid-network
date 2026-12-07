@@ -8,8 +8,8 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
 
-import ricemath_fluid_network as api
-from ricemath_fluid_network._native import TYPES
+import pyrmfluidnetwork as api
+from pyrmfluidnetwork._native import TYPES
 
 # Native catalogue order; each entry maps to a public call and integer slot positions.
 FUNCTIONS = {

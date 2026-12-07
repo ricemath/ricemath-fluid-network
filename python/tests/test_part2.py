@@ -8,8 +8,8 @@ from pathlib import Path
 from unittest import TestCase
 
 import pytest
-import ricemath_fluid_network as api
-from ricemath_fluid_network._native import TYPES
+import pyrmfluidnetwork as api
+from pyrmfluidnetwork._native import TYPES
 
 # Catalogue order of the native reference writer, from the function manning_loss on.
 NAMES = [
