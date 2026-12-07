@@ -96,7 +96,7 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D5.6 | yes | wasm both-precision all-functions Rust tests pass; Node replay compares native core bits for every fixture function/output. |
 | D5.7 | yes | wasm all-functions tests and Node replay include structural functions and both precisions; check-types.mjs compiles the public interface. |
 | D5.8 | yes | wasm both-precision all-functions tests and Node replay cover the remaining catalogue; fixture stream requires every function index. |
-| D5.9 | partial | F1, recheck 3: wasm/tests/replay.mjs (R2-4) checks FluidNetworkError for invalid_input and BAD_CALL in both precisions. The other reachable core kinds (Singular, NoConvergence, NoValue, Parse) have no Node witness. |
+| D5.9 | yes | F1, fix R3-2: wasm/tests/replay.mjs checks FluidNetworkError (status, code, input, reason, message) in f64 and f32 for every reachable core kind: invalid_input (emitter_flow, reynolds, hazen_williams_loss), Singular (ldlt_solve of a zero 1x1 matrix: junction), NoConvergence (gga_solve of a one-pipe network with max_iterations 1: iterations; the same network with a limit of 50 converges), NoValue (reynolds with a result that overflows the type: empty input) and Parse (inp_counts of data before a section: line), and BAD_CALL for an unknown function name. Not reachable from Node: NULL_POINTER (the wrapper passes no pointer; the module owns its argument, result and detail buffers), PANIC (the lint table denies panic, unwrap_used and indexing_slicing, and the wasm module has no unwind catch: a panic would trap as a WebAssembly RuntimeError, not return status 7) and UNKNOWN_ERROR (capi fault_of gives it only to a core kind without a C code; every variant of the non_exhaustive Error has one); replay.mjs checks only their distinct STATUS values. |
 | D5.10 | yes | Go headloss replay test covers the eleven numerical functions in both precisions; gate go test -race exercises the package. |
 | D5.11 | yes | Go demand_test.go, pump_test.go and tank_test.go replays cover both precisions; gate go test -race exercises the package. |
 | D5.12 | yes | Go model/linalg/gga/eps/inp tests exercise structural APIs and both-type fixture replays; gate go test -race exercises the package. |
@@ -369,6 +369,8 @@ Edge coverage (FNET-SVERIF-FIX-R2-2): `tests/sverif.rs` now has explicit tests f
 - D1.10 stays SKIPPED: the provenance rule forbids reading the solver sources.
 - Grade by crate: core B (D6, D7.3); C B (D5.1, D5.3, D5.4); wasm B (D5.9); Go B (D5.17);
   Python B (D5.15, D5.16 SKIPPED). R3-3 below executes the Python runtime checks and closes D5.15 and D5.16.
+- Fix R3-2 (2026-12-07): D5.9 is closed (yes): the wasm Node witnesses of each reachable core kind are in
+  wasm/tests/replay.mjs; wasm grade A. The grade line above is the record of recheck 3.
 
 ## Recheck 3: Python runtime replay (FNET-SVERIF-FIX-R3-3)
 
