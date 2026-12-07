@@ -2,7 +2,7 @@ KEY_TAIL: SVERIF-FIX-R2-1-INDEPENDENT-ROUTES
 TITLE: SVERIF recheck 2: complete independent numerical routes
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1, D2 route gaps and D2.24. Add fresh numpy/scipy X and independent S checks for pump fits, networks, tank integration and EPS roots; call fluids only when available, recording unavailable routes explicitly. Compare representable workspace sizes with checked integer calculations and explain overflow counts outside the documented domain. No ignored tests exist to turn on; add named Rust regressions and independent generator checks. Generated values must come from the generator, never hand edits.
+TEXT: F1, D2 route gaps and D2.24. Add fresh numpy/scipy X and independent S checks for the inverse pump, networks and EPS roots; call fluids only when available, recording unavailable routes explicitly. Compare representable workspace sizes with checked integer calculations and explain overflow counts outside the documented domain. No ignored tests exist to turn on; add named Rust regressions and independent generator checks. Generated values must come from the generator, never hand edits.
 Files it may change: tools/sverif/fresh_points.py, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.

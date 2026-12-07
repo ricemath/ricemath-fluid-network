@@ -112,7 +112,7 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D6.5 | yes | README.md solver/EPS/reader paragraphs state dense small/medium scope, caller data, fixed clamped steps and unchanged input units, and expressly disclaim network adequacy. |
 | D7.1 | yes | tools/check_fixtures.py: 13 files match MANIFEST. Read fresh_points.py: no crate calls; regeneration with mpmath 1.4.1 compares byte-identical via cmp. |
 | D7.2 | partial | F1: fresh replay uses scalar 256 and network 16384 multipliers; per-spec/per-output tolerance audit remains incomplete. Successful replay alone does not prove this criterion. |
-| D7.3 | partial | F1: fresh generator calls independent tools/oracle formulas, and fresh P checks use conservation/scaling; fresh pump/network S and tank integration routes have not been rerun. |
+| D7.3 | partial | F1: fresh generator calls independent tools/oracle formulas, and fresh P checks use conservation/scaling; scalar O/S comparisons pass for 16 functions (96 calls), including pump fits and tank quadrature; network S and EPS roots remain open. |
 | D7.4 | yes | No fresh X is claimed for reader/EPS/composite laws; missing package routes and component-only checks are explicitly distinguished below. |
 | D7.5 | partial | F1: no ignored SVERIF tests exist; O replay covers 31 functions. Fresh X and independent S coverage is incomplete, so a green replay is not full route coverage. |
 | D7.6 | partial | F1: tests/replay_guard.rs rejects wrong values/errors and unstable plain resistance/three-point forms; C a_wrong_core_function_is_named and Go TestReplayRejectsAWrongResult reject selected wrong results. No complete wrong-sign/derivative/branch substitution matrix was executed. |
@@ -160,9 +160,46 @@ Uncovered error variants:
 - `cargo test --offline --locked -j 2 --test sverif`: baseline 12 passed, zero failed/ignored, 0.02 s. After adding recheck_report_and_followups_are_consistent: 13 passed, zero failed/ignored, 0.02 s. The added test first failed on the old report, whose grade was not the last line. The no-default-features focused run also passes all 13 tests (0.19 s).
 - System isolated Python cannot import mpmath. The supplied isolated oracle environment imports mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1; importing fluids raises ModuleNotFoundError. No package was downloaded.
 - With that interpreter, `python -I tools/sverif/fresh_points.py --out target/sverif-fresh-points.tsv` exits 0; `cmp target/sverif-fresh-points.tsv tests/sverif/generated/fresh_points.tsv` exits 0. All 31 functions retain six fresh calls in both types.
-- Fresh fluids X is SKIPPED: package absent; importing the existing combined tools/oracle/gen_fixtures.py also fails with ModuleNotFoundError for fluids before any generation. Fresh numpy/scipy X, independent pump/network S, tank integration and EPS node-head roots remain SKIPPED: the fresh generator has no such execution path. Installed packages alone do not close those checks.
+- Fresh fluids X is SKIPPED: package absent; importing the existing combined tools/oracle/gen_fixtures.py also fails with ModuleNotFoundError for fluids before any generation. Fresh numpy/scipy X, inverse-pump S, network S and EPS node-head roots remain SKIPPED: the fresh generator has no such execution path. Installed packages alone do not close those checks.
 - Upstream public API inventory remains SKIPPED under the provenance restrictions. cargo public-api and llvm-cov are optional aids, not substitutes for mathematical route evidence.
 - Binding replay results refer to the core as the ABI reference; this does not count as an independent hydraulic oracle. Python binding tests are outside the declared gate and were not run.
+
+
+Scalar S retry: using the same isolated interpreter, the following command body exits 0.
+Output: `O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40`.
+This includes the independent three-point exponent root and tank area/volume quadrature.
+The TSV is not used as a 40-digit reference: both routes recompute from its exact f32 inputs.
+The initial probe incorrectly passed flat network arguments to gga_solve_s; this corrected
+scalar-only probe excludes that different signature and makes no network S claim.
+
+```python
+import sys
+from pathlib import Path
+sys.path[:0] = [str(Path(p).resolve()) for p in ("tools/oracle", "tools/sverif")]
+import formulas as fo
+import fresh_points as fresh
+import mpmath as mp
+counts = {}
+with mp.workdps(100):
+    for line in Path("tests/sverif/generated/fresh_points.tsv").read_text().splitlines():
+        if line.startswith("#"):
+            continue
+        name, _, raw, _, _ = line.split("\t")
+        route = getattr(fo, name + "_s", None)
+        if route is None or name == "gga_solve":
+            continue
+        a = tuple(float(v) for v in raw.split(","))
+        o = fresh.fresh_oracle(name, a, fo, mp)
+        s = (route(list(a[1:int(a[0])+1]), a[-2], a[-1])
+             if name == "pattern_factor" else route(*a))
+        oo, ss = [v if isinstance(v, list) else [v] for v in (o, s)]
+        assert len(oo) == len(ss)
+        for x, y in zip(oo, ss):
+            assert abs(x-y) <= mp.mpf("1e-40") * max(abs(x), mp.mpf("1e-100"))
+        counts[name] = counts.get(name, 0) + 1
+assert len(counts) == 16 and set(counts.values()) == {6}
+print("O/S: 16 functions, 96 fresh calls, relative difference <= 1e-40")
+```
 
 Grade: B. Core: B; C: B; wasm: B; Go: B; Python: B (runtime checks SKIPPED).
 Perl, MATLAB, Excel and XLL are exercised by the project gate; this recheck does not extend the D5 inventory to those surfaces.
