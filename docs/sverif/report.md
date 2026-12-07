@@ -599,6 +599,7 @@ Base commit: f52eeddaf59a63e385d00aef968a185de9d11a05 (all five R3 fix rows merg
   fresh_route_s_agrees_with_fresh_o_for_scalar_functions passes).
 - D1.10 retry: PROVENANCE.md still classifies the solver sources as not read and no permitted upstream
   documentation is in the repository; the statement forbids reading solver code. SKIPPED with that reason.
+  No follow-up row can close it: it needs permitted upstream documentation from the owner.
 - D5.1 open: the merged capi/tests/replay.rs replays 21 functions; 6 more are replayed by
   capi/tests/smoke.c; inp_counts, inp_read, gga_solve and eps_run have no C fixture replay (EXCLUDED).
   The recheck 3 text that named a `data_table()` replay did not match the merged file and is corrected.
