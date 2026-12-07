@@ -2,3 +2,4 @@ Read the capi, go and python replay tests and the binding docs.
 Wrote two report sections (uncovered functions and error variants, f32 rule) and one test in tests/sverif.rs that checks them.
 Next: run tools/gate.sh and commit.
 - 2026-12-07T01:11:34Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-f5c945a8f7ac465a921cd3dee8e97b29.md, tests/sverif.rs.
+- 2026-12-07T01:12:34Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-f5c945a8f7ac465a921cd3dee8e97b29.md, tests/sverif.rs.
