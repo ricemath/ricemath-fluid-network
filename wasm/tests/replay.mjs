@@ -82,18 +82,16 @@ for (const type of ['f64', 'f32']) {
     assert.ok(error instanceof FluidNetworkError, `${type} ${name}`);
     assert.equal(error.name, 'FluidNetworkError');
     assert.equal(error.status, status, `${type} ${name} status`);
-    assert.equal(error.code, m.exports.rm_fluidnetwork_wasm_status_name ? error.code : '', `${type} ${name} code`);
-    assert.ok(error.code.length > 0, `${type} ${name} code text`);
+    assert.equal(error.code, 'invalid_input', `${type} ${name} code`);
     assert.equal(error.input, input, `${type} ${name} input`);
     assert.equal(typeof error.reason, 'string');
     assert.ok(error.message.includes(error.code) && error.message.includes(input), `${type} ${name} message`);
-    console.error(`probe ${type} ${name} ${error.status} ${error.code} ${error.input} ${error.reason}`);
   }
   // Invalid dispatch: an unknown function name is BAD_CALL, with no detail record read.
   const bad = thrown(api, 'no_such_function', []);
   assert.ok(bad instanceof FluidNetworkError);
   assert.equal(bad.status, STATUS.BAD_CALL);
-  assert.equal(bad.code, 'BAD_CALL');
+  assert.equal(bad.code, 'bad_call');
   assert.equal(bad.input, 'name');
   assert.equal(bad.reason, 'unknown function');
 }
