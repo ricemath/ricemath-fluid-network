@@ -808,6 +808,33 @@ fn recheck_report_and_followups_are_consistent() {
     }
 }
 
+#[test]
+fn public_item_inventory_matches_report() {
+    // Given the sources, when pub fn, Errors and Examples lines are counted, then report rows agree.
+    let report = include_str!("../docs/sverif/report.md");
+    assert!(report.contains("## Public item documentation inventory"));
+    assert!(report.contains("Upstream inventory: PROVENANCE.md"));
+    assert!(report.contains("`model::work_len` has no Errors section"));
+    let mut total = 0;
+    for module in "darcy demand eps gga headloss inp law linalg manning minor model pump tank"
+        .split_whitespace()
+    {
+        let src = fs::read_to_string(format!("{}/src/{module}.rs", env!("CARGO_MANIFEST_DIR")))
+            .expect("source");
+        let count = |p: &str| src.lines().filter(|l| l.starts_with(p)).count();
+        let row = format!(
+            "| {module} | {} | {} | {} |",
+            count("pub fn"),
+            count("/// # Errors"),
+            count("/// # Examples")
+        );
+        assert!(report.contains(&row), "report row differs: {row}");
+        total += count("pub fn");
+    }
+    assert_eq!(total, 34);
+    assert!(report.contains("34 items"));
+}
+
 fn route_rows(tag: &str) -> Vec<Vec<&'static str>> {
     let text = include_str!("sverif/generated/fresh_points.tsv");
     text.lines()
