@@ -347,6 +347,15 @@ int main(void)
     CHECK(rm_fluidnetwork_error_kind(1030) == RM_FLUIDNETWORK_NULL_POINTER);
     CHECK(strcmp(rm_fluidnetwork_error_kind_name(1030), "null_pointer") == 0);
     CHECK(strcmp(rm_fluidnetwork_error_kind_name(255), "unknown") == 0);
+    /* ABI-only kinds: decoding of codes 7 and 8 is checked here. No C call in this file reaches the
+       panic path (a caught internal panic) or the unknown-error path (a core error variant the
+       binding does not know); a kind-name check does not trigger either path. */
+    CHECK(rm_fluidnetwork_error_kind(7) == RM_FLUIDNETWORK_PANIC);
+    CHECK(strcmp(rm_fluidnetwork_error_kind_name(7), "panic") == 0);
+    CHECK(rm_fluidnetwork_error_kind(8) == RM_FLUIDNETWORK_UNKNOWN_ERROR);
+    CHECK(strcmp(rm_fluidnetwork_error_kind_name(8), "unknown") == 0);
+    CHECK(rm_fluidnetwork_error_kind(1024 + 7) == RM_FLUIDNETWORK_PANIC);
+    CHECK(strcmp(rm_fluidnetwork_error_kind_name(1024 + 8), "unknown") == 0);
     CHECK(strlen(rm_fluidnetwork_version()) > 0);
     printf("%u checks\n", checks);
     return failed;
