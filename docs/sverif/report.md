@@ -43,7 +43,7 @@ Evidence below describes numerical checks; other routes remain SKIPPED.
 | D2.19 | yes | tests/sverif.rs: gga_solve: six fresh two-junction loop networks, all heads and flows replayed against the 60-digit gradient oracle |
 | D2.20 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D2.21 | yes | tests/sverif.rs: eps_run: six fresh reservoir/tank/junction models, three hydraulic steps with changing demand factors; every head, flow, initial and final level replayed against route O |
-| D2.22 | yes | tests/sverif.rs: inp_counts and inp_read: six fresh ASCII texts encoded in TSV, all six supported sections; every count and numeric field, all IDs, options and open/closed statuses checked |
+| D2.22 | yes | tests/sverif.rs: inp_counts and inp_read: six fresh ASCII texts encoded in TSV, all six supported sections; every count and numeric field, options and open/closed statuses checked |
 | D2.23 | yes | tests/sverif.rs: flow_unit_factor: tests/inp.rs replays all ten fixed unit variants against the exact-definition oracle; fixed codes are not fresh inputs |
 | D2.24 | SKIPPED | tests/sverif.rs: Six fresh SPD solves pass in both types; tests/linalg.rs covers workspace and pivot checks. Integer-size overflow behavior remains SKIPPED in this row |
 | D3.1 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
@@ -113,7 +113,7 @@ Evidence below describes numerical checks; other routes remain SKIPPED.
 | D7.4 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D7.5 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D7.6 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D7.7 | yes | fresh_points.tsv header names script, UTC date, actual mpmath version and bounds; generator normalizes fixture vector indices and excludes numeric fixture/data calls; fixed unit codes are disclosed as repeats |
+| D7.7 | yes | fresh_points.tsv header names script, UTC date, actual mpmath version and bounds; generator normalizes fixture vector indices and excludes numeric fixture/data calls |
 | D7.8 | SKIPPED | Current extension gate passed all checks before the XLL Wine harness, then Wine could not create its server directory under read-only /run/user/1000; no current GATE GREEN is claimed |
 
 ## Findings
@@ -122,8 +122,8 @@ F1 (grade B): all statements marked SKIPPED above were not checked. Reason: time
 
 ## Tools that were missing
 
-- mpmath: current run used an available local 1.3.0 package; no download or package source inspection.
-- fluids, numpy, scipy: SKIPPED, no upstream source given, so the upstream column holds `-`.
+- mpmath/numpy: cached wheels used without network access.
+- fluids, scipy: SKIPPED, no upstream source given, so the upstream column holds `-`.
 - cargo public-api: SKIPPED, not installed.
 - cargo llvm-cov: installed, but not run (coverage is not correctness evidence): SKIPPED.
 - Binding replay tests (capi, go, python, D5): SKIPPED, not read in this run.
