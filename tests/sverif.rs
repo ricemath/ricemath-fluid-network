@@ -246,6 +246,35 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     Ok(out)
 }
 
+/// Output-class ends of the network outputs; a scalar function scales each output by itself.
+fn class_ends(function: &str) -> &'static [usize] {
+    match function {
+        "gga_solve" => &[2, 5],
+        "eps_run" => &[3, 9, 13],
+        _ => &[],
+    }
+}
+
+/// The multiplier k and the scale of output `i`: scalar k=256 on abs(o), network k=16384 on the
+/// largest magnitude of the output class.
+fn k_and_scale(function: &str, o: &[f64], i: usize) -> (f64, f64) {
+    let ends = class_ends(function);
+    let mut start = 0;
+    let mut scale = o[i].abs();
+    for &end in ends {
+        if (start..end).contains(&i) {
+            scale = o[start..end].iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        }
+        start = end;
+    }
+    (if ends.is_empty() { 256.0 } else { 16384.0 }, scale)
+}
+
+fn bound(function: &str, o: &[f64], i: usize, eps: f64, tiny: f64) -> f64 {
+    let (k, scale) = k_and_scale(function, o, i);
+    k * (eps * scale + tiny)
+}
+
 /// PLAN.md bounds: scalar k=256; network k=16384 with scales per output class.
 fn replay<T: Float>() {
     let eps = T::EPSILON.to_f64();
@@ -264,21 +293,7 @@ fn replay<T: Float>() {
                 "{} nonfinite output",
                 p.function
             );
-            let ends: &[usize] = match p.function.as_str() {
-                "gga_solve" => &[2, 5],
-                "eps_run" => &[3, 9, 13],
-                _ => &[],
-            };
-            let mut start = 0;
-            let mut scale = o.abs();
-            for &end in ends {
-                if (start..end).contains(&i) {
-                    scale = p.o[start..end].iter().fold(0.0_f64, |m, v| m.max(v.abs()));
-                }
-                start = end;
-            }
-            let k = if ends.is_empty() { 256.0 } else { 16384.0 };
-            let bound = k * (eps * scale + tiny);
+            let bound = bound(&p.function, &p.o, i, eps, tiny);
             let err = (y.to_f64() - o).abs();
             if err > bound {
                 failures.push(format!(
@@ -1141,4 +1156,259 @@ fn reader_lexical_and_error_cases() {
         Err(Error::Parse { line: 4, .. })
     ));
     assert!(matches!(count("[JUNCTIONS]\n[END]\nj"), Ok((0, 0, 0, 0))));
+}
+
+/// The isolated acceptance check: the replay bound applied to a candidate output vector.
+fn accepted<T: Float>(function: &str, got: &[f64], o: &[f64]) -> bool {
+    let eps = T::EPSILON.to_f64();
+    let tiny = T::MIN_POSITIVE.to_f64();
+    got.len() == o.len()
+        && got
+            .iter()
+            .enumerate()
+            .all(|(i, y)| (y - o[i]).abs() <= bound(function, o, i, eps, tiny))
+}
+
+fn as_f64<T: Float>(v: &[T]) -> Vec<f64> {
+    v.iter().map(|x| x.to_f64()).collect()
+}
+
+/// The largest error of a type over all points of a function, in units of eps * scale + tiny.
+fn needed<T: Float>(p: &Point) -> f64 {
+    let a: Vec<T> = p.args.iter().map(|&v| T::from_f64(v)).collect();
+    let got = as_f64(&oracle_call(&p.function, &a).expect("call"));
+    let eps = T::EPSILON.to_f64();
+    let tiny = T::MIN_POSITIVE.to_f64();
+    got.iter().enumerate().fold(0.0_f64, |m, (i, y)| {
+        let (_, scale) = k_and_scale(&p.function, &p.o, i);
+        m.max((y - p.o[i]).abs() / (eps * scale + tiny))
+    })
+}
+
+struct Audit {
+    name: String,
+    k: f64,
+    class: &'static str,
+    f64_need: f64,
+    f32_need: f64,
+}
+
+fn audit_rows() -> Vec<Audit> {
+    let mut rows: Vec<Audit> = Vec::new();
+    for p in points() {
+        let (f64_need, f32_need) = (needed::<f64>(&p), needed::<f32>(&p));
+        if let Some(row) = rows.iter_mut().find(|r| r.name == p.function) {
+            row.f64_need = row.f64_need.max(f64_need);
+            row.f32_need = row.f32_need.max(f32_need);
+        } else {
+            rows.push(Audit {
+                k: k_and_scale(&p.function, &p.o, 0).0,
+                class: if class_ends(&p.function).is_empty() {
+                    "abs(o)"
+                } else {
+                    "class max"
+                },
+                name: p.function,
+                f64_need,
+                f32_need,
+            });
+        }
+    }
+    rows
+}
+
+fn report_section(title: &str) -> &'static str {
+    let report = include_str!("../docs/sverif/report.md");
+    let start = report
+        .find(title)
+        .unwrap_or_else(|| panic!("report lacks {title}"));
+    let rest = &report[start + title.len()..];
+    &rest[..rest.find("\n## ").unwrap_or(rest.len())]
+}
+
+fn row<'a>(section: &'a str, name: &str) -> &'a str {
+    let head = format!("| {name} |");
+    section
+        .lines()
+        .find(|l| l.starts_with(&head))
+        .unwrap_or_else(|| panic!("no report row for {name}"))
+}
+
+#[test]
+fn bound_audit_records_each_scale_and_every_mismatch() {
+    // Given per-spec bounds and output classes, when the fresh points replay, then the report
+    // records each function's bound and scale class and every unresolved mismatch.
+    let section = report_section("## Bound audit (R2-6)");
+    let rows = audit_rows();
+    assert_eq!(rows.len(), 31, "fresh functions");
+    let mut mismatches = Vec::new();
+    for r in &rows {
+        eprintln!(
+            "| {} | {} | {} | {:.1} | {:.1} |",
+            r.name, r.k, r.class, r.f64_need, r.f32_need
+        );
+        let line = row(section, &r.name);
+        assert!(line.contains(&format!("| {} |", r.k)), "{}: k", r.name);
+        assert!(
+            line.contains(&format!("| {} |", r.class)),
+            "{}: class",
+            r.name
+        );
+        if r.f64_need > r.k || r.f32_need > r.k {
+            mismatches.push(r.name.clone());
+        }
+    }
+    if mismatches.is_empty() {
+        assert!(section.contains("Unresolved mismatches: none."));
+    }
+    for name in mismatches {
+        assert!(section.contains(&format!("Unresolved mismatch: {name}")));
+    }
+}
+
+const SLOPED: [&str; 7] = [
+    "hazen_williams_loss",
+    "darcy_weisbach_loss",
+    "manning_loss",
+    "minor_loss",
+    "colebrook_friction_factor",
+    "pipe_loss",
+    "emitter_flow",
+];
+
+fn with_first(got: &[f64], x: f64) -> Vec<f64> {
+    let mut w = got.to_vec();
+    w[0] = x;
+    w
+}
+
+/// Wrong-branch candidates: another friction law, the other flow regime, another pipe law.
+fn branches<T: Float>(function: &str, a: &[T], got: &[f64], o: &[f64]) -> Vec<Vec<f64>> {
+    match function {
+        "colebrook_friction_factor" | "churchill_friction_factor" | "haaland_friction_factor" => [
+            churchill(a[0], a[1]).expect("churchill").to_f64(),
+            haaland(a[0], a[1]).expect("haaland").to_f64(),
+            colebrook(a[0], a[1]).expect("colebrook")[0].to_f64(),
+        ]
+        .into_iter()
+        .filter(|x| x.to_bits() != got[0].to_bits())
+        .map(|x| with_first(got, x))
+        .collect(),
+        "darcy_friction_factor" => {
+            let mut v = vec![vec![64.0 / a[0].to_f64()]];
+            v.extend(colebrook(a[0], a[1]).ok().map(|x| vec![x[0].to_f64()]));
+            v.extend(haaland(a[0], a[1]).ok().map(|x| vec![x.to_f64()]));
+            let n = v.iter().filter(|w| accepted::<T>(function, w, o)).count();
+            assert!(n <= 1, "both regimes accepted");
+            v.retain(|w| !accepted::<T>(function, w, o));
+            assert!(!v.is_empty(), "no regime rejected");
+            v
+        }
+        "pipe_loss" => {
+            let mut b = a.to_vec();
+            let law = u8::try_from(int(a[0])).expect("law");
+            b[0] = T::from_f64(f64::from((law + 1) % 3));
+            vec![as_f64(&oracle_call("pipe_loss", &b).expect("other law"))]
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn faults<T: Float>() -> [usize; 4] {
+    let mut counts = [0_usize; 4];
+    let wide = T::EPSILON.to_f64() == f64::EPSILON;
+    for p in points() {
+        let f = p.function.as_str();
+        let a: Vec<T> = p.args.iter().map(|&v| T::from_f64(v)).collect();
+        let got = as_f64(&oracle_call(f, &a).expect("call"));
+        assert!(accepted::<T>(f, &got, &p.o), "{f} baseline");
+        // Wrong sign: every output negated.
+        if p.o.iter().any(|&v| v != 0.0) {
+            let wrong: Vec<f64> = got.iter().map(|v| -v).collect();
+            assert!(!accepted::<T>(f, &wrong, &p.o), "{f} sign");
+            counts[0] += 1;
+        }
+        // Wrong derivative: the slope without its exponent factor (halved) or off by 1e-3.
+        if SLOPED.contains(&f) && p.o[1] != 0.0 {
+            for factor in [0.5, 1.001] {
+                let mut wrong = got.clone();
+                wrong[1] *= factor;
+                assert!(!accepted::<T>(f, &wrong, &p.o), "{f} slope");
+                counts[1] += 1;
+            }
+        }
+        for wrong in branches(f, &a, &got, &p.o) {
+            assert!(!accepted::<T>(f, &wrong, &p.o), "{f} branch");
+            counts[2] += 1;
+        }
+        // Unstable form: a form that loses precision (f32 arithmetic) fails the f64 bound.
+        if wide {
+            let a32: Vec<f32> = p.args.iter().map(|&v| t::<f32>(v)).collect();
+            let low = as_f64(&oracle_call(f, &a32).expect("f32"));
+            if low != got {
+                assert!(!accepted::<T>(f, &low, &p.o), "{f} unstable");
+                counts[3] += 1;
+            }
+        }
+    }
+    eprintln!("rejected sign/slope/branch/unstable: {counts:?}");
+    counts
+}
+
+#[test]
+fn isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms() {
+    // Given deliberately wrong results, when the replay bound checks them, then each is rejected
+    // without a change to production code.
+    let wide = faults::<f64>();
+    let narrow = faults::<f32>();
+    for c in [wide, narrow] {
+        assert!(c[0] >= 150 && c[1] >= 60 && c[2] >= 30, "{c:?}");
+    }
+    assert!(wide[3] >= 150, "{wide:?}");
+}
+
+fn ignored_tests() -> Vec<String> {
+    let marker = concat!("#[", "ignore");
+    let mut ignored = Vec::new();
+    for dir in ["tests", "src", "capi/tests", "capi/src", "wasm/src"] {
+        let path = format!("{}/{dir}", env!("CARGO_MANIFEST_DIR"));
+        for entry in fs::read_dir(&path).into_iter().flatten().flatten() {
+            let text = fs::read_to_string(entry.path()).unwrap_or_default();
+            let lines: Vec<&str> = text.lines().collect();
+            for (i, l) in lines.iter().enumerate() {
+                if l.trim_start().starts_with(marker) {
+                    let f = lines[i + 1..].iter().find(|x| x.contains("fn "));
+                    ignored.push(f.map_or(String::new(), |x| x.trim().to_string()));
+                }
+            }
+        }
+    }
+    ignored
+}
+
+#[test]
+fn route_coverage_and_ignored_tests_are_recorded() {
+    // Given O/S/X/P coverage and ignored tests, when the report is read, then every function has
+    // route evidence or an exception, and each ignored test names an open finding.
+    let section = report_section("## Route coverage (R2-6)");
+    let mut names: Vec<String> = points().into_iter().map(|p| p.function).collect();
+    names.dedup();
+    names.extend(["version", "work_len", "flow_unit_factor", "check_slices"].map(String::from));
+    for name in &names {
+        let line = row(section, name);
+        assert!(
+            (line.contains("O:") && line.contains("P:")) || line.contains("exception:"),
+            "{name}: no route evidence"
+        );
+    }
+    let ignored = ignored_tests();
+    if ignored.is_empty() {
+        assert!(section.contains("Ignored tests: none."));
+    }
+    for f in ignored {
+        let named = section.lines().find(|l| {
+            l.starts_with("Ignored test `") && l.split('`').nth(1).is_some_and(|n| f.contains(n))
+        });
+        assert!(named.is_some_and(|l| l.contains("open finding F")), "{f}");
+    }
 }
