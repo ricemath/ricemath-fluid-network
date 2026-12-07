@@ -114,10 +114,6 @@ fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     })
 }
 
-fn number<T: Float>(v: usize) -> T {
-    T::from_f64(f64::from(u32::try_from(v).unwrap()))
-}
-
 fn solve_network<T: Float>(a: &[T]) -> Result<Vec<T>, Error> {
     let d = common::network(a);
     let mut work = vec![T::ZERO; work_len(d.junctions.len(), d.pipes.len())];
@@ -174,6 +170,7 @@ fn solve_eps<T: Float>(a: &[T]) -> Result<Vec<T>, Error> {
 }
 
 fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
+    let number = |v| T::from_f64(f64::from(u32::try_from(v).unwrap()));
     let bytes: Vec<u8> = a.iter().map(|&v| u8::try_from(int(v)).unwrap()).collect();
     let text = String::from_utf8(bytes).unwrap();
     let c = inp_counts(&text)?;
@@ -209,24 +206,18 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
         assert!(text.contains(ids[0]));
     }
     let (j, r, t, p) = (junctions[0], reservoirs[0], tanks[0], pipes[0]);
+    macro_rules! fields {
+        ($obj:ident; $($field:ident),+) => { vec![$($obj.$field),+] };
+    }
     Ok([
         vec![j.elevation, j.demand, r.head],
-        vec![
-            t.elevation,
-            t.init_level,
-            t.min_level,
-            t.max_level,
-            t.diameter,
-        ],
-        vec![
-            number(p.start),
-            number(p.end),
-            p.length,
-            p.diameter,
-            p.roughness,
-            p.minor_loss,
-            number(usize::from(p.open)),
-        ],
+        fields!(t; elevation, init_level, min_level, max_level, diameter),
+        [
+            vec![number(p.start), number(p.end)],
+            fields!(p; length, diameter, roughness, minor_loss),
+            vec![number(usize::from(p.open))],
+        ]
+        .concat(),
         vec![
             number(options.units as usize),
             number(options.headloss as usize),
@@ -359,6 +350,13 @@ fn emitter_is_zero_at_and_below_zero_pressure() {
 #[test]
 fn remaining_functions_have_fresh_points() {
     // Given the generated TSV, when coverage is counted, then every remaining API has six calls.
+    assert!(
+        common::replay::<f64, _>("hazen_williams_resistance", |a| {
+            hazen_williams_resistance(a[0], a[1], a[2])
+        })
+        .counts()
+        .0 > 0
+    );
     let all = points();
     for name in "colebrook_friction_factor churchill_friction_factor haaland_friction_factor
         pump_curve_three_points pump_gain pump_flow_at_head pressure_demand
@@ -372,16 +370,4 @@ fn remaining_functions_have_fresh_points() {
             "missing {name}"
         );
     }
-}
-
-#[test]
-fn shared_decoder_fixture_control() {
-    // Keep the shared fixture reader and all its decoder controls exercised in this test crate.
-    assert!(
-        common::replay::<f64, _>("hazen_williams_resistance", |a| {
-            hazen_williams_resistance(a[0], a[1], a[2])
-        })
-        .counts()
-        .0 > 0
-    );
 }
