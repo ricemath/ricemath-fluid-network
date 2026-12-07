@@ -30,7 +30,6 @@ use ricemath_fluid_network::{
     FixedHead, Junction, Law, Network, Options, Pipe, Tank, gga_solve, pipe_loss, work_len,
 };
 
-/// One function call of the tsv: the arguments and the oracle values of each output.
 struct Point {
     function: String,
     args: Vec<f64>,
@@ -158,8 +157,6 @@ fn call_model<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
     })
 }
 
-/// The route tolerance of `tests/common/mod.rs`: `k * (eps * scale + tiny)`, with the
-/// largest `k` of the fixture files (256) and the scale `|o|`.
 fn replay<T: Float>() {
     let eps = T::EPSILON.to_f64();
     let tiny = T::MIN_POSITIVE.to_f64();
@@ -217,7 +214,6 @@ macro_rules! error_cases {
     ($($call:expr => $pattern:pat,)*) => { $(assert!(matches!($call, $pattern));)* };
 }
 
-/// Every flattened public argument has a valid baseline and its contract error name.
 macro_rules! argument_cases {
     ($($name:literal: [$($value:expr),*] => $names:expr;)*) => {
         vec![$(($name, vec![$($value),*], $names)),*]
@@ -261,7 +257,6 @@ fn cases() -> Vec<(&'static str, Vec<f64>, Vec<&'static str>)> {
 }
 
 fn nonfinite_matrix<T: Float>() {
-    // Given each argument alone is nonfinite, when called, then its contract name is returned.
     for (function, args, names) in cases() {
         let baseline: Vec<T> = args.iter().map(|&v| T::from_f64(v)).collect();
         assert!(call(function, &baseline).is_ok(), "baseline {function}");
@@ -338,7 +333,6 @@ macro_rules! domains {
     };
 }
 
-/// Independent finite-domain classification; queries are checked after their containers.
 fn in_domain(function: &str, a: &[f64]) -> bool {
     let positive = |indices: &[usize]| indices.iter().all(|&i| a[i] > 0.);
     domains! { function;
@@ -363,8 +357,6 @@ fn in_domain(function: &str, a: &[f64]) -> bool {
 }
 
 fn finite_matrix<T: Float>(tiny: f64, largest: f64) {
-    // Given signed zeros, subnormals and finite extremes, when one argument changes,
-    // then domain rejection is distinct from numerical NoValue and all outputs are finite.
     for (function, args, _) in cases().into_iter().filter(|(name, _, _)| *name != "gga") {
         for i in 0..args.len() {
             for value in [0., -0., -1., tiny, -tiny, largest, -largest] {
@@ -399,7 +391,6 @@ macro_rules! equivalences {
 }
 
 fn loss_properties<T: Float>() {
-    // D4.1-6,13: fresh sweeps use symmetries, scaling and independent differences.
     for q in [0.00013, 0.0073, 0.041, 0.19].map(t::<T>) {
         for name in [
             "hazen_williams_loss",
@@ -491,7 +482,6 @@ fn friction_properties<T: Float>() {
 }
 
 fn storage_and_pump_properties<T: Float>() {
-    // D4.7-12: fitted points, inverse derivatives, affinity and volume balances.
     let points = [[t::<T>(0.), t(43.)], [t(0.017), t(37.)], [t(0.034), t(19.)]];
     let curve = three_points(points).unwrap();
     for [q, h] in points {
@@ -565,7 +555,6 @@ fn fresh_storage_and_pump_properties_both_types() {
 }
 
 fn boundaries<T: Float>() {
-    // D3.3,6-17: Given endpoint and adjacent inputs, then the documented branches apply.
     for knot in [2000., 4000.].map(t::<T>) {
         let delta = knot * t(0.001);
         let left = darcy_factor(knot - delta, t(0.002)).unwrap();
@@ -664,7 +653,6 @@ fn endpoint_branches_both_types() {
 
 #[test]
 fn representable_loss_survives_resistance_overflow() {
-    // D3.4-5: independent log formula is finite even though the f32 resistance overflows.
     let (q, length, diameter, c) = (1e-20_f64, 73., 5e-9, 117.);
     error_cases! { hazen_resistance( f32::from_f64(length), f32::from_f64(diameter), f32::from_f64(c) ) => Err(Error::NoValue { .. }), };
     let n = 1. / 0.54;
@@ -694,7 +682,6 @@ fn solve<T: Float>(net: &Network<'_, T>, options: &Options<T>) -> Result<(Vec<T>
 }
 
 fn network_properties<T: Float>() {
-    // D3.18-20,23 and D4.14: independent continuity and energy residuals, all errors.
     let junctions = [Junction {
         elevation: t::<T>(17.),
         demand: t(0.017),
@@ -792,7 +779,6 @@ fn run_eps<T: Float>(
 
 fn eps_checks<T: Float>() {
     use ricemath_fluid_network::eps::EpsModel;
-    // D3.21 and D4.15: first-step independent solve and subsequent storage balance.
     let j = [Junction {
         elevation: t::<T>(17.),
         demand: t(0.017),
