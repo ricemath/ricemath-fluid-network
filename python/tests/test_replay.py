@@ -280,13 +280,12 @@ def structured_arguments(name: str, slots: Slots) -> list:
     return head + slots.rest()
 
 
-def compare_row(row: list[str]) -> str:
-    """Call one row using fresh storage; return an empty string or a diagnostic."""
+def compare_row(row: list[str], layer: ModuleType = api) -> str:
+    """Call one row through `layer` using fresh storage; return an empty string or a diagnostic."""
     name = tuple(FUNCTIONS)[int(row[2])]
-    function, integers = FUNCTIONS[name]
+    _, integers = FUNCTIONS[name]
     suffix = "_f32" if row[1] == "f32" else ""
-    if suffix:
-        function = getattr(api, name + suffix)
+    function = getattr(layer, name + suffix)
     values = decode_bits(row[4])
     for position in integers:
         assert int(values[position]) == values[position]
@@ -300,18 +299,29 @@ def compare_row(row: list[str]) -> str:
         results = (
             collect(result) if collect else list(result) if isinstance(result, tuple) else [result]
         )
-    except api.FluidNetworkError as error:
+    except layer.FluidNetworkError as error:
         status, detail = error.status, error.name or "-"
     actual = (encode_bits(results), status, detail)
     expected = (row[5], int(row[6]), row[7])
     return "" if actual == expected else f"{row[1]} {name} case {row[3]}: {actual} != {expected}"
 
 
-def test_fixture_rows_replay() -> None:
-    """Given reference rows, when replayed, then bits, status and detail match."""
+def pyo3_rows() -> list[list[str]]:
+    """Return the reference rows of every function that the pyo3 module binds, in both precisions."""
+    names = tuple(FUNCTIONS)
+    return [
+        row for row in read_rows() if hasattr(native_pyo3, names[int(row[2])] + row[1][3:] * 0)
+    ]
+
+
+@pytest.mark.parametrize("layer", ["ctypes", "pyo3"])
+def test_fixture_rows_replay(layer: str) -> None:
+    """Given reference rows, when replayed through a layer, then bits, status and detail match."""
+    module, rows = (api, read_rows()) if layer == "ctypes" else (native_pyo3, pyo3_rows())
+    assert {row[1] for row in rows} == {"f64", "f32"}, "both precisions are replayed"
     differences = []
-    for row in read_rows():
-        difference = compare_row(row)
+    for row in rows:
+        difference = compare_row(row, module)
         if difference and len(differences) < 10:
             differences.append(difference)
     assert not differences, "\n".join(differences)
