@@ -924,3 +924,221 @@ fn work_len_matches_checked_integer_sizes_and_overflow_stays_outside() {
     }
     assert!(fits >= 10 && over >= 3);
 }
+
+fn first_invalid<V: core::fmt::Debug>(r: Result<V, Error>) -> &'static str {
+    match r {
+        Err(Error::InvalidInput { name, .. }) => name,
+        other => panic!("expected InvalidInput, got {other:?}"),
+    }
+}
+
+fn edge_overflow<T: Float>() {
+    // Given a finite input whose result exceeds the type, then NoValue (not a wrong finite value).
+    let big = T::MAX;
+    assert!(matches!(
+        minor_loss(big, t(0.27), t(1.7)),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        hazen_loss(big, t(73.), t(0.27), t(117.)),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        manning_loss(big, t(73.), t(0.27), t(0.013)),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        emitter_flow(big, t(1.), t(big.to_f64().min(1e30))),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        pump_gain([t(4.), t(1.), t(2.)], t(1.), big),
+        Err(Error::NoValue { .. })
+    ));
+}
+
+#[test]
+fn per_function_result_overflow_both_types() {
+    edge_overflow::<f64>();
+    edge_overflow::<f32>();
+}
+
+fn knot_slopes<T: Float>() {
+    // Given pressure exactly at either knot, then the slope is the one-sided value (zero outside
+    // the open interval), and inside it is exponent * required * x^(exponent-1) / width.
+    for exponent in [1., 0.5, 2.] {
+        let at = |p: f64| pressure_demand(t::<T>(0.01), t(5.), t(25.), t(p), t(exponent)).unwrap();
+        assert_eq!(at(5.), [T::ZERO, T::ZERO]);
+        assert_eq!(at(4.)[1], T::ZERO);
+        assert_eq!(at(25.), [t(0.01), T::ZERO]);
+        assert_eq!(at(26.)[1], T::ZERO);
+    }
+    let [q, s] = pressure_demand(t::<T>(0.01), t(5.), t(25.), t(15.), t(1.)).unwrap();
+    close(q, t(0.005));
+    close(s, t(0.0005));
+    // exponent one, zero pressure: value and slope are zero, no NaN from 0^0.
+    assert_eq!(
+        emitter_flow(t::<T>(0.3), t(1.), T::ZERO).unwrap(),
+        [T::ZERO, T::ZERO]
+    );
+    let [q, s] = emitter_flow(t::<T>(0.3), t(1.), t(4.)).unwrap();
+    close(q, t(1.2));
+    close(s, t(0.3));
+}
+
+#[test]
+fn one_sided_knot_slopes_and_exponent_one_zero_flow() {
+    knot_slopes::<f64>();
+    knot_slopes::<f32>();
+}
+
+fn colebrook_domains<T: Float>() {
+    // Endpoints of the documented domain: re >= 4000, rel_roughness in [0, 1].
+    for (re, rel) in [(4000., 0.), (4000., 1.), (1e8, 0.), (1e8, 1.)] {
+        let [f, s] = colebrook(t::<T>(re), t(rel)).unwrap();
+        assert!(f.to_f64() > 0. && f.to_f64() < 1. && s.to_f64() <= 0.);
+    }
+    assert_eq!(first_invalid(colebrook(t::<T>(3999.), t(2.))), "re");
+    assert_eq!(
+        first_invalid(colebrook(t::<T>(4000.), t(1.0001))),
+        "rel_roughness"
+    );
+    assert_eq!(
+        first_invalid(colebrook(t::<T>(4000.), t(-0.0001))),
+        "rel_roughness"
+    );
+    assert_eq!(first_invalid(colebrook(t::<T>(f64::INFINITY), t(0.))), "re");
+}
+
+#[test]
+fn colebrook_endpoint_domains() {
+    colebrook_domains::<f64>();
+    colebrook_domains::<f32>();
+}
+
+fn near_equal_fit<T: Float>() {
+    // Given nearly equal heads or flows, the fit stays finite and reproduces its own points.
+    let pts = [[0., 10.], [1., 5.], [1.001, 4.9999]].map(|[q, h]| [t::<T>(q), t(h)]);
+    let [h0, r, c] = three_points(pts).unwrap();
+    close(h0, t(10.));
+    let back = pump_gain([h0, r, c], t(1.), pts[1][0]).unwrap()[0].to_f64();
+    assert!((back - 5.).abs() < 1e-3, "{back}");
+    // Equal heads are outside h0 > h1 > h2.
+    let flat = [[0., 10.], [1., 5.], [2., 5.]].map(|[q, h]| [t::<T>(q), t(h)]);
+    assert_eq!(first_invalid(three_points(flat)), "points");
+    let flat = [[0., 10.], [1., 10.], [2., 5.]].map(|[q, h]| [t::<T>(q), t(h)]);
+    assert_eq!(first_invalid(three_points(flat)), "points");
+}
+
+#[test]
+fn near_equal_head_fits() {
+    near_equal_fit::<f64>();
+    near_equal_fit::<f32>();
+}
+
+#[test]
+fn curve_errors_come_before_query_errors() {
+    // Given a bad curve and a bad query at once, then the curve is named first.
+    let bad: [[f64; 2]; 2] = [[2., 1.], [1., 3.]];
+    let nan = f64::NAN;
+    assert_eq!(first_invalid(curve_volume(&bad, nan)), "curve");
+    assert_eq!(first_invalid(curve_level(&bad, nan)), "curve");
+    assert_eq!(first_invalid(curve_step(&bad, nan, nan, -1.)), "curve");
+    assert_eq!(first_invalid(curve_fill_time(&bad, nan, nan)), "curve");
+    assert_eq!(first_invalid(curve_volume(&[[1., 2.]], nan)), "curve");
+    // A good curve with a bad query names the query, in signature order.
+    let good = [[1., 2.], [3., 8.]];
+    assert_eq!(first_invalid(curve_volume(&good, nan)), "level");
+    assert_eq!(first_invalid(curve_volume(&good, 0.5)), "level");
+    assert_eq!(first_invalid(curve_level(&good, 9.)), "volume");
+    assert_eq!(first_invalid(curve_step(&good, nan, nan, -1.)), "level");
+    assert_eq!(first_invalid(curve_step(&good, 2., nan, -1.)), "inflow");
+    assert_eq!(first_invalid(curve_step(&good, 2., 1., 0.)), "dt");
+}
+
+#[test]
+fn topology_validation_names_the_first_field() {
+    // Given invalid topology, then the first documented field is named.
+    let j = [Junction {
+        elevation: 1.,
+        demand: 0.,
+    }];
+    let f = [FixedHead { head: 50. }];
+    let mk = |start, end| Pipe {
+        start,
+        end,
+        length: 100.,
+        diameter: 0.2,
+        roughness: 120.,
+        minor_loss: 0.,
+        open: true,
+    };
+    let check = |j: &[Junction<f64>], f: &[FixedHead<f64>], p: &[Pipe<f64>]| {
+        first_invalid(
+            Network {
+                junctions: j,
+                fixed: f,
+                pipes: p,
+            }
+            .check()
+            .map(|()| 0),
+        )
+    };
+    let bad_j = [Junction {
+        elevation: f64::NAN,
+        demand: 0.,
+    }];
+    // Bad junction and empty fixed set together: junctions come first.
+    assert_eq!(check(&bad_j, &[], &[]), "junctions");
+    assert_eq!(check(&j, &[], &[]), "fixed");
+    assert_eq!(
+        check(
+            &j,
+            &[FixedHead {
+                head: f64::INFINITY
+            }],
+            &[mk(0, 9)]
+        ),
+        "fixed"
+    );
+    assert_eq!(check(&j, &f, &[]), "pipes");
+    assert_eq!(check(&j, &f, &[mk(0, 2)]), "pipes");
+    assert_eq!(check(&j, &f, &[mk(1, 1)]), "pipes");
+    assert_eq!(check(&j, &f, &[mk(1, 0), mk(0, 5)]), "pipes");
+    assert!(
+        Network {
+            junctions: &j,
+            fixed: &f,
+            pipes: &[mk(1, 0)]
+        }
+        .check()
+        .is_ok()
+    );
+}
+
+#[test]
+fn reader_lexical_and_error_cases() {
+    // Given edge text, then inp_counts reports the documented counts or the line of the error.
+    let count = |s: &str| inp_counts(s).map(|c| (c.junctions, c.reservoirs, c.tanks, c.pipes));
+    assert_eq!(count(""), Ok((0, 0, 0, 0)));
+    assert_eq!(count("; only a comment\n\n   \t\n"), Ok((0, 0, 0, 0)));
+    assert_eq!(
+        count("[junctions]\n j1 2 ; c\n\tj2 3\n[End]\n[PIPES]\np"),
+        Ok((2, 0, 0, 0))
+    );
+    assert_eq!(
+        count("[Reservoirs]\r\nr 5\r\n[TANKS]\r\nt 1"),
+        Ok((0, 1, 1, 0))
+    );
+    assert_eq!(count("[VALVES]\nv 1\n[PIPES]\np 1"), Ok((0, 0, 0, 1)));
+    assert!(matches!(count("j 2"), Err(Error::Parse { line: 1, .. })));
+    assert!(matches!(
+        count("\n; c\n[JUNCTIONS\nj 2"),
+        Err(Error::Parse { line: 3, .. })
+    ));
+    assert!(matches!(
+        count("[JUNCTIONS]\nj 1\n[PIPES]\n[\n"),
+        Err(Error::Parse { line: 4, .. })
+    ));
+    assert!(matches!(count("[JUNCTIONS]\n[END]\nj"), Ok((0, 0, 0, 0))));
+}
