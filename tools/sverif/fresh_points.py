@@ -67,12 +67,23 @@ def f32(v: float) -> float:
 def fixture_inputs() -> set:
     """Return all (function, args) pairs of the fixture files."""
     seen = set()
-    for path in sorted((ROOT / "tests" / "fixtures").glob("values*.tsv")):
+    paths = sorted((ROOT / "tests" / "fixtures").glob("values*.tsv"))
+    paths += sorted((ROOT / "tests" / "data").glob("*.tsv"))
+    vectors = {"hazen_williams_loss", "darcy_weisbach_loss", "manning_loss", "minor_loss",
+               "pump_curve_one_point", "pump_curve_three_points", "pump_gain",
+               "pump_flow_at_head", "emitter_flow", "pressure_demand", "pipe_loss",
+               "colebrook_friction_factor"}
+    for path in paths:
         for line in path.read_text().splitlines():
             if line.startswith(("#", "function")):
                 continue
             cols = line.split("\t")
-            seen.add((cols[0], tuple(float(a) for a in cols[1].split(","))))
+            if len(cols) < 3 or cols[1] == "-":
+                continue
+            args = tuple(float(a) for a in cols[1].split(","))
+            if cols[0] in vectors:
+                args = args[1:]
+            seen.add((cols[0], args))
     return seen
 
 
@@ -322,7 +333,10 @@ def main() -> None:
         version = importlib.import_module("fluids").__version__
     today = dt.datetime.now(tz=dt.UTC).date()
     head = f"# generator: tools/sverif/fresh_points.py {today} mpmath {mpmath.__version__}"
-    lines = [f"{head} upstream {version}"]
+    lines = [f"{head} upstream {version}",
+             "# scalar bound: 256*(eps*abs(o)+tiny); network bound: "
+             "16384*(eps*max(abs(output class))+tiny), following PLAN.md",
+             "# flow_unit_factor enumerates all ten codes; codes are not fresh numerical inputs"]
     for name, cands in (draws(rng) | remaining_draws(rng)).items():
         kept = 0
         for raw in cands:
@@ -344,6 +358,10 @@ def main() -> None:
                 cell = mpmath.nstr(mpmath.mpf(int(v) if isinstance(v, bool) else v),
                                    17, strip_zeros=False)
                 lines.append("\t".join([name, str(i), shown, cell, up if i == 0 else "-"]))
+        required = 10 if name == "flow_unit_factor" else 6
+        if kept != required:
+            msg = f"{name}: expected {required} fresh calls, got {kept}"
+            raise ValueError(msg)
     Path(ns.out).write_text("\n".join(lines) + "\n")
 
 

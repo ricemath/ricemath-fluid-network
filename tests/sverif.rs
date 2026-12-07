@@ -264,7 +264,9 @@ fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
 }
 
 /// The route tolerance of `tests/common/mod.rs`: `k * (eps * scale + tiny)`, with the
-/// largest `k` of the fixture files (256) and the scale `|o|`.
+/// scalar bound uses k=256 and |o|. Networks use the existing fixture ceiling
+/// k=16384 and the largest magnitude within each output class (PLAN.md), since
+/// head subtraction and small loop flows amplify rounding error.
 fn replay<T: Float>() {
     let eps = T::EPSILON.to_f64();
     let tiny = T::MIN_POSITIVE.to_f64();
@@ -282,7 +284,22 @@ fn replay<T: Float>() {
                 "{} nonfinite output",
                 p.function
             );
-            let bound = 256.0 * (eps * o.abs() + tiny);
+            let (k, scale) = match p.function.as_str() {
+                "gga_solve" => {
+                    let class = if i < 2 { &p.o[..2] } else { &p.o[2..] };
+                    (16384.0, class.iter().fold(0.0_f64, |m, v| m.max(v.abs())))
+                }
+                "eps_run" => {
+                    let class = match i {
+                        0..3 => &p.o[..3],
+                        3..9 => &p.o[3..9],
+                        _ => &p.o[9..],
+                    };
+                    (16384.0, class.iter().fold(0.0_f64, |m, v| m.max(v.abs())))
+                }
+                _ => (256.0, o.abs()),
+            };
+            let bound = k * (eps * scale + tiny);
             let err = (y.to_f64() - o).abs();
             if err > bound {
                 failures.push(format!(
