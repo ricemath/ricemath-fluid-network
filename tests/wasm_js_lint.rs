@@ -68,7 +68,9 @@ fn fluid_network_js_has_no_listed_tsc_findings() {
     }
     let config =
         std::env::temp_dir().join(format!("fluid-network-lint-{}.json", std::process::id()));
-    let implementation = config.with_extension("js");
+    // .mjs: the copy has no package.json with "type": "module" next to it, and the wrapper
+    // uses import.meta, which only an ES module allows.
+    let implementation = config.with_extension("mjs");
     let declaration = json_path(&repo.join("wasm/js/fluid-network.js"));
     let checked_source = format!(
         "{}\n/** @type {{typeof import('{declaration}').load}} */\nconst checkedLoad = load;\nvoid checkedLoad;\n",
