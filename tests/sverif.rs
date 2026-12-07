@@ -2,6 +2,7 @@
 //! (f64 and f32) and the edge checks of the definitions of done in `docs/sverif/dod.md`.
 
 mod common;
+<<<<<<< HEAD
 
 use ricemath_fluid_network::darcy::{
     churchill_friction_factor as churchill, colebrook_friction_factor as colebrook,
@@ -28,6 +29,29 @@ use ricemath_fluid_network::tank::{
 use ricemath_fluid_network::{Error, Float};
 use ricemath_fluid_network::{
     FixedHead, Junction, Law, Network, Options, Pipe, Tank, gga_solve, pipe_loss, work_len,
+=======
+
+use common::{int, loss_pipe, tank};
+use std::fs;
+
+use ricemath_fluid_network::darcy::{
+    churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor,
+};
+use ricemath_fluid_network::darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
+use ricemath_fluid_network::demand::emitter_flow;
+use ricemath_fluid_network::headloss::{hazen_williams_loss, hazen_williams_resistance};
+use ricemath_fluid_network::manning::manning_loss;
+use ricemath_fluid_network::minor::minor_loss;
+use ricemath_fluid_network::pump::pump_curve_one_point;
+use ricemath_fluid_network::pump::{pump_curve_three_points, pump_flow_at_head, pump_gain};
+use ricemath_fluid_network::tank::{
+    curve_tank_fill_time, curve_tank_level, curve_tank_step, curve_tank_volume, pattern_factor,
+    tank_area, tank_fill_time, tank_step, tank_volume,
+};
+use ricemath_fluid_network::{
+    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Float, InpTables, Junction, Law, Options,
+    eps_run, gga_solve, inp_counts, inp_read, pipe_loss, pressure_demand, work_len,
+>>>>>>> origin/dev-001
 };
 
 struct Point {
@@ -42,20 +66,23 @@ fn points() -> Vec<Point> {
     let mut out: Vec<Point> = Vec::new();
     for line in text.lines().filter(|l| !l.starts_with('#')) {
         let c: Vec<&str> = line.split('\t').collect();
+        assert_eq!(c.len(), 5, "bad TSV row");
         let args: Vec<f64> = c[2].split(',').map(|v| v.parse().expect("arg")).collect();
-        let o: f64 = c[3].parse().expect("oracle");
-        match out.last_mut() {
-            Some(p) if p.function == c[0] && p.args == args => p.o.push(o),
-            _ => out.push(Point {
-                function: c[0].to_string(),
-                args,
-                o: vec![o],
-            }),
-        }
+        assert_eq!(c[1], "0", "first output index");
+        let o = c[3]
+            .split(',')
+            .map(|v| v.parse().expect("oracle"))
+            .collect();
+        out.push(Point {
+            function: c[0].to_string(),
+            args,
+            o,
+        });
     }
     out
 }
 
+<<<<<<< HEAD
 fn pipe_fields<T: Float>(a: &[T]) -> Pipe<T> {
     Pipe {
         start: 1,
@@ -84,9 +111,165 @@ fn call_network<T: Float>(a: &[T], run: bool) -> Result<Vec<T>, Error> {
     }
     Ok(vec![T::ZERO])
 }
+=======
+fn call<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
+    Ok(match function {
+        "hazen_williams_resistance" => vec![hazen_williams_resistance(a[0], a[1], a[2])?],
+        "hazen_williams_loss" => hazen_williams_loss(a[0], a[1], a[2], a[3])?.to_vec(),
+        "reynolds" => vec![reynolds(a[0], a[1], a[2])?],
+        "darcy_friction_factor" => vec![darcy_friction_factor(a[0], a[1])?],
+        "darcy_weisbach_loss" => darcy_weisbach_loss(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
+        "manning_loss" => manning_loss(a[0], a[1], a[2], a[3])?.to_vec(),
+        "minor_loss" => minor_loss(a[0], a[1], a[2])?.to_vec(),
+        "pump_curve_one_point" => pump_curve_one_point(a[0], a[1])?.to_vec(),
+        "emitter_flow" => emitter_flow(a[0], a[1], a[2])?.to_vec(),
+        "colebrook_friction_factor" => colebrook_friction_factor(a[0], a[1])?.to_vec(),
+        "churchill_friction_factor" => vec![churchill_friction_factor(a[0], a[1])?],
+        "haaland_friction_factor" => vec![haaland_friction_factor(a[0], a[1])?],
+        "pump_curve_three_points" => {
+            pump_curve_three_points([[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]])?.to_vec()
+        }
+        "pump_gain" => pump_gain([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
+        "pump_flow_at_head" => pump_flow_at_head([a[0], a[1], a[2]], a[3], a[4])?.to_vec(),
+        "pressure_demand" => pressure_demand(a[0], a[1], a[2], a[3], a[4])?.to_vec(),
+        "tank_area" => vec![tank_area(&tank(a))?],
+        "tank_volume" => vec![tank_volume(&tank(a), a[5])?],
+        "tank_step" => vec![tank_step(&tank(a), a[5], a[6], a[7])?],
+        "tank_fill_time" => vec![tank_fill_time(&tank(a), a[5], a[6])?],
+        "pattern_factor" => vec![pattern_factor(&a[1..4], a[4], a[5])?],
+        "curve_tank_volume" | "curve_tank_level" | "curve_tank_fill_time" | "curve_tank_step" => {
+            let curve: Vec<[T; 2]> = a[1..7].chunks_exact(2).map(|p| [p[0], p[1]]).collect();
+            vec![match function {
+                "curve_tank_volume" => curve_tank_volume(&curve, a[7])?,
+                "curve_tank_level" => curve_tank_level(&curve, a[7])?,
+                "curve_tank_fill_time" => curve_tank_fill_time(&curve, a[7], a[8])?,
+                _ => curve_tank_step(&curve, a[7], a[8], a[9])?,
+            }]
+        }
+        "pipe_loss" => {
+            let law = match int(a[0]) {
+                0 => Law::HazenWilliams,
+                1 => Law::DarcyWeisbach { viscosity: a[1] },
+                _ => Law::ChezyManning,
+            };
+            pipe_loss(law, &loss_pipe(&a[3..7]), a[2])?.to_vec()
+        }
+        "gga_solve" => solve_network(a)?,
+        "eps_run" => solve_eps(a)?,
+        "inp_counts" | "inp_read" => read_inp(function, a)?,
+        "ldlt_solve" => {
+            let n = int(a[0]);
+            let mut matrix = a[1..=n * n].to_vec();
+            let mut rhs = a[1 + n * n..].to_vec();
+            ricemath_fluid_network::linalg::ldlt_solve(&mut matrix, &mut rhs)?;
+            rhs
+        }
+        other => panic!("unknown function {other}"),
+    })
+}
+
+fn solve_network<T: Float>(a: &[T]) -> Result<Vec<T>, Error> {
+    let d = common::network(a);
+    let mut work = vec![T::ZERO; work_len(d.junctions.len(), d.pipes.len())];
+    let mut heads = vec![T::ZERO; d.junctions.len()];
+    let mut flows = vec![T::ZERO; d.pipes.len()];
+    gga_solve(
+        &d.network(),
+        |k, q| pipe_loss(Law::HazenWilliams, &d.pipes[k], q),
+        &Options::standard(),
+        &mut work,
+        &mut heads,
+        &mut flows,
+    )?;
+    heads.extend(flows);
+    Ok(heads)
+}
+
+fn solve_eps<T: Float>(a: &[T]) -> Result<Vec<T>, Error> {
+    let d = common::eps(a);
+    let model = EpsModel {
+        junctions: &d.junctions,
+        reservoirs: &d.reservoirs,
+        tanks: &d.tanks,
+        pipes: &d.pipes,
+        law: Law::HazenWilliams,
+        pattern: &d.pattern,
+        pattern_step: d.pattern_step,
+        hydraulic_step: d.hydraulic_step,
+        steps: d.steps,
+    };
+    let mut work = vec![T::ZERO; work_len(d.junctions.len(), d.pipes.len())];
+    let mut junctions = d.junctions.clone();
+    let mut fixed = vec![FixedHead { head: T::ZERO }; d.reservoirs.len() + d.tanks.len()];
+    let mut heads = vec![T::ZERO; d.steps * d.junctions.len()];
+    let mut flows = vec![T::ZERO; d.steps * d.pipes.len()];
+    let mut levels = vec![T::ZERO; (d.steps + 1) * d.tanks.len()];
+    eps_run(
+        &model,
+        &Options::standard(),
+        EpsBuffers {
+            work: &mut work,
+            junctions: &mut junctions,
+            fixed: &mut fixed,
+        },
+        EpsResults {
+            heads: &mut heads,
+            flows: &mut flows,
+            levels: &mut levels,
+        },
+    )?;
+    heads.extend(flows);
+    heads.extend(levels);
+    Ok(heads)
+}
+
+fn read_inp<T: Float>(function: &str, a: &[T]) -> Result<Vec<T>, Error> {
+    let number = |v| T::from_f64(f64::from(u32::try_from(v).unwrap()));
+    let bytes: Vec<u8> = a.iter().map(|&v| u8::try_from(int(v)).unwrap()).collect();
+    let text = String::from_utf8(bytes).unwrap();
+    let c = inp_counts(&text)?;
+    if function == "inp_counts" {
+        return Ok([c.junctions, c.reservoirs, c.tanks, c.pipes]
+            .map(number)
+            .to_vec());
+    }
+    macro_rules! storage {
+        ($options:ident; $($ids:ident, $records:ident, $initial:expr);+) => {
+            $(let mut $ids = vec![""; c.$records];
+              let mut $records = vec![$initial; c.$records];)+
+            let $options = inp_read(&text, &mut InpTables {
+                $($ids: &mut $ids, $records: &mut $records),+
+            })?;
+        };
+    }
+    storage!(options;
+        junction_ids, junctions, Junction { elevation: T::ZERO, demand: T::ZERO };
+        reservoir_ids, reservoirs, FixedHead { head: T::ZERO };
+        tank_ids, tanks, tank(&[T::ZERO; 5]);
+        pipe_ids, pipes, loss_pipe(&[T::ZERO; 4])
+    );
+    let (j, r, t, p) = (junctions[0], reservoirs[0], tanks[0], pipes[0]);
+    macro_rules! fields {
+        ($obj:ident; $($field:ident),+) => { vec![$($obj.$field),+] };
+    }
+    let mut out = vec![j.elevation, j.demand, r.head];
+    out.extend(fields!(t; elevation, init_level, min_level, max_level, diameter));
+    out.extend([number(p.start), number(p.end)]);
+    out.extend(fields!(p; length, diameter, roughness, minor_loss));
+    out.extend([
+        number(usize::from(p.open)),
+        number(options.units as usize),
+        number(options.headloss as usize),
+    ]);
+    Ok(out)
+}
+
+/// PLAN.md bounds: scalar k=256; network k=16384 with scales per output class.
+>>>>>>> origin/dev-001
 fn replay<T: Float>() {
     let all = points();
     assert!(all.len() >= 50, "too few fresh points");
+<<<<<<< HEAD
     for p in all {
         let a: Vec<T> = p.args.iter().map(|&v| t(v)).collect();
         let got = call(&p.function, &a).unwrap();
@@ -99,6 +282,43 @@ fn replay<T: Float>() {
                 p.function,
                 p.args
             );
+=======
+    for p in &all {
+        let a: Vec<T> = p.args.iter().map(|&v| T::from_f64(v)).collect();
+        let got =
+            call(&p.function, &a).unwrap_or_else(|e| panic!("{} {:?}: {e:?}", p.function, p.args));
+        assert_eq!(got.len(), p.o.len(), "{} output count", p.function);
+        for (i, (y, o)) in got.iter().zip(&p.o).enumerate() {
+            assert!(
+                y.is_finite() && o.is_finite(),
+                "{} nonfinite output",
+                p.function
+            );
+            let ends: &[usize] = match p.function.as_str() {
+                "gga_solve" => &[2, 5],
+                "eps_run" => &[3, 9, 13],
+                _ => &[],
+            };
+            let mut start = 0;
+            let mut scale = o.abs();
+            for &end in ends {
+                if (start..end).contains(&i) {
+                    scale = p.o[start..end].iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+                }
+                start = end;
+            }
+            let k = if ends.is_empty() { 256.0 } else { 16384.0 };
+            let bound = k * (eps * scale + tiny);
+            let err = (y.to_f64() - o).abs();
+            if err > bound {
+                failures.push(format!(
+                    "{} {:?} [{i}]: got {:e}, oracle {o:e}",
+                    p.function,
+                    p.args,
+                    y.to_f64()
+                ));
+            }
+>>>>>>> origin/dev-001
         }
     }
 }
@@ -534,5 +754,30 @@ fn fresh_f32_derivative_and_composition() {
         for i in 0..2 {
             close(with_minor[i], major[i] + minor[i]);
         }
+    }
+}
+
+#[test]
+fn remaining_functions_have_fresh_points() {
+    // Given the generated TSV, when coverage is counted, then every remaining API has six calls.
+    assert!(
+        common::replay::<f64, _>("hazen_williams_resistance", |a| {
+            hazen_williams_resistance(a[0], a[1], a[2])
+        })
+        .counts()
+        .0 > 0
+    );
+    let all = points();
+    for name in "colebrook_friction_factor churchill_friction_factor haaland_friction_factor
+        pump_curve_three_points pump_gain pump_flow_at_head pressure_demand
+        tank_area tank_volume tank_step pattern_factor curve_tank_volume curve_tank_level
+        tank_fill_time curve_tank_fill_time curve_tank_step pipe_loss gga_solve eps_run
+        inp_counts inp_read ldlt_solve"
+        .split_whitespace()
+    {
+        assert!(
+            all.iter().filter(|p| p.function == name).count() >= 6,
+            "missing {name}"
+        );
     }
 }

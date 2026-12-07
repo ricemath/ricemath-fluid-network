@@ -2,7 +2,8 @@
 
 Usage: python3 tools/sverif/fresh_points.py [--upstream-src PATH] [--out PATH]
 Imports the oracle of tools/oracle/formulas.py (not changed) and writes a tsv with the
-columns function, output index, arguments, oracle value (17 digits), upstream value or '-'.
+columns function, first output index (0), arguments, comma-separated oracle values
+(17 digits per output), upstream value for the first output or '-'.
 Inputs are drawn with a fixed seed, rounded to f32 so that both types see the same exact
 arguments, and dropped when an input row of a fixture file equals them.
 """
@@ -16,6 +17,10 @@ import math
 import struct
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUTS = {
@@ -66,12 +71,23 @@ def f32(v: float) -> float:
 def fixture_inputs() -> set:
     """Return all (function, args) pairs of the fixture files."""
     seen = set()
-    for path in sorted((ROOT / "tests" / "fixtures").glob("values*.tsv")):
+    paths = sorted((ROOT / "tests" / "fixtures").glob("values*.tsv"))
+    paths += sorted((ROOT / "tests" / "data").glob("*.tsv"))
+    vectors = {"hazen_williams_loss", "darcy_weisbach_loss", "manning_loss", "minor_loss",
+               "pump_curve_one_point", "pump_curve_three_points", "pump_gain",
+               "pump_flow_at_head", "emitter_flow", "pressure_demand", "pipe_loss",
+               "colebrook_friction_factor"}
+    for path in paths:
         for line in path.read_text().splitlines():
             if line.startswith(("#", "function")):
                 continue
             cols = line.split("\t")
-            seen.add((cols[0], tuple(float(a) for a in cols[1].split(","))))
+            if len(cols) < 3 or cols[1] == "-":
+                continue
+            args = tuple(float(a) for a in cols[1].split(","))
+            if cols[0] in vectors:
+                args = args[1:]
+            seen.add((cols[0], args))
     return seen
 
 
@@ -111,6 +127,169 @@ def draws(rng: Lcg) -> dict:
     return out
 
 
+def remaining_draws(rng: Lcg) -> dict:
+    """Draw six calls per remaining API, with endpoint and signed-flow cases."""
+    out: dict = {}
+
+    def add(name: str, args: tuple) -> None:
+        out.setdefault(name, []).append(args)
+
+    for i in range(6):
+        re = log_uniform(rng, 4100, 2e7)
+        rel = 0.0 if i == 0 else log_uniform(rng, 1e-6, 0.03)
+        for name in ("colebrook", "churchill", "haaland"):
+            add(name + "_friction_factor", (re, rel))
+        h0 = rng.uniform(35, 75)
+        q1 = rng.uniform(0.9, 1.1)
+        q2 = q1 * (1.0001 if i % 2 else 1.8)
+        add("pump_curve_three_points", (0, h0, q1, h0 - 10, q2,
+                                       h0 - 10 * (q2 / q1) ** 2))
+        c = (0.7, 1.0, 2.3)[i % 3]
+        speed = rng.uniform(0.7, 1.4)
+        add("pump_gain", (h0, 7.5, c, speed, 0 if i in (1, 2) else rng.uniform(0.1, 2)))
+        add("pump_flow_at_head", (h0, 7.5, c, speed, h0 * speed**2 * (0.0, 0.6, 0.97)[i % 3]))
+        add("pressure_demand", (rng.uniform(0.01, 0.2), 2, 23, (-1, 2, 9, 23, 30, 15)[i], 0.6))
+        diameter = rng.uniform(2, 6)
+        tank = (rng.uniform(0, 10), 3, 1, 8, diameter)
+        level = (1, 8, 3, 5, 2, 6)[i]
+        inflow = rng.uniform(0.1, 1) * (-1 if i % 2 else 1)
+        add("tank_area", tank)
+        add("tank_volume", (*tank, level))
+        add("tank_step", (*tank, level, inflow, (10000, 10000, 3, 5, 1, 10)[i]))
+        add("tank_fill_time", (*tank, level, inflow))
+        add("pattern_factor", (3, rng.uniform(0.1, 2), 0.8, 1.7, 0.3,
+                               (0, 0.3, 0.6, 1.2, 1e6, 7.1)[i]))
+        curve = (3, 1, 0.5, 4, rng.uniform(10, 15), 8, rng.uniform(30, 40))
+        query = (1, 8, 4, 2, 5, 6)[i]
+        add("curve_tank_volume", (*curve, query))
+        add("curve_tank_level", (*curve, (0.5, curve[-1], curve[4], 5, 20, 25)[i]))
+        add("curve_tank_fill_time", (*curve, query, inflow))
+        add("curve_tank_step", (*curve, query, inflow, (1e4, 1e4, 3, 5, 1, 10)[i]))
+        law = i % 3
+        rough = (rng.uniform(90, 140), 0.00013, 0.013)[law]
+        add("pipe_loss", (law, 1.3e-6, rng.uniform(0.01, 0.08) * (-1 if i % 2 else 1),
+                          rng.uniform(100, 500), 0.3, rough, rng.uniform(0.1, 4)))
+        # Two demand nodes, a reservoir, and a loop: all heads and flows are replayed.
+        junctions = (0, rng.uniform(0.01, 0.025), 0, rng.uniform(0.01, 0.025))
+        pipes = (2, 0, rng.uniform(100, 200), 0.2, 117, 1.3, 1,
+                 0, 1, rng.uniform(80, 130), 0.15, 123, 0.7, 1,
+                 2, 1, rng.uniform(150, 250), 0.18, 131, 0.4, 1)
+        add("gga_solve", (0, 0, 2, 1, 3, *junctions, 40, *pipes))
+        # A reservoir and tank feed a junction; changing demands and tank head affect all steps.
+        eps_pipes = (1, 0, 170, 0.15, 119, 0.3, 1,
+                     2, 0, 110, 0.15, 127, 0.5, 1)
+        add("eps_run", (0, 0, 1, 1, 1, 2, 3, 20, 20, 3,
+                        0, rng.uniform(0.01, 0.02), 20, 15, 3, 1, 6, diameter,
+                        *eps_pipes, 0.8, 1.4, 0.6))
+        # Store fresh text as ASCII bytes, so no generated input file is hand-maintained.
+        text = (f"[TITLE]\nfresh {i}\n[JUNCTIONS]\nJ{i} {rng.uniform(1, 9):.9f} 0.017\n"
+                f"[RESERVOIRS]\nR{i} 41.23\n[TANKS]\nT{i} 2 3 1 8 {diameter:.9f}\n"
+                f"[PIPES]\nP{i} T{i} J{i} 123.45 0.23 117 0.7 "
+                f"{'CLOSED' if i % 2 else 'OPEN'}\n"
+                f"[OPTIONS]\nUNITS {('LPS', 'GPM', 'CMD')[i % 3]}\n"
+                f"HEADLOSS {('H-W', 'D-W', 'C-M')[i % 3]}\n[END]\n")
+        for name in ("inp_counts", "inp_read"):
+            add(name, tuple(text.encode("ascii")))
+        # Strictly diagonally dominant SPD matrices; solve every component independently.
+        a, b, d = rng.uniform(3, 8), rng.uniform(-0.5, 0.5), rng.uniform(3, 8)
+        add("ldlt_solve", (2, a, b, b, d, rng.uniform(-3, 3), rng.uniform(-3, 3)))
+    return out
+
+
+def fresh_oracle(name: str, args: tuple, oracle: ModuleType, mp: ModuleType) -> object:
+    """Evaluate independent mathematics or reuse the existing high precision oracle."""
+    a = [mp.mpf(v) for v in args]
+    if name == "colebrook_friction_factor":
+        re, rel = a
+        def factor(r: object) -> object:
+            y = mp.findroot(lambda y: y + 2 * mp.log10(rel / mp.mpf("3.7") +
+                                                     mp.mpf("2.51") * y / r), 7)
+            return 1 / y**2
+        return [factor(re), mp.diff(factor, re)]
+    if name == "churchill_friction_factor":
+        re, rel = a
+        aa = (mp.mpf("2.457") * mp.log(1 / ((7 / re) ** mp.mpf("0.9") +
+                                          mp.mpf("0.27") * rel))) ** 16
+        bb = (37530 / re) ** 16
+        return 8 * ((8 / re) ** 12 + (aa + bb) ** -mp.mpf("1.5")) ** (mp.mpf(1) / 12)
+    if name == "haaland_friction_factor":
+        re, rel = a
+        return 1 / (-mp.mpf("1.8") * mp.log10((rel / mp.mpf("3.7")) **
+                                               mp.mpf("1.11") + mp.mpf("6.9") / re)) ** 2
+    if name == "pump_flow_at_head":
+        h0, r, c, speed, head = a
+        gap = speed**2 * h0 - head
+        q = (gap / (r * speed ** (2 - c))) ** (1 / c)
+        return [q, -q / (c * gap)]
+    if name.startswith("curve_tank_") or name == "tank_fill_time":
+        return tank_oracle(name, a, mp)
+    return model_oracle(name, args, oracle, mp)
+
+
+def tank_oracle(name: str, a: list, mp: ModuleType) -> object:
+    """Reuse the independent exact-rational tank oracle and its interpolation."""
+    tank = importlib.import_module("gen_tank_time")
+    if name in {"curve_tank_volume", "curve_tank_level"}:
+        pairs = list(zip(a[1:7:2], a[2:7:2], strict=True))
+        return tank.interp([(v, h) for h, v in pairs] if name.endswith("level") else pairs, a[7])
+    dtype = importlib.import_module("numpy").float64
+    exact, _, _ = tank.evaluate(name, [float(v) for v in a], dtype)
+    return mp.mpf(exact.numerator) / mp.mpf(exact.denominator)
+
+
+def model_oracle(name: str, args: tuple, oracle: ModuleType, mp: ModuleType) -> object:
+    """Dispatch composite models and caller workspace calculations."""
+    a = [mp.mpf(v) for v in args]
+    if name == "pipe_loss":
+        law, nu, q, length, diameter, rough, k = args
+        major = (oracle.hazen_williams_loss(q, length, diameter, rough) if law == 0 else
+                 oracle.darcy_weisbach_loss(q, length, diameter, rough, nu) if law == 1 else
+                 oracle.manning_loss(q, length, diameter, rough))
+        minor = oracle.minor_loss(q, diameter, k)
+        return [x + y for x, y in zip(major, minor, strict=True)]
+    if name in {"gga_solve", "eps_run"}:
+        return network_oracle(name, args, oracle)
+    if name == "pattern_factor":
+        return oracle.pattern_factor(args[1:4], args[4], args[5])
+    if name.startswith("inp_"):
+        return input_oracle(name, args, oracle)
+    if name == "ldlt_solve":
+        return list(mp.lu_solve(mp.matrix([a[1:3], a[3:5]]), mp.matrix(a[5:7])))
+    return getattr(oracle, name)(*args)
+
+
+def input_oracle(name: str, args: tuple, oracle: ModuleType) -> list:
+    """Parse fresh ASCII inputs with the independent Python parser."""
+    text = bytes(int(v) for v in args).decode("ascii")
+    if name == "inp_counts":
+        return oracle.inp_counts(text)
+    model = oracle.parse_inp(text)
+    return [*model["junctions"][0][1:], *model["reservoirs"][0][1:],
+            *model["tanks"][0][1:], *model["pipes"][0][1:], model["units"], model["headloss"]]
+
+
+def network_oracle(name: str, args: tuple, oracle: ModuleType) -> list:
+    """Decode fresh networks without calling the crate under test."""
+    if name == "gga_solve":
+        junctions = list(zip(args[5:9:2], args[6:9:2], strict=True))
+        offset = 10
+    else:
+        junctions = [args[10:12]]
+        offset = 18
+    pipes = [dict(zip(("s", "e", "l", "d", "c", "k", "open"), args[j:j+7], strict=True))
+             for j in range(offset, len(args) - (3 if name == "eps_run" else 0), 7)]
+    for p in pipes:
+        p["s"], p["e"] = int(p["s"]), int(p["e"])
+    if name == "gga_solve":
+        heads, flows = oracle.gga_solve(
+            {"junctions": junctions, "fixed": [args[9]], "pipes": pipes})
+        return [*heads, *flows]
+    result = oracle.eps_run({"junctions": junctions, "reservoirs": [args[12]],
+                             "tanks": [args[13:18]], "pipes": pipes, "steps": int(args[6]),
+                             "dt": args[7], "pattern_step": args[8], "pattern": args[-3:]})
+    return [v for group in result for step in group for v in step]
+
+
 def upstream(name: str, args: tuple, src: str | None) -> str:
     """Return the upstream value (route X) where fluids has a direct counterpart."""
     if src is None or name != "reynolds":
@@ -135,24 +314,33 @@ def main() -> None:
         version = importlib.import_module("fluids").__version__
     today = dt.datetime.now(tz=dt.UTC).date()
     head = f"# generator: tools/sverif/fresh_points.py {today} mpmath {mpmath.__version__}"
-    lines = [f"{head} upstream {version}"]
-    for name, cands in draws(rng).items():
+    lines = [f"{head} upstream {version}",
+             ("# scalar bound: 256*(eps*abs(o)+tiny); network bound: "
+             "16384*(eps*max(abs(output class))+tiny), following PLAN.md"),
+             "# inputs rounded to f32; fixture/data duplicates excluded"]
+    for name, cands in (draws(rng) | remaining_draws(rng)).items():
         kept = 0
         for raw in cands:
             args = tuple(f32(a) for a in raw)
             if (name, args) in taken or kept == 6:
                 continue
             try:
-                result = getattr(oracle, name)(*args)
+                with mpmath.workdps(60):
+                    result = fresh_oracle(name, args, oracle, mpmath)
             except oracle.InvalidError:
                 continue
             vals = result if isinstance(result, list) else [result]
+            taken.add((name, args))
             kept += 1
             up = upstream(name, args, ns.upstream_src)
             shown = ",".join(repr(a) for a in args)
-            for i, v in enumerate(vals):
-                cell = mpmath.nstr(v, 17, strip_zeros=False)
-                lines.append("\t".join([name, str(i), shown, cell, up if i == 0 else "-"]))
+            cells = [mpmath.nstr(mpmath.mpf(int(v) if isinstance(v, bool) else v),
+                                 17, strip_zeros=False) for v in vals]
+            lines.append("\t".join([name, "0", shown, ",".join(cells), up]))
+        required = 6
+        if kept != required:
+            msg = f"{name}: expected {required} fresh calls, got {kept}"
+            raise ValueError(msg)
     Path(ns.out).write_text("\n".join(lines) + "\n")
 
 
