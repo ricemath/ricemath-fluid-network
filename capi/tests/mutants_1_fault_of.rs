@@ -265,9 +265,9 @@ fn singular_reports_the_junction_index_and_keeps_inputs() {
         )
     };
     // Then Singular is reported with the junction index and a and b are unchanged.
-    let core = fluid::linalg::ldlt_solve(&mut [0.0_f64], &mut [1.0_f64]);
-    let Err(Error::Singular { junction }) = core else {
-        panic!("core did not fail: {core:?}")
+    let want = fluid::linalg::ldlt_solve(&mut [0.0_f64], &mut [1.0_f64]);
+    let Err(Error::Singular { junction }) = want else {
+        panic!("core did not fail: {want:?}")
     };
     assert_eq!(code, 2);
     assert_kind(code, 2, "singular");
@@ -297,7 +297,12 @@ fn parse_reports_the_line_and_leaves_counts_unchanged() {
     // When the C function counts it.
     // SAFETY: text, counts and detail are live, aligned and disjoint.
     let code = unsafe {
-        capi::rm_fluidnetwork_inp_counts(text.as_ptr(), text.len(), &raw mut counts, &raw mut detail)
+        capi::rm_fluidnetwork_inp_counts(
+            text.as_ptr(),
+            text.len(),
+            &raw mut counts,
+            &raw mut detail,
+        )
     };
     // Then Parse carries the core line and reason, and counts are untouched.
     assert_eq!(code, 5);
@@ -307,7 +312,12 @@ fn parse_reports_the_line_and_leaves_counts_unchanged() {
     assert_text(detail.reason, reason);
     fields_zero_except(&detail, 4);
     assert_eq!(
-        (counts.junctions, counts.reservoirs, counts.tanks, counts.pipes),
+        (
+            counts.junctions,
+            counts.reservoirs,
+            counts.tanks,
+            counts.pipes
+        ),
         (7, 8, 9, 10)
     );
 }

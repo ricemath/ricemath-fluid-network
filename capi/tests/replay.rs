@@ -178,7 +178,10 @@ macro_rules! pattern_run {
         |a: &[f64]| {
             let n = a.len().saturating_sub(2);
             let factors: Vec<$t> = a[..n].iter().map(|v| <$t as Float>::from_f64(*v)).collect();
-            let (step, time) = (<$t as Float>::from_f64(a[n]), <$t as Float>::from_f64(a[n + 1]));
+            let (step, time) = (
+                <$t as Float>::from_f64(a[n]),
+                <$t as Float>::from_f64(a[n + 1]),
+            );
             both(fluid::pattern_factor(&factors, step, time), |o, d| {
                 // SAFETY: the factor slice, output and detail are live, aligned and disjoint.
                 unsafe { $c(factors.as_ptr(), factors.len(), step, time, o, d) }
@@ -188,27 +191,60 @@ macro_rules! pattern_run {
 }
 fn extra() -> Vec<Func> {
     vec![
-        Func { name: "pump_curve_one_point", skip: 1, params: &["flow", "head"],
-            f64: |a| both(fluid::pump_curve_one_point(a[0], a[1]), |o, d| {
-                // SAFETY: output and detail are live, aligned and disjoint locals.
-                unsafe { capi::rm_fluidnetwork_pump_curve_one_point(a[0], a[1], o, d) }
-            }),
+        Func {
+            name: "pump_curve_one_point",
+            skip: 1,
+            params: &["flow", "head"],
+            f64: |a| {
+                both(fluid::pump_curve_one_point(a[0], a[1]), |o, d| {
+                    // SAFETY: output and detail are live, aligned and disjoint locals.
+                    unsafe { capi::rm_fluidnetwork_pump_curve_one_point(a[0], a[1], o, d) }
+                })
+            },
             f32: |a| {
-                let (x, y) = (<f32 as Float>::from_f64(a[0]), <f32 as Float>::from_f64(a[1]));
+                let (x, y) = (
+                    <f32 as Float>::from_f64(a[0]),
+                    <f32 as Float>::from_f64(a[1]),
+                );
                 both(fluid::pump_curve_one_point(x, y), |o, d| {
                     // SAFETY: output and detail are live, aligned and disjoint locals.
                     unsafe { capi::rm_fluidnetwork_pump_curve_one_point_f32(x, y, o, d) }
                 })
-            } },
-        Func { name: "pump_gain", skip: 1, params: &["curve", "speed", "q"],
-            f64: curve_run!(f64, fluid::pump_gain, capi::rm_fluidnetwork_pump_gain, [3, 4]),
-            f32: curve_run!(f32, fluid::pump_gain, capi::rm_fluidnetwork_pump_gain_f32, [3, 4]) },
-        tank_func!("tank_area", [], fluid::tank_area, capi::rm_fluidnetwork_tank_area, capi::rm_fluidnetwork_tank_area_f32),
+            },
+        },
+        Func {
+            name: "pump_gain",
+            skip: 1,
+            params: &["curve", "speed", "q"],
+            f64: curve_run!(
+                f64,
+                fluid::pump_gain,
+                capi::rm_fluidnetwork_pump_gain,
+                [3, 4]
+            ),
+            f32: curve_run!(
+                f32,
+                fluid::pump_gain,
+                capi::rm_fluidnetwork_pump_gain_f32,
+                [3, 4]
+            ),
+        },
+        tank_func!(
+            "tank_area",
+            [],
+            fluid::tank_area,
+            capi::rm_fluidnetwork_tank_area,
+            capi::rm_fluidnetwork_tank_area_f32
+        ),
         tank_func!("tank_volume", ["level" 5], fluid::tank_volume, capi::rm_fluidnetwork_tank_volume, capi::rm_fluidnetwork_tank_volume_f32),
         tank_func!("tank_step", ["level" 5, "inflow" 6, "dt" 7], fluid::tank_step, capi::rm_fluidnetwork_tank_step, capi::rm_fluidnetwork_tank_step_f32),
-        Func { name: "pattern_factor", skip: 1, params: &["factors", "factors_len", "step", "time"],
+        Func {
+            name: "pattern_factor",
+            skip: 1,
+            params: &["factors", "factors_len", "step", "time"],
             f64: pattern_run!(f64, capi::rm_fluidnetwork_pattern_factor),
-            f32: pattern_run!(f32, capi::rm_fluidnetwork_pattern_factor_f32) },
+            f32: pattern_run!(f32, capi::rm_fluidnetwork_pattern_factor_f32),
+        },
     ]
 }
 
@@ -397,9 +433,15 @@ fn four_threads_equal_the_serial_run() {
 
 /// Functions with fixture rows that this replay does not run, each with the reason.
 const EXCLUDED: [(&str, &str); 13] = [
-    ("pump_curve_three_points", "point-array arguments, no scalar layout"),
+    (
+        "pump_curve_three_points",
+        "point-array arguments, no scalar layout",
+    ),
     ("pump_flow_at_head", "checked by the dedicated pump tests"),
-    ("pipe_loss", "law and pipe structs, checked in mutants_1_fault_of.rs"),
+    (
+        "pipe_loss",
+        "law and pipe structs, checked in mutants_1_fault_of.rs",
+    ),
     ("tank_fill_time", "fixture column layout not decoded here"),
     ("curve_tank_volume", "variable-length curve rows"),
     ("curve_tank_level", "variable-length curve rows"),
@@ -408,8 +450,14 @@ const EXCLUDED: [(&str, &str); 13] = [
     ("flow_unit_factor", "unit code decoded in smoke.c"),
     ("inp_counts", "text and table buffers, checked in smoke.c"),
     ("inp_read", "text and table buffers, checked in smoke.c"),
-    ("gga_solve", "network, callback and scratch buffers, checked in smoke.c"),
-    ("eps_run", "model, buffer and result structs, checked in smoke.c"),
+    (
+        "gga_solve",
+        "network, callback and scratch buffers, checked in smoke.c",
+    ),
+    (
+        "eps_run",
+        "model, buffer and result structs, checked in smoke.c",
+    ),
 ];
 
 #[test]
@@ -417,7 +465,10 @@ fn every_fixture_function_is_replayed_or_excluded_with_a_reason() {
     let funcs = table();
     let mut named: Vec<&str> = Vec::new();
     for (_, text, _) in FILES {
-        for line in text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("function\t")) {
+        for line in text
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.starts_with("function\t"))
+        {
             let name = line.split('\t').next().unwrap_or("");
             if !name.is_empty() && !named.contains(&name) {
                 named.push(name);
@@ -427,12 +478,16 @@ fn every_fixture_function_is_replayed_or_excluded_with_a_reason() {
     let missing: Vec<&str> = named
         .iter()
         .copied()
-        .filter(|n| {
-            !funcs.iter().any(|f| f.name == *n) && !EXCLUDED.iter().any(|(e, _)| e == n)
-        })
+        .filter(|n| !funcs.iter().any(|f| f.name == *n) && !EXCLUDED.iter().any(|(e, _)| e == n))
         .collect();
-    assert!(missing.is_empty(), "fixture functions neither replayed nor excluded: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "fixture functions neither replayed nor excluded: {missing:?}"
+    );
     for (name, _) in EXCLUDED {
-        assert!(!funcs.iter().any(|f| f.name == name), "{name} is replayed and excluded");
+        assert!(
+            !funcs.iter().any(|f| f.name == name),
+            "{name} is replayed and excluded"
+        );
     }
 }
