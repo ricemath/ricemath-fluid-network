@@ -2,7 +2,8 @@
 
 Usage: python3 tools/sverif/fresh_points.py [--upstream-src PATH] [--out PATH]
 Imports the oracle of tools/oracle/formulas.py (not changed) and writes a tsv with the
-columns function, output index, arguments, oracle value (17 digits), upstream value or '-'.
+columns function, first output index (0), arguments, comma-separated oracle values
+(17 digits per output), upstream value for the first output or '-'.
 Inputs are drawn with a fixed seed, rounded to f32 so that both types see the same exact
 arguments, and dropped when an input row of a fixture file equals them.
 """
@@ -370,10 +371,9 @@ def main() -> None:
             kept += 1
             up = upstream(name, args, ns.upstream_src)
             shown = ",".join(repr(a) for a in args)
-            for i, v in enumerate(vals):
-                cell = mpmath.nstr(mpmath.mpf(int(v) if isinstance(v, bool) else v),
-                                   17, strip_zeros=False)
-                lines.append("\t".join([name, str(i), shown, cell, up if i == 0 else "-"]))
+            cells = [mpmath.nstr(mpmath.mpf(int(v) if isinstance(v, bool) else v),
+                                 17, strip_zeros=False) for v in vals]
+            lines.append("\t".join([name, "0", shown, ",".join(cells), up]))
         required = 10 if name == "flow_unit_factor" else 6
         if kept != required:
             msg = f"{name}: expected {required} fresh calls, got {kept}"

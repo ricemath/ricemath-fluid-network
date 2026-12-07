@@ -4,7 +4,7 @@ Base commit: a48ddb5bc50dab8cee4201c1485aca9092840606
 
 Scope updated by FNET-SVERIF-FIX-1-FRESH-POINTS-REST: fresh oracle replay for 33 functions
 in f64 and f32, using mpmath 1.3.0 from an available local package (no download).
-There are 202 calls and 478 scalar output values, including all ten fixed flow-unit codes.
+There are 202 TSV rows (one complete call per row) and 502 scalar output values, including all ten fixed flow-unit codes.
 Each other function has six fresh calls. Generated inputs are rounded to f32 first, so
 both Rust types receive the same exact arguments. The generator excludes existing numeric
 calls from tests/fixtures/ and tests/data/ after removing vector output indices.
