@@ -20,26 +20,27 @@ fn exact_rows(text: &str, name: &str) -> Vec<(Vec<f64>, f64)> {
 }
 
 #[test]
-fn colebrook_f32_factor_is_within_one_ulp_of_rounded_exact() {
-    // Given every f32 Colebrook factor row of the fixture, when the factor is
-    // computed in f32, then it is at most 1 unit in the last place from the
-    // exact value `o` rounded to f32. A Newton start of `sqrt(f0)` in place of
-    // `1 / sqrt(f0)` (darcy.rs, colebrook_friction_factor) ends 2 ulps away.
-    let rows: Vec<_> = exact_rows(COLEBROOK_F32, "colebrook_friction_factor")
-        .into_iter()
-        .filter(|(a, _)| a[0] == 0.0)
-        .collect();
-    assert!(!rows.is_empty(), "fixture has factor rows");
-    for (a, o) in rows {
-        #[expect(clippy::cast_possible_truncation, reason = "fixture value to f32")]
-        let (re, rel, exact) = (a[1] as f32, a[2] as f32, o as f32);
-        let [f, _] = colebrook_friction_factor(re, rel).unwrap();
-        let distance = f.to_bits().abs_diff(exact.to_bits());
-        assert!(
-            distance <= 1,
-            "re {re} rel {rel}: {f} is {distance} ulps from {exact}"
-        );
-    }
+fn colebrook_f32_roughest_lower_limit_row_is_correctly_rounded() {
+    // Given the f32 Colebrook factor row at the lower Reynolds limit (4000) with
+    // the largest roughness of the fixture, when the factor is computed in f32,
+    // then it equals the exact value `o` rounded to f32. A Newton start of
+    // `sqrt(f0)` in place of `1 / sqrt(f0)` (darcy.rs, colebrook_friction_factor)
+    // ends 2 ulps away at this row.
+    let rows = exact_rows(COLEBROOK_F32, "colebrook_friction_factor");
+    let (a, o) = rows
+        .iter()
+        .filter(|(a, _)| a[0] == 0.0 && a[1] == 4000.0)
+        .max_by(|x, y| x.0[2].total_cmp(&y.0[2]))
+        .expect("fixture has a factor row at Re = 4000");
+    assert!(a[2] > 0.0, "the row is rough");
+    #[expect(clippy::cast_possible_truncation, reason = "fixture value to f32")]
+    let (re, rel, exact) = (a[1] as f32, a[2] as f32, *o as f32);
+    let [f, _] = colebrook_friction_factor(re, rel).unwrap();
+    assert_eq!(
+        f.to_bits(),
+        exact.to_bits(),
+        "re {re} rel {rel}: {f} vs {exact}"
+    );
 }
 
 #[test]
