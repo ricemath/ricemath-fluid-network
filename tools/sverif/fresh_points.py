@@ -191,8 +191,6 @@ def remaining_draws(rng: Lcg) -> dict:
         # Strictly diagonally dominant SPD matrices; solve every component independently.
         a, b, d = rng.uniform(3, 8), rng.uniform(-0.5, 0.5), rng.uniform(3, 8)
         add("ldlt_solve", (2, a, b, b, d, rng.uniform(-3, 3), rng.uniform(-3, 3)))
-    out["flow_unit_factor"] = [(i,) for i in range(10)]
-    out["work_len"] = [(i, i + 3) for i in range(6)]
     return out
 
 
@@ -279,13 +277,7 @@ def model_oracle(name: str, args: tuple, oracle: ModuleType, mp: ModuleType) -> 
         return input_oracle(name, args, oracle)
     if name == "ldlt_solve":
         return list(mp.lu_solve(mp.matrix([a[1:3], a[3:5]]), mp.matrix(a[5:7])))
-    if name == "work_len":
-        nj, np = args
-        result = nj * (nj + 1) + 2 * np
-    else:
-        result = (oracle.flow_unit_factor(int(args[0])) if name == "flow_unit_factor"
-                  else getattr(oracle, name)(*args))
-    return result
+    return getattr(oracle, name)(*args)
 
 
 def input_oracle(name: str, args: tuple, oracle: ModuleType) -> list:
@@ -353,14 +345,12 @@ def main() -> None:
     lines = [f"{head} upstream {version}",
              ("# scalar bound: 256*(eps*abs(o)+tiny); network bound: "
              "16384*(eps*max(abs(output class))+tiny), following PLAN.md"),
-             "# flow_unit_factor enumerates all ten codes; codes are not fresh numerical inputs"]
+             "# inputs rounded to f32; fixture/data duplicates excluded"]
     for name, cands in (draws(rng) | remaining_draws(rng)).items():
         kept = 0
         for raw in cands:
             args = tuple(f32(a) for a in raw)
-            if ((name, args) in taken and name != "flow_unit_factor") or kept == (
-                10 if name == "flow_unit_factor" else 6
-            ):
+            if (name, args) in taken or kept == 6:
                 continue
             try:
                 with mpmath.workdps(60):
@@ -375,7 +365,7 @@ def main() -> None:
             cells = [mpmath.nstr(mpmath.mpf(int(v) if isinstance(v, bool) else v),
                                  17, strip_zeros=False) for v in vals]
             lines.append("\t".join([name, "0", shown, ",".join(cells), up]))
-        required = 10 if name == "flow_unit_factor" else 6
+        required = 6
         if kept != required:
             msg = f"{name}: expected {required} fresh calls, got {kept}"
             raise ValueError(msg)
