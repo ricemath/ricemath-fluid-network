@@ -290,6 +290,119 @@ def network_oracle(name: str, args: tuple, oracle: ModuleType) -> list:
     return [v for group in result for step in group for v in step]
 
 
+HW_K, HW_R, HW_N, GRAV = 0.849, 0.63, 1 / 0.54, 9.80665
+
+
+def np_pipe_loss(q: float, pipe: dict) -> float:
+    """Hazen-Williams plus minor loss of one pipe in float64, written fresh for route X."""
+    np = importlib.import_module("numpy")
+    area = math.pi * pipe["d"] ** 2 / 4
+    b = HW_K * pipe["c"] * area * (pipe["d"] / 4) ** HW_R
+    h = np.sign(q) * pipe["l"] * (abs(q) / b) ** HW_N
+    v = q / area
+    return float(h + pipe["k"] * v * abs(v) / (2 * GRAV))
+
+
+def scipy_heads(junctions: list, fixed: list, pipes: list) -> tuple:
+    """Solve node-head continuity with scipy.optimize.root; return (heads, flows)."""
+    opt = importlib.import_module("scipy.optimize")
+    nj = len(junctions)
+
+    def flow(p: dict, node: list) -> float:
+        dh = node[p["s"]] - node[p["e"]]
+        if not p["open"] or dh == 0:
+            return 0.0
+        area = math.pi * p["d"] ** 2 / 4
+        hi = max(1.0, 10 * abs(dh) ** 0.54 * area) * 100
+        return opt.brentq(lambda q: np_pipe_loss(q, p) - dh, -hi, hi, xtol=1e-15, rtol=1e-15)
+
+    def resid(h: list) -> list:
+        node = [*h, *fixed]
+        res = [-d for _, d in junctions]
+        for p in pipes:
+            q = flow(p, node)
+            if p["s"] < nj:
+                res[p["s"]] -= q
+            if p["e"] < nj:
+                res[p["e"]] += q
+        return res
+
+    start = [fixed[0]] * nj
+    sol = opt.root(resid, start, method="hybr", tol=1e-13).x.tolist()
+    return sol, [flow(p, [*sol, *fixed]) for p in pipes]
+
+
+def scipy_eps(model: dict) -> list:
+    """Route S for EPS: node-head roots per step by scipy, then explicit Euler of the tank."""
+    nj, nr = len(model["junctions"]), len(model["reservoirs"])
+    levels = [t[1] for t in model["tanks"]]
+    hs, qs, ls = [], [], [list(levels)]
+    for s in range(model["steps"]):
+        idx = int(math.floor(model["dt"] * s / model["pattern_step"])) % len(model["pattern"])
+        junctions = [(e, d * model["pattern"][idx]) for e, d in model["junctions"]]
+        fixed = [*model["reservoirs"], *(t[0] + lv for t, lv in zip(model["tanks"], levels))]
+        h, q = scipy_heads(junctions, fixed, model["pipes"])
+        hs.append(h)
+        qs.append(q)
+        new = []
+        for i, t in enumerate(model["tanks"]):
+            node = nj + nr + i
+            inflow = sum(q[k] for k, p in enumerate(model["pipes"]) if p["e"] == node)
+            inflow -= sum(q[k] for k, p in enumerate(model["pipes"]) if p["s"] == node)
+            lv = levels[i] + inflow * model["dt"] / (math.pi * t[4] ** 2 / 4)
+            new.append(min(max(lv, t[2]), t[3]))
+        levels = new
+        ls.append(list(levels))
+    return [v for group in (hs, qs, ls) for step in group for v in step]
+
+
+def route_rows(kept: dict) -> list:
+    """Return comment rows for the independent numpy/scipy routes (X and S) and the sizes."""
+    rows = []
+    try:
+        importlib.import_module("fluids")
+        rows.append("#ROUTE\tfluids\tAVAILABLE\tno fluids counterpart of these functions is called")
+    except ImportError as err:
+        rows.append(f"#ROUTE\tfluids\tUNAVAILABLE\t{type(err).__name__}: {err}")
+    opt = importlib.import_module("scipy.optimize")
+    for a in kept["pump_flow_at_head"]:
+        h0, r, c, speed, head = a
+        gap = speed**2 * h0 - head
+        q = opt.brentq(lambda q: speed**2 * h0 - r * speed ** (2 - c) * q**c - head,
+                       0, (gap / (r * speed ** (2 - c))) ** (1 / c) * 4 + 1,
+                       xtol=1e-15, rtol=1e-15)
+        rows.append(f"#ROUTE\tX_numpy_scipy\tpump_flow_at_head\t{','.join(map(repr, a))}\t{q!r}")
+    for name in ("gga_solve", "eps_run"):
+        for a in kept[name]:
+            if name == "gga_solve":
+                junctions = list(zip(a[5:9:2], a[6:9:2], strict=True))
+                offset, tail = 10, 0
+            else:
+                junctions, offset, tail = [a[10:12]], 18, 3
+            pipes = [dict(zip(("s", "e", "l", "d", "c", "k", "open"), a[j:j + 7], strict=True))
+                     for j in range(offset, len(a) - tail, 7)]
+            for p in pipes:
+                p["s"], p["e"] = int(p["s"]), int(p["e"])
+            if name == "gga_solve":
+                h, q = scipy_heads(junctions, [a[9]], pipes)
+                vals = [*h, *q]
+            else:
+                vals = scipy_eps({"junctions": junctions, "reservoirs": [a[12]],
+                                  "tanks": [a[13:18]], "pipes": pipes, "steps": int(a[6]),
+                                  "dt": a[7], "pattern_step": a[8], "pattern": a[-3:]})
+            rows.append(f"#ROUTE\tS_scipy_roots\t{name}\t{','.join(map(repr, a))}\t"
+                        f"{','.join(repr(v) for v in vals)}")
+    rng = Lcg(77)
+    sizes = [(0, 0), (1, 1), (2, 3), (4096, 10000), (2**31 - 1, 5)]
+    sizes += [(int(rng.uniform(0, 5000)), int(rng.uniform(0, 20000))) for _ in range(6)]
+    top = (2**64 - 1)
+    edge = math.isqrt(top)
+    sizes += [(edge - 1, 0), (edge, 0), (edge, 1), (edge + 1, 0), (2**32, 0), (0, 2**63)]
+    for j, n in sizes:
+        rows.append(f"#SIZE\t{j}\t{n}\t{j * (j + 1) + 2 * n}")
+    return rows
+
+
 def upstream(name: str, args: tuple, src: str | None) -> str:
     """Return the upstream value (route X) where fluids has a direct counterpart."""
     if src is None or name != "reynolds":
@@ -318,6 +431,7 @@ def main() -> None:
              ("# scalar bound: 256*(eps*abs(o)+tiny); network bound: "
              "16384*(eps*max(abs(output class))+tiny), following PLAN.md"),
              "# inputs rounded to f32; fixture/data duplicates excluded"]
+    kept_args: dict = {}
     for name, cands in (draws(rng) | remaining_draws(rng)).items():
         kept = 0
         for raw in cands:
@@ -331,6 +445,7 @@ def main() -> None:
                 continue
             vals = result if isinstance(result, list) else [result]
             taken.add((name, args))
+            kept_args.setdefault(name, []).append(args)
             kept += 1
             up = upstream(name, args, ns.upstream_src)
             shown = ",".join(repr(a) for a in args)
@@ -341,6 +456,13 @@ def main() -> None:
         if kept != required:
             msg = f"{name}: expected {required} fresh calls, got {kept}"
             raise ValueError(msg)
+    try:
+        versions = " ".join(f"{m} {importlib.import_module(m).__version__}"
+                            for m in ("numpy", "scipy"))
+    except ImportError as err:
+        versions = f"unavailable ({err})"
+    lines.insert(3, f"# routes: {versions}; python {sys.version.split()[0]}")
+    lines += route_rows(kept_args)
     Path(ns.out).write_text("\n".join(lines) + "\n")
 
 
