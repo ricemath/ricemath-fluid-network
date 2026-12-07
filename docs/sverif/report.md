@@ -88,7 +88,7 @@ The D3 edge matrices and D4 fresh-input properties in `tests/sverif.rs` also run
 | D4.14 | yes | tests/sverif.rs: call_network and eps_properties_both_types use solve, which checks independent continuity and energy residuals on fresh single-junction trees. |
 | D4.15 | yes | tests/sverif.rs: eps_properties_both_types checks step zero against a separate solve and signed volume balance at each step. |
 | D4.16 | yes | tests/inp.rs: replay_f64/f32 also runs round_trip on independently authored TEXT, including values, units and node indices. |
-| D5.1 | partial | F1, recheck 3 fix: capi/tests/replay.rs replays 27 functions in f64 and f32 against the core, error rows included: the 18 of R2-3, plus pump_curve_three_points, pipe_loss and flow_unit_factor from values.tsv (`structured()`) and pump_flow_at_head, tank_fill_time and the four curve_tank functions from tests/data (`data_table()`). Four functions stay in EXCLUDED with a reason each: inp_counts, inp_read (rows name input files decoded only by tests/common/mod.rs of the core crate), gga_solve and eps_run (one entry of a solved network or run). The statement asks for every name, so these four stay open. |
+| D5.1 | partial | F1, recheck 4 (merged base): capi/tests/replay.rs replays 21 functions in f64 and f32 against the core, error rows included: the 18 of R2-3 plus pump_curve_three_points, pipe_loss and flow_unit_factor from values.tsv (`structured()`). The merged file has no `data_table()`: pump_flow_at_head, tank_fill_time and the four curve_tank functions are in EXCLUDED with the reason that capi/tests/smoke.c replays their tests/data rows through the C header in f64 and f32. Four functions stay in EXCLUDED with a reason each: inp_counts, inp_read (rows name input files decoded only by tests/common/mod.rs of the core crate), gga_solve and eps_run (one entry of a solved network or run). The statement asks for a replay of every name, so these four stay open. |
 | D5.2 | yes | capi/tests/mutants_1_fault_of.rs every_kind_name_keeps_its_numeric_kind_with_position_bits checks kinds 0-8 and high position bits; C smoke checks version. |
 | D5.3 | yes | F1, recheck 3 fix: capi/tests/mutants_1_fault_of.rs checks Singular, Parse, zeroed success detail and null detail through C calls, and `gga_solve_no_convergence_keeps_outputs_and_success_zeroes_the_detail` calls rm_fluidnetwork_gga_solve with an iteration limit of 1: the code is RM_FLUIDNETWORK_NO_CONVERGENCE and detail.found is the iteration count (1), with field `iterations`. |
 | D5.4 | yes | F1, recheck 3 fix: capi/tests/mutants_1_fault_of.rs checks sentinels and zeroed detail for gain/pipe, law, ldlt_solve and inp_counts, and now for gga_solve (NoConvergence keeps heads, flows and stats; success zeroes a junk detail and writes finite heads), eps_run (negative hydraulic step keeps heads and flows; success zeroes the detail) and inp_read (Parse keeps the tables and options; success zeroes the detail and writes every table entry). |
@@ -132,6 +132,10 @@ Recheck 3 closes D2.24, D3.4, D3.6, D3.7, D3.10, D3.11, D3.16, D3.19 and D3.22 (
 the table). F1 stays open with grade B for D1.10, D5.1, D5.9, D5.17, D6.1,
 D6.3, D6.4 and D7.3. The recheck 3 C fix closes D5.3 and D5.4; R3-3 closes D5.15 and D5.16 (Python runtime replay).
 No ignored test exists and no numerical defect was found.
+
+Recheck 4 (after the R3 fix rows): D5.9 (R3-2), D5.15 and D5.16 (R3-3), D5.3 and D5.4 (R3-1) and D7.3
+(R3-5) are closed (yes, evidence in the table). F1 stays open with grade B for D1.10 (SKIPPED), D5.1,
+D5.17, D6.1, D6.3 and D6.4 (partial). See "Recheck 4".
 
 F2 (closed): R2-6 changed matlab/tests/test_pkg.m to take its temporary output outside the checkout when TMPDIR is repository-local; build_pkg still rejects checkout output. The gate is green.
 
@@ -584,4 +588,28 @@ library in this check. Missing library: `env RICEMATH_FLUID_NETWORK_LIB=/nonexis
 OSError, whose message names the variable. D5.15 and D5.16 are yes. No dependency, no pytest suite and
 no ignored test was added or changed.
 
-SVERIF: B 2026-12-06 508ef5b8a39acb594a2598f190af99f6244c39e1
+## Recheck 4
+
+Base commit: f52eeddaf59a63e385d00aef968a185de9d11a05 (all five R3 fix rows merged).
+
+- `cargo test --offline --test sverif`: 33 passed, 0 failed, 0 ignored. No test was ignored before this
+  row, so no ignore attribute was removed. The follow-up check now expects KEY_TAIL `SVERIF-FIX-R4-<n>-`.
+- Closed since recheck 3 (yes): D5.3, D5.4 (R3-1 C witnesses), D5.9 (R3-2 Node witnesses), D5.15, D5.16
+  (R3-3 Python runtime replay), D7.3 (R3-5 generated S rows, test
+  fresh_route_s_agrees_with_fresh_o_for_scalar_functions passes).
+- D1.10 retry: PROVENANCE.md still classifies the solver sources as not read and no permitted upstream
+  documentation is in the repository; the statement forbids reading solver code. SKIPPED with that reason.
+  No follow-up row can close it: it needs permitted upstream documentation from the owner.
+- D5.1 open: the merged capi/tests/replay.rs replays 21 functions; 6 more are replayed by
+  capi/tests/smoke.c; inp_counts, inp_read, gga_solve and eps_run have no C fixture replay (EXCLUDED).
+  The recheck 3 text that named a `data_table()` replay did not match the merged file and is corrected.
+- D5.17 open: go/replay_test.go `errorMatches` has no NoConvergence branch, and the four C exclusions of
+  D5.1 have no C replay.
+- D6.1, D6.3, D6.4 open: the R3-4 crosswalk tests pass and list the gaps (71 items without units, 69
+  without a range, 3 without an Errors section, no precision statement in any of the 39 functions and
+  methods, 14 types, fields and constants without a doctest). The docs in src/ are unchanged, so the gaps
+  remain. Closing them needs a docs change in src/, which a later row must allow.
+- No check showed wrong code; no numerical defect was found and no code was fixed.
+- Grade by crate: core B (D1.10, D6.1, D6.3, D6.4); C B (D5.1); wasm A; Go B (D5.17); Python A.
+
+SVERIF: B 2026-12-07 f52eeddaf59a63e385d00aef968a185de9d11a05
