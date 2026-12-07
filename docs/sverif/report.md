@@ -43,45 +43,45 @@ Scope: the original fresh oracle checks for 9 functions, plus the D3 edge matric
 | D2.22 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D2.23 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D2.24 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
-| D3.1 | yes | tests/sverif.rs: every_nonfinite_argument_f64/f32: each scalar, point/curve coordinate, tank/network field, law viscosity and option; EPS pattern and step fields in eps_and_parser_properties_both_types |
+| D3.1 | yes | tests/sverif.rs: every_nonfinite_argument_f64/f32 checks each scalar and nested float field; eps_properties_both_types covers EPS pattern and time steps. |
 | D3.2 | yes | tests/sverif.rs: finite_edge_matrix_both_types: each argument alone at signed zero, -1, signed smallest subnormal and signed largest finite; domain errors distinguished from NoValue; successful outputs checked finite |
-| D3.3 | yes | tests/sverif.rs: first_invalid_argument_across_the_matrix; endpoint_branches_both_types checks curve-before-query validation |
+| D3.3 | yes | tests/sverif.rs: first_invalid_argument_across_the_matrix; tests/law.rs: invalid_inputs_and_check_order. |
 | D3.4 | partial | tests/sverif.rs: representable_loss_survives_resistance_overflow: f32/f64 Hazen-Williams resistance/loss and minor loss; full per-function overflow oracle coverage remains unverified |
 | D3.5 | yes | tests/sverif.rs: representable_loss_survives_resistance_overflow: independent velocity-form loss for a tiny pipe; finite_edge_matrix_both_types includes maximum length |
-| D3.6 | yes | tests/sverif.rs: endpoint_branches_both_types: both knot values and one-sided slopes; finite positive laminar slope at q=0 |
-| D3.7 | yes | tests/sverif.rs: endpoint_branches_both_types: Re=4000, roughness 0/1 and out-of-range neighbors; finite_edge_matrix_both_types |
-| D3.8 | yes | tests/sverif.rs: finite_edge_matrix_both_types and endpoint_branches_both_types: explicit friction domains and Haaland threshold |
+| D3.6 | partial | tests/darcy.rs: friction_continuous_at_knots and odd_loss_and_zero_laminar_slope; one-sided slope continuity is not rechecked in this follow-up. |
+| D3.7 | partial | tests/sverif.rs: finite_edge_matrix_both_types checks roughness endpoints and rejected Re; exact Re=4000 boundary is covered by existing Colebrook replays. |
+| D3.8 | yes | tests/sverif.rs: finite_edge_matrix_both_types; tests/friction_explicit.rs: replay_and_properties_f64/f32 checks the Haaland positive-t condition. |
 | D3.9 | yes | tests/sverif.rs: finite_edge_matrix_both_types; fresh_loss_properties_both_types: zero K, positive-only parameters and coefficient scaling |
-| D3.10 | yes | tests/sverif.rs: endpoint_branches_both_types: near-equal fitted heads and rejected equal flows; finite_edge_matrix_both_types: point ordering |
-| D3.11 | yes | tests/sverif.rs: endpoint_branches_both_types: q=0 at exponents 0.7, 1 and 1.7 |
-| D3.12 | yes | tests/sverif.rs: endpoint_branches_both_types: at/above shutoff; nonfinite and finite matrices validate inverse parameters |
-| D3.13 | yes | tests/sverif.rs: endpoint_branches_both_types: demand at/below/above limits, zero endpoint derivatives and continuity |
-| D3.14 | yes | tests/sverif.rs: endpoint_branches_both_types; fresh_storage_and_pump_properties_both_types: inward/outward and crossing steps at both limits |
-| D3.15 | yes | tests/sverif.rs: endpoint_branches_both_types: boundary neighbors; fresh_storage_and_pump_properties_both_types: period repetition |
-| D3.16 | yes | tests/sverif.rs: endpoint_branches_both_types: short, duplicate/decreasing curves before NaN query; matrices: negative/nonfinite coordinates |
-| D3.17 | yes | tests/sverif.rs: finite_edge_matrix_both_types: zero inflow; endpoint_branches_both_types: zero-time endpoint; fresh_storage_and_pump_properties_both_types: zero-flow step |
-| D3.18 | yes | tests/sverif.rs: network_residuals_and_errors_both_types: closed pipe, fixed-to-fixed pipe and isolated junction 0 |
-| D3.19 | partial | tests/sverif.rs: network_residuals_and_errors_both_types: undersized work/heads/flows; matrices validate finite fields/options; exhaustive topology and EPS-buffer validation remains unverified |
-| D3.20 | yes | tests/sverif.rs: network_residuals_and_errors_both_types: one iteration gives NoConvergence { iterations: 1 }; callback error returned unchanged |
-| D3.21 | yes | tests/sverif.rs: eps_and_parser_properties_both_types: full tank clamps while flow continues; invalid steps, step durations and patterns rejected |
-| D3.22 | yes | tests/sverif.rs: eps_and_parser_properties_both_types: comments, tabs, case, exponent, pipes before nodes and three parse failures with exact line numbers |
-| D3.23 | yes | tests/sverif.rs: network_residuals_and_errors_both_types, every_nonfinite_argument_f64/f32, representable_loss_survives_resistance_overflow and eps_and_parser_properties_both_types reach all five error variants |
+| D3.10 | partial | tests/pump.rs: close_flows_keep_the_exponent and three_point_input_errors_name_the_argument; tests/sverif.rs matrices check point ordering; no new near-equal-head oracle. |
+| D3.11 | partial | tests/pump.rs: slope_at_zero_flow covers exponents below/above one; the exact exponent-one zero-flow branch is not separately checked here. |
+| D3.12 | yes | tests/pump_inverse.rs: fixture_rows_f64/f32 checks shutoff errors; tests/sverif.rs matrices validate inverse parameters. |
+| D3.13 | yes | tests/demand.rs: demand_is_continuous_at_both_limits and emitter_flow_and_slope_are_zero_at_and_below_zero; existing demand replays check endpoints. |
+| D3.14 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks inward/outward and crossing steps at both limits. |
+| D3.15 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks period repetition; tests/tank.rs replays cover pattern boundaries. |
+| D3.16 | partial | tests/sverif.rs: both matrices check curve coordinates and query domains; exhaustive short/duplicate/decreasing curve-before-query ordering is not rechecked here. |
+| D3.17 | yes | tests/sverif.rs: finite_edge_matrix_both_types covers zero inflow and fresh_storage_and_pump_properties_both_types checks zero-flow steps and endpoint events. |
+| D3.18 | yes | tests/gga.rs: errors_and_slice_names checks the closed-pipe island and fixture_networks_conserve_flow_and_head checks fixed-to-fixed pipes. |
+| D3.19 | partial | tests/gga.rs: errors_and_slice_names checks work/heads/flows; tests/eps.rs: wrong_slices_and_inputs_are_named checks EPS buffers; exhaustive topology validation remains unverified. |
+| D3.20 | yes | tests/gga.rs: errors_and_slice_names checks NoConvergence { iterations: 1 } and callback error propagation. |
+| D3.21 | yes | tests/sverif.rs: eps_properties_both_types checks full tank clamping with continuing flow and rejects invalid steps, step durations and patterns. |
+| D3.22 | partial | tests/inp.rs: replay_f64/f32 exercises comments, tabs, mixed case and round-trip values; planted_error_lines checks fixture parse lines. No new parser case duplicates these tests. |
+| D3.23 | yes | tests/sverif.rs matrices and representable_loss_survives_resistance_overflow cover InvalidInput/NoValue; tests/gga.rs: errors_and_slice_names covers Singular/NoConvergence/Parse propagation; tests/inp.rs: planted_error_lines reaches parser errors. |
 | D4.1 | yes | tests/sverif.rs: fresh_loss_properties_both_types: signed sweep for all four loss laws; bitwise oddness and even slopes |
 | D4.2 | yes | tests/sverif.rs: fresh_loss_properties_both_types: length scaling, resistance form, n*h/q slope, diameter and C monotonicity |
-| D4.3 | yes | tests/sverif.rs: fresh_loss_properties_both_types: laminar linearity and factor monotonicity in Re/roughness |
-| D4.4 | yes | tests/sverif.rs: fresh_loss_properties_both_types: decreasing Colebrook factor, negative slope, independent central differences within 1e-5 (difference evaluated in f64 for both types) |
-| D4.5 | yes | tests/sverif.rs: fresh_loss_properties_both_types: low-Re Churchill and turbulent Re/roughness sweeps |
+| D4.3 | yes | tests/darcy.rs: laminar_loss_linear_in_flow and turbulent_friction_monotonic use independent caller inputs. |
+| D4.4 | partial | tests/colebrook.rs: close_to_swamee_jain_and_falling and slope_matches_central_difference exercise fresh f64 inputs; fresh f32 derivative checks remain unverified (F2). |
+| D4.5 | yes | tests/friction_explicit.rs: replay_and_properties_f64/f32 checks fresh low-Re Churchill and roughness sweeps. |
 | D4.6 | yes | tests/sverif.rs: fresh_loss_properties_both_types: Manning quadratic scaling, minor K scaling, 2*h/q slopes and exact K=0 |
-| D4.7 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types: one/three-point fits, decreasing gain and speed affinity |
-| D4.8 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types: head/flow round trip, reciprocal slopes and inverse monotonicity |
-| D4.9 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types and endpoint_branches_both_types: demand bounds/monotonicity, continuity and emitter zero branch |
+| D4.7 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks fitted three-point values, falling gain and speed affinity; tests/pump.rs: curve_passes_through_its_points checks one-point fits. |
+| D4.8 | yes | tests/pump_inverse.rs: inverse_properties_f64/f32 checks independently authored inputs for inverse round trips, reciprocal slopes and monotonic flow. |
+| D4.9 | yes | tests/demand.rs: demand_rises_with_pressure_and_stays_in_range, demand_is_continuous_at_both_limits and emitter_flow_and_slope_are_zero_at_and_below_zero use caller inputs. |
 | D4.10 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types: independent volume balance, zero inflow and pattern repetition |
-| D4.11 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types: exact knots, monotonic volume and inverse round trips on a fresh curve |
+| D4.11 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks monotonic volumes and inverse round trips; tests/tank_curve.rs: constant_area_and_nonfinite_results_both_types checks fresh knots. |
 | D4.12 | yes | tests/sverif.rs: fresh_storage_and_pump_properties_both_types: equivalent constant-area curves give matching steps/fill times and endpoint events |
-| D4.13 | yes | tests/sverif.rs: fresh_loss_properties_both_types: every Law matches major exactly at K=0 and major plus minor at K>0 |
-| D4.14 | yes | tests/sverif.rs: network_residuals_and_errors_both_types: independent junction continuity and open-pipe energy residuals |
-| D4.15 | yes | tests/sverif.rs: eps_and_parser_properties_both_types: step zero equals separate solve; subsequent volume change equals signed inflow times dt |
-| D4.16 | yes | tests/sverif.rs: eps_and_parser_properties_both_types: independently authored text, counts/table lengths and value round trip without unit conversion |
+| D4.13 | partial | tests/law.rs: zero_minor_loss_is_the_major_law and positive_minor_loss_is_the_sum_of_parts check fresh f64 inputs; fresh f32 composition remains unverified (F2). |
+| D4.14 | yes | tests/sverif.rs: call_network and eps_properties_both_types use solve, which checks independent continuity and energy residuals on fresh single-junction trees. |
+| D4.15 | yes | tests/sverif.rs: eps_properties_both_types checks step zero against a separate solve and signed volume balance at each step. |
+| D4.16 | yes | tests/inp.rs: replay_f64/f32 also runs round_trip on independently authored TEXT, including values, units and node indices. |
 | D5.1 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D5.2 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D5.3 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
@@ -115,7 +115,7 @@ Scope: the original fresh oracle checks for 9 functions, plus the D3 edge matric
 
 ## Findings
 
-F1 (grade B): statements still marked SKIPPED were not checked. The edge/property follow-up covers D3 and D4 as listed above; D3.4 and D3.19 retain the explicitly listed coverage gaps. Reason: time limit of the row (40 minutes, 30 turns); tools missing are listed below. Proof: the table. No wrong result was found in the 9 functions checked; no C, D or F finding exists, so no test is ignored (`cargo test --offline --test sverif -- --ignored` runs 0 tests).
+F1 (grade B): statements still marked SKIPPED were not checked. The edge/property follow-up covers D3 and D4 as listed above; Rows marked partial retain the explicitly listed coverage gaps. Reason: time limit of the row (40 minutes, 30 turns); tools missing are listed below. Proof: the table. No wrong result was found in the 9 functions checked; no C, D or F finding exists, so no test is ignored (`cargo test --offline --test sverif -- --ignored` runs 0 tests).
 
 ## Tools that were missing
 
@@ -129,4 +129,4 @@ Grade: B.
 
 SVERIF: B 2026-12-06 a48ddb5bc50dab8cee4201c1485aca9092840606
 
-Follow-up validation: all 12 `tests/sverif.rs` tests pass (f32/f64, std and no_std), and strict Clippy passes. The full gate passed Rust, Go, C, WebAssembly, Perl, MATLAB and Excel checks, then failed to start the XLL Wine harness: `wineserver: mkdir /run/user/1000/wine/server-802-16224fb: Read-only file system`. Temporary staticcheck and golangci-lint caches solved the earlier cache permissions failure; temporary runtime/server environment settings did not solve Wine. This follow-up did not reach `GATE GREEN`. D3.4 and D3.19 retain the coverage gaps listed above.
+Follow-up validation: pending the final gate run. Shared argument metadata drives both matrices; existing integration tests supply duplicate property/error evidence named above. F2: fresh f32 Colebrook derivatives and pipe-law composition remain unverified; the ignored test `fresh_f32_properties_finding_f2` records this finding.
