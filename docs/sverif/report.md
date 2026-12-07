@@ -1,7 +1,5 @@
 # SVERIF report
 
-Base commit: a48ddb5bc50dab8cee4201c1485aca9092840606
-
 Fresh calls for 31 functions replay in both types (`tests/sverif.rs`). Each has six
 calls, rounded to f32 before evaluation. The generator rejects fixture/data duplicates.
 Scalar bounds: `256*(eps*abs(o)+tiny)`; network bounds: `16384*(eps*class_max+tiny)`.
@@ -114,7 +112,7 @@ Evidence below describes numerical checks; other routes remain SKIPPED.
 | D7.5 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D7.6 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D7.7 | yes | fresh_points.tsv header names script, UTC date, actual mpmath version and bounds; generator normalizes fixture vector indices and excludes numeric fixture/data calls |
-| D7.8 | SKIPPED | Current extension gate passed all checks before the XLL Wine harness, then Wine could not create its server directory under read-only /run/user/1000; no current GATE GREEN is claimed |
+| D7.8 | SKIPPED | tools/gate.sh exited 1 at XLL: UDF harness under wine: wineserver mkdir under /run/user/1000/wine failed (read-only filesystem). Every preceding gate check passed; no GATE GREEN is claimed |
 
 ## Findings
 
