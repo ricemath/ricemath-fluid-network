@@ -131,7 +131,7 @@ def remaining_draws(rng: Lcg) -> dict:
                                        h0 - 10 * (q2 / q1) ** 2))
         c = (0.7, 1.0, 2.3)[i % 3]
         speed = rng.uniform(0.7, 1.4)
-        add("pump_gain", (h0, 7.5, c, speed, 0 if i == 0 else rng.uniform(0.1, 2)))
+        add("pump_gain", (h0, 7.5, c, speed, 0 if i in (1, 2) else rng.uniform(0.1, 2)))
         add("pump_flow_at_head", (h0, 7.5, c, speed, h0 * speed**2 * (0.0, 0.6, 0.97)[i % 3]))
         add("pressure_demand", (rng.uniform(0.01, 0.2), 2, 23, (-1, 2, 9, 23, 30, 15)[i], 0.6))
         diameter = rng.uniform(2, 6)
