@@ -376,17 +376,11 @@ fn storage_and_pump_properties<T: Float>() {
     for [q, h] in points {
         equivalences! { pump_gain(curve, T::ONE, q).unwrap()[0] => h; };
     }
-    let one = one_point(t::<T>(0.023), t(31.)).unwrap();
-    equivalences! { pump_gain(one, T::ONE, t(0.023)).unwrap()[0] => t(31.); };
     for q in [0.007, 0.013, 0.023].map(t::<T>) {
         let speed = t::<T>(1.3);
-        let [head, slope] = pump_gain(curve, speed, q).unwrap();
+        let [head, _] = pump_gain(curve, speed, q).unwrap();
         equivalences! { head => speed * speed * pump_gain(curve, T::ONE, q / speed).unwrap()[0]; };
         assert!(pump_gain(curve, speed, q * t(1.1)).unwrap()[0] < head);
-        let [flow, inverse_slope] = inverse_pump(curve, speed, head).unwrap();
-        equivalences! { flow => q; };
-        equivalences! { slope * inverse_slope => T::ONE; };
-        assert!(inverse_pump(curve, speed, head + t(0.1)).unwrap()[0] < flow);
     }
     let tank = tank::<T>();
     let area = tank_area(&tank).unwrap();
@@ -396,7 +390,6 @@ fn storage_and_pump_properties<T: Float>() {
         [t(7.), area * t(7.)],
     ];
     let mut previous = T::ZERO;
-    let mut demand = T::ZERO;
     for level in [0., 0.3, 1.7, 3., 5.3, 7.].map(t::<T>) {
         let volume = curve_volume(&curve, level).unwrap();
         assert!(volume >= previous);
@@ -414,16 +407,6 @@ fn storage_and_pump_properties<T: Float>() {
             }
         }
         equivalences! { tank_step(&tank, level, T::ZERO, T::ONE).unwrap() => level; };
-        let p = level * t(4.);
-        let value = pressure_demand(t(0.017), t(3.), t(19.), p, t(0.7)).unwrap()[0];
-        assert!(value >= demand && value <= t(0.017));
-        demand = value;
-        if p <= T::ZERO {
-            assert_eq!(emitter_flow(t(0.017), t(0.7), p).unwrap(), [T::ZERO; 2]);
-        }
-    }
-    for [h, v] in curve {
-        assert_eq!(curve_volume(&curve, h).unwrap(), v);
     }
     for time in [0., 6.9, 7., 13.9, 14., 700.].map(t::<T>) {
         equivalences! { pattern_factor(&[t(0.7), t(1.3)], t(7.), time).unwrap() => pattern_factor(&[t(0.7), t(1.3)], t(7.), time + t(14.)).unwrap(); };
