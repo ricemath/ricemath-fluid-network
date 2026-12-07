@@ -1,0 +1,104 @@
+# Copyright (c) 2026 Kevin J. Rice
+"""Check the installed maturin wheel: the pyo3 module, the ctypes layer and the build settings.
+
+Plain pytest (this project has no pytest-bdd). tools/gate.sh runs this file against the wheel that it
+installed in a fresh virtual environment, with PYRMFLUIDNETWORK_WHEEL naming the wheel file and
+PYRMFLUIDNETWORK_ROOT naming the repository checkout.
+"""
+
+import importlib.machinery
+import inspect
+import os
+import sys
+import tomllib
+import zipfile
+from pathlib import Path
+
+import pyrmfluidnetwork as api
+import yaml
+from pyrmfluidnetwork import _errors, _functions
+from pyrmfluidnetwork import _native_pyo3 as native_pyo3
+
+PLATFORMS = [
+    ("ubuntu-24.04", "x86_64"),
+    ("ubuntu-24.04-arm", "aarch64"),
+    ("macos-13", "x86_64"),
+    ("macos-14", "arm64"),
+    ("windows-2022", "AMD64"),
+]
+
+
+def root() -> Path:
+    """Return the repository checkout that the gate names."""
+    path = os.environ.get("PYRMFLUIDNETWORK_ROOT")
+    assert path, "PYRMFLUIDNETWORK_ROOT must name the repository checkout"
+    return Path(path)
+
+
+def test_installed_wheel_uses_the_pyo3_module() -> None:
+    """Given the installed wheel, when imported, then _native_pyo3 is the compiled abi3 module."""
+    assert sys.modules["pyrmfluidnetwork._native_pyo3"] is native_pyo3
+    assert api._native_pyo3 is native_pyo3
+    origin = Path(native_pyo3.__file__)
+    assert origin.parent == Path(api.__file__).parent, "loaded from the installed package"
+    assert origin.name.endswith(".abi3.so") or origin.suffix == ".pyd", origin
+    assert any(origin.name.endswith(s) for s in importlib.machinery.EXTENSION_SUFFIXES), origin
+
+
+def test_wheel_holds_both_layers() -> None:
+    """Given the built wheel, when its file list is read, then both layers are in it."""
+    wheel = os.environ.get("PYRMFLUIDNETWORK_WHEEL")
+    assert wheel, "PYRMFLUIDNETWORK_WHEEL must name the built wheel"
+    assert "-cp311-abi3-" in Path(wheel).name
+    names = set(zipfile.ZipFile(wheel).namelist())
+    assert any(n.startswith("pyrmfluidnetwork/_native_pyo3.") and ".abi3." in n for n in names)
+    for layer in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed"):
+        assert f"pyrmfluidnetwork/{layer}" in names, layer
+    assert any(n.startswith("pyrmfluidnetwork/_lib/libricemath_fluid_network_capi") for n in names)
+
+
+def test_maturin_settings() -> None:
+    """Given python/pyproject.toml, when parsed, then maturin builds the abi3 pyo3 module."""
+    project = tomllib.loads((root() / "python" / "pyproject.toml").read_text())
+    assert project["build-system"]["build-backend"] == "maturin"
+    maturin = project["tool"]["maturin"]
+    assert maturin["bindings"] == "pyo3"
+    assert maturin["module-name"] == "pyrmfluidnetwork._native_pyo3"
+    assert "pyo3/abi3-py311" in maturin["features"]
+    cargo = tomllib.loads((root() / "python" / "pyo3" / "Cargo.toml").read_text())
+    assert "abi3-py311" in cargo["dependencies"]["pyo3"]["features"]
+
+
+def test_workflow_builds_without_publish() -> None:
+    """Given wheels.yml, when parsed, then maturin-action builds every platform, unpublished."""
+    text = (root() / ".github" / "workflows" / "wheels.yml").read_text()
+    workflow = yaml.safe_load(text)
+    assert "secrets" not in text
+    job = workflow["jobs"]["wheels"]
+    matrix = [(i["os"], i["archs"]) for i in job["strategy"]["matrix"]["include"]]
+    assert matrix == PLATFORMS
+    uses = [step.get("uses", "") for step in job["steps"]]
+    assert any(u.startswith("PyO3/maturin-action@") for u in uses)
+    assert not any("publish" in str(step).lower() for step in job["steps"])
+    assert set(workflow["jobs"]) == {"wheels"}
+
+
+def test_docs_describe_the_compiled_module() -> None:
+    """Given docs/python.md, when read, then it names the pyo3 module and the overhead note."""
+    text = (root() / "docs" / "python.md").read_text()
+    assert "pyrmfluidnetwork._native_pyo3" in text
+    assert "call overhead" in text.lower()
+    assert "maturin" in text
+
+
+def test_shared_names_match() -> None:
+    """Given both layers, when the pyo3 names are compared, then signatures and errors agree."""
+    bound = [name for name in _functions.FUNCTIONS if hasattr(native_pyo3, name)]
+    assert bound, "the pyo3 module binds functions"
+    for name in bound:
+        ctypes_signature = inspect.signature(_functions.FUNCTIONS[name])
+        pyo3_signature = inspect.signature(getattr(native_pyo3, name))
+        assert list(ctypes_signature.parameters) == list(pyo3_signature.parameters), name
+    for error in [*_errors.ERRORS, _errors.FluidNetworkError]:
+        twin = getattr(native_pyo3, error.__name__)
+        assert [b.__name__ for b in twin.__mro__] == [b.__name__ for b in error.__mro__]

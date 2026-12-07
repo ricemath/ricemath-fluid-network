@@ -6,9 +6,12 @@ import os
 import struct
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from unittest.mock import patch
 
 import pyrmfluidnetwork as api
+import pytest
+from pyrmfluidnetwork import _native_pyo3 as native_pyo3
 from pyrmfluidnetwork._native import TYPES
 
 # Native catalogue order; each entry maps to a public call and integer slot positions.
@@ -309,9 +312,8 @@ def compare_row(row: list[str], layer: ModuleType = api) -> str:
 def pyo3_rows() -> list[list[str]]:
     """Return the reference rows of every function that the pyo3 module binds, in both precisions."""
     names = tuple(FUNCTIONS)
-    return [
-        row for row in read_rows() if hasattr(native_pyo3, names[int(row[2])] + row[1][3:] * 0)
-    ]
+    suffixes = {"f64": "", "f32": "_f32"}
+    return [row for row in read_rows() if hasattr(native_pyo3, names[int(row[2])] + suffixes[row[1]])]
 
 
 @pytest.mark.parametrize("layer", ["ctypes", "pyo3"])
