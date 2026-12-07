@@ -12,3 +12,4 @@ The MATLAB packaging test rejected its temporary output because TMPDIR was insid
 Restarted the declared gate with TMPDIR outside the repository to satisfy the MATLAB packaging contract. The source fix and test assertions are unchanged; earlier default/no_std and binding passes remain confirmed.
 The rerun passed Rust suites, strict lint checks and builds again with external temporary storage. It is progressing through the remaining binding checks; no code changes beyond std::fs were required.
 The rerun reached MATLAB/Octave with all preceding checks passing. External temporary storage is now used for packaging; waiting for the complete gate result.
+MATLAB packaging and its replay passed with external TMPDIR. Excel metadata, strict TypeScript, lint, formatting and manifest checks passed; Excel runtime tests and XLL checks remain.
