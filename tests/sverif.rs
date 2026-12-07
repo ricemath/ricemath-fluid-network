@@ -771,3 +771,32 @@ fn remaining_functions_have_fresh_points() {
         );
     }
 }
+
+#[test]
+fn recheck_report_and_followups_are_consistent() {
+    // Given the recheck documents, when read, then the grade and follow-up rows agree.
+    let report = include_str!("../docs/sverif/report.md");
+    let followups = include_str!("../docs/sverif/followups.md");
+    let last = report.lines().last().expect("final grade");
+    let fields: Vec<_> = last.split_whitespace().collect();
+    assert_eq!(fields.len(), 4, "final line: SVERIF grade date commit");
+    assert_eq!(fields[0], "SVERIF:");
+    assert!(["A", "B", "C", "D", "F"].contains(&fields[1]));
+    assert_eq!(fields[2].len(), 10);
+    assert_eq!(fields[3].len(), 40);
+    assert!(fields[3].bytes().all(|c| c.is_ascii_hexdigit()));
+    assert!(report.contains("F1 (grade B, open)") || report.contains("F1 (closed)"));
+    if fields[1] == "A" {
+        assert_eq!(followups.trim(), "No follow-up rows: grade A.");
+    } else {
+        let blocks: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
+        assert!((1..=6).contains(&blocks.len()));
+        for (i, block) in blocks.iter().enumerate() {
+            assert!(block.starts_with(&format!("SVERIF-FIX-R2-{}-", i + 1)));
+            for required in ["TITLE:", "SIZE: m", "DEPENDS_ON: none", "TEXT:",
+                "Files it may change:", "Pass when:", "CRITERIA:"] {
+                assert!(block.contains(required), "missing {required}");
+            }
+        }
+    }
+}
