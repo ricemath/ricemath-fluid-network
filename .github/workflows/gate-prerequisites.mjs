@@ -299,7 +299,8 @@ test('Given the package list of this repository, when the gate checks it, then i
 });
 
 for (const [label, mutate, exitCode, message] of [
-  ['an extra path', (list) => [...list, 'PLAN.md'], 0, /path not allowed in the package: PLAN\.md/],
+  ['an extra path', (list) => [...list, 'tools/gate.sh'], 0,
+    /path not allowed in the package: tools\/gate\.sh/],
   ['no LICENSE-MIT', (list) => list.filter((path) => path !== 'LICENSE-MIT'), 0,
     /required path missing from the package: LICENSE-MIT/],
   ['a failing cargo', (list) => list, 1, /cargo package --list failed/],

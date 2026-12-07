@@ -116,13 +116,7 @@ ALLOWED = (
 )
 FOLDERS = ("src/", "tests/", "examples/")
 # The extra paths of the Cargo.toml `include` list: files that a test or the build reads.
-EXTRA = (
-    "tools/gate.sh", "tools/lint/check_lints.py", "tools/lint/check_fn_docs.py",
-    "tools/lint/baseline.txt", "tools/lint/tsconfig.lint.json", "docs/metadata.toml",
-    "docs/guide/", "docs/sverif/report.md", "docs/sverif/followups.md",
-    "docs/validation-report.json", "capi/examples/example.c", "wasm/js/example.mjs",
-    "wasm/js/fluid-network.js", "wasm/js/fluid-network.d.ts",
-)
+EXTRA = ()
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 
 
