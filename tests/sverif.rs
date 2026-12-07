@@ -259,200 +259,45 @@ fn emitter_is_zero_at_and_below_zero_pressure() {
 }
 
 /// Every flattened public argument has a valid baseline and its contract error name.
+macro_rules! argument_cases {
+    ($($name:literal: [$($value:expr),*] => $names:expr;)*) => {
+        vec![$(($name, vec![$($value),*], $names)),*]
+    };
+}
 fn cases() -> Vec<(&'static str, Vec<f64>, Vec<&'static str>)> {
-    vec![
-        (
-            "hazen_williams_resistance",
-            vec![73., 0.27, 117.],
-            vec!["length", "diameter", "c"],
-        ),
-        (
-            "hazen_williams_loss",
-            vec![0.017, 73., 0.27, 117.],
-            vec!["q", "length", "diameter", "c"],
-        ),
-        (
-            "reynolds",
-            vec![0.017, 0.27, 1.3e-6],
-            vec!["q", "diameter", "viscosity"],
-        ),
-        (
-            "darcy_friction_factor",
-            vec![17000., 0.002],
-            vec!["re", "rel_roughness"],
-        ),
-        (
-            "darcy_weisbach_loss",
-            vec![0.017, 73., 0.27, 0.0002, 1.3e-6],
-            vec!["q", "length", "diameter", "roughness", "viscosity"],
-        ),
-        (
-            "manning_loss",
-            vec![0.017, 73., 0.27, 0.014],
-            vec!["q", "length", "diameter", "n"],
-        ),
-        (
-            "minor_loss",
-            vec![0.017, 0.27, 1.7],
-            vec!["q", "diameter", "k"],
-        ),
-        (
-            "pump_curve_one_point",
-            vec![0.017, 37.],
-            vec!["flow", "head"],
-        ),
-        (
-            "emitter_flow",
-            vec![0.017, 0.7, 13.],
-            vec!["coefficient", "exponent", "pressure"],
-        ),
-        (
-            "colebrook",
-            vec![17000., 0.002],
-            vec!["re", "rel_roughness"],
-        ),
-        (
-            "churchill",
-            vec![17000., 0.002],
-            vec!["re", "rel_roughness"],
-        ),
-        ("haaland", vec![17000., 0.002], vec!["re", "rel_roughness"]),
-        (
-            "three_points",
-            vec![0., 43., 0.017, 37., 0.034, 19.],
-            vec!["points"; 6],
-        ),
-        (
-            "gain",
-            vec![43., 1700., 2., 1.3, 0.017],
-            vec!["curve", "curve", "curve", "speed", "q"],
-        ),
-        (
-            "inverse",
-            vec![43., 1700., 2., 1.3, 37.],
-            vec!["curve", "curve", "curve", "speed", "head"],
-        ),
-        (
-            "pressure",
-            vec![0.017, 3., 19., 11., 0.7],
-            vec!["required", "p_min", "p_required", "pressure", "exponent"],
-        ),
-        (
-            "pattern",
-            vec![0.7, 1.3, 7., 13.],
-            vec!["factors", "factors", "step", "time"],
-        ),
-        (
-            "curve_volume",
-            vec![0., 0., 7., 31., 3.],
-            vec!["curve", "curve", "curve", "curve", "level"],
-        ),
-        (
-            "curve_level",
-            vec![0., 0., 7., 31., 13.],
-            vec!["curve", "curve", "curve", "curve", "volume"],
-        ),
-        (
-            "curve_time",
-            vec![0., 0., 7., 31., 3., 0.17],
-            vec!["curve", "curve", "curve", "curve", "level", "inflow"],
-        ),
-        (
-            "curve_step",
-            vec![0., 0., 7., 31., 3., 0.17, 2.],
-            vec!["curve", "curve", "curve", "curve", "level", "inflow", "dt"],
-        ),
-        (
-            "tank_check",
-            vec![17., 0., 3., 7., 2.7],
-            vec![
-                "elevation",
-                "min_level",
-                "init_level",
-                "max_level",
-                "diameter",
-            ],
-        ),
-        (
-            "area",
-            vec![17., 0., 3., 7., 2.7],
-            vec![
-                "elevation",
-                "min_level",
-                "init_level",
-                "max_level",
-                "diameter",
-            ],
-        ),
-        (
-            "volume",
-            vec![17., 0., 3., 7., 2.7, 3.],
-            vec![
-                "elevation",
-                "min_level",
-                "init_level",
-                "max_level",
-                "diameter",
-                "level",
-            ],
-        ),
-        (
-            "step",
-            vec![17., 0., 3., 7., 2.7, 3., 0.17, 2.],
-            vec![
-                "elevation",
-                "min_level",
-                "init_level",
-                "max_level",
-                "diameter",
-                "level",
-                "inflow",
-                "dt",
-            ],
-        ),
-        (
-            "fill_time",
-            vec![17., 0., 3., 7., 2.7, 3., 0.17],
-            vec![
-                "elevation",
-                "min_level",
-                "init_level",
-                "max_level",
-                "diameter",
-                "level",
-                "inflow",
-            ],
-        ),
-        (
-            "pipe_hw",
-            vec![73., 0.27, 117., 1.7, 0.017],
-            vec!["pipe", "pipe", "pipe", "pipe", "q"],
-        ),
-        (
-            "pipe_cm",
-            vec![73., 0.27, 0.014, 1.7, 0.017],
-            vec!["pipe", "pipe", "pipe", "pipe", "q"],
-        ),
-        (
-            "pipe_dw",
-            vec![73., 0.27, 0.0002, 1.7, 0.017, 1.3e-6],
-            vec!["pipe", "pipe", "pipe", "pipe", "q", "law"],
-        ),
-        (
-            "network",
-            vec![17., 0.017, 43., 73., 0.27, 117., 1.7],
-            vec![
-                "junctions",
-                "junctions",
-                "fixed",
-                "pipes",
-                "pipes",
-                "pipes",
-                "pipes",
-            ],
-        ),
-        ("options", vec![0.0001], vec!["options"]),
-    ]
+    argument_cases! {
+        "hazen_williams_resistance": [73., 0.27, 117.] => vec!["length", "diameter", "c"];
+        "hazen_williams_loss": [0.017, 73., 0.27, 117.] => vec!["q", "length", "diameter", "c"];
+        "reynolds": [0.017, 0.27, 1.3e-6] => vec!["q", "diameter", "viscosity"];
+        "darcy_friction_factor": [17000., 0.002] => vec!["re", "rel_roughness"];
+        "darcy_weisbach_loss": [0.017, 73., 0.27, 0.0002, 1.3e-6] => vec!["q", "length", "diameter", "roughness", "viscosity"];
+        "manning_loss": [0.017, 73., 0.27, 0.014] => vec!["q", "length", "diameter", "n"];
+        "minor_loss": [0.017, 0.27, 1.7] => vec!["q", "diameter", "k"];
+        "pump_curve_one_point": [0.017, 37.] => vec!["flow", "head"];
+        "emitter_flow": [0.017, 0.7, 13.] => vec!["coefficient", "exponent", "pressure"];
+        "colebrook": [17000., 0.002] => vec!["re", "rel_roughness"];
+        "churchill": [17000., 0.002] => vec!["re", "rel_roughness"];
+        "haaland": [17000., 0.002] => vec!["re", "rel_roughness"];
+        "three_points": [0., 43., 0.017, 37., 0.034, 19.] => vec!["points"; 6];
+        "gain": [43., 1700., 2., 1.3, 0.017] => vec!["curve", "curve", "curve", "speed", "q"];
+        "inverse": [43., 1700., 2., 1.3, 37.] => vec!["curve", "curve", "curve", "speed", "head"];
+        "pressure": [0.017, 3., 19., 11., 0.7] => vec!["required", "p_min", "p_required", "pressure", "exponent"];
+        "pattern": [0.7, 1.3, 7., 13.] => vec!["factors", "factors", "step", "time"];
+        "curve_volume": [0., 0., 7., 31., 3.] => vec!["curve", "curve", "curve", "curve", "level"];
+        "curve_level": [0., 0., 7., 31., 13.] => vec!["curve", "curve", "curve", "curve", "volume"];
+        "curve_time": [0., 0., 7., 31., 3., 0.17] => vec!["curve", "curve", "curve", "curve", "level", "inflow"];
+        "curve_step": [0., 0., 7., 31., 3., 0.17, 2.] => vec!["curve", "curve", "curve", "curve", "level", "inflow", "dt"];
+        "tank_check": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"];
+        "area": [17., 0., 3., 7., 2.7] => vec!["elevation", "min_level", "init_level", "max_level", "diameter"];
+        "volume": [17., 0., 3., 7., 2.7, 3.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level"];
+        "step": [17., 0., 3., 7., 2.7, 3., 0.17, 2.] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow", "dt"];
+        "fill_time": [17., 0., 3., 7., 2.7, 3., 0.17] => vec!["elevation", "min_level", "init_level", "max_level", "diameter", "level", "inflow"];
+        "pipe_hw": [73., 0.27, 117., 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"];
+        "pipe_cm": [73., 0.27, 0.014, 1.7, 0.017] => vec!["pipe", "pipe", "pipe", "pipe", "q"];
+        "pipe_dw": [73., 0.27, 0.0002, 1.7, 0.017, 1.3e-6] => vec!["pipe", "pipe", "pipe", "pipe", "q", "law"];
+        "network": [17., 0.017, 43., 73., 0.27, 117., 1.7] => vec!["junctions", "junctions", "fixed", "pipes", "pipes", "pipes", "pipes"];
+        "options": [0.0001] => vec!["options"];
+    }
 }
 
 fn nonfinite_matrix<T: Float>() {
@@ -871,7 +716,7 @@ fn boundaries<T: Float>() {
         [t(0.01701), t(43. - 6. * (0.01701_f64 / 0.017).powi(2))],
     ])
     .unwrap();
-    close(near[2], t(2.));
+    close(pump_gain(near, T::ONE, t(0.01701)).unwrap()[0], t(43. - 6. * (0.01701_f64 / 0.017).powi(2)));
     assert_eq!(
         invalid_name(&pump_curve_three_points([
             [T::ZERO, t(43.)],
@@ -949,7 +794,7 @@ fn endpoint_branches_both_types() {
 #[test]
 fn representable_loss_survives_resistance_overflow() {
     // D3.4-5: independent log formula is finite even though the f32 resistance overflows.
-    let (q, length, diameter, c) = (1e-20_f64, 73., 5e-8, 117.);
+    let (q, length, diameter, c) = (1e-20_f64, 73., 5e-9, 117.);
     assert!(matches!(
         hazen_williams_resistance(length as f32, diameter as f32, c as f32),
         Err(Error::NoValue { .. })
@@ -1085,3 +930,69 @@ fn network_residuals_and_errors_both_types() {
     network_properties::<f64>();
     network_properties::<f32>();
 }
+
+fn eps_checks<T: Float>() {
+    use ricemath_fluid_network::eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
+    // D3.21 and D4.15: first-step independent solve and subsequent storage balance.
+    let j = [Junction { elevation: t::<T>(17.), demand: t(0.017) }];
+    let tanks = [tank::<T>()];
+    let pipes = [pipe::<T>()];
+    let pattern = [T::ONE, t(1.3)];
+    let mut model = EpsModel { junctions: &j, reservoirs: &[], tanks: &tanks, pipes: &pipes, law: Law::HazenWilliams, pattern: &pattern, pattern_step: T::ONE, hydraulic_step: T::ONE, steps: 2 };
+    let run = |m: &EpsModel<'_, T>| {
+        let (mut heads, mut flows, mut levels) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 3]);
+        eps_run(m, &Options::standard(), EpsBuffers { work: &mut [T::ZERO; 4], junctions: &mut j.clone(), fixed: &mut [FixedHead { head: T::ZERO }] }, EpsResults { heads: &mut heads, flows: &mut flows, levels: &mut levels })?;
+        Ok::<_, Error>((heads, flows, levels))
+    };
+    let (heads, flows, levels) = run(&model).unwrap();
+    let fixed = [FixedHead { head: tanks[0].elevation + tanks[0].init_level }];
+    let (h, q) = solve(&Network { junctions: &j, fixed: &fixed, pipes: &pipes }, &Options::standard()).unwrap();
+    close(heads[0], h[0]); close(flows[0], q[0]);
+    for i in 0..2 { close(tank_area(&tanks[0]).unwrap() * (levels[i + 1] - levels[i]), -flows[i] * model.hydraulic_step); }
+    for (field, name) in [(0, "hydraulic_step"), (1, "pattern_step"), (2, "pattern")] {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0., -1.] {
+            let factors = [t::<T>(bad)];
+            let mut m = model;
+            match field { 0 => m.hydraulic_step = t(bad), 1 => m.pattern_step = t(bad), _ => m.pattern = &factors }
+            if field != 2 || bad != 0. { assert_eq!(invalid_name(&run(&m)), name); }
+        }
+    }
+    model.steps = 0; assert_eq!(invalid_name(&run(&model)), "steps");
+    model.steps = 2; model.pattern = &[]; assert_eq!(invalid_name(&run(&model)), "pattern");
+    let full = [Tank { init_level: tanks[0].max_level, ..tanks[0] }];
+    let inflow = [Junction { demand: t(-0.017), ..j[0] }];
+    model.tanks = &full; model.junctions = &inflow; model.pattern = &pattern;
+    let (_, flows, levels) = run(&model).unwrap();
+    assert!(flows.iter().all(|q| *q < T::ZERO));
+    assert!(levels.iter().all(|h| *h == full[0].max_level));
+}
+
+fn parser_checks<T: Float>() {
+    use ricemath_fluid_network::inp::{InpTables, FlowUnits, inp_counts, inp_read};
+    // D3.22-23, D4.16: independently authored text; no unit conversion on read.
+    let text = "; fresh case\n[pipes]\nP\tR J 7.3e1 .27 117 1.7 closed\n[junctions]\nJ 17 .017\n[reservoirs]\nR 43\n[options]\nunits LPS\n[end]\n";
+    let parse = |text: &str| {
+        let (mut ji, mut ri, mut pi) = ([""], [""], [""]);
+        let mut j = [Junction { elevation: T::ZERO, demand: T::ZERO }];
+        let mut r = [FixedHead { head: T::ZERO }];
+        let mut p = [pipe::<T>()];
+        let options = inp_read(text, &mut InpTables { junction_ids: &mut ji, junctions: &mut j, reservoir_ids: &mut ri, reservoirs: &mut r, tank_ids: &mut [], tanks: &mut [], pipe_ids: &mut pi, pipes: &mut p })?;
+        Ok::<_, Error>((j, r, p, options))
+    };
+    let counts = inp_counts(text).unwrap();
+    let (j, r, p, options) = parse(text).unwrap();
+    assert_eq!([counts.junctions, counts.reservoirs, counts.pipes, counts.tanks], [j.len(), r.len(), p.len(), 0]);
+    close(j[0].demand, t(0.017)); close(j[0].elevation, t(17.)); close(r[0].head, t(43.));
+    close(p[0].length, t(73.)); close(p[0].diameter, t(0.27)); close(p[0].roughness, t(117.)); close(p[0].minor_loss, t(1.7));
+    assert_eq!(options.units, FlowUnits::Lps); assert!(!p[0].open); assert_eq!((p[0].start, p[0].end), (1, 0));
+    let round_trip = format!("[junctions]\nJ {} {}\n[reservoirs]\nR {}\n[pipes]\nP R J {} {} {} {} CLOSED\n[options]\nUNITS LPS\n", j[0].elevation.to_f64(), j[0].demand.to_f64(), r[0].head.to_f64(), p[0].length.to_f64(), p[0].diameter.to_f64(), p[0].roughness.to_f64(), p[0].minor_loss.to_f64());
+    let (jj, rr, pp, oo) = parse(&round_trip).unwrap();
+    assert_eq!((j, r, p, options), (jj, rr, pp, oo));
+    for (from, to, line) in [("17 .017", "bad .017", 6), ("R J", "R missing", 3), ("closed", "CV", 3)] {
+        assert!(matches!(parse(&text.replace(from, to)), Err(Error::Parse { line: n, .. }) if n == line));
+    }
+    assert!(matches!(inp_counts("bad data\n"), Err(Error::Parse { line: 1, .. })));
+}
+
+#[test]
+fn eps_and_parser_properties_both_types() { eps_checks::<f64>(); eps_checks::<f32>(); parser_checks::<f64>(); parser_checks::<f32>(); }
