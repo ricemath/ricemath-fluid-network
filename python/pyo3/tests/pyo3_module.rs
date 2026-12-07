@@ -392,7 +392,10 @@ fn no_numpy_crate_and_no_unsafe() -> Outcome {
     for entry in fs::read_dir(package_dir().join("src")).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
         let text = read(&path)?;
-        if text.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == unsafe_word) {
+        if text
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .any(|w| w == unsafe_word)
+        {
             return Err(format!("{} has the keyword", path.display()));
         }
     }
