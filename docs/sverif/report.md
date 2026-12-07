@@ -9,7 +9,7 @@ Each other function has six fresh calls. Generated inputs are rounded to f32 fir
 both Rust types receive the same exact arguments. The generator excludes existing numeric
 calls from tests/fixtures/ and tests/data/ after removing vector output indices.
 Flow-unit codes enumerate a fixed API and are explicitly exempt from freshness.
-The focused test file now has ten tests; the latest run passed in 0.07 seconds.
+The focused test file now has ten tests; the focused run passed in 0.09 seconds.
 A yes below records the fresh numerical check described in its evidence; it does not
 claim that every suggested route in dod.md was performed. Additional route limits follow the table.
 
