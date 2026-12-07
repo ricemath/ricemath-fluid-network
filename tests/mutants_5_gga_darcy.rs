@@ -11,8 +11,8 @@ const COLEBROOK_F32: &str = include_str!("data/colebrook_f32.tsv");
 /// Non-error rows of `name`: (arguments, exact value `o`).
 fn exact_rows<T>(text: &str, name: &str) -> Vec<(Vec<T>, T)>
 where
-    T: std::str::FromStr,
-    T::Err: std::fmt::Debug,
+    T: core::str::FromStr,
+    T::Err: core::fmt::Debug,
 {
     let num = |field: &str| field.parse::<T>().unwrap();
     text.lines()
