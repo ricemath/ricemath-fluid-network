@@ -227,3 +227,144 @@ fn invalid_law_preserves_outputs_and_reports_first_argument() {
         assert_eq!(out.map(f64::to_bits), before);
     }
 }
+
+fn fields_zero_except(detail: &Detail, set: u32) {
+    let (expected, found, index) = (detail.expected, detail.found, detail.index);
+    assert_eq!(detail.set, set);
+    assert_eq!(expected, 0);
+    assert_eq!(detail.expected_value.to_bits(), 0);
+    assert_eq!(detail.found_value.to_bits(), 0);
+    if set & 2 == 0 {
+        assert_eq!(found, 0);
+    }
+    if set & 4 == 0 {
+        assert_eq!(index, 0);
+    }
+}
+
+#[test]
+fn singular_reports_the_junction_index_and_keeps_inputs() {
+    // Given a 1 x 1 matrix with a zero pivot.
+    let (mut a, mut b) = ([0.0_f64], [1.0_f64]);
+    let mut scratch = [0_u8; 256];
+    let slice = capi::RmSlice {
+        data: scratch.as_mut_ptr(),
+        len: scratch.len(),
+    };
+    let mut detail = Detail::default();
+    // When the C function factorises it.
+    // SAFETY: all buffers are live, aligned and disjoint.
+    let code = unsafe {
+        capi::rm_fluidnetwork_ldlt_solve(
+            a.as_mut_ptr(),
+            1,
+            b.as_mut_ptr(),
+            1,
+            slice,
+            &raw mut detail,
+        )
+    };
+    // Then Singular is reported with the junction index and a and b are unchanged.
+    let want = fluid::linalg::ldlt_solve(&mut [0.0_f64], &mut [1.0_f64]);
+    let Err(Error::Singular { junction }) = want else {
+        panic!("core did not fail: {want:?}")
+    };
+    assert_eq!(code, 2);
+    assert_kind(code, 2, "singular");
+    assert_eq!(detail.code, code);
+    assert_eq!(detail.index, u64::try_from(junction).unwrap_or(u64::MAX));
+    assert_text(detail.field, "junction");
+    fields_zero_except(&detail, 4);
+    assert_eq!((a[0].to_bits(), b[0].to_bits()), (0, 1.0_f64.to_bits()));
+}
+
+#[test]
+fn parse_reports_the_line_and_leaves_counts_unchanged() {
+    // Given text with an unterminated section header.
+    let text = b"[JUNCTIONS]\n[PIPES\n";
+    let Err(Error::Parse { line, reason }) =
+        fluid::inp_counts(core::str::from_utf8(text).unwrap_or(""))
+    else {
+        panic!("core accepted the text")
+    };
+    let mut counts = capi::RmInpCounts {
+        junctions: 7,
+        reservoirs: 8,
+        tanks: 9,
+        pipes: 10,
+    };
+    let mut detail = Detail::default();
+    // When the C function counts it.
+    // SAFETY: text, counts and detail are live, aligned and disjoint.
+    let code = unsafe {
+        capi::rm_fluidnetwork_inp_counts(
+            text.as_ptr(),
+            text.len(),
+            &raw mut counts,
+            &raw mut detail,
+        )
+    };
+    // Then Parse carries the core line and reason, and counts are untouched.
+    assert_eq!(code, 5);
+    assert_kind(code, 5, "parse");
+    assert_eq!(detail.index, u64::try_from(line).unwrap_or(u64::MAX));
+    assert_text(detail.field, "line");
+    assert_text(detail.reason, reason);
+    fields_zero_except(&detail, 4);
+    assert_eq!(
+        (
+            counts.junctions,
+            counts.reservoirs,
+            counts.tanks,
+            counts.pipes
+        ),
+        (7, 8, 9, 10)
+    );
+}
+
+#[test]
+fn no_convergence_detail_carries_the_iteration_count() {
+    // Given the core NoConvergence error, built directly: no cheap reachable C call exists here.
+    let fault = capi::fault_of(&Error::NoConvergence { iterations: 30 }, &[&["q"]]);
+    // When its detail is built.
+    let detail = fault.detail();
+    // Then the found count is the iteration number and no other number is set.
+    assert_eq!(detail.code, 3);
+    assert_kind(detail.code, 3, "no_convergence");
+    assert_eq!(detail.found, 30);
+    assert_text(detail.field, "iterations");
+    assert_text(detail.reason, "iteration did not converge");
+    fields_zero_except(&detail, 2);
+}
+
+#[test]
+fn successful_calls_zero_the_whole_detail_and_null_detail_is_allowed() {
+    // Given a detail filled with junk and a valid call.
+    let mut detail = Detail {
+        code: 99,
+        set: 31,
+        expected: 5,
+        found: 6,
+        index: 7,
+        expected_value: 1.5,
+        found_value: 2.5,
+        field: [65; 32],
+        reason: [66; 128],
+    };
+    let mut out = 0.0_f64;
+    // When the call succeeds.
+    // SAFETY: output and detail are live, aligned and disjoint.
+    let code =
+        unsafe { capi::rm_fluidnetwork_reynolds(1.0, 1.0, 1.0, &raw mut out, &raw mut detail) };
+    // Then every detail field is zero.
+    assert_eq!(code, 0);
+    assert_eq!(detail, Detail::default());
+    // And a failing call with a null detail still returns the code and leaves the output.
+    out = 3.0;
+    // SAFETY: output is live; detail is null by contract.
+    let code = unsafe {
+        capi::rm_fluidnetwork_reynolds(f64::NAN, 1.0, 1.0, &raw mut out, ptr::null_mut())
+    };
+    assert_eq!(code, 257);
+    assert_eq!(out.to_bits(), 3.0_f64.to_bits());
+}

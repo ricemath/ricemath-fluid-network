@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { load, FluidNetworkError } from '../js/fluid-network.js';
+import { load, FluidNetworkError, STATUS } from '../js/fluid-network.js';
 
 const module = await WebAssembly.compile(await readFile(process.argv[3] ?? 'target/wasm/ricemath_fluid_network_wasm.wasm'));
 assert.deepEqual(WebAssembly.Module.imports(module), [
@@ -66,5 +66,42 @@ for (const type of ['f64', 'f32']) {
   const curve = api.pumpCurveOnePoint(0.1, 20);
   assert.equal(bits([curve.h0, curve.r, curve.c]), bits(api.call('pump_curve_one_point', [0.1, 20])));
 }
+const thrown = (api, name, callArgs) => {
+  try { api.call(name, callArgs); } catch (error) { return error; }
+  return assert.fail(`${name}: no error`);
+};
+for (const type of ['f64', 'f32']) {
+  const api = m[type];
+  // Reachable core errors: the status carries the C kind in its low byte; code is its name.
+  for (const [name, callArgs, status, input] of [
+    ['emitter_flow', [-1, 0.5, 20], 257, 'coefficient'],
+    ['reynolds', [0.1, 0, 1e-6], 513, 'diameter'],
+    ['hazen_williams_loss', [0.1, -1, 0.2, 100], 513, 'length'],
+  ]) {
+    const error = thrown(api, name, callArgs);
+    assert.ok(error instanceof FluidNetworkError, `${type} ${name}`);
+    assert.equal(error.name, 'FluidNetworkError');
+    assert.equal(error.status, status, `${type} ${name} status`);
+    assert.equal(error.code, 'invalid_input', `${type} ${name} code`);
+    assert.equal(error.input, input, `${type} ${name} input`);
+    assert.equal(typeof error.reason, 'string');
+    assert.ok(error.message.includes(error.code) && error.message.includes(input), `${type} ${name} message`);
+  }
+  // Invalid dispatch: an unknown function name is BAD_CALL, with no detail record read.
+  const bad = thrown(api, 'no_such_function', []);
+  assert.ok(bad instanceof FluidNetworkError);
+  assert.equal(bad.status, STATUS.BAD_CALL);
+  assert.equal(bad.code, 'bad_call');
+  assert.equal(bad.input, 'name');
+  assert.equal(bad.reason, 'unknown function');
+}
+// Unreachable statuses (panic, unknown, null pointer) are distinct values from BAD_CALL and from
+// every reachable core status; the module cannot raise them here, so only the table is checked.
+assert.deepEqual([STATUS.NULL_POINTER, STATUS.PANIC, STATUS.UNKNOWN_ERROR, STATUS.BAD_CALL], [6, 7, 8, 100]);
+assert.equal(new Set(Object.values(STATUS)).size, Object.keys(STATUS).length);
+const synthetic = new FluidNetworkError(STATUS.PANIC, 'PANIC', 'x', 'y');
+assert.equal(synthetic.status, 7);
+assert.notEqual(synthetic.status, STATUS.BAD_CALL);
+assert.notEqual(synthetic.status, STATUS.UNKNOWN_ERROR);
 assert.equal(differences, 0, 'fixture differences');
 console.log(`wasm replay: ${count} fixture rows with equal bits`);
