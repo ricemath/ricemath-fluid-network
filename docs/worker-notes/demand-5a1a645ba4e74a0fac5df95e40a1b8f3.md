@@ -11,3 +11,4 @@ The gate stopped at staticcheck because its default cache is read-only; rerunnin
 The writable cache resolved the environment failure: staticcheck and golangci-lint pass with zero issues; the full gate continues through Go race tests and bindings.
 Go race tests passed; cross-platform Go builds remain in progress with no new failure.
 Go cross builds and C checks passed; WebAssembly replay matched all 3196 rows bit-for-bit. The unchanged gate is now checking Perl and the remaining bindings.
+Perl passed all 4353 tests; MATLAB/Octave checks are continuing after successful native replay of 2826 cases across 31 functions.
