@@ -617,13 +617,10 @@ fn data_table() -> Vec<Func> {
             |a| {
                 let v = cast::<T>(a);
                 let curve = [v[0], v[1], v[2]];
-                both(
-                    fluid::pump::pump_flow_at_head(curve, v[3], v[4]),
-                    |o, d| {
-                        // SAFETY: curve, output and detail are live, aligned and disjoint locals.
-                        unsafe { c(&raw const curve, v[3], v[4], o, d) }
-                    },
-                )
+                both(fluid::pump::pump_flow_at_head(curve, v[3], v[4]), |o, d| {
+                    // SAFETY: curve, output and detail are live, aligned and disjoint locals.
+                    unsafe { c(&raw const curve, v[3], v[4], o, d) }
+                })
             }
         ),
         typed!(
