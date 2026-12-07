@@ -155,3 +155,18 @@ fn emitter_is_zero_at_and_below_zero_pressure() {
     assert_eq!(emitter_flow(0.01, 0.5, 0.0).unwrap(), [0.0, 0.0]);
     assert_eq!(emitter_flow(0.01, 0.5, -3.0).unwrap(), [0.0, 0.0]);
 }
+
+#[test]
+fn remaining_functions_have_fresh_points() {
+    // Given the generated TSV, when coverage is counted, then every remaining API has six calls.
+    let all = points();
+    for name in [
+        "colebrook_friction_factor", "churchill_friction_factor", "haaland_friction_factor",
+        "pump_curve_three_points", "pump_gain", "pump_flow_at_head", "pressure_demand",
+        "tank_area", "tank_volume", "tank_step", "pattern_factor", "curve_tank_volume",
+        "curve_tank_level", "tank_fill_time", "curve_tank_fill_time", "curve_tank_step",
+        "pipe_loss", "gga_solve", "eps_run", "inp_counts", "inp_read", "ldlt_solve",
+    ] {
+        assert!(all.iter().filter(|p| p.function == name).count() >= 6, "missing {name}");
+    }
+}
