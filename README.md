@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 02:39:00 UTC
+Updated: 2026-12-07 08:47:20 UTC
 Development branch: `dev-001`
-Commits main..dev-001: 81
-Commits to the 500 close: 419
+Commits main..dev-001: 97
+Commits to the 500 close: 403
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 83 | 1 | 0 | 1 |
+| 99 | 2 | 0 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `FNET-SVERIF-FIX-3-BINDINGS-AND-DOCS`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
