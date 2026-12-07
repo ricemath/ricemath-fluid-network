@@ -268,7 +268,7 @@ step "Python: wheel build, install and replay"
 python3 -c 'import setuptools, wheel' 2>/dev/null || fail "required Python modules setuptools and wheel are not installed"
 mkdir -p target/wheels target/wheel-replay
 find target/wheels -name 'pyrmfluidnetwork-*.whl' -delete
-python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels python
+python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
 wheels=(target/wheels/pyrmfluidnetwork-0.1.0-py3-none-*.whl)
 [ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmfluidnetwork-0.1.0-py3-none-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
