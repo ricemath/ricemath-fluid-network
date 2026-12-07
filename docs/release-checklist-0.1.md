@@ -125,23 +125,22 @@ The owner decides whether the release package keeps these files.
 ## crates.io package
 
 Gate step `crates.io package: file list and size` output on this tree:
-`crates.io package: ok, 100 files, archive 234729 bytes`.
+`crates.io package: ok, 73 files, archive 153266 bytes`.
 
-Extra paths in `Cargo.toml` `include` (tuple `EXTRA` of the gate step), with the test that reads each:
+Extra paths in `Cargo.toml` `include` (tuple `EXTRA` of the gate step): none. The data files of the
+crate tests (`tests/data/`, `tests/fixtures/`) are under `/tests/**`.
 
-- `/tools/gate.sh`: `tests/lint_standard.rs`, `tests/fn_docs.rs` (`include_str!`)
-- `/tools/lint/check_lints.py`: `tests/lint_standard.rs`
-- `/tools/lint/check_fn_docs.py`: `tests/fn_docs.rs`
-- `/tools/lint/baseline.txt`, `/tools/lint/tsconfig.lint.json`: `tests/wasm_js_lint.rs`
-- `/docs/metadata.toml`: `tests/doc_examples.rs` (`include_str!`)
-- `/docs/guide/**`: `tests/doc_examples.rs`
-- `/docs/sverif/report.md`, `/docs/sverif/followups.md`: `tests/sverif.rs` (`include_str!`)
-- `/docs/validation-report.json`: `examples/validation_report.rs` (`include_str!`)
-- `/capi/examples/example.c`, `/wasm/js/example.mjs`: `tests/sverif.rs`
-- `/wasm/js/fluid-network.js`, `/wasm/js/fluid-network.d.ts`: `tests/wasm_js_lint.rs`
+Files left out of the package with a `!` entry at the end of `include` (owner answer 2026-12-07: the
+package holds the crate and the tests of its functions, not the tests of the repository):
 
-Cargo does not pack the `capi/` and `wasm/` paths: those folders hold their own `Cargo.toml`
-(workspace members), and cargo never packs a file in a sub-package folder.
+- `tests/doc_examples.rs`: reads `docs/metadata.toml`, `docs/guide/` and the documents that
+  `README.md` links to, and compares the `Cargo.toml` that cargo rewrites in the package.
+- `tests/fn_docs.rs`: reads `tools/gate.sh` and runs `tools/lint/check_fn_docs.py`.
+- `tests/lint_standard.rs`: reads `tools/gate.sh` and runs `tools/lint/check_lints.py` on the
+  repository.
+- `tests/sverif.rs`: reads `docs/sverif/` and files of the nested packages `capi/` and `wasm/`.
+- `tests/wasm_js_lint.rs`: reads `wasm/js/` (a nested package) and `tools/lint/`.
+- `examples/validation_report.rs`: its test reads `docs/validation-report.json`.
 
 Owner steps for trusted publishing, after the first publish by hand:
 
@@ -153,21 +152,12 @@ Owner steps for trusted publishing, after the first publish by hand:
    the tag, runs the gate and `cargo publish --dry-run`, and publishes only a version that is not on
    crates.io.
 
-Proof (run once, not a gate step), 2026-12-07:
+Proof (run once, not a gate step):
 
-- `cargo package --allow-dirty --offline`, last line:
-  `    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.46s` (passes).
-- `cargo test --offline --no-fail-fast` in a copy of `package/ricemath-fluid-network-0.1.0/` outside
-  the repository, last line: `error: 4 targets failed:` (FAILS). The failing tests are repository
-  checks, not crate checks:
-  - `doc_examples::given_package_when_searching_then_metadata_is_bounded_and_discoverable`: cargo
-    rewrites the packed `Cargo.toml` (`keywords` becomes a multi-line array).
-  - `doc_examples::given_readme_and_guides_when_following_links_then_local_targets_exist`:
-    `README.md` links to `docs/go.md` and other documents outside the crate.
-  - `lint_standard::repository_and_required_mutations_pass_self_test`: the checker scans the whole
-    repository.
-  - `sverif::public_types_fields_constants_and_examples_crosswalk_matches_report`,
-    `wasm_js_lint::fluid_network_js_has_no_listed_tsc_findings`: need `capi/` and `wasm/` files
-    that cargo cannot pack.
-  An include-list change cannot fix these tests. This is an open point for the owner (see
-  `NEEDS_OWNER.json` of this change).
+- Earlier list (with the repository-check tests in the package), 2026-12-07:
+  `cargo package --allow-dirty --offline` passed; `cargo test --offline` in the packed copy failed only
+  in the five repository-check test files and the example named above.
+- With the `!` entries of the owner answer: `cargo package --allow-dirty --offline`, last line:
+  NOT RUN YET. `cargo test --offline` in a copy of `package/ricemath-fluid-network-0.1.0/` outside
+  the repository, last line: NOT RUN YET. The session that wrote the `!` entries could not run
+  `cargo` outside `tools/gate.sh`; the next run writes both last lines here.

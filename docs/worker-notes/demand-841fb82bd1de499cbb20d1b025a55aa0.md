@@ -3,3 +3,5 @@
 The previous run wrote most of the task (include list, gitignore, gate step, tests, release.yml, checklist) and stopped at the turn limit.
 Plan: review the diff against base bf8d2d5, run the step 7 proof (package plus test in a copy), fix the include list and checklist, run the gate.
 - Read diff against base.
+- Applied owner answer: include = step 1 list plus `!` entries for 5 repository-check tests and examples/validation_report.rs; EXTRA = (); mjs extra-path test uses tools/gate.sh.
+- Direct cargo calls need approval in this session (refused); the gate runs in background. Step 7 proof cannot be run here.
