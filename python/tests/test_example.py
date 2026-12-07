@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import ricemath_fluid_network as api
+import pyrmfluidnetwork as api
 
 ROOT = Path(__file__).resolve().parents[2]
 

@@ -1,0 +1,38 @@
+Metadata-Version: 2.4
+Name: pyrmfluidnetwork
+Version: 0.1.0
+Summary: Water pipe network hydraulics through the ricemath-fluid-network C library (ctypes).
+License-Expression: MIT OR Apache-2.0
+Project-URL: Repository, https://github.com/ricemath/ricemath-fluid-network-rust
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Science/Research
+Classifier: Operating System :: MacOS
+Classifier: Operating System :: Microsoft :: Windows
+Classifier: Operating System :: POSIX :: Linux
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3 :: Only
+Classifier: Programming Language :: Rust
+Classifier: Topic :: Scientific/Engineering :: Physics
+Classifier: Typing :: Typed
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+License-File: LICENSE-MIT
+License-File: LICENSE-APACHE
+Dynamic: license-file
+
+# pyrmfluidnetwork
+
+Python package of the ricemath-fluid-network crate: water pipe network hydraulics (head loss laws,
+the gradient solver and extended-period simulation). The platform wheel holds the C library of the
+crate and calls it with `ctypes`; the package has no runtime dependency.
+
+```sh
+pip install pyrmfluidnetwork
+```
+
+```python
+import pyrmfluidnetwork
+```
+
+Results describe hydraulic behaviour; they do not assess network adequacy. See `docs/python.md` of the
+repository for the API.

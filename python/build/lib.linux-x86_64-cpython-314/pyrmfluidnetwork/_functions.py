@@ -1,0 +1,159 @@
+# Copyright (c) 2026 Kevin J. Rice
+"""Table-driven public calls; caller lists are copied back only after success."""
+
+import ctypes as ct
+import enum
+import inspect
+from collections.abc import Callable
+from contextlib import suppress
+from dataclasses import make_dataclass
+
+from ._errors import check
+from ._native import LIB, PROTOTYPES, TYPES, ctype
+
+FlowUnits = enum.IntEnum("FlowUnits", "CFS GPM MGD IMGD AFD LPS LPM MLD CMH CMD", start=0)
+HeadlossFormula = enum.IntEnum(
+    "HeadlossFormula",
+    "HazenWilliams DarcyWeisbach ChezyManning",
+    start=0,
+)
+RESULTS = {
+    name: make_dataclass(name, [(f, type(k().value)) for f, k in TYPES[name]._fields_], frozen=True)
+    for name in ("InpCounts", "InpOptions", "Stats")
+}
+PARAMETERS = """
+emitter_flow coefficient exponent pressure
+pressure_demand required p_min p_required pressure exponent
+reynolds q diameter viscosity
+darcy_friction_factor re rel_roughness
+darcy_weisbach_loss q length diameter roughness viscosity
+colebrook_friction_factor re rel_roughness
+churchill_friction_factor re rel_roughness
+haaland_friction_factor re rel_roughness
+hazen_williams_resistance length diameter c
+hazen_williams_loss q length diameter c
+work_len junctions pipes
+check_slices net work heads flows
+ldlt_solve a b
+gga_solve net loss options work heads flows
+inp_counts text
+inp_read text tables
+flow_unit_factor units
+manning_loss q length diameter n
+minor_loss q diameter k
+pipe_loss law pipe q
+pump_curve_one_point flow head
+pump_curve_three_points points
+pump_gain curve speed q
+pump_flow_at_head curve speed head
+tank_area tank
+tank_volume tank level
+tank_step tank level inflow dt
+pattern_factor factors step time
+curve_tank_volume curve level
+curve_tank_level curve volume
+tank_fill_time tank level inflow
+curve_tank_fill_time curve level inflow
+curve_tank_step curve level inflow dt
+eps_run model options buffers results
+"""
+
+
+def _callback(loss: Callable, failures: list, suffix: str) -> object:
+    def callback(index: int, q: float, out: object, context: object) -> None:
+        del context
+        with suppress(BaseException):
+            try:
+                out[0], out[1] = loss(index, q)
+            except BaseException as error:
+                failures.append(error)
+                out[0] = out[1] = float("nan")
+                raise
+
+    return TYPES["callback" + suffix](callback)
+
+
+def _inputs(parameter: str, value: object, state: tuple) -> bool:
+    """Append read-only number lists: a pump curve, points or pairs of a tank curve."""
+    suffix, values, name = state[0], state[1], state[4]
+    number = ctype("d", suffix)
+    if parameter in {"factors", "curve"} and (parameter == "factors" or name.startswith("curve_")):
+        kind = number if parameter == "factors" else number * 2
+        values.extend(((kind * len(value))(*value), len(value)))
+    elif parameter in {"curve", "points"}:
+        values.append(((number * 2) * 3)(*value) if parameter == "points" else (number * 3)(*value))
+    else:
+        return False
+    return True
+
+
+def _argument(parameter: str, value: object, state: tuple) -> None:
+    suffix, values, buffers, failures = state[:4]
+    if _inputs(parameter, value, state):
+        return
+    if parameter in {"a", "b", "work", "heads", "flows"}:
+        array = (ctype("d", suffix) * len(value))(*value)
+        buffers.append((value, array))
+        values.extend((array, len(value)))
+    elif parameter == "text":
+        array = (ct.c_uint8 * len(value.encode())).from_buffer_copy(value.encode())
+        values.extend((array, len(array)))
+    elif parameter == "loss":
+        values.extend((_callback(value, failures, suffix), None))
+    else:
+        values.append(value)
+
+
+def _result(name: str, output: object) -> object:
+    if not isinstance(output, ct.Structure):
+        return tuple(output) if isinstance(output, ct.Array) else getattr(output, "value", None)
+    result_name = {"inp_counts": "InpCounts", "inp_read": "InpOptions"}.get(name, "Stats")
+    fields = [getattr(output, field) for field, _ in output._fields_]
+    if name == "inp_read":
+        fields = [FlowUnits(fields[0]), HeadlossFormula(fields[1])]
+    return RESULTS[result_name](*fields)
+
+
+def factory(name: str, parameters: list[str], suffix: str) -> Callable:
+    """Build one typed native call with the corresponding Rust signature."""
+    kind = inspect.Parameter.POSITIONAL_OR_KEYWORD
+    signature = inspect.Signature([inspect.Parameter(p, kind) for p in parameters])
+    native_name = name + suffix
+    native = getattr(LIB, "rm_fluidnetwork_" + native_name)
+    kinds = PROTOTYPES[native_name][1]
+
+    def function(*args: object, **kwargs: object) -> object:
+        bound = signature.bind(*args, **kwargs).arguments
+        values, buffers, failures = [], [], []
+        for parameter, value in bound.items():
+            _argument(parameter, value, (suffix, values, buffers, failures, name))
+        if name == "ldlt_solve":
+            scratch = (ct.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
+            values.append(TYPES["Slice_u8"](scratch, len(scratch)))
+        returns_nothing = {"ldlt_solve", "check_slices", "eps_run"}
+        output = kinds[-2]._type_() if name not in returns_nothing else None
+        if output is not None:
+            values.append(ct.byref(output))
+        detail = TYPES["FluidnetworkErrorDetail"]()
+        status = native(*values, ct.byref(detail))
+        if failures:
+            raise failures[0]
+        check(status, detail)
+        if "tables" in bound:
+            # Retain the allocation backing the borrowed ID pointers.
+            vars(bound["tables"])["text_owner"] = values[0]
+        for original, array in buffers:
+            if name != "check_slices":
+                original[:] = array[:]
+        return _result(name, output)
+
+    function.__name__, function.__doc__ = native_name, f"Call {name} with caller-owned buffers."
+    function.__signature__ = signature
+    return function
+
+
+FUNCTIONS = {
+    row.split()[0] + suffix: factory(row.split()[0], row.split()[1:], suffix)
+    for row in PARAMETERS.strip().splitlines()
+    for suffix in ("", "_f32")
+}

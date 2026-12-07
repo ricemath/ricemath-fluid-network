@@ -126,21 +126,31 @@ for _row in _DECLARATIONS.strip().splitlines():
 
 
 def load() -> ct.CDLL:
-    """Load an explicit path, otherwise the repository release library.
+    """Load an explicit path, otherwise the installed library, otherwise the repository build.
 
     Raises:
         LibraryNotFoundError: The selected library cannot be opened.
 
     """
-    extension = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
-    default = Path(__file__).resolve().parents[2] / (
-        "target/release/libricemath_fluid_network_capi" + extension
-    )
+    name = {
+        "win32": "ricemath_fluid_network_capi.dll",
+        "darwin": "libricemath_fluid_network_capi.dylib",
+    }.get(sys.platform, "libricemath_fluid_network_capi.so")
+    here = Path(__file__).resolve().parent
+    installed = here / "_lib" / name
+    default = here.parents[1] / "target" / "release" / name
     explicit = os.environ.get("RICEMATH_FLUID_NETWORK_LIB")
+    if explicit:
+        selected = Path(explicit).resolve()
+    else:
+        selected = installed if installed.is_file() else default
     try:
-        library = ct.CDLL(str(Path(explicit).resolve() if explicit else default))
+        library = ct.CDLL(str(selected))
     except OSError as error:
-        message = f"RICEMATH_FLUID_NETWORK_LIB={explicit!r}; repository library: {default}"
+        message = (
+            f"RICEMATH_FLUID_NETWORK_LIB={explicit!r}; installed library: {installed}; "
+            f"repository library: {default}"
+        )
         raise LibraryNotFoundError(message) from error
     for name, (result, arguments) in PROTOTYPES.items():
         function = getattr(library, "rm_fluidnetwork_" + name)
