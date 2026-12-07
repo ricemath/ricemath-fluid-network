@@ -44,7 +44,7 @@ Evidence below describes numerical checks; other routes remain SKIPPED.
 | D2.20 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D2.21 | yes | tests/sverif.rs: eps_run: six fresh reservoir/tank/junction models, three hydraulic steps with changing demand factors; every head, flow, initial and final level replayed against route O |
 | D2.22 | yes | tests/sverif.rs: inp_counts and inp_read: six fresh ASCII texts encoded in TSV, all six supported sections; every count and numeric field, options and open/closed statuses checked |
-| D2.23 | yes | tests/sverif.rs: flow_unit_factor: tests/inp.rs replays all ten fixed unit variants against the exact-definition oracle; fixed codes are not fresh inputs |
+| D2.23 | yes | tests/inp.rs: flow_unit_factor: fixture replay checks all ten fixed unit variants against the exact-definition oracle; fixed codes are not fresh inputs |
 | D2.24 | SKIPPED | tests/sverif.rs: Six fresh SPD solves pass in both types; tests/linalg.rs covers workspace and pivot checks. Integer-size overflow behavior remains SKIPPED in this row |
 | D3.1 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
 | D3.2 | SKIPPED | not checked in this 40-minute row; see finding F1 and follow-up rows |
