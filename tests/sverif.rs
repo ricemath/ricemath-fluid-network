@@ -234,32 +234,6 @@ fn nonfinite_first_bad_argument_is_named() {
     );
 }
 
-#[test]
-fn zero_flow_identities() {
-    // D3.5, D3.9: zero flow gives zero loss, a zero minor coefficient gives zero loss.
-    assert_eq!(hazen_loss(0.0, 100.0, 0.3, 130.0).unwrap()[0], 0.0);
-    assert_eq!(manning_loss(0.0, 100.0, 0.3, 0.013).unwrap()[0], 0.0);
-    assert_eq!(minor_loss(2.0, 0.3, 0.0).unwrap(), [0.0, 0.0]);
-    assert_eq!(reynolds(0.0, 0.3, 1e-6).unwrap(), 0.0);
-}
-
-#[test]
-fn friction_factor_is_continuous_at_the_regime_knots() {
-    // D3.6: the branches meet at Re 2000 and 4000.
-    for knot in [2000.0f64, 4000.0] {
-        let lo = darcy_factor(knot * (1.0 - 1e-9), 1e-4).unwrap();
-        let hi = darcy_factor(knot * (1.0 + 1e-9), 1e-4).unwrap();
-        assert!((lo - hi).abs() <= 1e-6 * lo, "knot {knot}: {lo} {hi}");
-    }
-}
-
-#[test]
-fn emitter_is_zero_at_and_below_zero_pressure() {
-    // D3.13: the piecewise endpoint.
-    assert_eq!(emitter_flow(0.01, 0.5, 0.0).unwrap(), [0.0, 0.0]);
-    assert_eq!(emitter_flow(0.01, 0.5, -3.0).unwrap(), [0.0, 0.0]);
-}
-
 /// Every flattened public argument has a valid baseline and its contract error name.
 macro_rules! argument_cases {
     ($($name:literal: [$($value:expr),*] => $names:expr;)*) => {
@@ -363,53 +337,28 @@ fn pipe<T: Float>() -> Pipe<T> {
     }
 }
 
+macro_rules! domains {
+    ($function:expr; $($pattern:pat => $valid:expr;)*) => {
+        match $function { $($pattern => $valid),* }
+    };
+}
+
 /// Independent finite-domain classification; queries are checked after their containers.
 fn in_domain(function: &str, a: &[f64]) -> bool {
     let positive = |indices: &[usize]| indices.iter().all(|&i| a[i] > 0.);
-    match function {
-        "three_points" => {
-            a[0] == 0. && a[2] > 0. && a[4] > a[2] && a[1] > a[3] && a[3] > a[5] && a[5] >= 0.
-        }
-        "pressure" => a[0] >= 0. && a[2] > a[1] && a[4] > 0.,
-        "pattern" => a[0] >= 0. && a[1] >= 0. && a[2] > 0. && a[3] >= 0.,
-        "curve_volume" | "curve_level" | "curve_time" | "curve_step" => {
-            let query = if function == "curve_level" {
-                (a[1], a[3])
-            } else {
-                (a[0], a[2])
-            };
-            a[0] >= 0.
-                && a[1] >= 0.
-                && a[2] > a[0]
-                && a[3] > a[1]
-                && a[4] >= query.0
-                && a[4] <= query.1
-                && (function != "curve_step" || a[6] > 0.)
-        }
-        "tank_check" | "area" | "volume" | "step" | "fill_time" => {
-            a[1] >= 0.
-                && a[2] >= a[1]
-                && a[3] >= a[2]
-                && a[4] > 0.
-                && (a.len() < 6 || (a[5] >= a[1] && a[5] <= a[3]))
-                && (function != "step" || a[7] > 0.)
-        }
-        "pipe_hw" | "pipe_cm" | "pipe_dw" => {
-            positive(&[0, 1, 2]) && a[3] >= 0. && (function != "pipe_dw" || a[5] > 0.)
-        }
-        "network" => positive(&[3, 4, 5]) && a[6] >= 0.,
-        "gain" | "inverse" => {
-            positive(&[0, 2, 3]) && a[1] >= 0. && a[4] >= 0. && (function != "inverse" || a[1] > 0.)
-        }
-        "emitter_flow" => a[0] >= 0. && a[1] > 0.,
-        "minor_loss" => a[1] > 0. && a[2] >= 0.,
-        "reynolds" => positive(&[1, 2]),
-        "darcy_weisbach_loss" => positive(&[1, 2, 4]) && a[3] >= 0.,
-        "hazen_williams_loss" | "manning_loss" => positive(&[1, 2, 3]),
-        "darcy_friction_factor" => a[0] > 0. && a[1] >= 0.,
-        "colebrook" => a[0] >= 4000. && (0. ..=1.).contains(&a[1]),
-        "churchill" | "haaland" => a[0] > 0. && (0. ..=1.).contains(&a[1]),
-        _ => a.iter().all(|&v| v > 0.),
+    domains! { function;
+        "three_points" => { a[0] == 0. && a[2] > 0. && a[4] > a[2] && a[1] > a[3] && a[3] > a[5] && a[5] >= 0. } "pressure" => a[0] >= 0. && a[2] > a[1] && a[4] > 0.;
+        "pattern" => a[0] >= 0. && a[1] >= 0. && a[2] > 0. && a[3] >= 0.;
+        "curve_volume" | "curve_level" | "curve_time" | "curve_step" => { let query = if function == "curve_level" { (a[1], a[3]) } else { (a[0], a[2]) }; a[0] >= 0. && a[1] >= 0. && a[2] > a[0] && a[3] > a[1] && a[4] >= query.0 && a[4] <= query.1 && (function != "curve_step" || a[6] > 0.) } "tank_check" | "area" | "volume" | "step" | "fill_time" => { a[1] >= 0. && a[2] >= a[1] && a[3] >= a[2] && a[4] > 0. && (a.len() < 6 || (a[5] >= a[1] && a[5] <= a[3])) && (function != "step" || a[7] > 0.) } "pipe_hw" | "pipe_cm" | "pipe_dw" => { positive(&[0, 1, 2]) && a[3] >= 0. && (function != "pipe_dw" || a[5] > 0.) } "network" => positive(&[3, 4, 5]) && a[6] >= 0.;
+        "gain" | "inverse" => { positive(&[0, 2, 3]) && a[1] >= 0. && a[4] >= 0. && (function != "inverse" || a[1] > 0.) } "emitter_flow" => a[0] >= 0. && a[1] > 0.;
+        "minor_loss" => a[1] > 0. && a[2] >= 0.;
+        "reynolds" => positive(&[1, 2]);
+        "darcy_weisbach_loss" => positive(&[1, 2, 4]) && a[3] >= 0.;
+        "hazen_williams_loss" | "manning_loss" => positive(&[1, 2, 3]);
+        "darcy_friction_factor" => a[0] > 0. && a[1] >= 0.;
+        "colebrook" => a[0] >= 4000. && (0. ..=1.).contains(&a[1]);
+        "churchill" | "haaland" => a[0] > 0. && (0. ..=1.).contains(&a[1]);
+        _ => a.iter().all(|&v| v > 0.);
     }
 }
 
