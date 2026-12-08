@@ -21,6 +21,8 @@ Wheels are built for these platforms:
 
 A wheel has no runtime dependency. It holds the compiled library of the Rust core.
 
+Read the [install guide](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/python-notes.md).
+
 ## Example
 
 ```python
