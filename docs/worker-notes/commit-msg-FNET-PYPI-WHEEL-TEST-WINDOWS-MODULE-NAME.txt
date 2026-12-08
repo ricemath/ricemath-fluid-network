@@ -1,0 +1,6 @@
+FNET-PYPI-WHEEL-TEST-WINDOWS-MODULE-NAME: use truthiness in native module name asserts
+
+Replace `is True` / `is False` comparisons with truthiness checks to clear
+refurb FURB149 in python/tests/test_bdd_pyo3_wheel.py.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
