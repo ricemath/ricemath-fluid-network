@@ -26,7 +26,10 @@ fn given_readme_when_reading_intro_then_it_describes_the_calculation() {
         .skip(1)
         .find(|line| !line.trim().is_empty())
         .unwrap();
-    assert!(!intro.starts_with('#') && !intro.starts_with("<!--"), "{intro}");
+    assert!(
+        !intro.starts_with('#') && !intro.starts_with("<!--"),
+        "{intro}"
+    );
     assert!(intro.contains("calculates"), "{intro}");
 }
 
@@ -92,6 +95,9 @@ fn given_readme_when_reading_other_languages_then_each_has_header_status_and_lin
                 || body.contains("Status: partial."),
             "{header}"
         );
-        assert!(body.contains(&format!("See [{document}]({document}).")), "{header}");
+        assert!(
+            body.contains(&format!("See [{document}]({document}).")),
+            "{header}"
+        );
     }
 }
