@@ -1446,3 +1446,76 @@ all doctests ran in 0.58s; merged doctests compilation took 0.56s
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-fluid-network-rust/go	2.204s
+?   	github.com/ricemath/ricemath-fluid-network-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-fluid-network-rust/go	0.005s
+?   	github.com/ricemath/ricemath-fluid-network-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+1183 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== Python: wheel build, install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+    Finished `release` profile [optimized] target(s) in 0.02s
+📦 Including files matching "pyrmathfluidnetwork/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathfluidnetwork-0.1.0-cp311-abi3-linux_x86_64.whl
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/target/wheel-replay/../wheel-venv
+...........                                                              [100%]
+11 passed in 1.06s
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+    Finished `release` profile [optimized] target(s) in 0.03s
+types check: 3 value exports, 35 Functions members
+wasm replay: 3196 fixture rows with equal bits
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/FluidNetwork/Error.pm syntax OK
+perl/lib/Math/RiceMath/FluidNetwork/FFI.pm syntax OK
+perl/lib/Math/RiceMath/FluidNetwork.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/FluidNetwork/Error.pm source OK
+perl/lib/Math/RiceMath/FluidNetwork/FFI.pm source OK
+perl/lib/Math/RiceMath/FluidNetwork.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
