@@ -25,8 +25,8 @@ native_pyo3 = importlib.import_module("pyrmathfluidnetwork._native_pyo3")
 PLATFORMS = [
     ("ubuntu-24.04", "x86_64"),
     ("ubuntu-24.04-arm", "aarch64"),
-    ("macos-13", "x86_64"),
-    ("macos-14", "arm64"),
+    ("macos-15-intel", "x86_64"),
+    ("macos-15", "arm64"),
     ("windows-2022", "AMD64"),
 ]
 
