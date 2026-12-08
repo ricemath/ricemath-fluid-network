@@ -58,6 +58,9 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "workflow files name no retired macOS runner"
+python3 -I tools/check_workflow_runners.py --self-test
+python3 -I tools/check_workflow_runners.py
 step "PyPI publish job in wheels.yml: tag trigger, needs, environment, id-token, pins"
 python3 -I - <<'PY_WHEELS'
 import re
