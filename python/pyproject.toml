@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "pyrmathfluidnetwork"
 version = "0.1.0"
-description = "Water pipe network hydraulics through the ricemath-fluid-network crate (pyo3 module and ctypes layer)."
+description = "Calculate head loss, pumps, tanks and steady or extended-period flow in water pipe networks."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
@@ -26,7 +26,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ricemath/ricemath-fluid-network-rust"
+Homepage = "https://github.com/ricemath/ricemath-fluid-network"
+Documentation = "https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/python.md"
+Repository = "https://github.com/ricemath/ricemath-fluid-network"
+Issues = "https://github.com/ricemath/ricemath-fluid-network/issues"
 
 [tool.maturin]
 bindings = "pyo3"
