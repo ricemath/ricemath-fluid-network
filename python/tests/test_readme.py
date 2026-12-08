@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Check the PyPI readme: the example runs as printed, links are absolute and no work text remains."""
+"""Check the PyPI readme: the example output, absolute links and no work text."""
 
 import os
 import re
@@ -32,7 +32,10 @@ def test_readme_example_output() -> None:
     path = [str(ROOT / "python"), os.environ.get("PYTHONPATH", "")]
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(p for p in path if p))
     result = subprocess.run(  # Run the readme example with the current Python.
-        args=[sys.executable, "-c", code],
+        # argv[0] is a label; executable selects the current interpreter; stdin holds the code.
+        args=["/python", "-"],
+        executable=sys.executable,
+        input=code,
         cwd=ROOT,
         env=env,
         capture_output=True,
