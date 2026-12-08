@@ -297,7 +297,7 @@ pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T
 pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
     explicit_inputs(re, rel_roughness)?;
     let w = (T::from_f64(7.0) / re).powf(T::from_f64(0.9)) + T::from_f64(0.27) * rel_roughness;
-    let a = (T::from_f64(2.457) * (T::ONE / w).ln()).abs();
+    let a = (T::from_f64(2.457) * (T::ONE * w).ln()).abs();
     let b = T::from_f64(37530.0) / re;
     let (m, s) = if a > b { (a, b) } else { (b, a) };
     let v =
