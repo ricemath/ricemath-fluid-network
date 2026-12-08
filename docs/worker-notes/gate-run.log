@@ -1733,3 +1733,249 @@ warning: called from
 ***** test
  % Given native fixture results, when replayed, then bits, status and detail fields agree.
  test_replay();
+MATLAB replay: 3196 rows read, 2826 bound rows replayed, 0 differences.
+***** test
+ % Given no results path, when replay starts, then the error names the environment variable.
+ previous = getenv('RICEMATH_FLUID_NETWORK_RESULTS');
+ cleanup = onCleanup(@() setenv('RICEMATH_FLUID_NETWORK_RESULTS', previous));
+ setenv('RICEMATH_FLUID_NETWORK_RESULTS', '');
+ fail('test_replay()', 'RICEMATH_FLUID_NETWORK_RESULTS');
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/matlab/tests/test_shapes.m
+***** test
+ % Given simple inputs, when wrappers run, then bits from one native Rust run agree.
+ curve = [0, 0; 2, 8];
+ names = {'pattern_factor', 'curve_tank_volume', 'curve_tank_level', ...
+          'curve_tank_fill_time', 'curve_tank_step'};
+ args = {{[2, 4], 1, 1}, {curve, 1}, {curve, 4}, {curve, 1, 2}, {curve, 1, 2, 1}};
+ bits = num2hex([4; 4; 1; 2; 1.5]);
+ for index = 1:numel(names)
+     for narrow = [false, true]
+         input = args{index};
+         if narrow, input = cellfun(@single, input, 'UniformOutput', false); end
+         value = feval(['ricemath.fluidnetwork.', names{index}], input{:});
+         assert(num2hex(double(value)), bits(index, :));
+     end
+ end
+ net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+ for narrow = [false, true]
+     values = [4, 2, 2, 3, 99]; rhs = [6, 5];
+     if narrow, values = single(values); rhs = single(rhs); end
+     result = ricemath.fluidnetwork.ldlt_solve(values, rhs);
+     assert(num2hex(double(result.a)), num2hex([4; 2; 0.5; 2; 99]));
+     assert(isa(result.b, class(values)));
+     assert(typecast(double(result.b), 'uint64'), typecast([1; 1], 'uint64'));
+     assert(values(end), cast(99, class(values)));
+     net.junctions = cast(net.junctions, class(values));
+     assert(isempty(ricemath.fluidnetwork.check_slices(net, zeros(4, 1), 0, 0)));
+     result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), ...
+              struct('tolerance', 1e-8, 'max_iterations', 100));
+     assert(isa(result.heads, class(values))); assert(result.heads, cast(9, class(values)));
+     assert(result.flows, cast(1, class(values))); assert(size(result.heads), [1, 1]);
+     assert(double(result.iterations), 3); assert(double(result.change), 0);
+ end
+***** test
+ % Given invalid lengths, when called, then the C input identifier is retained.
+ net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+ calls = {@() ricemath.fluidnetwork.ldlt_solve([], 1), ...
+          @() ricemath.fluidnetwork.curve_tank_volume([0, 1, 2], 1), ...
+          @() ricemath.fluidnetwork.pattern_factor([], 1, 0), ...
+          @() ricemath.fluidnetwork.pattern_factor(ones(2), 1, 0), ...
+          @() ricemath.fluidnetwork.pattern_factor(1i, 1, 0), ...
+          @() ricemath.fluidnetwork.pattern_factor(sparse(1), 1, 0), ...
+          @() ricemath.fluidnetwork.check_slices(net, zeros(3, 1), 0, 0), ...
+          @() ricemath.fluidnetwork.check_slices(net, zeros(4, 1), [], 0), ...
+          @() ricemath.fluidnetwork.check_slices(net, zeros(4, 1), 0, []), ...
+          @() ricemath.fluidnetwork.gga_solve(net, 1, struct()), ...
+          @() ricemath.fluidnetwork.curve_tank_level([], 1), ...
+          @() ricemath.fluidnetwork.curve_tank_fill_time([], 1, 1), ...
+          @() ricemath.fluidnetwork.curve_tank_step([], 1, 1, 1)};
+ for index = 1:numel(calls)
+     try, calls{index}(); catch err
+         assert(err.identifier, 'ricemath:fluidnetwork:invalid_input'); continue;
+     end
+     error('Expected invalid_input');
+ end
+ result = ricemath.fluidnetwork.ldlt_solve([], []); assert(size(result.b), [0, 1]);
+ net = struct('junctions', zeros(0, 2), 'fixed', [], 'pipes', zeros(0, 7));
+ assert(isempty(ricemath.fluidnetwork.check_slices(net, [], [], [])));
+***** test
+ % Given callback failures, when MEX returns, then the original identifier survives.
+ net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+ options = struct('tolerance', 1e-8, 'max_iterations', 100);
+ callbacks = {@(k, q) error('caller:failure', 'original'), ...
+              @(k, q) deal([q, q], 1), @(k, q) deal(q, 1i), ...
+              @(k, q) deal([], 1), @(k, q) deal('a', 1)};
+ for narrow = [false, true]
+     if narrow, net.junctions = single(net.junctions); end
+     for index = 1:numel(callbacks)
+         id = 'ricemath:fluidnetwork:callback'; if index == 1, id = 'caller:failure'; end
+         try, ricemath.fluidnetwork.gga_solve(net, callbacks{index}, options); catch err
+             assert(err.identifier, id);
+             if index == 1, assert(err.message, 'original'); end
+             continue;
+         end
+         error('Expected callback error');
+     end
+ end
+ result = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), options);
+ assert(result.heads, single(9));
+***** test
+ % Given the current C catalogue, when listed, then only unbound forms are skipped.
+ [status, text] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
+ assert(status, 0);
+ assert(sort(strsplit(strtrim(text))), {'eps_run', 'inp_counts', 'inp_read'});
+MATLAB steps: 59 seconds
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when checked, then 33 functions match and changes name the function
+ok 1 - Given JSDoc, when checked, then 33 functions match and changes name the function
+  ---
+  duration_ms: 311.981823
+  type: 'test'
+  ...
+# Subtest: Given missing descriptions, when generated, then the function is named
+ok 2 - Given missing descriptions, when generated, then the function is named
+  ---
+  duration_ms: 57.714436
+  type: 'test'
+  ...
+# Subtest: Given a manifest, when checked, then invalid namespace, resources and XML fail
+ok 3 - Given a manifest, when checked, then invalid namespace, resources and XML fail
+  ---
+  duration_ms: 521.876466
+  type: 'test'
+  ...
+# Subtest: Given metadata, when registering, then the map contains exactly every id
+ok 4 - Given metadata, when registering, then the map contains exactly every id
+  ---
+  duration_ms: 2.46584
+  type: 'test'
+  ...
+# Subtest: Given tsc, when built without wasm, then layout and resources exist
+ok 5 - Given tsc, when built without wasm, then layout and resources exist
+  ---
+  duration_ms: 3750.052101
+  type: 'test'
+  ...
+# Subtest: Given Excel globals, when ready, then wasm loads before all ids are associated
+ok 6 - Given Excel globals, when ready, then wasm loads before all ids are associated
+  ---
+  duration_ms: 52.730453
+  type: 'test'
+  ...
+# Subtest: Given no engine, when read, then initialization fails
+ok 7 - Given no engine, when read, then initialization fails
+  ---
+  duration_ms: 2.210257
+  type: 'test'
+  ...
+# Subtest: Given f64 inputs, when dispatched, then wrapper bits and Excel shapes match
+ok 8 - Given f64 inputs, when dispatched, then wrapper bits and Excel shapes match
+  ---
+  duration_ms: 6.85024
+  type: 'test'
+  ...
+# Subtest: Given invalid inputs, when called, then Excel errors name the input
+ok 9 - Given invalid inputs, when called, then Excel errors name the input
+  ---
+  duration_ms: 1.959442
+  type: 'test'
+  ...
+# Subtest: Given error kinds, when mapped, then factory receives Excel codes
+ok 10 - Given error kinds, when mapped, then factory receives Excel codes
+  ---
+  duration_ms: 0.860853
+  type: 'test'
+  ...
+# Subtest: Given missing tools, when Excel gate runs, then it fails and no source changes
+ok 11 - Given missing tools, when Excel gate runs, then it fails and no source changes
+  ---
+  duration_ms: 73.319239
+  type: 'test'
+  ...
+# Subtest: Given malformed lint exceptions, when Excel gate runs, then names file and line
+ok 12 - Given malformed lint exceptions, when Excel gate runs, then names file and line
+  ---
+  duration_ms: 38.074311
+  type: 'test'
+  ...
+# Subtest: Given the guide, when read, then sections and owner sideload steps are complete
+ok 13 - Given the guide, when read, then sections and owner sideload steps are complete
+  ---
+  duration_ms: 5.745498
+  type: 'test'
+  ...
+# Subtest: Given function metadata, when the guide is checked, then every id is documented
+ok 14 - Given function metadata, when the guide is checked, then every id is documented
+  ---
+  duration_ms: 3.887906
+  type: 'test'
+  ...
+# Subtest: Given the example source, when the guide is checked, then its ts block matches exactly
+ok 15 - Given the example source, when the guide is checked, then its ts block matches exactly
+  ---
+  duration_ms: 2.305771
+  type: 'test'
+  ...
+# Subtest: Given a changed output line, when compared, then the failure names that document line
+ok 16 - Given a changed output line, when compared, then the failure names that document line
+  ---
+  duration_ms: 3.597034
+  type: 'test'
+  ...
+# Subtest: Given the wasm module, when the example runs, then every printed line equals the guide
+ok 17 - Given the wasm module, when the example runs, then every printed line equals the guide
+  ---
+  duration_ms: 169.706366
+  type: 'test'
+  ...
+# Excel replay: 1539 f64 R lines with equal bits; 59 callback lines excluded; 0 unbound
+# Subtest: Given wrapper members, when checked, then each non-callback member has a custom function
+ok 18 - Given wrapper members, when checked, then each non-callback member has a custom function
+  ---
+  duration_ms: 8.546298
+  type: 'test'
+  ...
+# Subtest: Given native R lines, when custom functions run, then bits and Excel errors match
+ok 19 - Given native R lines, when custom functions run, then bits and Excel errors match
+  ---
+  duration_ms: 135.605606
+  type: 'test'
+  ...
+# Subtest: Given fixture tables, when read, then every row has a native reference
+ok 20 - Given fixture tables, when read, then every row has a native reference
+  ---
+  duration_ms: 21.543096
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4867.712502
+
+== Excel: add-in build
+Excel steps: 16 seconds
+
+== XLL: capi static library (windows-gnu)
+    Finished `release` profile [optimized] target(s) in 0.03s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/excel-xll/src/xll.c.
