@@ -40,9 +40,9 @@ def test_readme_example_output() -> None:
         check=False,
         timeout=30,
     )
-    assert not result.stderr
+    assert not result.stderr, result.stderr.splitlines()[-1:]
     assert result.returncode == 0
-    assert result.stdout == expected
+    assert result.stdout == expected, result.stdout.splitlines()
 
 
 def test_readme_sections_and_links() -> None:

@@ -43,7 +43,9 @@ except fn.InvalidInputError as error:
 Output:
 
 ```text
-OUTPUT
+head loss: 1.283961 m
+Reynolds number: 318309.9
+error: diameter: must be finite and greater than 0
 ```
 
 ## What you can calculate
@@ -67,7 +69,8 @@ Each numerical function has an `_f32` twin.
 A function without a suffix uses double precision.
 Both forms return Python `float` values.
 An `_f32` value is first rounded in the native single precision calculation.
-Arguments are Python numbers, and sequences take the place of arrays.
+Scalar arguments are Python `float` values.
+Python sequences take the place of arrays, and the functions return values in place of output pointers.
 
 A native failure raises a subclass of `FluidNetworkError`:
 
