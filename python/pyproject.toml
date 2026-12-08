@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathfluidnetwork"
-version = "0.1.0"
+version = "0.1.1"
 description = "Calculate head loss, pumps, tanks and steady or extended-period flow in water pipe networks."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
