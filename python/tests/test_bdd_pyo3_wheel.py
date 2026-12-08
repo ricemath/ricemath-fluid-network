@@ -52,13 +52,36 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
     assert any(origin.name.endswith(s) for s in importlib.machinery.EXTENSION_SUFFIXES), origin
 
 
+def has_native_module(names: set[str]) -> bool:
+    """Return True when the file list holds an _native_pyo3 extension module for any platform.
+
+    Linux and macOS abi3 builds name it _native_pyo3.abi3.so; Windows abi3 builds name it
+    _native_pyo3.pyd, with no abi3 part. Both are accepted.
+    """
+    prefix = "pyrmathfluidnetwork/_native_pyo3."
+    return any(
+        n.startswith(prefix) and (".abi3." in n or n.endswith(".pyd")) for n in names
+    )
+
+
+def test_native_module_names() -> None:
+    """Given the three extension names and a missing module, when checked, then only the missing one fails."""
+    base = "pyrmathfluidnetwork/"
+    layer = {f"{base}{n}" for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")}
+    assert has_native_module(layer | {f"{base}_native_pyo3.cpython-311-x86_64-linux-gnu.so"}) is False
+    assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so"}) is True
+    assert has_native_module(layer | {f"{base}_native_pyo3.pyd"}) is True
+    assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so", f"{base}_native_pyo3.pyd"}) is True
+    assert has_native_module(layer) is False
+
+
 def test_wheel_holds_both_layers() -> None:
     """Given the built wheel, when its file list is read, then both layers are in it."""
     wheel = os.environ.get("PYRMATHFLUIDNETWORK_WHEEL")
     assert wheel, "PYRMATHFLUIDNETWORK_WHEEL must name the built wheel"
     assert "-cp311-abi3-" in Path(wheel).name
     names = set(zipfile.ZipFile(wheel).namelist())
-    assert any(n.startswith("pyrmathfluidnetwork/_native_pyo3.") and ".abi3." in n for n in names)
+    assert has_native_module(names), "the wheel needs an _native_pyo3 extension module"
     for layer in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed"):
         assert f"pyrmathfluidnetwork/{layer}" in names, layer
     assert any(n.startswith("pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi") for n in names)
