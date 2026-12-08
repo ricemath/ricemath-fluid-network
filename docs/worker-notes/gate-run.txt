@@ -1990,3 +1990,17 @@ Excel steps: 15 seconds
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-108796-65b56f6b20e54b239c143290840bb66c/demand-a90dc9bc1c544e82aeec5f0d1ecb1596-20261208-114747/work/excel-xll/src/xll.c.
 78308 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-108796-65b56f6b20e54b239c143290840bb66c/demand-a90dc9bc1c544e82aeec5f0d1ecb1596-20261208-114747/work/excel-xll/tests/harness.c.
+160562 warnings generated.
+
+== XLL: UDF harness under wine
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-108796-65b56f6b20e54b239c143290840bb66c/demand-a90dc9bc1c544e82aeec5f0d1ecb1596-20261208-114747/work/target/xll/wine'
+FLUIDNETWORK.EMITTER_FLOW(0.2,0.5,9) = 0.6, 0.0333333333333
+FLUIDNETWORK.REYNOLDS(0.01,0.1,0.000001) = 127323.954474
+FLUIDNETWORK.MINOR_LOSS(0.01,0.1,2) = 0.165310165885, 33.062033177
+FLUIDNETWORK.EMITTER_FLOW(-1,0.5,9) = #NUM!
+XLL document: 33 function rows and example match
+XLL replay: 3196 lines, 1539 replayed, 1657 unregistered/other precision, 0 differences
+XLL: 33 registrations and 33 UDFs, 0 failures
+XLL steps: 38 seconds
+
+GATE GREEN
