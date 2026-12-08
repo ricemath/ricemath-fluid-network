@@ -68,11 +68,11 @@ def test_native_module_names() -> None:
     """Given the three extension names and a missing module, when checked, then only the missing one fails."""
     base = "pyrmathfluidnetwork/"
     layer = {f"{base}{n}" for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")}
-    assert has_native_module(layer | {f"{base}_native_pyo3.cpython-311-x86_64-linux-gnu.so"}) is False
-    assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so"}) is True
-    assert has_native_module(layer | {f"{base}_native_pyo3.pyd"}) is True
-    assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so", f"{base}_native_pyo3.pyd"}) is True
-    assert has_native_module(layer) is False
+    assert not has_native_module(layer | {f"{base}_native_pyo3.cpython-311-x86_64-linux-gnu.so"})
+    assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so"})
+    assert has_native_module(layer | {f"{base}_native_pyo3.pyd"})
+    assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so", f"{base}_native_pyo3.pyd"})
+    assert not has_native_module(layer)
 
 
 def test_wheel_holds_both_layers() -> None:
