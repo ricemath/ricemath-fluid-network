@@ -1,7 +1,7 @@
 package Math::RiceMath::FluidNetwork;
 #<<<
 use strict; use warnings; use Exporter 'import';
-our $VERSION   = '0.1.0';
+our $VERSION   = '0.1.1';
 our @EXPORT_OK; use Math::RiceMath::FluidNetwork::FFI (); my @functions = (
     [ emitter_flow => 'coefficient exponent pressure', 'pair' ],
     [ pressure_demand => 'required p_min p_required pressure exponent', 'pair' ],

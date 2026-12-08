@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "pyrmathfluidnetwork-pyo3"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "pyo3",
  "ricemath-fluid-network",

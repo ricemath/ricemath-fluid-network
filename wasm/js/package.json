@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/fluid-network",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "JavaScript wrapper of the fluid-network WebAssembly module",
   "main": "fluid-network.js",

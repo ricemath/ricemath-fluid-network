@@ -17,14 +17,14 @@ dependencies = [
 
 [[package]]
 name = "ricemath-fluid-network-capi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ricemath-fluid-network",
 ]
 
 [[package]]
 name = "ricemath-fluid-network-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ricemath-fluid-network",
  "ricemath-fluid-network-capi",

@@ -298,6 +298,30 @@ mod mutation_tests {
     }
 
     #[test]
+    fn fixed_node_adds_nothing_past_the_matrix() {
+        // Given a matrix slice with spare room and a pipe that starts or ends at the
+        // first fixed node, when assembling, then only the junction diagonal is written.
+        let junctions = [Junction {
+            elevation: 0.0,
+            demand: 0.0,
+        }; 2];
+        let fixed = [FixedHead { head: 8.0 }];
+        for pipes in [[pipe(2, 0)], [pipe(0, 2)]] {
+            let net = Network {
+                junctions: &junctions,
+                fixed: &fixed,
+                pipes: &pipes,
+            };
+            let (mut a, mut f) = ([0.0_f64; 7], [0.0; 2]);
+            assemble(&net, &mut a, &mut f, &[2.0], &[0.0], &[0.0]);
+            assert_eq!(
+                a.map(f64::to_bits),
+                [2.0_f64, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0].map(f64::to_bits)
+            );
+        }
+    }
+
+    #[test]
     fn slope_floor_uses_largest_open_derivative() {
         // Given derivatives 4 and 0, when normalizing, then the second pipe
         // uses the documented sqrt(epsilon) floor of the first derivative.
