@@ -1519,3 +1519,91 @@ perl/t/21-dist.t source OK
 perl/t/lib/Replay.pm source OK
 
 == Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.02s
+perl/t/00-dist.t .... ok
+perl/t/02-part2.t ... ok
+perl/t/03-part3.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=6, Tests=4353,  3 wallclock secs ( 0.28 usr  0.04 sys +  2.74 cusr  0.34 csys =  3.40 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine, 3 justified message(s); 32 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 32 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 32 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4459 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.01s
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/matlab/tests/test_docs.m
+***** test
+ % Given the document, when the example runs, then code, output and names agree.
+ test_docs();
+***** test
+ % Given an altered output line, when checked, then the failure names that line.
+ document = fileread(fullfile('docs', 'matlab.md'));
+ marker = '<!-- expected output of matlab/examples/example.m -->';
+ changed = regexprep(document, [marker, '\s*```text\n[^\n]*'], ...
+                     [marker, char(10), '```text', char(10), 'altered output']);
+ try
+     test_docs(changed);
+ catch err
+     assert(~isempty(strfind(err.message, 'Example output differs at line 1')));
+     return
+ end
+ error('Changed example output was accepted');
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/matlab/tests/test_errors.m
+***** test
+ % Given fixture errors, when called in both forms, then status and details agree.
+ test_errors();
+MATLAB replay: 3196 rows read, 3 bound rows replayed, 0 differences.
+***** test
+ % Given invalid diameter, when two outputs are requested, then detail is returned.
+ [result, err] = ricemath.fluidnetwork.reynolds(1, -1, 1);
+ assert(isempty(result));
+ assert(err.status, 513);
+ assert(err.kind_name, 'invalid_input');
+ assert(err.field, 'diameter');
+ assert(err.position, 1);
+ assert(err.message, 'invalid input diameter: must be finite and greater than 0');
+ assert(~isfield(err, 'expected'));
+ [result, err] = ricemath.fluidnetwork.reynolds(1, 1, 1);
+ assert(~isempty(result)); assert(isempty(err));
+ [result, err] = ricemath.fluidnetwork.version();
+ assert(ischar(result)); assert(isempty(err));
+***** test
+ % Given short buffers, when returned as detail, then only set numbers are present.
+ net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+ [result, err] = ricemath.fluidnetwork.check_slices(net, [], 0, 0);
+ assert(isempty(result)); assert(err.field, 'work');
+ assert(~isfield(err, 'expected')); assert(~isfield(err, 'found'));
+ assert(~isfield(err, 'index'));
+***** test
+ % Given a failed pivot, when two outputs are requested, then the index and wording agree.
+ [result, err] = ricemath.fluidnetwork.ldlt_solve(0, 1);
+ assert(isempty(result)); assert(err.kind_name, 'singular');
+ assert(err.index, 0); assert(err.set, 4);
+ assert(err.message, 'singular: junction 0 has no path to a fixed-head node');
+ assert(~isfield(err, 'found'));
+***** test
+ % Given one allowed iteration, when solving, then convergence detail has the count.
+ net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+ options = struct('tolerance', 1e-8, 'max_iterations', 1);
+ [result, err] = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), options);
+ assert(isempty(result)); assert(err.kind_name, 'no_convergence');
+ assert(err.found, 1); assert(err.set, 2);
+ assert(err.message, 'no convergence after 1 iterations');
+ assert(~isfield(err, 'index'));
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-108567-eb67d364c4c848c9aa32281078480249/demand-0a3a373563ef47f396aa921b80065abe-20261208-082858/work/matlab/tests/test_part1.m
+***** test
+ % Given native references for every bound function, when replayed, then bits and errors agree.
+ test_part1();
