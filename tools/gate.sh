@@ -192,6 +192,10 @@ JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then echo "old Python name prefix: rename to pyrmath"; exit 1; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -267,24 +271,24 @@ step "Python: wheel build, install and replay"
 # The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.
 # The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
-mkdir -p target/wheels target/wheel-replay python/pyrmfluidnetwork/_lib
-find target/wheels -name 'pyrmfluidnetwork-*.whl' -delete
+mkdir -p target/wheels target/wheel-replay python/pyrmathfluidnetwork/_lib
+find target/wheels -name 'pyrmathfluidnetwork-*.whl' -delete
 # The ctypes layer of the wheel loads the C library of the release build above.
-cp target/release/libricemath_fluid_network_capi.so python/pyrmfluidnetwork/_lib/
+cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_lib/
 (cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" \
   maturin build --release --offline --locked --compatibility linux --interpreter python3 -o ../target/wheels)
-wheels=(target/wheels/pyrmfluidnetwork-0.1.0-cp311-abi3-*.whl)
-[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmfluidnetwork-0.1.0-cp311-abi3-*.whl"
+wheels=(target/wheels/pyrmathfluidnetwork-0.1.0-cp311-abi3-*.whl)
+[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.0-cp311-abi3-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
-# A fresh virtual environment for every run: only the wheel provides pyrmfluidnetwork.
+# A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "${wheels[0]}"
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wheel-replay/fixture_results.tsv
 # From a folder outside python/, with no library override and no PYTHONPATH: the installed wheel is used.
 (cd target/wheel-replay && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH \
-  ../wheel-venv/bin/python -c 'import pyrmfluidnetwork, pyrmfluidnetwork._native as n, pyrmfluidnetwork._native_pyo3 as p; assert "/wheel-venv/" in n.__file__ and p.__file__.endswith(".abi3.so"), (n.__file__, p.__file__)' \
+  ../wheel-venv/bin/python -c 'import pyrmathfluidnetwork, pyrmathfluidnetwork._native as n, pyrmathfluidnetwork._native_pyo3 as p; assert "/wheel-venv/" in n.__file__ and p.__file__.endswith(".abi3.so"), (n.__file__, p.__file__)' \
   && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH RICEMATH_FLUID_NETWORK_RESULTS="$PWD/fixture_results.tsv" \
-  PYRMFLUIDNETWORK_WHEEL="$PWD/../../${wheels[0]}" PYRMFLUIDNETWORK_ROOT="$PWD/../.." \
+  PYRMATHFLUIDNETWORK_WHEEL="$PWD/../../${wheels[0]}" PYRMATHFLUIDNETWORK_ROOT="$PWD/../.." \
   ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
   ../../python/tests/test_replay.py ../../python/tests/test_bdd_pyo3_wheel.py)
 
