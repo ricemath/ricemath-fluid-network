@@ -77,7 +77,7 @@ def test_maturin_settings() -> None:
 
 
 def test_workflow_builds_without_publish() -> None:
-    """Given wheels.yml, when parsed, then maturin-action builds every platform, unpublished."""
+    """Given wheels.yml, when parsed, then maturin-action builds every platform; publish needs wheels."""
     text = (root() / ".github" / "workflows" / "wheels.yml").read_text()
     workflow = yaml.safe_load(text)
     assert "secrets" not in text
@@ -87,7 +87,8 @@ def test_workflow_builds_without_publish() -> None:
     uses = [step.get("uses", "") for step in job["steps"]]
     assert any(u.startswith("PyO3/maturin-action@") for u in uses)
     assert not any("publish" in str(step).lower() for step in job["steps"])
-    assert set(workflow["jobs"]) == {"wheels"}
+    assert set(workflow["jobs"]) == {"wheels", "publish"}
+    assert workflow["jobs"]["publish"]["needs"] == "wheels"
 
 
 def test_docs_describe_the_compiled_module() -> None:
