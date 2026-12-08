@@ -1976,3 +1976,17 @@ ok 20 - Given fixture tables, when read, then every row has a native reference
 # duration_ms 3970.475865
 
 == Excel: add-in build
+Excel steps: 15 seconds
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-108796-65b56f6b20e54b239c143290840bb66c/demand-a90dc9bc1c544e82aeec5f0d1ecb1596-20261208-114747/work)
+   Compiling ricemath-fluid-network-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-108796-65b56f6b20e54b239c143290840bb66c/demand-a90dc9bc1c544e82aeec5f0d1ecb1596-20261208-114747/work/capi)
+    Finished `release` profile [optimized] target(s) in 3.18s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-108796-65b56f6b20e54b239c143290840bb66c/demand-a90dc9bc1c544e82aeec5f0d1ecb1596-20261208-114747/work/excel-xll/src/xll.c.
+78308 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-108796-65b56f6b20e54b239c143290840bb66c/demand-a90dc9bc1c544e82aeec5f0d1ecb1596-20261208-114747/work/excel-xll/tests/harness.c.
