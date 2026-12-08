@@ -1,0 +1,70 @@
+name: wheels
+# Builds the pyrmfluidnetwork abi3 wheels with maturin (pyo3 module and ctypes layer) and uploads them
+# as an artifact. No publish step.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wheels:
+    name: wheels ${{ matrix.os }} ${{ matrix.archs }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            archs: x86_64
+          - os: ubuntu-24.04-arm
+            archs: aarch64
+          - os: macos-13
+            archs: x86_64
+          - os: macos-14
+            archs: arm64
+          - os: windows-2022
+            archs: AMD64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: C library for the ctypes layer (macOS, Windows)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1
+          cargo build --locked --release -p ricemath-fluid-network-capi
+          mkdir -p python/pyrmfluidnetwork/_lib
+          cp target/release/libricemath_fluid_network_capi.dylib target/release/ricemath_fluid_network_capi.dll \
+            python/pyrmfluidnetwork/_lib/ 2>/dev/null || true
+          ls python/pyrmfluidnetwork/_lib/*ricemath_fluid_network_capi*
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: python
+          args: --release --locked --out ../wheelhouse
+          manylinux: auto
+          # In the manylinux container: build the C library there, so it has the same glibc floor.
+          before-script-linux: >-
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            --default-toolchain 1.100.1 &&
+            ~/.cargo/bin/cargo build --locked --release --manifest-path ../Cargo.toml -p ricemath-fluid-network-capi &&
+            mkdir -p pyrmfluidnetwork/_lib &&
+            cp ../target/release/libricemath_fluid_network_capi.so pyrmfluidnetwork/_lib/
+      - name: Replay the fixtures through the installed wheel
+        shell: bash
+        run: |
+          cargo run --locked --quiet -p ricemath-fluid-network-wasm --example fixture_results > fixture_results.tsv
+          python -m venv wheel-venv
+          if [ -x wheel-venv/Scripts/python ]; then py=wheel-venv/Scripts/python; else py=wheel-venv/bin/python; fi
+          $py -m pip install pytest pyyaml wheelhouse/*.whl
+          wheel=$(ls wheelhouse/*.whl)
+          mkdir -p replay && cd replay
+          RICEMATH_FLUID_NETWORK_RESULTS="$PWD/../fixture_results.tsv" PYRMFLUIDNETWORK_WHEEL="$PWD/../$wheel" \
+            PYRMFLUIDNETWORK_ROOT="$PWD/.." ../$py -m pytest -q -p no:cacheprovider --import-mode=importlib \
+            --rootdir=. ../python/tests/test_replay.py ../python/tests/test_bdd_pyo3_wheel.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.os }}-${{ matrix.archs }}
+          path: wheelhouse/*.whl

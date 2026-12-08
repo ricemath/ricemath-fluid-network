@@ -1,0 +1,42 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pyrmfluidnetwork"
+version = "0.1.0"
+description = "Water pipe network hydraulics through the ricemath-fluid-network crate (pyo3 module and ctypes layer)."
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+# The pyo3 module is built for the stable ABI of Python 3.11 (pyo3 feature abi3-py311).
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ricemath/ricemath-fluid-network-rust"
+
+[tool.maturin]
+bindings = "pyo3"
+manifest-path = "pyo3/Cargo.toml"
+module-name = "pyrmfluidnetwork._native_pyo3"
+python-source = "."
+python-packages = ["pyrmfluidnetwork"]
+# abi3: one wheel per platform for every CPython from 3.11 (pyo3 feature abi3-py311).
+features = ["pyo3/abi3-py311"]
+# The ctypes layer loads the C library from pyrmfluidnetwork/_lib/. The build copies the release
+# build of ricemath-fluid-network-capi there first (tools/gate.sh, .github/workflows/wheels.yml).
+include = [{ path = "pyrmfluidnetwork/_lib/*", format = "wheel" }]
+exclude = ["pyrmfluidnetwork/__pycache__/**"]

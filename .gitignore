@@ -1,4 +1,5 @@
 /target
+target/
 **/*.rs.bk
 /.venv
 __pycache__/
@@ -7,3 +8,9 @@ __pycache__/
 *.swp
 .codegraph/
 .ruff_cache/
+# Files of the npm package made by wasm/build-npm.sh; never commit a built .wasm.
+/wasm/js/*.wasm
+/wasm/js/*.tgz
+/wasm/js/LICENSE-MIT
+/wasm/js/LICENSE-APACHE
+/wasm/js/NOTICE

@@ -102,6 +102,61 @@ except (OSError, ValueError, KeyError, TypeError) as error:
 print("release files: ok")
 PY_RELEASE
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY_PACKAGE'
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+ALLOWED = (
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+    "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+)
+FOLDERS = ("src/", "tests/", "examples/")
+# The extra paths of the Cargo.toml `include` list: files that a test or the build reads.
+EXTRA = ()
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+
+
+def allowed(path):
+    if path in ALLOWED or path.startswith(FOLDERS):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra)) for extra in EXTRA)
+
+
+try:
+    listing = subprocess.run(
+        ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+        capture_output=True, text=True, check=False,
+    )
+except OSError as error:
+    sys.exit(f"crates.io package: cannot run cargo package --list: {error}")
+if listing.returncode != 0:
+    sys.exit(f"crates.io package: cargo package --list failed: {listing.stderr.strip()}")
+paths = [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not allowed(path):
+        sys.exit(f"crates.io package: path not allowed in the package: {path}")
+for path in REQUIRED:
+    if path not in paths:
+        sys.exit(f"crates.io package: required path missing from the package: {path}")
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if os.path.isfile(path):
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > 5000000:
+    sys.exit(f"crates.io package: archive is {size} bytes, more than 5000000")
+print(f"crates.io package: ok, {len(paths)} files, archive {size} bytes")
+PY_PACKAGE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -207,6 +262,31 @@ diff -u target/capi/expected.txt target/capi/example-static.txt
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_fluid_network_capi -ldl -lpthread -lm -o target/capi/example-shared
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.txt
 diff -u target/capi/expected.txt target/capi/example-shared.txt
+
+step "Python: wheel build, install and replay"
+# The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.
+# The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
+mkdir -p target/wheels target/wheel-replay python/pyrmfluidnetwork/_lib
+find target/wheels -name 'pyrmfluidnetwork-*.whl' -delete
+# The ctypes layer of the wheel loads the C library of the release build above.
+cp target/release/libricemath_fluid_network_capi.so python/pyrmfluidnetwork/_lib/
+(cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" \
+  maturin build --release --offline --locked --compatibility linux --interpreter python3 -o ../target/wheels)
+wheels=(target/wheels/pyrmfluidnetwork-0.1.0-cp311-abi3-*.whl)
+[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmfluidnetwork-0.1.0-cp311-abi3-*.whl"
+case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
+# A fresh virtual environment for every run: only the wheel provides pyrmfluidnetwork.
+python3 -m venv --clear --system-site-packages target/wheel-venv
+target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "${wheels[0]}"
+cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wheel-replay/fixture_results.tsv
+# From a folder outside python/, with no library override and no PYTHONPATH: the installed wheel is used.
+(cd target/wheel-replay && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH \
+  ../wheel-venv/bin/python -c 'import pyrmfluidnetwork, pyrmfluidnetwork._native as n, pyrmfluidnetwork._native_pyo3 as p; assert "/wheel-venv/" in n.__file__ and p.__file__.endswith(".abi3.so"), (n.__file__, p.__file__)' \
+  && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH RICEMATH_FLUID_NETWORK_RESULTS="$PWD/fixture_results.tsv" \
+  PYRMFLUIDNETWORK_WHEEL="$PWD/../../${wheels[0]}" PYRMFLUIDNETWORK_ROOT="$PWD/../.." \
+  ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
+  ../../python/tests/test_replay.py ../../python/tests/test_bdd_pyo3_wheel.py)
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm

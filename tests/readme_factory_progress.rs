@@ -10,5 +10,8 @@ fn readme_has_one_factory_progress_block_after_title() {
     let title = text.find("# ").expect("title present");
     let start = text.find("<!-- factory-progress:start -->").unwrap();
     assert!(title < start);
-    assert!(text.contains("Commits main..dev-001: 100"));
+    assert!(text.contains("Commits main..dev-001: 105"));
+    assert!(text.contains("Commits to the 500 close: 395"));
+    assert!(text.contains("| 107 | 1 | 0 | 1 |"));
+    assert!(text.contains("- `FNET-PYTHON-PYO3-PYRMFLUIDNETWORK-3`"));
 }
