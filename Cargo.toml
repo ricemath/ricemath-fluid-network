@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-fluid-network"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Water pipe network hydraulics: Hazen-Williams, Darcy-Weisbach, Manning head loss, Todini-Pilati gradient solver and extended-period simulation. Allocation-free Rust for f32/f64 and no_std."

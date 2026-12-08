@@ -64,7 +64,7 @@ await test("Given a manifest, when checked, then invalid namespace, resources an
         "DefaultValue='https://localhost:3000/excel/src/missing.html'",
       ],
       ["</Id>", "</Bad>"],
-      ["0.1.0.0", "0.2.0.0"],
+      ["0.1.1.0", "0.2.0.0"],
     ]) {
       const file = join(root, "excel/manifest.xml");
       const original = fs.readFileSync(file, "utf8");

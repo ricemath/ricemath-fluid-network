@@ -149,6 +149,10 @@ for line in lines:
         if not re.match(r"^\s*(-\s+)?uses:\s+\S+@[0-9a-f]{40}\s+#\s+v\S+\s*$", line):
             fail(f"uses line is not pinned to 40 hex with a version comment: {line}")
 PY_WHEELS
+step "version: python/pyproject.toml equals the root Cargo.toml"
+python3 -I tools/check_versions.py
+python3 -I tools/check_versions.py --self-test
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
@@ -368,8 +372,8 @@ find target/wheels -name 'pyrmathfluidnetwork-*.whl' -delete
 cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_lib/
 (cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" \
   maturin build --release --offline --locked --compatibility linux --interpreter python3 -o ../target/wheels)
-wheels=(target/wheels/pyrmathfluidnetwork-0.1.0-cp311-abi3-*.whl)
-[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.0-cp311-abi3-*.whl"
+wheels=(target/wheels/pyrmathfluidnetwork-0.1.1-cp311-abi3-*.whl)
+[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.1-cp311-abi3-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
 # A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
