@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Stubs of the pyo3 module pyrmfluidnetwork._native_pyo3 (bound so far)."""
+"""Stubs of the pyo3 module pyrmathfluidnetwork._native_pyo3 (bound so far)."""
 
 from typing import TypeAlias
 

@@ -5,6 +5,7 @@ import ctypes as ct
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 
 class LibraryNotFoundError(OSError):
@@ -22,7 +23,7 @@ TYPES = {
 TYPES["v"] = None
 
 
-def ctype(code: str, suffix: str = "") -> type:
+def ctype(code: str, suffix: str = "") -> Any:
     """Resolve a compact C kind, substituting single precision when requested."""
     if code.startswith("*"):
         return ct.POINTER(ctype(code[1:], suffix))

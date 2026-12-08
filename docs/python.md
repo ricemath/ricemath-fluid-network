@@ -2,16 +2,16 @@
 
 ## Status
 
-The package `pyrmfluidnetwork` in `python/` is not published.
+The package `pyrmathfluidnetwork` in `python/` is not published.
 It requires Python 3.11 or newer. The wrapper uses the Python standard library only; tests use pytest.
 The package reports the native version as `__version__`.
 
 ## Wheel
 
 maturin builds the wheel (`python/pyproject.toml`: `bindings = "pyo3"`,
-`module-name = "pyrmfluidnetwork._native_pyo3"`, abi3 for CPython 3.11 and newer). The wheel uses the
-compiled pyo3 module `pyrmfluidnetwork._native_pyo3` and also holds the ctypes layer with the C
-library in `pyrmfluidnetwork/_lib/`. `import pyrmfluidnetwork` loads the compiled module; the package
+`module-name = "pyrmathfluidnetwork._native_pyo3"`, abi3 for CPython 3.11 and newer). The wheel uses the
+compiled pyo3 module `pyrmathfluidnetwork._native_pyo3` and also holds the ctypes layer with the C
+library in `pyrmathfluidnetwork/_lib/`. `import pyrmathfluidnetwork` loads the compiled module; the package
 functions come from it when it binds every public name, otherwise all of them come from the ctypes
 layer, so that the functions and the error classes always come from one layer. `tools/gate.sh`
 builds the wheel, installs it in a fresh virtual environment and replays the fixtures through both

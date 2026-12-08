@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Kevin J. Rice
-//! The pyo3 module `pyrmfluidnetwork._native_pyo3`.
+//! The pyo3 module `pyrmathfluidnetwork._native_pyo3`.
 //!
-//! It holds the exception classes of `pyrmfluidnetwork/_errors.py` with the same names, bases and
+//! It holds the exception classes of `pyrmathfluidnetwork/_errors.py` with the same names, bases and
 //! fields, and maps each error of the core crate to the class that the ctypes layer raises for the
 //! same C status.
 
@@ -10,7 +10,7 @@ use pyo3::types::{PyDict, PyTuple};
 use ricemath_fluid_network::{Error, darcy, demand, headloss, manning, minor};
 
 /// The import name of this module.
-const MODULE: &str = "pyrmfluidnetwork._native_pyo3";
+const MODULE: &str = "pyrmathfluidnetwork._native_pyo3";
 
 /// Class name stem and Python base class for the C status kinds 1 to 8, in the order of
 /// `_errors.ERRORS`.
@@ -302,7 +302,7 @@ fn make_class<'py>(
         .call1((name, bases, namespace))
 }
 
-/// The module `pyrmfluidnetwork._native_pyo3`.
+/// The module `pyrmathfluidnetwork._native_pyo3`.
 #[pymodule(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();

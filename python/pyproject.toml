@@ -3,7 +3,7 @@ requires = ["maturin>=1.9,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmfluidnetwork"
+name = "pyrmathfluidnetwork"
 version = "0.1.0"
 description = "Water pipe network hydraulics through the ricemath-fluid-network crate (pyo3 module and ctypes layer)."
 readme = "README.md"
@@ -31,12 +31,12 @@ Repository = "https://github.com/ricemath/ricemath-fluid-network-rust"
 [tool.maturin]
 bindings = "pyo3"
 manifest-path = "pyo3/Cargo.toml"
-module-name = "pyrmfluidnetwork._native_pyo3"
+module-name = "pyrmathfluidnetwork._native_pyo3"
 python-source = "."
-python-packages = ["pyrmfluidnetwork"]
+python-packages = ["pyrmathfluidnetwork"]
 # abi3: one wheel per platform for every CPython from 3.11 (pyo3 feature abi3-py311).
 features = ["pyo3/abi3-py311"]
-# The ctypes layer loads the C library from pyrmfluidnetwork/_lib/. The build copies the release
+# The ctypes layer loads the C library from pyrmathfluidnetwork/_lib/. The build copies the release
 # build of ricemath-fluid-network-capi there first (tools/gate.sh, .github/workflows/wheels.yml).
-include = [{ path = "pyrmfluidnetwork/_lib/*", format = "wheel" }]
-exclude = ["pyrmfluidnetwork/__pycache__/**"]
+include = [{ path = "pyrmathfluidnetwork/_lib/*", format = "wheel" }]
+exclude = ["pyrmathfluidnetwork/__pycache__/**"]
