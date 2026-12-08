@@ -58,6 +58,94 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "PyPI publish job in wheels.yml: tag trigger, needs, environment, id-token, pins"
+python3 -I - <<'PY_WHEELS'
+import re
+import sys
+
+path = ".github/workflows/wheels.yml"
+text = open(path, encoding="utf-8").read()
+lines = text.splitlines()
+
+
+def fail(msg):
+    sys.stderr.write(f"gate: ERROR: {path}: {msg}\n")
+    sys.exit(1)
+
+
+# Triggers: py-v* tag only, plus workflow_dispatch; no v* tag trigger.
+tag_lines = re.findall(r"^\s*tags:\s*\[(.*)\]\s*$", text, re.M)
+if tag_lines != ["'py-v*'"]:
+    fail(f"tag trigger must be exactly ['py-v*'], found {tag_lines}")
+if not re.search(r"^  workflow_dispatch:\s*$", text, re.M):
+    fail("workflow_dispatch trigger is missing")
+
+# Split into top-level jobs.
+jobs = {}
+current = None
+in_jobs = False
+for line in lines:
+    if re.match(r"^jobs:\s*$", line):
+        in_jobs = True
+        continue
+    if not in_jobs:
+        continue
+    m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+    if m:
+        current = m.group(1)
+        jobs[current] = []
+        continue
+    if current is not None:
+        jobs[current].append(line)
+
+if "publish" not in jobs:
+    fail("job publish is missing")
+build_jobs = [name for name in jobs if name != "publish"]
+if not build_jobs:
+    fail("no build job before publish")
+publish = "\n".join(jobs["publish"])
+
+needs = re.search(r"^    needs:\s*(.+)$", publish, re.M)
+if not needs:
+    fail("publish has no needs")
+needed = [n.strip() for n in needs.group(1).strip("[]").split(",")]
+for name in build_jobs:
+    if name not in needed:
+        fail(f"publish does not need build job {name}")
+
+if not re.search(r"^    runs-on:\s*ubuntu-24\.04\s*$", publish, re.M):
+    fail("publish must run on ubuntu-24.04")
+if "refs/tags/py-v" not in publish or "startsWith(github.ref" not in publish:
+    fail("publish must run only when github.ref starts with refs/tags/py-v")
+if not re.search(r"^      name:\s*pypi\s*$", publish, re.M):
+    fail("publish environment must be pypi")
+if "https://pypi.org/p/pyrmathfluidnetwork" not in publish:
+    fail("publish environment url must be https://pypi.org/p/pyrmathfluidnetwork")
+
+# id-token: write only in publish.
+for name, body in jobs.items():
+    if name != "publish" and any("id-token" in line for line in body):
+        fail(f"job {name} must not have id-token")
+if not re.search(r"^      id-token:\s*write\s*$", publish, re.M):
+    fail("publish must have id-token: write")
+
+# Version check against the tag, and the dist file names.
+if "python/pyproject.toml" not in publish or "GITHUB_REF_NAME#py-v" not in publish:
+    fail("publish must check the pyproject version against the tag")
+if "pyrmathfluidnetwork-*" not in publish:
+    fail("publish must check the dist file names")
+if not re.search(r"^          packages-dir:\s*dist\s*$", publish, re.M) and \
+        not re.search(r"^          packages-dir: dist\s*$", publish, re.M):
+    fail("publish must publish with packages-dir: dist")
+if "pypa/gh-action-pypi-publish@" not in publish:
+    fail("publish must use pypa/gh-action-pypi-publish")
+
+# Every uses: line is pinned to a 40-hex commit with a version comment.
+for line in lines:
+    if re.match(r"^\s*(-\s+)?uses:", line):
+        if not re.match(r"^\s*(-\s+)?uses:\s+\S+@[0-9a-f]{40}\s+#\s+v\S+\s*$", line):
+            fail(f"uses line is not pinned to 40 hex with a version comment: {line}")
+PY_WHEELS
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
