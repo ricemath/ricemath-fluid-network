@@ -30,7 +30,7 @@ def test_readme_example_output() -> None:
     """Given the readme, when its example runs, then it prints the output block after it."""
     code, expected = example_and_output(README.read_text(encoding="utf-8"))
     path = [str(ROOT / "python"), os.environ.get("PYTHONPATH", "")]
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(p for p in path if p))
+    env = os.environ | {"PYTHONPATH": os.pathsep.join(p for p in path if p)}
     result = subprocess.run(  # Run the readme example with the current Python.
         # argv[0] is a label; executable selects the current interpreter; stdin holds the code.
         args=["/python", "-"],
