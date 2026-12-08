@@ -52,19 +52,19 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
         }
     }
     for heading in [
-        "## Status: 0.1 ready for the owner",
-        "## Add the crate to a Rust project",
-        "## Compute Hazen-Williams head loss and its derivative",
-        "## Solve a two-junction network",
+        "## Install",
+        "## Example",
+        "## What you can calculate",
         "## Functions",
-        "## [Find a function by quantity and method](docs/guide/index.md)",
-        "## Solve steady-state flows or step tank levels",
-        "## Read an EPANET input file without changing its units",
-        "## Interpret results and handle errors",
-        "## Check numerical agreement and validation coverage",
-        "## C library",
-        "## JavaScript and WebAssembly",
-        "## Use the licence and provenance records",
+        "## Solve a steady-state network",
+        "## Step tank levels over time",
+        "## Read an EPANET input file",
+        "## Errors",
+        "## Accuracy and validation",
+        "## Other languages",
+        "### C",
+        "### WebAssembly and JavaScript",
+        "## Citations and licence",
     ] {
         assert!(readme.lines().any(|line| line == heading), "{heading}");
     }
