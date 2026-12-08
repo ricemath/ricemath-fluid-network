@@ -1,9 +1,9 @@
 name: wheels
-# Builds the pyrmfluidnetwork abi3 wheels with maturin (pyo3 module and ctypes layer) and uploads them
-# as an artifact. No publish step.
+# Builds the pyrmathfluidnetwork abi3 wheels with maturin (pyo3 module and ctypes layer) and uploads them
+# as an artifact. On a py-v* tag it builds the wheels and publishes them to PyPI (trusted publishing, no token).
 on:
   push:
-    tags: ['v*']
+    tags: ['py-v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,10 +36,10 @@ jobs:
         run: |
           rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1
           cargo build --locked --release -p ricemath-fluid-network-capi
-          mkdir -p python/pyrmfluidnetwork/_lib
+          mkdir -p python/pyrmathfluidnetwork/_lib
           cp target/release/libricemath_fluid_network_capi.dylib target/release/ricemath_fluid_network_capi.dll \
-            python/pyrmfluidnetwork/_lib/ 2>/dev/null || true
-          ls python/pyrmfluidnetwork/_lib/*ricemath_fluid_network_capi*
+            python/pyrmathfluidnetwork/_lib/ 2>/dev/null || true
+          ls python/pyrmathfluidnetwork/_lib/*ricemath_fluid_network_capi*
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           working-directory: python
@@ -50,8 +50,8 @@ jobs:
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
             --default-toolchain 1.100.1 &&
             ~/.cargo/bin/cargo build --locked --release --manifest-path ../Cargo.toml -p ricemath-fluid-network-capi &&
-            mkdir -p pyrmfluidnetwork/_lib &&
-            cp ../target/release/libricemath_fluid_network_capi.so pyrmfluidnetwork/_lib/
+            mkdir -p pyrmathfluidnetwork/_lib &&
+            cp ../target/release/libricemath_fluid_network_capi.so pyrmathfluidnetwork/_lib/
       - name: Replay the fixtures through the installed wheel
         shell: bash
         run: |
@@ -61,10 +61,50 @@ jobs:
           $py -m pip install pytest pyyaml wheelhouse/*.whl
           wheel=$(ls wheelhouse/*.whl)
           mkdir -p replay && cd replay
-          RICEMATH_FLUID_NETWORK_RESULTS="$PWD/../fixture_results.tsv" PYRMFLUIDNETWORK_WHEEL="$PWD/../$wheel" \
-            PYRMFLUIDNETWORK_ROOT="$PWD/.." ../$py -m pytest -q -p no:cacheprovider --import-mode=importlib \
+          RICEMATH_FLUID_NETWORK_RESULTS="$PWD/../fixture_results.tsv" PYRMATHFLUIDNETWORK_WHEEL="$PWD/../$wheel" \
+            PYRMATHFLUIDNETWORK_ROOT="$PWD/.." ../$py -m pytest -q -p no:cacheprovider --import-mode=importlib \
             --rootdir=. ../python/tests/test_replay.py ../python/tests/test_bdd_pyo3_wheel.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.archs }}
           path: wheelhouse/*.whl
+  publish:
+    name: publish to PyPI
+    needs: wheels
+    if: startsWith(github.ref, 'refs/tags/py-v')
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyrmathfluidnetwork
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - name: Check the version against the tag
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#py-v}"
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' python/pyproject.toml | head -n 1)
+          if [ "$version" != "$tag" ]; then
+            echo "python/pyproject.toml version '$version' does not equal tag '$GITHUB_REF_NAME'" >&2
+            exit 1
+          fi
+      - name: Check the file names in dist
+        shell: bash
+        run: |
+          test -n "$(ls -A dist)" || { echo "dist is empty" >&2; exit 1; }
+          for f in dist/*; do
+            case "$(basename "$f")" in
+              pyrmathfluidnetwork-*) ;;
+              *) echo "unexpected file in dist: $f" >&2; exit 1 ;;
+            esac
+          done
+      - uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist

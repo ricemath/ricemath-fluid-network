@@ -4,9 +4,10 @@
 import ctypes as ct
 import enum
 import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from dataclasses import make_dataclass
+from typing import Any
 
 from ._errors import check
 from ._native import LIB, PROTOTYPES, TYPES, ctype
@@ -59,8 +60,8 @@ eps_run model options buffers results
 """
 
 
-def _callback(loss: Callable, failures: list, suffix: str) -> object:
-    def callback(index: int, q: float, out: object, context: object) -> None:
+def _callback(loss: Callable[..., Any], failures: list[BaseException], suffix: str) -> Any:
+    def callback(index: int, q: float, out: Any, context: Any) -> None:
         del context
         with suppress(BaseException):
             try:
@@ -73,12 +74,12 @@ def _callback(loss: Callable, failures: list, suffix: str) -> object:
     return TYPES["callback" + suffix](callback)
 
 
-def _inputs(parameter: str, value: object, state: tuple) -> bool:
+def _inputs(parameter: str, value: Any, state: tuple[Any, ...]) -> bool:
     """Append read-only number lists: a pump curve, points or pairs of a tank curve."""
     suffix, values, name = state[0], state[1], state[4]
-    number = ctype("d", suffix)
+    number: Any = ctype("d", suffix)
     if parameter in {"factors", "curve"} and (parameter == "factors" or name.startswith("curve_")):
-        kind = number if parameter == "factors" else number * 2
+        kind: Any = number if parameter == "factors" else number * 2
         values.extend(((kind * len(value))(*value), len(value)))
     elif parameter in {"curve", "points"}:
         values.append(((number * 2) * 3)(*value) if parameter == "points" else (number * 3)(*value))
@@ -87,7 +88,7 @@ def _inputs(parameter: str, value: object, state: tuple) -> bool:
     return True
 
 
-def _argument(parameter: str, value: object, state: tuple) -> None:
+def _argument(parameter: str, value: Any, state: tuple[Any, ...]) -> None:
     suffix, values, buffers, failures = state[:4]
     if _inputs(parameter, value, state):
         return
@@ -104,25 +105,25 @@ def _argument(parameter: str, value: object, state: tuple) -> None:
         values.append(value)
 
 
-def _result(name: str, output: object) -> object:
+def _result(name: str, output: Any) -> Any:
     if not isinstance(output, ct.Structure):
         return tuple(output) if isinstance(output, ct.Array) else getattr(output, "value", None)
     result_name = {"inp_counts": "InpCounts", "inp_read": "InpOptions"}.get(name, "Stats")
-    fields = [getattr(output, field) for field, _ in output._fields_]
+    fields = [getattr(output, field) for field, *_ in output._fields_]
     if name == "inp_read":
         fields = [FlowUnits(fields[0]), HeadlossFormula(fields[1])]
     return RESULTS[result_name](*fields)
 
 
-def factory(name: str, parameters: list[str], suffix: str) -> Callable:
+def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., Any]:
     """Build one typed native call with the corresponding Rust signature."""
     kind = inspect.Parameter.POSITIONAL_OR_KEYWORD
     signature = inspect.Signature([inspect.Parameter(p, kind) for p in parameters])
     native_name = name + suffix
-    native = getattr(LIB, "rm_fluidnetwork_" + native_name)
+    native: Any = getattr(LIB, "rm_fluidnetwork_" + native_name)
     kinds = PROTOTYPES[native_name][1]
 
-    def function(*args: object, **kwargs: object) -> object:
+    def function(*args: Any, **kwargs: Any) -> Any:
         bound = signature.bind(*args, **kwargs).arguments
         values, buffers, failures = [], [], []
         for parameter, value in bound.items():

@@ -58,6 +58,94 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "PyPI publish job in wheels.yml: tag trigger, needs, environment, id-token, pins"
+python3 -I - <<'PY_WHEELS'
+import re
+import sys
+
+path = ".github/workflows/wheels.yml"
+text = open(path, encoding="utf-8").read()
+lines = text.splitlines()
+
+
+def fail(msg):
+    sys.stderr.write(f"gate: ERROR: {path}: {msg}\n")
+    sys.exit(1)
+
+
+# Triggers: py-v* tag only, plus workflow_dispatch; no v* tag trigger.
+tag_lines = re.findall(r"^\s*tags:\s*\[(.*)\]\s*$", text, re.M)
+if tag_lines != ["'py-v*'"]:
+    fail(f"tag trigger must be exactly ['py-v*'], found {tag_lines}")
+if not re.search(r"^  workflow_dispatch:\s*$", text, re.M):
+    fail("workflow_dispatch trigger is missing")
+
+# Split into top-level jobs.
+jobs = {}
+current = None
+in_jobs = False
+for line in lines:
+    if re.match(r"^jobs:\s*$", line):
+        in_jobs = True
+        continue
+    if not in_jobs:
+        continue
+    m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+    if m:
+        current = m.group(1)
+        jobs[current] = []
+        continue
+    if current is not None:
+        jobs[current].append(line)
+
+if "publish" not in jobs:
+    fail("job publish is missing")
+build_jobs = [name for name in jobs if name != "publish"]
+if not build_jobs:
+    fail("no build job before publish")
+publish = "\n".join(jobs["publish"])
+
+needs = re.search(r"^    needs:\s*(.+)$", publish, re.M)
+if not needs:
+    fail("publish has no needs")
+needed = [n.strip() for n in needs.group(1).strip("[]").split(",")]
+for name in build_jobs:
+    if name not in needed:
+        fail(f"publish does not need build job {name}")
+
+if not re.search(r"^    runs-on:\s*ubuntu-24\.04\s*$", publish, re.M):
+    fail("publish must run on ubuntu-24.04")
+if "refs/tags/py-v" not in publish or "startsWith(github.ref" not in publish:
+    fail("publish must run only when github.ref starts with refs/tags/py-v")
+if not re.search(r"^      name:\s*pypi\s*$", publish, re.M):
+    fail("publish environment must be pypi")
+if "https://pypi.org/p/pyrmathfluidnetwork" not in publish:
+    fail("publish environment url must be https://pypi.org/p/pyrmathfluidnetwork")
+
+# id-token: write only in publish.
+for name, body in jobs.items():
+    if name != "publish" and any("id-token" in line for line in body):
+        fail(f"job {name} must not have id-token")
+if not re.search(r"^      id-token:\s*write\s*$", publish, re.M):
+    fail("publish must have id-token: write")
+
+# Version check against the tag, and the dist file names.
+if "python/pyproject.toml" not in publish or "GITHUB_REF_NAME#py-v" not in publish:
+    fail("publish must check the pyproject version against the tag")
+if "pyrmathfluidnetwork-*" not in publish:
+    fail("publish must check the dist file names")
+if not re.search(r"^          packages-dir:\s*dist\s*$", publish, re.M) and \
+        not re.search(r"^          packages-dir: dist\s*$", publish, re.M):
+    fail("publish must publish with packages-dir: dist")
+if "pypa/gh-action-pypi-publish@" not in publish:
+    fail("publish must use pypa/gh-action-pypi-publish")
+
+# Every uses: line is pinned to a 40-hex commit with a version comment.
+for line in lines:
+    if re.match(r"^\s*(-\s+)?uses:", line):
+        if not re.match(r"^\s*(-\s+)?uses:\s+\S+@[0-9a-f]{40}\s+#\s+v\S+\s*$", line):
+            fail(f"uses line is not pinned to 40 hex with a version comment: {line}")
+PY_WHEELS
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
@@ -192,6 +280,10 @@ JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then echo "old Python name prefix: rename to pyrmath"; exit 1; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -267,24 +359,24 @@ step "Python: wheel build, install and replay"
 # The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.
 # The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
-mkdir -p target/wheels target/wheel-replay python/pyrmfluidnetwork/_lib
-find target/wheels -name 'pyrmfluidnetwork-*.whl' -delete
+mkdir -p target/wheels target/wheel-replay python/pyrmathfluidnetwork/_lib
+find target/wheels -name 'pyrmathfluidnetwork-*.whl' -delete
 # The ctypes layer of the wheel loads the C library of the release build above.
-cp target/release/libricemath_fluid_network_capi.so python/pyrmfluidnetwork/_lib/
+cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_lib/
 (cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" \
   maturin build --release --offline --locked --compatibility linux --interpreter python3 -o ../target/wheels)
-wheels=(target/wheels/pyrmfluidnetwork-0.1.0-cp311-abi3-*.whl)
-[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmfluidnetwork-0.1.0-cp311-abi3-*.whl"
+wheels=(target/wheels/pyrmathfluidnetwork-0.1.0-cp311-abi3-*.whl)
+[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.0-cp311-abi3-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
-# A fresh virtual environment for every run: only the wheel provides pyrmfluidnetwork.
+# A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "${wheels[0]}"
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wheel-replay/fixture_results.tsv
 # From a folder outside python/, with no library override and no PYTHONPATH: the installed wheel is used.
 (cd target/wheel-replay && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH \
-  ../wheel-venv/bin/python -c 'import pyrmfluidnetwork, pyrmfluidnetwork._native as n, pyrmfluidnetwork._native_pyo3 as p; assert "/wheel-venv/" in n.__file__ and p.__file__.endswith(".abi3.so"), (n.__file__, p.__file__)' \
+  ../wheel-venv/bin/python -c 'import pyrmathfluidnetwork, pyrmathfluidnetwork._native as n, pyrmathfluidnetwork._native_pyo3 as p; assert "/wheel-venv/" in n.__file__ and p.__file__.endswith(".abi3.so"), (n.__file__, p.__file__)' \
   && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH RICEMATH_FLUID_NETWORK_RESULTS="$PWD/fixture_results.tsv" \
-  PYRMFLUIDNETWORK_WHEEL="$PWD/../../${wheels[0]}" PYRMFLUIDNETWORK_ROOT="$PWD/../.." \
+  PYRMATHFLUIDNETWORK_WHEEL="$PWD/../../${wheels[0]}" PYRMATHFLUIDNETWORK_ROOT="$PWD/../.." \
   ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
   ../../python/tests/test_replay.py ../../python/tests/test_bdd_pyo3_wheel.py)
 

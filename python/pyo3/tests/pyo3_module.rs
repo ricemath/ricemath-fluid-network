@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Kevin J. Rice
 //! Tests of the pyo3 package: the root workspace exclude, the manifest settings, the import of
-//! `pyrmfluidnetwork._native_pyo3` and its exception classes against `_errors.py`, and the parity
+//! `pyrmathfluidnetwork._native_pyo3` and its exception classes against `_errors.py`, and the parity
 //! of the module with the ctypes layer: public names, signatures, error classes and fields, the
 //! stubs, the import switch of `__init__.py`, and the package rules (no numpy crate, no `unsafe`).
 //!
 //! The Python tests run `python3` on the built module. They need the C library of the root
 //! workspace (`target/release`, built by the gate step "C library: release build") because the
-//! package `pyrmfluidnetwork` loads it on import.
+//! package `pyrmathfluidnetwork` loads it on import.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -120,13 +120,13 @@ fn built_module() -> Result<PathBuf, String> {
         .ok_or_else(|| format!("lib_native_pyo3.so is not built above {}", exe.display()))
 }
 
-/// Lays out the package `pyrmfluidnetwork` with the built module (as a development install does)
+/// Lays out the package `pyrmathfluidnetwork` with the built module (as a development install does)
 /// and runs `python3 -I -c script` on it.
 fn run_python(case: &str, script: &str) -> Result<String, String> {
     let site = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(case);
-    let package = site.join("pyrmfluidnetwork");
+    let package = site.join("pyrmathfluidnetwork");
     fs::create_dir_all(&package).map_err(|e| e.to_string())?;
-    let source = root_dir().join("python").join("pyrmfluidnetwork");
+    let source = root_dir().join("python").join("pyrmathfluidnetwork");
     for entry in fs::read_dir(&source).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
         if path.extension().is_some_and(|x| x == "py" || x == "pyi") {
@@ -159,9 +159,9 @@ fn run_python(case: &str, script: &str) -> Result<String, String> {
 fn pyo3_module_imports() -> Outcome {
     let out = run_python(
         "imports",
-        "import pyrmfluidnetwork._native_pyo3 as m\nprint(m.__name__)",
+        "import pyrmathfluidnetwork._native_pyo3 as m\nprint(m.__name__)",
     )?;
-    if out == "pyrmfluidnetwork._native_pyo3" {
+    if out == "pyrmathfluidnetwork._native_pyo3" {
         Ok(())
     } else {
         Err(format!("module __name__ is {out:?}"))
@@ -171,8 +171,8 @@ fn pyo3_module_imports() -> Outcome {
 /// Compares the classes of both layers; prints `ok` and the number of classes compared.
 const COMPARE: &str = r#"
 import types
-from pyrmfluidnetwork import _errors as c
-from pyrmfluidnetwork import _native_pyo3 as p
+from pyrmathfluidnetwork import _errors as c
+from pyrmathfluidnetwork import _native_pyo3 as p
 def bases(cls):
     return [b.__name__ for b in cls.__bases__]
 assert bases(p.FluidNetworkError) == bases(c.FluidNetworkError) == ["Exception"]
@@ -210,8 +210,8 @@ fn error_classes_match_the_ctypes_layer() -> Outcome {
 /// raises have the same name; prints the statuses that were compared.
 const MAPPING: &str = r#"
 import types
-from pyrmfluidnetwork import _errors as c
-from pyrmfluidnetwork import _native_pyo3 as p
+from pyrmathfluidnetwork import _errors as c
+from pyrmathfluidnetwork import _native_pyo3 as p
 detail = types.SimpleNamespace(field=b"x", reason=b"test", set=0, expected=0, found=0,
                                index=0, expected_value=0.0, found_value=0.0)
 done = []
@@ -253,14 +253,14 @@ fn expect(case: &str, script: &str, last: &str) -> Outcome {
 /// Shared Python prelude: the ctypes table, the pyo3 module and the functions it binds.
 const COMMON: &str = r"
 import inspect, math
-import pyrmfluidnetwork as r
-from pyrmfluidnetwork._functions import FUNCTIONS
-from pyrmfluidnetwork import _native_pyo3 as p
+import pyrmathfluidnetwork as r
+from pyrmathfluidnetwork._functions import FUNCTIONS
+from pyrmathfluidnetwork import _native_pyo3 as p
 BOUND = sorted(n for n in FUNCTIONS if hasattr(p, n))
 ";
 
 /// The source modules that the pyo3 module binds so far (the continuation task binds the rest);
-/// while the module is partial, `import pyrmfluidnetwork` keeps every name from the ctypes layer.
+/// while the module is partial, `import pyrmathfluidnetwork` keeps every name from the ctypes layer.
 const NAMES: &str = r#"
 extra = [n for n in dir(p) if callable(getattr(p, n)) and not n[0].isupper()
          and not n.startswith("_") and n != "raise_status" and n not in FUNCTIONS]
@@ -346,16 +346,16 @@ fn stubs_match_the_module() -> Outcome {
     expect("stubs", &(COMMON.to_owned() + STUBS), "ok")
 }
 
-/// With a module that binds every public name, `import pyrmfluidnetwork` takes the functions and
+/// With a module that binds every public name, `import pyrmathfluidnetwork` takes the functions and
 /// error classes from it.
 const SWITCH_PRESENT: &str = r#"
 import sys, types
-fake = types.ModuleType("pyrmfluidnetwork._native_pyo3")
+fake = types.ModuleType("pyrmathfluidnetwork._native_pyo3")
 made = {}
 fake.__getattr__ = lambda n: made.setdefault(n, object())
-sys.modules["pyrmfluidnetwork._native_pyo3"] = fake
-import pyrmfluidnetwork as r
-from pyrmfluidnetwork._functions import FUNCTIONS
+sys.modules["pyrmathfluidnetwork._native_pyo3"] = fake
+import pyrmathfluidnetwork as r
+from pyrmathfluidnetwork._functions import FUNCTIONS
 assert all(getattr(r, n) is getattr(fake, n) for n in FUNCTIONS)
 assert r.InvalidInputError is fake.InvalidInputError
 print("ok")
@@ -364,10 +364,10 @@ print("ok")
 /// With the import of the pyo3 module blocked, every name comes from the ctypes layer.
 const SWITCH_ABSENT: &str = r#"
 import sys
-sys.modules["pyrmfluidnetwork._native_pyo3"] = None
-import pyrmfluidnetwork as r
-from pyrmfluidnetwork._functions import FUNCTIONS
-from pyrmfluidnetwork._errors import ERRORS
+sys.modules["pyrmathfluidnetwork._native_pyo3"] = None
+import pyrmathfluidnetwork as r
+from pyrmathfluidnetwork._functions import FUNCTIONS
+from pyrmathfluidnetwork._errors import ERRORS
 assert all(getattr(r, n) is FUNCTIONS[n] for n in FUNCTIONS)
 assert r.InvalidInputError is ERRORS[0]
 print("ok")

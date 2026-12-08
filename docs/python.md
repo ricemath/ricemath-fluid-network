@@ -1,17 +1,40 @@
 # Python
 
+## Install
+
+```sh
+pip install pyrmathfluidnetwork
+```
+
+The package requires Python 3.11 or newer. Each wheel uses the stable ABI (abi3) of CPython 3.11.
+`.github/workflows/wheels.yml` builds wheels for Linux x86_64 and aarch64 (manylinux), macOS x86_64
+and arm64, and Windows AMD64. A wheel has no runtime dependency.
+
+To build the wheel from source, build the C library, copy it into the package, and run maturin.
+Run these commands from the repository root:
+
+```sh
+cargo build --offline --locked -j 2 --release -p ricemath-fluid-network-capi
+mkdir -p python/pyrmathfluidnetwork/_lib
+cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_lib/
+(cd python && maturin build --release --locked -o ../target/wheels)
+pip install target/wheels/pyrmathfluidnetwork-*.whl
+```
+
+On macOS the library is `libricemath_fluid_network_capi.dylib`. On Windows it is `ricemath_fluid_network_capi.dll`.
+
 ## Status
 
-The package `pyrmfluidnetwork` in `python/` is not published.
-It requires Python 3.11 or newer. The wrapper uses the Python standard library only; tests use pytest.
+The package `pyrmathfluidnetwork` is in `python/` of the repository.
+The wrapper uses the Python standard library only; tests use pytest.
 The package reports the native version as `__version__`.
 
 ## Wheel
 
 maturin builds the wheel (`python/pyproject.toml`: `bindings = "pyo3"`,
-`module-name = "pyrmfluidnetwork._native_pyo3"`, abi3 for CPython 3.11 and newer). The wheel uses the
-compiled pyo3 module `pyrmfluidnetwork._native_pyo3` and also holds the ctypes layer with the C
-library in `pyrmfluidnetwork/_lib/`. `import pyrmfluidnetwork` loads the compiled module; the package
+`module-name = "pyrmathfluidnetwork._native_pyo3"`, abi3 for CPython 3.11 and newer). The wheel uses the
+compiled pyo3 module `pyrmathfluidnetwork._native_pyo3` and also holds the ctypes layer with the C
+library in `pyrmathfluidnetwork/_lib/`. `import pyrmathfluidnetwork` loads the compiled module; the package
 functions come from it when it binds every public name, otherwise all of them come from the ctypes
 layer, so that the functions and the error classes always come from one layer. `tools/gate.sh`
 builds the wheel, installs it in a fresh virtual environment and replays the fixtures through both

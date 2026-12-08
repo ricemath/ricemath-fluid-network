@@ -10,12 +10,12 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
-import pyrmfluidnetwork as api
+import pyrmathfluidnetwork as api
 import pytest
-from pyrmfluidnetwork._native import TYPES
+from pyrmathfluidnetwork._native import TYPES
 
 # The compiled extension has a stub but no Python source, so load it by name.
-native_pyo3 = importlib.import_module("pyrmfluidnetwork._native_pyo3")
+native_pyo3 = importlib.import_module("pyrmathfluidnetwork._native_pyo3")
 
 # Native catalogue order; each entry maps to a public call and integer slot positions.
 FUNCTIONS = {

@@ -3,7 +3,7 @@
 
 import sys
 
-import pyrmfluidnetwork as api
+import pyrmathfluidnetwork as api
 
 pair = api.hazen_williams_loss(0.05, 100.0, 0.2, 130.0)
 assert isinstance(pair, tuple)
