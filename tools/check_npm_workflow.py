@@ -70,6 +70,8 @@ def check_text(name: str, text: str) -> list[str]:
     for job, indexes in jobs.items():
         body = [strip_comment(lines[i]) for i in indexes]
         for pos, line in enumerate(body):
+            if re.match(r"^\s*(-\s+)?name:", line):
+                continue  # a step name is text, not a command
             if "npm publish" not in line or "--dry-run" in line:
                 continue
             line_no = indexes[pos] + 1
