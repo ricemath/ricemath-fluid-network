@@ -74,7 +74,7 @@ def main(argv: list[str]) -> int:
     paths = argv or sorted(str(p) for p in Path(".github/workflows").glob("*.yml"))
     errors = []
     for path in paths:
-        errors.extend(check_text(str(path), Path(path).read_text(encoding="utf-8")))
+        errors.extend(check_text(path, Path(path).read_text(encoding="utf-8")))
     for error in errors:
         sys.stderr.write(f"gate: ERROR: {error}\n")
     if errors:

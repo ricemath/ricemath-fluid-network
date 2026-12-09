@@ -1,0 +1,6 @@
+FNET-PYPI-PUBLISH-ACTION-REAL-PIN: pin pypa/gh-action-pypi-publish to v1.14.3 and check action pins
+
+Replace the retired commit pin in wheels.yml with 7245906fb61fa33a13554f9d5fb856fe61758086 (v1.14.3).
+Add tools/check_action_pins.py, which fails on the retired pin and on uses refs that are not 40 hex, and call it from tools/gate.sh.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
