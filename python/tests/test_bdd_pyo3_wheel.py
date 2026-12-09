@@ -75,6 +75,23 @@ def test_native_module_names() -> None:
     assert not has_native_module(layer)
 
 
+def test_windows_wheel_file_list_is_accepted(tmp_path: Path) -> None:
+    """Given a Windows wheel file list, when checked, then _native_pyo3.pyd passes and a missing module fails."""
+    layer = [f"pyrmathfluidnetwork/{n}" for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")]
+    wheel_name = "pyrmathfluidnetwork-0.0.0-cp311-abi3-win_amd64.whl"
+    with_pyd = tmp_path / wheel_name
+    with zipfile.ZipFile(with_pyd, "w") as z:
+        for n in [*layer, "pyrmathfluidnetwork/_native_pyo3.pyd"]:
+            z.writestr(n, b"")
+    assert "-cp311-abi3-" in with_pyd.name
+    assert has_native_module(set(zipfile.ZipFile(with_pyd).namelist()))
+    without = tmp_path / ("no-" + wheel_name)
+    with zipfile.ZipFile(without, "w") as z:
+        for n in layer:
+            z.writestr(n, b"")
+    assert not has_native_module(set(zipfile.ZipFile(without).namelist()))
+
+
 def test_wheel_holds_both_layers() -> None:
     """Given the built wheel, when its file list is read, then both layers are in it."""
     wheel = os.environ.get("PYRMATHFLUIDNETWORK_WHEEL")
