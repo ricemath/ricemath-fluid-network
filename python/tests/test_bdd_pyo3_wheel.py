@@ -81,7 +81,7 @@ def test_windows_wheel_file_list_is_accepted(tmp_path: Path) -> None:
     wheel_name = "pyrmathfluidnetwork-0.0.0-cp311-abi3-win_amd64.whl"
     with_pyd = tmp_path / wheel_name
     with zipfile.ZipFile(with_pyd, "w") as z:
-        for n in [*layer, "pyrmathfluidnetwork/_native_pyo3.pyd"]:
+        for n in (*layer, "pyrmathfluidnetwork/_native_pyo3.pyd"):
             z.writestr(n, b"")
     assert "-cp311-abi3-" in with_pyd.name
     assert has_native_module(set(zipfile.ZipFile(with_pyd).namelist()))
