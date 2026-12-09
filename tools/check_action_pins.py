@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that workflow files pin actions correctly, offline.
 
 Fails when a workflow file pins pypa/gh-action-pypi-publish to the retired commit,
@@ -37,13 +36,6 @@ def check_text(name, text):
     return errors
 
 
-def check_files(paths):
-    errors = []
-    for path in paths:
-        errors.extend(check_text(str(path), Path(path).read_text(encoding="utf-8")))
-    return errors
-
-
 def self_test():
     good = (
         "steps:\n"
@@ -64,7 +56,7 @@ def self_test():
             # Each case is a separate file in a fresh folder, so the check reads real files.
             path = Path(folder) / f"{label.replace(' ', '_')}.yml"
             path.write_text(text, encoding="utf-8")
-            errors = check_files([path])
+            errors = check_text(str(path), text)
             if bool(errors) != expect_error:
                 sys.exit(f"check_action_pins self-test: {label}: expected error={expect_error}, got {errors}")
     print("check_action_pins self-test: ok")
@@ -75,7 +67,9 @@ def main(argv):
         self_test()
         return 0
     paths = argv or sorted(str(p) for p in Path(".github/workflows").glob("*.yml"))
-    errors = check_files(paths)
+    errors = []
+    for path in paths:
+        errors.extend(check_text(str(path), Path(path).read_text(encoding="utf-8")))
     for error in errors:
         sys.stderr.write(f"gate: ERROR: {error}\n")
     if errors:
