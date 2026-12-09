@@ -64,6 +64,9 @@ python3 -I tools/check_action_pins.py
 step "workflow files name no retired macOS runner"
 python3 -I tools/check_workflow_runners.py --self-test
 python3 -I tools/check_workflow_runners.py
+step "npm workflow: publish only from tag npm-v* and environment npm; manual run is a dry run"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 step "PyPI publish job in wheels.yml: tag trigger, needs, environment, id-token, pins"
 python3 -I - <<'PY_WHEELS'
 import re

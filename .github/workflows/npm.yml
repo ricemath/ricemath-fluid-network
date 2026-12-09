@@ -1,6 +1,9 @@
-# Publishes the npm package @ricemath/fluid-network (wasm/js/) on a tag npm-v*.
+# Publishes the npm package @ricemath/fluid-network (wasm/js/) on a tag npm-v<version>.
+# A manual run (workflow_dispatch) never publishes: it builds, tests and runs
+# `npm publish --dry-run` only.
 # Publishing uses npm trusted publishing (OIDC, id-token: write), not a stored token:
-# the job has no NPM_TOKEN and no other secret. npm 11.5.1 or later is needed for it.
+# the publish job has no NPM_TOKEN and no other secret. npm 11.5.1 or later is needed for it.
+# Trusted publishing names this file (npm.yml) and the environment (npm): do not rename them.
 name: npm
 on:
   push:
@@ -8,9 +11,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -22,7 +24,7 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@11
+      - run: npm install -g npm@11.5.1
       - run: bash wasm/build-npm.sh
       - name: Recorded results of the wasm module
         run: |
@@ -33,5 +35,38 @@ jobs:
       - run: node --test wasm/tests/package.mjs
         env:
           RICEMATH_FLUID_NETWORK_RESULTS: target/wasm/fixture_results.tsv
-      - run: npm publish --access public
+      - name: Dry run of the npm publish (manual run only, never publishes)
+        if: github.event_name == 'workflow_dispatch'
+        run: npm publish --dry-run --access public
+        working-directory: wasm/js
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check the tag against the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./wasm/js/package.json').version")
+          if [ "$TAG" != "npm-v$version" ]; then
+            echo "::error::tag $TAG does not match npm-v$version from wasm/js/package.json"
+            exit 1
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Rust toolchain with the wasm32-unknown-unknown target
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.100.1
+      - run: npm install -g npm@11.5.1
+      - run: bash wasm/build-npm.sh
+      - run: npm publish --provenance --access public
         working-directory: wasm/js
