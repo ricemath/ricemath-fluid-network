@@ -57,6 +57,9 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 shopt -u nullglob
+step "workflow action pins: retired PyPI publish pin and 40-hex refs (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
 
 step "workflow files name no retired macOS runner"
 python3 -I tools/check_workflow_runners.py --self-test
