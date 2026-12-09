@@ -61,6 +61,27 @@ test('package.json: public, version of the root Cargo.toml, files list', async (
   assert.equal(pkg.engines.node, '>=22');
 });
 
+test('package.json: repository, homepage, bugs and version name the root Cargo.toml repository', async () => {
+  const pkg = JSON.parse(await readFile(join(js, 'package.json'), 'utf8'));
+  const cargo = await readFile(join(root, 'Cargo.toml'), 'utf8');
+  const repository = cargo.match(/^repository = "([^"]+)"$/m);
+  assert.ok(repository, 'root Cargo.toml has no repository field');
+  const base = repository[1];
+  assert.equal(pkg.repository.url, `git+${base}.git`, 'field repository.url');
+  assert.ok(pkg.homepage.startsWith(base), 'field homepage does not start with the Cargo.toml repository');
+  assert.ok(pkg.bugs.url.startsWith(base), 'field bugs.url does not start with the Cargo.toml repository');
+  const version = cargo.match(/^version = "([^"]+)"$/m);
+  assert.ok(version, 'root Cargo.toml has no version field');
+  assert.equal(pkg.version, version[1], 'field version does not equal the Cargo.toml version');
+  assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, 'field keywords is empty');
+});
+
+test('no file of the packed tarball names ricemath-fluid-network-rust', () => {
+  const old = 'ricemath-fluid-network-rust';
+  const archive = run('tar', ['-xzOf', join(work, packed.filename)], work);
+  assert.equal(archive.includes(old), false, `a file of the tarball names ${old}`);
+});
+
 test('the tarball holds the .wasm file and only files of the "files" list', async () => {
   const pkg = JSON.parse(await readFile(join(js, 'package.json'), 'utf8'));
   // npm adds package.json to every package.
