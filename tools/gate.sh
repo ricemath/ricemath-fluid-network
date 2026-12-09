@@ -57,6 +57,9 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 shopt -u nullglob
+step "workflow action pins: retired PyPI publish pin and 40-hex refs (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
 
 step "workflow files name no retired macOS runner"
 python3 -I tools/check_workflow_runners.py --self-test
@@ -290,7 +293,7 @@ if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/
 step "Python: package name prefix is pyrmath"
 a='py''rm'
 b='PY''RM'
-if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then echo "old Python name prefix: rename to pyrmath"; exit 1; fi
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!docs/worker-notes/git-msg.txt'; then echo "old Python name prefix: rename to pyrmath"; exit 1; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
