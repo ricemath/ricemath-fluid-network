@@ -49,12 +49,9 @@ def split_jobs(lines: list[str]) -> dict[str, list[int]]:
     return jobs
 
 
-def check_text(name: str, text: str) -> list[str]:
-    """Return one message for each rule the workflow text breaks."""
+def check_tags(name: str, lines: list[str]) -> list[str]:
+    """Require every tag trigger to be exactly 'npm-v*'."""
     failures: list[str] = []
-    lines = text.splitlines()
-    jobs = split_jobs(lines)
-
     tag_seen = False
     for index, line in enumerate(lines):
         match = TAG_LINE.match(line)
@@ -66,8 +63,13 @@ def check_text(name: str, text: str) -> list[str]:
                 )
     if not tag_seen:
         failures.append(f"{name}: tag pattern: no tags trigger; it must be ['npm-v*']")
+    return failures
 
-    for job, indexes in jobs.items():
+
+def check_publish_lines(name: str, lines: list[str]) -> list[str]:
+    """Require each real publish to sit in a tag-only job with environment npm."""
+    failures: list[str] = []
+    for job, indexes in split_jobs(lines).items():
         body = [strip_comment(lines[i]) for i in indexes]
         for pos, line in enumerate(body):
             if re.match(r"^\s*(-\s+)?name:", line):
@@ -86,13 +88,12 @@ def check_text(name: str, text: str) -> list[str]:
                     f"{name}:{line_no}: publish in job {job} can run on workflow_dispatch: "
                     f"its if: must require github.ref_type == 'tag'"
                 )
+    return failures
 
-    if "npm-v$version" not in text or "wasm/js/package.json" not in text:
-        failures.append(
-            f"{name}: tag/version check missing: the tag must equal npm-v + the version "
-            f"in wasm/js/package.json"
-        )
 
+def check_uses(name: str, lines: list[str]) -> list[str]:
+    """Require every action to be pinned by a 40-character commit sha."""
+    failures: list[str] = []
     for index, line in enumerate(lines):
         if re.match(r"^\s*(-\s+)?uses:", line) and not USES_OK.search(line):
             failures.append(
@@ -100,6 +101,18 @@ def check_text(name: str, text: str) -> list[str]:
                 f"with a version comment: {line.strip()}"
             )
     return failures
+
+
+def check_text(name: str, text: str) -> list[str]:
+    """Return one message for each rule the workflow text breaks."""
+    lines = text.splitlines()
+    failures = check_tags(name, lines) + check_publish_lines(name, lines)
+    if "npm-v$version" not in text or "wasm/js/package.json" not in text:
+        failures.append(
+            f"{name}: tag/version check missing: the tag must equal npm-v + the version "
+            f"in wasm/js/package.json"
+        )
+    return failures + check_uses(name, lines)
 
 
 GOOD = """\
