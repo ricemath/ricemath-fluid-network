@@ -25,9 +25,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-fluid-network-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-fluid-network.git",
     "directory": "wasm/js"
   },
+  "homepage": "https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/docs/wasm.md",
+  "bugs": {
+    "url": "https://github.com/ricemath/ricemath-fluid-network/issues"
+  },
+  "keywords": ["hydraulics", "water", "pipe-network", "epanet", "no-std", "webassembly", "wasm"],
   "engines": {
     "node": ">=22"
   },

@@ -26,6 +26,14 @@ ricemath-fluid-network = "0.1"
 
 For `no_std`, set `default-features = false` on the dependency.
 
+For JavaScript, install the npm package. Use Node 22 or later.
+
+```sh
+npm install @ricemath/fluid-network
+```
+
+See [docs/wasm.md](docs/wasm.md).
+
 ## Example
 
 This example calculates Hazen-Williams head loss and its derivative. The inputs are synthetic test values.
