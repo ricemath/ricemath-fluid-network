@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-fluid-network-rust/go/internal/fixture"
+	"ricemath.com/fluid-network/internal/fixture"
 )
 
 func hydraulicReplays[T Float](t *testing.T) {
@@ -22,7 +22,7 @@ func hydraulicReplays[T Float](t *testing.T) {
 	}
 	for base, want := range map[string]int{"fixtures/values": 417, "data/colebrook": 24, "data/friction_explicit": 40} {
 		file := strings.Replace(fileOf[T](), "values", base, 1)
-		table, err := fixture.Read("../tests/" + file)
+		table, err := fixture.Read("testdata/" + file)
 		if err != nil {
 			t.Fatal(err)
 		}

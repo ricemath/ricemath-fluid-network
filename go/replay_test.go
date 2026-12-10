@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-fluid-network-rust/go/internal/fixture"
+	"ricemath.com/fluid-network/internal/fixture"
 )
 
 // row is one data row of a fixture file; o, scale and k are NaN on error rows.
@@ -52,7 +52,7 @@ type report struct {
 	worst                  float64
 }
 
-func fixturePath(name string) string { return filepath.Join("..", "tests", "fixtures", name) }
+func fixturePath(name string) string { return filepath.Join("testdata", "fixtures", name) }
 
 // fileOf is the name of the fixture file of the type T.
 func fileOf[T Float]() string {
