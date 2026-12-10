@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-fluid-network-rust/go/internal/fixture"
+	"ricemath.com/fluid-network/internal/fixture"
 )
 
 // row is one data row of a fixture file; o, scale and k are NaN on error rows.

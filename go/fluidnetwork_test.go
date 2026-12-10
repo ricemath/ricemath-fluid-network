@@ -10,14 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-fluid-network-rust/go/internal/fixture"
+	"ricemath.com/fluid-network/internal/fixture"
 )
 
 func TestVersionAndModule(t *testing.T) {
 	cargo := repoFile(t, "Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
 	if !strings.Contains(string(cargo), "version = \""+Version+"\"") {
 		t.Fatal("version differs from Cargo.toml")
 	}
@@ -25,7 +22,7 @@ func TestVersionAndModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(module) != "module github.com/ricemath/ricemath-fluid-network-rust/go\n\ngo 1.24\n" {
+	if string(module) != "module ricemath.com/fluid-network\n\ngo 1.24\n" {
 		t.Fatal("unexpected module declaration")
 	}
 	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {

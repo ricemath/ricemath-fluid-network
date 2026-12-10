@@ -6,7 +6,7 @@ import (
 	"math"
 	"os"
 
-	fluidnetwork "github.com/ricemath/ricemath-fluid-network-rust/go"
+	fluidnetwork "ricemath.com/fluid-network"
 )
 
 func ExampleEmitterFlow() {

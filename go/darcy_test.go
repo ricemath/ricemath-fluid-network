@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-fluid-network-rust/go/internal/fixture"
+	"ricemath.com/fluid-network/internal/fixture"
 )
 
 func hydraulicReplays[T Float](t *testing.T) {

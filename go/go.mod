@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-fluid-network-rust/go
+module ricemath.com/fluid-network
 
 go 1.24
