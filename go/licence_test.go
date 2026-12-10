@@ -29,8 +29,11 @@ func readHere(name string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
-	return fs.ReadFile(root.FS(), name)
+	data, err := fs.ReadFile(root.FS(), name)
+	if cerr := root.Close(); err == nil {
+		err = cerr
+	}
+	return data, err
 }
 
 // TestLicenceFilesEqualRepositoryRoot checks that each copy is equal to the root file.
