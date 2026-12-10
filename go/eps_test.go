@@ -2,8 +2,6 @@ package fluidnetwork
 
 import (
 	"math"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
