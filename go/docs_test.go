@@ -27,7 +27,7 @@ func docsBlock(text, lang string) string {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := docsRead(t, "../docs/go.md")
+	doc := string(repoFile(t, "docs/go.md"))
 	example := docsRead(t, "example_test.go")
 	goParts := strings.Split(doc, "```go\n")[1:]
 	goBlocks := make([]string, len(goParts))
@@ -80,7 +80,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := docsRead(t, "../docs/go.md")
+	doc := string(repoFile(t, "docs/go.md"))
 	names := []string{
 		"Reynolds", "DarcyFrictionFactor", "DarcyWeisbachLoss", "ColebrookFrictionFactor", "ChurchillFrictionFactor",
 		"HaalandFrictionFactor", "EmitterFlow", "PressureDemand", "EpsRun", "GgaSolve", "HazenWilliamsLoss",

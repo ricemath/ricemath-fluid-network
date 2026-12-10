@@ -2,8 +2,6 @@ package fluidnetwork
 
 import (
 	"math"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -204,8 +202,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	epsRequire(t, len(ports) == 34, "Go function count")
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z_]+)`)
 	for _, module := range []string{"darcy", "demand", "eps", "gga", "headloss", "inp", "law", "linalg", "manning", "minor", "model", "pump", "tank"} {
-		data, err := os.ReadFile(filepath.Clean(filepath.Join("..", "src", module+".rs")))
-		epsRequire(t, err == nil, err)
+		data := repoFile(t, "src/"+module+".rs")
 		source, _, _ := strings.Cut(string(data), "#[cfg(test)]")
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
 			name := match[1]
