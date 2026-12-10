@@ -4,7 +4,7 @@ import "testing"
 
 func decodedTank[T Float](a []T) *Tank[T] { return &Tank[T]{a[0], a[1], a[2], a[3], a[4]} }
 
-func decodedCurve[T Float](a []T) ([][2]T, []T) {
+func decodedCurve[T Float](a []T) (curve [][2]T, rest []T) {
 	n := intOf(a[0])
 	return chunks(a[1:1+2*n], 2, func(p []T) [2]T { return [2]T{p[0], p[1]} }), a[1+2*n:]
 }
