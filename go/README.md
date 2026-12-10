@@ -103,4 +103,4 @@ Each release is the git tag `go/vX.Y.Z`. The version is the version of the Rust 
 
 ## Licence
 
-MIT OR Apache-2.0. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+MIT OR Apache-2.0. See [LICENSE-MIT](https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/go/LICENSE-MIT) and [LICENSE-APACHE](https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/go/LICENSE-APACHE).
