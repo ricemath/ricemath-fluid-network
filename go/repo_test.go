@@ -1,6 +1,7 @@
 package fluidnetwork
 
 import (
+	"bytes"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -62,7 +63,7 @@ func TestTestdataEqualsRepositoryFixtures(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if string(got) != string(want) {
+			if !bytes.Equal(got, want) {
 				t.Errorf("%s differs from %s/%s", filepath.Join(pair[0], entry.Name()), pair[1], entry.Name())
 			}
 		}
