@@ -20,12 +20,13 @@ functions take the steps of the Rust code.
 
 - Module path: `ricemath.com/fluid-network`; package `fluidnetwork`.
 - Go 1.24 or newer. Standard library only: no `require` line and no `go.sum`.
-- The module is not published. Use it from a clone with a `replace` line in your `go.mod`:
+- Install from the module proxy:
 
 ```text
-require ricemath.com/fluid-network v0.0.0
-replace ricemath.com/fluid-network => /path/to/clone/go
+go get ricemath.com/fluid-network@latest
 ```
+
+- See [go/README.md](../go/README.md) for the install steps, the example and the version rules.
 
 ## API
 
