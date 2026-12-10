@@ -286,7 +286,7 @@ The repository of this crate also contains a WebAssembly module with a JavaScrip
 
 ### Go
 
-The repository of this crate also contains a complete port for Go (package `fluidnetwork`, standard library only, `float32` and `float64`). Status: complete, not yet published. See [docs/go.md](docs/go.md).
+The repository of this crate also contains a complete port for Go (package `fluidnetwork`, standard library only, `float32` and `float64`). Status: complete, not yet published. Install: `go get ricemath.com/fluid-network@latest`. Documentation: https://pkg.go.dev/ricemath.com/fluid-network. See [docs/go.md](docs/go.md).
 
 ### Perl
 
