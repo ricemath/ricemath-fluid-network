@@ -64,6 +64,30 @@ def has_native_module(names: set[str]) -> bool:
     )
 
 
+def has_c_library(names: set[str]) -> bool:
+    """Return True when the file list holds the C library under _lib/ for any platform.
+
+    Linux names it libricemath_fluid_network_capi.so, macOS libricemath_fluid_network_capi.dylib;
+    Windows has no lib prefix: ricemath_fluid_network_capi.dll. All three are accepted.
+    """
+    accepted = {
+        "pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.so",
+        "pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.dylib",
+        "pyrmathfluidnetwork/_lib/ricemath_fluid_network_capi.dll",
+    }
+    return any(n in accepted for n in names)
+
+
+def test_c_library_names() -> None:
+    """Given the three C library names alone, when checked, then each is accepted and other lists are refused."""
+    assert has_c_library({"pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.so"})
+    assert has_c_library({"pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.dylib"})
+    assert has_c_library({"pyrmathfluidnetwork/_lib/ricemath_fluid_network_capi.dll"})
+    assert not has_c_library(set())
+    assert not has_c_library({"pyrmathfluidnetwork/_lib/other.dll"})
+    assert not has_c_library({"pyrmathfluidnetwork/libricemath_fluid_network_capi.so"})
+
+
 def test_native_module_names() -> None:
     """Given the three extension names and a missing module, when checked, then only the missing one fails."""
     base = "pyrmathfluidnetwork/"
@@ -101,7 +125,7 @@ def test_wheel_holds_both_layers() -> None:
     assert has_native_module(names), "the wheel needs an _native_pyo3 extension module"
     for layer in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed"):
         assert f"pyrmathfluidnetwork/{layer}" in names, layer
-    assert any(n.startswith("pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi") for n in names)
+    assert has_c_library(names), "the wheel needs the C library under pyrmathfluidnetwork/_lib/"
 
 
 def test_maturin_settings() -> None:
