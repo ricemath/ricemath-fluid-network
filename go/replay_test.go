@@ -52,7 +52,7 @@ type report struct {
 	worst                  float64
 }
 
-func fixturePath(name string) string { return filepath.Join("..", "tests", "fixtures", name) }
+func fixturePath(name string) string { return filepath.Join("testdata", "fixtures", name) }
 
 // fileOf is the name of the fixture file of the type T.
 func fileOf[T Float]() string {

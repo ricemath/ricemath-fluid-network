@@ -33,7 +33,7 @@ func ExampleReynolds() {
 }
 
 func ExampleInpCounts() {
-	data, err := os.ReadFile("../tests/fixtures/net_1.inp")
+	data, err := os.ReadFile("testdata/fixtures/net_1.inp")
 	if err != nil {
 		fmt.Println(err)
 		return

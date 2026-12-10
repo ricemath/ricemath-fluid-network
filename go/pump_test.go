@@ -52,7 +52,7 @@ func extraReplay[T Float](t *testing.T, name string, count, errors int, f func(s
 	if is32[T]() {
 		name += "_f32"
 	}
-	table, err := fixture.Read(filepath.Join("..", "tests", "data", name+".tsv"))
+	table, err := fixture.Read(filepath.Join("testdata", "data", name+".tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}
