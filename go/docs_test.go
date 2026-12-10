@@ -97,22 +97,18 @@ func TestDocsReadmeSectionsInOrder(t *testing.T) {
 
 // docsReadmeCode drops the wrapper lines of the README program and trims each line.
 func docsReadmeCode(text string) string {
+	skip := map[string]bool{"": true, "package main": true, "func main() {": true, "}": true, "import (": true, ")": true, `"fmt"`: true}
 	var out []string
 	for _, line := range strings.Split(text, "\n") {
-		line = strings.TrimSpace(line)
-		switch {
-		case line == "", line == "package main", line == "func main() {", line == "}", line == "import (", line == ")",
-			line == `"fmt"`, strings.HasPrefix(line, "fluidnetwork \""):
-			continue
+		if line = strings.TrimSpace(line); !skip[line] && !strings.HasPrefix(line, "fluidnetwork \"") {
+			out = append(out, line)
 		}
-		out = append(out, line)
 	}
 	return strings.Join(out, "\n")
 }
 
 func TestDocsReadmeHoldsTheExample(t *testing.T) {
-	text := docsRead(t, "README.md")
-	example := docsRead(t, "example_test.go")
+	text, example := docsRead(t, "README.md"), docsRead(t, "example_test.go")
 	m := regexp.MustCompile(`(?s)// docs:start\n(.*?)\s*// docs:end`).FindStringSubmatch(example)
 	if m == nil {
 		t.Fatal("example_test.go has no marked part")
