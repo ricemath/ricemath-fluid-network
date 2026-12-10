@@ -3,13 +3,15 @@
 
 from typing import Any
 
+Dynamic = Any
+
 from ._native import LIB
 
 
 class FluidNetworkError(Exception):
     """A native failure with its status, argument position and marked numbers."""
 
-    def __init__(self, status: int, detail: Any) -> None:
+    def __init__(self, status: int, detail: Dynamic) -> None:
         """Copy detail immediately so subsequent calls cannot alter this error."""
         self.status, self.kind = status, LIB.rm_fluidnetwork_error_kind(status)
         self.kind_name = LIB.rm_fluidnetwork_error_kind_name(status).decode()
@@ -35,7 +37,7 @@ ERRORS = [
 ]
 
 
-def check(code: int, detail: Any) -> None:
+def check(code: int, detail: Dynamic) -> None:
     """Raise the matching exception for a nonzero native status.
 
     Raises:
