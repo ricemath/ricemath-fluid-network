@@ -9,8 +9,20 @@
 | 3: Types and fixture replay in the gate | done |
 | 4: Wrapper guide and example | done |
 
+## Install from npm
+
+Install the package:
+
+```sh
+npm install @ricemath/fluid-network
+```
+
+Use Node 22 or later. The package is an ES module only.
+The [npm page](https://www.npmjs.com/package/@ricemath/fluid-network) shows how to use the package.
+
 ## Build
 
+Use this section to build the module from source.
 The owner installs the target once with `rustup target add wasm32-unknown-unknown`.
 From the repository root, build the module:
 
@@ -47,7 +59,7 @@ node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_fluid_ne
   list has a limit of 16777216 values; invalid calls report `bad_call` (100).
 - A panic traps as a `WebAssembly.RuntimeError`. Ordinary failed calls throw
   `FluidNetworkError` with `status`, `code`, `input` and `reason`.
-- The package is private and has no dependencies. It is not published.
+- The package is public and has no dependencies.
 
 ## Module ABI
 
@@ -154,7 +166,7 @@ status and detail field, requires every function in both precisions, and compare
 three named wrapper members with `call`. It reports at most twenty differences.
 The type check compares runtime exports with source declarations in both
 directions, checks both precision objects against `Functions`, and requires a
-private package without dependencies.
+package that is not private and has no dependencies.
 
 ## Example
 
