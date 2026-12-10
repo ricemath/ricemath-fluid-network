@@ -9,7 +9,7 @@ from contextlib import suppress
 from dataclasses import make_dataclass
 from typing import Any
 
-from ._errors import check
+from ._errors import Dynamic, check
 from ._native import LIB, PROTOTYPES, TYPES, ctype
 
 FlowUnits = enum.IntEnum("FlowUnits", "CFS GPM MGD IMGD AFD LPS LPM MLD CMH CMD", start=0)
@@ -60,8 +60,8 @@ eps_run model options buffers results
 """
 
 
-def _callback(loss: Callable[..., Any], failures: list[BaseException], suffix: str) -> Any:
-    def callback(index: int, q: float, out: Any, context: Any) -> None:
+def _callback(loss: Callable[..., Any], failures: list[BaseException], suffix: str) -> Dynamic:
+    def callback(index: int, q: float, out: Dynamic, context: Dynamic) -> None:
         del context
         with suppress(BaseException):
             try:
@@ -74,7 +74,7 @@ def _callback(loss: Callable[..., Any], failures: list[BaseException], suffix: s
     return TYPES["callback" + suffix](callback)
 
 
-def _inputs(parameter: str, value: Any, state: tuple[Any, ...]) -> bool:
+def _inputs(parameter: str, value: Dynamic, state: tuple[Any, ...]) -> bool:
     """Append read-only number lists: a pump curve, points or pairs of a tank curve."""
     suffix, values, name = state[0], state[1], state[4]
     number: Any = ctype("d", suffix)
@@ -88,7 +88,7 @@ def _inputs(parameter: str, value: Any, state: tuple[Any, ...]) -> bool:
     return True
 
 
-def _argument(parameter: str, value: Any, state: tuple[Any, ...]) -> None:
+def _argument(parameter: str, value: Dynamic, state: tuple[Any, ...]) -> None:
     suffix, values, buffers, failures = state[:4]
     if _inputs(parameter, value, state):
         return
@@ -105,7 +105,7 @@ def _argument(parameter: str, value: Any, state: tuple[Any, ...]) -> None:
         values.append(value)
 
 
-def _result(name: str, output: Any) -> Any:
+def _result(name: str, output: Dynamic) -> Dynamic:
     if not isinstance(output, ct.Structure):
         return tuple(output) if isinstance(output, ct.Array) else getattr(output, "value", None)
     result_name = {"inp_counts": "InpCounts", "inp_read": "InpOptions"}.get(name, "Stats")
@@ -123,7 +123,7 @@ def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., 
     native: Any = getattr(LIB, "rm_fluidnetwork_" + native_name)
     kinds = PROTOTYPES[native_name][1]
 
-    def function(*args: Any, **kwargs: Any) -> Any:
+    def function(*args: Dynamic, **kwargs: Dynamic) -> Dynamic:
         bound = signature.bind(*args, **kwargs).arguments
         values, buffers, failures = [], [], []
         for parameter, value in bound.items():
