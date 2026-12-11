@@ -20,12 +20,21 @@ fn zero_inflow_has_no_fill_time() {
     // Given zero inflow, when the fill time is asked, then the answer is NoValue, with the
     // level at the start, in the middle or at an end of the range.
     for level in [0.0, 1.0, 4.0] {
-        assert_eq!(tank_fill_time(&tank(), level, 0.0), Err(Error::NoValue));
-        assert_eq!(tank_fill_time(&tank(), level, -0.0), Err(Error::NoValue));
+        assert!(matches!(
+            tank_fill_time(&tank(), level, 0.0),
+            Err(Error::NoValue { .. })
+        ));
+        assert!(matches!(
+            tank_fill_time(&tank(), level, -0.0),
+            Err(Error::NoValue { .. })
+        ));
     }
     let curve = [[0.0, 0.0], [4.0, 8.0]];
     for level in [0.0, 1.0, 4.0] {
-        assert_eq!(curve_tank_fill_time(&curve, level, 0.0), Err(Error::NoValue));
+        assert!(matches!(
+            curve_tank_fill_time(&curve, level, 0.0),
+            Err(Error::NoValue { .. })
+        ));
     }
 }
 
