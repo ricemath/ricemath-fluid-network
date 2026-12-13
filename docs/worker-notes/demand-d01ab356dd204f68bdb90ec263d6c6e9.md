@@ -35,3 +35,4 @@ Gate with system Git: == cargo doc, warnings are errors | == no_std build for a 
 Gate with system Git: == C library: header names equal the exported symbols | == C library: header is valid C99 and C++11 | == C library: C99 smoke test | == C library: example of docs/c-api.md, static and shared library, output as in the document | == Python: wheel build, install and replay
 Gate with system Git: The gate is still running its current check.
 Gate with system Git: The gate is still running its current check.
+Gate with system Git: == WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
