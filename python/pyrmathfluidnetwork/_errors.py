@@ -3,9 +3,9 @@
 
 from typing import Any
 
-Dynamic = Any
-
 from ._native import LIB
+
+Dynamic = Any
 
 
 class FluidNetworkError(Exception):

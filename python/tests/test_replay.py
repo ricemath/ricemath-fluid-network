@@ -313,10 +313,13 @@ def compare_row(row: list[str], layer: ModuleType = api) -> str:
 
 
 def pyo3_rows() -> list[list[str]]:
-    """Return the reference rows of every function that the pyo3 module binds, in both precisions."""
+    """Return reference rows for every pyo3 function in both precisions."""
     names = tuple(FUNCTIONS)
     suffixes = {"f64": "", "f32": "_f32"}
-    return [row for row in read_rows() if hasattr(native_pyo3, names[int(row[2])] + suffixes[row[1]])]
+    return [
+        row for row in read_rows()
+        if hasattr(native_pyo3, names[int(row[2])] + suffixes[row[1]])
+    ]
 
 
 @pytest.mark.parametrize("layer", ["ctypes", "pyo3"])
