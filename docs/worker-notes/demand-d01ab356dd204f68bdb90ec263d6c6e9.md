@@ -51,3 +51,4 @@ Commit-message exception: go/docs_test.go:86 retains the public README heading "
 Gate with writable npm cache: == Perl: tests under prove | == MATLAB: generated files match the C header | == MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/) | == MATLAB: MEX gateway C lint
 Gate with writable npm cache: == MATLAB: mkoctfile --mex build and Octave tests
 Gate with writable npm cache: The gate is still running its current check.
+Gate with writable npm cache: The gate is still running its current check.
