@@ -50,3 +50,4 @@ About five minutes remain in the session; implementation and focused checks are 
 Commit-message exception: go/docs_test.go:86 retains the public README heading "Licence" verbatim; changing it would break the documentation contract or require an unrelated README edit. All other listed sites were fixed; baseline entries for the listed files were already absent at the start. Arithmetic operations, public API files and fixtures were not changed.
 Gate with writable npm cache: == Perl: tests under prove | == MATLAB: generated files match the C header | == MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/) | == MATLAB: MEX gateway C lint
 Gate with writable npm cache: == MATLAB: mkoctfile --mex build and Octave tests
+Gate with writable npm cache: The gate is still running its current check.
