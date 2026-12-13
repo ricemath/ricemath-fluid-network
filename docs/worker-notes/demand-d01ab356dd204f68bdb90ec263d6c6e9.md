@@ -19,3 +19,4 @@ Gate rerun progress: == no_std build for a microcontroller target (thumbv7em-non
 Gate rerun progress: == Go: tests with the race detector, benchmarks once
 Gate rerun progress: The gate is still running its current check.
 Gate rerun progress: The gate is still running its current check.
+Gate rerun progress: == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
