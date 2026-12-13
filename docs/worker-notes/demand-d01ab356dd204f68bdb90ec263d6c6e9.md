@@ -36,3 +36,5 @@ Gate with system Git: == C library: header names equal the exported symbols | ==
 Gate with system Git: The gate is still running its current check.
 Gate with system Git: The gate is still running its current check.
 Gate with system Git: == WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+Gate with system Git: The gate is still running its current check.
+All 14 installed-wheel Python tests passed, and WebAssembly replay matched all 3,196 rows bit for bit. The gate stopped in the npm packaging test because ~/.npm is read-only; redirecting npm_config_cache into target/ for the next unchanged gate run.
