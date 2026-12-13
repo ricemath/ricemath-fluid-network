@@ -2,8 +2,8 @@
 """Check the installed maturin wheel: the pyo3 module, the ctypes layer and the build settings.
 
 Plain pytest (this project has no pytest-bdd). tools/gate.sh runs this file against the wheel that
-it installed in a fresh virtual environment, with PYRMATHFLUIDNETWORK_WHEEL naming the wheel file and
-PYRMATHFLUIDNETWORK_ROOT naming the repository checkout.
+it installed in a fresh virtual environment. PYRMATHFLUIDNETWORK_WHEEL names the wheel file;
+PYRMATHFLUIDNETWORK_ROOT names the repository checkout.
 """
 
 import importlib
@@ -41,7 +41,7 @@ def root() -> Path:
 def test_installed_wheel_uses_the_pyo3_module() -> None:
     """Given the installed wheel, when imported, then _native_pyo3 is the compiled abi3 module."""
     assert sys.modules["pyrmathfluidnetwork._native_pyo3"] is native_pyo3
-    assert api._native_pyo3 is native_pyo3
+    assert vars(api)["_native_pyo3"] is native_pyo3
     native_file = native_pyo3.__file__
     package_file = api.__file__
     assert native_file is not None, "the pyo3 module must be loaded from a file"
@@ -79,7 +79,7 @@ def has_c_library(names: set[str]) -> bool:
 
 
 def test_c_library_names() -> None:
-    """Given the three C library names alone, when checked, then each is accepted and other lists are refused."""
+    """Given each C library name, when checked, then it passes and other lists fail."""
     assert has_c_library({"pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.so"})
     assert has_c_library({"pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.dylib"})
     assert has_c_library({"pyrmathfluidnetwork/_lib/ricemath_fluid_network_capi.dll"})
@@ -89,9 +89,12 @@ def test_c_library_names() -> None:
 
 
 def test_native_module_names() -> None:
-    """Given the three extension names and a missing module, when checked, then only the missing one fails."""
+    """Given extension names, when checked, then only a missing abi3 module fails."""
     base = "pyrmathfluidnetwork/"
-    layer = {f"{base}{n}" for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")}
+    layer = {
+        f"{base}{n}"
+        for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")
+    }
     assert not has_native_module(layer | {f"{base}_native_pyo3.cpython-311-x86_64-linux-gnu.so"})
     assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so"})
     assert has_native_module(layer | {f"{base}_native_pyo3.pyd"})
@@ -100,8 +103,11 @@ def test_native_module_names() -> None:
 
 
 def test_windows_wheel_file_list_is_accepted(tmp_path: Path) -> None:
-    """Given a Windows wheel file list, when checked, then _native_pyo3.pyd passes and a missing module fails."""
-    layer = [f"pyrmathfluidnetwork/{n}" for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")]
+    """Given Windows wheel files, when checked, then only a missing module fails."""
+    layer = [
+        f"pyrmathfluidnetwork/{n}"
+        for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")
+    ]
     wheel_name = "pyrmathfluidnetwork-0.0.0-cp311-abi3-win_amd64.whl"
     with_pyd = tmp_path / wheel_name
     with zipfile.ZipFile(with_pyd, "w") as z:
@@ -141,7 +147,7 @@ def test_maturin_settings() -> None:
 
 
 def test_workflow_builds_without_publish() -> None:
-    """Given wheels.yml, when parsed, then maturin-action builds every platform; publish needs wheels."""
+    """Given wheels.yml, when parsed, then every platform builds before publish."""
     text = (root() / ".github" / "workflows" / "wheels.yml").read_text()
     workflow = yaml.safe_load(text)
     assert "secrets" not in text

@@ -46,7 +46,7 @@ func hydraulicReplays[T Float](t *testing.T) {
 				r.x, r.hasX = num(f[6]), true
 			}
 			v, e := law(a)
-			s.check(r, f[0]+" "+f[1], float64(v), e)
+			s.check(&r, f[0]+" "+f[1], float64(v), e)
 		}
 		if s.rows != want || len(s.failures) > 0 {
 			t.Fatalf("%s: %+v %v", base, s.report, s.failures)

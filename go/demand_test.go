@@ -69,7 +69,7 @@ func TestPressureDemandRisesWithPressureAndStaysInRange(t *testing.T) {
 
 func TestPressureDemandIsContinuousAtBothLimits(t *testing.T) {
 	if up(1) != math.Float64frombits(math.Float64bits(1)+1) || down(1) != math.Float64frombits(math.Float64bits(1)-1) {
-		t.Fatal("neighbours")
+		t.Fatal("neighbors")
 	}
 	for _, band := range [][2]float64{{0, 10}, {2, 18}, {-2, 6}} {
 		for _, exponent := range []float64{1, 2} {

@@ -80,7 +80,7 @@ func extraReplay[T Float](t *testing.T, name string, count, errors int, f func(s
 			r.x, r.hasX = num(c[6]), true
 		}
 		got, callErr := f(c[0], a)
-		s.check(r, name+": "+c[0]+"("+c[1]+")", float64(got), callErr)
+		s.check(&r, name+": "+c[0]+"("+c[1]+")", float64(got), callErr)
 	}
 	if s.rows != count || s.errorRows != errors {
 		t.Errorf("%s counts: %+v", name, s.report)

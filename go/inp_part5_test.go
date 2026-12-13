@@ -5,13 +5,19 @@ import (
 	"testing"
 )
 
-func inpStorage[T Float](text string) InpTables[T] {
-	c, _ := InpCounts(text)
-	return InpTables[T]{JunctionIDs: make([]string, c.Junctions), Junctions: make([]Junction[T], c.Junctions), ReservoirIDs: make([]string, c.Reservoirs), Reservoirs: make([]FixedHead[T], c.Reservoirs), TankIDs: make([]string, c.Tanks), Tanks: make([]Tank[T], c.Tanks), PipeIDs: make([]string, c.Pipes), Pipes: make([]Pipe[T], c.Pipes)}
+func inpStorage[T Float](text string) (InpTables[T], error) {
+	c, err := InpCounts(text)
+	if err != nil {
+		return InpTables[T]{}, err
+	}
+	return InpTables[T]{JunctionIDs: make([]string, c.Junctions), Junctions: make([]Junction[T], c.Junctions), ReservoirIDs: make([]string, c.Reservoirs), Reservoirs: make([]FixedHead[T], c.Reservoirs), TankIDs: make([]string, c.Tanks), Tanks: make([]Tank[T], c.Tanks), PipeIDs: make([]string, c.Pipes), Pipes: make([]Pipe[T], c.Pipes)}, nil
 }
 
 func inpPick[T Float](text string, kind, i int) (T, error) {
-	t := inpStorage[T](text)
+	t, err := inpStorage[T](text)
+	if err != nil {
+		return 0, err
+	}
 	o, err := InpRead(text, &t)
 	if err != nil {
 		return 0, err
@@ -73,9 +79,12 @@ func TestInpCountsInpReadFlowUnitFactorLawManningLossMinorLossPipeLossReplays(t 
 func TestInpReadWrongSliceLengths(t *testing.T) {
 	text := "[JUNCTIONS]\nj 1\n[RESERVOIRS]\nr 2\n[TANKS]\nt 1 2 0 3 4\n[PIPES]\np j r 1 2 3"
 	for i := 0; i < 8; i++ {
-		tables := inpStorage[float64](text)
+		tables, err := inpStorage[float64](text)
+		if err != nil {
+			t.Fatal(err)
+		}
 		reflect.ValueOf(&tables).Elem().Field(i).SetZero()
-		_, err := InpRead(text, &tables)
+		_, err = InpRead(text, &tables)
 		if !errorMatches("InvalidInput:tables", err) {
 			t.Fatal(i, err)
 		}

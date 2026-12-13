@@ -54,7 +54,9 @@ func TestEpsRunReplaysBothTypes(t *testing.T) {
 
 func solvedEps(t *testing.T, f func(*EpsModel[float64], EpsResults[float64])) {
 	t.Helper()
-	for _, r := range rows[float64]() {
+	records := rows[float64]()
+	for index := range records {
+		r := &records[index]
 		if r.function != "eps_run" || r.errText != "" {
 			continue
 		}
