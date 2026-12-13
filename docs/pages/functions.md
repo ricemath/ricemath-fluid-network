@@ -377,6 +377,40 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **Method:** A fixed table of exact unit definitions.
 
+## Buffer sizes
+
+The solve functions use buffers that you own. These two functions help you size and check them.
+
+### work_len
+
+**In plain words:** Tells you how many values the work buffer of a network solve must hold. Use it before you call `gga_solve`.
+
+**Inputs:**
+- `junctions`: the number of junctions. A count, 0 or more.
+- `pipes`: the number of pipes. A count, 0 or more. Keep both counts small enough that the result fits in the integer type.
+
+**Result:** The length of the work buffer, as a count of values.
+
+**It fails when:** It never fails. It does not check the counts.
+
+**Method:** The number of junctions squared, plus the number of junctions, plus two times the number of pipes.
+
+### check_slices
+
+**In plain words:** Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+
+**Inputs:**
+- `net`: the network. Only the counts of junctions and pipes are used.
+- `work`: the work buffer. It holds at least `work_len` values. A longer buffer is fine.
+- `heads`: one value for each junction. Fixed-head nodes are not counted.
+- `flows`: one value for each pipe. Closed pipes are counted.
+
+**Result:** Nothing, when all sizes are right.
+
+**It fails when:** `work` is shorter than `work_len`, `heads` does not have one value for each junction, or `flows` does not have one value for each pipe. It checks them in this order.
+
+**Method:** It compares the lengths of the buffers with the counts of the network.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
