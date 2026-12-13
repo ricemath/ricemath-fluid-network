@@ -1,7 +1,4 @@
-"""Check the user pages: docs/pages/functions.md and each page with the user-page line.
-
-Usage: python3 -I tools/check_pages.py [--self-test]
-"""
+"""Check the user pages: docs/pages/functions.md and each page with the user-page line.  Option: --self-test."""
 
 import re
 import sys
@@ -9,71 +6,39 @@ from pathlib import Path
 
 MARK = "<!-- user-page -->"
 BASE = "https://github.com/ricemath/ricemath-fluid-network/blob/main/"
-UC = BASE + "docs/pages/under-construction.md#"
-
-
-def _lang(name: str, path: str) -> str:
-    """Give one Markdown link."""
-    return f"[{name}]({path})"
-
-
-def _uc(name: str, key: str) -> str:
-    """Give the link of an under-construction language."""
-    return _lang(name + " (under construction)", UC + key)
-
-
-LANGUAGES = "**Languages:** " + " | ".join(
-    [
-        _lang("Rust", BASE + "README.md"),
-        _lang("Go", BASE + "go/README.md"),
-        _lang("Python", BASE + "python/README.md"),
-        _lang("JavaScript and TypeScript", BASE + "wasm/js/README.md"),
-        _lang("C", BASE + "docs/c-api.md"),
-        _uc("R", "r"),
-        _lang("Perl", BASE + "docs/perl.md"),
-        _uc("Java", "java"),
-        _uc("Ada", "ada"),
-        _uc("Kotlin", "kotlin"),
-        _uc("Fortran", "fortran"),
-        _lang("MATLAB and Octave", BASE + "docs/matlab.md"),
-        _uc("C# and .NET", "csharp"),
-        _lang("Excel", BASE + "docs/excel.md"),
-        _uc("PHP", "php"),
-        _uc("Swift", "swift"),
-        _uc("Visual Basic", "vb"),
-    ]
+UC = "docs/pages/under-construction.md#"
+# Each item: name, then a page path, or a key (no slash, no dot) of the under-construction page.
+_LANGS = (
+    "Rust README.md|Go go/README.md|Python python/README.md|"
+    "JavaScript and TypeScript wasm/js/README.md|C docs/c-api.md|R r|Perl docs/perl.md|"
+    "Java java|Ada ada|Kotlin kotlin|Fortran fortran|MATLAB and Octave docs/matlab.md|"
+    "C# and .NET csharp|Excel docs/excel.md|PHP php|Swift swift|Visual Basic vb"
 )
 
+
+def _link(item: str) -> str:
+    """Give the Markdown link of one language item."""
+    name, _, target = item.rpartition(" ")
+    if "." in target:
+        return f"[{name}]({BASE}{target})"
+    return f"[{name} (under construction)]({BASE}{UC}{target})"
+
+
+LANGUAGES = "**Languages:** " + " | ".join(_link(i) for i in _LANGS.split("|"))
 FOOTER = (
-    "---\n"
-    "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
-    "who makes this library.\n\n"
-    "Copyright (c) 2026 Kevin J. Rice. Licensed under the "
+    "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
+    "who makes this library.\n\nCopyright (c) 2026 Kevin J. Rice. Licensed under the "
     f"[MIT licence]({BASE}LICENSE-MIT) or the "
     f"[Apache Licence 2.0]({BASE}LICENSE-APACHE), at your option.\n\n" + MARK
 )
-
-BANNED = [
-    "factory-progress",
-    "dev-0",
-    "PLAN.md",
-    "mutants",
-    "lint standard",
-    "fixture",
-    "route O",
-    "route X",
-    "not yet published",
-    "names no overlap",
-]
+_BAN = (
+    "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X|"
+    "not yet published|names no overlap"
+)
+BANNED = _BAN.split("|")
 NOTES = "\n## Technical notes"
-PAGES = [
-    "README.md",
-    "python/README.md",
-    "wasm/js/README.md",
-    "go/README.md",
-    "docs/*.md",
-    "docs/pages/*.md",
-]
+_PG = "README.md python/README.md wasm/js/README.md go/README.md docs/*.md docs/pages/*.md"
+PAGES = _PG.split()
 CANON = "docs/pages/functions.md"
 NO_FUNCTIONS = ("functions.md", "under-construction.md")
 
@@ -82,7 +47,7 @@ def crate_functions(lib_text: str) -> list[str]:
     """Lowercase names in the `pub use` lines of the crate root."""
     names = []
     for stmt in re.findall(r"^pub use [^;]*;", lib_text, re.MULTILINE | re.DOTALL):
-        for word in re.findall(r"[A-Za-z_][A-Za-z_0-9]*", stmt.split("::", 1)[1]):
+        for word in re.findall(r"[A-Za-z_][A-Za-z_0-9]*", stmt.partition("::")[2]):
             if word.islower() and word not in ("crate", "self") and word not in names:
                 names.append(word)
     return names
@@ -138,7 +103,7 @@ def check_page(label: str, text: str, canon: dict, funcs: list[str]) -> list[str
         faults.append("the footer is missing or changed")
     if base not in NO_FUNCTIONS and "## Release notes" not in text:
         faults.append("## Release notes is missing")
-    body = text.split(NOTES)[0]
+    body = text.partition(NOTES)[0]
     faults += [f"banned text: {b}" for b in BANNED if b in body]
     if base in NO_FUNCTIONS:
         return faults
