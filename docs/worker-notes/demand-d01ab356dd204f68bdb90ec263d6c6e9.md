@@ -17,3 +17,4 @@ Gate rerun progress: == Python: package name prefix is pyrmath | == Python lint 
 Gate rerun progress: == cargo doc, warnings are errors
 Gate rerun progress: == no_std build for a microcontroller target (thumbv7em-none-eabihf) | == Go: build, vet, standard library only (go/) | == Go: gofumpt -l and goimports -l print nothing | == Go: staticcheck and golangci-lint
 Gate rerun progress: == Go: tests with the race detector, benchmarks once
+Gate rerun progress: The gate is still running its current check.
