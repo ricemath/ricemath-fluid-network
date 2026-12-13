@@ -48,3 +48,4 @@ Gate with writable npm cache: == WebAssembly: example of docs/wasm.md, output as
 Gate with writable npm cache: == Perl: perltidy -st shows no change
 About five minutes remain in the session; implementation and focused checks are complete, and the full gate is still being monitored.
 Commit-message exception: go/docs_test.go:86 retains the public README heading "Licence" verbatim; changing it would break the documentation contract or require an unrelated README edit. All other listed sites were fixed; baseline entries for the listed files were already absent at the start. Arithmetic operations, public API files and fixtures were not changed.
+Gate with writable npm cache: == Perl: tests under prove | == MATLAB: generated files match the C header | == MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/) | == MATLAB: MEX gateway C lint
