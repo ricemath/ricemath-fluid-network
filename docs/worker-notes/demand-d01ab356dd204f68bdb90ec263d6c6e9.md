@@ -24,3 +24,5 @@ Gate rerun progress: The gate is still running its current check.
 Gate rerun progress: The gate is still running its current check.
 Gate rerun progress: The gate is still running its current check.
 Gate rerun progress: The gate is still running its current check.
+Gate rerun progress: == Go: the module alone (a copy of go/ outside the repository)
+Go static analysis, race tests, benchmarks and all cross-builds passed. The gate then stopped at its standalone Go-module copy because tar rejected the piped archive; inspecting that gate command to distinguish an execution-environment problem from a source issue.
