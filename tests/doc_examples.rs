@@ -515,7 +515,7 @@ fn example_check_slices() -> Result<(), Error> {
         fixed: &reservoirs,
         pipes: &pipes,
     };
-    let (work, heads, flows) = ([0.0; 3], [0.0; 1], [0.0; 2]);
+    let (work, heads, flows) = ([0.0; 4], [0.0; 1], [0.0; 2]);
     match check_slices(&network, &work, &heads, &flows) {
         Ok(()) => println!("sizes are right"),
         Err(error) => println!("error: {error}"),
