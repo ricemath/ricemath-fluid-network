@@ -34,3 +34,4 @@ Final rerun passed C, Python, WebAssembly and all Node package checks; Perl vali
 Final rerun passed all Perl tests and MATLAB lint/gateway checks; Octave tests are running before Excel and XLL validation.
 Octave completed native-case and package tests in the final gate run; fixture replay is in progress and no further source changes are needed.
 MATLAB passed with zero replay differences. All 20 Excel tests and the add-in build passed with the correct Node binary; Windows XLL checks are the final gate stage.
+Windows XLL cross-build passed; its C static analysis is running before the final Wine harness check.
