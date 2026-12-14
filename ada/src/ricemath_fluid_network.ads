@@ -8,10 +8,9 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    subtype Status_Kind is Errors.Status_Kind;
    subtype Error_Status is Errors.Error_Status;
    function Text (Error : Error_Status) return String renames Errors.Text;
-   Version     : constant String := "0.1.1";
-   Gravity_C64 : constant Long_Float := 9.806_65;
-   Gravity     : constant Real := Real (Gravity_C64);
-
+   Version         : constant String := "0.1.1";
+   Gravity_C64     : constant Long_Float := 9.806_65;
+   Gravity         : constant Real := Real (Gravity_C64);
    Zero            : constant Real := 0.0;
    One             : constant Real := 1.0;
    Two             : constant Real := 2.0;
@@ -24,7 +23,6 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    Min_Positive    : constant Real :=
      Real (Real'Machine_Radix)**(Real'Machine_Emin - 1);
    Mantissa_Digits : constant Positive := Real'Machine_Mantissa;
-
    type Real_Array is array (Natural range <>) of Real;
    type Pair is array (Natural range 0 .. 1) of Real;
    type Triple is array (Natural range 0 .. 2) of Real;
@@ -55,7 +53,6 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
             Error : Error_Status (Kind);
       end case;
    end record;
-
    type Junction is record
       Elevation, Demand : Real;
    end record;
@@ -88,7 +85,6 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
       Fixed     : not null access constant Fixed_Head_Array;
       Pipes     : not null access constant Pipe_Array;
    end record;
-
    type Flow_Units is (CFS, GPM, MGD, IMGD, AFD, LPS, LPM, MLD, CMH, CMD);
    type Headloss_Formula is (Hazen_Williams, Darcy_Weisbach, Chezy_Manning);
    type Law (Kind : Headloss_Formula := Hazen_Williams) is record

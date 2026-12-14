@@ -10,22 +10,24 @@ with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
 
 procedure Run_Tests is
-   package Foundation_Tests is
+   package Checks is
       type Case_Type is new AUnit.Test_Fixtures.Test_Fixture with null record;
-      procedure Version_Matches_Cargo (Test : in out Case_Type);
-      procedure Error_Text_Matches_Rust (Test : in out Case_Type);
-      procedure Constants_Match_Rust (Test : in out Case_Type);
-   end Foundation_Tests;
+      procedure Version (Test : in out Case_Type);
+      procedure Errors (Test : in out Case_Type);
+      procedure Constants (Test : in out Case_Type);
+   end Checks;
 
-   package body Foundation_Tests is
-      package Single is new Ricemath_Fluid_Network (Float);
-      package Double is new Ricemath_Fluid_Network (Long_Float);
-      use Single.Errors;
+   package body Checks is
+      package F32 is new Ricemath_Fluid_Network (Float);
+      package F64 is new Ricemath_Fluid_Network (Long_Float);
+      use F32.Errors;
+      function Equal (Left, Right : String) return Boolean
+      is (Left = Right);
       use AUnit.Assertions;
 
-      Name   : constant Single.Errors.Text_Access := new String'("l");
-      Reason : constant Single.Errors.Text_Access := new String'("r");
-      procedure Version_Matches_Cargo (Test : in out Case_Type) is
+      Name   : constant F32.Errors.Text_Access := new String'("l");
+      Reason : constant F32.Errors.Text_Access := new String'("r");
+      procedure Version (Test : in out Case_Type) is
          pragma Unreferenced (Test);
          File  : Ada.Text_IO.File_Type;
          Found : Boolean := False;
@@ -38,7 +40,7 @@ procedure Run_Tests is
             begin
                if Ada.Strings.Fixed.Index (Line, "version = """) = 1 then
                   Assert
-                    (Line = "version = """ & Single.Version & """",
+                    (Line = "version = """ & F32.Version & """",
                      "Ada version differs from Cargo.toml");
                   Found := True;
                   exit;
@@ -47,11 +49,11 @@ procedure Run_Tests is
          end loop;
          Ada.Text_IO.Close (File);
          Assert
-           (Found and then Single.Version = Double.Version,
+           (Found and then Equal (F32.Version, F64.Version),
             "version missing or instances differ");
-      end Version_Matches_Cargo;
+      end Version;
 
-      procedure Error_Text_Matches_Rust (Test : in out Case_Type) is
+      procedure Errors (Test : in out Case_Type) is
          pragma Unreferenced (Test);
       begin
          --  Given each error, when formatted, then its Rust text is kept.
@@ -85,7 +87,7 @@ procedure Run_Tests is
               & " iterations",
             "large index");
          Assert (Text ((Kind => Success)) = "", "success");
-      end Error_Text_Matches_Rust;
+      end Errors;
 
       generic
          type Real is digits <>;
@@ -94,36 +96,27 @@ procedure Run_Tests is
       procedure Check_Constants;
       procedure Check_Constants is
          package Model is new Ricemath_Fluid_Network (Real);
-         use type Model.Real_Array;
-         Actual   : constant Model.Real_Array :=
-           (Model.Zero,
-            Model.One,
-            Model.Two,
-            Model.Half,
-            Model.Pi,
-            Model.Epsilon,
-            Model.Min_Positive,
-            Model.Max,
-            Model.Gravity,
-            Real (Model.Mantissa_Digits));
-         Expected : constant Model.Real_Array :=
-           (0.0,
-            1.0,
-            2.0,
-            0.5,
-            Pi,
-            Epsilon,
-            Minimum,
-            Maximum,
-            Real (Long_Float'(9.806_65)),
-            Real (Bits));
+         use Model;
+         procedure Check (Actual, Expected : Real) is
+         begin
+            Assert (Actual = Expected, "constant differs from Rust");
+         end Check;
       begin
-         Assert (Actual = Expected, "constants differ from Rust");
+         Check (Zero, 0.0);
+         Check (One, 1.0);
+         Check (Two, 2.0);
+         Check (Half, 0.5);
+         Check (Model.Pi, Pi);
+         Check (Model.Epsilon, Epsilon);
+         Check (Min_Positive, Minimum);
+         Check (Max, Maximum);
+         Check (Gravity, Real (Long_Float'(9.806_65)));
+         Check (Real (Mantissa_Digits), Real (Bits));
       end Check_Constants;
 
-      procedure Constants_Match_Rust (Test : in out Case_Type) is
+      procedure Constants (Test : in out Case_Type) is
          pragma Unreferenced (Test);
-         procedure Check_Single is new
+         procedure Check_F32 is new
            Check_Constants
              (Float,
               16#3.243F6C#,
@@ -131,7 +124,7 @@ procedure Run_Tests is
               2.0**(-126),
               16#F.FFFFF#E31,
               24);
-         procedure Check_Double is new
+         procedure Check_F64 is new
            Check_Constants
              (Long_Float,
               16#3.243F6A8885A3#,
@@ -141,28 +134,22 @@ procedure Run_Tests is
               53);
       begin
          --  Given each float type, when constants are read, Rust bits match.
-         Check_Single;
-         Check_Double;
-      end Constants_Match_Rust;
-   end Foundation_Tests;
-   package Caller is new AUnit.Test_Caller (Foundation_Tests.Case_Type);
+         Check_F32;
+         Check_F64;
+      end Constants;
+   end Checks;
+   package Caller is new AUnit.Test_Caller (Checks.Case_Type);
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test
-        (Caller.Create
-           ("Version matches Cargo",
-            Foundation_Tests.Version_Matches_Cargo'Access));
+        (Caller.Create ("Version matches Cargo", Checks.Version'Access));
       Result.Add_Test
-        (Caller.Create
-           ("Errors match Rust",
-            Foundation_Tests.Error_Text_Matches_Rust'Access));
+        (Caller.Create ("Errors match Rust", Checks.Errors'Access));
       Result.Add_Test
-        (Caller.Create
-           ("Constants match Rust",
-            Foundation_Tests.Constants_Match_Rust'Access));
+        (Caller.Create ("Constants match Rust", Checks.Constants'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
