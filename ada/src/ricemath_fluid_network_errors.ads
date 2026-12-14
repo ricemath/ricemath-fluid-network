@@ -4,6 +4,8 @@ is
    type Status_Kind is
      (Success, Invalid_Input, Singular, No_Convergence, No_Value, Parse);
 
+   type Text_Access is access constant String;
+
    --  Text is borrowed from caller storage. It must outlive the error value.
    type Error_Status (Kind : Status_Kind := Success) is record
       case Kind is
@@ -11,10 +13,10 @@ is
             null;
 
          when Invalid_Input | No_Value | Parse =>
-            Reason : not null access constant String;
+            Reason : not null Text_Access;
             case Kind is
                when Invalid_Input =>
-                  Name : not null access constant String;
+                  Name : not null Text_Access;
 
                when Parse =>
                   Line : Natural;
