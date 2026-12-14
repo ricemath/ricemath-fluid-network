@@ -14,3 +14,4 @@ The gate stopped at Go staticcheck because its default cache is on a read-only f
 The full gate rerun with a writable XDG cache passed workflow checks, lint checks and C release regression tests again; it continues through the remaining checks.
 The rerun passed workspace tests, no_std tests and builds, and documentation checks; Go static analysis now runs with the writable cache.
 Writable cache resolved the environment failure: Go static analysis reports zero issues and race-detector tests passed. The gate continues.
+Go tests and benchmark checks passed; the gate is building its configured cross-platform Go targets.
