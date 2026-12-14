@@ -1,9 +1,7 @@
 # Batch candidate selection
 
-This change adds scalar batch kernels. It makes no speed claim.
-The scalar function defines the result, including the full error.
-The API uses slices and a stack buffer of at most 64 lanes.
-Hardware kernels and their feature switch belong to later work.
+Scalar batch kernels use slices and at most 64 stack lanes. The scalar function defines each result and error.
+No speed claim is made. Hardware kernels and their feature switch belong to later work.
 
 | Public function candidates | Decision and reason |
 |---|---|
@@ -25,6 +23,4 @@ Hardware kernels and their feature switch belong to later work.
 | `flow_unit_factor` | Left out. Selects a constant; too little arithmetic to target. |
 | `work_len`, `check_slices`, `Network::nodes`, `Network::check`, `Tank::check`, `Options::standard`, `Options::check` | Left out. Sizing, setup or validation helpers; no repeated hydraulic arithmetic kernel. |
 
-`tests/batch.rs` compares scalar and batch bits for both float types.
-It also replays the existing independent reference values through the batch API.
-No fixture or generator changes are needed.
+`tests/batch.rs` compares scalar bits and errors for both types and replays independent references. No fixture or generator changes are needed.

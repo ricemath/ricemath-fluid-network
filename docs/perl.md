@@ -1015,7 +1015,6 @@ The test data are rows of inputs and expected results from independent calculati
 The Perl module has no hydraulic formulas. It calls the C library, which calls the Rust code. The results are the Rust results for `float64` and `float32`.
 
 The batch functions are in the Rust library only.
-
 Not in this language: batch_kernel, reynolds_batch, minor_loss_batch
 
 ## Release notes

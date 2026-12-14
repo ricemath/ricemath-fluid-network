@@ -1108,7 +1108,6 @@ The last argument is a `RmFluidnetworkErrorDetail *`. It may be `NULL`. On failu
 - This does not prove accuracy for real networks. Check the model and the results before use.
 
 The batch functions are in the Rust library only.
-
 Not in this language: batch_kernel, reynolds_batch, minor_loss_batch
 
 ## Release notes

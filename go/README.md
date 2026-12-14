@@ -1258,7 +1258,6 @@ The test data are rows of inputs and expected results from independent calculati
 The Go functions follow the steps of the Rust code. The functions of Go's `math` package are not the `libm` algorithms, and Go computes `float32` results in `float64`. A Go result can differ from the Rust result in the last bits.
 
 The batch functions are in the Rust library only.
-
 Not in this language: batch_kernel, reynolds_batch, minor_loss_batch
 
 ## Release notes
