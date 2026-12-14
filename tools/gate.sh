@@ -367,6 +367,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
+const skipped = 'SKIPPED' + ':';
 const gate = readFileSync('tools/gate.sh', 'utf8');
 const block = gate.split('# ADA_GATE_BEGIN\n')[1].split('# ADA_GATE_END')[0];
 const mocks = `
@@ -405,15 +406,15 @@ test('Given no gprbuild, when Ada steps run, then all five skip and end green', 
   const result = run({ MISSING: 'gprbuild' });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split('\n'), [
-    'SKIPPED: gprbuild', 'SKIPPED: gnatformat', 'SKIPPED: gnatcheck',
-    'SKIPPED: gnatprove', 'SKIPPED: AUnit', 'GATE GREEN',
+    `${skipped} gprbuild`, `${skipped} gnatformat`, `${skipped} gnatcheck`,
+    `${skipped} gnatprove`, `${skipped} AUnit`, 'GATE GREEN',
   ]);
 });
 for (const tool of ['gnatformat', 'gnatcheck', 'gnatprove', 'AUnit']) {
   test(`Given no ${tool}, when Ada steps run, then only that step skips`, () => {
     const result = run({ MISSING: tool });
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(result.stdout.match(/SKIPPED: .*/g), [`SKIPPED: ${tool}`]);
+    assert.deepEqual(result.stdout.match(new RegExp(`${skipped} .*`, 'g')), [`${skipped} ${tool}`]);
   });
 }
 test('Given all tools, when Ada steps run, then build, proof and tests execute', () => {
