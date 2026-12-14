@@ -92,6 +92,9 @@ The functions find hydraulic quantities from the data of the caller. They do not
 |---|---|---|
 | [`hazen_williams_resistance`](#hazen_williams_resistance) | Hazen-Williams resistance, SI velocity form | Length/diameter m, C dimensionless; r in m/(m^3/s)^n, n = 1/0.54 |
 | [`hazen_williams_loss`](#hazen_williams_loss) | Signed Hazen-Williams loss and slope | Flow m^3/s, length/diameter m, C dimensionless; [h, dh/dq] |
+| [`batch_kernel`](#batch_kernel) | No inputs; returns a kernel name | Reports `"scalar"` |
+| [`reynolds_batch`](#reynolds_batch) | q: m^3/s; diameter: m; viscosity: m^2/s; result: no unit | Scalar Reynolds formula for each lane |
+| [`minor_loss_batch`](#minor_loss_batch) | q: m^3/s; diameter: m; k: no unit; result: m and s/m^2 | Scalar minor loss and derivative for each lane |
 | [`reynolds`](#reynolds) | Reynolds number from pipe flow | Flow m^3/s, diameter m, viscosity m^2/s; dimensionless Re |
 | [`darcy_friction_factor`](#darcy_friction_factor) | Darcy friction factor: laminar, Hermite transition, Swamee-Jain | Re and relative roughness dimensionless; dimensionless factor |
 | [`darcy_weisbach_loss`](#darcy_weisbach_loss) | Darcy-Weisbach loss and slope | Flow m^3/s, length/diameter/absolute roughness m, viscosity m^2/s; [h, dh/dq] |
