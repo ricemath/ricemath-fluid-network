@@ -15,8 +15,6 @@ Install the Perl module:
 cpanm Math::RiceMath::FluidNetwork
 ```
 
-Run this Perl program:
-
 ```perl
 use strict;
 use warnings;
