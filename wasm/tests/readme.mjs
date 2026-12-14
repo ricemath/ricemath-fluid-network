@@ -19,8 +19,8 @@ const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding:
 after(() => rmSync(work, { recursive: true, force: true }));
 
 const SECTIONS = [
-  '# @ricemath/fluid-network', '## Install', '## Example (Node)', '## Example (browser)', '## Functions',
-  '## Errors', '## Numbers and accuracy', '## Documentation', '## Licence',
+  '# @ricemath/fluid-network, for JavaScript and TypeScript', '## Install', '## Quick start', '## Functions',
+  '## Errors', '## Number types', '## Accuracy', '## Release notes', '## Help', '## Technical notes',
 ];
 const OLD_NAME = 'ricemath-fluid-network-rust';
 
@@ -49,8 +49,8 @@ test('the sections are in order', () => {
   assert.deepEqual(headings(readme), SECTIONS);
 });
 
-test('every link starts with https://', () => {
-  const found = links(readme);
+test('every link starts with https:// or is a # link', () => {
+  const found = links(readme).filter(link => !link.startsWith('#'));
   assert.ok(found.includes('https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/docs/wasm.md'));
   for (const link of found) assert.ok(link.startsWith('https://'), `link does not start with https://: ${link}`);
 });
@@ -77,11 +77,11 @@ test('the Functions table names every export and member of the .d.ts file', () =
   ];
   assert.ok(names.length > 3);
   const table = section(readme, '## Functions');
-  for (const name of names) assert.match(table, new RegExp(`^\\| \`${name}\\b`, 'm'), `no table row for ${name}`);
+  for (const name of names) assert.match(table, new RegExp(`^\\| \\[?\`${name}\\b`, 'm'), `no table row for ${name}`);
 });
 
 test('the first Node example prints the output of its comments on the built package', () => {
-  const block = section(readme, '## Example (Node)').match(/^```js\n([^]*?)^```$/m);
+  const block = section(readme, '## Quick start').match(/^```js\n([^]*?)^```$/m);
   assert.ok(block, 'no js block in ## Example (Node)');
   const expected = [...block[1].matchAll(/^\s*\/\/ Output: (.*)$/gm)].map(match => match[1]);
   assert.ok(expected.length > 0, 'the example has no "// Output:" comment');
@@ -94,4 +94,14 @@ test('the first Node example prints the output of its comments on the built pack
   run('npm', ['install', '--offline', '--no-audit', '--no-fund', '--no-package-lock', join(work, packed.filename)], app);
   writeFileSync(join(app, 'example.mjs'), block[1]);
   assert.deepEqual(run('node', ['example.mjs'], app).trimEnd().split('\n'), expected);
+
+  // Each example of a function section runs on the built package; its output must equal its comment.
+  const functions = section(readme, '## Functions');
+  const blocks = [...functions.matchAll(/^```js\n([^]*?)^```$/gm)].map(match => match[1]).filter(code => code.includes('// Output: '));
+  assert.ok(blocks.length >= 25, `only ${blocks.length} function examples`);
+  for (const code of blocks) {
+    const wanted = [...code.matchAll(/^\s*\/\/ Output: (.*)$/gm)].map(match => match[1]);
+    writeFileSync(join(app, 'function.mjs'), `import { load } from '@ricemath/fluid-network';\nconst m = await load();\n${code}`);
+    assert.deepEqual(run('node', ['function.mjs'], app).trimEnd().split('\n'), wanted, code);
+  }
 });
