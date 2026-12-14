@@ -8,7 +8,7 @@ mod kernel;
 
 use core::fmt;
 
-use kernel::Op;
+pub(crate) use kernel::Op;
 
 use crate::{Error, Float, minor_loss, reynolds};
 
@@ -45,7 +45,7 @@ impl core::error::Error for BatchError {}
 /// Use this to identify the implementation that processes batch lanes.
 /// # Examples
 /// ```
-/// assert_eq!(ricemath_fluid_network::batch_kernel(), "scalar");
+/// assert!(["scalar", "avx2"].contains(&ricemath_fluid_network::batch_kernel()));
 /// ```
 /// # See also
 /// [`reynolds_batch`], [`minor_loss_batch`].
