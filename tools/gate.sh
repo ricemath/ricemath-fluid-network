@@ -360,6 +360,8 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
   go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
 
+step "Ada: gate regression tests"
+node --test ada/tests/gate.test.mjs
 # ADA_GATE_BEGIN
 step "Ada: build with warnings as errors"
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)

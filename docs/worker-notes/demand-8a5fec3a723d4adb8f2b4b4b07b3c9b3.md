@@ -7,3 +7,4 @@ Focused compile found strict style issues and SPARK rejected anonymous access fi
 Added all Ada gate phases after Go, tool-specific skip paths, and a before/after source-tree checksum check. AUnit and proof validation continue.
 Three AUnit tests now pass with warnings as errors. Full gate stopped in its pre-existing prerequisite regression suite; investigating the specific failure before rerunning.
 Full gate blocker: existing .github/workflows/gate-prerequisites.mjs forbids any new tool-availability skip paths; the required five Ada skips conflict with that assertion, and that test file is outside this task scope.
+Added Node regression tests of the real Ada gate block: all missing tools, individual missing tools, successful invocations and formatter failure. These tests use mocks and finish in seconds.

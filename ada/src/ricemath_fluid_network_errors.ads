@@ -39,9 +39,9 @@ is
      Pre =>
        (case Error.Kind is
           when Invalid_Input =>
-            Error.Reason'Length <= Natural'Last - 15
+            Error.Reason'Length <= Natural'Last - 16
             and then Error.Name'Length
-                     <= Natural'Last - 15 - Error.Reason'Length,
+                     <= Natural'Last - 16 - Error.Reason'Length,
           when No_Value      => Error.Reason'Length <= Natural'Last - 10,
           when Parse         =>
             Error.Reason'Length <= Natural'Last - Natural'Width - 22,
