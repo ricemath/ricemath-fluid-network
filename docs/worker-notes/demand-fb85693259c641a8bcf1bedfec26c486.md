@@ -9,3 +9,5 @@ All five focused Rust workflow tests pass; the full gate passed the previously f
 The gate passed Rust, C, JavaScript, Python and shell lint checks and has reached workspace tests; no further source changes are needed so far.
 Workspace Rust tests passed the C release workflow checks, including the new regression; the gate continues through integration checks without a new failure.
 Workspace tests and checked C documentation examples passed. The gate is compiling the no-default-features host configuration.
+The no-default-features tests, documentation build and microcontroller build passed. The gate has reached Go checks and remaining language bindings.
+The gate stopped at Go staticcheck because its default cache is on a read-only filesystem. Rerun the unchanged gate with XDG_CACHE_HOME in a writable temporary directory.
