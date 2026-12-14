@@ -1,3 +1,0 @@
-FNET-ADA-1: add gnatcheck.rules, Hazen-Williams and pivot constants, tests
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
