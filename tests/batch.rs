@@ -81,6 +81,9 @@ macro_rules! batch_tests {
                     );
                     assert_eq!(out, vec![sentinel; no]);
                 }
+                reference_routes::<T>();
+            }
+            fn reference_routes<T: Float>() {
                 // Reuse independent O/X/P checks with a one-lane batch adapter.
                 let report = common::replay::<T, _>(stringify!($scalar), |a| {
                     let mut out = [Err(Error::NoValue { reason: "sentinel" })];

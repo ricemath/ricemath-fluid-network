@@ -1,7 +1,6 @@
 # Batch candidate selection
 
-Scalar batch kernels use slices and at most 64 stack lanes. The scalar function defines each result and error.
-No speed claim is made. Hardware kernels and their feature switch belong to later work.
+Scalar batch kernels use slices and at most 64 stack lanes. The scalar function defines each result and error. No speed claim is made; hardware kernels belong to later work.
 
 | Public function candidates | Decision and reason |
 |---|---|

@@ -2,7 +2,7 @@
 //!
 //! All input and output slices must have the length of `q`. Length checks run
 //! in signature order before any output is written. Empty slices are valid.
-//! Each output is the exact result of the corresponding scalar call.
+//! Each output is the exact scalar result. Stack storage holds at most 64 lanes.
 
 mod kernel;
 
@@ -54,8 +54,7 @@ pub fn batch_kernel() -> &'static str {
 
 /// Reynolds numbers for independent flow, diameter and viscosity slices.
 /// # Usage
-/// Inputs have the units and rules of [`reynolds`]. Each output lane contains
-/// its scalar value or scalar error. The function uses at most 64 stack lanes.
+/// Units and rules follow [`reynolds`]. Each lane stores its scalar result.
 /// # Errors
 /// Returns [`BatchError::Length`] for the first unequal slice length, checked
 /// as `diameter`, `viscosity`, `output`. This leaves all output lanes unchanged.
@@ -84,8 +83,7 @@ pub fn reynolds_batch<T: Float>(
 
 /// Minor losses and flow derivatives for independent input slices.
 /// # Usage
-/// Inputs have the units and rules of [`minor_loss`]. Each output lane contains
-/// `[h, dh/dq]` or its scalar error. The function uses at most 64 stack lanes.
+/// Units and rules follow [`minor_loss`]. Each lane stores `[h, dh/dq]` or its scalar error.
 /// # Errors
 /// Returns [`BatchError::Length`] for the first unequal slice length, checked
 /// as `diameter`, `k`, `output`. This leaves all output lanes unchanged.
