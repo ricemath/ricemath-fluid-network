@@ -1,1 +1,2 @@
 - Plan: fix gate failure from review (00-dist.t cpan checks / perltidy), commit, run gate.
+- 2026-12-14T22:12:57Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-cfa7fc99bcf542f181f6fb0a17b93bf4.md.
