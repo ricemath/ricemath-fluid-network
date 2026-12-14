@@ -25,6 +25,28 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_fluid_network_ca
 
 For the shared library, set `LD_LIBRARY_PATH=target/release` when you run the program.
 
+## Prebuilt archives
+
+Prebuilt archives are on the releases page: https://github.com/ricemath/ricemath-fluid-network/releases
+
+Each archive is named `ricemath-fluid-network-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive holds `include/ricemath_fluidnetwork.h`, the shared and static libraries in `lib/`, and the licence files.
+
+Each release has a file named `SHA256SUMS.txt`. Download it with the archives. Then check the archives:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
 ## Quick start
 
 The program `capi/examples/example.c` calls five functions and then one call that fails. It prints the code of each call. The gate builds it against the static and the shared library and compares its output with the block below.
