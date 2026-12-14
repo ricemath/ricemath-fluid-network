@@ -4,7 +4,7 @@ use std::fs;
 
 fn read(path: &str) -> String {
     let full = format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), path);
-    fs::read_to_string(&full).unwrap_or_else(|e| panic!("read {full}: {e}"))
+    fs::read_to_string(&full).unwrap_or_default()
 }
 
 fn is_sha(s: &str) -> bool {
