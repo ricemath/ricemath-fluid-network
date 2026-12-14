@@ -15,3 +15,4 @@ The full gate rerun with a writable XDG cache passed workflow checks, lint check
 The rerun passed workspace tests, no_std tests and builds, and documentation checks; Go static analysis now runs with the writable cache.
 Writable cache resolved the environment failure: Go static analysis reports zero issues and race-detector tests passed. The gate continues.
 Go tests and benchmark checks passed; the gate is building its configured cross-platform Go targets.
+The gate passed Go cross-builds but failed at git archive piped to tar. The worker resolves git to a shim; checking the installed read-only Git archive path before rerunning the unchanged gate.
