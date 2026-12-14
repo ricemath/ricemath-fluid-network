@@ -51,7 +51,7 @@ test('the sections are in order', () => {
 
 test('every link starts with https:// or is a # link', () => {
   const found = links(readme).filter(link => !link.startsWith('#'));
-  assert.ok(found.includes('https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/docs/wasm.md'));
+  assert.ok(found.some(link => link.startsWith('https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/wasm.md')));
   for (const link of found) assert.ok(link.startsWith('https://'), `link does not start with https://: ${link}`);
 });
 

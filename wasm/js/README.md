@@ -142,7 +142,7 @@ Give a record as a list in this order:
 
 A list that has a variable length starts with its element count or record count.
 The last list of a call can have no count. The argument layout of each function is in the
-[module table](https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/docs/wasm.md#module-abi).
+[module table](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/wasm.md#module-abi).
 
 The index below links each function to its section. The examples use test numbers. In each example, `m` is the result of `await load()`.
 
@@ -321,7 +321,7 @@ console.log(loss, slope);
 ```js
 const { factor, derivative } = m.f64.colebrookFrictionFactor(1e5, 0.0005);
 console.log(factor, derivative);
-// Output: 0.020327000158170384 -2.6617290843812084e-08
+// Output: 0.020327000158170384 -2.6617290843812084e-8
 ```
 - **Method:** The Colebrook equation, solved by iteration.
 
@@ -886,7 +886,7 @@ console.log(m.f64.patternFactor([3, 0.8, 1, 1.2], 3600, 5400));
 
 ```js
 console.log(m.f64.flowUnitFactor(1));
-// Output: 6.30901964e-05
+// Output: 0.0000630901964
 ```
 - **Method:** A fixed table of exact unit definitions.
 
