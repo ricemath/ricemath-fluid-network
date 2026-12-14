@@ -36,3 +36,6 @@ Octave completed native-case and package tests in the final gate run; fixture re
 MATLAB passed with zero replay differences. All 20 Excel tests and the add-in build passed with the correct Node binary; Windows XLL checks are the final gate stage.
 Windows XLL cross-build passed; its C static analysis is running before the final Wine harness check.
 All gate stages passed through XLL static analysis. Wine failed to create its server directory under read-only /run/user/1000; test the final harness with a writable XDG_RUNTIME_DIR before the final full rerun.
+Final verification: five focused Rust workflow tests passed, including a regression that failed before the runner fix. All gate stages through Windows XLL build and static analysis passed.
+The gate cannot complete in this sandbox: the final Wine harness exits because /run/user/1000/wine is read-only; XDG_RUNTIME_DIR did not redirect it. No gate checks were weakened or skipped.
+Finished with native macOS runners and regression test on disk. Remaining validation is the full gate on a host where Wine can create its server directory; no release, push or tag was made.
