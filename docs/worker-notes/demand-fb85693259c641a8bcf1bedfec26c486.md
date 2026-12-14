@@ -2,3 +2,5 @@ Continue the existing C release workflow implementation and resolve the retained
 Read the repository plan and release workflow checks before changing the runner matrix.
 Keep archive targets and release safeguards intact; use the supported macOS runners.
 Run the focused Rust workflow tests and tools/gate.sh to verify the result.
+Reproduced the retired-runner check failure and a failing Rust regression test for the native macOS target/runner pairs.
+Changed the Intel target to macos-15-intel and the Arm target to macos-15, consistent with the existing wheel workflow; next run focused tests and the gate.
