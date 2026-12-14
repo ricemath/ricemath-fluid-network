@@ -1,6 +1,8 @@
 //! Given scalar fixture rows, batch calls preserve bits and lane errors.
 mod common;
 
+use core::convert::identity;
+
 use ricemath_fluid_network::{
     BatchError, Error, Float, batch_kernel, minor_loss, minor_loss_batch, reynolds, reynolds_batch,
 };
@@ -91,8 +93,7 @@ macro_rules! batch_tests {
                     )
                     .unwrap();
                     out[0]
-                        .map(|v| convert(v, |v| v))
-                        .map(|v| common::at(v, a[0]))
+                        .map(|v| common::at(convert(v), if $offset == 0 { T::ZERO } else { a[0] }))
                 });
                 assert!(report.counts().0 > 0);
             }
@@ -109,11 +110,4 @@ macro_rules! batch_tests {
 }
 
 batch_tests!(reynolds, reynolds, reynolds_batch, 0, "viscosity", |v| [v]);
-batch_tests!(
-    minor,
-    minor_loss,
-    minor_loss_batch,
-    1,
-    "k",
-    core::convert::identity
-);
+batch_tests!(minor, minor_loss, minor_loss_batch, 1, "k", identity);
