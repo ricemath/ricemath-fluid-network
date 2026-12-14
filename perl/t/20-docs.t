@@ -9,6 +9,8 @@ use File::Temp                   ();
 use FindBin                      ();
 use Math::RiceMath::FluidNetwork ();
 
+plan skip_all => 'repository checkout required' if !-e "$FindBin::Bin/../../.git";
+
 sub read_text {
     my ($path) = @_;
     open my $handle, '<', $path or croak "$path: $!";
