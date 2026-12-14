@@ -112,9 +112,8 @@ fn colebrook_converges_for_deterministic_exponent_samples() {
         let re = f64::from_bits(bits & 0x7fef_ffff_ffff_ffff).max(4000.0);
         let roughness = f64::from_bits(bits.rotate_left(23) % 1.0_f64.to_bits());
         let result = colebrook_friction_factor(re, roughness);
-        let [factor, slope] = result.unwrap_or_else(|error| {
-            panic!("re={re:e}, roughness={roughness:e}: {error:?}")
-        });
+        let [factor, slope] =
+            result.unwrap_or_else(|error| panic!("re={re:e}, roughness={roughness:e}: {error:?}"));
         assert!(factor.is_finite() && factor > 0.0);
         assert!(slope.is_finite() && slope <= 0.0);
         let bytes = bits.to_le_bytes();
@@ -122,9 +121,8 @@ fn colebrook_converges_for_deterministic_exponent_samples() {
         let re = f32::from_bits(narrow & 0x7f7f_ffff).max(4000.0);
         let roughness = f32::from_bits(narrow.rotate_left(11) % 1.0_f32.to_bits());
         let result = colebrook_friction_factor(re, roughness);
-        let [factor, slope] = result.unwrap_or_else(|error| {
-            panic!("re={re:e}, roughness={roughness:e}: {error:?}")
-        });
+        let [factor, slope] =
+            result.unwrap_or_else(|error| panic!("re={re:e}, roughness={roughness:e}: {error:?}"));
         assert!(factor.is_finite() && factor > 0.0);
         assert!(slope.is_finite() && slope <= 0.0);
     }
