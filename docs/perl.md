@@ -10,7 +10,7 @@ The module `Math::RiceMath::FluidNetwork` is in the `perl/` folder of the reposi
 
 - **Perl version:** Perl 5.20 or later.
 - **Needs:** FFI::Platypus 2.00 or later. The tests use Test2::V0.
-- **Platforms:** Linux (shared library `.so`) and macOS (`.dylib`).
+- **Platforms:** Linux (`.so`), macOS (`.dylib`), and Windows (`.dll`).
 - **Import line:** `use Math::RiceMath::FluidNetwork qw(reynolds emitter_flow);`. The module exports nothing by default.
 
 From the repository root, with FFI::Platypus and Test2::V0 installed:
@@ -20,18 +20,22 @@ nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-fluid-netwo
 perl -Iperl/lib perl/examples/example.pl
 ```
 
-`-Iperl/lib` selects the source module. The loader defaults to
-`target/release/libricemath_fluid_network_capi.so` relative to the repository; on macOS the
-extension is `.dylib`. To choose the shared library explicitly:
+`-Iperl/lib` selects the source module.
+Get prebuilt C archives from the [releases page](https://github.com/ricemath/ricemath-fluid-network/releases).
+Set `RICEMATH_FLUIDNETWORK_LIB` to the full path of the shared library:
 
 ```sh
-RICEMATH_FLUID_NETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" perl -Iperl/lib perl/examples/example.pl
+RICEMATH_FLUIDNETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" perl -Iperl/lib perl/examples/example.pl
 ```
 
-An explicit missing path raises `Math::RiceMath::FluidNetwork::Error::LibraryNotFound` and
-reports both that path and the repository fallback. It does not retry the fallback.
-The dist contains the Perl binding, not the native shared library. After installing the dist,
-set `RICEMATH_FLUID_NETWORK_LIB` to the shared library's absolute path.
+The older `RICEMATH_FLUID_NETWORK_LIB` name is also supported.
+A missing explicit path raises `Math::RiceMath::FluidNetwork::Error::LibraryNotFound`.
+The error gives the expected filename and the prebuilt archive URL.
+The loader checks optional Alien::RiceMath next.
+It then checks `auto/share/dist/Math-RiceMath-FluidNetwork` under each Perl include directory.
+It then checks optional FFI::CheckLib, the platform library path, and standard library directories.
+The repository `target/release` directory is the last fallback.
+The dist contains the Perl binding. Install the native shared library separately.
 
 ## Quick start
 
