@@ -10,3 +10,4 @@ The strengthened eight tests pass in 0.29 s, and clippy remains clean. Core impl
 The gate passed C, JavaScript, Python and shell linting and is running workspace Rust tests. Also checking optimized no-default-features batch tests because operation ordering and exact bits matter in release builds.
 Optimized no_std batch tests pass (8 tests, 0.01 s). Final kernel review removed an unnecessary array copy when writing stack lanes to output. Candidate rationale for the launcher commit is in docs/benchmarks.md; Git writes are reserved to the launcher.
 The full gate is still compiling workspace tests without a new diagnostic. All focused checks passed; continue waiting for gate completion, then verify the final buffer-copy edit through the gate.
+No new gate output during the workspace-test build. The remaining work is full-gate verification; implementation, specifications, pages, candidate rationale and both float-type tests are complete.
