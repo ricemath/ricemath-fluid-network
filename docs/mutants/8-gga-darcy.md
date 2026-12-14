@@ -1,6 +1,6 @@
-Mutants not caught before this row: 14; killed by this row: 0; listed as equivalent: 12.
+Mutants not caught before this row: 14; killed by this row: 0; listed as equivalent: 13.
 
-Two Colebrook convergence-guard survivors remain unproved; they are listed separately
+One Colebrook convergence-guard survivor remains unproved; it is listed separately
 rather than counted as equivalent on the strength of a finite input sweep.
 Production code and generated fixtures are unchanged.
 
@@ -8,6 +8,7 @@ Production code and generated fixtures are unchanged.
 
 | Location | Mutation | Checkable reason |
 |---|---|---|
+| `src/darcy.rs:273:79` (`colebrook_friction_factor`) | `\|\|` to `&&` | The generated replacement parses as `!done || (bad_w && bad_y)`, so unfinished iterations still return the same error and positive Newton iterates make both remaining checks false after convergence. |
 | `src/darcy.rs:302` (`churchill_friction_factor`) | `>` to `>=` | Equality swaps two identical positive values in `(m, s)`, so every subsequent operation has the same operands. |
 | `src/darcy.rs:306` (`churchill_friction_factor`) | `>` to `>=` | Equality swaps identical values in `(h, l)`, leaving the scaled sum unchanged. |
 | `src/gga.rs:111:26` (`assemble`) | `&&` to `\|\|` | After the junction-to-junction branch, the only added case has both ends fixed and `add(f, e, ...)` writes nothing because `e >= f.len()`. |
@@ -21,15 +22,26 @@ Production code and generated fixtures are unchanged.
 | `src/tank.rs:369` (`tank_fill_time`) | `>` to `>=` | Only signed zero inflow changes the endpoint, and either zero or positive gap divided by zero gives the same complete `NoValue` error through `values`. |
 | `src/tank.rs:398` (`curve_tank_fill_time`) | `>` to `>=` | Only signed zero inflow changes the endpoint, and either zero or positive gap divided by zero gives the same complete `NoValue` error through `values`. |
 
-## Convergence guards: not established equivalent
+## Convergence guard: not established equivalent
 
 | Location | Mutation | What remains to be shown |
 |---|---|---|
 | `src/darcy.rs:273:14` (`colebrook_friction_factor`) | `\|\|` to `&&` | A checked input that exhausts 30 iterations with positive finite `w` and `y` would distinguish this mutant, so sampled convergence alone does not prove equivalence. |
-| `src/darcy.rs:273:79` (`colebrook_friction_factor`) | `\|\|` to `&&` | Left associativity makes this mutant `(!done || bad_w) && bad_y`, which can accept a positive unconverged iterate, so positivity at converged roots alone does not prove equivalence. |
 
-The previous row's second Colebrook explanation assumed convergence before reasoning
-about this guard; this row does not treat that assumption as a proof of termination.
+The generated diff was checked with `cargo mutants --list --diff`: replacing the
+second `||` does not group the two original left operands together, because `&&`
+binds more tightly. Its `!done` rejection is preserved. Only the first replacement
+needs a general termination argument.
+
+Positivity does not require termination: writing the Newton update as
+`a * (B*y/w - ln(w)) / (1 + a*B/w)` shows it remains positive for `0 < w < 1`.
+A loose invariant for both types is `0.18 < y < 620` and `0 < w < 0.661`:
+the initial Swamee-Jain estimate lies within these bounds; for `y < 1` the
+residual is negative so Newton increases `y`; for `y >= 1` the update exceeds
+`-a*ln(0.661)/(1+a) > 0.19`. The upper update is below `a*(1-ln(B*0.18)) < 620`
+even at the smallest `B = 2.51/MAX`. These bounds have ample rounding margin in
+both float types and keep the logarithm and the next iterate finite and positive.
+They justify the second guard's equivalence without assuming the loop terminates.
 No checked counterexample was found by the existing geometric sweeps, the new
 100,000 deterministic exponent/mantissa samples per type, or the new subnormal
 roughness and signed-zero boundaries. These are observations, not exhaustive proofs.
