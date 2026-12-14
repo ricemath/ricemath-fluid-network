@@ -5,6 +5,9 @@ use Test2::V0;
 use FindBin                      ();
 use Carp                         qw(croak);
 use Math::RiceMath::FluidNetwork ();
+my $native_available = eval { Math::RiceMath::FluidNetwork::_library_path() };
+plan skip_all => 'native library is not installed' if !defined $native_available;
+
 #<<<
 # Given the C library, when each function of this row runs for two valid inputs, then the bits agree with
 # the Rust core. The expected bits (double, then float) come from one run of the Rust core functions

@@ -12,6 +12,8 @@ use File::Temp                   qw(tempdir);
 use FindBin                      ();
 use Math::RiceMath::FluidNetwork ();
 
+plan skip_all => 'repository checkout required' if !-e "$FindBin::Bin/../../.git";
+
 my $make;
 for my $directory ( File::Spec->path ) {
     my $candidate = File::Spec->catfile( $directory, 'make' );

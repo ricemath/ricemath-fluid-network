@@ -5,6 +5,8 @@ use Test2::V0;
 use FindBin                      ();
 use Carp                         qw(croak);
 use Math::RiceMath::FluidNetwork ();
+plan skip_all => 'repository checkout required' if !-e "$FindBin::Bin/../../.git" && !$ENV{RICEMATH_FLUID_NETWORK_RESULTS};
+
 #<<<
 my @names = qw(emitter_flow pressure_demand reynolds darcy_friction_factor darcy_weisbach_loss
     colebrook_friction_factor churchill_friction_factor haaland_friction_factor
