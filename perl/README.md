@@ -26,12 +26,5 @@ my $result = emitter_flow(0.5, 0.5, 20);
 print "Flow: $result->[0] m^3/s\n";
 ```
 
-The loader checks the explicit path first.
-It then checks optional Alien::RiceMath, installed share directories,
-optional FFI::CheckLib, platform library paths, and standard library directories.
-The repository build directory is the last fallback.
-The older `RICEMATH_FLUID_NETWORK_LIB` variable is also supported.
-A missing explicit path raises `LibraryNotFound`.
-
 See the [Perl API guide](https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/docs/perl.md).
 The license is MIT OR Apache-2.0.
