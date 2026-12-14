@@ -35,13 +35,15 @@ function checkOutput(document: string, output: string): void {
 await test("Given the guide, when read, then sections and owner sideload steps are complete", async (): Promise<void> => {
   const document = await readFile(documentUrl, "utf8");
   for (const section of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(document.includes(`## ${section}\n`), `Missing section: ${section}`);
   }

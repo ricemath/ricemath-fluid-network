@@ -19,6 +19,16 @@ function test_docs(document)
                strcmp(want{index}, got{index}), ...
                'Example output differs at line %d', index);
     end
+    % Each function example block runs and its output equals the text block after it.
+    pairs = regexp(document, ...
+                   '```matlab\nresult = (ricemath[^\n]*)\n([^\n]*)\n```\n\n```text\n(.*?)\n```', ...
+                   'tokens');
+    assert(numel(pairs) >= 20, 'Too few function examples in the document');
+    for index = 1:numel(pairs)
+        code = sprintf('result = %s\n%s\n', pairs{index}{1}, pairs{index}{2});
+        assert(strcmp(strtrim(evalc(code)), pairs{index}{3}), ...
+               'Function example %d differs: %s', index, pairs{index}{1});
+    end
     [status, catalogue] = system('python3 -I tools/matlab/gen_mex.py --list');
     assert(status, 0);
     names = strsplit(strtrim(catalogue));
