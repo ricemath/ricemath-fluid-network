@@ -6,14 +6,24 @@ This library calculates how water moves in a network of pipes. Think of the wate
 
 ## Install
 
-The module `Math::RiceMath::FluidNetwork` is in the `perl/` folder of the repository. It is not on CPAN. Build it from a checkout.
+Install the prebuilt C library from the [project releases](https://github.com/ricemath/ricemath-fluid-network/releases).
+Set `RICEMATH_FLUIDNETWORK_LIB` to its full path, or install the library in a system library directory.
+
+Install the Perl module from CPAN:
+
+```sh
+cpanm Math::RiceMath::FluidNetwork
+```
+
+See the [CPAN module page](https://metacpan.org/pod/Math::RiceMath::FluidNetwork).
+The Perl binding and the native C library are separate installs.
 
 - **Perl version:** Perl 5.20 or later.
 - **Needs:** FFI::Platypus 2.00 or later. The tests use Test2::V0.
 - **Platforms:** Linux (`.so`), macOS (`.dylib`), and Windows (`.dll`).
 - **Import line:** `use Math::RiceMath::FluidNetwork qw(reynolds emitter_flow);`. The module exports nothing by default.
 
-From the repository root, with FFI::Platypus and Test2::V0 installed:
+To build from a checkout, install FFI::Platypus and Test2::V0 first. Then run these commands from the repository root:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-fluid-network-capi
@@ -21,7 +31,6 @@ perl -Iperl/lib perl/examples/example.pl
 ```
 
 `-Iperl/lib` selects the source module.
-Get prebuilt C archives from the [releases page](https://github.com/ricemath/ricemath-fluid-network/releases).
 Set `RICEMATH_FLUIDNETWORK_LIB` to the full path of the shared library:
 
 ```sh
