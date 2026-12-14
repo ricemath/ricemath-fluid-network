@@ -92,7 +92,8 @@ The functions find hydraulic quantities from the data of the caller. They do not
 |---|---|---|
 | [`hazen_williams_resistance`](#hazen_williams_resistance) | Hazen-Williams resistance, SI velocity form | Length/diameter m, C dimensionless; r in m/(m^3/s)^n, n = 1/0.54 |
 | [`hazen_williams_loss`](#hazen_williams_loss) | Signed Hazen-Williams loss and slope | Flow m^3/s, length/diameter m, C dimensionless; [h, dh/dq] |
-| [`batch_kernel`](#batch_kernel) | No inputs; returns a kernel name | Reports `"scalar"` |
+| [`batch_kernel`](#batch_kernel) | No inputs; returns a kernel name | Reports `"scalar"` or `"avx2"` |
+| [`force_scalar_kernel`](#force_scalar_kernel) | on: bool | Test hook; forces the scalar kernel |
 | [`reynolds_batch`](#reynolds_batch) | q: m^3/s; diameter: m; viscosity: m^2/s; result: no unit | Scalar Reynolds formula for each lane |
 | [`minor_loss_batch`](#minor_loss_batch) | q: m^3/s; diameter: m; k: no unit; result: m and s/m^2 | Scalar minor loss and derivative for each lane |
 | [`reynolds`](#reynolds) | Reynolds number from pipe flow | Flow m^3/s, diameter m, viscosity m^2/s; dimensionless Re |
@@ -1437,7 +1438,11 @@ No source paper or solver code was read. No design standard was read. The papers
 
 ### batch_kernel
 
-**In plain words:** Report the Rust batch implementation. Returns `"scalar"`.
+**In plain words:** Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd` feature is on and the processor has AVX2.
+
+### force_scalar_kernel
+
+**In plain words:** Force the scalar batch kernel for tests. It exists only with the `simd` feature. Pass `true` to force it and `false` to allow the vector kernel.
 
 ### reynolds_batch
 

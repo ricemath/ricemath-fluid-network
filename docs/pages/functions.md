@@ -420,7 +420,11 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ### batch_kernel
 
-**In plain words:** Report the Rust batch implementation. Returns `"scalar"`.
+**In plain words:** Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd` feature is on and the processor has AVX2.
+
+### force_scalar_kernel
+
+**In plain words:** Force the scalar batch kernel for tests. It exists only with the `simd` feature. Pass `true` to force it and `false` to allow the vector kernel.
 
 ### reynolds_batch
 

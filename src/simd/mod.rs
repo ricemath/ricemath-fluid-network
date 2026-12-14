@@ -38,11 +38,7 @@ pub(crate) fn name() -> Option<&'static str> {
 
 /// Compute raw lane arithmetic for a leading part of the lanes. Returns the
 /// number of lanes written. Lanes with invalid input hold unchecked values.
-pub(crate) fn compute<T: Float>(
-    op: Op,
-    inputs: [&[T]; 3],
-    outputs: [&mut [T]; 2],
-) -> usize {
+pub(crate) fn compute<T: Float>(op: Op, inputs: [&[T]; 3], outputs: [&mut [T]; 2]) -> usize {
     #[cfg(target_arch = "x86_64")]
     if name().is_some() {
         return x86_64::compute(op, inputs, outputs);

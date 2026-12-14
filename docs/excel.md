@@ -895,7 +895,7 @@ Hover over an error cell to read the code, the status, the input name and the re
 The tests run each function through the add-in code and compare the results with the Rust library on the same inputs. The largest difference is zero: the results are the same bit for bit. The cell shows 12 digits only.
 
 The batch functions are in the Rust library only.
-Not in this language: batch_kernel, reynolds_batch, minor_loss_batch
+Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_loss_batch
 
 ## Release notes
 

@@ -998,7 +998,7 @@ A callback must not call the same instance again. Load a second instance for tha
 - This comparison shows that the module and the native build agree. It does not prove accuracy for real networks. Check the model and the results before use.
 
 The batch functions are in the Rust library only.
-Not in this language: batch_kernel, reynolds_batch, minor_loss_batch
+Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_loss_batch
 
 ## Release notes
 
