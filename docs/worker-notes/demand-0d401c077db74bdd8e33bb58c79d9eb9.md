@@ -1,0 +1,1 @@
+Plan: rewrite wasm/js/README.md and docs/c-api.md with per-function sections (plain words copied from functions.md by script), keep examples; add tests that run examples. Start: read pages, functions.md, tests.
