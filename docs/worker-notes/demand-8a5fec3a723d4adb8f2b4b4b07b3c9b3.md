@@ -12,3 +12,4 @@ Proof checks now include exact String capacity preconditions and a decimal-lengt
 SPARK silver level 2 proved all 33 checks. Seven Ada gate regression tests passed; added tests for all public Float-trait constants as well as gravity.
 AUnit caught an incorrect hexadecimal expected Float maximum in the new test; corrected the exponent representation to match the Rust finite maximum. Rechecking the complete Ada block.
 Owner question recorded in NEEDS_OWNER.json: authorize the existing gate regression test to recognize the five required Ada tool skips. No protected test or plan was changed.
+Final: Ada build, formatting, 3 AUnit tests, 7 gate regression tests, 33 SPARK proofs and source-tree checks pass; gnatcheck is unavailable and skips. Full gate remains blocked only by the out-of-scope skip-policy regression test; awaiting owner scope authorization.
