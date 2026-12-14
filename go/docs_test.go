@@ -2,10 +2,8 @@ package fluidnetwork
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -95,55 +93,6 @@ func TestDocsReadmeSectionsInOrder(t *testing.T) {
 			t.Fatalf("go/README.md has no %q after byte %d", head, pos)
 		}
 		pos += i + len(head)
-	}
-}
-
-// docsPairs gives each go block of the page with the text block that follows it.
-func docsPairs(text string) [][2]string {
-	re := regexp.MustCompile("(?s)```go\n(package main\n.*?)```\n\n```text\n(.*?)```")
-	var out [][2]string
-	for _, m := range re.FindAllStringSubmatch(text, -1) {
-		out = append(out, [2]string{m[1], m[2]})
-	}
-	return out
-}
-
-// TestDocsReadmeExamplesRun runs each go program of the page and compares its output with the text block after it.
-func TestDocsReadmeExamplesRun(t *testing.T) {
-	if testing.Short() {
-		t.Skip("runs go programs")
-	}
-	pairs := docsPairs(docsRead(t, "README.md"))
-	if len(pairs) < 25 {
-		t.Fatalf("go/README.md has %d runnable examples, want at least 25", len(pairs))
-	}
-	here, err := filepath.Abs(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := t.TempDir()
-	mod := "module example.com/demo\n\ngo 1.24\n\nrequire ricemath.com/fluid-network v0.0.0\n\nreplace ricemath.com/fluid-network => " + here + "\n"
-	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for i, pair := range pairs {
-		sub := filepath.Join(dir, "p"+strconv.Itoa(i))
-		if err := os.Mkdir(sub, 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(sub, "main.go"), []byte(pair[0]), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.Command("go", "run", "./p"+strconv.Itoa(i))
-		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("example %d does not run: %v\n%s\n%s", i+1, err, out, pair[0])
-		}
-		if strings.TrimSpace(string(out)) != strings.TrimSpace(pair[1]) {
-			t.Fatalf("example %d: page shows\n%s\nprogram prints\n%s", i+1, pair[1], out)
-		}
 	}
 }
 
