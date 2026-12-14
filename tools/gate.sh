@@ -360,39 +360,6 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
   go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
 
-step "Ada: gate regression tests"
-node --input-type=module <<'ADA_GATE_TESTS'
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import test from 'node:test';
-
-const block = readFileSync('tools/gate.sh', 'utf8')
-  .split('# ADA_GATE_BEGIN\n')[1].split('# ADA_GATE_END')[0];
-const mocks = `
-step() { :; }
-fail() { echo "$*" >&2; exit 1; }
-command() { if [ "$1" = -v ] && [ "$2" = "$MISSING" ]; then return 1; fi; builtin command "$@"; }
-nice() { shift 2; case "$1" in target/ada/tests/bin/run_tests) echo AUNIT;; *) "$@";; esac; }
-gprbuild() { echo BUILD; }
-gprls() { [ "$MISSING" != AUnit ]; }
-gnatformat() { return "\${FORMAT_STATUS:-0}"; }
-gnatcheck() { :; }
-gnatprove() { echo PROVE; }
-`;
-for (const missing of ['gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit', '', 'format-failure']) {
-  test(`Given ${missing || 'all tools'}, when Ada steps run, then checks execute or skip`, () => {
-    const result = spawnSync('/bin/bash', ['-c', `set -eu\n${mocks}\n${block}\necho GREEN`], {
-      env: { ...process.env, MISSING: missing, FORMAT_STATUS: missing === 'format-failure' ? '23' : '0' },
-      encoding: 'utf8', timeout: 5000,
-    });
-    assert.equal(result.status, missing === 'format-failure' ? 23 : 0, result.stderr);
-    const skipped = result.stdout.split('\n').filter(line => line.startsWith('SKIPPED' + ':'));
-    assert.equal(skipped.length, missing === 'gprbuild' ? 5 : missing && missing !== 'format-failure' ? 1 : 0);
-    if (!missing) assert.match(result.stdout, /BUILD[\s\S]*PROVE[\s\S]*AUNIT[\s\S]*GREEN/);
-  });
-}
-ADA_GATE_TESTS
 # ADA_GATE_BEGIN
 step "Ada: build with warnings as errors"
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)

@@ -10,19 +10,17 @@ with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
 
 procedure Run_Tests is
-   package Checks is
+   package Tests is
       type Case_Type is new AUnit.Test_Fixtures.Test_Fixture with null record;
       procedure Version (Test : in out Case_Type);
       procedure Errors (Test : in out Case_Type);
       procedure Constants (Test : in out Case_Type);
-   end Checks;
+   end Tests;
 
-   package body Checks is
+   package body Tests is
       package F32 is new Ricemath_Fluid_Network (Float);
       package F64 is new Ricemath_Fluid_Network (Long_Float);
       use F32.Errors;
-      function Equal (Left, Right : String) return Boolean
-      is (Left = Right);
       use AUnit.Assertions;
 
       Name   : constant F32.Errors.Text_Access := new String'("l");
@@ -40,7 +38,8 @@ procedure Run_Tests is
             begin
                if Ada.Strings.Fixed.Index (Line, "version = """) = 1 then
                   Assert
-                    (Line = "version = """ & F32.Version & """",
+                    (Line = "version = """ & F32.Version & """"
+                     and then Line = "version = """ & F64.Version & """",
                      "Ada version differs from Cargo.toml");
                   Found := True;
                   exit;
@@ -48,9 +47,7 @@ procedure Run_Tests is
             end;
          end loop;
          Ada.Text_IO.Close (File);
-         Assert
-           (Found and then Equal (F32.Version, F64.Version),
-            "version missing or instances differ");
+         Assert (Found, "version missing");
       end Version;
 
       procedure Match (Error : Error_Status; Expected : String);
@@ -82,42 +79,42 @@ procedure Run_Tests is
 
       generic
          type Real is digits <>;
-         Pi, Epsilon, Minimum, Maximum : Real;
-         Bits : Positive;
-      procedure Check_Constants;
-      procedure Check_Constants is
+         P, E, N, M : Real;
+         B : Positive;
+      procedure Check;
+      procedure Check is
          package Model is new Ricemath_Fluid_Network (Real);
          use Model;
-         procedure Check (Actual, Expected : Real);
-         procedure Check (Actual, Expected : Real) is
+         procedure Compare (Actual, Expected : Real);
+         procedure Compare (Actual, Expected : Real) is
          begin
             Assert (Actual = Expected, "constant differs from Rust");
-         end Check;
+         end Compare;
       begin
-         Check (Zero, 0.0);
-         Check (One, 1.0);
-         Check (Two, 2.0);
-         Check (Half, 0.5);
-         Check (Model.Pi, Pi);
-         Check (Model.Epsilon, Epsilon);
-         Check (Min_Positive, Minimum);
-         Check (Max, Maximum);
-         Check (Gravity, Real (Long_Float'(9.806_65)));
-         Check (Real (Mantissa_Digits), Real (Bits));
-      end Check_Constants;
+         Compare (Zero, 0.0);
+         Compare (One, 1.0);
+         Compare (Two, 2.0);
+         Compare (Half, 0.5);
+         Compare (Model.Pi, P);
+         Compare (Model.Epsilon, E);
+         Compare (Min_Positive, N);
+         Compare (Max, M);
+         Compare (Gravity, Real (Long_Float'(9.806_65)));
+         Compare (Real (Mantissa_Digits), Real (B));
+      end Check;
 
       procedure Constants (Test : in out Case_Type) is
          pragma Unreferenced (Test);
-         procedure Check_F32 is new
-           Check_Constants
+         procedure Test_F32 is new
+           Check
              (Float,
               16#3.243F6C#,
               2.0**(-23),
               2.0**(-126),
               16#F.FFFFF#E31,
               24);
-         procedure Check_F64 is new
-           Check_Constants
+         procedure Test_F64 is new
+           Check
              (Long_Float,
               16#3.243F6A8885A3#,
               2.0**(-52),
@@ -126,22 +123,19 @@ procedure Run_Tests is
               53);
       begin
          --  Given each float type, when constants are read, Rust bits match.
-         Check_F32;
-         Check_F64;
+         Test_F32;
+         Test_F64;
       end Constants;
-   end Checks;
-   package Caller is new AUnit.Test_Caller (Checks.Case_Type);
+   end Tests;
+   package Caller is new AUnit.Test_Caller (Tests.Case_Type);
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test
-        (Caller.Create ("Version matches Cargo", Checks.Version'Access));
-      Result.Add_Test
-        (Caller.Create ("Errors match Rust", Checks.Errors'Access));
-      Result.Add_Test
-        (Caller.Create ("Constants match Rust", Checks.Constants'Access));
+      Result.Add_Test (Caller.Create ("Version", Tests.Version'Access));
+      Result.Add_Test (Caller.Create ("Errors", Tests.Errors'Access));
+      Result.Add_Test (Caller.Create ("Constants", Tests.Constants'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
