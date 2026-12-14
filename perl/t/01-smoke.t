@@ -46,6 +46,40 @@ close $handle or croak "close native candidate: $!";
     is( Math::RiceMath::FluidNetwork::library_path(), $file, 'explicit path wins' );
 }
 
+# Given optional providers and share paths, when discovery runs, then priority is stable.
+{
+    local $ENV{RICEMATH_FLUIDNETWORK_LIB}  = q{};
+    local $ENV{RICEMATH_FLUID_NETWORK_LIB} = q{};
+    local $INC{'Alien/RiceMath.pm'}        = __FILE__;
+    local $INC{'FFI/CheckLib.pm'}          = __FILE__;
+    my $alien;
+    my $checked;
+    my $alien_mock
+        = mock 'Alien::RiceMath' => ( add => [ dynamic_libs => sub { return $alien; } ], );
+    my $check_mock = mock 'FFI::CheckLib' => ( add => [ find_lib => sub { return $checked; } ], );
+    local @INC = ( $temp, @INC );
+    my ($name) = Math::RiceMath::FluidNetwork::library_names($^O);
+    my $share = File::Spec->catdir( $temp, 'auto', 'share', 'dist', 'Math-RiceMath-FluidNetwork' );
+    make_path($share);
+    my $shared = File::Spec->catfile( $share, $name );
+    open my $out, '>', $shared or croak "share candidate: $!";
+    close $out or croak "share candidate: $!";
+    $alien   = $file;
+    $checked = $file;
+    is( Math::RiceMath::FluidNetwork::library_path(), $file, 'Alien wins over share' );
+    $alien = undef;
+    is( Math::RiceMath::FluidNetwork::library_path(), $shared, 'share wins over CheckLib' );
+    local @INC = ();
+    is( Math::RiceMath::FluidNetwork::library_path(), $file, 'CheckLib candidate' );
+    $checked = undef;
+    my $variable
+        = $^O eq 'MSWin32' ? 'PATH'
+        : $^O eq 'darwin'  ? 'DYLD_LIBRARY_PATH'
+        :                    'LD_LIBRARY_PATH';
+    local $ENV{$variable} = $share;
+    is( Math::RiceMath::FluidNetwork::library_path(), $shared, 'platform environment scan' );
+}
+
 # Given a native library, when public functions run, then core results agree.
 my $native = eval { Math::RiceMath::FluidNetwork::library_path() };
 SKIP: {

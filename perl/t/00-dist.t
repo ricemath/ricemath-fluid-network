@@ -29,7 +29,6 @@ File::Find::find(
             return if !-f $File::Find::name;
             my $rel = File::Spec->abs2rel( $File::Find::name, $perl_dir );
             $rel =~ s{\\}{/}gmsx;
-            return if $rel =~ m{\Ablib/auto/|\Ablib/\.|\Ablib/.*\.(?:o|so|bs)\z|\Ablib/\.}msx;
             return
                 if $rel
                 =~ m{\A(?:META\.(?:yml|json)|MYMETA\.[^/]+|Makefile(?:\.old)?|pm_to_blib)\z}msx;
