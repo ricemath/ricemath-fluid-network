@@ -22,6 +22,19 @@ The Rust code is written new from the mathematics: the head loss laws and their 
 curves, the demand laws, the gradient method and the tank mass balance. The LDL^T solver follows the
 ricemath-frame seed (same author). No upstream code is ported.
 
+## Citations of the methods
+
+The table names each method source and says whether anyone read it. `none` means that nobody read it.
+The code follows the mathematics as recalled. The README of the crate links to this table.
+
+| Method | Source | Read |
+|---|---|---|
+| Global gradient solve of a network | Todini and Pilati (1988) | none |
+| Friction factor (Swamee-Jain) and pressure-driven demand (Wagner-Shamir-Marks) | Swamee and Jain (1976); Wagner, Shamir and Marks (1988) | none |
+| Input file format subset | EPANET 2.2 user manual and source (OpenWaterAnalytics/EPANET) | none |
+| Network solver comparison | WNTR | none |
+| Design rules | AWWA, EN 805 and other design standards or utility rules | never |
+
 Statement: the authors did not read, translate or run the source or tests of EPANET, WNTR or any other
 network solver, or any GPL, LGPL or AGPL library, while writing this repository, and did not read any
 design standard. Nothing was downloaded.
