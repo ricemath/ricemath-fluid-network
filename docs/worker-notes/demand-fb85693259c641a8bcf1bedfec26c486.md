@@ -4,3 +4,4 @@ Keep archive targets and release safeguards intact; use the supported macOS runn
 Run the focused Rust workflow tests and tools/gate.sh to verify the result.
 Reproduced the retired-runner check failure and a failing Rust regression test for the native macOS target/runner pairs.
 Changed the Intel target to macos-15-intel and the Arm target to macos-15, consistent with the existing wheel workflow; next run focused tests and the gate.
+All five focused Rust workflow tests pass; the full gate passed the previously failing retired-runner stage and is running its remaining checks.
