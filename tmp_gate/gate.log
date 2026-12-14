@@ -1676,3 +1676,51 @@ perl/t/21-dist.t source OK
 perl/t/lib/Replay.pm source OK
 
 == Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.11s
+perl/t/00-dist.t .... ok
+perl/t/02-part2.t ... ok
+perl/t/03-part3.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=6, Tests=4353,  4 wallclock secs ( 0.35 usr  0.03 sys +  2.92 cusr  0.35 csys =  3.65 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine, 3 justified message(s); 32 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 32 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 32 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4459 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.01s
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/matlab/tests/test_docs.m
+***** test
+ % Given the document, when the example runs, then code, output and names agree.
+ test_docs();
+!!!!! test failed
+Undocumented function: version
+***** test
+ % Given an altered output line, when checked, then the failure names that line.
+ document = fileread(fullfile('docs', 'matlab.md'));
+ marker = '<!-- expected output of matlab/examples/example.m -->';
+ changed = regexprep(document, [marker, '\s*```text\n[^\n]*'], ...
+                     [marker, char(10), '```text', char(10), 'altered output']);
+ try
+     test_docs(changed);
+ catch err
+     assert(~isempty(strfind(err.message, 'Example output differs at line 1')));
+     return
+ end
+ error('Changed example output was accepted');
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/matlab/tests/test_errors.m
+***** test
+ % Given fixture errors, when called in both forms, then status and details agree.
+ test_errors();
