@@ -1,6 +1,0 @@
-FNET-PAGES-6: user pages for MATLAB and Octave and for Excel
-
-Per-function sections, install, quick start, errors, number types, accuracy,
-release notes, help and technical notes. A Rust test replays the examples.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
