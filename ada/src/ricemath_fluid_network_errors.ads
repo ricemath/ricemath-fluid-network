@@ -33,8 +33,30 @@ is
       end case;
    end record;
 
+   function Decimal (Value : Natural) return String
+   is (Natural'Image (Value) (2 .. Natural'Image (Value)'Last));
+
    --  The formatted text must fit in an Ada String.
    function Text (Error : Error_Status) return String
+
+      is (case Error.Kind is
+            when Success        => "",
+            when Invalid_Input  =>
+              "invalid input " & Error.Name.all & ": " & Error.Reason.all,
+            when Singular       =>
+              "singular: junction "
+              & Decimal (Error.Junction)
+              & " has no path to a fixed-head node",
+            when No_Convergence =>
+              "no convergence after "
+              & Decimal (Error.Iterations)
+              & " iterations",
+            when No_Value       => "no value: " & Error.Reason.all,
+            when Parse          =>
+              "parse error at line "
+              & Decimal (Error.Line)
+              & ": "
+              & Error.Reason.all)
    with
      Pre =>
        (case Error.Kind is

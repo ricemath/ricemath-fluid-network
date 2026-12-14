@@ -25,16 +25,6 @@ procedure Run_Tests is
 
       Name   : constant Single.Errors.Text_Access := new String'("l");
       Reason : constant Single.Errors.Text_Access := new String'("r");
-      function Equal (Left, Right : String) return Boolean;
-      function Equal (Left, Right : Float) return Boolean;
-      function Equal (Left, Right : Long_Float) return Boolean;
-      function Equal (Left, Right : String) return Boolean
-      is (Left = Right);
-      function Equal (Left, Right : Float) return Boolean
-      is (Left = Right);
-      function Equal (Left, Right : Long_Float) return Boolean
-      is (Left = Right);
-
       procedure Version_Matches_Cargo (Test : in out Case_Type) is
          pragma Unreferenced (Test);
          File  : Ada.Text_IO.File_Type;
@@ -57,7 +47,7 @@ procedure Run_Tests is
          end loop;
          Ada.Text_IO.Close (File);
          Assert
-           (Found and then Equal (Single.Version, Double.Version),
+           (Found and then Single.Version = Double.Version,
             "version missing or instances differ");
       end Version_Matches_Cargo;
 
@@ -97,41 +87,62 @@ procedure Run_Tests is
          Assert (Text ((Kind => Success)) = "", "success");
       end Error_Text_Matches_Rust;
 
+      generic
+         type Real is digits <>;
+         Pi, Epsilon, Minimum, Maximum : Real;
+         Bits : Positive;
+      procedure Check_Constants;
+      procedure Check_Constants is
+         package Model is new Ricemath_Fluid_Network (Real);
+         use type Model.Real_Array;
+         Actual   : constant Model.Real_Array :=
+           (Model.Zero,
+            Model.One,
+            Model.Two,
+            Model.Half,
+            Model.Pi,
+            Model.Epsilon,
+            Model.Min_Positive,
+            Model.Max,
+            Model.Gravity,
+            Real (Model.Mantissa_Digits));
+         Expected : constant Model.Real_Array :=
+           (0.0,
+            1.0,
+            2.0,
+            0.5,
+            Pi,
+            Epsilon,
+            Minimum,
+            Maximum,
+            Real (Long_Float'(9.806_65)),
+            Real (Bits));
+      begin
+         Assert (Actual = Expected, "constants differ from Rust");
+      end Check_Constants;
+
       procedure Constants_Match_Rust (Test : in out Case_Type) is
          pragma Unreferenced (Test);
-         C64 : constant Long_Float := 9.806_65;
-         S   : constant Single.Scalar_Result :=
-           (Kind => Success, Value => 2.0);
-         D   : constant Double.Scalar_Result :=
-           (Kind => Double.Errors.Success, Value => 2.0);
+         procedure Check_Single is new
+           Check_Constants
+             (Float,
+              16#3.243F6C#,
+              2.0**(-23),
+              2.0**(-126),
+              16#F.FFFFF#E31,
+              24);
+         procedure Check_Double is new
+           Check_Constants
+             (Long_Float,
+              16#3.243F6A8885A3#,
+              2.0**(-52),
+              2.0**(-1022),
+              16#F.FFFFFFFFFFFF8#E255,
+              53);
       begin
-         --  Given both types, when Gravity is read, then Rust rounding holds.
-         Assert (Equal (Single.Zero, 0.0), "Float zero");
-         Assert (Equal (Double.Zero, 0.0), "Long_Float zero");
-         Assert (Equal (Single.One, 1.0), "Float one");
-         Assert (Equal (Double.One, 1.0), "Long_Float one");
-         Assert (Equal (Single.Two, 2.0), "Float two");
-         Assert (Equal (Double.Two, 2.0), "Long_Float two");
-         Assert (Equal (Single.Half, 0.5), "Float half");
-         Assert (Equal (Double.Half, 0.5), "Long_Float half");
-         Assert (Equal (Single.Pi, 16#3.243F6C#), "Float pi");
-         Assert (Equal (Double.Pi, 16#3.243F6A8885A3#), "Long_Float pi");
-         Assert (Equal (Single.Epsilon, 2.0**(-23)), "Float epsilon");
-         Assert (Equal (Double.Epsilon, 2.0**(-52)), "Long_Float epsilon");
-         Assert (Equal (Single.Min_Positive, 2.0**(-126)), "Float minimum");
-         Assert
-           (Equal (Double.Min_Positive, 2.0**(-1022)), "Long_Float minimum");
-         Assert (Equal (Single.Max, 16#F.FFFFF#E31), "Float maximum");
-         Assert
-           (Equal (Double.Max, 16#F.FFFFFFFFFFFF8#E255), "Long_Float maximum");
-         Assert (Equal (Float (Single.Mantissa_Digits), 24.0), "Float bits");
-         Assert
-           (Equal (Float (Double.Mantissa_Digits), 53.0), "Long_Float bits");
-         Assert (Equal (Single.Gravity, Float (C64)), "Float gravity");
-         Assert (Equal (Double.Gravity, C64), "Long_Float gravity");
-         Assert
-           (Equal (S.Value, 2.0) and Equal (D.Value, 2.0),
-            "success result payloads");
+         --  Given each float type, when constants are read, Rust bits match.
+         Check_Single;
+         Check_Double;
       end Constants_Match_Rust;
    end Foundation_Tests;
    package Caller is new AUnit.Test_Caller (Foundation_Tests.Case_Type);

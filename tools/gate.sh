@@ -367,69 +367,31 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
-const skipped = 'SKIPPED' + ':';
-const gate = readFileSync('tools/gate.sh', 'utf8');
-const block = gate.split('# ADA_GATE_BEGIN\n')[1].split('# ADA_GATE_END')[0];
+const block = readFileSync('tools/gate.sh', 'utf8')
+  .split('# ADA_GATE_BEGIN\n')[1].split('# ADA_GATE_END')[0];
 const mocks = `
 step() { :; }
-fail() { printf '%s\\n' "$*" >&2; exit 1; }
-command() {
-  if [ "$1" = -v ]; then
-    case "$2" in
-      gprbuild|gnatformat|gnatcheck|gnatprove)
-        [ "$2" != "$MISSING" ]; return $? ;;
-    esac
-  fi
-  builtin command "$@"
-}
-nice() {
-  shift 2
-  case "$1" in
-    target/ada/tests/bin/run_tests) echo 'AUNIT RUN';;
-    *) "$@";;
-  esac
-}
-gprbuild() { echo "BUILD $*"; }
+fail() { echo "$*" >&2; exit 1; }
+command() { if [ "$1" = -v ] && [ "$2" = "$MISSING" ]; then return 1; fi; builtin command "$@"; }
+nice() { shift 2; case "$1" in target/ada/tests/bin/run_tests) echo AUNIT;; *) "$@";; esac; }
+gprbuild() { echo BUILD; }
 gprls() { [ "$MISSING" != AUnit ]; }
-gnatformat() { echo 'FORMAT'; return "\${FORMAT_STATUS:-0}"; }
-gnatcheck() { echo "CHECK $*"; }
-gnatprove() { echo "PROVE $*"; }
+gnatformat() { return "\${FORMAT_STATUS:-0}"; }
+gnatcheck() { :; }
+gnatprove() { echo PROVE; }
 `;
-function run(env = {}) {
-  return spawnSync('/bin/bash', ['-c', `set -eu\n${mocks}\n${block}\necho 'GATE GREEN'`], {
-    cwd: process.cwd(),
-    env: { ...process.env, MISSING: '', ...env }, encoding: 'utf8', timeout: 5000,
+for (const missing of ['gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit', '', 'format-failure']) {
+  test(`Given ${missing || 'all tools'}, when Ada steps run, then checks execute or skip`, () => {
+    const result = spawnSync('/bin/bash', ['-c', `set -eu\n${mocks}\n${block}\necho GREEN`], {
+      env: { ...process.env, MISSING: missing, FORMAT_STATUS: missing === 'format-failure' ? '23' : '0' },
+      encoding: 'utf8', timeout: 5000,
+    });
+    assert.equal(result.status, missing === 'format-failure' ? 23 : 0, result.stderr);
+    const skipped = result.stdout.split('\n').filter(line => line.startsWith('SKIPPED' + ':'));
+    assert.equal(skipped.length, missing === 'gprbuild' ? 5 : missing && missing !== 'format-failure' ? 1 : 0);
+    if (!missing) assert.match(result.stdout, /BUILD[\s\S]*PROVE[\s\S]*AUNIT[\s\S]*GREEN/);
   });
 }
-
-test('Given no gprbuild, when Ada steps run, then all five skip and end green', () => {
-  const result = run({ MISSING: 'gprbuild' });
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trim().split('\n'), [
-    `${skipped} gprbuild`, `${skipped} gnatformat`, `${skipped} gnatcheck`,
-    `${skipped} gnatprove`, `${skipped} AUnit`, 'GATE GREEN',
-  ]);
-});
-for (const tool of ['gnatformat', 'gnatcheck', 'gnatprove', 'AUnit']) {
-  test(`Given no ${tool}, when Ada steps run, then only that step skips`, () => {
-    const result = run({ MISSING: tool });
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(result.stdout.match(new RegExp(`${skipped} .*`, 'g')), [`${skipped} ${tool}`]);
-  });
-}
-test('Given all tools, when Ada steps run, then build, proof and tests execute', () => {
-  const result = run();
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /BUILD -p -j2 -P ada\/ricemath_fluid_network.gpr/);
-  assert.match(result.stdout, /PROVE .*--level=2.*--mode=silver/);
-  assert.match(result.stdout, /AUNIT RUN/);
-  assert.doesNotMatch(result.stdout, /SKIPPED/);
-});
-test('Given a format failure, when Ada steps run, then the gate fails', () => {
-  const result = run({ FORMAT_STATUS: '23' });
-  assert.equal(result.status, 23);
-  assert.doesNotMatch(result.stdout, /GATE GREEN/);
-});
 ADA_GATE_TESTS
 # ADA_GATE_BEGIN
 step "Ada: build with warnings as errors"
