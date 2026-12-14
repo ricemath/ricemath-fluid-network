@@ -35,3 +35,4 @@ Final rerun passed all Perl tests and MATLAB lint/gateway checks; Octave tests a
 Octave completed native-case and package tests in the final gate run; fixture replay is in progress and no further source changes are needed.
 MATLAB passed with zero replay differences. All 20 Excel tests and the add-in build passed with the correct Node binary; Windows XLL checks are the final gate stage.
 Windows XLL cross-build passed; its C static analysis is running before the final Wine harness check.
+All gate stages passed through XLL static analysis. Wine failed to create its server directory under read-only /run/user/1000; test the final harness with a writable XDG_RUNTIME_DIR before the final full rerun.
