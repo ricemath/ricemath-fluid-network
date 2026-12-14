@@ -8,7 +8,6 @@ with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
-with Ricemath_Fluid_Network_Errors;
 
 procedure Run_Tests is
    package Foundation_Tests is
@@ -24,8 +23,8 @@ procedure Run_Tests is
       use Single.Errors;
       use AUnit.Assertions;
 
-      Name   : aliased constant String := "l";
-      Reason : aliased constant String := "r";
+      Name   : constant Single.Errors.Text_Access := new String'("l");
+      Reason : constant Single.Errors.Text_Access := new String'("r");
       function Equal (Left, Right : String) return Boolean;
       function Equal (Left, Right : Float) return Boolean;
       function Equal (Left, Right : Long_Float) return Boolean;
@@ -69,8 +68,8 @@ procedure Run_Tests is
          Assert
            (Text
               ((Kind   => Invalid_Input,
-                Name   => Name'Access,
-                Reason => Reason'Access))
+                Name   => Name,
+                Reason => Reason))
             = "invalid input l: r",
             "input");
          Assert
@@ -82,10 +81,10 @@ procedure Run_Tests is
             = "no convergence after 7 iterations",
             "iterations");
          Assert
-           (Text ((Kind => No_Value, Reason => Reason'Access)) = "no value: r",
+           (Text ((Kind => No_Value, Reason => Reason)) = "no value: r",
             "result");
          Assert
-           (Text ((Kind => Parse, Line => 3, Reason => Reason'Access))
+           (Text ((Kind => Parse, Line => 3, Reason => Reason))
             = "parse error at line 3: r",
             "parse");
          Assert
