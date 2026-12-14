@@ -34,7 +34,7 @@ File::Find::find(
 );
 
 for my $file ( sort keys %found ) {
-    ok( $listed{$file}, "perl/$file is in MANIFEST" );
+    ok( exists $listed{$file}, "perl/$file is in MANIFEST" );
 }
 for my $file ( sort keys %listed ) {
     ok( -e File::Spec->catfile( $perl_dir, $file ), "MANIFEST line $file exists" );
