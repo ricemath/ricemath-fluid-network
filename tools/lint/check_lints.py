@@ -372,7 +372,10 @@ def self_test() -> list[str]:
                     "src/lint_probe.rs",
                     lambda text: text + '#[expect(dead_code, unused_imports, reason = "x")]\n',
                 ),
-                ("src/lib.rs", lambda text: text.replace("#![forbid(unsafe_code)]", "")),
+                ("src/lib.rs", lambda text: text.replace(
+                        '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]', ""
+                    ),
+                ),
                 (
                     "tools/lint/clippy.toml",
                     lambda text: text.replace("threshold = 20", "threshold = 21"),
