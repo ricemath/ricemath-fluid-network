@@ -31,3 +31,4 @@ Excel checks exposed that placing /usr/bin first selected Node without TypeScrip
 Final gate rerun uses the normal TypeScript-capable Node, overrides only Git, and uses writable caches. Workflow regression and release safeguards pass again.
 Final rerun passed Rust, documentation and Go checks and reached standalone Go verification with no new failure.
 Final rerun passed C, Python, WebAssembly and all Node package checks; Perl validation is in progress with the normal Node path preserved.
+Final rerun passed all Perl tests and MATLAB lint/gateway checks; Octave tests are running before Excel and XLL validation.
