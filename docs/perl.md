@@ -170,6 +170,7 @@ failed native calls leave them unchanged.
 ### `hazen_williams_resistance`
 
 - **In plain words:** Gives one number that describes how much a pipe resists the flow. You need it when you want to write the loss as a simple power of the flow.
+
 - **Call:** `Math::RiceMath::FluidNetwork::hazen_williams_resistance($length, $diameter, $c)`, or `hazen_williams_resistance` after `use Math::RiceMath::FluidNetwork qw(hazen_williams_resistance);`. For single precision, call `hazen_williams_resistance_f32` with the same arguments.
 - **Inputs:**
 
@@ -201,6 +202,7 @@ resistance=45.733768
 ### `hazen_williams_loss`
 
 - **In plain words:** Tells you how much head the water loses in a pipe at a given flow, when you know the roughness number C of the pipe. Use it for clean water in pipes with a known C value.
+
 - **Call:** `Math::RiceMath::FluidNetwork::hazen_williams_loss($q, $length, $diameter, $c)`, or `hazen_williams_loss` after `use Math::RiceMath::FluidNetwork qw(hazen_williams_loss);`. For single precision, call `hazen_williams_loss_f32` with the same arguments.
 - **Inputs:**
 
@@ -234,6 +236,7 @@ loss=0.178206 slope=6.600220
 ### `reynolds`
 
 - **In plain words:** Tells you if the flow in a full pipe is smooth or turbulent. A small value means smooth flow. A large value means turbulent flow.
+
 - **Call:** `Math::RiceMath::FluidNetwork::reynolds($q, $diameter, $viscosity)`, or `reynolds` after `use Math::RiceMath::FluidNetwork qw(reynolds);`. For single precision, call `reynolds_f32` with the same arguments.
 - **Inputs:**
 
@@ -265,6 +268,7 @@ re=212206.590789
 ### `darcy_friction_factor`
 
 - **In plain words:** Tells you how much the pipe wall resists the flow. You need it when you want the friction factor alone, before you compute a loss.
+
 - **Call:** `Math::RiceMath::FluidNetwork::darcy_friction_factor($re, $rel_roughness)`, or `darcy_friction_factor` after `use Math::RiceMath::FluidNetwork qw(darcy_friction_factor);`. For single precision, call `darcy_friction_factor_f32` with the same arguments.
 - **Inputs:**
 
@@ -295,6 +299,7 @@ f=0.018933
 ### `darcy_weisbach_loss`
 
 - **In plain words:** Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. Use it when the water is not cold clean water, or when the flow is very slow.
+
 - **Call:** `Math::RiceMath::FluidNetwork::darcy_weisbach_loss($q, $length, $diameter, $roughness, $viscosity)`, or `darcy_weisbach_loss` after `use Math::RiceMath::FluidNetwork qw(darcy_weisbach_loss);`. For single precision, call `darcy_weisbach_loss_f32` with the same arguments.
 - **Inputs:**
 
@@ -329,6 +334,7 @@ loss=0.160160 slope=6.127628
 ### `manning_loss`
 
 - **In plain words:** Tells you how much head the water loses in a full pipe, when you know the Manning roughness number n of the pipe wall.
+
 - **Call:** `Math::RiceMath::FluidNetwork::manning_loss($q, $length, $diameter, $n)`, or `manning_loss` after `use Math::RiceMath::FluidNetwork qw(manning_loss);`. For single precision, call `manning_loss_f32` with the same arguments.
 - **Inputs:**
 
@@ -362,6 +368,7 @@ loss=0.267350 slope=10.694001
 ### `minor_loss`
 
 - **In plain words:** Tells you how much head the water loses in a fitting, such as a bend or a valve. Use it for the fitting alone.
+
 - **Call:** `Math::RiceMath::FluidNetwork::minor_loss($q, $diameter, $k)`, or `minor_loss` after `use Math::RiceMath::FluidNetwork qw(minor_loss);`. For single precision, call `minor_loss_f32` with the same arguments.
 - **Inputs:**
 
@@ -394,6 +401,7 @@ loss=0.063777 slope=2.551083
 ### `pipe_loss`
 
 - **In plain words:** Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
+
 - **Call:** `Math::RiceMath::FluidNetwork::pipe_loss($law, $pipe, $q)`, or `pipe_loss` after `use Math::RiceMath::FluidNetwork qw(pipe_loss);`. For single precision, call `pipe_loss_f32` with the same arguments.
 - **Inputs:**
 
@@ -428,6 +436,7 @@ loss=0.178206 slope=6.600220
 ### `pump_curve_one_point`
 
 - **In plain words:** Builds a pump curve from one design point. Use it when you know only the flow and the head at which the pump is meant to work.
+
 - **Call:** `Math::RiceMath::FluidNetwork::pump_curve_one_point($flow, $head)`, or `pump_curve_one_point` after `use Math::RiceMath::FluidNetwork qw(pump_curve_one_point);`. For single precision, call `pump_curve_one_point_f32` with the same arguments.
 - **Inputs:**
 
@@ -459,6 +468,7 @@ h0=40.000000 r=25000.000000 c=2.000000
 ### `pump_curve_three_points`
 
 - **In plain words:** Builds a pump curve from three measured points. Use it when you have a no-flow point and two more points from the data sheet of the pump.
+
 - **Call:** `Math::RiceMath::FluidNetwork::pump_curve_three_points($points)`, or `pump_curve_three_points` after `use Math::RiceMath::FluidNetwork qw(pump_curve_three_points);`. For single precision, call `pump_curve_three_points_f32` with the same arguments.
 - **Inputs:**
 
@@ -489,6 +499,7 @@ h0=40.000000 r=3339.609002 c=1.485427
 ### `pump_gain`
 
 - **In plain words:** Tells you how much head a pump adds at a given flow and speed. You need it to put a pump in a network.
+
 - **Call:** `Math::RiceMath::FluidNetwork::pump_gain($curve)`, or `pump_gain` after `use Math::RiceMath::FluidNetwork qw(pump_gain);`. For single precision, call `pump_gain_f32` with the same arguments.
 - **Inputs:**
 
@@ -521,6 +532,7 @@ gain=30.000000 slope=-1000.000000
 ### `emitter_flow`
 
 - **In plain words:** Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given pressure. The flow grows with the pressure and has no upper limit.
+
 - **Call:** `Math::RiceMath::FluidNetwork::emitter_flow($coefficient, $exponent, $pressure)`, or `emitter_flow` after `use Math::RiceMath::FluidNetwork qw(emitter_flow);`. For single precision, call `emitter_flow_f32` with the same arguments.
 - **Inputs:**
 
@@ -553,6 +565,7 @@ flow=2.236068 slope=0.055902
 ### `pressure_demand`
 
 - **In plain words:** Tells you how much water a node can give when the pressure is low. The node gives nothing at or below a minimum pressure. It gives the full demand at or above a required pressure.
+
 - **Call:** `Math::RiceMath::FluidNetwork::pressure_demand($required, $p_min, $p_required, $pressure, $exponent)`, or `pressure_demand` after `use Math::RiceMath::FluidNetwork qw(pressure_demand);`. For single precision, call `pressure_demand_f32` with the same arguments.
 - **Inputs:**
 
@@ -587,6 +600,7 @@ demand=0.007071 slope=0.000354
 ### `tank_area`
 
 - **In plain words:** Tells you the floor area of a round tank. You need it to turn a flow into a change of level.
+
 - **Call:** `Math::RiceMath::FluidNetwork::tank_area($tank)`, or `tank_area` after `use Math::RiceMath::FluidNetwork qw(tank_area);`. For single precision, call `tank_area_f32` with the same arguments.
 - **Inputs:**
 
@@ -617,6 +631,7 @@ area=28.274334
 ### `tank_volume`
 
 - **In plain words:** Tells you how much water a round tank holds at a given level.
+
 - **Call:** `Math::RiceMath::FluidNetwork::tank_volume($tank, $level)`, or `tank_volume` after `use Math::RiceMath::FluidNetwork qw(tank_volume);`. For single precision, call `tank_volume_f32` with the same arguments.
 - **Inputs:**
 
@@ -648,6 +663,7 @@ volume=84.823002
 ### `tank_step`
 
 - **In plain words:** Tells you the new water level of a tank after some time at a given inflow. Use it to move a tank forward in time.
+
 - **Call:** `Math::RiceMath::FluidNetwork::tank_step($tank, $level, $inflow, $dt)`, or `tank_step` after `use Math::RiceMath::FluidNetwork qw(tank_step);`. For single precision, call `tank_step_f32` with the same arguments.
 - **Inputs:**
 
@@ -681,6 +697,7 @@ level=3.212207
 ### `pattern_factor`
 
 - **In plain words:** Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can give a high value in the morning and a low value at night.
+
 - **Call:** `Math::RiceMath::FluidNetwork::pattern_factor($factors, $step, $time)`, or `pattern_factor` after `use Math::RiceMath::FluidNetwork qw(pattern_factor);`. For single precision, call `pattern_factor_f32` with the same arguments.
 - **Inputs:**
 
@@ -712,6 +729,7 @@ factor=1.200000
 ### `gga_solve`
 
 - **In plain words:** Finds the head at each junction and the flow in each pipe of a network, for one moment in time. Use it to see how water spreads in a network when the demands are known.
+
 - **Call:** `Math::RiceMath::FluidNetwork::gga_solve($net, $loss, $options, $work, $heads, $flows)`, or `gga_solve` after `use Math::RiceMath::FluidNetwork qw(gga_solve);`. For single precision, call `gga_solve_f32` with the same arguments.
 - **Inputs:**
 
@@ -754,6 +772,7 @@ head=49.990952 flow=0.010000 rounds=3
 ### `eps_run`
 
 - **In plain words:** Runs a network through time and gives the heads, flows and tank levels at each step. Use it to see a day of changing demand and of tank filling.
+
 - **Call:** `Math::RiceMath::FluidNetwork::eps_run($model, $options, $buffers, $results)`, or `eps_run` after `use Math::RiceMath::FluidNetwork qw(eps_run);`. For single precision, call `eps_run_f32` with the same arguments.
 - **Inputs:**
 
@@ -803,6 +822,7 @@ levels=2.000000 5.000000 5.000000
 ### `inp_counts`
 
 - **In plain words:** Counts the nodes and pipes in the text of a network file. You need it to know how big your buffers must be before you read the file.
+
 - **Call:** `Math::RiceMath::FluidNetwork::inp_counts($text)`, or `inp_counts` after `use Math::RiceMath::FluidNetwork qw(inp_counts);`. For single precision, call `inp_counts_f32` with the same arguments.
 - **Inputs:**
 
@@ -833,6 +853,7 @@ junctions=1 reservoirs=1 tanks=0 pipes=1
 ### `inp_read`
 
 - **In plain words:** Reads a network from the text of a network file into your buffers. Use it to load a network that you made in another tool.
+
 - **Call:** `Math::RiceMath::FluidNetwork::inp_read($text, $tables)`, or `inp_read` after `use Math::RiceMath::FluidNetwork qw(inp_read);`. For single precision, call `inp_read_f32` with the same arguments.
 - **Inputs:**
 
@@ -871,6 +892,7 @@ demand=0.500000 head=50.000000 length=100.000000
 ### `flow_unit_factor`
 
 - **In plain words:** Gives the number that turns a flow in a file unit into m^3/s. You need it because files often use gallons or litres, not m^3/s.
+
 - **Call:** `Math::RiceMath::FluidNetwork::flow_unit_factor($units)`, or `flow_unit_factor` after `use Math::RiceMath::FluidNetwork qw(flow_unit_factor);`. For single precision, call `flow_unit_factor_f32` with the same arguments.
 - **Inputs:**
 
@@ -898,6 +920,7 @@ factor=0.001000
 ### `work_len`
 
 - **In plain words:** Tells you how many values the work buffer of a network solve must hold. Use it before you call `gga_solve`.
+
 - **Call:** `Math::RiceMath::FluidNetwork::work_len($junctions, $pipes (counts))`, or `work_len` after `use Math::RiceMath::FluidNetwork qw(work_len);`. For single precision, call `work_len_f32` with the same arguments.
 - **Inputs:**
 
@@ -926,6 +949,7 @@ work_len=16
 ### `check_slices`
 
 - **In plain words:** Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+
 - **Call:** `Math::RiceMath::FluidNetwork::check_slices($net, $work, $heads, $flows)`, or `check_slices` after `use Math::RiceMath::FluidNetwork qw(check_slices);`. For single precision, call `check_slices_f32` with the same arguments.
 - **Inputs:**
 
