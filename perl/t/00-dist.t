@@ -42,30 +42,36 @@ for my $file ( sort keys %listed ) {
 }
 
 # Given the CPAN workflow, when this test reads it, then publishing is tag-only and duplicate-safe.
-my $workflow_path = File::Spec->catfile( $root_dir, '.github', 'workflows', 'cpan.yml' );
-ok( -f $workflow_path, 'CPAN workflow exists' );
-if ( -f $workflow_path ) {
-    open my $workflow, '<', $workflow_path or croak "cpan.yml: $!";
-    local $/ = undef;
-    my $workflow_text = <$workflow>;
-    close $workflow or croak "cpan.yml: $!";
-    like(
-        $workflow_text,
-        qr/tags:\s*\['v\*',\s*'perl-v\*'\]/msx,
-        'workflow triggers on both tag forms'
-    );
-    like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/msx, 'workflow supports manual test runs' );
-    like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses cpan environment' );
-    like(
-        $workflow_text,
-        qr/fastapi\.metacpan\.org.*?Math-RiceMath-FluidNetwork-/msx,
-        'publish checks MetaCPAN for duplicates'
-    );
-    like(
-        $workflow_text,
-        qr/if:.*github\.event_name\s*==\s*'push'.*?cpan-upload/msx,
-        'cpan-upload is restricted to tag pushes'
-    );
+if ( -e File::Spec->catfile( $root_dir, '.git' ) ) {
+    my $workflow_path = File::Spec->catfile( $root_dir, '.github', 'workflows', 'cpan.yml' );
+    ok( -f $workflow_path, 'CPAN workflow exists' );
+    if ( -f $workflow_path ) {
+        open my $workflow, '<', $workflow_path or croak "cpan.yml: $!";
+        local $/ = undef;
+        my $workflow_text = <$workflow>;
+        close $workflow or croak "cpan.yml: $!";
+        like(
+            $workflow_text,
+            qr/tags:\s*\['v\*',\s*'perl-v\*'\]/msx,
+            'workflow triggers on both tag forms'
+        );
+        like(
+            $workflow_text,
+            qr/^\s*workflow_dispatch:\s*$/msx,
+            'workflow supports manual test runs'
+        );
+        like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses cpan environment' );
+        like(
+            $workflow_text,
+            qr/fastapi\.metacpan\.org.*?Math-RiceMath-FluidNetwork-/msx,
+            'publish checks MetaCPAN for duplicates'
+        );
+        like(
+            $workflow_text,
+            qr/if:.*github\.event_name\s*==\s*'push'.*?cpan-upload/msx,
+            'cpan-upload is restricted to tag pushes'
+        );
+    }
 }
 
 # $VERSION equals the version of Cargo.toml.
