@@ -5,3 +5,5 @@ The existing tests duplicate both function paths; I am replacing them with one s
 The shared tests pass in 0.17 seconds, including all 256 small-length combinations per function and float type; I am trimming repeated user-page prose to meet the total line count.
 Gate found that slice copying violates the panic lint; I restored the iterator copy and simplified scalar dispatch and error formatting instead.
 Shared tests also hit the 80-line function lint; inlining the result adapter removes the extra line. The change remains within the total budget.
+Clippy passes after separating the reference replay helper; the full gate is now running and the complete change has fewer than 400 added lines.
+The gate has passed specs, pages, formatting, Rust clippy, and lint checks; C and binding checks are in progress.

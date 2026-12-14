@@ -1441,16 +1441,13 @@ No source paper or solver code was read. No design standard was read. The papers
 
 ### reynolds_batch
 
-**In plain words:** Calculate a Reynolds number for each flow, diameter and viscosity in slices.
-Pass a mutable slice of `Result<T, Error>`. Units and input rules follow `reynolds`.
+**In plain words:** Calculate a Reynolds number for each flow, diameter and viscosity in slices. Pass a mutable slice of `Result<T, Error>`. Units and input rules follow `reynolds`.
 
 ### minor_loss_batch
 
-**In plain words:** Calculate a minor loss and its flow derivative for each flow, diameter and coefficient in slices.
-Pass a mutable slice of `Result<[T; 2], Error>`. Units and input rules follow `minor_loss`.
+**In plain words:** Calculate a minor loss and its flow derivative for each flow, diameter and coefficient in slices. Pass a mutable slice of `Result<[T; 2], Error>`. Units and input rules follow `minor_loss`.
 
-Both batch functions are in the Rust library only. All slices must have the same length; empty slices are valid.
-Each output has the exact scalar value or error. A `BatchError::Length` leaves all output entries unchanged.
+Both batch functions are in the Rust library only. All slices must have the same length; empty slices are valid. Each output has the exact scalar value or error. A `BatchError::Length` leaves all output entries unchanged.
 
 ## Release notes
 
