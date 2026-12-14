@@ -45,7 +45,10 @@ for my $index ( 0 .. $#want ) {
 }
 
 # Given each Perl block of the page that a text block follows, when it runs, then it prints the text block.
-my @pairs = $document =~ m{^```perl\n(.*?)^```\n(?:\n<!--[^\n]*-->)?\n```text\n(.*?)^```$}gmsx;
+my $perl_open  = qr{^```perl\n(.*?)^```\n}msx;
+my $marker_cmt = qr{(?:\n<!--[^\n]*-->)?\n}msx;
+my $text_block = qr{```text\n(.*?)^```$}msx;
+my @pairs      = $document =~ m{$perl_open$marker_cmt$text_block}gmsx;
 ok( @pairs >= 50, 'the page has a runnable example for each function' );
 while ( my ( $code, $shown ) = splice @pairs, 0, 2 ) {
     my $file = File::Temp->new( SUFFIX => '.pl' );
