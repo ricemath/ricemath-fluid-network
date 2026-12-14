@@ -19,3 +19,4 @@ The gate passed Go cross-builds but failed at git archive piped to tar. The work
 Installed /usr/bin/git produced a valid archive. Rerunning the unchanged gate with /usr/bin first in PATH and a writable cache; release workflow tests pass again.
 The gate passed Go lint, tests and cross-builds again and reached standalone-module verification using the installed Git binary.
 Standalone Go verification passed. C header/export checks, 1183 C smoke checks and static/shared documentation examples passed; the gate built the Python wheel and continues.
+Python wheel tests and WebAssembly replay passed. npm pack failed on its read-only default cache; rerun with npm_config_cache in /tmp as well, keeping source changes limited to the runner fix and regression test.
