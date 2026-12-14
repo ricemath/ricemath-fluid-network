@@ -35,8 +35,8 @@ pub(super) fn run<T: Float, V: Copy>(
         for (((&q, &second), &third), lane) in q.iter().zip(second).zip(third).zip(&mut lanes) {
             *lane = scalar([q, second, third]);
         }
-        for (out, lane) in output.iter_mut().zip(lanes) {
-            *out = lane;
+        for (out, lane) in output.iter_mut().zip(&lanes) {
+            *out = *lane;
         }
     }
     Ok(())
