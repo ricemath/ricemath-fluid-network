@@ -84,6 +84,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `hazen_williams_resistance`
 
 - **In plain words:** Gives one number that describes how much a pipe resists the flow. You need it when you want to write the loss as a simple power of the flow.
+
 - **Call:** `def hazen_williams_resistance(length: float, diameter: float, c: float) -> float`. The form `hazen_williams_resistance_f32` uses single precision.
 - **Inputs:**
 
@@ -115,6 +116,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `hazen_williams_loss`
 
 - **In plain words:** Tells you how much head the water loses in a pipe at a given flow, when you know the roughness number C of the pipe. Use it for clean water in pipes with a known C value.
+
 - **Call:** `def hazen_williams_loss(q: float, length: float, diameter: float, c: float) -> tuple[float, float]`. The form `hazen_williams_loss_f32` uses single precision.
 - **Inputs:**
 
@@ -148,6 +150,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `darcy_weisbach_loss`
 
 - **In plain words:** Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. Use it when the water is not cold clean water, or when the flow is very slow.
+
 - **Call:** `def darcy_weisbach_loss(q: float, length: float, diameter: float, roughness: float, viscosity: float) -> tuple[float, float]`. The form `darcy_weisbach_loss_f32` uses single precision.
 - **Inputs:**
 
@@ -182,6 +185,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `manning_loss`
 
 - **In plain words:** Tells you how much head the water loses in a full pipe, when you know the Manning roughness number n of the pipe wall.
+
 - **Call:** `def manning_loss(q: float, length: float, diameter: float, n: float) -> tuple[float, float]`. The form `manning_loss_f32` uses single precision.
 - **Inputs:**
 
@@ -215,6 +219,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `minor_loss`
 
 - **In plain words:** Tells you how much head the water loses in a fitting, such as a bend or a valve. Use it for the fitting alone.
+
 - **Call:** `def minor_loss(q: float, diameter: float, k: float) -> tuple[float, float]`. The form `minor_loss_f32` uses single precision.
 - **Inputs:**
 
@@ -247,6 +252,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `pipe_loss`
 
 - **In plain words:** Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
+
 - **Call:** `def pipe_loss(law: object, pipe: object, q: float) -> tuple[float, float]`. The form `pipe_loss_f32` uses single precision.
 - **Inputs:**
 
@@ -266,6 +272,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `reynolds`
 
 - **In plain words:** Tells you if the flow in a full pipe is smooth or turbulent. A small value means smooth flow. A large value means turbulent flow.
+
 - **Call:** `def reynolds(q: float, diameter: float, viscosity: float) -> float`. The form `reynolds_f32` uses single precision.
 - **Inputs:**
 
@@ -297,6 +304,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `darcy_friction_factor`
 
 - **In plain words:** Tells you how much the pipe wall resists the flow. You need it when you want the friction factor alone, before you compute a loss.
+
 - **Call:** `def darcy_friction_factor(re: float, rel_roughness: float) -> float`. The form `darcy_friction_factor_f32` uses single precision.
 - **Inputs:**
 
@@ -327,6 +335,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `colebrook_friction_factor`
 
 - **In plain words:** Gives the friction factor of a pipe wall by the Colebrook equation. Use it when you want a second opinion on `darcy_friction_factor`.
+
 - **Call:** `def colebrook_friction_factor(re: float, rel_roughness: float) -> tuple[float, float]`. The form `colebrook_friction_factor_f32` uses single precision.
 - **Inputs:**
 
@@ -356,6 +365,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `churchill_friction_factor`
 
 - **In plain words:** Gives the friction factor of a pipe wall by the Churchill formula. It has one formula for smooth and for turbulent flow.
+
 - **Call:** `def churchill_friction_factor(re: float, rel_roughness: float) -> float`. The form `churchill_friction_factor_f32` uses single precision.
 - **Inputs:**
 
@@ -385,6 +395,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `haaland_friction_factor`
 
 - **In plain words:** Gives the friction factor of a pipe wall by the Haaland formula. It is a short formula for turbulent flow.
+
 - **Call:** `def haaland_friction_factor(re: float, rel_roughness: float) -> float`. The form `haaland_friction_factor_f32` uses single precision.
 - **Inputs:**
 
@@ -414,6 +425,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `emitter_flow`
 
 - **In plain words:** Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given pressure. The flow grows with the pressure and has no upper limit.
+
 - **Call:** `def emitter_flow(coefficient: float, exponent: float, pressure: float) -> tuple[float, float]`. The form `emitter_flow_f32` uses single precision.
 - **Inputs:**
 
@@ -446,6 +458,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `pressure_demand`
 
 - **In plain words:** Tells you how much water a node can give when the pressure is low. The node gives nothing at or below a minimum pressure. It gives the full demand at or above a required pressure.
+
 - **Call:** `def pressure_demand(required: float, p_min: float, p_required: float, pressure: float, exponent: float) -> tuple[float, float]`. The form `pressure_demand_f32` uses single precision.
 - **Inputs:**
 
@@ -480,6 +493,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `pump_curve_one_point`
 
 - **In plain words:** Builds a pump curve from one design point. Use it when you know only the flow and the head at which the pump is meant to work.
+
 - **Call:** `def pump_curve_one_point(flow: float, head: float) -> tuple[float, float, float]`. The form `pump_curve_one_point_f32` uses single precision.
 - **Inputs:**
 
@@ -510,6 +524,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `pump_curve_three_points`
 
 - **In plain words:** Builds a pump curve from three measured points. Use it when you have a no-flow point and two more points from the data sheet of the pump.
+
 - **Call:** `def pump_curve_three_points(points: Sequence[Sequence[float]]) -> tuple[float, float, float]`. The form `pump_curve_three_points_f32` uses single precision.
 - **Inputs:**
 
@@ -526,6 +541,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `pump_gain`
 
 - **In plain words:** Tells you how much head a pump adds at a given flow and speed. You need it to put a pump in a network.
+
 - **Call:** `def pump_gain(curve: Sequence[float], speed: float, q: float) -> tuple[float, float]`. The form `pump_gain_f32` uses single precision.
 - **Inputs:**
 
@@ -559,6 +575,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `pump_flow_at_head`
 
 - **In plain words:** Tells you the flow of a pump at a given head and speed. It is the reverse of `pump_gain`.
+
 - **Call:** `def pump_flow_at_head(curve: Sequence[float], speed: float, head: float) -> tuple[float, float]`. The form `pump_flow_at_head_f32` uses single precision.
 - **Inputs:**
 
@@ -591,6 +608,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `tank_area`
 
 - **In plain words:** Tells you the floor area of a round tank. You need it to turn a flow into a change of level.
+
 - **Call:** `def tank_area(tank: object) -> float`. The form `tank_area_f32` uses single precision.
 - **Inputs:**
 
@@ -607,6 +625,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `tank_volume`
 
 - **In plain words:** Tells you how much water a round tank holds at a given level.
+
 - **Call:** `def tank_volume(tank: object, level: float) -> float`. The form `tank_volume_f32` uses single precision.
 - **Inputs:**
 
@@ -624,6 +643,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `tank_step`
 
 - **In plain words:** Tells you the new water level of a tank after some time at a given inflow. Use it to move a tank forward in time.
+
 - **Call:** `def tank_step(tank: object, level: float, inflow: float, dt: float) -> float`. The form `tank_step_f32` uses single precision.
 - **Inputs:**
 
@@ -643,6 +663,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `tank_fill_time`
 
 - **In plain words:** Tells you how long a round tank needs to reach a limit level at a given inflow.
+
 - **Call:** `def tank_fill_time(tank: object, level: float, inflow: float) -> float`. The form `tank_fill_time_f32` uses single precision.
 - **Inputs:**
 
@@ -661,6 +682,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `curve_tank_volume`
 
 - **In plain words:** Tells you the volume of a tank with a given depth curve at a given level.
+
 - **Call:** `def curve_tank_volume(curve: Sequence[Sequence[float]], level: float) -> float`. The form `curve_tank_volume_f32` uses single precision.
 - **Inputs:**
 
@@ -678,6 +700,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `curve_tank_level`
 
 - **In plain words:** Tells you the level of a tank with a given depth curve at a given volume.
+
 - **Call:** `def curve_tank_level(curve: Sequence[Sequence[float]], volume: float) -> float`. The form `curve_tank_level_f32` uses single precision.
 - **Inputs:**
 
@@ -695,6 +718,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `curve_tank_fill_time`
 
 - **In plain words:** Tells you how long a tank with a depth curve needs to reach a limit level at a given inflow.
+
 - **Call:** `def curve_tank_fill_time(curve: Sequence[Sequence[float]], level: float, inflow: float) -> float`. The form `curve_tank_fill_time_f32` uses single precision.
 - **Inputs:**
 
@@ -713,6 +737,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `curve_tank_step`
 
 - **In plain words:** Gives the new level of a tank with a depth curve after a time step.
+
 - **Call:** `def curve_tank_step(curve: Sequence[Sequence[float]], level: float, inflow: float, dt: float) -> float`. The form `curve_tank_step_f32` uses single precision.
 - **Inputs:**
 
@@ -732,6 +757,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `pattern_factor`
 
 - **In plain words:** Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can give a high value in the morning and a low value at night.
+
 - **Call:** `def pattern_factor(factors: Sequence[float], step: float, time: float) -> float`. The form `pattern_factor_f32` uses single precision.
 - **Inputs:**
 
@@ -763,6 +789,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `work_len`
 
 - **In plain words:** Tells you how many values the work buffer of a network solve must hold. Use it before you call `gga_solve`.
+
 - **Call:** `def work_len(junctions: int, pipes: int) -> int`. The form `work_len_f32` uses single precision.
 - **Inputs:**
 
@@ -792,6 +819,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `check_slices`
 
 - **In plain words:** Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+
 - **Call:** `def check_slices(net: object, work: list[float], heads: list[float], flows: list[float]) -> None`. The form `check_slices_f32` uses single precision.
 - **Inputs:**
 
@@ -811,6 +839,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `ldlt_solve`
 
 - **In plain words:** Solves a set of linear equations with a symmetric matrix. `gga_solve` uses this kind of step inside.
+
 - **Call:** `def ldlt_solve(a: list[float], b: list[float]) -> None`. The form `ldlt_solve_f32` uses single precision.
 - **Inputs:**
 
@@ -829,6 +858,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `gga_solve`
 
 - **In plain words:** Finds the head at each junction and the flow in each pipe of a network, for one moment in time. Use it to see how water spreads in a network when the demands are known.
+
 - **Call:** `def gga_solve(net: object, loss: Callable[[int, float], tuple[float, float]], options: object, work: list[float], heads: list[float], flows: list[float]) -> Stats`. The form `gga_solve_f32` uses single precision.
 - **Inputs:**
 
@@ -852,6 +882,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `eps_run`
 
 - **In plain words:** Runs a network through time and gives the heads, flows and tank levels at each step. Use it to see a day of changing demand and of tank filling.
+
 - **Call:** `def eps_run(model: object, options: object, buffers: object, results: object) -> None`. The form `eps_run_f32` uses single precision.
 - **Inputs:**
 
@@ -872,6 +903,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `inp_counts`
 
 - **In plain words:** Counts the nodes and pipes in the text of a network file. You need it to know how big your buffers must be before you read the file.
+
 - **Call:** `def inp_counts(text: str) -> InpCounts`. The form `inp_counts_f32` uses single precision.
 - **Inputs:**
 
@@ -901,6 +933,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `inp_read`
 
 - **In plain words:** Reads a network from the text of a network file into your buffers. Use it to load a network that you made in another tool.
+
 - **Call:** `def inp_read(text: str, tables: object) -> InpOptions`. The form `inp_read_f32` uses single precision.
 - **Inputs:**
 
@@ -919,6 +952,7 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
 ### `flow_unit_factor`
 
 - **In plain words:** Gives the number that turns a flow in a file unit into m^3/s. You need it because files often use gallons or litres, not m^3/s.
+
 - **Call:** `def flow_unit_factor(units: int) -> float`. The form `flow_unit_factor_f32` uses single precision.
 - **Inputs:**
 
