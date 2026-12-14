@@ -1540,3 +1540,97 @@ ok  	ricemath.com/fluid-network	0.301s
     Finished `release` profile [optimized] target(s) in 0.18s
 📦 Including files matching "pyrmathfluidnetwork/_lib/*"
 📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathfluidnetwork-0.1.1-cp311-abi3-linux_x86_64.whl
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/wheel-replay/../wheel-venv
+..............                                                           [100%]
+14 passed in 1.70s
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+    Finished `release` profile [optimized] target(s) in 0.16s
+types check: 3 value exports, 35 Functions members
+wasm replay: 3196 fixture rows with equal bits
+TAP version 13
+#     Finished `release` profile [optimized] target(s) in 0.02s
+# npm package files ready in wasm/js/
+# Subtest: the sections are in order
+ok 1 - the sections are in order
+  ---
+  duration_ms: 3.996099
+  type: 'test'
+  ...
+# Subtest: every link starts with https:// or is a \# link
+ok 2 - every link starts with https:// or is a \# link
+  ---
+  duration_ms: 2.002877
+  type: 'test'
+  ...
+# Subtest: the link check finds relative and http links
+ok 3 - the link check finds relative and http links
+  ---
+  duration_ms: 0.383202
+  type: 'test'
+  ...
+# Subtest: no line names ricemath-fluid-network-rust
+ok 4 - no line names ricemath-fluid-network-rust
+  ---
+  duration_ms: 2.375307
+  type: 'test'
+  ...
+# Subtest: a line with the old repository name fails and is named
+ok 5 - a line with the old repository name fails and is named
+  ---
+  duration_ms: 3.142927
+  type: 'test'
+  ...
+# Subtest: the Functions table names every export and member of the .d.ts file
+ok 6 - the Functions table names every export and member of the .d.ts file
+  ---
+  duration_ms: 3.243042
+  type: 'test'
+  ...
+# Subtest: the first Node example prints the output of its comments on the built package
+ok 7 - the first Node example prints the output of its comments on the built package
+  ---
+  duration_ms: 3522.296884
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3681.33043
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/FluidNetwork/Error.pm syntax OK
+perl/lib/Math/RiceMath/FluidNetwork/FFI.pm syntax OK
+perl/lib/Math/RiceMath/FluidNetwork.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/FluidNetwork/Error.pm source OK
+perl/lib/Math/RiceMath/FluidNetwork/FFI.pm source OK
+perl/lib/Math/RiceMath/FluidNetwork.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
