@@ -68,7 +68,7 @@ fn numbers(text: &str) -> Vec<f64> {
     let mut found = Vec::new();
     let mut word = String::new();
     let mut in_name = false;
-    for ch in text.chars().chain(std::iter::once(' ')) {
+    for ch in text.chars().chain(core::iter::once(' ')) {
         let part = ch.is_ascii_digit() || ch == '.' || (!word.is_empty() && "eE+-".contains(ch));
         if !in_name && (part || (word.is_empty() && ch == '-')) {
             word.push(ch);
@@ -188,7 +188,7 @@ fn fmt_p(v: f64) -> String {
 
 /// The MATLAB output of an example: one value on each line.
 fn matlab_output(name: &str, args: &str) -> String {
-    let nums = numbers(&args.replace(TANK, &format!("{TANK_NUMBERS}")));
+    let nums = numbers(&args.replace(TANK, TANK_NUMBERS));
     compute(name, &nums)
         .iter()
         .map(|v| fmt_g(*v))
@@ -231,7 +231,7 @@ fn print_example_lines() {
     let mut text = String::new();
     for (name, margs, eargs) in SPECS {
         let block = matlab_block(name, margs).replace('\n', "\u{1f}");
-        text.push_str(&format!("{name}\t{block}\t{}\n", excel_line(name, eargs)));
+        text.push_str(&block_line(name, &block, eargs));
     }
     assert!(std::fs::write("target/page_examples.tsv", text).is_ok());
 }
@@ -258,4 +258,8 @@ fn excel_page_examples_equal_the_core() {
             "docs/excel.md: the example of {name} differs"
         );
     }
+}
+
+fn block_line(name: &str, block: &str, eargs: &str) -> String {
+    format!("{name}\t{block}\t{}\n", excel_line(name, eargs))
 }
