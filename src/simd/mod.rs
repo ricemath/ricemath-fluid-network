@@ -12,6 +12,16 @@ pub(crate) use crate::batch::Op;
 static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
 
 /// Force the scalar kernel (`true`) or allow the vector kernel (`false`).
+/// # Usage
+/// Use this in tests to compare the vector kernel with the scalar kernel.
+/// # Examples
+/// ```
+/// ricemath_fluid_network::force_scalar_kernel(true);
+/// assert_eq!(ricemath_fluid_network::batch_kernel(), "scalar");
+/// ricemath_fluid_network::force_scalar_kernel(false);
+/// ```
+/// # See also
+/// [`batch_kernel`](crate::batch_kernel).
 #[doc(hidden)]
 pub fn force_scalar_kernel(on: bool) {
     FORCE_SCALAR.store(on, Ordering::Relaxed);
