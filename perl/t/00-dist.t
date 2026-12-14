@@ -23,6 +23,7 @@ File::Find::find(
             return if !-f $File::Find::name;
             my $rel = File::Spec->abs2rel( $File::Find::name, $perl_dir );
             $rel =~ s{\\}{/}gmsx;
+            return if $rel =~ m{\.bak\z}msx;
             my $metadata  = qr/(?:META\.(?:yml|json)|MYMETA\.[^\/]+)/msx;
             my $makefiles = qr/(?:Makefile(?:\.old)?|pm_to_blib)/msx;
             return if $rel =~ m{\A(?:$metadata|$makefiles)\z}msx;
