@@ -238,7 +238,7 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 - **Example:**
 
 ```text
-=FLUIDNETWORK.WORK_LEN(10,12) => 134
+=FLUIDNETWORK.WORK_LEN(10,12) => 134.000000000
 ```
 
 - **Method:** The number of junctions squared, plus the number of junctions, plus two times the number of pipes.
