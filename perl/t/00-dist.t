@@ -4,23 +4,17 @@ use warnings;
 use Carp qw(croak);
 
 use Test2::V0;
-use File::Find ();
-use File::Spec ();
-use FindBin    ();
-use version    ();
+use ExtUtils::Manifest ();
+use File::Find         ();
+use File::Spec         ();
+use FindBin            ();
+use version            ();
 
 my $perl_dir = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
 my $root_dir = File::Spec->catdir( $perl_dir,     File::Spec->updir );
 
 # Every file of perl/ is in MANIFEST and every MANIFEST line exists.
-my %listed;
-open my $mh, '<', File::Spec->catfile( $perl_dir, 'MANIFEST' ) or croak "MANIFEST: $!";
-while ( my $line = <$mh> ) {
-    chomp $line;
-    next if $line eq q{};
-    $listed{$line} = 1;
-}
-close $mh or croak "MANIFEST: $!";
+my %listed = %{ ExtUtils::Manifest::maniread( File::Spec->catfile( $perl_dir, 'MANIFEST' ) ) };
 
 my %found;
 File::Find::find(

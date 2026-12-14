@@ -78,6 +78,18 @@ close $handle or croak "close native candidate: $!";
         :                    'LD_LIBRARY_PATH';
     local $ENV{$variable} = $share;
     is( Math::RiceMath::FluidNetwork::library_path(), $shared, 'platform environment scan' );
+    my $scan_mock = mock 'Math::RiceMath::FluidNetwork' =>
+        ( override => [ _scan_libraries => sub { return; } ], );
+    my $error = dies { Math::RiceMath::FluidNetwork::library_path() };
+    isa_ok( $error, 'Math::RiceMath::FluidNetwork::Error::LibraryNotFound' );
+    like( "$error", qr/\Q$name\E/msx,                 'missing library names platform filename' );
+    like( "$error", qr/RICEMATH_FLUIDNETWORK_LIB/msx, 'missing library names override' );
+    like(
+        "$error",
+        qr{https://github.com/ricemath/ricemath-fluid-network/releases}msx,
+        'missing library names prebuilt archives'
+    );
+
 }
 
 # Given a native library, when public functions run, then core results agree.
