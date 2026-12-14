@@ -13,3 +13,4 @@ The no-default-features tests, documentation build and microcontroller build pas
 The gate stopped at Go staticcheck because its default cache is on a read-only filesystem. Rerun the unchanged gate with XDG_CACHE_HOME in a writable temporary directory.
 The full gate rerun with a writable XDG cache passed workflow checks, lint checks and C release regression tests again; it continues through the remaining checks.
 The rerun passed workspace tests, no_std tests and builds, and documentation checks; Go static analysis now runs with the writable cache.
+Writable cache resolved the environment failure: Go static analysis reports zero issues and race-detector tests passed. The gate continues.
