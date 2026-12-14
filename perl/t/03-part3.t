@@ -5,7 +5,7 @@ use Test2::V0;
 use FindBin                      ();
 use Carp                         qw(croak);
 use Math::RiceMath::FluidNetwork ();
-my $native_available = eval { Math::RiceMath::FluidNetwork::_library_path() };
+my $native_available = eval { Math::RiceMath::FluidNetwork::library_path() };
 plan skip_all => 'native library is not installed' if !defined $native_available;
 
 #<<<

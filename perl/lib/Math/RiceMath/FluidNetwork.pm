@@ -7,7 +7,7 @@ use File::Spec ();
 use Carp qw(croak);
 my $module_file = File::Spec->rel2abs(__FILE__);
 
-sub _library_names {
+sub library_names {
     my ($platform) = @_;
     return qw(ricemath_fluid_network_capi.dll libricemath_fluid_network_capi.dll)
         if $platform eq 'MSWin32';
@@ -35,8 +35,8 @@ sub _library_missing {
         'Math::RiceMath::FluidNetwork::Error::LibraryNotFound';
 }
 
-sub _library_path {
-    my @names = _library_names($^O);
+sub library_path {
+    my @names = library_names($^O);
     my $root = dirname($module_file);
     $root = dirname($root) for 1 .. 4;
     my $fallback = File::Spec->catdir($root, 'target', 'release');
@@ -120,6 +120,20 @@ Tables hold the eight arrays named in the header (hash placeholders size outputs
 Numeric pairs return array references; counts, options and statistics return hash
 references. Mutable arrays and tables change on success. IDs are copied. Loss
 callbacks return [loss, derivative]. Both precisions use the C library validation.
+
+=head1 LIBRARY DISCOVERY
+
+C<library_path()> returns the first existing native library file.
+C<library_names($platform)> returns the filenames for a Perl platform name.
+These helpers do not load the library.
+
+Set C<RICEMATH_FLUIDNETWORK_LIB> to select an explicit file.
+The older C<RICEMATH_FLUID_NETWORK_LIB> name is also supported.
+A missing explicit file raises C<LibraryNotFound>.
+The loader then checks optional Alien::RiceMath, installed share directories,
+optional FFI::CheckLib, platform library paths, and standard library directories.
+The repository release directory is the last fallback.
+Get native archives from L<https://github.com/ricemath/ricemath-fluid-network/releases>.
 
 =head1 FUNCTIONS
 

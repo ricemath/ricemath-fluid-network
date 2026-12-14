@@ -20,13 +20,13 @@ for my $case (
     [ MSWin32 => [ 'ricemath_fluid_network_capi.dll', 'libricemath_fluid_network_capi.dll' ] ],
     )
 {
-    is( [ Math::RiceMath::FluidNetwork::_library_names( $case->[0] ) ], $case->[1], $case->[0] );
+    is( [ Math::RiceMath::FluidNetwork::library_names( $case->[0] ) ], $case->[1], $case->[0] );
 }
 
 # Given a missing explicit override, when discovery runs, then it fails immediately.
 {
     local $ENV{RICEMATH_FLUIDNETWORK_LIB} = '/nonexistent/ricemath-fluidnetwork';
-    my $error = dies { Math::RiceMath::FluidNetwork::_library_path() };
+    my $error = dies { Math::RiceMath::FluidNetwork::library_path() };
     isa_ok( $error, 'Math::RiceMath::FluidNetwork::Error::LibraryNotFound' );
     like( "$error", qr/RICEMATH_FLUIDNETWORK_LIB/msx, 'override is named' );
     like(
@@ -43,11 +43,11 @@ open my $handle, '>', $file or croak "create native candidate: $!";
 close $handle or croak "close native candidate: $!";
 {
     local $ENV{RICEMATH_FLUIDNETWORK_LIB} = $file;
-    is( Math::RiceMath::FluidNetwork::_library_path(), $file, 'explicit path wins' );
+    is( Math::RiceMath::FluidNetwork::library_path(), $file, 'explicit path wins' );
 }
 
 # Given a native library, when public functions run, then core results agree.
-my $native = eval { Math::RiceMath::FluidNetwork::_library_path() };
+my $native = eval { Math::RiceMath::FluidNetwork::library_path() };
 SKIP: {
     skip 'native library is not installed; set RICEMATH_FLUIDNETWORK_LIB', 3 if !$native;
     is( Math::RiceMath::FluidNetwork::work_len( 1, 1 ),        4, 'work length' );

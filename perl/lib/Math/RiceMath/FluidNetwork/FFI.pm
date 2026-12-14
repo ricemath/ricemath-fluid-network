@@ -12,7 +12,7 @@ sub record_class {
 }
 sub loader {
     return $ffi if $ffi;
-    my $path = Math::RiceMath::FluidNetwork::_library_path();
+    my $path = Math::RiceMath::FluidNetwork::library_path();
     require FFI::Platypus;
     require FFI::Platypus::Record;
     require FFI::Platypus::Buffer;
