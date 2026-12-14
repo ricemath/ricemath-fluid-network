@@ -52,7 +52,11 @@ fn given_each_c_example_when_run_then_output_equals_the_page_block() {
             .arg(&program)
             .output()
             .expect("cc");
-        assert!(build.status.success(), "{code}\n{}", String::from_utf8_lossy(&build.stderr));
+        assert!(
+            build.status.success(),
+            "{code}\n{}",
+            String::from_utf8_lossy(&build.stderr)
+        );
         let run = Command::new(&program).output().expect("run");
         let got = String::from_utf8_lossy(&run.stdout);
         assert_eq!(got.trim_end(), expected, "{code}");
