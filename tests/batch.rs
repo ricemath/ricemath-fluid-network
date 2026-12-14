@@ -2,8 +2,7 @@
 mod common;
 
 use ricemath_fluid_network::{
-    BatchError, Error, Float, batch_kernel, minor_loss, minor_loss_batch, reynolds,
-    reynolds_batch,
+    BatchError, Error, Float, batch_kernel, minor_loss, minor_loss_batch, reynolds, reynolds_batch,
 };
 
 macro_rules! batch_tests {
@@ -13,24 +12,38 @@ macro_rules! batch_tests {
             assert_eq!(batch_kernel(), "scalar");
             for function in ["reynolds", "minor_loss"] {
                 let rows: Vec<_> = common::rows::<$ty>()
-                    .into_iter().filter(|r| r.function == function).collect();
+                    .into_iter()
+                    .filter(|r| r.function == function)
+                    .collect();
                 assert!(!rows.is_empty());
                 for row in &rows {
                     let a: Vec<_> = row.args.iter().copied().map(<$ty>::from_f64).collect();
                     let offset = usize::from(function == "minor_loss");
                     for n in [0, 1, 63, 64, 65, 200] {
-                        let (x, y, z) = (vec![a[offset]; n], vec![a[offset + 1]; n], vec![a[offset + 2]; n]);
+                        let (x, y, z) = (
+                            vec![a[offset]; n],
+                            vec![a[offset + 1]; n],
+                            vec![a[offset + 2]; n],
+                        );
                         if function == "reynolds" {
                             let mut out = vec![Err(Error::NoValue { reason: "sentinel" }); n];
                             reynolds_batch(&x, &y, &z, &mut out).unwrap();
                             for lane in out {
-                                assert_eq!(lane.map(<$ty>::to_bits), reynolds(a[offset], a[offset + 1], a[offset + 2]).map(<$ty>::to_bits));
+                                assert_eq!(
+                                    lane.map(<$ty>::to_bits),
+                                    reynolds(a[offset], a[offset + 1], a[offset + 2])
+                                        .map(<$ty>::to_bits)
+                                );
                             }
                         } else {
                             let mut out = vec![Err(Error::NoValue { reason: "sentinel" }); n];
                             minor_loss_batch(&x, &y, &z, &mut out).unwrap();
                             for lane in out {
-                                assert_eq!(lane.map(|v| v.map(<$ty>::to_bits)), minor_loss(a[offset], a[offset + 1], a[offset + 2]).map(|v| v.map(<$ty>::to_bits)));
+                                assert_eq!(
+                                    lane.map(|v| v.map(<$ty>::to_bits)),
+                                    minor_loss(a[offset], a[offset + 1], a[offset + 2])
+                                        .map(|v| v.map(<$ty>::to_bits))
+                                );
                             }
                         }
                     }
@@ -48,8 +61,14 @@ macro_rules! batch_tests {
                     reynolds_batch(&x, &y, &z, &mut re).unwrap();
                     minor_loss_batch(&x, &y, &z, &mut loss).unwrap();
                     for i in 0..200 {
-                        assert_eq!(re[i].map(<$ty>::to_bits), reynolds(x[i], y[i], z[i]).map(<$ty>::to_bits));
-                        assert_eq!(loss[i].map(|v| v.map(<$ty>::to_bits)), minor_loss(x[i], y[i], z[i]).map(|v| v.map(<$ty>::to_bits)));
+                        assert_eq!(
+                            re[i].map(<$ty>::to_bits),
+                            reynolds(x[i], y[i], z[i]).map(<$ty>::to_bits)
+                        );
+                        assert_eq!(
+                            loss[i].map(|v| v.map(<$ty>::to_bits)),
+                            minor_loss(x[i], y[i], z[i]).map(|v| v.map(<$ty>::to_bits))
+                        );
                     }
                 }
             }
@@ -62,11 +81,29 @@ macro_rules! batch_tests {
                 let mut loss = vec![Ok([123.0; 2]); lens[3]];
                 let er = reynolds_batch::<$ty>(&x, &y, &z, &mut re).unwrap_err();
                 let el = minor_loss_batch::<$ty>(&x, &y, &z, &mut loss).unwrap_err();
-                let (name, actual) = if lens[1] != lens[0] { ("diameter", lens[1]) }
-                    else if lens[2] != lens[0] { ("third", lens[2]) }
-                    else { ("output", lens[3]) };
-                assert_eq!(er, BatchError::Length { name: if name == "third" { "viscosity" } else { name }, expected: lens[0], actual });
-                assert_eq!(el, BatchError::Length { name: if name == "third" { "k" } else { name }, expected: lens[0], actual });
+                let (name, actual) = if lens[1] != lens[0] {
+                    ("diameter", lens[1])
+                } else if lens[2] != lens[0] {
+                    ("third", lens[2])
+                } else {
+                    ("output", lens[3])
+                };
+                assert_eq!(
+                    er,
+                    BatchError::Length {
+                        name: if name == "third" { "viscosity" } else { name },
+                        expected: lens[0],
+                        actual
+                    }
+                );
+                assert_eq!(
+                    el,
+                    BatchError::Length {
+                        name: if name == "third" { "k" } else { name },
+                        expected: lens[0],
+                        actual
+                    }
+                );
                 assert_eq!(re, vec![Ok(123.0); lens[3]]);
                 assert_eq!(loss, vec![Ok([123.0; 2]); lens[3]]);
             }
