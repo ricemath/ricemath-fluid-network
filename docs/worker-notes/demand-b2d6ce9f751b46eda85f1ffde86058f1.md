@@ -7,3 +7,4 @@ Gate found that slice copying violates the panic lint; I restored the iterator c
 Shared tests also hit the 80-line function lint; inlining the result adapter removes the extra line. The change remains within the total budget.
 Clippy passes after separating the reference replay helper; the full gate is now running and the complete change has fewer than 400 added lines.
 The gate has passed specs, pages, formatting, Rust clippy, and lint checks; C and binding checks are in progress.
+- 2026-12-14T20:35:28Z launcher: no commit for 60 s; 304 s elapsed. Files changed so far: CHANGELOG.md, README.md, docs/benchmarks.md, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/perl.md, docs/worker-notes/demand-b2d6ce9f751b46eda85f1ffde86058f1.md, go/README.md, python/README.md, spec/darcy.yaml.
