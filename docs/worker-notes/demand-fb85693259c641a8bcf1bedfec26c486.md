@@ -11,3 +11,4 @@ Workspace Rust tests passed the C release workflow checks, including the new reg
 Workspace tests and checked C documentation examples passed. The gate is compiling the no-default-features host configuration.
 The no-default-features tests, documentation build and microcontroller build passed. The gate has reached Go checks and remaining language bindings.
 The gate stopped at Go staticcheck because its default cache is on a read-only filesystem. Rerun the unchanged gate with XDG_CACHE_HOME in a writable temporary directory.
+The full gate rerun with a writable XDG cache passed workflow checks, lint checks and C release regression tests again; it continues through the remaining checks.
