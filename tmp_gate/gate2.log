@@ -1683,3 +1683,171 @@ MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 32 file(s) 
 ***** test
  % Given fixture errors, when called in both forms, then status and details agree.
  test_errors();
+MATLAB replay: 3196 rows read, 3 bound rows replayed, 0 differences.
+***** test
+ % Given invalid diameter, when two outputs are requested, then detail is returned.
+ [result, err] = ricemath.fluidnetwork.reynolds(1, -1, 1);
+ assert(isempty(result));
+ assert(err.status, 513);
+ assert(err.kind_name, 'invalid_input');
+ assert(err.field, 'diameter');
+ assert(err.position, 1);
+ assert(err.message, 'invalid input diameter: must be finite and greater than 0');
+ assert(~isfield(err, 'expected'));
+ [result, err] = ricemath.fluidnetwork.reynolds(1, 1, 1);
+ assert(~isempty(result)); assert(isempty(err));
+ [result, err] = ricemath.fluidnetwork.version();
+ assert(ischar(result)); assert(isempty(err));
+***** test
+ % Given short buffers, when returned as detail, then only set numbers are present.
+ net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+ [result, err] = ricemath.fluidnetwork.check_slices(net, [], 0, 0);
+ assert(isempty(result)); assert(err.field, 'work');
+ assert(~isfield(err, 'expected')); assert(~isfield(err, 'found'));
+ assert(~isfield(err, 'index'));
+***** test
+ % Given a failed pivot, when two outputs are requested, then the index and wording agree.
+ [result, err] = ricemath.fluidnetwork.ldlt_solve(0, 1);
+ assert(isempty(result)); assert(err.kind_name, 'singular');
+ assert(err.index, 0); assert(err.set, 4);
+ assert(err.message, 'singular: junction 0 has no path to a fixed-head node');
+ assert(~isfield(err, 'found'));
+***** test
+ % Given one allowed iteration, when solving, then convergence detail has the count.
+ net = struct('junctions', [0, 1], 'fixed', 10, 'pipes', [1, 0, 1, 1, 1, 0, 1]);
+ options = struct('tolerance', 1e-8, 'max_iterations', 1);
+ [result, err] = ricemath.fluidnetwork.gga_solve(net, @(k, q) deal(q, 1), options);
+ assert(isempty(result)); assert(err.kind_name, 'no_convergence');
+ assert(err.found, 1); assert(err.set, 2);
+ assert(err.message, 'no convergence after 1 iterations');
+ assert(~isfield(err, 'index'));
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/matlab/tests/test_part1.m
+***** test
+ % Given native references for every bound function, when replayed, then bits and errors agree.
+ test_part1();
+Replayed 2826 native cases across 31 functions.
+***** test
+ % Given row and column inputs, when broadcast, then the result keeps the shape.
+ result = ricemath.fluidnetwork.reynolds([1, 2, 3], [1; 2], 1);
+ assert(size(result), [2, 3]);
+ assert(result(2, 3), ricemath.fluidnetwork.reynolds(3, 2, 1));
+ assert(isa(ricemath.fluidnetwork.reynolds(single(1), 2, 1), 'single'));
+ assert(size(ricemath.fluidnetwork.minor_loss(zeros(0, 3), 1, 1)), [0, 3, 2]);
+ fail('ricemath.fluidnetwork.reynolds(1, -1, 1)', '');
+ try
+     ricemath.fluidnetwork.reynolds(1, -1, 1);
+ catch err
+     assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+     assert(~isempty(strfind(err.message, 'diameter')));
+ end
+***** test
+ % Given the header list, when discovered, then every function has a wrapper.
+ [status, text] = system('python3 -I tools/matlab/gen_mex.py --list');
+ assert(status, 0);
+ names = strsplit(strtrim(text));
+ assert(sort(names(:)), sort(ricemath_fluidnetwork_mex('functions')(:)));
+ for index = 1:numel(names)
+     assert(~isempty(which(['ricemath.fluidnetwork.', names{index}])));
+ end
+ cargo = fileread('Cargo.toml');
+ version = regexp(cargo, 'version = "([^"]+)"', 'tokens', 'once');
+ assert(ricemath.fluidnetwork.version(), version{1});
+***** test
+ % Given generated output is edited, when checked, then a diff rejects it.
+ root = tempname('target/matlab');
+ mkdir(fullfile(root, 'tools', 'matlab')); mkdir(fullfile(root, 'capi', 'include'));
+ copyfile('tools/matlab/gen_mex.py', fullfile(root, 'tools', 'matlab'));
+ copyfile('capi/include/ricemath_fluidnetwork.h', fullfile(root, 'capi', 'include'));
+ command = ['python3 -I "', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), '"'];
+ assert(system(command), 0);
+ file = fullfile(root, 'matlab', 'generated', 'miss_hit.cfg');
+ fid = fopen(file, 'wb'); fprintf(fid, 'enable: false\r\n'); fclose(fid);
+ [status, text] = system([command, ' --check']);
+ assert(status, 1); assert(~isempty(strfind(text, 'generated file mismatch')));
+ assert(system(command), 0);
+ fid = fopen(file, 'a'); fprintf(fid, '# simulated edit\n'); fclose(fid);
+ [status, text] = system([command, ' --check']);
+ assert(status, 1); assert(~isempty(strfind(text, '-# simulated edit')));
+ assert(system(command), 0);
+ stale = fullfile(root, 'matlab', 'generated', 'stale.m');
+ fid = fopen(stale, 'w'); fprintf(fid, '%% stale generated file\n'); fclose(fid);
+ [status, text] = system([command, ' --check']);
+ assert(status, 1); assert(~isempty(strfind(text, '-% stale generated file')));
+ assert(system(command), 0);
+ movefile(file, fullfile(root, 'missing.cfg'));
+ [status, text] = system([command, ' --check']);
+ assert(status, 1); assert(~isempty(strfind(text, '+enable: false')));
+ rmdir(root, 's');
+***** test
+ % Given incompatible shapes, when broadcast, then the gateway identifier is stable.
+ caught = false;
+ try
+     ricemath.fluidnetwork.reynolds(ones(2, 3), ones(4, 1), 1);
+ catch err
+     caught = true;
+     assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+ end
+ assert(caught);
+***** test
+ % Given a malformed fixed array, when wrapped, then no entries are silently ignored.
+ calls = {@() ricemath.fluidnetwork.pump_gain([1, 2, 3, 4], 1, 1), ...
+          @() ricemath.fluidnetwork.pump_curve_three_points(ones(4, 2)), ...
+          @() ricemath.fluidnetwork.pump_gain('abc', 1, 1), ...
+          @() ricemath.fluidnetwork.tank_area(struct('diameter', 1))};
+ for index = 1:numel(calls)
+     caught = false;
+     try
+         calls{index}();
+     catch err
+         caught = true;
+         assert(err.identifier, 'ricemath:fluidnetwork:invalid_input');
+     end
+     assert(caught);
+ end
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/matlab/tests/test_pkg.m
+***** test
+ % Given a built MEX, when packaged and installed locally, then a loaded call works.
+ test_pkg();
+warning: doc_cache_create: unusable help text found in file 'ricemath_fluidnetwork_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg>install_package at line 58 column 5
+    test_pkg at line 5 column 9
+
+***** test
+ % Given release metadata, when packaged, then version and copyright match the core.
+ description = fileread(fullfile('matlab', 'pkg', 'DESCRIPTION'));
+ cargo = fileread('Cargo.toml');
+ version = regexp(cargo, '(?m)^version = "([^"]+)"', 'tokens', 'once');
+ assert(~isempty(strfind(description, ['Version: ', version{1}, char(10)])));
+ license = fileread('LICENSE-MIT');
+ holder = regexp(license, '(?m)^Copyright[^\n]+', 'match', 'once');
+ assert(~isempty(strfind(description, ['Author: ', holder, char(10)])));
+ assert(~isempty(strfind(description, ['Maintainer: ', holder, char(10)])));
+ assert(~isempty(strfind(description, 'License: MIT OR Apache-2.0')));
+ assert(~isempty(strfind(description, 'Depends: octave (>= 8.0.0)')));
+***** test
+ % Given an output path in the checkout, when building, then no staging is created.
+ original_path = path();
+ cleanup = onCleanup(@() path(original_path));
+ addpath(fullfile(pwd(), 'matlab', 'pkg'));
+ destination = fullfile(pwd(), 'matlab', 'pkg', 'rejected-output');
+ try
+     build_pkg(destination, which('ricemath_fluidnetwork_mex'));
+ catch err
+     assert(~isempty(strfind(err.message, 'outside the repository')));
+     assert(~exist(destination, 'dir'));
+     return
+ end
+ error('Package builder accepted a checkout output path');
+>>>>> /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/matlab/tests/test_replay.m
+***** test
+ % Given native fixture results, when replayed, then bits, status and detail fields agree.
+ test_replay();
