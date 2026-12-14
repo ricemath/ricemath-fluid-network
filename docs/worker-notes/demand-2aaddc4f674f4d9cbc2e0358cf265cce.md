@@ -5,3 +5,4 @@ generated README via /tmp/gen_readme.py; next: pyproject, test_readme
 README, pyproject, test_readme done; running gate
 - 2026-12-14T09:15:37Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-2aaddc4f674f4d9cbc2e0358cf265cce.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
 - 2026-12-14T09:16:37Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/worker-notes/demand-2aaddc4f674f4d9cbc2e0358cf265cce.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
+- 2026-12-14T09:17:38Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: docs/worker-notes/demand-2aaddc4f674f4d9cbc2e0358cf265cce.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
