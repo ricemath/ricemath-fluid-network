@@ -54,8 +54,11 @@ jobs:
             echo "tag version '$tag' does not equal archive version '$archive_version'" >&2
             exit 1
           fi
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
-            "https://fastapi.metacpan.org/v1/release/Math-RiceMath-FluidNetwork-$tag")
+          status=$(curl --fail --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            "https://fastapi.metacpan.org/v1/release/Math-RiceMath-FluidNetwork-$tag") || {
+            echo "MetaCPAN lookup failed" >&2
+            exit 1
+          }
           if [ "$status" = 200 ]; then
             echo "MetaCPAN already has version $tag; skipping upload."
             exit 0
