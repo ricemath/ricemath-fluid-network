@@ -17,3 +17,4 @@ Writable cache resolved the environment failure: Go static analysis reports zero
 Go tests and benchmark checks passed; the gate is building its configured cross-platform Go targets.
 The gate passed Go cross-builds but failed at git archive piped to tar. The worker resolves git to a shim; checking the installed read-only Git archive path before rerunning the unchanged gate.
 Installed /usr/bin/git produced a valid archive. Rerunning the unchanged gate with /usr/bin first in PATH and a writable cache; release workflow tests pass again.
+The gate passed Go lint, tests and cross-builds again and reached standalone-module verification using the installed Git binary.
