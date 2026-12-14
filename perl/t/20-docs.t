@@ -62,8 +62,10 @@ while ( my ( $code, $shown ) = splice @pairs, 0, 2 ) {
 }
 
 # Given the exported API, when the document is checked, then every name has a table entry.
+# A single-precision name (`_f32`) shares the table row of its double-precision name.
 for my $name (@Math::RiceMath::FluidNetwork::EXPORT_OK) {
-    like( $document, qr{^\|[^\n]*`\Q$name\E`[^\n]*\|}msx, "$name is in the API table" );
+    ( my $base = $name ) =~ s{_f32\z}{}msx;
+    like( $document, qr{^\|[^\n]*`\Q$base\E`[^\n]*\|}msx, "$name is in the API table" );
 }
 
 done_testing;
