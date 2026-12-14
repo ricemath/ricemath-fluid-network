@@ -100,7 +100,7 @@ func TestDocsReadmeSectionsInOrder(t *testing.T) {
 
 // docsPairs gives each go block of the page with the text block that follows it.
 func docsPairs(text string) [][2]string {
-	re := regexp.MustCompile("(?s)```go\n(.*?)```\n\n```text\n(.*?)```")
+	re := regexp.MustCompile("(?s)```go\n(package main\n.*?)```\n\n```text\n(.*?)```")
 	var out [][2]string
 	for _, m := range re.FindAllStringSubmatch(text, -1) {
 		out = append(out, [2]string{m[1], m[2]})
