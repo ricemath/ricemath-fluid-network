@@ -5,6 +5,7 @@ use Test2::V0;
 use Carp                         qw(croak);
 use Cwd                          qw(abs_path);
 use File::Spec                   ();
+use File::Temp                   ();
 use FindBin                      ();
 use Math::RiceMath::FluidNetwork ();
 
@@ -43,9 +44,28 @@ for my $index ( 0 .. $#want ) {
     is( $got[$index], $want[$index], 'example output line ' . ( $index + 1 ) );
 }
 
+# Given each Perl block of the page that a text block follows, when it runs, then it prints the text block.
+my $perl_open  = qr{^```perl\n(.*?)^```\n}msx;
+my $marker_cmt = qr{(?:\n<!--[^\n]*-->)?\n}msx;
+my $text_block = qr{```text\n(.*?)^```$}msx;
+my @pairs      = $document =~ m{$perl_open$marker_cmt$text_block}gmsx;
+ok( @pairs >= 50, 'the page has a runnable example for each function' );
+while ( my ( $code, $shown ) = splice @pairs, 0, 2 ) {
+    my $file = File::Temp->new( SUFFIX => '.pl' );
+    print {$file} $code or croak "temp file: $!";
+    close $file         or croak "temp file: $!";
+    open my $run, '-|', $^X, '-I' . File::Spec->catdir( $perl_dir, 'lib' ), $file->filename
+        or croak "example: $!";
+    my $printed = do { local $/ = undef; <$run> };
+    ok( close($run), 'page example runs' );
+    is( $printed, $shown, 'page example prints the text block that follows it' );
+}
+
 # Given the exported API, when the document is checked, then every name has a table entry.
+# A single-precision name (`_f32`) shares the table row of its double-precision name.
 for my $name (@Math::RiceMath::FluidNetwork::EXPORT_OK) {
-    like( $document, qr{^\|[^\n]*`\Q$name\E`[^\n]*\|}msx, "$name is in the API table" );
+    ( my $base = $name ) =~ s{_f32\z}{}msx;
+    like( $document, qr{^\|[^\n]*`\Q$base\E`[^\n]*\|}msx, "$name is in the API table" );
 }
 
 done_testing;
