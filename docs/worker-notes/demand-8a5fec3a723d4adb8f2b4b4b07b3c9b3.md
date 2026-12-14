@@ -5,3 +5,4 @@ Baseline: all three AUnit tests and seven gate regression tests passed. Consolid
 GNAT rejects a nested SPARK-On unit inside a SPARK-Off package. Kept errors independent and consolidated lint rules in the GPR Check package instead; focused rebuild next.
 Focused validation passed: three AUnit cases and seven gate regressions. Six logical Ada units remain; running the full gate.
 The full gate found its source inspection counted skip text in embedded assertions. Replaced those assertion literals with one shared prefix; kept the five operational skip paths unchanged.
+Full gate stops at the existing prerequisite regression that prohibits tool-based skips, including the Ada skips required by this packet. Its .github test path is outside scope; running all Ada steps separately before recording the owner question.
