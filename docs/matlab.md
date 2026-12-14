@@ -429,7 +429,7 @@ fprintf('%.12g\n', result);
 ```
 
 ```text
-
+134
 ```
 
 - **Method:** The number of junctions squared, plus the number of junctions, plus two times the number of pipes.
