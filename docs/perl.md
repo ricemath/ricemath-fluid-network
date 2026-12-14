@@ -738,7 +738,9 @@ factor=1.200000
 | `net` | hash ref | see fields | the network: junctions (elevation in m, demand in m^3/s), fixed-head nodes (head in m) and pipes | All values are finite and the pipe data are valid. |
 | `loss` | code ref | see fields | a function that gives `[h, dh/dq]` for a pipe and a flow, for example one that calls `pipe_loss` | none stated |
 | `options` | hash ref | see fields | the stop rule | `tolerance` is finite and more than 0. `max_iterations` is 1 or more. |
-| buffers, results | hash refs | see fields | `work`, `heads`, `flows`: buffers that you own. `work` holds at least `work_len` values. `heads` holds one value for each junction. `flows` holds one value for each pipe. | Sizes as the types say. |
+| `work` | array ref | none | `work` holds at least `work_len` values | Length as the meaning says. |
+| `heads` | array ref | m | `heads` holds one value for each junction | Length as the meaning says. |
+| `flows` | array ref | m^3/s | `flows` holds one value for each pipe | Length as the meaning says. |
 
 - **Result:** type ``{iterations, change}`; updates work, heads and flows`. The heads in m and the flows in m^3/s in your buffers, with the number of rounds and the last change. The result is a hash ref with `iterations` and `change`.
 - **Errors:**
