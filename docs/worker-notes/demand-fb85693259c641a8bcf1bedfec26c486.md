@@ -30,3 +30,4 @@ MATLAB tests completed: 2826 bound fixture rows replayed with zero differences. 
 Excel checks exposed that placing /usr/bin first selected Node without TypeScript support. Restore the normal Node selection and override only Git through a temporary bin directory; rerun the gate with both writable caches.
 Final gate rerun uses the normal TypeScript-capable Node, overrides only Git, and uses writable caches. Workflow regression and release safeguards pass again.
 Final rerun passed Rust, documentation and Go checks and reached standalone Go verification with no new failure.
+Final rerun passed C, Python, WebAssembly and all Node package checks; Perl validation is in progress with the normal Node path preserved.
