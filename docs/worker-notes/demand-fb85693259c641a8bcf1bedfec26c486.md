@@ -28,3 +28,4 @@ MATLAB gateway lint and build passed. Octave tests are running; Excel and XLL ch
 MATLAB tests replayed 2826 native cases across 31 functions and completed local package installation; remaining fixture replay is running.
 MATLAB tests completed: 2826 bound fixture rows replayed with zero differences. Excel checks are running next.
 Excel checks exposed that placing /usr/bin first selected Node without TypeScript support. Restore the normal Node selection and override only Git through a temporary bin directory; rerun the gate with both writable caches.
+Final gate rerun uses the normal TypeScript-capable Node, overrides only Git, and uses writable caches. Workflow regression and release safeguards pass again.
