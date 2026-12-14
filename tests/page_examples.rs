@@ -8,7 +8,11 @@ use ricemath_fluid_network::{darcy, demand, headloss, manning, minor, pump, tank
 /// One example: function name, MATLAB arguments and Excel arguments.
 const SPECS: &[(&str, &str, &str)] = &[
     ("emitter_flow", "0.5, 0.5, 20", "0.5,0.5,20"),
-    ("pressure_demand", "0.02, 0, 20, 15, 0.5", "0.02,0,20,15,0.5"),
+    (
+        "pressure_demand",
+        "0.02, 0, 20, 15, 0.5",
+        "0.02,0,20,15,0.5",
+    ),
     ("reynolds", "0.1, 0.2, 0.000001", "0.1,0.2,0.000001"),
     ("darcy_friction_factor", "100000, 0.001", "100000,0.001"),
     (
@@ -20,9 +24,17 @@ const SPECS: &[(&str, &str, &str)] = &[
     ("churchill_friction_factor", "100000, 0.001", "100000,0.001"),
     ("haaland_friction_factor", "100000, 0.001", "100000,0.001"),
     ("hazen_williams_resistance", "100, 0.2, 130", "100,0.2,130"),
-    ("hazen_williams_loss", "0.1, 100, 0.2, 130", "0.1,100,0.2,130"),
+    (
+        "hazen_williams_loss",
+        "0.1, 100, 0.2, 130",
+        "0.1,100,0.2,130",
+    ),
     ("work_len", "10, 12", "10,12"),
-    ("manning_loss", "0.05, 100, 0.2, 0.013", "0.05,100,0.2,0.013"),
+    (
+        "manning_loss",
+        "0.05, 100, 0.2, 0.013",
+        "0.05,100,0.2,0.013",
+    ),
     ("minor_loss", "0.05, 0.2, 2", "0.05,0.2,2"),
     ("pump_curve_one_point", "0.05, 50", "0.05,50"),
     (
@@ -31,16 +43,25 @@ const SPECS: &[(&str, &str, &str)] = &[
         "{0,60;0.05,50;0.1,30}",
     ),
     ("pump_gain", "[60, 1000, 2], 1, 0.05", "{60,1000,2},1,0.05"),
-    ("pump_flow_at_head", "[60, 1000, 2], 1, 55", "{60,1000,2},1,55"),
+    (
+        "pump_flow_at_head",
+        "[60, 1000, 2], 1, 55",
+        "{60,1000,2},1,55",
+    ),
     ("tank_area", "TANK", "{0,1,0,5,2}"),
     ("tank_volume", "TANK, 2", "{0,1,0,5,2},2"),
     ("tank_step", "TANK, 1, 0.01, 60", "{0,1,0,5,2},1,0.01,60"),
     ("tank_fill_time", "TANK, 1, 0.01", "{0,1,0,5,2},1,0.01"),
-    ("pattern_factor", "[1, 2, 0.5], 3600, 3600", "{1,2,0.5},3600,3600"),
+    (
+        "pattern_factor",
+        "[1, 2, 0.5], 3600, 3600",
+        "{1,2,0.5},3600,3600",
+    ),
 ];
 
 /// The MATLAB text of the tank struct.
-const TANK: &str = "struct('elevation', 0, 'init_level', 1, 'min_level', 0, 'max_level', 5, 'diameter', 2)";
+const TANK: &str =
+    "struct('elevation', 0, 'init_level', 1, 'min_level', 0, 'max_level', 5, 'diameter', 2)";
 
 /// Give the numbers of an argument text, in order. Names are skipped.
 fn numbers(text: &str) -> Vec<f64> {
@@ -124,7 +145,10 @@ fn compute(name: &str, a: &[f64]) -> Vec<f64> {
 /// The decimal exponent of a number after rounding to 12 digits.
 fn exponent(v: f64) -> i32 {
     let text = format!("{v:.11e}");
-    text.rsplit('e').next().and_then(|e| e.parse().ok()).unwrap_or(0)
+    text.rsplit('e')
+        .next()
+        .and_then(|e| e.parse().ok())
+        .unwrap_or(0)
 }
 
 /// Format as the C format `%.12g` does, for exponents -4 to 11.
@@ -165,7 +189,11 @@ fn fmt_p(v: f64) -> String {
 /// The MATLAB output of an example: one value on each line.
 fn matlab_output(name: &str, args: &str) -> String {
     let nums = numbers(&args.replace(TANK, &format!("{TANK_NUMBERS}")));
-    compute(name, &nums).iter().map(|v| fmt_g(*v)).collect::<Vec<_>>().join("\n")
+    compute(name, &nums)
+        .iter()
+        .map(|v| fmt_g(*v))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The numbers of the tank struct, as text.
@@ -173,7 +201,11 @@ const TANK_NUMBERS: &str = "0, 1, 0, 5, 2";
 
 /// The Excel output of an example: values in the spill columns are joined with `|`.
 fn excel_output(name: &str, args: &str) -> String {
-    compute(name, &numbers(args)).iter().map(|v| fmt_p(*v)).collect::<Vec<_>>().join(" | ")
+    compute(name, &numbers(args))
+        .iter()
+        .map(|v| fmt_p(*v))
+        .collect::<Vec<_>>()
+        .join(" | ")
 }
 
 /// The text of the MATLAB example of a function.
@@ -209,7 +241,10 @@ fn matlab_page_examples_equal_the_core() {
     let page = std::fs::read_to_string("docs/matlab.md").unwrap_or_default();
     for (name, margs, _) in SPECS {
         let block = matlab_block(name, margs);
-        assert!(page.contains(&block), "docs/matlab.md: the example of {name} differs");
+        assert!(
+            page.contains(&block),
+            "docs/matlab.md: the example of {name} differs"
+        );
     }
 }
 
@@ -218,6 +253,9 @@ fn excel_page_examples_equal_the_core() {
     let page = std::fs::read_to_string("docs/excel.md").unwrap_or_default();
     for (name, _, eargs) in SPECS {
         let line = excel_line(name, eargs);
-        assert!(page.contains(&line), "docs/excel.md: the example of {name} differs");
+        assert!(
+            page.contains(&line),
+            "docs/excel.md: the example of {name} differs"
+        );
     }
 }
