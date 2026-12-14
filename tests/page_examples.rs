@@ -2,7 +2,7 @@
 //! The MATLAB and Excel bindings call the same core in `f64`; the two pages show its values.
 //! Set `RICEMATH_PAGE_PRINT=1` and run with `--nocapture` to print the example lines of the pages.
 
-use ricemath_fluid_network::model::Tank;
+use ricemath_fluid_network::model::{self, Tank};
 use ricemath_fluid_network::{darcy, demand, headloss, manning, minor, pump, tank};
 
 /// One example: function name, MATLAB arguments and Excel arguments.
@@ -135,6 +135,15 @@ fn compute(name: &str, a: &[f64]) -> Vec<f64> {
         "pattern_factor" => {
             let n = a.len().saturating_sub(2);
             tank::pattern_factor(&a[..n], x(n), x(n + 1)).map(|v| vec![v])
+        }
+        "work_len" => {
+            let count = |v: f64| format!("{v}").parse::<usize>().unwrap_or(0);
+            Ok(vec![
+                model::work_len(count(x(0)), count(x(1)))
+                    .to_string()
+                    .parse()
+                    .unwrap_or(f64::NAN),
+            ])
         }
         _ => Ok(Vec::new()),
     };
