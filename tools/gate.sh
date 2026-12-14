@@ -447,7 +447,7 @@ else
 fi
 step "Ada: gnatcheck"
 if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; then
-  nice -n 10 gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out -rules -from=ada/gnatcheck.rules
+  nice -n 10 gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out
 else
   echo "SKIPPED: gnatcheck"
 fi

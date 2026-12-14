@@ -10,4 +10,9 @@ library project Ricemath_Fluid_Network is
         ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
          "-gnaty", "-ffp-contract=off", "-O1");
    end Compiler;
+   package Check is
+      for Default_Switches ("Ada") use
+        ("-rules", "+RGOTO_Statements", "+RAbort_Statements",
+         "+RRecursive_Subprograms", "+RMetrics_Cyclomatic_Complexity:20");
+   end Check;
 end Ricemath_Fluid_Network;

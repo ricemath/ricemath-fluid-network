@@ -8,6 +8,7 @@ with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
+with Ricemath_Fluid_Network_Errors;
 
 procedure Run_Tests is
    package Foundation_Tests is
@@ -40,7 +41,7 @@ procedure Run_Tests is
          File  : Ada.Text_IO.File_Type;
          Found : Boolean := False;
       begin
-         --  Given Cargo.toml, when Version is read, then both instances match it.
+         --  Given Cargo.toml, when Version is read, then both types match.
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
          while not Ada.Text_IO.End_Of_File (File) loop
             declare
@@ -64,7 +65,7 @@ procedure Run_Tests is
       procedure Error_Text_Matches_Rust (Test : in out Case_Type) is
          pragma Unreferenced (Test);
       begin
-         --  Given each error, when formatted, then its Rust Display text is kept.
+         --  Given each error, when formatted, then its Rust text is kept.
          Assert
            (Text
               ((Kind   => Invalid_Input,
