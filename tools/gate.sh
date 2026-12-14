@@ -402,25 +402,19 @@ if command -v gprbuild >/dev/null 2>&1; then
 else
   echo "SKIPPED: gprbuild"
 fi
-step "Ada: gnatformat --check"
-if command -v gprbuild >/dev/null 2>&1 && command -v gnatformat >/dev/null 2>&1; then
-  nice -n 10 gnatformat --check ada/src/*.ad? ada/tests/*.ad?
-else
-  echo "SKIPPED: gnatformat"
-fi
-step "Ada: gnatcheck"
-if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; then
-  nice -n 10 gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out
-else
-  echo "SKIPPED: gnatcheck"
-fi
-step "Ada: SPARK silver proof, level 2"
-if command -v gprbuild >/dev/null 2>&1 && command -v gnatprove >/dev/null 2>&1; then
-  nice -n 10 gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
-    --mode=silver --checks-as-errors=on --warnings=error
-else
-  echo "SKIPPED: gnatprove"
-fi
+for ada_tool in gnatformat gnatcheck gnatprove; do
+  step "Ada: $ada_tool"
+  if ! command -v gprbuild >/dev/null 2>&1 || ! command -v "$ada_tool" >/dev/null 2>&1; then
+    echo "SKIPPED: $ada_tool"
+    continue
+  fi
+  case "$ada_tool" in
+    gnatformat) nice -n 10 gnatformat --check ada/src/*.ad? ada/tests/*.ad? ;;
+    gnatcheck) nice -n 10 gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out ;;
+    gnatprove) nice -n 10 gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
+      --mode=silver --checks-as-errors=on --warnings=error ;;
+  esac
+done
 step "Ada: AUnit tests for Float and Long_Float"
 if ! command -v gprbuild >/dev/null 2>&1 || \
    ! gprls -P ada/tests/tests.gpr >/dev/null 2>&1; then

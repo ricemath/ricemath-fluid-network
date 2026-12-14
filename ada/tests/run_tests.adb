@@ -53,40 +53,31 @@ procedure Run_Tests is
             "version missing or instances differ");
       end Version;
 
+      procedure Match (Error : Error_Status; Expected : String);
+      procedure Match (Error : Error_Status; Expected : String) is
+      begin
+         Assert (Text (Error) = Expected, "error text differs from Rust");
+      end Match;
       procedure Errors (Test : in out Case_Type) is
          pragma Unreferenced (Test);
       begin
          --  Given each error, when formatted, then its Rust text is kept.
-         Assert
-           (Text ((Kind => Invalid_Input, Name => Name, Reason => Reason))
-            = "invalid input l: r",
-            "input");
-         Assert
-           (Text ((Kind => Singular, Junction => 4))
-            = "singular: junction 4 has no path to a fixed-head node",
-            "pivot");
-         Assert
-           (Text ((Kind => No_Convergence, Iterations => 7))
-            = "no convergence after 7 iterations",
-            "iterations");
-         Assert
-           (Text ((Kind => No_Value, Reason => Reason)) = "no value: r",
-            "result");
-         Assert
-           (Text ((Kind => Parse, Line => 3, Reason => Reason))
-            = "parse error at line 3: r",
-            "parse");
-         Assert
-           (Text ((Kind => Singular, Junction => 0))
-            = "singular: junction 0 has no path to a fixed-head node",
-            "zero");
-         Assert
-           (Text ((Kind => No_Convergence, Iterations => Natural'Last))
-            = "no convergence after"
-              & Natural'Image (Natural'Last)
-              & " iterations",
-            "large index");
-         Assert (Text ((Kind => Success)) = "", "success");
+         Match ((Invalid_Input, Reason, Name), "invalid input l: r");
+         Match
+           ((Singular, 4),
+            "singular: junction 4 has no path to a fixed-head node");
+         Match ((No_Convergence, 7), "no convergence after 7 iterations");
+         Match ((No_Value, Reason), "no value: r");
+         Match ((Parse, Reason, 3), "parse error at line 3: r");
+         Match
+           ((Singular, 0),
+            "singular: junction 0 has no path to a fixed-head node");
+         Match
+           ((No_Convergence, Natural'Last),
+            "no convergence after"
+            & Natural'Image (Natural'Last)
+            & " iterations");
+         Match ((Kind => Success), "");
       end Errors;
 
       generic
@@ -97,6 +88,7 @@ procedure Run_Tests is
       procedure Check_Constants is
          package Model is new Ricemath_Fluid_Network (Real);
          use Model;
+         procedure Check (Actual, Expected : Real);
          procedure Check (Actual, Expected : Real) is
          begin
             Assert (Actual = Expected, "constant differs from Rust");
