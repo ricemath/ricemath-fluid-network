@@ -61,7 +61,9 @@ func TestReadmeExamplesRun(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(pair[1]), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			out, err := exec.Command("go", "run", "./"+filepath.ToSlash(dir)).CombinedOutput()
+			cmd := exec.Command("go", "run", ".")
+			cmd.Dir = dir
+			out, err := cmd.CombinedOutput()
 			if err != nil {
 				t.Fatalf("go run failed: %v\n%s", err, out)
 			}
