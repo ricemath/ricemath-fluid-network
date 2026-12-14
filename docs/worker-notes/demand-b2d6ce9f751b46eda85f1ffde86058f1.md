@@ -12,3 +12,4 @@ Optimized no_std batch tests pass (8 tests, 0.01 s). Final kernel review removed
 The full gate is still compiling workspace tests without a new diagnostic. All focused checks passed; continue waiting for gate completion, then verify the final buffer-copy edit through the gate.
 No new gate output during the workspace-test build. The remaining work is full-gate verification; implementation, specifications, pages, candidate rationale and both float-type tests are complete.
 The gate found a README function-index requirement in tests/doc_examples.rs. Added unit/method rows for all three new exports. Workspace tests passed through batch, Darcy and demand before that documentation test; rerun the gate with the corrected index.
+README index regression passes (18 tests). The final gate rerun has passed the source, fixture, specification, documentation and formatting checks; workspace linting is running on the final kernel.
