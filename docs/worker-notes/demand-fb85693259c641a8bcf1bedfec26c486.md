@@ -5,3 +5,4 @@ Run the focused Rust workflow tests and tools/gate.sh to verify the result.
 Reproduced the retired-runner check failure and a failing Rust regression test for the native macOS target/runner pairs.
 Changed the Intel target to macos-15-intel and the Arm target to macos-15, consistent with the existing wheel workflow; next run focused tests and the gate.
 All five focused Rust workflow tests pass; the full gate passed the previously failing retired-runner stage and is running its remaining checks.
+- 2026-12-14T18:34:38Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/worker-notes/demand-fb85693259c641a8bcf1bedfec26c486.md.
