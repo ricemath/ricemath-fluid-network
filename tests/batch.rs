@@ -13,7 +13,6 @@ macro_rules! batch_tests {
             use super::*;
             fn check<T: Float, B: PartialEq + core::fmt::Debug>(bits: impl Fn(T) -> B + Copy) {
                 assert_eq!(batch_kernel(), "scalar");
-                let convert = $convert;
                 let rows: Vec<_> = common::rows::<T>()
                     .into_iter()
                     .filter(|r| r.function == stringify!($scalar))
@@ -35,8 +34,8 @@ macro_rules! batch_tests {
                         $batch(&x, &y, &z, &mut out).unwrap();
                         for (lane, [x, y, z]) in out.into_iter().zip(inputs) {
                             assert_eq!(
-                                lane.map(|v| convert(v).map(bits)),
-                                $scalar(x, y, z).map(|v| convert(v).map(bits))
+                                lane.map(|v| ($convert)(v).map(bits)),
+                                $scalar(x, y, z).map(|v| ($convert)(v).map(bits))
                             );
                         }
                     }
@@ -52,8 +51,8 @@ macro_rules! batch_tests {
                         $batch(&x, &y, &z, &mut out).unwrap();
                         for i in 0..200 {
                             assert_eq!(
-                                out[i].map(|v| convert(v).map(bits)),
-                                $scalar(x[i], y[i], z[i]).map(|v| convert(v).map(bits))
+                                out[i].map(|v| ($convert)(v).map(bits)),
+                                $scalar(x[i], y[i], z[i]).map(|v| ($convert)(v).map(bits))
                             );
                         }
                     }
@@ -92,8 +91,9 @@ macro_rules! batch_tests {
                         &mut out,
                     )
                     .unwrap();
-                    out[0]
-                        .map(|v| common::at(convert(v), if $offset == 0 { T::ZERO } else { a[0] }))
+                    out[0].map(|v| {
+                        common::at(($convert)(v), if $offset == 0 { T::ZERO } else { a[0] })
+                    })
                 });
                 assert!(report.counts().0 > 0);
             }

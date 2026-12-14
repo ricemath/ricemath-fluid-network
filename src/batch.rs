@@ -27,15 +27,12 @@ pub enum BatchError {
 
 impl fmt::Display for BatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Length {
-                name,
-                expected,
-                actual,
-            } => {
-                write!(f, "batch length {name}: expected {expected}, got {actual}")
-            }
-        }
+        let Self::Length {
+            name,
+            expected,
+            actual,
+        } = self;
+        write!(f, "batch length {name}: expected {expected}, got {actual}")
     }
 }
 
@@ -81,7 +78,7 @@ pub fn reynolds_batch<T: Float>(
         [q, diameter, viscosity],
         ["diameter", "viscosity"],
         output,
-        |[q, d, v]| reynolds(q, d, v),
+        reynolds,
     )
 }
 
@@ -107,7 +104,5 @@ pub fn minor_loss_batch<T: Float>(
     k: &[T],
     output: &mut [Result<[T; 2], Error>],
 ) -> Result<(), BatchError> {
-    kernel::run([q, diameter, k], ["diameter", "k"], output, |[q, d, k]| {
-        minor_loss(q, d, k)
-    })
+    kernel::run([q, diameter, k], ["diameter", "k"], output, minor_loss)
 }

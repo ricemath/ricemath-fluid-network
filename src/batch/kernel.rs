@@ -7,7 +7,7 @@ pub(super) fn run<T: Float, V: Copy>(
     [q, second, third]: [&[T]; 3],
     [second_name, third_name]: [&'static str; 2],
     output: &mut [Result<V, Error>],
-    scalar: impl Fn([T; 3]) -> Result<V, Error>,
+    scalar: impl Fn(T, T, T) -> Result<V, Error>,
 ) -> Result<(), BatchError> {
     let expected = q.len();
     for (name, actual) in [
@@ -33,9 +33,11 @@ pub(super) fn run<T: Float, V: Copy>(
         .zip(output.chunks_mut(64))
     {
         for (((&q, &second), &third), lane) in q.iter().zip(second).zip(third).zip(&mut lanes) {
-            *lane = scalar([q, second, third]);
+            *lane = scalar(q, second, third);
         }
-        output.copy_from_slice(&lanes[..output.len()]);
+        for (out, lane) in output.iter_mut().zip(&lanes) {
+            *out = *lane;
+        }
     }
     Ok(())
 }
