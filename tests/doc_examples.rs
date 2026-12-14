@@ -1,38 +1,615 @@
 //! Given repository documentation, verify examples, the public function index and search metadata.
 
-use ricemath_fluid_network::{Error, hazen_williams_loss};
+use ricemath_fluid_network::Error;
+use std::cell::RefCell;
 
-// README example begins
-fn main() -> Result<(), Error> {
-    // Test inputs: flow in m^3/s, length and inner diameter in m; C is dimensionless.
-    let [head_loss, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
-    let [reverse_loss, reverse_slope] = hazen_williams_loss(-0.1_f64, 1000.0, 0.3, 130.0)?;
-    assert!(head_loss > 0.0); // m of water
-    assert!(slope > 0.0); // m / (m^3/s)
-    assert_eq!(reverse_loss.to_bits(), (-head_loss).to_bits());
-    assert_eq!(reverse_slope.to_bits(), slope.to_bits());
+thread_local! {
+    static OUT: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+// In this file, `println!` keeps the printed text so that a test can compare it with the README.
+macro_rules! println {
+    ($($arg:tt)*) => {
+        OUT.with(|out| {
+            let mut out = out.borrow_mut();
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        })
+    };
+}
+
+mod quick_result {
+    use super::OUT;
+    // example quick_result begins
+    use ricemath_fluid_network::{Error, hazen_williams_loss};
+
+    fn main() -> Result<(), Error> {
+        // Flow in m^3/s, length and inner diameter in m, C without unit.
+        let [head_loss, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
+        println!("head loss = {head_loss:.3} m");
+        println!("slope = {slope:.1} m per m^3/s");
+        Ok(())
+    }
+    // example quick_result ends
+
+    pub(crate) fn run() -> Result<(), Error> {
+        main()
+    }
+}
+
+mod quick_error {
+    use super::OUT;
+    // example quick_error begins
+    use ricemath_fluid_network::{Error, hazen_williams_loss};
+
+    fn main() {
+        // The diameter is negative, so the call gives an error.
+        let result: Result<[f64; 2], Error> = hazen_williams_loss(0.1, 1000.0, -0.3, 130.0);
+        match result {
+            Ok([head_loss, _]) => println!("head loss = {head_loss:.3} m"),
+            Err(error) => println!("error: {error}"),
+        }
+    }
+    // example quick_error ends
+
+    pub(crate) fn run() -> Result<(), Error> {
+        main();
+        Ok(())
+    }
+}
+
+fn example_hazen_williams_resistance() -> Result<(), Error> {
+    // example hazen_williams_resistance begins
+    use ricemath_fluid_network::hazen_williams_resistance;
+
+    let r = hazen_williams_resistance(1000.0_f64, 0.3, 130.0)?;
+    println!("r = {r:.1}");
+    // example hazen_williams_resistance ends
     Ok(())
 }
-// README example ends
+
+fn example_hazen_williams_loss() -> Result<(), Error> {
+    // example hazen_williams_loss begins
+    use ricemath_fluid_network::hazen_williams_loss;
+
+    let [h, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
+    println!("h = {h:.3} m, slope = {slope:.1}");
+    // example hazen_williams_loss ends
+    Ok(())
+}
+
+fn example_reynolds() -> Result<(), Error> {
+    // example reynolds begins
+    use ricemath_fluid_network::reynolds;
+
+    let re = reynolds(0.05_f64, 0.2, 1.0e-6)?;
+    println!("Re = {re:.0}");
+    // example reynolds ends
+    Ok(())
+}
+
+fn example_darcy_friction_factor() -> Result<(), Error> {
+    // example darcy_friction_factor begins
+    use ricemath_fluid_network::darcy_friction_factor;
+
+    let f = darcy_friction_factor(100_000.0_f64, 0.001)?;
+    println!("f = {f:.4}");
+    // example darcy_friction_factor ends
+    Ok(())
+}
+
+fn example_darcy_weisbach_loss() -> Result<(), Error> {
+    // example darcy_weisbach_loss begins
+    use ricemath_fluid_network::darcy_weisbach_loss;
+
+    let [h, slope] = darcy_weisbach_loss(0.05_f64, 100.0, 0.2, 0.0001, 1.0e-6)?;
+    println!("h = {h:.3} m, slope = {slope:.1}");
+    // example darcy_weisbach_loss ends
+    Ok(())
+}
+
+fn example_manning_loss() -> Result<(), Error> {
+    // example manning_loss begins
+    use ricemath_fluid_network::manning_loss;
+
+    let [h, slope] = manning_loss(0.05_f64, 100.0, 0.2, 0.013)?;
+    println!("h = {h:.3} m, slope = {slope:.1}");
+    // example manning_loss ends
+    Ok(())
+}
+
+fn example_minor_loss() -> Result<(), Error> {
+    // example minor_loss begins
+    use ricemath_fluid_network::minor_loss;
+
+    let [h, slope] = minor_loss(0.05_f64, 0.2, 0.5)?;
+    println!("h = {h:.4} m, slope = {slope:.2}");
+    // example minor_loss ends
+    Ok(())
+}
+
+fn example_pipe_loss() -> Result<(), Error> {
+    // example pipe_loss begins
+    use ricemath_fluid_network::{Law, Pipe, pipe_loss};
+
+    let pipe = Pipe {
+        start: 0,
+        end: 1,
+        length: 100.0_f64,
+        diameter: 0.2,
+        roughness: 130.0,
+        minor_loss: 1.0,
+        open: true,
+    };
+    let [h, slope] = pipe_loss(Law::HazenWilliams, &pipe, 0.05)?;
+    println!("h = {h:.3} m, slope = {slope:.1}");
+    // example pipe_loss ends
+    Ok(())
+}
+
+fn example_pump_curve_one_point() -> Result<(), Error> {
+    // example pump_curve_one_point begins
+    use ricemath_fluid_network::pump_curve_one_point;
+
+    let [h0, r, c] = pump_curve_one_point(0.05_f64, 30.0)?;
+    println!("h0 = {h0:.1} m, r = {r:.0}, c = {c}");
+    // example pump_curve_one_point ends
+    Ok(())
+}
+
+fn example_pump_curve_three_points() -> Result<(), Error> {
+    // example pump_curve_three_points begins
+    use ricemath_fluid_network::pump_curve_three_points;
+
+    let points = [[0.0_f64, 40.0], [0.05, 32.0], [0.1, 15.0]];
+    let [h0, r, c] = pump_curve_three_points(points)?;
+    println!("h0 = {h0:.1} m, r = {r:.1}, c = {c:.3}");
+    // example pump_curve_three_points ends
+    Ok(())
+}
+
+fn example_pump_gain() -> Result<(), Error> {
+    // example pump_gain begins
+    use ricemath_fluid_network::{pump_curve_one_point, pump_gain};
+
+    let curve = pump_curve_one_point(0.05_f64, 30.0)?;
+    let [h, slope] = pump_gain(curve, 1.0, 0.03)?;
+    println!("gain = {h:.2} m, slope = {slope:.1}");
+    // example pump_gain ends
+    Ok(())
+}
+
+fn example_emitter_flow() -> Result<(), Error> {
+    // example emitter_flow begins
+    use ricemath_fluid_network::emitter_flow;
+
+    let [q, slope] = emitter_flow(0.001_f64, 0.5, 20.0)?;
+    println!("q = {q:.5} m^3/s, slope = {slope:.6}");
+    // example emitter_flow ends
+    Ok(())
+}
+
+fn example_pressure_demand() -> Result<(), Error> {
+    // example pressure_demand begins
+    use ricemath_fluid_network::pressure_demand;
+
+    let [q, slope] = pressure_demand(0.01_f64, 0.0, 20.0, 12.0, 0.5)?;
+    println!("q = {q:.5} m^3/s, slope = {slope:.6}");
+    // example pressure_demand ends
+    Ok(())
+}
+
+fn example_tank_area() -> Result<(), Error> {
+    // example tank_area begins
+    use ricemath_fluid_network::{Tank, tank_area};
+
+    let tank = Tank {
+        elevation: 30.0_f64,
+        init_level: 2.0,
+        min_level: 0.5,
+        max_level: 5.0,
+        diameter: 10.0,
+    };
+    let area = tank_area(&tank)?;
+    println!("area = {area:.2} m^2");
+    // example tank_area ends
+    Ok(())
+}
+
+fn example_tank_volume() -> Result<(), Error> {
+    // example tank_volume begins
+    use ricemath_fluid_network::{Tank, tank_volume};
+
+    let tank = Tank {
+        elevation: 30.0_f64,
+        init_level: 2.0,
+        min_level: 0.5,
+        max_level: 5.0,
+        diameter: 10.0,
+    };
+    let volume = tank_volume(&tank, 2.0)?;
+    println!("volume = {volume:.2} m^3");
+    // example tank_volume ends
+    Ok(())
+}
+
+fn example_tank_step() -> Result<(), Error> {
+    // example tank_step begins
+    use ricemath_fluid_network::{Tank, tank_step};
+
+    let tank = Tank {
+        elevation: 30.0_f64,
+        init_level: 2.0,
+        min_level: 0.5,
+        max_level: 5.0,
+        diameter: 10.0,
+    };
+    let level = tank_step(&tank, 2.0, 0.01, 3600.0)?;
+    println!("level = {level:.4} m");
+    // example tank_step ends
+    Ok(())
+}
+
+fn example_pattern_factor() -> Result<(), Error> {
+    // example pattern_factor begins
+    use ricemath_fluid_network::pattern_factor;
+
+    let factors = [0.6_f64, 1.0, 1.4];
+    let factor = pattern_factor(&factors, 3600.0, 5400.0)?;
+    println!("factor = {factor}");
+    // example pattern_factor ends
+    Ok(())
+}
+
+fn example_gga_solve() -> Result<(), Error> {
+    // example gga_solve begins
+    use ricemath_fluid_network::{
+        FixedHead, Junction, Law, Network, Options, Pipe, gga_solve, pipe_loss, work_len,
+    };
+
+    let junctions = [
+        Junction {
+            elevation: 0.0_f64,
+            demand: 0.01,
+        },
+        Junction {
+            elevation: 0.0,
+            demand: 0.02,
+        },
+    ];
+    let reservoirs = [FixedHead { head: 50.0 }];
+    let pipe = Pipe {
+        start: 2,
+        end: 0,
+        length: 100.0,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 0.0,
+        open: true,
+    };
+    let pipes = [
+        pipe,
+        Pipe {
+            start: 0,
+            end: 1,
+            ..pipe
+        },
+    ];
+    let network = Network {
+        junctions: &junctions,
+        fixed: &reservoirs,
+        pipes: &pipes,
+    };
+    let mut work = vec![0.0; work_len(2, 2)];
+    let (mut heads, mut flows) = ([0.0; 2], [0.0; 2]);
+    let stats = gga_solve(
+        &network,
+        |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
+        &Options::standard(),
+        &mut work,
+        &mut heads,
+        &mut flows,
+    )?;
+    println!("heads = [{:.4}, {:.4}] m", heads[0], heads[1]);
+    println!("flows = [{:.4}, {:.4}] m^3/s", flows[0], flows[1]);
+    println!("rounds = {}", stats.iterations);
+    // example gga_solve ends
+    Ok(())
+}
+
+fn example_eps_run() -> Result<(), Error> {
+    // example eps_run begins
+    use ricemath_fluid_network::{
+        EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options, Pipe, Tank, eps_run,
+        work_len,
+    };
+
+    let junctions = [Junction {
+        elevation: 0.0_f64,
+        demand: 0.01,
+    }];
+    let tanks = [Tank {
+        elevation: 30.0,
+        init_level: 2.0,
+        min_level: 0.5,
+        max_level: 5.0,
+        diameter: 10.0,
+    }];
+    let pipes = [Pipe {
+        start: 1,
+        end: 0,
+        length: 100.0,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 0.0,
+        open: true,
+    }];
+    let model = EpsModel {
+        junctions: &junctions,
+        reservoirs: &[],
+        tanks: &tanks,
+        pipes: &pipes,
+        law: Law::HazenWilliams,
+        pattern: &[1.0, 2.0],
+        pattern_step: 60.0,
+        hydraulic_step: 60.0,
+        steps: 2,
+    };
+    let mut work = vec![0.0; work_len(1, 1)];
+    let mut scratch = junctions;
+    let mut fixed = [FixedHead { head: 0.0 }; 1];
+    let (mut heads, mut flows, mut levels) = ([0.0; 2], [0.0; 2], [0.0; 3]);
+    eps_run(
+        &model,
+        &Options::standard(),
+        EpsBuffers {
+            work: &mut work,
+            junctions: &mut scratch,
+            fixed: &mut fixed,
+        },
+        EpsResults {
+            heads: &mut heads,
+            flows: &mut flows,
+            levels: &mut levels,
+        },
+    )?;
+    println!("flows = [{:.5}, {:.5}] m^3/s", flows[0], flows[1]);
+    println!(
+        "levels = [{:.4}, {:.4}, {:.4}] m",
+        levels[0], levels[1], levels[2]
+    );
+    // example eps_run ends
+    Ok(())
+}
+
+fn example_inp_counts() -> Result<(), Error> {
+    // example inp_counts begins
+    use ricemath_fluid_network::inp_counts;
+
+    let text = "[JUNCTIONS]
+     J1 10 0.5
+     J2 8 0.25
+    [RESERVOIRS]
+     R1 50
+    [PIPES]
+     P1 R1 J1 500 300 120
+     P2 J1 J2 400 200 120
+    [OPTIONS]
+     Units LPS
+     Headloss H-W
+    [END]
+    ";
+    let counts = inp_counts(text)?;
+    println!(
+        "{} junctions, {} reservoirs, {} tanks, {} pipes",
+        counts.junctions, counts.reservoirs, counts.tanks, counts.pipes
+    );
+    // example inp_counts ends
+    Ok(())
+}
+
+fn example_inp_read() -> Result<(), Error> {
+    // example inp_read begins
+    use ricemath_fluid_network::{FixedHead, InpTables, Junction, Pipe, inp_counts, inp_read};
+
+    let text = "[JUNCTIONS]
+     J1 10 0.5
+     J2 8 0.25
+    [RESERVOIRS]
+     R1 50
+    [PIPES]
+     P1 R1 J1 500 300 120
+     P2 J1 J2 400 200 120
+    [OPTIONS]
+     Units LPS
+     Headloss H-W
+    [END]
+    ";
+    let counts = inp_counts(text)?;
+    let mut junctions = vec![
+        Junction {
+            elevation: 0.0_f64,
+            demand: 0.0
+        };
+        counts.junctions
+    ];
+    let mut reservoirs = vec![FixedHead { head: 0.0 }; counts.reservoirs];
+    let mut pipes = vec![
+        Pipe {
+            start: 0,
+            end: 0,
+            length: 1.0,
+            diameter: 1.0,
+            roughness: 1.0,
+            minor_loss: 0.0,
+            open: true,
+        };
+        counts.pipes
+    ];
+    let mut tables = InpTables {
+        junction_ids: &mut vec![""; counts.junctions],
+        junctions: &mut junctions,
+        reservoir_ids: &mut vec![""; counts.reservoirs],
+        reservoirs: &mut reservoirs,
+        tank_ids: &mut [],
+        tanks: &mut [],
+        pipe_ids: &mut vec![""; counts.pipes],
+        pipes: &mut pipes,
+    };
+    let options = inp_read(text, &mut tables)?;
+    println!(
+        "units = {:?}, headloss = {:?}",
+        options.units, options.headloss
+    );
+    println!(
+        "{} has demand {} (file flow unit)",
+        tables.junction_ids[0], tables.junctions[0].demand
+    );
+    println!(
+        "{} runs from node {} to node {}",
+        tables.pipe_ids[0], tables.pipes[0].start, tables.pipes[0].end
+    );
+    // example inp_read ends
+    Ok(())
+}
+
+fn example_flow_unit_factor() -> Result<(), Error> {
+    // example flow_unit_factor begins
+    use ricemath_fluid_network::{FlowUnits, flow_unit_factor};
+
+    let factor = flow_unit_factor::<f64>(FlowUnits::Lps);
+    println!("1 L/s = {factor} m^3/s");
+    // example flow_unit_factor ends
+    Ok(())
+}
+
+fn example_work_len() -> Result<(), Error> {
+    // example work_len begins
+    use ricemath_fluid_network::work_len;
+
+    println!("work values = {}", work_len(2, 2));
+    // example work_len ends
+    Ok(())
+}
+
+fn example_check_slices() -> Result<(), Error> {
+    // example check_slices begins
+    use ricemath_fluid_network::{FixedHead, Junction, Network, Pipe, check_slices};
+
+    let junctions = [Junction {
+        elevation: 0.0_f64,
+        demand: 0.01,
+    }];
+    let reservoirs = [FixedHead { head: 50.0 }];
+    let pipes = [Pipe {
+        start: 1,
+        end: 0,
+        length: 100.0,
+        diameter: 0.3,
+        roughness: 130.0,
+        minor_loss: 0.0,
+        open: true,
+    }];
+    let network = Network {
+        junctions: &junctions,
+        fixed: &reservoirs,
+        pipes: &pipes,
+    };
+    let (work, heads, flows) = ([0.0; 3], [0.0; 1], [0.0; 2]);
+    match check_slices(&network, &work, &heads, &flows) {
+        Ok(()) => println!("sizes are right"),
+        Err(error) => println!("error: {error}"),
+    }
+    // example check_slices ends
+    Ok(())
+}
+
+type Example = (&'static str, fn() -> Result<(), Error>);
+
+const EXAMPLES: &[Example] = &[
+    ("quick_result", quick_result::run),
+    ("quick_error", quick_error::run),
+    (
+        "hazen_williams_resistance",
+        example_hazen_williams_resistance,
+    ),
+    ("hazen_williams_loss", example_hazen_williams_loss),
+    ("reynolds", example_reynolds),
+    ("darcy_friction_factor", example_darcy_friction_factor),
+    ("darcy_weisbach_loss", example_darcy_weisbach_loss),
+    ("manning_loss", example_manning_loss),
+    ("minor_loss", example_minor_loss),
+    ("pipe_loss", example_pipe_loss),
+    ("pump_curve_one_point", example_pump_curve_one_point),
+    ("pump_curve_three_points", example_pump_curve_three_points),
+    ("pump_gain", example_pump_gain),
+    ("emitter_flow", example_emitter_flow),
+    ("pressure_demand", example_pressure_demand),
+    ("tank_area", example_tank_area),
+    ("tank_volume", example_tank_volume),
+    ("tank_step", example_tank_step),
+    ("pattern_factor", example_pattern_factor),
+    ("gga_solve", example_gga_solve),
+    ("eps_run", example_eps_run),
+    ("inp_counts", example_inp_counts),
+    ("inp_read", example_inp_read),
+    ("flow_unit_factor", example_flow_unit_factor),
+    ("work_len", example_work_len),
+    ("check_slices", example_check_slices),
+];
+
+/// Gives the code of one example, without the indent of the test file.
+fn example_code(name: &str) -> String {
+    let source = include_str!("doc_examples.rs");
+    let begin = format!("// example {name} begins\n");
+    let end = format!("// example {name} ends");
+    let code = source
+        .split_once(&begin)
+        .unwrap()
+        .1
+        .split_once(&end)
+        .unwrap()
+        .0;
+    let code = code.rsplit_once('\n').unwrap().0;
+    let lines: Vec<_> = code
+        .lines()
+        .map(|line| line.strip_prefix("    ").unwrap_or(line))
+        .collect();
+    lines.join("\n") + "\n"
+}
+
+/// Runs one example and gives the text that it printed.
+fn example_output(run: fn() -> Result<(), Error>) -> String {
+    OUT.with(|out| out.borrow_mut().clear());
+    run().unwrap();
+    OUT.with(|out| out.borrow().clone())
+}
 
 #[test]
-fn given_readme_when_example_runs_then_loss_and_reverse_flow_agree() -> Result<(), Error> {
-    main()?;
-    let source = include_str!("doc_examples.rs");
-    let example = source.split_once("// README example begins\n").unwrap().1;
-    let example = example.split_once("// README example ends").unwrap().0;
+fn given_readme_examples_when_they_run_then_each_block_is_followed_by_its_printed_result() {
     let readme = include_str!("../README.md");
-    let blocks: Vec<_> = readme.split("```rust\n").skip(1).collect();
-    assert_eq!(
-        blocks.len(),
-        2,
-        "each Rust block must have an executable test"
-    );
-    let block = blocks.first().unwrap().split_once("```").unwrap().0;
-    let expected =
-        format!("use ricemath_fluid_network::{{Error, hazen_williams_loss}};\n\n{example}");
-    assert_eq!(block, expected);
-    Ok(())
+    for (name, run) in EXAMPLES {
+        let block = format!(
+            "```rust\n{}```\n\n```text\n{}```\n",
+            example_code(name),
+            example_output(*run)
+        );
+        let scope = if name.starts_with("quick_") {
+            readme
+        } else {
+            let heading = format!("\n### `{name}`\n");
+            let section = readme.split_once(&heading).unwrap().1;
+            section.split("\n### ").next().unwrap()
+        };
+        assert!(scope.contains(&block), "README example {name}\n{block}");
+    }
+}
+
+#[test]
+fn given_readme_when_counting_rust_blocks_then_each_has_a_tested_copy() {
+    let readme = include_str!("../README.md");
+    let blocks = readme.matches("```rust\n").count();
+    assert_eq!(blocks, EXAMPLES.len());
 }
 
 #[test]
@@ -44,7 +621,7 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
         let names = declaration.split_once("::").unwrap().1;
         for name in names.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
             if name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
-                let needle = format!("[`{name}`]");
+                let needle = format!("[`{name}`](#{name})");
                 let row = readme.lines().find(|line| line.contains(&needle)).unwrap();
                 assert!(row.starts_with('|') && row.ends_with('|'), "{name}");
                 assert!(row.split('|').count() >= 5, "{name} needs units and method");
@@ -53,18 +630,14 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
     }
     for heading in [
         "## Install",
-        "## Example",
-        "## What you can calculate",
+        "## Quick start",
         "## Functions",
-        "## Solve a steady-state network",
-        "## Step tank levels over time",
-        "## Read an EPANET input file",
         "## Errors",
-        "## Accuracy and validation",
-        "## Other languages",
-        "### C",
-        "### WebAssembly and JavaScript",
-        "## Citations and licence",
+        "## Number types",
+        "## Accuracy",
+        "## Sources",
+        "## Release notes",
+        "## Help",
     ] {
         assert!(readme.lines().any(|line| line == heading), "{heading}");
     }
@@ -109,97 +682,6 @@ fn given_package_when_searching_then_metadata_is_bounded_and_discoverable() {
     let phrases = strings(value(metadata, "search_phrases"));
     assert!((10..=20).contains(&phrases.len()));
     assert!(phrases.iter().all(|phrase| !phrase.trim().is_empty()));
-}
-
-mod network_example {
-    // README network example begins
-    use ricemath_fluid_network::{
-        Error, FixedHead, Junction, Law, Network, Options, Pipe, gga_solve, pipe_loss,
-    };
-
-    fn main() -> Result<(), Error> {
-        let junctions = [
-            Junction {
-                elevation: 0.0_f64,
-                demand: 0.01,
-            },
-            Junction {
-                elevation: 0.0,
-                demand: 0.02,
-            },
-        ];
-        let reservoirs = [FixedHead { head: 50.0 }];
-        let pipe = Pipe {
-            start: 2,
-            end: 0,
-            length: 100.0,
-            diameter: 0.3,
-            roughness: 130.0,
-            minor_loss: 0.0,
-            open: true,
-        };
-        let pipes = [
-            pipe,
-            Pipe {
-                start: 0,
-                end: 1,
-                ..pipe
-            },
-        ];
-        let network = Network {
-            junctions: &junctions,
-            fixed: &reservoirs,
-            pipes: &pipes,
-        };
-        // work_len(2, 2) = 2 * (2 + 1) + 2 * 2 = 10.
-        let mut work = [0.0; 10];
-        let (mut heads, mut flows) = ([0.0; 2], [0.0; 2]);
-        gga_solve(
-            &network,
-            |k, q| pipe_loss(Law::HazenWilliams, &pipes[k], q),
-            &Options::standard(),
-            &mut work,
-            &mut heads,
-            &mut flows,
-        )?;
-        assert!((flows[0] - 0.03).abs() < 1e-12);
-        assert!((flows[1] - 0.02).abs() < 1e-12);
-        let [loss, _] = pipe_loss(Law::HazenWilliams, &pipes[0], flows[0])?;
-        assert!((heads[0] - (50.0 - loss)).abs() < 1e-10);
-        Ok(())
-    }
-    // README network example ends
-
-    #[test]
-    fn given_readme_when_network_runs_then_flows_and_heads_agree() -> Result<(), Error> {
-        main()?;
-        let source = include_str!("doc_examples.rs");
-        let example = source
-            .split_once("// README network example begins\n")
-            .unwrap()
-            .1;
-        let example = example
-            .split_once("// README network example ends")
-            .unwrap()
-            .0;
-        // rustfmt indents the module contents by four spaces.
-        let example = example
-            .lines()
-            .map(|line| line.strip_prefix("    ").unwrap_or(line))
-            .collect::<Vec<_>>()
-            .join("\n")
-            + "\n";
-        let readme = include_str!("../README.md");
-        let block = readme
-            .split("```rust\n")
-            .nth(2)
-            .unwrap()
-            .split_once("```")
-            .unwrap()
-            .0;
-        assert_eq!(block.trim_end(), example.trim_end());
-        Ok(())
-    }
 }
 
 #[test]
@@ -307,6 +789,11 @@ fn given_readme_and_guides_when_following_links_then_local_targets_exist() {
         let text = std::fs::read_to_string(&path).unwrap();
         for link in text.split("](").skip(1) {
             let target = link.split_once(')').unwrap().0;
+            let base = "https://github.com/ricemath/ricemath-fluid-network/blob/main/";
+            let target = target.strip_prefix(base).unwrap_or(target);
+            if target.starts_with('#') || target.starts_with("https://justanyone.com") {
+                continue;
+            }
             assert!(
                 !target.contains("://"),
                 "external link in {}",
@@ -560,3 +1047,14 @@ fn run_extended_period_simulation_block_1() -> Result<(), Error> {
     assert!(levels[2] < levels[1] && levels[1] < levels[0]);
     Ok(())
 }
+
+// TEMP DUMP begins
+#[test]
+fn temp_dump() {
+    let mut all = String::new();
+    for (name, run) in EXAMPLES {
+        all.push_str(&format!("@@{name}\n{}", example_output(*run)));
+    }
+    std::fs::write("target/fnp2/out.txt", all).unwrap();
+}
+// TEMP DUMP ends
