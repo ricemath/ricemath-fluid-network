@@ -161,7 +161,6 @@ def self_test() -> None:
     )
     assert check_page("p.md", good, canon, funcs) == []
     assert check_page("p.md", "no marker, nothing checked", canon, funcs) == []
-
     def bad(text: str, word: str) -> None:
         out = check_page("p.md", text, canon, funcs)
         assert any(word in x for x in out), (word, out)
