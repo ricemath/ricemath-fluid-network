@@ -1,0 +1,5 @@
+name = "ricemath_fluid_network"
+description = "Pipe network hydraulics for Ada 2022"
+version = "0.1.1"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_fluid_network.gpr"]

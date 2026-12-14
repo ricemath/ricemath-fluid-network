@@ -1,0 +1,35 @@
+package Ricemath_Fluid_Network_Errors
+  with SPARK_Mode => On
+is
+   type Status_Kind is
+     (Success, Invalid_Input, Singular, No_Convergence, No_Value, Parse);
+
+   --  Text is borrowed from caller storage. It must outlive the error value.
+   type Error_Status (Kind : Status_Kind := Success) is record
+      case Kind is
+         when Success =>
+            null;
+
+         when Invalid_Input | No_Value | Parse =>
+            Reason : not null access constant String;
+            case Kind is
+               when Invalid_Input =>
+                  Name : not null access constant String;
+
+               when Parse =>
+                  Line : Natural;
+
+               when others =>
+                  null;
+            end case;
+
+         when Singular =>
+            Junction : Natural;
+
+         when No_Convergence =>
+            Iterations : Natural;
+      end case;
+   end record;
+
+   function Text (Error : Error_Status) return String;
+end Ricemath_Fluid_Network_Errors;

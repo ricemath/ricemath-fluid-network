@@ -12,12 +12,18 @@ procedure Run_Tests is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Caller.Create
-        ("Version matches Cargo", Foundation_Tests.Version_Matches_Cargo'Access));
-      Result.Add_Test (Caller.Create
-        ("Errors match Rust", Foundation_Tests.Error_Text_Matches_Rust'Access));
-      Result.Add_Test (Caller.Create
-        ("Constants match Rust", Foundation_Tests.Constants_Match_Rust'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Version matches Cargo",
+            Foundation_Tests.Version_Matches_Cargo'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Errors match Rust",
+            Foundation_Tests.Error_Text_Matches_Rust'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Constants match Rust",
+            Foundation_Tests.Constants_Match_Rust'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
