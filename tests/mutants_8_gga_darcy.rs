@@ -98,3 +98,34 @@ fn colebrook_handles_subnormal_roughness_and_signed_zero() {
         }
     }
 }
+
+#[test]
+fn colebrook_converges_for_deterministic_exponent_samples() {
+    // Given finite inputs sampled across exponent and mantissa bits, when the
+    // checked Colebrook solver runs in either type, then the Newton guard accepts
+    // a finite positive friction and a finite nonpositive derivative.
+    let mut bits = 1_u64;
+    for _ in 0..100_000 {
+        bits ^= bits << 13;
+        bits ^= bits >> 7;
+        bits ^= bits << 17;
+        let re = f64::from_bits(bits & 0x7fef_ffff_ffff_ffff).max(4000.0);
+        let roughness = f64::from_bits(bits.rotate_left(23) % 1.0_f64.to_bits());
+        let result = colebrook_friction_factor(re, roughness);
+        let [factor, slope] = result.unwrap_or_else(|error| {
+            panic!("re={re:e}, roughness={roughness:e}: {error:?}")
+        });
+        assert!(factor.is_finite() && factor > 0.0);
+        assert!(slope.is_finite() && slope <= 0.0);
+        let bytes = bits.to_le_bytes();
+        let narrow = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+        let re = f32::from_bits(narrow & 0x7f7f_ffff).max(4000.0);
+        let roughness = f32::from_bits(narrow.rotate_left(11) % 1.0_f32.to_bits());
+        let result = colebrook_friction_factor(re, roughness);
+        let [factor, slope] = result.unwrap_or_else(|error| {
+            panic!("re={re:e}, roughness={roughness:e}: {error:?}")
+        });
+        assert!(factor.is_finite() && factor > 0.0);
+        assert!(slope.is_finite() && slope <= 0.0);
+    }
+}
