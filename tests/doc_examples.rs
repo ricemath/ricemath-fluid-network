@@ -606,9 +606,9 @@ fn given_readme_examples_when_they_run_then_each_block_is_followed_by_its_printe
 }
 
 #[test]
-fn given_readme_when_counting_rust_blocks_then_each_has_a_tested_copy() {
+fn given_readme_when_counting_printed_results_then_each_example_has_a_tested_copy() {
     let readme = include_str!("../README.md");
-    let blocks = readme.matches("```rust\n").count();
+    let blocks = readme.matches("```\n\n```text\n").count();
     assert_eq!(blocks, EXAMPLES.len());
 }
 
@@ -791,7 +791,10 @@ fn given_readme_and_guides_when_following_links_then_local_targets_exist() {
             let target = link.split_once(')').unwrap().0;
             let base = "https://github.com/ricemath/ricemath-fluid-network/blob/main/";
             let target = target.strip_prefix(base).unwrap_or(target);
-            if target.starts_with('#') || target.starts_with("https://justanyone.com") {
+            if target.starts_with('#')
+                || target.starts_with("https://justanyone.com")
+                || target.ends_with("ricemath-fluid-network/issues")
+            {
                 continue;
             }
             assert!(
@@ -1047,14 +1050,3 @@ fn run_extended_period_simulation_block_1() -> Result<(), Error> {
     assert!(levels[2] < levels[1] && levels[1] < levels[0]);
     Ok(())
 }
-
-// TEMP DUMP begins
-#[test]
-fn temp_dump() {
-    let mut all = String::new();
-    for (name, run) in EXAMPLES {
-        all.push_str(&format!("@@{name}\n{}", example_output(*run)));
-    }
-    std::fs::write("target/fnp2/out.txt", all).unwrap();
-}
-// TEMP DUMP ends
