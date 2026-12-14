@@ -7,3 +7,4 @@ Changed the Intel target to macos-15-intel and the Arm target to macos-15, consi
 All five focused Rust workflow tests pass; the full gate passed the previously failing retired-runner stage and is running its remaining checks.
 - 2026-12-14T18:34:38Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/worker-notes/demand-fb85693259c641a8bcf1bedfec26c486.md.
 The gate passed Rust, C, JavaScript, Python and shell lint checks and has reached workspace tests; no further source changes are needed so far.
+Workspace Rust tests passed the C release workflow checks, including the new regression; the gate continues through integration checks without a new failure.
