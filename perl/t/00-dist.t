@@ -48,14 +48,23 @@ if ( -f $workflow_path ) {
     local $/ = undef;
     my $workflow_text = <$workflow>;
     close $workflow or croak "cpan.yml: $!";
-    like( $workflow_text, qr/tags:\s*\['v\*',\s*'perl-v\*'\]/msx, 'workflow triggers on both tag forms' );
+    like(
+        $workflow_text,
+        qr/tags:\s*\['v\*',\s*'perl-v\*'\]/msx,
+        'workflow triggers on both tag forms'
+    );
     like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/msx, 'workflow supports manual test runs' );
     like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses cpan environment' );
-    like( $workflow_text, qr/fastapi\.metacpan\.org.*?Math-RiceMath-FluidNetwork-/msx,
-        'publish checks MetaCPAN for duplicates' );
-    like( $workflow_text,
+    like(
+        $workflow_text,
+        qr/fastapi\.metacpan\.org.*?Math-RiceMath-FluidNetwork-/msx,
+        'publish checks MetaCPAN for duplicates'
+    );
+    like(
+        $workflow_text,
         qr/if:.*github\.event_name\s*==\s*'push'.*?cpan-upload/msx,
-        'cpan-upload is restricted to tag pushes' );
+        'cpan-upload is restricted to tag pushes'
+    );
 }
 
 # $VERSION equals the version of Cargo.toml.
