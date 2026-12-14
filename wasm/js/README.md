@@ -997,6 +997,10 @@ A callback must not call the same instance again. Load a second instance for tha
 - The tests compare every result bit of the module with the native Rust build of the same formulas. No result differs.
 - This comparison shows that the module and the native build agree. It does not prove accuracy for real networks. Check the model and the results before use.
 
+The batch functions are in the Rust library only.
+
+Not in this language: batch_kernel, reynolds_batch, minor_loss_batch
+
 ## Release notes
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md).

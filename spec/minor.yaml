@@ -25,3 +25,23 @@ validation:
     what: "odd in q; linear in K; dh/dq = 2 h / q; K = 0 gives exactly 0"
     test: tests/minor.rs
 types: [f32, f64]
+
+# Rust-only slice API; scalar fixture keys and independent routes are reused.
+batch_api:
+  function: minor_loss_batch
+  module: batch
+  status: implemented
+  signature: "pub fn minor_loss_batch<T: Float>(q: &[T], diameter: &[T], k: &[T], output: &mut [Result<[T; 2], Error>]) -> Result<(), BatchError>"
+  formula: "Each lane is exactly minor_loss(q[i], diameter[i], k[i]); no arithmetic is changed."
+  range_note: "All slices have q.len() entries; zero entries are valid. Input units and rules are those of minor_loss."
+  length_error: "BatchError::Length { name, expected: q.len(), actual }; check diameter, k, output in this order before writing anything."
+  lane_error: "Preserve the full scalar Error in that output lane and continue with all other lanes."
+  storage: "At most 64 Result lanes on the stack; no allocation; no_std; f32 and f64."
+  citations:
+    - source: "Scalar specification in this file; no outside source text was read"
+      locator: "missing"
+      read: none
+  validation:
+    O: "tests/batch.rs replays the scalar oracle through a batch adapter for both types."
+    X: "tests/batch.rs replays the independent scalar x column through a batch adapter."
+    P: "tests/batch.rs checks exact scalar bits and errors, chunk boundaries, isolated bad lanes, and length errors without writes."

@@ -417,3 +417,28 @@ The solve functions use buffers that you own. These two functions help you size 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### batch_kernel
+
+**In plain words:** Report the implementation used by the Rust batch functions.
+
+Returns `"scalar"`. The batch functions are in the Rust library only.
+
+### reynolds_batch
+
+**In plain words:** Calculate a Reynolds number for each set of inputs in slices.
+
+Pass flow, diameter and viscosity slices, and a mutable slice of `Result<T, Error>`.
+All slices must have the same length. Each output has the exact scalar value or error.
+A `BatchError::Length` leaves all output entries unchanged. Empty slices are valid.
+Input units and rules are the same as `reynolds`. The batch functions are in the Rust library only.
+
+### minor_loss_batch
+
+**In plain words:** Calculate a minor loss and its flow derivative for each set of inputs in slices.
+
+Pass flow, diameter and coefficient slices, and a mutable slice of `Result<[T; 2], Error>`.
+All slices must have the same length. Each output has the exact scalar value or error.
+A `BatchError::Length` leaves all output entries unchanged. Empty slices are valid.
+Input units and rules are the same as `minor_loss`. The batch functions are in the Rust library only.
+

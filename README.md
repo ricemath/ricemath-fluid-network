@@ -1432,6 +1432,30 @@ No source paper or solver code was read. No design standard was read. The papers
 [PROVENANCE.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/PROVENANCE.md) lists each source, its licence and whether it was read.
 [NOTICE](https://github.com/ricemath/ricemath-fluid-network/blob/main/NOTICE) records third-party material used in design and validation.
 
+### batch_kernel
+
+**In plain words:** Report the implementation used by the Rust batch functions.
+
+Returns `"scalar"`. The batch functions are in the Rust library only.
+
+### reynolds_batch
+
+**In plain words:** Calculate a Reynolds number for each set of inputs in slices.
+
+Pass flow, diameter and viscosity slices, and a mutable slice of `Result<T, Error>`.
+All slices must have the same length. Each output has the exact scalar value or error.
+A `BatchError::Length` leaves all output entries unchanged. Empty slices are valid.
+Input units and rules are the same as `reynolds`. The batch functions are in the Rust library only.
+
+### minor_loss_batch
+
+**In plain words:** Calculate a minor loss and its flow derivative for each set of inputs in slices.
+
+Pass flow, diameter and coefficient slices, and a mutable slice of `Result<[T; 2], Error>`.
+All slices must have the same length. Each output has the exact scalar value or error.
+A `BatchError::Length` leaves all output entries unchanged. Empty slices are valid.
+Input units and rules are the same as `minor_loss`. The batch functions are in the Rust library only.
+
 ## Release notes
 
 Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md) has the full list.
