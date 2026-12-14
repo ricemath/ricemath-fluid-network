@@ -32,3 +32,4 @@ Final gate rerun uses the normal TypeScript-capable Node, overrides only Git, an
 Final rerun passed Rust, documentation and Go checks and reached standalone Go verification with no new failure.
 Final rerun passed C, Python, WebAssembly and all Node package checks; Perl validation is in progress with the normal Node path preserved.
 Final rerun passed all Perl tests and MATLAB lint/gateway checks; Octave tests are running before Excel and XLL validation.
+Octave completed native-case and package tests in the final gate run; fixture replay is in progress and no further source changes are needed.
