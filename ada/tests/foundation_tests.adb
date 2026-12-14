@@ -10,6 +10,18 @@ package body Foundation_Tests is
    use Ricemath_Fluid_Network_Errors;
    use AUnit.Assertions;
 
+   Name   : aliased constant String := "l";
+   Reason : aliased constant String := "r";
+   function Equal (Left, Right : String) return Boolean;
+   function Equal (Left, Right : Float) return Boolean;
+   function Equal (Left, Right : Long_Float) return Boolean;
+   function Equal (Left, Right : String) return Boolean
+   is (Left = Right);
+   function Equal (Left, Right : Float) return Boolean
+   is (Left = Right);
+   function Equal (Left, Right : Long_Float) return Boolean
+   is (Left = Right);
+
    procedure Version_Matches_Cargo (Test : in out Case_Type) is
       pragma Unreferenced (Test);
       File  : Ada.Text_IO.File_Type;
@@ -32,14 +44,12 @@ package body Foundation_Tests is
       end loop;
       Ada.Text_IO.Close (File);
       Assert
-        (Found and then Single.Version = Double.Version,
+        (Found and then Equal (Single.Version, Double.Version),
          "version missing or instances differ");
    end Version_Matches_Cargo;
 
    procedure Error_Text_Matches_Rust (Test : in out Case_Type) is
       pragma Unreferenced (Test);
-      Name   : aliased constant String := "l";
-      Reason : aliased constant String := "r";
    begin
       --  Given each error, when formatted, then its Rust Display text is kept.
       Assert
@@ -84,8 +94,10 @@ package body Foundation_Tests is
       D   : constant Double.Scalar_Result := (Kind => Success, Value => 2.0);
    begin
       --  Given both real types, when Gravity is read, then Rust rounding holds.
-      Assert (Single.Gravity = Float (C64), "Float gravity");
-      Assert (Double.Gravity = C64, "Long_Float gravity");
-      Assert (S.Value = 2.0 and D.Value = 2.0, "success result payloads");
+      Assert (Equal (Single.Gravity, Float (C64)), "Float gravity");
+      Assert (Equal (Double.Gravity, C64), "Long_Float gravity");
+      Assert
+        (Equal (S.Value, 2.0) and Equal (D.Value, 2.0),
+         "success result payloads");
    end Constants_Match_Rust;
 end Foundation_Tests;

@@ -63,8 +63,8 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
       Max_Iterations : Natural;
    end record;
    type Stats is record
-      Iterations           : Natural;
-      Relative_Flow_Change : Real;
+      Iterations : Natural;
+      Change     : Real;
    end record;
    type Junction_Array is array (Natural range <>) of Junction;
    type Fixed_Head_Array is array (Natural range <>) of Fixed_Head;

@@ -1,6 +1,7 @@
 package body Ricemath_Fluid_Network_Errors
   with SPARK_Mode => On
 is
+   function Decimal (Value : Natural) return String;
    function Decimal (Value : Natural) return String is
       Image : constant String := Natural'Image (Value);
    begin
