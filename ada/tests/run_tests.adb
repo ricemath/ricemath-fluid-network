@@ -80,6 +80,10 @@ procedure Run_Tests is
             Assert (Actual = Expected, "constant differs from Rust");
          end Compare;
       begin
+         Compare (Hw_K_Si, Real (Long_Float'(0.849)));
+         Compare (Hw_Radius_Exponent, Real (Long_Float'(0.63)));
+         Compare (Hw_Exponent, Real (Long_Float'(1.0 / 0.54)));
+         Compare (Pivot_Ulps, 1024.0);
          Compare (Zero, 0.0);
          Compare (One, 1.0);
          Compare (Two, 2.0);
