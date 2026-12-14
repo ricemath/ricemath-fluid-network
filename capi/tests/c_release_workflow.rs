@@ -61,6 +61,18 @@ fn workflow_passes() {
 }
 
 #[test]
+fn macos_targets_use_supported_native_runners() {
+    let w = read(".github/workflows/c-release.yml");
+    for (target, runner) in [
+        ("x86_64-apple-darwin", "macos-15-intel"),
+        ("aarch64-apple-darwin", "macos-15"),
+    ] {
+        let entry = format!("- target: {target}\n            os: {runner}\n");
+        assert!(w.contains(&entry), "{target} must use {runner}");
+    }
+}
+
+#[test]
 fn removed_pin_fails() {
     let w = read(".github/workflows/c-release.yml");
     let bad = w.replace(
