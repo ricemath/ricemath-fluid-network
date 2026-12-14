@@ -94,6 +94,25 @@ package body Foundation_Tests is
       D   : constant Double.Scalar_Result := (Kind => Success, Value => 2.0);
    begin
       --  Given both types, when Gravity is read, then Rust rounding holds.
+      Assert (Equal (Single.Zero, 0.0), "Float zero");
+      Assert (Equal (Double.Zero, 0.0), "Long_Float zero");
+      Assert (Equal (Single.One, 1.0), "Float one");
+      Assert (Equal (Double.One, 1.0), "Long_Float one");
+      Assert (Equal (Single.Two, 2.0), "Float two");
+      Assert (Equal (Double.Two, 2.0), "Long_Float two");
+      Assert (Equal (Single.Half, 0.5), "Float half");
+      Assert (Equal (Double.Half, 0.5), "Long_Float half");
+      Assert (Equal (Single.Pi, 16#3.243F6C#), "Float pi");
+      Assert (Equal (Double.Pi, 16#3.243F6A8885A3#), "Long_Float pi");
+      Assert (Equal (Single.Epsilon, 2.0**(-23)), "Float epsilon");
+      Assert (Equal (Double.Epsilon, 2.0**(-52)), "Long_Float epsilon");
+      Assert (Equal (Single.Min_Positive, 2.0**(-126)), "Float minimum");
+      Assert (Equal (Double.Min_Positive, 2.0**(-1022)), "Long_Float minimum");
+      Assert (Equal (Single.Max, 16#1.FFFFFE#E31), "Float maximum");
+      Assert
+        (Equal (Double.Max, 16#F.FFFFFFFFFFFF8#E255), "Long_Float maximum");
+      Assert (Equal (Float (Single.Mantissa_Digits), 24.0), "Float bits");
+      Assert (Equal (Float (Double.Mantissa_Digits), 53.0), "Long_Float bits");
       Assert (Equal (Single.Gravity, Float (C64)), "Float gravity");
       Assert (Equal (Double.Gravity, C64), "Long_Float gravity");
       Assert
