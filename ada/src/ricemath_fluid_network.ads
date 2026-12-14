@@ -60,8 +60,7 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
       Head : Real;
    end record;
    type Pipe is record
-      Start, End_Node                         :
-        Natural; --  End is an Ada reserved word.
+      Start, End_Node                         : Natural;
       Length, Diameter, Roughness, Minor_Loss : Real;
       Open                                    : Boolean;
    end record;

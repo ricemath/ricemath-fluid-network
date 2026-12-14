@@ -16,13 +16,11 @@ procedure Run_Tests is
       procedure Errors (Test : in out Case_Type);
       procedure Constants (Test : in out Case_Type);
    end Tests;
-
    package body Tests is
       package F32 is new Ricemath_Fluid_Network (Float);
       package F64 is new Ricemath_Fluid_Network (Long_Float);
       use F32.Errors;
       use AUnit.Assertions;
-
       Name   : constant F32.Errors.Text_Access := new String'("l");
       Reason : constant F32.Errors.Text_Access := new String'("r");
       procedure Version (Test : in out Case_Type) is
@@ -49,7 +47,6 @@ procedure Run_Tests is
          Ada.Text_IO.Close (File);
          Assert (Found, "version missing");
       end Version;
-
       procedure Match (Error : Error_Status; Expected : String);
       procedure Match (Error : Error_Status; Expected : String) is
       begin
@@ -76,13 +73,10 @@ procedure Run_Tests is
             & " iterations");
          Match ((Kind => Success), "");
       end Errors;
-
       generic
          type Real is digits <>;
-         P, E, N, M : Real;
-         B : Positive;
-      procedure Check;
-      procedure Check is
+      procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real);
+      procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real) is
          package Model is new Ricemath_Fluid_Network (Real);
          use Model;
          procedure Compare (Actual, Expected : Real);
@@ -96,35 +90,20 @@ procedure Run_Tests is
          Compare (Two, 2.0);
          Compare (Half, 0.5);
          Compare (Model.Pi, P);
-         Compare (Model.Epsilon, E);
-         Compare (Min_Positive, N);
-         Compare (Max, M);
+         Compare (Model.Epsilon, 2.0**(1 - Bits));
+         Compare (Min_Positive, 2.0**Min_Exp);
+         Compare (Max, (2.0 - 2.0**(1 - Bits)) * 2.0**Max_Exp);
          Compare (Gravity, Real (Long_Float'(9.806_65)));
-         Compare (Real (Mantissa_Digits), Real (B));
+         Compare (Real (Mantissa_Digits), Real (Bits));
       end Check;
-
       procedure Constants (Test : in out Case_Type) is
          pragma Unreferenced (Test);
-         procedure Test_F32 is new
-           Check
-             (Float,
-              16#3.243F6C#,
-              2.0**(-23),
-              2.0**(-126),
-              16#F.FFFFF#E31,
-              24);
-         procedure Test_F64 is new
-           Check
-             (Long_Float,
-              16#3.243F6A8885A3#,
-              2.0**(-52),
-              2.0**(-1022),
-              16#F.FFFFFFFFFFFF8#E255,
-              53);
+         procedure Test_F32 is new Check (Float);
+         procedure Test_F64 is new Check (Long_Float);
       begin
          --  Given each float type, when constants are read, Rust bits match.
-         Test_F32;
-         Test_F64;
+         Test_F32 (24, -126, 127, 16#3.243F6C#);
+         Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
       end Constants;
    end Tests;
    package Caller is new AUnit.Test_Caller (Tests.Case_Type);
