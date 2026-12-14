@@ -22,3 +22,4 @@ Standalone Go verification passed. C header/export checks, 1183 C smoke checks a
 Python wheel tests and WebAssembly replay passed. npm pack failed on its read-only default cache; rerun with npm_config_cache in /tmp as well, keeping source changes limited to the runner fix and regression test.
 The gate is rerunning with writable Go and npm caches and installed Git; no additional source changes were made.
 Current gate run passed release checks, Rust tests, documentation and Go tests; remaining cross-build and binding checks are in progress.
+The writable npm cache resolved npm pack: all seven Node package checks passed. C, Python and WebAssembly checks passed; Perl validation is now running.
