@@ -23,3 +23,4 @@ Python wheel tests and WebAssembly replay passed. npm pack failed on its read-on
 The gate is rerunning with writable Go and npm caches and installed Git; no additional source changes were made.
 Current gate run passed release checks, Rust tests, documentation and Go tests; remaining cross-build and binding checks are in progress.
 The writable npm cache resolved npm pack: all seven Node package checks passed. C, Python and WebAssembly checks passed; Perl validation is now running.
+All 4404 Perl tests passed; MATLAB generated-file, style, lint and metric checks passed. The gate continues with MEX gateway checks.
