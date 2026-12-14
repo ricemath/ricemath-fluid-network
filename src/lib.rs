@@ -39,11 +39,15 @@
 //! let [h, _slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0).unwrap();
 //! assert!((h - 6.43258).abs() < 1e-5);
 //! ```
-#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
+#![cfg_attr(feature = "simd", deny(unsafe_code))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod error;
 mod float;
+
+#[cfg(feature = "simd")]
+mod simd;
 
 pub mod batch;
 pub mod darcy;
@@ -67,6 +71,9 @@ pub use model::{
 };
 
 // Root-level re-exports of the functions and types of the function modules.
+#[cfg(feature = "simd")]
+#[doc(hidden)]
+pub use simd::force_scalar_kernel;
 pub use batch::{BatchError, batch_kernel, minor_loss_batch, reynolds_batch};
 pub use darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
 pub use demand::{emitter_flow, pressure_demand};

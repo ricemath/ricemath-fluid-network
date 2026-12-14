@@ -7,14 +7,7 @@ use core::sync::atomic::{AtomicBool, Ordering};
 
 use crate::Float;
 
-/// The lane arithmetic that a vector kernel computes.
-#[derive(Clone, Copy)]
-pub(crate) enum Op {
-    /// `reynolds`: one output.
-    Reynolds,
-    /// `minor_loss`: two outputs.
-    Minor,
-}
+pub(crate) use crate::batch::Op;
 
 static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
 

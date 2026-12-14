@@ -8,6 +8,8 @@ mod kernel;
 
 use core::fmt;
 
+use kernel::Op;
+
 use crate::{Error, Float, minor_loss, reynolds};
 
 /// A batch shape error. Scalar input errors are stored in the output lanes.
@@ -49,6 +51,10 @@ impl core::error::Error for BatchError {}
 /// [`reynolds_batch`], [`minor_loss_batch`].
 #[must_use]
 pub fn batch_kernel() -> &'static str {
+    #[cfg(feature = "simd")]
+    if let Some(name) = crate::simd::name() {
+        return name;
+    }
     "scalar"
 }
 
@@ -78,6 +84,7 @@ pub fn reynolds_batch<T: Float>(
         ["diameter", "viscosity"],
         output,
         reynolds,
+        (Op::Reynolds, |a, _| a),
     )
 }
 
@@ -102,5 +109,11 @@ pub fn minor_loss_batch<T: Float>(
     k: &[T],
     output: &mut [Result<[T; 2], Error>],
 ) -> Result<(), BatchError> {
-    kernel::run([q, diameter, k], ["diameter", "k"], output, minor_loss)
+    kernel::run(
+        [q, diameter, k],
+        ["diameter", "k"],
+        output,
+        minor_loss,
+        (Op::Minor, |a, b| [a, b]),
+    )
 }

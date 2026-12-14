@@ -41,6 +41,11 @@ fn cast_mut<T: Float, U>(x: &mut [T]) -> &mut [U] {
     unsafe { from_raw_parts_mut(x.as_mut_ptr().cast::<U>(), x.len()) }
 }
 
+/// Convert a constant of `T` to `U` with the same bits.
+fn conv<T: Float, U: Copy + Default>(x: T) -> U {
+    cast::<T, U>(core::slice::from_ref(&x)).first().copied().unwrap_or_default()
+}
+
 macro_rules! kernel {
     ($name:ident, $t:ty, $v:ty, $w:expr, $set1:ident, $load:ident, $store:ident, $mul:ident,
      $div:ident, $andnot:ident) => {
