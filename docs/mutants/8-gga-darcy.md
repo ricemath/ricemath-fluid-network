@@ -47,5 +47,22 @@ mutant or to prove general Newton termination.
 
 ## Validation
 
-The focused tests pass; the deterministic sample test takes less than one second.
-The full mutation runs and repository gate results will be recorded after completion.
+The std and no_std focused tests pass; the deterministic sample test took 0.51 seconds
+in the initial focused run and 0.99 seconds during the loaded gate run. Clippy and
+format checks pass.
+
+With cargo-mutants 27.1.0, the location-filtered rerun completed 34 mutations in
+13 minutes: the fourteen original mutants were MISSED and the twenty other
+operator replacements at those locations were caught; there were no timeouts.
+Every MISSED mutation is listed above. This confirms survivor status, not equivalence.
+
+The full three-file run was stopped after 181 of 504 mutations because its measured
+rate could not finish within the session limit: 159 caught, 22 unviable, no misses
+or timeouts yet. Both runs used two jobs to obey the repository CPU limit.
+The full current-head structured mutation report is still required.
+
+The gate passed Rust, no_std, Go, C, Python wheel replay, and the 3196-row wasm
+fixture replay, then encountered a read-only npm home cache. A retry redirects
+caches under `target/` and uses system Git only for the read-only archive operation,
+because the environment's Git wrapper corrupts binary archive output in a pipe.
+The final gate result is pending.
