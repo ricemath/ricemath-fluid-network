@@ -2,3 +2,4 @@
 - 2026-12-14T22:12:57Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-cfa7fc99bcf542f181f6fb0a17b93bf4.md.
 - 2026-12-14T22:13:59Z launcher: no commit for 61 s; 153 s elapsed. Files changed so far: docs/worker-notes/demand-cfa7fc99bcf542f181f6fb0a17b93bf4.md.
 - Reformatted perl/t/00-dist.t with perltidy (only perltidy diff). Next: gate run.
+- 2026-12-14T22:16:05Z launcher: no commit for 63 s; 278 s elapsed. Files changed so far: docs/worker-notes/demand-cfa7fc99bcf542f181f6fb0a17b93bf4.md, perl/t/00-dist.t.
