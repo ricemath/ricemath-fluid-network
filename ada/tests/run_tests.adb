@@ -25,12 +25,10 @@ procedure Run_Tests is
       Reason : constant F32.Errors.Text_Access := new String'("r");
       procedure Version (Test : in out Case_Type) is
          pragma Unreferenced (Test);
-         File  : Ada.Text_IO.File_Type;
-         Found : Boolean := False;
+         File : Ada.Text_IO.File_Type;
       begin
-         --  Given Cargo.toml, when Version is read, then both types match.
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
-         while not Ada.Text_IO.End_Of_File (File) loop
+         loop
             declare
                Line : constant String := Ada.Text_IO.Get_Line (File);
             begin
@@ -39,13 +37,11 @@ procedure Run_Tests is
                     (Line = "version = """ & F32.Version & """"
                      and then Line = "version = """ & F64.Version & """",
                      "Ada version differs from Cargo.toml");
-                  Found := True;
                   exit;
                end if;
             end;
          end loop;
          Ada.Text_IO.Close (File);
-         Assert (Found, "version missing");
       end Version;
       procedure Match (Error : Error_Status; Expected : String);
       procedure Match (Error : Error_Status; Expected : String) is
@@ -55,7 +51,6 @@ procedure Run_Tests is
       procedure Errors (Test : in out Case_Type) is
          pragma Unreferenced (Test);
       begin
-         --  Given each error, when formatted, then its Rust text is kept.
          Match ((Invalid_Input, Reason, Name), "invalid input l: r");
          Match
            ((Singular, 4),
@@ -101,7 +96,6 @@ procedure Run_Tests is
          procedure Test_F32 is new Check (Float);
          procedure Test_F64 is new Check (Long_Float);
       begin
-         --  Given each float type, when constants are read, Rust bits match.
          Test_F32 (24, -126, 127, 16#3.243F6C#);
          Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
       end Constants;

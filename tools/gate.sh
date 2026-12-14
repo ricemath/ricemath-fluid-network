@@ -361,27 +361,21 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
 rm -rf "$tmp"
 
 # ADA_GATE_BEGIN
-step "Ada: build with warnings as errors"
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)
 export ADA_BUILD_ROOT="$PWD/target/ada"
-if command -v gprbuild >/dev/null 2>&1; then
-  nice -n 10 gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
-else
-  echo "SKIPPED: gprbuild"
-fi
-for ada_tool in gnatformat gnatcheck gnatprove; do
-  step "Ada: $ada_tool"
-  if ! command -v gprbuild >/dev/null 2>&1 || ! command -v "$ada_tool" >/dev/null 2>&1; then
-    echo "SKIPPED: $ada_tool"
-    continue
+ada_step() {
+  step "Ada: $1"
+  if command -v gprbuild >/dev/null 2>&1 && command -v "$1" >/dev/null 2>&1; then
+    nice -n 10 "$@"
+  else
+    echo "SKIPPED: $1"
   fi
-  case "$ada_tool" in
-    gnatformat) nice -n 10 gnatformat --check ada/src/*.ad? ada/tests/*.ad? ;;
-    gnatcheck) nice -n 10 gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out ;;
-    gnatprove) nice -n 10 gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
-      --mode=silver --checks-as-errors=on --warnings=error ;;
-  esac
-done
+}
+ada_step gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
+ada_step gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+ada_step gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out
+ada_step gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
+  --mode=silver --checks-as-errors=on --warnings=error
 step "Ada: AUnit tests for Float and Long_Float"
 if ! command -v gprbuild >/dev/null 2>&1 || \
    ! gprls -P ada/tests/tests.gpr >/dev/null 2>&1; then
