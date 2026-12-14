@@ -94,6 +94,9 @@ The functions find hydraulic quantities from the data of the caller. They do not
 |---|---|---|
 | [`hazen_williams_resistance`](#hazen_williams_resistance) | Hazen-Williams resistance, SI velocity form | Length/diameter m, C dimensionless; r in m/(m^3/s)^n, n = 1/0.54 |
 | [`hazen_williams_loss`](#hazen_williams_loss) | Signed Hazen-Williams loss and slope | Flow m^3/s, length/diameter m, C dimensionless; [h, dh/dq] |
+| [`batch_kernel`](#batch_kernel) | No inputs; returns a kernel name | Reports `"scalar"` |
+| [`reynolds_batch`](#reynolds_batch) | q: m^3/s; diameter: m; viscosity: m^2/s; result: no unit | Scalar Reynolds formula for each lane |
+| [`minor_loss_batch`](#minor_loss_batch) | q: m^3/s; diameter: m; k: no unit; result: m and s/m^2 | Scalar minor loss and derivative for each lane |
 | [`reynolds`](#reynolds) | Reynolds number from pipe flow | Flow m^3/s, diameter m, viscosity m^2/s; dimensionless Re |
 | [`darcy_friction_factor`](#darcy_friction_factor) | Darcy friction factor: laminar, Hermite transition, Swamee-Jain | Re and relative roughness dimensionless; dimensionless factor |
 | [`darcy_weisbach_loss`](#darcy_weisbach_loss) | Darcy-Weisbach loss and slope | Flow m^3/s, length/diameter/absolute roughness m, viscosity m^2/s; [h, dh/dq] |
@@ -1433,6 +1436,20 @@ The methods are:
 No source paper or solver code was read. No design standard was read. The papers and the EPANET manual are named, but their text was not read.
 [PROVENANCE.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/PROVENANCE.md) lists each source, its licence and whether it was read.
 [NOTICE](https://github.com/ricemath/ricemath-fluid-network/blob/main/NOTICE) records third-party material used in design and validation.
+
+### batch_kernel
+
+**In plain words:** Report the Rust batch implementation. Returns `"scalar"`.
+
+### reynolds_batch
+
+**In plain words:** Calculate a Reynolds number for each flow, diameter and viscosity in slices. Pass a mutable slice of `Result<T, Error>`. Units and input rules follow `reynolds`.
+
+### minor_loss_batch
+
+**In plain words:** Calculate a minor loss and its flow derivative for each flow, diameter and coefficient in slices. Pass a mutable slice of `Result<[T; 2], Error>`. Units and input rules follow `minor_loss`.
+
+Both batch functions are in the Rust library only. All slices must have the same length; empty slices are valid. Each output has the exact scalar value or error. A `BatchError::Length` leaves all output entries unchanged.
 
 ## Release notes
 

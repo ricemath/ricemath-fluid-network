@@ -1026,6 +1026,7 @@ fn doctest_code() -> String {
     let mut paths: Vec<_> = fs::read_dir(dir)
         .expect("src")
         .map(|e| e.expect("entry").path())
+        .filter(|p| p.is_file())
         .collect();
     paths.sort();
     for path in paths {
