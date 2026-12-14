@@ -66,10 +66,7 @@ procedure Run_Tests is
       begin
          --  Given each error, when formatted, then its Rust text is kept.
          Assert
-           (Text
-              ((Kind   => Invalid_Input,
-                Name   => Name,
-                Reason => Reason))
+           (Text ((Kind => Invalid_Input, Name => Name, Reason => Reason))
             = "invalid input l: r",
             "input");
          Assert
