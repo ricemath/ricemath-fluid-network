@@ -1,4 +1,7 @@
-"""Check the user pages: docs/pages/functions.md and each page with the user-page line.  Option: --self-test."""
+"""Check the user pages: functions.md and each page with the user-page line.
+
+Option: --self-test.
+"""
 
 import re
 import sys
