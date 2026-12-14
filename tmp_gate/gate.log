@@ -1450,3 +1450,78 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/wasm_js_lint.rs (target/debug/build/ricemath-fluid-network/df445d91d70a913b/out/wasm_js_lint-df445d91d70a913b)
 
 running 1 test
+test fluid_network_js_has_no_listed_tsc_findings ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.28s
+
+   Doc-tests ricemath_fluid_network
+
+running 41 tests
+test src/darcy.rs - darcy::colebrook_friction_factor (line 239) ... ok
+test src/darcy.rs - darcy::darcy_weisbach_loss (line 190) ... ok
+test src/eps.rs - eps::eps_run (line 213) ... ok
+test src/gga.rs - gga::gga_solve (line 179) ... ok
+test src/darcy.rs - darcy::darcy_friction_factor (line 150) ... ok
+test src/demand.rs - demand::emitter_flow (line 63) ... ok
+test src/headloss.rs - headloss::hazen_williams_resistance (line 67) ... ok
+test src/darcy.rs - darcy::churchill_friction_factor (line 291) ... ok
+test src/demand.rs - demand::pressure_demand (line 110) ... ok
+test src/headloss.rs - headloss::hazen_williams_loss (line 105) ... ok
+test src/darcy.rs - darcy::reynolds (line 71) ... ok
+test src/darcy.rs - darcy::haaland_friction_factor (line 318) ... ok
+test src/inp.rs - inp::flow_unit_factor (line 324) ... ok
+test src/inp.rs - inp::inp_counts (line 144) ... ok
+test src/inp.rs - inp::inp_read (line 250) ... ok
+test src/lib.rs - (line 17) ... ok
+test src/lib.rs - (line 36) ... ok
+test src/law.rs - law::pipe_loss (line 86) ... ok
+test src/minor.rs - minor::minor_loss (line 56) ... ok
+test src/manning.rs - manning::manning_loss (line 59) ... ok
+test src/linalg.rs - linalg::ldlt_solve (line 51) ... ok
+test src/model.rs - model::Network<'_,T>::check (line 177) ... ok
+test src/model.rs - model::Options<T>::check (line 286) ... ok
+test src/model.rs - model::Options<T>::standard (line 252) ... ok
+test src/model.rs - model::Tank<T>::check (line 88) ... ok
+test src/model.rs - model::Network<'_,T>::nodes (line 137) ... ok
+test src/model.rs - model::check_slices (line 361) ... ok
+test src/model.rs - model::work_len (line 328) ... ok
+test src/pump.rs - pump::pump_curve_three_points (line 136) ... ok
+test src/pump.rs - pump::pump_curve_one_point (line 92) ... ok
+test src/tank.rs - tank::curve_tank_fill_time (line 386) ... ok
+test src/pump.rs - pump::pump_gain (line 178) ... ok
+test src/pump.rs - pump::pump_flow_at_head (line 220) ... ok
+test src/tank.rs - tank::curve_tank_level (line 339) ... ok
+test src/tank.rs - tank::tank_area (line 112) ... ok
+test src/tank.rs - tank::pattern_factor (line 240) ... ok
+test src/tank.rs - tank::curve_tank_volume (line 319) ... ok
+test src/tank.rs - tank::curve_tank_step (line 411) ... ok
+test src/tank.rs - tank::tank_step (line 194) ... ok
+test src/tank.rs - tank::tank_fill_time (line 357) ... ok
+test src/tank.rs - tank::tank_volume (line 151) ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+all doctests ran in 0.79s; merged doctests compilation took 0.77s
+
+== cargo doc, warnings are errors
+    Checking ricemath-fluid-network v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work)
+ Documenting ricemath-fluid-network v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work)
+    Checking ricemath-fluid-network-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/capi)
+ Documenting ricemath-fluid-network-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/capi)
+ Documenting ricemath-fluid-network-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.41s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work/target/doc/ricemath_fluid_network/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-125133-230ddb4783434872b9e26360c13dd366/demand-60b8381bb87e41baa1f37a43c3dc4835-20261214-042513/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.98s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
