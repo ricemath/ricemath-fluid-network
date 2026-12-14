@@ -7,7 +7,8 @@ use Carp    qw(croak);
 use FindBin ();
 use lib "$FindBin::Bin/lib";
 use Replay ();
-plan skip_all => 'repository checkout required' if !-e "$FindBin::Bin/../../.git" && !$ENV{RICEMATH_FLUID_NETWORK_RESULTS};
+plan skip_all => 'repository checkout required'
+    if !-e "$FindBin::Bin/../../.git" && !$ENV{RICEMATH_FLUID_NETWORK_RESULTS};
 
 #<<<
 

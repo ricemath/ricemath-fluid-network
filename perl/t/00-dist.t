@@ -7,7 +7,7 @@ use Test2::V0;
 use File::Find ();
 use File::Spec ();
 use FindBin    ();
-use version ();
+use version    ();
 
 my $perl_dir = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
 my $root_dir = File::Spec->catdir( $perl_dir,     File::Spec->updir );
@@ -30,7 +30,9 @@ File::Find::find(
             my $rel = File::Spec->abs2rel( $File::Find::name, $perl_dir );
             $rel =~ s{\\}{/}gmsx;
             return if $rel =~ m{\Ablib/auto/|\Ablib/\.|\Ablib/.*\.(?:o|so|bs)\z|\Ablib/\.}msx;
-            return if $rel =~ m{\A(?:META\.(?:yml|json)|MYMETA\.[^/]+|Makefile(?:\.old)?|pm_to_blib)\z}msx;
+            return
+                if $rel
+                =~ m{\A(?:META\.(?:yml|json)|MYMETA\.[^/]+|Makefile(?:\.old)?|pm_to_blib)\z}msx;
             return if $rel =~ m{\Ablib/}msx;
             $found{$rel} = 1;
         },
@@ -48,19 +50,19 @@ for my $file ( sort keys %listed ) {
 # $VERSION equals the version of Cargo.toml.
 my $cargo = File::Spec->catfile( $root_dir, 'Cargo.toml' );
 require Math::RiceMath::FluidNetwork;
-ok(version::is_strict($Math::RiceMath::FluidNetwork::VERSION), 'strict CPAN version');
-if (-f $cargo) {
+ok( version::is_strict($Math::RiceMath::FluidNetwork::VERSION), 'strict CPAN version' );
+if ( -f $cargo ) {
     open my $ch, '<', $cargo or croak "Cargo.toml: $!";
     my $cargo_version;
-    while (my $line = <$ch>) {
-        if ($line =~ m{\Aversion\s*=\s*"([^"]+)"}msx) {
+    while ( my $line = <$ch> ) {
+        if ( $line =~ m{\Aversion\s*=\s*"([^"]+)"}msx ) {
             $cargo_version = $1;
             last;
         }
     }
     close $ch or croak "Cargo.toml: $!";
-    (my $perl_version = $Math::RiceMath::FluidNetwork::VERSION) =~ s{\Av}{}msx;
-    is($perl_version, $cargo_version, 'VERSION equals Cargo.toml');
+    ( my $perl_version = $Math::RiceMath::FluidNetwork::VERSION ) =~ s{\Av}{}msx;
+    is( $perl_version, $cargo_version, 'VERSION equals Cargo.toml' );
 }
 done_testing;
 1;

@@ -14,16 +14,16 @@ WriteMakefile(
     LICENSE          => 'mit',
     META_MERGE       => {
         'meta-spec' => { version => 2 },
-        license => [qw(mit apache_2_0)],
-        resources => {
+        license     => [qw(mit apache_2_0)],
+        resources   => {
             homepage => 'https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/docs/perl.md',
             repository => {
                 type => 'git',
-                url => 'https://github.com/ricemath/ricemath-fluid-network.git',
-                web => 'https://github.com/ricemath/ricemath-fluid-network',
+                url  => 'https://github.com/ricemath/ricemath-fluid-network.git',
+                web  => 'https://github.com/ricemath/ricemath-fluid-network',
             },
             bugtracker => { web => 'https://github.com/ricemath/ricemath-fluid-network/issues' },
         },
     },
-    test             => { TESTS   => 't/*.t' },
+    test => { TESTS => 't/*.t' },
 );
