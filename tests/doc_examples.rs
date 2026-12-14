@@ -1,7 +1,7 @@
 //! Given repository documentation, verify examples, the public function index and search metadata.
 
+use core::cell::RefCell;
 use ricemath_fluid_network::Error;
-use std::cell::RefCell;
 
 thread_local! {
     static OUT: RefCell<String> = const { RefCell::new(String::new()) };
@@ -52,9 +52,8 @@ mod quick_error {
     }
     // example quick_error ends
 
-    pub(crate) fn run() -> Result<(), Error> {
+    pub(crate) fn run() {
         main();
-        Ok(())
     }
 }
 
@@ -473,26 +472,24 @@ fn example_inp_read() -> Result<(), Error> {
     Ok(())
 }
 
-fn example_flow_unit_factor() -> Result<(), Error> {
+fn example_flow_unit_factor() {
     // example flow_unit_factor begins
     use ricemath_fluid_network::{FlowUnits, flow_unit_factor};
 
     let factor = flow_unit_factor::<f64>(FlowUnits::Lps);
     println!("1 L/s = {factor} m^3/s");
     // example flow_unit_factor ends
-    Ok(())
 }
 
-fn example_work_len() -> Result<(), Error> {
+fn example_work_len() {
     // example work_len begins
     use ricemath_fluid_network::work_len;
 
     println!("work values = {}", work_len(2, 2));
     // example work_len ends
-    Ok(())
 }
 
-fn example_check_slices() -> Result<(), Error> {
+fn example_check_slices() {
     // example check_slices begins
     use ricemath_fluid_network::{FixedHead, Junction, Network, Pipe, check_slices};
 
@@ -521,14 +518,16 @@ fn example_check_slices() -> Result<(), Error> {
         Err(error) => println!("error: {error}"),
     }
     // example check_slices ends
-    Ok(())
 }
 
 type Example = (&'static str, fn() -> Result<(), Error>);
 
 const EXAMPLES: &[Example] = &[
     ("quick_result", quick_result::run),
-    ("quick_error", quick_error::run),
+    ("quick_error", || {
+        quick_error::run();
+        Ok(())
+    }),
     (
         "hazen_williams_resistance",
         example_hazen_williams_resistance,
@@ -553,9 +552,18 @@ const EXAMPLES: &[Example] = &[
     ("eps_run", example_eps_run),
     ("inp_counts", example_inp_counts),
     ("inp_read", example_inp_read),
-    ("flow_unit_factor", example_flow_unit_factor),
-    ("work_len", example_work_len),
-    ("check_slices", example_check_slices),
+    ("flow_unit_factor", || {
+        example_flow_unit_factor();
+        Ok(())
+    }),
+    ("work_len", || {
+        example_work_len();
+        Ok(())
+    }),
+    ("check_slices", || {
+        example_check_slices();
+        Ok(())
+    }),
 ];
 
 /// Gives the code of one example, without the indent of the test file.
