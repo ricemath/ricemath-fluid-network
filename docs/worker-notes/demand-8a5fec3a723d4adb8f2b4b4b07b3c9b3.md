@@ -1,0 +1,4 @@
+I will inspect the Ada crate and repository gate before changing the implementation.
+I will reduce the Ada implementation to the requested line and file budgets.
+I will preserve error text, public types, both float instances, and the AUnit checks.
+I will run focused checks and the declared gate, and record unavailable tools.
