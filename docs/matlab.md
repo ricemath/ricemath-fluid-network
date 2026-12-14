@@ -923,6 +923,19 @@ fprintf('%.12g\n', result);
 
 - **Method:** The volume changes by inflow times time; the level is read from the curve.
 
+### `version`
+
+- **In plain words:** Gives the version of the library as text.
+
+- **Call:** `ricemath.fluidnetwork.version()`.
+- **Inputs:** None.
+- **Result:** The version text. Class: `char`.
+- **Errors:** This function gives no error.
+- **Example:**
+  This page shows no printed result for this function, because the text changes at each release.
+
+- **Method:** The function returns the version text of the core library.
+
 Not in this language: eps_run inp_counts inp_read
 
 ## Errors
