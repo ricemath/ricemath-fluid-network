@@ -18,33 +18,38 @@ macro_rules! batch_tests {
                         .filter(|r| r.function == function)
                         .collect();
                     assert!(!rows.is_empty());
-                    for row in &rows {
-                        let a: Vec<_> = row.args.iter().copied().map(<$ty>::from_f64).collect();
+                    for start in 0..rows.len() {
                         let offset = usize::from(function == "minor_loss");
                         for n in [0, 1, 63, 64, 65, 200] {
-                            let (x, y, z) = (
-                                vec![a[offset]; n],
-                                vec![a[offset + 1]; n],
-                                vec![a[offset + 2]; n],
-                            );
+                            let inputs: Vec<_> = rows
+                                .iter()
+                                .cycle()
+                                .skip(start)
+                                .take(n)
+                                .map(|row| {
+                                    [offset, offset + 1, offset + 2]
+                                        .map(|i| <$ty>::from_f64(row.args[i]))
+                                })
+                                .collect();
+                            let x: Vec<_> = inputs.iter().map(|a| a[0]).collect();
+                            let y: Vec<_> = inputs.iter().map(|a| a[1]).collect();
+                            let z: Vec<_> = inputs.iter().map(|a| a[2]).collect();
                             if function == "reynolds" {
                                 let mut out = vec![Err(Error::NoValue { reason: "sentinel" }); n];
                                 reynolds_batch(&x, &y, &z, &mut out).unwrap();
-                                for lane in out {
+                                for (lane, [x, y, z]) in out.into_iter().zip(inputs) {
                                     assert_eq!(
                                         lane.map(<$ty>::to_bits),
-                                        reynolds(a[offset], a[offset + 1], a[offset + 2])
-                                            .map(<$ty>::to_bits)
+                                        reynolds(x, y, z).map(<$ty>::to_bits)
                                     );
                                 }
                             } else {
                                 let mut out = vec![Err(Error::NoValue { reason: "sentinel" }); n];
                                 minor_loss_batch(&x, &y, &z, &mut out).unwrap();
-                                for lane in out {
+                                for (lane, [x, y, z]) in out.into_iter().zip(inputs) {
                                     assert_eq!(
                                         lane.map(|v| v.map(<$ty>::to_bits)),
-                                        minor_loss(a[offset], a[offset + 1], a[offset + 2])
-                                            .map(|v| v.map(<$ty>::to_bits))
+                                        minor_loss(x, y, z).map(|v| v.map(<$ty>::to_bits))
                                     );
                                 }
                             }
@@ -81,7 +86,21 @@ macro_rules! batch_tests {
             #[test]
             fn wrong_lengths_preserve_output() {
                 // Given any wrong slice length, no output lane is written.
-                for lens in [[1, 2, 2, 2], [2, 1, 2, 2], [2, 2, 1, 2], [2, 2, 2, 1]] {
+                for lens in [
+                    [1, 2, 2, 2],
+                    [2, 1, 2, 2],
+                    [2, 2, 1, 2],
+                    [2, 2, 2, 1],
+                    [2, 3, 2, 2],
+                    [2, 2, 3, 2],
+                    [2, 2, 2, 3],
+                    [0, 1, 0, 0],
+                    [0, 0, 1, 0],
+                    [0, 0, 0, 1],
+                    [1, 0, 1, 1],
+                    [1, 1, 0, 1],
+                    [1, 1, 1, 0],
+                ] {
                     let x = vec![0.1; lens[0]];
                     let y = vec![0.3; lens[1]];
                     let z = vec![1.0; lens[2]];
