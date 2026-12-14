@@ -1525,3 +1525,10 @@ all doctests ran in 0.79s; merged doctests compilation took 0.77s
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/fluid-network	2.698s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/fluid-network	0.005s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
