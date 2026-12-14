@@ -8,7 +8,7 @@ Production code and generated fixtures are unchanged.
 
 | Location | Mutation | Checkable reason |
 |---|---|---|
-| `src/darcy.rs:273:79` (`colebrook_friction_factor`) | `\|\|` to `&&` | The generated replacement parses as `!done || (bad_w && bad_y)`, so unfinished iterations still return the same error and positive Newton iterates make both remaining checks false after convergence. |
+| `src/darcy.rs:273:79` (`colebrook_friction_factor`) | `\|\|` to `&&` | The generated replacement parses as `!done \|\| (bad_w && bad_y)`, so unfinished iterations still return the same error and positive Newton iterates make both remaining checks false after convergence. |
 | `src/darcy.rs:302` (`churchill_friction_factor`) | `>` to `>=` | Equality swaps two identical positive values in `(m, s)`, so every subsequent operation has the same operands. |
 | `src/darcy.rs:306` (`churchill_friction_factor`) | `>` to `>=` | Equality swaps identical values in `(h, l)`, leaving the scaled sum unchanged. |
 | `src/gga.rs:111:26` (`assemble`) | `&&` to `\|\|` | After the junction-to-junction branch, the only added case has both ends fixed and `add(f, e, ...)` writes nothing because `e >= f.len()`. |
@@ -73,8 +73,16 @@ rate could not finish within the session limit: 159 caught, 22 unviable, no miss
 or timeouts yet. Both runs used two jobs to obey the repository CPU limit.
 The full current-head structured mutation report is still required.
 
-The gate passed Rust, no_std, Go, C, Python wheel replay, and the 3196-row wasm
-fixture replay, then encountered a read-only npm home cache. A retry redirects
-caches under `target/` and uses system Git only for the read-only archive operation,
-because the environment's Git wrapper corrupts binary archive output in a pipe.
-The final gate result is pending.
+The gate passed every step through XLL cross-build, clang-tidy and cppcheck,
+including Rust, no_std, Go, C, Python wheel replay, 3196 wasm fixture rows,
+4404 Perl checks, MATLAB/Octave and Excel tests. It then exited 1 at the XLL
+Wine harness: `wineserver` cannot create its socket directory under the read-only
+runtime directory. Setting or clearing `XDG_RUNTIME_DIR` did not redirect Wine.
+The gate did not print `GATE GREEN`.
+
+Earlier environment failures were addressed by redirecting Go/staticcheck/npm
+caches under `target/` and using system Git only for read-only archives, because
+the environment's Git wrapper corrupts binary archive output in a pipe.
+No gate script, production implementation, dependency or fixture was changed.
+The GGA production prefix was also compared with the parent of its test-module
+edit and verified unchanged.
