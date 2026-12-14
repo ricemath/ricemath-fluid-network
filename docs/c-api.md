@@ -1107,6 +1107,9 @@ The last argument is a `RmFluidnetworkErrorDetail *`. It may be `NULL`. On failu
 - The tests compare the results of the C library with the Rust functions, bit by bit. No result differs.
 - This does not prove accuracy for real networks. Check the model and the results before use.
 
+The batch functions are in the Rust library only.
+Not in this language: batch_kernel, reynolds_batch, minor_loss_batch
+
 ## Release notes
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md).

@@ -45,6 +45,7 @@
 mod error;
 mod float;
 
+pub mod batch;
 pub mod darcy;
 pub mod demand;
 pub mod eps;
@@ -66,6 +67,7 @@ pub use model::{
 };
 
 // Root-level re-exports of the functions and types of the function modules.
+pub use batch::{BatchError, batch_kernel, minor_loss_batch, reynolds_batch};
 pub use darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
 pub use demand::{emitter_flow, pressure_demand};
 pub use eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
