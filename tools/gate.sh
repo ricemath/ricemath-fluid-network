@@ -489,6 +489,19 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_FLUID_NETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" RICEMATH_FLUID_NETWORK_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+
+step "Perl: standalone CPAN tarball outside the repository"
+perl_native="$PWD/target/release/libricemath_fluid_network_capi.so"
+perl_dist_tmp=$(mktemp -d)
+perl_unpack_tmp=$(mktemp -d)
+cp -R perl/. "$perl_dist_tmp/"
+(cd "$perl_dist_tmp" && perl Makefile.PL && make -j 2 distcheck && make -j 2 dist)
+tar -xzf "$perl_dist_tmp/Math-RiceMath-FluidNetwork-v0.1.1.tar.gz" -C "$perl_unpack_tmp"
+(cd "$perl_unpack_tmp/Math-RiceMath-FluidNetwork-v0.1.1" &&
+  unset RICEMATH_FLUID_NETWORK_RESULTS &&
+  export RICEMATH_FLUIDNETWORK_LIB="$perl_native" &&
+  perl Makefile.PL && make -j 2 test)
+
 matlab_start=$SECONDS
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
