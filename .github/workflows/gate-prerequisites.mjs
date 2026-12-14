@@ -12,7 +12,7 @@ const tools = [
   'gofumpt', 'goimports', 'golangci-lint', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'nm', 'node', 'octave', 'perl', 'perlcritic', 'perltidy',
   'prove', 'ruff', 'rustup', 'staticcheck', 'tsc', 'wine',
-  'x86_64-w64-mingw32-gcc', 'eslint', 'prettier',
+  'x86_64-w64-mingw32-gcc', 'eslint', 'prettier', 'maturin',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
 
@@ -337,5 +337,28 @@ test('Given the release workflow, when inspected, then it publishes only from a 
   assert.equal(actions.length, 5);
   for (const action of actions) {
     assert.match(action, /uses: [a-z-]+\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
+  }
+});
+
+const setup = readFileSync(fileURLToPath(new URL('./gate-setup.sh', import.meta.url)), 'utf8');
+const imageTools = ['c++', 'cargo', 'cc', 'g++', 'gcc', 'go', 'node', 'perl', 'prove', 'rustup', 'nm'];
+const setupNames = {
+  tsc: 'typescript@', mh_lint: 'miss_hit', mh_metric: 'miss_hit', mh_style: 'miss_hit',
+  mkoctfile: 'octave-dev', perlcritic: 'libperl-critic-perl', wine: 'wine64',
+  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
+};
+for (const tool of tools.filter((name) => !imageTools.includes(name))) {
+  test(`Given the tool ${tool}, when the setup is read, then it installs ${tool}`, () => {
+    assert.ok(setup.includes(setupNames[tool] ?? tool), `setup does not install ${tool}`);
+  });
+}
+test('Given the Python modules of the gate, when the setup is read, then they are pinned', () => {
+  for (const pin of ['maturin==', 'pytest==', 'PyYAML==']) {
+    assert.ok(setup.includes(pin), `setup does not pin ${pin}`);
+  }
+});
+test('Given every Cargo.lock of the gate, when the setup is read, then each is fetched', () => {
+  for (const manifest of ['capi/Cargo.toml', 'python/pyo3/Cargo.toml']) {
+    assert.ok(setup.includes(`cargo fetch --locked --manifest-path ${manifest}`), manifest);
   }
 });
