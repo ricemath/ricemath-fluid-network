@@ -2,3 +2,4 @@ Plan: rewrite python/README.md per task sections, update pyproject fields, test_
 build lib to run examples; writing README via generator in /tmp
 - 2026-12-14T09:13:05Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-2aaddc4f674f4d9cbc2e0358cf265cce.md.
 generated README via /tmp/gen_readme.py; next: pyproject, test_readme
+README, pyproject, test_readme done; running gate
