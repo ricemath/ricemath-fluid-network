@@ -352,4 +352,45 @@ mod mutation_tests {
             [0.5_f64, 33_554_432.0].map(f64::to_bits)
         );
     }
+    #[test]
+    fn equal_derivatives_and_floor_boundaries_preserve_bits() {
+        // Given equal largest derivatives, a derivative equal to the floor, or a
+        // floor equal to MIN_POSITIVE, when slopes are normalized, then selecting
+        // either equal operand gives the same reciprocal and weighted loss bits.
+        let pipes = [pipe(0, 1); 3];
+        let fixed = [FixedHead { head: 0.0 }; 2];
+        let net = Network {
+            junctions: &[],
+            fixed: &fixed,
+            pipes: &pipes,
+        };
+        for (derivatives, expected) in [
+            (
+                [67_108_864.0, 67_108_864.0, 1.0],
+                [libm::scalbn(1.0, -26), libm::scalbn(1.0, -26), 1.0],
+            ),
+            (
+                [libm::scalbn(1.0, -996), 0.0, -0.0],
+                [
+                    libm::scalbn(1.0, 996),
+                    libm::scalbn(1.0, 1022),
+                    libm::scalbn(1.0, 1022),
+                ],
+            ),
+        ] {
+            let (mut p, mut y) = ([0.0; 3], [0.0; 3]);
+            assert_eq!(
+                slopes(
+                    &net,
+                    &mut |k, _| Ok([1.0, derivatives[k]]),
+                    &[0.0; 3],
+                    &mut p,
+                    &mut y
+                ),
+                Ok(())
+            );
+            assert_eq!(p.map(f64::to_bits), expected.map(f64::to_bits));
+            assert_eq!(y.map(f64::to_bits), expected.map(f64::to_bits));
+        }
+    }
 }
