@@ -39,11 +39,15 @@
 //! let [h, _slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0).unwrap();
 //! assert!((h - 6.43258).abs() < 1e-5);
 //! ```
-#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
+#![cfg_attr(feature = "simd", deny(unsafe_code))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod error;
 mod float;
+
+#[cfg(feature = "simd")]
+mod simd;
 
 pub mod batch;
 pub mod darcy;
@@ -81,6 +85,9 @@ pub use law::{Law, pipe_loss};
 pub use manning::manning_loss;
 pub use minor::minor_loss;
 pub use pump::{pump_curve_one_point, pump_curve_three_points, pump_gain};
+#[cfg(feature = "simd")]
+#[doc(hidden)]
+pub use simd::force_scalar_kernel;
 pub use tank::{pattern_factor, tank_area, tank_step, tank_volume};
 
 /// The crate version, from `Cargo.toml`.
