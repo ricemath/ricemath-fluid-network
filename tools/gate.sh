@@ -360,6 +360,46 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
   go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
 
+# ADA_GATE_BEGIN
+step "Ada: build with warnings as errors"
+ada_before=$(find ada -type f -exec sha256sum {} + | sort)
+export ADA_BUILD_ROOT="$PWD/target/ada"
+if command -v gprbuild >/dev/null 2>&1; then
+  nice -n 10 gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
+else
+  echo "SKIPPED: gprbuild"
+fi
+step "Ada: gnatformat --check"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatformat >/dev/null 2>&1; then
+  nice -n 10 gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+else
+  echo "SKIPPED: gnatformat"
+fi
+step "Ada: gnatcheck"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; then
+  nice -n 10 gnatcheck -P ada/ricemath_fluid_network.gpr -U -rules -from=ada/gnatcheck.rules
+else
+  echo "SKIPPED: gnatcheck"
+fi
+step "Ada: SPARK silver proof, level 2"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatprove >/dev/null 2>&1; then
+  nice -n 10 gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
+    --mode=silver --checks-as-errors=on --warnings=error
+else
+  echo "SKIPPED: gnatprove"
+fi
+step "Ada: AUnit tests for Float and Long_Float"
+if ! command -v gprbuild >/dev/null 2>&1 || \
+   ! gprls -P ada/tests/tests.gpr >/dev/null 2>&1; then
+  echo "SKIPPED: AUnit"
+else
+  nice -n 10 gprbuild -p -j2 -P ada/tests/tests.gpr
+  nice -n 10 target/ada/tests/bin/run_tests
+fi
+[ "$ada_before" = "$(find ada -type f -exec sha256sum {} + | sort)" ] || \
+  fail "Ada steps changed files under ada/"
+# ADA_GATE_END
+
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
 step "C library: release build"

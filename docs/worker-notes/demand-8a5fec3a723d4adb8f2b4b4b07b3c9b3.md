@@ -4,3 +4,4 @@ Keep generated fixtures unchanged and direct all Ada build products to target/ad
 Run focused validation and the declared project gate; report unavailable tools explicitly.
 Tests first: AUnit compilation failed on the missing Ada packages as expected; added crate, error values, generic types and build projects.
 Focused compile found strict style issues and SPARK rejected anonymous access fields; formatter applied and error text now uses a named constant access type.
+Added all Ada gate phases after Go, tool-specific skip paths, and a before/after source-tree checksum check. AUnit and proof validation continue.

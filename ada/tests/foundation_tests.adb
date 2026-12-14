@@ -93,7 +93,7 @@ package body Foundation_Tests is
       S   : constant Single.Scalar_Result := (Kind => Success, Value => 2.0);
       D   : constant Double.Scalar_Result := (Kind => Success, Value => 2.0);
    begin
-      --  Given both real types, when Gravity is read, then Rust rounding holds.
+      --  Given both types, when Gravity is read, then Rust rounding holds.
       Assert (Equal (Single.Gravity, Float (C64)), "Float gravity");
       Assert (Equal (Double.Gravity, C64), "Long_Float gravity");
       Assert
