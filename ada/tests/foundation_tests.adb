@@ -108,7 +108,7 @@ package body Foundation_Tests is
       Assert (Equal (Double.Epsilon, 2.0**(-52)), "Long_Float epsilon");
       Assert (Equal (Single.Min_Positive, 2.0**(-126)), "Float minimum");
       Assert (Equal (Double.Min_Positive, 2.0**(-1022)), "Long_Float minimum");
-      Assert (Equal (Single.Max, 16#1.FFFFFE#E31), "Float maximum");
+      Assert (Equal (Single.Max, 16#F.FFFFF#E31), "Float maximum");
       Assert
         (Equal (Double.Max, 16#F.FFFFFFFFFFFF8#E255), "Long_Float maximum");
       Assert (Equal (Float (Single.Mantissa_Digits), 24.0), "Float bits");

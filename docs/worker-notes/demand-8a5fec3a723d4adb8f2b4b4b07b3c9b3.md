@@ -10,3 +10,5 @@ Full gate blocker: existing .github/workflows/gate-prerequisites.mjs forbids any
 Added Node regression tests of the real Ada gate block: all missing tools, individual missing tools, successful invocations and formatter failure. These tests use mocks and finish in seconds.
 Proof checks now include exact String capacity preconditions and a decimal-length postcondition. The protected gate regression assertion needs owner authorization to recognize Ada optional tools.
 SPARK silver level 2 proved all 33 checks. Seven Ada gate regression tests passed; added tests for all public Float-trait constants as well as gravity.
+AUnit caught an incorrect hexadecimal expected Float maximum in the new test; corrected the exponent representation to match the Rust finite maximum. Rechecking the complete Ada block.
+Owner question recorded in NEEDS_OWNER.json: authorize the existing gate regression test to recognize the five required Ada tool skips. No protected test or plan was changed.
