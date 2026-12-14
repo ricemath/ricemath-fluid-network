@@ -53,7 +53,7 @@ ok( @pairs >= 50, 'the page has a runnable example for each function' );
 while ( my ( $code, $shown ) = splice @pairs, 0, 2 ) {
     my $file = File::Temp->new( SUFFIX => '.pl' );
     print {$file} $code or croak "temp file: $!";
-    close $file or croak "temp file: $!";
+    close $file         or croak "temp file: $!";
     open my $run, '-|', $^X, '-I' . File::Spec->catdir( $perl_dir, 'lib' ), $file->filename
         or croak "example: $!";
     my $printed = do { local $/ = undef; <$run> };
