@@ -20,47 +20,35 @@ is
    P_Min_Name          : aliased constant String := "p_min";
    P_Required_Name     : aliased constant String := "p_required";
    Matrix_Name         : aliased constant String := "a";
-   Elevation_Name : aliased constant String :=
-     "elevation";
-   Min_Level_Name : aliased constant String :=
-     "min_level";
-   Init_Level_Name : aliased constant String :=
-     "init_level";
-   Max_Level_Name : aliased constant String :=
-     "max_level";
-   Diameter_Name : aliased constant String :=
-     "diameter";
-   Junctions_Name : aliased constant String :=
-     "junctions";
-   Fixed_Name : aliased constant String :=
-     "fixed";
-   Pipes_Name : aliased constant String :=
-     "pipes";
-   Options_Name : aliased constant String :=
-     "options";
-   Work_Name : aliased constant String :=
-     "work";
-   Heads_Name : aliased constant String :=
-     "heads";
-   Flows_Name : aliased constant String :=
-     "flows";
-   Min_Order_Reason : aliased constant String :=
+   Elevation_Name      : aliased constant String := "elevation";
+   Min_Level_Name      : aliased constant String := "min_level";
+   Init_Level_Name     : aliased constant String := "init_level";
+   Max_Level_Name      : aliased constant String := "max_level";
+   Diameter_Name       : aliased constant String := "diameter";
+   Junctions_Name      : aliased constant String := "junctions";
+   Fixed_Name          : aliased constant String := "fixed";
+   Pipes_Name          : aliased constant String := "pipes";
+   Options_Name        : aliased constant String := "options";
+   Work_Name           : aliased constant String := "work";
+   Heads_Name          : aliased constant String := "heads";
+   Flows_Name          : aliased constant String := "flows";
+   Min_Order_Reason    : aliased constant String :=
      "must not be less than min_level";
-   Init_Order_Reason : aliased constant String :=
+   Init_Order_Reason   : aliased constant String :=
      "must not be less than init_level";
-   Junctions_Reason : aliased constant String :=
+   Junctions_Reason    : aliased constant String :=
      "elevation and demand must be finite";
-   Fixed_Reason : aliased constant String :=
+   Fixed_Reason        : aliased constant String :=
      "must hold at least one node, each with a finite head";
-   Pipes_Reason : aliased constant String :=
+   Pipes_Reason        : aliased constant String :=
      "must hold at least one pipe; nodes in range and different; "
      & "length, diameter, roughness > 0; minor_loss >= 0";
-   Options_Reason : aliased constant String :=
+   Options_Reason      : aliased constant String :=
      "tolerance must be finite and > 0, max_iterations >= 1";
-   Work_Reason : aliased constant String :=
+   Work_Reason         : aliased constant String :=
      "must hold at least work_len values";
-   Heads_Reason : aliased constant String :=
+   Heads_Reason        : aliased constant String :=
      "must hold one value per junction";
-   Flows_Reason : aliased constant String :=
+   Flows_Reason        : aliased constant String :=
      "must hold one value per pipe";
 end Ricemath_Fluid_Network_Texts;

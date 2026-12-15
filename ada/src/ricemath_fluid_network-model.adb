@@ -1,13 +1,16 @@
 with Ricemath_Fluid_Network.Checks;
 with Ricemath_Fluid_Network_Texts;
 
-package body Ricemath_Fluid_Network.Model with SPARK_Mode => Off is
+package body Ricemath_Fluid_Network.Model
+  with SPARK_Mode => Off
+is
    --  Float checks must accept nonfinite values for validation.
    pragma Validity_Checks (Off);
    package C is new Ricemath_Fluid_Network.Checks;
    use Ricemath_Fluid_Network_Texts;
-   function Bad (Name, Reason : not null Errors.Text_Access)
-     return Error_Status is (Errors.Invalid_Input, Reason, Name);
+   function Bad
+     (Name, Reason : not null Errors.Text_Access) return Error_Status
+   is (Errors.Invalid_Input, Reason, Name);
    function Check (Item : Tank) return Error_Status is
    begin
       if not Is_Finite (Item.Elevation) then
@@ -27,8 +30,8 @@ package body Ricemath_Fluid_Network.Model with SPARK_Mode => Off is
       end if;
       return (Kind => Errors.Success);
    end Check;
-   function Nodes (Net : Network) return Natural is
-     (Net.Junctions'Length + Net.Fixed'Length);
+   function Nodes (Net : Network) return Natural
+   is (Net.Junctions'Length + Net.Fixed'Length);
    function Check (Net : Network) return Error_Status is
       N : constant Natural := Nodes (Net);
    begin
@@ -49,7 +52,8 @@ package body Ricemath_Fluid_Network.Model with SPARK_Mode => Off is
          return Bad (Pipes_Name'Access, Pipes_Reason'Access);
       end if;
       for P of Net.Pipes.all loop
-         if P.Start >= N or else P.End_Node >= N
+         if P.Start >= N
+           or else P.End_Node >= N
            or else P.Start = P.End_Node
            or else not C.Positive (P.Length)
            or else not C.Positive (P.Diameter)
@@ -61,7 +65,8 @@ package body Ricemath_Fluid_Network.Model with SPARK_Mode => Off is
       end loop;
       return (Kind => Errors.Success);
    end Check;
-   function Standard return Options is ((Sqrt (Epsilon), 100));
+   function Standard return Options
+   is ((Sqrt (Epsilon), 100));
    function Check (Item : Options) return Error_Status is
    begin
       if C.Positive (Item.Tolerance) and then Item.Max_Iterations > 0 then
@@ -69,8 +74,8 @@ package body Ricemath_Fluid_Network.Model with SPARK_Mode => Off is
       end if;
       return Bad (Options_Name'Access, Options_Reason'Access);
    end Check;
-   function Work_Len (Junctions, Pipes : Natural) return Natural is
-     (Junctions * (Junctions + 1) + 2 * Pipes);
+   function Work_Len (Junctions, Pipes : Natural) return Natural
+   is (Junctions * (Junctions + 1) + 2 * Pipes);
    function Check_Slices
      (Net : Network; Work, Heads, Flows : Real_Array) return Error_Status is
    begin
@@ -83,5 +88,6 @@ package body Ricemath_Fluid_Network.Model with SPARK_Mode => Off is
       end if;
       return (Kind => Errors.Success);
    end Check_Slices;
-   function Area (D : Real) return Real is (Pi * D * D / Real (4.0));
+   function Area (D : Real) return Real
+   is (Pi * D * D / Real (4.0));
 end Ricemath_Fluid_Network.Model;
