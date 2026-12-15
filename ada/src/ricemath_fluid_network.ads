@@ -41,8 +41,15 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    function Sqrt (Value : Real) return Real renames Math.Sqrt;
    function Powf (Value, Power : Real) return Real renames Math."**";
    function Ln (Value : Real) return Real renames Math.Log;
-   function Ln_1p (Value : Real) return Real;
-   function Log10 (Value : Real) return Real;
+   function Ln_1p (Value : Real) return Real
+   is (declare
+         Sum : constant Real := 1.0 + Value;
+       begin
+         (if Sum = 1.0
+          then Value
+          else Math.Log (Sum) * (Value / (Sum - 1.0))));
+   function Log10 (Value : Real) return Real
+   is (Math.Log (Value, 10.0));
    function Exp (Value : Real) return Real renames Math.Exp;
    function Floor (Value : Real) return Real
    is (Real'Floor (Value));
