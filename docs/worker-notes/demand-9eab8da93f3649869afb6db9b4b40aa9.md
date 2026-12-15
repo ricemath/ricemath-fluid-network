@@ -5,3 +5,4 @@ I will run the declared gate and record any validation limits.
 The gate prerequisite tests pass. Batch tests still assume ARM64 uses scalar dispatch; I am reproducing this under QEMU before correcting that assertion.
 QEMU reproduced all four failures at the kernel-name assertion. I corrected the ARM64 expectation and kernel-name docs, and added gate-section regression tests for missing tools and propagated failures.
 All six gate-section tests pass, including single-skip and failure propagation cases. Rust formatting passes; the full gate and corrected QEMU batch run are still compiling.
+- 2026-12-15T00:27:36Z launcher: no commit for 60 s; 247 s elapsed. Files changed so far: docs/worker-notes/demand-9eab8da93f3649869afb6db9b4b40aa9.md, src/batch.rs, tests/batch.rs, tests/gate_simd.mjs, tools/gate.sh.
