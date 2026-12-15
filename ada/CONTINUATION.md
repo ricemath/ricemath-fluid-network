@@ -1,16 +1,11 @@
-# Remaining work for FNET-ADA-5
+# Remaining work for FNET-ADA-6
 
-This slice adds the headloss package used by the GGA fixture replay.
-It ports both public functions of `src/headloss.rs` and their Rust tests.
-The full row needs more than the 400 added lines allowed by the packet.
+Done in this slice: `Manning` and `Minor` packages with fixture replay
+and ports of the Rust tests (`ada/tests/minor_manning_checks.adb`).
 
-A dependent continuation must port all public functions of `src/darcy.rs`.
-These include Reynolds, Darcy loss, and the friction factors
-(Darcy, Colebrook, Churchill, and Haaland). Keep the cubic transition
-and the loss derivative.
-It must port `src/gga.rs` with its caller storage, callback errors,
-validation order, slope floor, and two-iteration stop rule.
-Use the existing Ada model and LDLT packages and this headloss package.
-Replay every relevant fixture at both precisions with the Rust bounds.
-Port the Rust unit and integration tests, including solver error paths.
+A dependent continuation must port:
+- `src/law.rs` (`pipe_loss`, `Law`). It needs `darcy_weisbach_loss`,
+  which the FNET-ADA-5 continuation ports first.
+- `src/inp.rs` (all public functions: counts, read, flow unit factor),
+  with its fixture replay in f64 and f32 and its Rust tests.
 Keep each subprogram within 80 lines and finish with `GATE GREEN`.
