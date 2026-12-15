@@ -189,8 +189,8 @@ is
                    else Real (Number (A (I), Row.Line).Value));
                Got      : constant Support.Model.Error_Status :=
                  M.Check (Tank'(V (1), V (2), V (3), V (4), V (5)));
-               Expected : constant String (1 .. Row.Data (3)'Length) :=
-                 Row.Data (3);
+               Raw      : constant String := Row.Data (3);
+               Expected : constant String (1 .. Raw'Length) := Raw;
             begin
                if Expected'Length > 13
                  and then Expected (1 .. 13) = "InvalidInput:"
