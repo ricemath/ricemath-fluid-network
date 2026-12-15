@@ -215,11 +215,15 @@ procedure Run_Tests is
       begin
          return (Success, 0.0);
       end Wrong;
-      procedure Reject (Expected : String);
-      procedure Reject (Expected : String) is
+      procedure Reject (Expected : String; Use_Oracle : Boolean := False);
+      procedure Reject (Expected : String; Use_Oracle : Boolean := False) is
       begin
          declare
-            Got : constant Report := Replay (Table, "probe", Wrong'Access);
+            Got : constant Report :=
+              Replay
+                (Table,
+                 "probe",
+                 (if Use_Oracle then Oracle'Access else Wrong'Access));
          begin
             Assert (Got.Rows = 0, "wrong replay accepted");
          end;
@@ -230,6 +234,39 @@ procedure Run_Tests is
               (Ada.Exceptions.Exception_Message (Error) = Expected,
                "wrong replay diagnostic");
       end Reject;
+      procedure Guards;
+      procedure Guards is
+      begin
+         --  Given wrong values or errors, when replayed, then checks fail.
+         Table.Rows.Clear;
+         Table.Rows.Append
+           (Fixture_Row'(2, Split ("probe,-,-,1,1,16,-,-,-", ',')));
+         Reject ("line 2: route O");
+         Table.Rows.Replace_Element
+           (1, (2, Split ("probe,-,NoValue,-,-,-,-,-,-", ',')));
+         Reject ("line 2: error differs");
+         Table.Rows.Replace_Element
+           (1, (2, Split ("probe,-,-,0,1,16,1,-,-", ',')));
+         Reject ("line 2: route X");
+         Table.Rows.Replace_Element
+           (1, (2, Split ("probe,-,-,0,1,16,-,up,group", ',')));
+         Table.Rows.Append
+           (Fixture_Row'(3, Split ("probe,-,-,0,1,16,-,down,group", ',')));
+         Table.Rows.Replace_Element
+           (1, (2, Split ("probe,-,-,1,1,16,-,up,group", ',')));
+         Table.Rows.Replace_Element
+           (2, (3, Split ("probe,-,-,0,1,16,-,up,group", ',')));
+         Reject ("line 3: route P", True);
+         Table.Rows.Replace_Element
+           (2, (3, Split ("probe,-,-,0,1,16,-,down,group", ',')));
+         begin
+            declare
+               Got : constant Report := Replay (Table, "probe", Oracle'Access);
+            begin
+               Assert (Got.Rows = 2, "route P accepts descending group");
+            end;
+         end;
+      end Guards;
    begin
       --  Given oracle rows, when replayed at either precision, all pass.
       for Row of Table.Rows loop
@@ -241,30 +278,7 @@ procedure Run_Tests is
          Total := Total + Replay (Table, Name, Oracle'Access).Rows;
       end loop;
       Assert (Total = Natural (Table.Rows.Length), "replay row count");
-      --  Given wrong values or errors, when replayed, then checks fail.
-      Table.Rows.Clear;
-      Table.Rows.Append
-        (Fixture_Row'(2, Split ("probe,-,-,1,1,16,-,-,-", ',')));
-      Reject ("line 2: route O");
-      Table.Rows.Replace_Element
-        (1, (2, Split ("probe,-,NoValue,-,-,-,-,-,-", ',')));
-      Reject ("line 2: error differs");
-      Table.Rows.Replace_Element
-        (1, (2, Split ("probe,-,-,0,1,16,1,-,-", ',')));
-      Reject ("line 2: route X");
-      Table.Rows.Replace_Element
-        (1, (2, Split ("probe,-,-,0,1,16,-,up,group", ',')));
-      Table.Rows.Append
-        (Fixture_Row'(3, Split ("probe,-,-,0,1,16,-,down,group", ',')));
-      Table.Rows.Replace_Element
-        (1, (2, Split ("probe,-,-,1,1,16,-,up,group", ',')));
-      begin
-         declare
-            Got : constant Report := Replay (Table, "probe", Oracle'Access);
-         begin
-            Assert (Got.Rows = 2, "route P accepts descending group");
-         end;
-      end;
+      Guards;
    end Check_Replay;
    procedure Verify_Replay (Test : in out AUnit.Test_Fixtures.Test_Fixture);
    procedure Verify_Replay (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
