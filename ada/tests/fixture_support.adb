@@ -6,6 +6,7 @@ package body Fixture_Support
   with SPARK_Mode => Off
 is
    --  Replay uses the fixture arithmetic in Long_Float, as in Rust f64.
+   package IO renames Ada.Text_IO;
    use type Ada.Containers.Count_Type;
    use type Model.Status_Kind;
    use type Fields.Vector;
@@ -48,45 +49,42 @@ is
       return Result;
    end Split;
    function Read (Path : String) return Fixture_Table is
-      File   : Ada.Text_IO.File_Type;
+      File   : IO.File_Type;
       Result : Fixture_Table;
       Line   : Natural := 0;
    begin
-      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
-      while not Ada.Text_IO.End_Of_File (File) loop
+      IO.Open (File, IO.In_File, Path);
+      while not IO.End_Of_File (File) loop
          declare
-            Raw  : constant String := Ada.Text_IO.Get_Line (File);
+            Raw  : constant String := IO.Get_Line (File);
             Last : constant Natural :=
               (if Raw'Length > 0 and then Raw (Raw'Last) = ASCII.CR
                then Raw'Last - 1
                else Raw'Last);
             Text : constant String := Raw (Raw'First .. Last);
+            Data : constant Fields.Vector := Split (Text, ASCII.HT);
          begin
             Line := Line + 1;
             if Text'Length = 0 or else Text (Text'First) /= '#' then
-               declare
-                  Data : constant Fields.Vector := Split (Text, ASCII.HT);
-               begin
-                  if Result.Header.Is_Empty then
-                     Result.Header := Data;
-                  elsif Data.Length /= Result.Header.Length then
-                     Bad (Line, "row width");
-                  else
-                     Result.Rows.Append (Fixture_Row'(Line, Data));
-                  end if;
-               end;
+               if Result.Header.Is_Empty then
+                  Result.Header := Data;
+               elsif Data.Length /= Result.Header.Length then
+                  Bad (Line, "row width");
+               else
+                  Result.Append (Fixture_Row'(Line, Data));
+               end if;
             end if;
          end;
       end loop;
-      Ada.Text_IO.Close (File);
+      IO.Close (File);
       if Result.Header.Is_Empty then
          Bad (Positive'Max (1, Line), "missing header");
       end if;
       return Result;
    exception
       when others =>
-         if Ada.Text_IO.Is_Open (File) then
-            Ada.Text_IO.Close (File);
+         if IO.Is_Open (File) then
+            IO.Close (File);
          end if;
          raise;
    end Read;
@@ -106,15 +104,9 @@ is
    end Num;
 
    procedure Compare
-     (Row    : Fixture_Row;
-      Value  : Real;
-      Last   : in out History.Map;
-      Result : in out Report);
+     (Row : Fixture_Row; Value : Real; Last : in out History.Map);
    procedure Compare
-     (Row    : Fixture_Row;
-      Value  : Real;
-      Last   : in out History.Map;
-      Result : in out Report)
+     (Row : Fixture_Row; Value : Real; Last : in out History.Map)
    is
       Y      : constant Long_Float := Long_Float (Value);
       Oracle : constant Long_Float := Num (Row, 4);
@@ -130,9 +122,7 @@ is
       then
          Bad (Row.Line, "route O");
       end if;
-      Result.Worst := Long_Float'Max (Result.Worst, abs (Y - Oracle) / Unit);
       if Row.Data (7) /= "-" then
-         Result.X_Rows := Result.X_Rows + 1;
          if not (abs (Y - Num (Row, 7)) <= Bound + abs (Num (Row, 7) - Oracle))
          then
             Bad (Row.Line, "route X");
@@ -159,9 +149,9 @@ is
       Name     : String;
       Evaluate :
         not null access function
-          (Row : Fixture_Row) return Model.Scalar_Result) return Report
+          (Row : Fixture_Row) return Model.Scalar_Result) return Natural
    is
-      Result : Report;
+      Result : Natural := 0;
       Last   : History.Map;
    begin
       if Table.Header
@@ -171,7 +161,7 @@ is
       end if;
       for Row of Table.Rows loop
          if Row.Data (1) = Name then
-            Result.Rows := Result.Rows + 1;
+            Result := Result + 1;
             declare
                Got  : constant Model.Scalar_Result := Evaluate (Row);
                use Model.Errors;
@@ -184,19 +174,18 @@ is
                     when others        => "");
             begin
                if Row.Data (3) /= "-" then
-                  Result.Error_Rows := Result.Error_Rows + 1;
                   if Row.Data (3) /= Want then
                      Bad (Row.Line, "error differs");
                   end if;
                elsif Got.Kind /= Model.Errors.Success then
                   Bad (Row.Line, "unexpected error");
                else
-                  Compare (Row, Got.Value, Last, Result);
+                  Compare (Row, Got.Value, Last);
                end if;
             end;
          end if;
       end loop;
-      if Result.Rows = 0 then
+      if Result = 0 then
          Bad (1, "no rows for function");
       end if;
       return Result;

@@ -78,39 +78,6 @@ procedure Run_Tests is
    end Check;
    generic
       type Real is digits <>;
-   procedure Check_Helpers;
-   procedure Check_Helpers is
-      package Model is new Ricemath_Fluid_Network (Real);
-      use Model;
-      use AUnit.Assertions;
-      procedure Near (Actual, Expected : Real);
-      procedure Near (Actual, Expected : Real) is
-      begin
-         Assert
-           (abs (Actual - Expected)
-            <= 16.0 * Epsilon * Real'Max (abs Expected, Min_Positive),
-            "helper tolerance");
-      end Near;
-   begin
-      --  Given the Go helper probes, when evaluated, then bounds hold.
-      Near (Absolute (-2.5), 2.5);
-      Near (Sqrt (2.25), 1.5);
-      Near (Powf (2.0, 10.0), 1024.0);
-      Near (Ln (1.0), 0.0);
-      Near (Ln_1p (0.0), 0.0);
-      Near (Ln_1p (Epsilon / 8.0), Epsilon / 8.0);
-      Near (Log10 (1000.0), 3.0);
-      Near (Exp (0.0), 1.0);
-      Near (Floor (-1.5), -2.0);
-      Near (Floor (2.75), 2.0);
-      Near (From_F64 (0.1), Real (Long_Float'(0.1)));
-      Assert (To_F64 (0.5) = 0.5 and Is_Finite (Max), "conversion");
-      Near (Exp (Ln (2.0)), 2.0);
-      Near (Powf (9.0, 0.5), 3.0);
-      Near (Ln_1p (-Epsilon / 8.0), -Epsilon / 8.0);
-   end Check_Helpers;
-   generic
-      type Real is digits <>;
    procedure Check_Fixtures;
    procedure Check_Fixtures is
       package Support is new Fixture_Support (Real);
@@ -126,12 +93,24 @@ procedure Run_Tests is
       Other : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
       Names : Fields.Vector;
       Total : Natural := 0;
+      Wrong : Boolean := False;
+      use Model;
+      procedure Near (Actual, Expected : Real);
+      procedure Near (Actual, Expected : Real) is
+      begin
+         Assert
+           (abs (Actual - Expected)
+            <= 16.0 * Epsilon * Real'Max (abs Expected, Min_Positive),
+            "helper tolerance");
+      end Near;
       function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
       function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
          Want   : constant String := Row.Data (3);
          Reason : constant Text_Access := new String'("test");
       begin
-         if Want = "-" then
+         if Wrong then
+            return (Success, 0.0);
+         elsif Want = "-" then
             return (Success, Real (Number (Row.Data (4), Row.Line).Value));
          elsif Want = "NoValue" then
             return (No_Value, (No_Value, Reason));
@@ -145,11 +124,12 @@ procedure Run_Tests is
            (Invalid_Input,
             (Invalid_Input, Reason, new String'(Want (14 .. Want'Last))));
       end Oracle;
+      procedure Reject (Text, Expected : String; Read_File : Boolean := False);
       procedure Reject (Text, Expected : String; Read_File : Boolean := False)
       is
          Parts : constant Fields.Vector := Split (Text, ',');
          N     : Numeric;
-         Got   : Report;
+         Got   : Natural;
       begin
          if Read_File then
             Table := Read (Text);
@@ -159,7 +139,7 @@ procedure Run_Tests is
          else
             Table.Rows.Replace_Element (1, (2, Parts));
             Got := Replay (Table, "probe", Oracle'Access);
-            Assert (Got.Rows = 0, "wrong replay accepted");
+            Assert (Got = 0, "wrong replay accepted");
          end if;
          Assert (False, "invalid input accepted");
       exception
@@ -195,6 +175,23 @@ procedure Run_Tests is
       end Reader_Checks;
    begin
       Reader_Checks;
+      --  Given the Go helper probes, when evaluated, then bounds hold.
+      Near (Absolute (-2.5), 2.5);
+      Near (Sqrt (2.25), 1.5);
+      Near (Powf (2.0, 10.0), 1024.0);
+      Near (Ln (1.0), 0.0);
+      Near (Ln_1p (0.0), 0.0);
+      Near (Ln_1p (Epsilon / 8.0), Epsilon / 8.0);
+      Near (Log10 (1000.0), 3.0);
+      Near (Exp (0.0), 1.0);
+      Near (Floor (-1.5), -2.0);
+      Near (Floor (2.75), 2.0);
+      Near (From_F64 (0.1), Real (Long_Float'(0.1)));
+      Assert (To_F64 (0.5) = 0.5 and Is_Finite (Max), "conversion");
+      Near (Exp (Ln (2.0)), 2.0);
+      Near (Powf (9.0, 0.5), 3.0);
+      Near (Ln_1p (-Epsilon / 8.0), -Epsilon / 8.0);
+
       --  Given oracle rows, when replayed at either precision, all pass.
       for Row of Table.Rows loop
          if not Names.Contains (Row.Data (1)) then
@@ -202,7 +199,7 @@ procedure Run_Tests is
          end if;
       end loop;
       for Name of Names loop
-         Total := Total + Replay (Table, Name, Oracle'Access).Rows;
+         Total := Total + Replay (Table, Name, Oracle'Access);
       end loop;
       Assert (Total = Natural (Table.Rows.Length), "replay row count");
       Table.Rows.Clear;
@@ -210,11 +207,17 @@ procedure Run_Tests is
         (Fixture_Row'(2, Split ("probe,-,-,0,1,16,-,up,g", ',')));
       Table.Rows.Append
         (Fixture_Row'(3, Split ("probe,-,-,0,1,16,-,up,g", ',')));
+      Wrong := True;
+      Reject ("probe,-,-,1,1,16,-,-,-", "line 2: route O");
+      Reject ("probe,-,NoValue,-,-,-,-,-,-", "line 2: error differs");
+      Wrong := False;
       Reject ("probe,-,-,1,1,16,-,up,g", "line 3: route P");
       Reject ("probe,-,-,0,1,16,nan,-,-", "line 2: expected finite number");
       Table.Rows.Replace_Element
+        (1, (2, Split ("probe,-,-,1,1,16,1,up,g", ',')));
+      Table.Rows.Replace_Element
         (2, (3, Split ("probe,-,-,0,1,16,-,down,g", ',')));
-      Total := Replay (Table, "probe", Oracle'Access).Rows;
+      Total := Replay (Table, "probe", Oracle'Access);
       Assert (Total = 2, "route P accepts descending group");
    end Check_Fixtures;
    procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture);
@@ -222,13 +225,9 @@ procedure Run_Tests is
       pragma Unreferenced (Test);
       procedure Test_F32 is new Check (Float);
       procedure Test_F64 is new Check (Long_Float);
-      procedure Helpers_F32 is new Check_Helpers (Float);
-      procedure Helpers_F64 is new Check_Helpers (Long_Float);
       procedure Fixtures_F32 is new Check_Fixtures (Float);
       procedure Fixtures_F64 is new Check_Fixtures (Long_Float);
    begin
-      Helpers_F32;
-      Helpers_F64;
       Fixtures_F32;
       Fixtures_F64;
       Test_F32 (24, -126, 127, 16#3.243F6C#);

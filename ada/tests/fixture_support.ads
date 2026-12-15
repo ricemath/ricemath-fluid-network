@@ -30,14 +30,10 @@ package Fixture_Support with SPARK_Mode => Off is
    function Read (Path : String) return Fixture_Table;
    function Column (Table : Fixture_Table; Name : String) return Natural
    is (Table.Header.Find_Index (Name));
-   type Report is record
-      Rows, Error_Rows, X_Rows : Natural := 0;
-      Worst                    : Long_Float := 0.0;
-   end record;
    function Replay
      (Table    : Fixture_Table;
       Name     : String;
       Evaluate :
         not null access function
-          (Row : Fixture_Row) return Model.Scalar_Result) return Report;
+          (Row : Fixture_Row) return Model.Scalar_Result) return Natural;
 end Fixture_Support;
