@@ -2,3 +2,4 @@
 excel-xll/tests/harness.c 1
 src/float.rs 1
 src/simd/x86_64.rs 1
+src/simd/aarch64.rs 1
