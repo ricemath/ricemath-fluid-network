@@ -1030,7 +1030,7 @@ Each exception has these attributes: `status`, `kind`, `kind_name`, `name` (the 
 Tests compare the results of this package with the results of the Rust library, for `f32` and `f64`. The bits of the results are equal. The Rust library was compared with independent reference calculations. The [validation report](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/validation-report.json) gives the result of each function. The largest value in it is 2.279e+03, for `gga_solve` in `f64`. This value is the error divided by `eps * scale + tiny`. It is not a relative error, a percentage or a physical accuracy bound. Agreement with the reference data does not prove accuracy for every real network. The results describe hydraulic behaviour. They do not say if a network is adequate.
 
 The batch functions are in the Rust library only.
-Not in this language: batch_kernel, reynolds_batch, minor_loss_batch
+Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_loss_batch
 
 ## Release notes
 

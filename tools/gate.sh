@@ -314,6 +314,10 @@ mkdir -p target
 cargo run --offline --locked $J --example validation_report -- target/validation-report.json
 cmp target/validation-report.json docs/validation-report.json
 
+step "cargo clippy and test --features simd (vector kernels)"
+cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J --features simd --test batch --test batch_simd
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
