@@ -14,26 +14,27 @@ package body Model_Checks with SPARK_Mode => Off is
    function Twice (X : Real) return Real is (X + X);
    Inf : constant Real := Twice (Real'Last);
    Nan : constant Real := Inf - Inf;
-   procedure Match (Got : Error_Status; Name : String := "");
-   procedure Match (Got : Error_Status; Name : String := "") is
+   procedure Match (Got : Support.Model.Error_Status; Name : String := "");
+   procedure Match (Got : Support.Model.Error_Status; Name : String := "") is
    begin
       Assert
         ((if Name = "" then Got.Kind = Success else
            Got.Kind = Invalid_Input and then Got.Name.all = Name),
          "model error: " & Name);
    end Match;
+   J : aliased Junction_Array := [7 => (10.0, 0.01)];
+   F : aliased Fixed_Head_Array := [(Head => 50.0), (Head => -10.0)];
+   P : aliased Pipe_Array := [(1, 0, 100.0, 0.2, 120.0, 0.0, True)];
+   EJ : aliased Junction_Array := [1 .. 0 => (0.0, 0.0)];
+   EF : aliased Fixed_Head_Array := [1 .. 0 => (Head => 0.0)];
+   EP : aliased Pipe_Array :=
+     [1 .. 0 => (0, 0, 0.0, 0.0, 0.0, 0.0, False)];
+   Net : Network := (J'Access, F'Access, P'Access);
+   W : constant Real_Array (3 .. 10) := [others => Nan];
+   H : constant Real_Array := [Nan];
+   Q : constant Real_Array := [Inf];
    procedure Network_Checks;
    procedure Network_Checks is
-      J : aliased Junction_Array (7 .. 7) := [7 => (10.0, 0.01)];
-      F : aliased Fixed_Head_Array := [(Head => 50.0), (Head => -10.0)];
-      P : aliased Pipe_Array := [(1, 0, 100.0, 0.2, 120.0, 0.0, True)];
-      EJ : aliased Junction_Array (1 .. 0);
-      EF : aliased Fixed_Head_Array (1 .. 0);
-      EP : aliased Pipe_Array (1 .. 0);
-      Net : Network := (J'Access, F'Access, P'Access);
-      W : constant Real_Array (3 .. 10) := [others => Nan];
-      H : constant Real_Array := [Nan];
-      Q : constant Real_Array := [Inf];
    begin
       Assert (M.Nodes (Net) = 3, "node count");
       Match (M.Check (Net));
@@ -148,13 +149,14 @@ package body Model_Checks with SPARK_Mode => Off is
             declare
                A : constant Fields.Vector := Split (Row.Data (2), ',');
                function V (I : Positive) return Real is
-                 (Real (Number (A (I), Row.Line).Value));
-               Got : constant Error_Status := M.Check
+                 (if Number (A (I), Row.Line).Kind = Not_A_Number then Nan
+                  else Real (Number (A (I), Row.Line).Value));
+               Got : constant Support.Model.Error_Status := M.Check
                  (Tank'(V (1), V (2), V (3), V (4), V (5)));
                Expected : constant String := Row.Data (3);
             begin
-               if Expected'Length > 8 and then Expected (1 .. 8) = "Invalid:" then
-                  Match (Got, Expected (9 .. Expected'Last));
+               if Expected'Length > 13 and then Expected (1 .. 13) = "InvalidInput:" then
+                  Match (Got, Expected (14 .. Expected'Last));
                else
                   Match (Got);
                end if;
