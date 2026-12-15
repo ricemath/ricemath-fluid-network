@@ -5,3 +5,4 @@ The 91 gate-policy tests pass; I am sharing the result-record structure and cons
 The library builds. The formatter expanded an aggregate comparison, so I instead consolidated the AUnit setup and run every check for both float instances.
 The reduced tests now cover version and all error texts for both types; the full gate is running. I am checking a smaller harness using the base AUnit fixture.
 Focused AUnit build and tests pass with zero failed assertions. All Rust error variants and the constants run for both types; I am verifying the final line count and full gate.
+The first full gate reached Ada proof (31 checks proved), then encountered the in-progress harness compile error. The corrected harness now builds and passes; I will rerun the gate with final sources.

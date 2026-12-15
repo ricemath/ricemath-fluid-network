@@ -32,7 +32,6 @@ is
    end record;
    function Decimal (Value : Natural) return String
    is (Natural'Image (Value) (2 .. Natural'Image (Value)'Last));
-   --  The formatted text must fit in an Ada String.
    function Text (Error : Error_Status) return String
    is (case Error.Kind is
          when Success        => "",

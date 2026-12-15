@@ -88,8 +88,7 @@ procedure Run_Tests is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test
-        (Caller.Create ("Version, errors, constants", Verify'Access));
+      Result.Add_Test (Caller.Create ("Both float types", Verify'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
