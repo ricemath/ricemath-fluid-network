@@ -59,4 +59,30 @@ is
      "must hold one value per junction";
    Flows_Reason        : aliased constant String :=
      "must hold one value per pipe";
+   Flow_Name           : aliased constant String := "flow";
+   Head_Name           : aliased constant String := "head";
+   Points_Name         : aliased constant String := "points";
+   Curve_Name          : aliased constant String := "curve";
+   Speed_Name          : aliased constant String := "speed";
+   Level_Name          : aliased constant String := "level";
+   Volume_Name         : aliased constant String := "volume";
+   Inflow_Name         : aliased constant String := "inflow";
+   Dt_Name             : aliased constant String := "dt";
+   Factors_Name        : aliased constant String := "factors";
+   Step_Name           : aliased constant String := "step";
+   Time_Name           : aliased constant String := "time";
+   Points_Reason       : aliased constant String :=
+     "must be (0, h0), (q1, h1), (q2, h2) with 0 < q1 < q2 "
+     & "and h0 > h1 > h2 >= 0";
+   Level_Reason        : aliased constant String :=
+     "must be finite and in [min_level, max_level]";
+   Factors_Reason      : aliased constant String :=
+     "must hold at least one value, each finite and not less than 0";
+   Short_Curve_Reason  : aliased constant String :=
+     "must contain at least two points";
+   Increase_Reason     : aliased constant String :=
+     "coordinates must strictly increase";
+   Within_Reason       : aliased constant String := "must be within the curve";
+   Shutoff_Reason      : aliased constant String :=
+     "head is at or above pump shutoff";
 end Ricemath_Fluid_Network_Texts;
