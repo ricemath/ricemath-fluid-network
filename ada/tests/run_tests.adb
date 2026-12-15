@@ -96,8 +96,9 @@ procedure Run_Tests is
       procedure Near (Actual, Expected : Real) is
       begin
          Assert
-           (abs (Actual - Expected) <= 16.0 * Epsilon
-            * Real'Max (abs Expected, Min_Positive), "helper tolerance");
+           (abs (Actual - Expected)
+            <= 16.0 * Epsilon * Real'Max (abs Expected, Min_Positive),
+            "helper tolerance");
       end Near;
    begin
       --  Given the Go helper probes, when evaluated, then bounds hold.
@@ -137,8 +138,9 @@ procedure Run_Tests is
       procedure Count (Name : String);
       procedure Count (Name : String) is
          Table : constant Fixture_Table := Read (Name);
-         Other : constant Fixture_Table := Read ("go/testdata/fixtures/"
-           & Name (Name'First + 15 .. Name'Last));
+         Other : constant Fixture_Table :=
+           Read
+             ("go/testdata/fixtures/" & Name (Name'First + 15 .. Name'Last));
       begin
          --  Given each fixture, when read, then counts equal the Go copy.
          Assert (Table.Rows.Length = Other.Rows.Length, "Go row count");
@@ -153,8 +155,7 @@ procedure Run_Tests is
       Assert (Number ("-inf", 1).Kind = Negative_Infinity, "-infinity");
       Assert (Number ("-", 1).Kind = Missing, "missing value");
       Assert (Number ("1.25", 1).Value = 1.25, "number");
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File,
-                          "target/ada/bad.tsv");
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
       Ada.Text_IO.Put_Line (File, "# comment");
       Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
       Ada.Text_IO.Put_Line (File, "short");
@@ -173,6 +174,107 @@ procedure Run_Tests is
                "bad row must name its line");
       end;
    end Verify_Reader;
+   generic
+      type Real is digits <>;
+   procedure Check_Replay;
+   procedure Check_Replay is
+      package Support is new Fixture_Support (Real);
+      use Support;
+      use Support.Model.Errors;
+      use AUnit.Assertions;
+      Table : Fixture_Table :=
+        Read
+          (if Real'Machine_Mantissa = 24
+           then "tests/fixtures/values_f32.tsv"
+           else "tests/fixtures/values.tsv");
+      Names : Fields.Vector;
+      Total : Natural := 0;
+      function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
+      function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
+         Want   : constant String := Row.Data (3);
+         Reason : constant Text_Access := new String'("test");
+      begin
+         if Want = "-" then
+            return (Success, Real (Number (Row.Data (4), Row.Line).Value));
+         elsif Want = "NoValue" then
+            return (No_Value, (No_Value, Reason));
+         elsif Want = "Singular" then
+            return (Singular, (Singular, 0));
+         elsif Want'Length > 6 and then Want (1 .. 6) = "Parse:" then
+            return
+              (Parse, (Parse, Reason, Natural'Value (Want (7 .. Want'Last))));
+         else
+            return
+              (Invalid_Input,
+               (Invalid_Input, Reason, new String'(Want (14 .. Want'Last))));
+         end if;
+      end Oracle;
+      function Wrong (Row : Fixture_Row) return Model.Scalar_Result;
+      function Wrong (Row : Fixture_Row) return Model.Scalar_Result is
+         pragma Unreferenced (Row);
+      begin
+         return (Success, 0.0);
+      end Wrong;
+      procedure Reject (Expected : String);
+      procedure Reject (Expected : String) is
+      begin
+         declare
+            Got : constant Report := Replay (Table, "probe", Wrong'Access);
+         begin
+            Assert (Got.Rows = 0, "wrong replay accepted");
+         end;
+         Assert (False, "wrong replay accepted");
+      exception
+         when Error : Fixture_Error =>
+            Assert
+              (Ada.Exceptions.Exception_Message (Error) = Expected,
+               "wrong replay diagnostic");
+      end Reject;
+   begin
+      --  Given oracle rows, when replayed at either precision, all pass.
+      for Row of Table.Rows loop
+         if not Names.Contains (Row.Data (1)) then
+            Names.Append (Row.Data (1));
+         end if;
+      end loop;
+      for Name of Names loop
+         Total := Total + Replay (Table, Name, Oracle'Access).Rows;
+      end loop;
+      Assert (Total = Natural (Table.Rows.Length), "replay row count");
+      --  Given wrong values or errors, when replayed, then checks fail.
+      Table.Rows.Clear;
+      Table.Rows.Append
+        (Fixture_Row'(2, Split ("probe,-,-,1,1,16,-,-,-", ',')));
+      Reject ("line 2: route O");
+      Table.Rows.Replace_Element
+        (1, (2, Split ("probe,-,NoValue,-,-,-,-,-,-", ',')));
+      Reject ("line 2: error differs");
+      Table.Rows.Replace_Element
+        (1, (2, Split ("probe,-,-,0,1,16,1,-,-", ',')));
+      Reject ("line 2: route X");
+      Table.Rows.Replace_Element
+        (1, (2, Split ("probe,-,-,0,1,16,-,up,group", ',')));
+      Table.Rows.Append
+        (Fixture_Row'(3, Split ("probe,-,-,0,1,16,-,down,group", ',')));
+      Table.Rows.Replace_Element
+        (1, (2, Split ("probe,-,-,1,1,16,-,up,group", ',')));
+      begin
+         declare
+            Got : constant Report := Replay (Table, "probe", Oracle'Access);
+         begin
+            Assert (Got.Rows = 2, "route P accepts descending group");
+         end;
+      end;
+   end Check_Replay;
+   procedure Verify_Replay (Test : in out AUnit.Test_Fixtures.Test_Fixture);
+   procedure Verify_Replay (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
+      pragma Unreferenced (Test);
+      procedure F32 is new Check_Replay (Float);
+      procedure F64 is new Check_Replay (Long_Float);
+   begin
+      F32;
+      F64;
+   end Verify_Replay;
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -182,6 +284,7 @@ procedure Run_Tests is
       Result.Add_Test (Caller.Create ("Both float types", Verify'Access));
       Result.Add_Test (Caller.Create ("Float helpers", Verify_Helpers'Access));
       Result.Add_Test (Caller.Create ("Fixture reader", Verify_Reader'Access));
+      Result.Add_Test (Caller.Create ("Fixture replay", Verify_Replay'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

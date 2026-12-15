@@ -2,15 +2,18 @@ with Ada.Characters.Handling;
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 
-package body Fixture_Support with SPARK_Mode => Off is
+package body Fixture_Support
+  with SPARK_Mode => Off
+is
    --  Replay uses the fixture arithmetic in Long_Float, as in Rust f64.
    use type Ada.Containers.Count_Type;
    use type Model.Status_Kind;
+   use type Fields.Vector;
    procedure Bad (Line : Positive; Reason : String);
    procedure Bad (Line : Positive; Reason : String) is
    begin
-      raise Fixture_Error with "line " & Model.Errors.Decimal (Line)
-        & ": " & Reason;
+      raise Fixture_Error
+        with "line " & Model.Errors.Decimal (Line) & ": " & Reason;
    end Bad;
    function Number (Text : String; Line : Positive) return Numeric is
       Token : constant String := Ada.Characters.Handling.To_Lower (Text);
@@ -30,9 +33,10 @@ package body Fixture_Support with SPARK_Mode => Off is
          Bad (Line, "bad number");
          return (Kind => Missing);
    end Number;
-   function Split (Text : String; Separator : Character) return Fields.Vector is
+   function Split (Text : String; Separator : Character) return Fields.Vector
+   is
       Result : Fields.Vector;
-      First : Positive := Text'First;
+      First  : Positive := Text'First;
    begin
       for Index in Text'Range loop
          if Text (Index) = Separator then
@@ -44,17 +48,18 @@ package body Fixture_Support with SPARK_Mode => Off is
       return Result;
    end Split;
    function Read (Path : String) return Fixture_Table is
-      File : Ada.Text_IO.File_Type;
+      File   : Ada.Text_IO.File_Type;
       Result : Fixture_Table;
-      Line : Natural := 0;
+      Line   : Natural := 0;
    begin
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
-            Raw : constant String := Ada.Text_IO.Get_Line (File);
+            Raw  : constant String := Ada.Text_IO.Get_Line (File);
             Last : constant Natural :=
               (if Raw'Length > 0 and then Raw (Raw'Last) = ASCII.CR
-               then Raw'Last - 1 else Raw'Last);
+               then Raw'Last - 1
+               else Raw'Last);
             Text : constant String := Raw (Raw'First .. Last);
          begin
             Line := Line + 1;
@@ -97,93 +102,111 @@ package body Fixture_Support with SPARK_Mode => Off is
    function Error_Matches
      (Want : String; Got : Model.Scalar_Result) return Boolean;
    function Error_Matches
-     (Want : String; Got : Model.Scalar_Result) return Boolean is
+     (Want : String; Got : Model.Scalar_Result) return Boolean
+   is
       use Model.Errors;
    begin
       case Got.Kind is
          when Invalid_Input =>
             return Want = "InvalidInput:" & Got.Error.Name.all;
-         when Parse =>
+
+         when Parse         =>
             return Want = "Parse:" & Decimal (Got.Error.Line);
-         when Singular => return Want = "Singular";
-         when No_Value => return Want = "NoValue";
-         when others => return False;
+
+         when Singular      =>
+            return Want = "Singular";
+
+         when No_Value      =>
+            return Want = "NoValue";
+
+         when others        =>
+            return False;
       end case;
    end Error_Matches;
-   function Replay
-     (Table : Fixture_Table; Name : String;
-      Evaluate : not null access function
-        (Row : Fixture_Row) return Model.Scalar_Result) return Report
-   is
-      use Ada.Strings.Unbounded;
-      type Previous is record
-         Group : Unbounded_String;
-         Value, Bound : Long_Float;
-      end record;
-      package History is new Ada.Containers.Indefinite_Vectors
-        (Positive, Previous);
-      Last : History.Vector;
-      Result : Report;
-      function Num (Row : Fixture_Row; Index : Positive) return Long_Float;
-      function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
-         Value : constant Numeric := Number (Row.Data (Index), Row.Line);
-      begin
-         if Value.Kind /= Finite then
-            Bad (Row.Line, "expected finite number");
-         end if;
-         return Value.Value;
-      end Num;
-      procedure Compare (Row : Fixture_Row; Value : Real);
-      procedure Compare (Row : Fixture_Row; Value : Real) is
-         Y : constant Long_Float := Long_Float (Value);
-         Oracle : constant Long_Float := Num (Row, 4);
-         Unit : constant Long_Float := Long_Float (Model.Epsilon)
-           * Num (Row, 5) + Long_Float (Model.Min_Positive);
-         Bound : constant Long_Float := Num (Row, 6) * Unit;
-         Group : constant String := Row.Data (9);
-         Mono : constant String := Row.Data (8);
-      begin
-         if not Model.Is_Finite (Value)
-           or else not (abs (Y - Oracle) <= Bound)
-         then
-            Bad (Row.Line, "route O");
-         end if;
-         Result.Worst := Long_Float'Max
-           (Result.Worst, abs (Y - Oracle) / Unit);
-         if Row.Data (7) /= "-" then
-            Result.X_Rows := Result.X_Rows + 1;
-            if not (abs (Y - Num (Row, 7))
-                    <= Bound + abs (Num (Row, 7) - Oracle))
-            then
-               Bad (Row.Line, "route X");
-            end if;
-         end if;
-         if Mono = "-" then
-            return;
-         end if;
-         for Index in Last.First_Index .. Last.Last_Index loop
-            if To_String (Last (Index).Group) = Group then
-               declare
-                  Prior : constant Previous := Last (Index);
-                  Step : constant Long_Float :=
-                    (if Mono = "up" then Y - Prior.Value
-                     else Prior.Value - Y);
-               begin
-                  if not (-Step <= 2.0 * Long_Float'Max (Bound, Prior.Bound))
-                  then
-                     Bad (Row.Line, "route P");
-                  end if;
-                  Last.Replace_Element
-                    (Index, (To_Unbounded_String (Group), Y, Bound));
-                  return;
-               end;
-            end if;
-         end loop;
-         Last.Append (Previous'(To_Unbounded_String (Group), Y, Bound));
-      end Compare;
+   use Ada.Strings.Unbounded;
+   type Previous is record
+      Group        : Unbounded_String;
+      Value, Bound : Long_Float;
+   end record;
+   package History is new
+     Ada.Containers.Indefinite_Vectors (Positive, Previous);
+   Last : History.Vector;
+   function Num (Row : Fixture_Row; Index : Positive) return Long_Float;
+   function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
+      Value : constant Numeric := Number (Row.Data (Index), Row.Line);
    begin
-      if Table.Header /= Split
-        ("function,args,error,o,scale,k,x,mono,group", ',')
+      if Value.Kind /= Finite then
+         Bad (Row.Line, "expected finite number");
+      end if;
+      return Value.Value;
+   end Num;
+
+   procedure Compare
+     (Row    : Fixture_Row;
+      Value  : Real;
+      Last   : in out History.Vector;
+      Result : in out Report);
+   procedure Compare
+     (Row    : Fixture_Row;
+      Value  : Real;
+      Last   : in out History.Vector;
+      Result : in out Report)
+   is
+      Y      : constant Long_Float := Long_Float (Value);
+      Oracle : constant Long_Float := Num (Row, 4);
+      Unit   : constant Long_Float :=
+        Long_Float (Model.Epsilon)
+        * Num (Row, 5)
+        + Long_Float (Model.Min_Positive);
+      Bound  : constant Long_Float := Num (Row, 6) * Unit;
+      Group  : constant String := Row.Data (9);
+      Mono   : constant String := Row.Data (8);
+   begin
+      if not Model.Is_Finite (Value) or else not (abs (Y - Oracle) <= Bound)
+      then
+         Bad (Row.Line, "route O");
+      end if;
+      Result.Worst := Long_Float'Max (Result.Worst, abs (Y - Oracle) / Unit);
+      if Row.Data (7) /= "-" then
+         Result.X_Rows := Result.X_Rows + 1;
+         if not (abs (Y - Num (Row, 7)) <= Bound + abs (Num (Row, 7) - Oracle))
+         then
+            Bad (Row.Line, "route X");
+         end if;
+      end if;
+      if Mono = "-" then
+         return;
+      end if;
+      for Index in Last.First_Index .. Last.Last_Index loop
+         if To_String (Last (Index).Group) = Group then
+            declare
+               Prior : constant Previous := Last (Index);
+               Step  : constant Long_Float :=
+                 (if Mono = "up" then Y - Prior.Value else Prior.Value - Y);
+            begin
+               if not (-Step <= 2.0 * Long_Float'Max (Bound, Prior.Bound)) then
+                  Bad (Row.Line, "route P");
+               end if;
+               Last.Replace_Element
+                 (Index, (To_Unbounded_String (Group), Y, Bound));
+               return;
+            end;
+         end if;
+      end loop;
+      Last.Append (Previous'(To_Unbounded_String (Group), Y, Bound));
+   end Compare;
+   function Replay
+     (Table    : Fixture_Table;
+      Name     : String;
+      Evaluate :
+        not null access function
+          (Row : Fixture_Row) return Model.Scalar_Result) return Report
+   is
+      Result : Report;
+      Last   : History.Vector;
+   begin
+      if Table.Header
+        /= Split ("function,args,error,o,scale,k,x,mono,group", ',')
       then
          Bad (1, "column names");
       end if;
@@ -201,7 +224,7 @@ package body Fixture_Support with SPARK_Mode => Off is
                elsif Got.Kind /= Model.Errors.Success then
                   Bad (Row.Line, "unexpected error");
                else
-                  Compare (Row, Got.Value);
+                  Compare (Row, Got.Value, Last, Result);
                end if;
             end;
          end if;

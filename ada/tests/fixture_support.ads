@@ -11,8 +11,8 @@ package Fixture_Support with SPARK_Mode => Off is
       Line : Positive;
       Data : Fields.Vector;
    end record;
-   package Row_Lists is new Ada.Containers.Indefinite_Vectors
-     (Positive, Fixture_Row);
+   package Row_Lists is new
+     Ada.Containers.Indefinite_Vectors (Positive, Fixture_Row);
    type Fixture_Table is record
       Header : Fields.Vector;
       Rows   : Row_Lists.Vector;
@@ -22,8 +22,11 @@ package Fixture_Support with SPARK_Mode => Off is
      (Finite, Not_A_Number, Positive_Infinity, Negative_Infinity, Missing);
    type Numeric (Kind : Number_Kind := Finite) is record
       case Kind is
-         when Finite => Value : Long_Float;
-         when others => null;
+         when Finite =>
+            Value : Long_Float;
+
+         when others =>
+            null;
       end case;
    end record;
    --  Nonfinite tokens stay tagged, so Ada validity checks remain enabled.
@@ -33,10 +36,12 @@ package Fixture_Support with SPARK_Mode => Off is
    function Column (Table : Fixture_Table; Name : String) return Natural;
    type Report is record
       Rows, Error_Rows, X_Rows : Natural := 0;
-      Worst : Long_Float := 0.0;
+      Worst                    : Long_Float := 0.0;
    end record;
    function Replay
-     (Table : Fixture_Table; Name : String;
-      Evaluate : not null access function
-        (Row : Fixture_Row) return Model.Scalar_Result) return Report;
+     (Table    : Fixture_Table;
+      Name     : String;
+      Evaluate :
+        not null access function
+          (Row : Fixture_Row) return Model.Scalar_Result) return Report;
 end Fixture_Support;
