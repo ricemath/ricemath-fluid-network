@@ -200,13 +200,20 @@ procedure Run_Tests is
             return (No_Value, (No_Value, Reason));
          elsif Want = "Singular" then
             return (Singular, (Singular, 0));
-         elsif Want'Length > 6 and then Want (1 .. 6) = "Parse:" then
+         elsif Want'Length > 6
+           and then Want (Want'First .. Want'First + 5) = "Parse:"
+         then
             return
-              (Parse, (Parse, Reason, Natural'Value (Want (7 .. Want'Last))));
+              (Parse,
+               (Parse,
+                Reason,
+                Natural'Value (Want (Want'First + 6 .. Want'Last))));
          else
             return
               (Invalid_Input,
-               (Invalid_Input, Reason, new String'(Want (14 .. Want'Last))));
+               (Invalid_Input,
+                Reason,
+                new String'(Want (Want'First + 13 .. Want'Last))));
          end if;
       end Oracle;
       function Wrong (Row : Fixture_Row) return Model.Scalar_Result;
