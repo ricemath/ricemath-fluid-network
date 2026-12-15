@@ -8,28 +8,28 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    subtype Status_Kind is Errors.Status_Kind;
    subtype Error_Status is Errors.Error_Status;
    function Text (Error : Error_Status) return String renames Errors.Text;
-   Version         : constant String := "0.1.1";
-   Gravity_C64     : constant Long_Float := 9.806_65;
-   Gravity         : constant Real := Real (Gravity_C64);
-   Hw_K_Si_C64     : constant Long_Float := 0.849;
-   Hw_K_Si         : constant Real := Real (Hw_K_Si_C64);
-   Hw_Radius_C64   : constant Long_Float := 0.63;
+   Version            : constant String := "0.1.1";
+   Gravity_C64        : constant Long_Float := 9.806_65;
+   Gravity            : constant Real := Real (Gravity_C64);
+   Hw_K_Si_C64        : constant Long_Float := 0.849;
+   Hw_K_Si            : constant Real := Real (Hw_K_Si_C64);
+   Hw_Radius_C64      : constant Long_Float := 0.63;
    Hw_Radius_Exponent : constant Real := Real (Hw_Radius_C64);
-   Hw_Exponent_C64 : constant Long_Float := 1.0 / 0.54;
-   Hw_Exponent     : constant Real := Real (Hw_Exponent_C64);
-   Pivot_Ulps      : constant Real := 1024.0;
-   Zero            : constant Real := 0.0;
-   One             : constant Real := 1.0;
-   Two             : constant Real := 2.0;
-   Half            : constant Real := 0.5;
-   Pi_C64          : constant Long_Float :=
+   Hw_Exponent_C64    : constant Long_Float := 1.0 / 0.54;
+   Hw_Exponent        : constant Real := Real (Hw_Exponent_C64);
+   Pivot_Ulps         : constant Real := 1024.0;
+   Zero               : constant Real := 0.0;
+   One                : constant Real := 1.0;
+   Two                : constant Real := 2.0;
+   Half               : constant Real := 0.5;
+   Pi_C64             : constant Long_Float :=
      3.14159265358979323846264338327950288;
-   Pi              : constant Real := Real (Pi_C64);
-   Epsilon         : constant Real := Real'Model_Epsilon;
-   Max             : constant Real := Real'Base'Last;
-   Min_Positive    : constant Real :=
+   Pi                 : constant Real := Real (Pi_C64);
+   Epsilon            : constant Real := Real'Model_Epsilon;
+   Max                : constant Real := Real'Base'Last;
+   Min_Positive       : constant Real :=
      Real (Real'Machine_Radix)**(Real'Machine_Emin - 1);
-   Mantissa_Digits : constant Positive := Real'Machine_Mantissa;
+   Mantissa_Digits    : constant Positive := Real'Machine_Mantissa;
    type Real_Array is array (Natural range <>) of Real;
    type Pair is array (Natural range 0 .. 1) of Real;
    type Triple is array (Natural range 0 .. 2) of Real;
