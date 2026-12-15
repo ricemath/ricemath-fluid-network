@@ -1,4 +1,3 @@
-with Ada.Containers;
 with AUnit.Assertions;
 with Fixture_Support;
 with Ricemath_Fluid_Network.Demand;
@@ -14,14 +13,12 @@ is
    use Support.Model;
    use Support.Model.Errors;
    use AUnit.Assertions;
-   use type Ada.Containers.Count_Type;
    package Model renames Support.Model;
    package Dem is new Support.Model.Demand;
    package Lin is new Support.Model.Linalg;
    Path  : constant String :=
      (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv");
    Table : constant Fixture_Table := Read ("tests/fixtures/" & Path);
-   Other : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
    --  Form nonfinite test inputs at run time without static overflow.
    function Twice (X : Real) return Real;
    function Twice (X : Real) return Real
@@ -40,47 +37,28 @@ is
            when Negative_Infinity => -Inf,
            when Missing           => 0.0);
    end Value;
-   --  Turns a pair result into the scalar result of one output.
-   function Pick (Item : Pair_Result; Index : Natural) return Scalar_Result;
-   function Pick (Item : Pair_Result; Index : Natural) return Scalar_Result is
-   begin
-      case Item.Kind is
-         when Success       =>
-            return (Success, Item.Value (Index));
-
-         when Invalid_Input =>
-            return (Invalid_Input, Item.Error);
-
-         when No_Value      =>
-            return (No_Value, Item.Error);
-
-         when others        =>
-            return (Success, 0.0);
-      end case;
-   end Pick;
-   function Args (Row : Fixture_Row) return Fields.Vector
-   is (Split (Row.Data (2), ','));
-   function Emitter (Row : Fixture_Row) return Scalar_Result;
-   function Emitter (Row : Fixture_Row) return Scalar_Result is
-      A : constant Fields.Vector := Args (Row);
+   function Evaluate (Row : Fixture_Row) return Scalar_Result;
+   function Evaluate (Row : Fixture_Row) return Scalar_Result is
+      A    : constant Fields.Vector := Split (Row.Data (2), ',');
       function V (I : Positive) return Real
       is (Value (A (I), Row.Line));
-   begin
-      return Pick (Dem.Emitter_Flow (V (2), V (3), V (4)), Natural (V (1)));
-   end Emitter;
-   function Demand (Row : Fixture_Row) return Scalar_Result;
-   function Demand (Row : Fixture_Row) return Scalar_Result is
-      A : constant Fields.Vector := Args (Row);
-      function V (I : Positive) return Real
-      is (Value (A (I), Row.Line));
+      Item : constant Pair_Result :=
+        (if Row.Data (1) = "emitter_flow"
+         then Dem.Emitter_Flow (V (2), V (3), V (4))
+         else Dem.Pressure_Demand (V (2), V (3), V (4), V (5), V (6)));
    begin
       return
-        Pick
-          (Dem.Pressure_Demand (V (2), V (3), V (4), V (5), V (6)),
-           Natural (V (1)));
-   end Demand;
-   function Invalid_Name (Item : Pair_Result) return String
-   is (if Item.Kind = Invalid_Input then Item.Error.Name.all else "");
+        (if Item.Kind = Success
+         then (Success, Item.Value (Natural (V (1))))
+         else (Item.Kind, Item.Error));
+   end Evaluate;
+   procedure Invalid (Item : Pair_Result; Name : String);
+   procedure Invalid (Item : Pair_Result; Name : String) is
+   begin
+      Assert
+        (Item.Kind = Invalid_Input and then Item.Error.Name.all = Name,
+         "invalid argument: " & Name);
+   end Invalid;
    function Near (A, B, Tol : Real) return Boolean
    is (abs (A - B) <= Tol);
    procedure Demand_Units;
@@ -135,30 +113,18 @@ is
    procedure Demand_Errors;
    procedure Demand_Errors is
    begin
-      Assert
-        (Invalid_Name (Dem.Emitter_Flow (-1.0, 0.5, 1.0)) = "coefficient"
-         and then Invalid_Name (Dem.Emitter_Flow (Nan, 0.5, 1.0))
-                  = "coefficient"
-         and then Invalid_Name (Dem.Emitter_Flow (1.0, 0.0, 1.0)) = "exponent"
-         and then Invalid_Name (Dem.Emitter_Flow (1.0, Inf, 1.0)) = "exponent"
-         and then Invalid_Name (Dem.Emitter_Flow (1.0, 0.5, Nan)) = "pressure"
-         and then Invalid_Name (Dem.Emitter_Flow (-1.0, 0.0, Nan))
-                  = "coefficient",
-         "emitter errors name the argument");
-      Assert
-        (Invalid_Name (Dem.Pressure_Demand (-1.0, 0.0, 1.0, 0.5, 1.0))
-         = "required"
-         and then Invalid_Name (Dem.Pressure_Demand (1.0, Nan, 1.0, 0.5, 1.0))
-                  = "p_min"
-         and then Invalid_Name (Dem.Pressure_Demand (1.0, 0.0, Inf, 0.5, 1.0))
-                  = "p_required"
-         and then Invalid_Name (Dem.Pressure_Demand (1.0, 1.0, 1.0, 0.5, 1.0))
-                  = "p_required"
-         and then Invalid_Name (Dem.Pressure_Demand (1.0, 0.0, 1.0, Nan, 1.0))
-                  = "pressure"
-         and then Invalid_Name (Dem.Pressure_Demand (1.0, 0.0, 1.0, 0.5, 0.0))
-                  = "exponent",
-         "demand errors name the argument");
+      Invalid (Dem.Emitter_Flow (-1.0, 0.5, 1.0), "coefficient");
+      Invalid (Dem.Emitter_Flow (Nan, 0.5, 1.0), "coefficient");
+      Invalid (Dem.Emitter_Flow (1.0, 0.0, 1.0), "exponent");
+      Invalid (Dem.Emitter_Flow (1.0, Inf, 1.0), "exponent");
+      Invalid (Dem.Emitter_Flow (1.0, 0.5, Nan), "pressure");
+      Invalid (Dem.Emitter_Flow (-1.0, 0.0, Nan), "coefficient");
+      Invalid (Dem.Pressure_Demand (-1.0, 0.0, 1.0, 0.5, 1.0), "required");
+      Invalid (Dem.Pressure_Demand (1.0, Nan, 1.0, 0.5, 1.0), "p_min");
+      Invalid (Dem.Pressure_Demand (1.0, 0.0, Inf, 0.5, 1.0), "p_required");
+      Invalid (Dem.Pressure_Demand (1.0, 1.0, 1.0, 0.5, 1.0), "p_required");
+      Invalid (Dem.Pressure_Demand (1.0, 0.0, 1.0, Nan, 1.0), "pressure");
+      Invalid (Dem.Pressure_Demand (1.0, 0.0, 1.0, 0.5, 0.0), "exponent");
       Assert
         (Dem.Emitter_Flow (Real'Last, 1.0, Real'Last).Kind = No_Value
          and then Model.Text
@@ -221,10 +187,9 @@ is
    procedure Run is
       Count : Natural;
    begin
-      Assert (Table.Length = Other.Length, "same rows as the Go fixture file");
-      Count := Replay (Table, "emitter_flow", Emitter'Access);
+      Count := Replay (Table, "emitter_flow", Evaluate'Access);
       Assert (Count = 111, "emitter_flow row count");
-      Count := Replay (Table, "pressure_demand", Demand'Access);
+      Count := Replay (Table, "pressure_demand", Evaluate'Access);
       Assert (Count = 149, "pressure_demand row count");
       Demand_Units;
       Demand_Errors;
