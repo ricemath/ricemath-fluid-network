@@ -7,6 +7,44 @@ is
    --  Unit conversion uses f64 arithmetic before rounding to Real.
    use Errors;
    use Ricemath_Fluid_Network_Texts;
+   function Header
+     (Text : String; Line : Positive; Section : out Integer)
+      return Error_Status;
+   function Header
+     (Text : String; Line : Positive; Section : out Integer)
+      return Error_Status
+   is
+      Close : Positive := Text'First + 1;
+   begin
+      Section := 5;
+      while Close <= Text'Last and then Text (Close) /= ']' loop
+         Close := Close + 1;
+      end loop;
+      if Close > Text'Last then
+         return (Parse, Header_Reason'Access, Line);
+      end if;
+      declare
+         Name : constant String :=
+           Ada.Characters.Handling.To_Upper
+             (Text (Text'First + 1 .. Close - 1));
+      begin
+         Section :=
+           (if Name = "JUNCTIONS"
+            then 0
+            elsif Name = "RESERVOIRS"
+            then 1
+            elsif Name = "TANKS"
+            then 2
+            elsif Name = "PIPES"
+            then 3
+            elsif Name = "OPTIONS"
+            then 4
+            elsif Name = "END"
+            then 6
+            else 5);
+      end;
+      return (Kind => Success);
+   end Header;
    function Visit
      (Text : String;
       Row  :
@@ -22,10 +60,10 @@ is
    begin
       while First <= Text'Last loop
          declare
-            Stop     : Natural := First;
-            A        : Positive := First;
-            B, Close : Natural;
-            Fault    : Error_Status;
+            Stop  : Natural := First;
+            A     : Positive := First;
+            B     : Natural;
+            Fault : Error_Status;
          begin
             while Stop <= Text'Last and then Text (Stop) /= ASCII.LF loop
                Stop := Stop + 1;
@@ -49,34 +87,10 @@ is
             end loop;
             if A <= B then
                if Text (A) = '[' then
-                  Close := A + 1;
-                  while Close <= B and then Text (Close) /= ']' loop
-                     Close := Close + 1;
-                  end loop;
-                  if Close > B then
-                     return (Parse, Header_Reason'Access, Line);
+                  Fault := Header (Text (A .. B), Line, Section);
+                  if Fault.Kind /= Success or else Section = 6 then
+                     return Fault;
                   end if;
-                  declare
-                     Name : constant String :=
-                       Ada.Characters.Handling.To_Upper
-                         (Text (A + 1 .. Close - 1));
-                  begin
-                     if Name = "END" then
-                        return (Kind => Success);
-                     end if;
-                     Section :=
-                       (if Name = "JUNCTIONS"
-                        then 0
-                        elsif Name = "RESERVOIRS"
-                        then 1
-                        elsif Name = "TANKS"
-                        then 2
-                        elsif Name = "PIPES"
-                        then 3
-                        elsif Name = "OPTIONS"
-                        then 4
-                        else 5);
-                  end;
                elsif Section < 0 then
                   return (Parse, Before_Reason'Access, Line);
                else
