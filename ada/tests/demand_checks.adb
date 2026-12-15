@@ -65,38 +65,31 @@ is
    is (abs (A - B) <= Tol);
    procedure Demand_Units;
    procedure Demand_Units is
-      Tol       : constant Real := 64.0 * Epsilon;
-      Ex        : constant Pair_Result := Dem.Emitter_Flow (0.001, 0.5, 25.0);
-      Pd        : constant Pair_Result :=
-        Dem.Pressure_Demand (0.01, 0.0, 20.0, 10.0, 1.0);
-      Zero_Pair : constant Pair_Result := Dem.Emitter_Flow (1.0, 0.5, -3.0);
-      Prev      : Real := 0.0;
-      Now       : Pair_Result;
+      Tol  : constant Real := 64.0 * Epsilon;
+      Prev : Real := 0.0;
+      Now  : Pair_Result;
    begin
+      Now := Dem.Emitter_Flow (0.001, 0.5, 25.0);
       Assert
-        (Ex.Kind = Success
-         and then Near (Ex.Value (0), 0.005, Tol)
-         and then Near (Ex.Value (1), 0.0001, Tol),
+        (Near (Now.Value (0), 0.005, Tol)
+         and then Near (Now.Value (1), 0.0001, Tol),
          "emitter example");
+      Now := Dem.Pressure_Demand (0.01, 0.0, 20.0, 10.0, 1.0);
       Assert
-        (Pd.Kind = Success
-         and then Near (Pd.Value (0), 0.005, Tol)
-         and then Near (Pd.Value (1), 0.0005, Tol),
+        (Near (Now.Value (0), 0.005, Tol)
+         and then Near (Now.Value (1), 0.0005, Tol),
          "demand example");
       Assert
-        (Zero_Pair.Kind = Success
-         and then Zero_Pair.Value (0) = 0.0
-         and then Zero_Pair.Value (1) = 0.0,
-         "emitter is zero at and below zero pressure");
+        (Dem.Emitter_Flow (1.0, 0.5, -3.0).Value = [0.0, 0.0],
+         "negative pressure");
       Assert
-        (Dem.Emitter_Flow (1.0, 0.5, 0.0).Value (0) = 0.0, "zero pressure");
+        (Dem.Emitter_Flow (1.0, 0.5, 0.0).Value = [0.0, 0.0], "zero pressure");
       Assert
-        (Dem.Pressure_Demand (1.0, 2.0, 10.0, 2.0, 0.5).Value (0) = 0.0
-         and then Dem.Pressure_Demand (1.0, 2.0, 10.0, 10.0, 0.5).Value (0)
-                  = 1.0
-         and then Dem.Pressure_Demand (1.0, 2.0, 10.0, 10.0, 0.5).Value (1)
-                  = 0.0,
-         "demand is continuous at both limits");
+        (Dem.Pressure_Demand (1.0, 2.0, 10.0, 2.0, 0.5).Value = [0.0, 0.0],
+         "lower limit");
+      Assert
+        (Dem.Pressure_Demand (1.0, 2.0, 10.0, 10.0, 0.5).Value = [1.0, 0.0],
+         "upper limit");
       for K in 0 .. 39 loop
          Now :=
            Dem.Pressure_Demand

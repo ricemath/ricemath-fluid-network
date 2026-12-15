@@ -8,8 +8,6 @@ package Ricemath_Fluid_Network.Checks with SPARK_Mode => Off is
    is (Is_Finite (Value) and then Value > Zero);
    function Non_Negative (Value : Real) return Boolean
    is (Is_Finite (Value) and then Value >= Zero);
-   function Finite (Value : Real) return Boolean
-   is (Is_Finite (Value));
    function Invalid
      (Name : not null Errors.Text_Access; Reason : not null Errors.Text_Access)
       return Pair_Result

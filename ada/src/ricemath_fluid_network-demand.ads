@@ -5,7 +5,8 @@ package Ricemath_Fluid_Network.Demand with SPARK_Mode => Off is
    --  q = coefficient * (t * p); slope = exponent * coefficient * t.
    --  Both are zero for p <= 0. Pressure in m; coefficient in m^3/s at 1 m.
    --  Errors, in order: Invalid_Input coefficient (finite, >= 0),
-   --  exponent (finite, > 0), pressure (finite); No_Value for nonfinite output.
+   --  exponent (finite, > 0), pressure (finite).
+   --  No_Value for nonfinite output.
    function Emitter_Flow
      (Coefficient, Exponent, Pressure : Real) return Pair_Result;
    --  Demand [q, dq/dp]: w = p_required - p_min; x = (p - p_min) / w;
