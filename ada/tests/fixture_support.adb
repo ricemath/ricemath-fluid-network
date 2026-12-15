@@ -10,6 +10,7 @@ is
    use type Ada.Containers.Count_Type;
    use type Model.Status_Kind;
    use type Fields.Vector;
+   procedure Need (Line : Positive; Valid : Boolean; Reason : String);
    procedure Need (Line : Positive; Valid : Boolean; Reason : String) is
    begin
       if not Valid then
@@ -93,12 +94,15 @@ is
    end record;
    package History is new
      Ada.Containers.Indefinite_Ordered_Maps (String, Previous);
+   function Num (Row : Fixture_Row; Index : Positive) return Long_Float;
    function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
       Value : constant Numeric := Number (Row.Data (Index), Row.Line);
    begin
       Need (Row.Line, Value.Kind = Finite, "expected finite number");
       return Value.Value;
    end Num;
+   procedure Compare
+     (Row : Fixture_Row; Value : Real; Last : in out History.Map);
    procedure Compare
      (Row : Fixture_Row; Value : Real; Last : in out History.Map)
    is
