@@ -271,7 +271,11 @@ procedure Run_Tests is
          Reject ("line 2: error differs");
          Table.Rows.Replace_Element
            (1, (2, Split ("probe,-,-,0,1,16,1,-,-", ',')));
-         Reject ("line 2: route X");
+         declare
+            Got : constant Report := Replay (Table, "probe", Wrong'Access);
+         begin
+            Assert (Got.X_Rows = 1, "route X includes oracle deviation");
+         end;
          Table.Rows.Replace_Element
            (1, (2, Split ("probe,-,-,0,1,16,-,up,group", ',')));
          Table.Rows.Append
