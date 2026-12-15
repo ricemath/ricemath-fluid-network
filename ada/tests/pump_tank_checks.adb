@@ -176,10 +176,9 @@ is
             Assert (R.Kind = Success, "fit");
             for Point of P loop
                Assert
-                 (abs
-                    (R.Value (0)
-                     - R.Value (1) * Powf (Point (0), R.Value (2))
-                     - Point (1))
+                 (abs (R.Value (0)
+                       - R.Value (1) * Powf (Point (0), R.Value (2))
+                       - Point (1))
                   <= 1.0E3 * Epsilon * R.Value (0),
                   "through points");
             end loop;

@@ -85,9 +85,10 @@ is
    function Tank_Area (Item : Tank) return Scalar_Result is
       Checked : constant Scalar_Result := Check_Tank (Item);
    begin
-      return (if Checked.Kind /= Errors.Success
-              then Checked
-              else Finite (Geometry.Area (Item.Diameter)));
+      return
+        (if Checked.Kind /= Errors.Success
+         then Checked
+         else Finite (Geometry.Area (Item.Diameter)));
    exception
       when Constraint_Error =>
          return Overflow;
@@ -100,9 +101,10 @@ is
          return Checked;
       end if;
       Checked := Check_Level (Item, Level);
-      return (if Checked.Kind /= Errors.Success
-              then Checked
-              else Finite (Geometry.Area (Item.Diameter) * Level));
+      return
+        (if Checked.Kind /= Errors.Success
+         then Checked
+         else Finite (Geometry.Area (Item.Diameter) * Level));
    exception
       when Constraint_Error =>
          return Overflow;
@@ -196,8 +198,9 @@ is
       By_Level : Boolean;
       Name     : not null Errors.Text_Access) return Scalar_Result
    is
-      Checked : constant Scalar_Result := Check_Curve (Item);
-      Have    : Boolean := False;
+      Checked                        : constant Scalar_Result :=
+        Check_Curve (Item);
+      Have                           : Boolean := False;
       Left_X, Left_Y, Next_X, Next_Y : Real := Zero;
    begin
       if Checked.Kind /= Errors.Success then

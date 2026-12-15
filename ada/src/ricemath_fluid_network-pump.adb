@@ -66,8 +66,7 @@ is
          return Invalid_Triple (Head_Name'Access, Positive_Reason'Access);
       end if;
       return
-        Finite_Triple
-          ([Four * Head / Three, Head / Flow / Flow / Three, Two]);
+        Finite_Triple ([Four * Head / Three, Head / Flow / Flow / Three, Two]);
    exception
       when Constraint_Error =>
          return Overflow_Triple;
@@ -96,7 +95,8 @@ is
    end Check_Points;
 
    function Pump_Curve_Three_Points (Item : Points) return Triple_Result is
-      Checked : constant Triple_Result := Check_Points (Item);
+      Checked                                       : constant Triple_Result :=
+        Check_Points (Item);
       Head_Ratio, Flow_Ratio, Exponent, Coefficient : Real;
    begin
       if Checked.Kind /= Errors.Success then
