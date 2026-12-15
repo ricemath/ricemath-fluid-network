@@ -10,9 +10,7 @@ is
    package Check is new Ricemath_Fluid_Network.Checks;
    package Geometry is new Ricemath_Fluid_Network.Model;
    use Ricemath_Fluid_Network_Texts;
-   function Manning_Loss
-     (Q, Length, Diameter, N : Real) return Pair_Result
-   is
+   function Manning_Loss (Q, Length, Diameter, N : Real) return Pair_Result is
       S, V : Real;
    begin
       if not Is_Finite (Q) then
@@ -24,7 +22,9 @@ is
       elsif not Check.Positive (N) then
          return Check.Invalid (N_Name'Access, Positive_Reason'Access);
       end if;
-      S := Geometry.Area (Diameter) * Powf (Diameter / 4.0, Real (Long_Float'(2.0 / 3.0)));
+      S :=
+        Geometry.Area (Diameter)
+        * Powf (Diameter / 4.0, Real (Long_Float'(2.0 / 3.0)));
       V := N * Q / S;
       return
         Check.Values ([Length * (V * abs V), Two * Length * abs V * N / S]);
