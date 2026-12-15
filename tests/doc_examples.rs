@@ -593,15 +593,39 @@ fn example_output(run: fn() -> Result<(), Error>) -> String {
     OUT.with(|out| out.borrow().clone())
 }
 
+// The README breaks long Rust lines at 72 characters; the test source keeps rustfmt layout.
+// Both layouts hold the same tokens, so compare without white space and trailing commas.
+fn squeeze(code: &str) -> String {
+    let flat: String = code.split_whitespace().collect();
+    flat.replace(",)", ")").replace(",}", "}")
+}
+
+#[test]
+fn given_readme_rust_blocks_when_measured_then_no_line_is_longer_than_72() {
+    let readme = include_str!("../README.md");
+    let mut in_rust = false;
+    for line in readme.lines() {
+        if line.starts_with("```") {
+            in_rust = line == "```rust";
+        } else if in_rust {
+            assert!(line.chars().count() <= 72, "{line}");
+        }
+    }
+}
+
+#[test]
+fn given_readme_when_listing_tables_then_none_has_four_columns() {
+    let readme = include_str!("../README.md");
+    for line in readme.lines().filter(|line| line.starts_with('|')) {
+        assert!(line.matches('|').count() <= 4, "{line}");
+    }
+}
+
 #[test]
 fn given_readme_examples_when_they_run_then_each_block_is_followed_by_its_printed_result() {
     let readme = include_str!("../README.md");
     for (name, run) in EXAMPLES {
-        let block = format!(
-            "```rust\n{}```\n\n```text\n{}```\n",
-            example_code(name),
-            example_output(*run)
-        );
+        let tail = format!("```\n\n```text\n{}```\n", example_output(*run));
         let scope = if name.starts_with("quick_") {
             readme
         } else {
@@ -609,7 +633,12 @@ fn given_readme_examples_when_they_run_then_each_block_is_followed_by_its_printe
             let section = readme.split_once(&heading).unwrap().1;
             section.split("\n### ").next().unwrap()
         };
-        assert!(scope.contains(&block), "README example {name}\n{block}");
+        let want = squeeze(&example_code(name));
+        let found = scope.split("```rust\n").skip(1).any(|part| {
+            part.split_once(&tail)
+                .is_some_and(|(code, _)| squeeze(code) == want)
+        });
+        assert!(found, "README example {name}\n{want}");
     }
 }
 
@@ -631,8 +660,8 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
             if name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
                 let needle = format!("[`{name}`](#{name})");
                 let row = readme.lines().find(|line| line.contains(&needle)).unwrap();
-                assert!(row.starts_with('|') && row.ends_with('|'), "{name}");
-                assert!(row.split('|').count() >= 5, "{name} needs units and method");
+                assert!(row.starts_with("- "), "{name}");
+                assert!(row.contains("; inputs "), "{name} needs units and method");
             }
         }
     }
