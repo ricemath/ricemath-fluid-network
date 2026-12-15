@@ -1,8 +1,7 @@
 package Ricemath_Fluid_Network_Texts
   with SPARK_Mode => On, Pure
 is
-   --  Argument names and reasons of the Rust errors. They live at library
-   --  level so that an error value can point to them in any instance.
+   --  Library-level error strings can be used by every generic instance.
    Positive_Reason     : aliased constant String :=
      "must be finite and greater than 0";
    Non_Negative_Reason : aliased constant String :=

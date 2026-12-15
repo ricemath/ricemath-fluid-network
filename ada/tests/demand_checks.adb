@@ -23,18 +23,16 @@ is
    is (X + X);
    Inf   : constant Real := Twice (Real'Last);
    Nan   : constant Real := Inf - Inf;
-   function Value (Text : String; Line : Positive) return Real;
-   function Value (Text : String; Line : Positive) return Real is
-      Item : constant Numeric := Number (Text, Line);
-   begin
-      return
-        (case Item.Kind is
-           when Finite            => Real (Item.Value),
-           when Not_A_Number      => Nan,
-           when Positive_Infinity => Inf,
-           when Negative_Infinity => -Inf,
-           when Missing           => 0.0);
-   end Value;
+   function Value (Text : String; Line : Positive) return Real
+   is (declare
+         Item : constant Numeric := Number (Text, Line);
+       begin
+         (case Item.Kind is
+            when Finite            => Real (Item.Value),
+            when Not_A_Number      => Nan,
+            when Positive_Infinity => Inf,
+            when Negative_Infinity => -Inf,
+            when Missing           => 0.0));
    function Evaluate (Row : Fixture_Row) return Scalar_Result;
    function Evaluate (Row : Fixture_Row) return Scalar_Result is
       A    : constant Fields.Vector := Split (Row.Data (2), ',');
