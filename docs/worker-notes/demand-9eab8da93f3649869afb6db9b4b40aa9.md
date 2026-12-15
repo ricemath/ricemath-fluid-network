@@ -9,3 +9,4 @@ All six gate-section tests pass, including single-skip and failure propagation c
 ARM64 Clippy and all five QEMU batch tests pass. The first gate run hit a shell read-offset error after gate.sh changed during execution; I will rerun the complete gate with that file held stable.
 The stable full gate is running; ARM64 Clippy, QEMU batch tests, and the six gate-section regression checks have passed separately.
 The stable full gate is running; ARM64 Clippy, QEMU batch tests, and the six gate-section regression checks have passed separately.
+The stable full gate is running; ARM64 Clippy, QEMU batch tests, and the six gate-section regression checks have passed separately.
