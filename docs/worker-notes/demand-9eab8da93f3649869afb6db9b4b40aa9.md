@@ -19,3 +19,5 @@ The gate rerun uses a writable cache under target; all SIMD and no_std checks pa
 The gate passed Go lint, race tests, and cross builds, then the launcher-provided git command did not produce a tar archive for the isolated-module check. I am checking the system git executable for the read-only archive operation.
 The full gate is running with system tools first on PATH and a writable cache; the prior run passed through Go cross builds.
 The full gate is running with system tools first on PATH and a writable cache; the prior run passed through Go cross builds.
+The full gate is running with system tools first on PATH and a writable cache; the prior run passed through Go cross builds.
+System git fixed the isolated Go archive check. Go, C, and Python checks passed; the Node README packaging test failed at npm pack. I will rerun it with npm's cache in target to check the remaining sandbox cache path.
