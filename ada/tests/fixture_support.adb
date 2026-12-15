@@ -9,7 +9,6 @@ is
    use type Ada.Containers.Count_Type;
    use type Model.Status_Kind;
    use type Fields.Vector;
-   procedure Bad (Line : Positive; Reason : String);
    procedure Bad (Line : Positive; Reason : String) is
    begin
       raise Fixture_Error
@@ -100,28 +99,18 @@ is
       return 0;
    end Column;
    function Error_Matches
-     (Want : String; Got : Model.Scalar_Result) return Boolean;
-   function Error_Matches
      (Want : String; Got : Model.Scalar_Result) return Boolean
    is
       use Model.Errors;
    begin
-      case Got.Kind is
-         when Invalid_Input =>
-            return Want = "InvalidInput:" & Got.Error.Name.all;
-
-         when Parse         =>
-            return Want = "Parse:" & Decimal (Got.Error.Line);
-
-         when Singular      =>
-            return Want = "Singular";
-
-         when No_Value      =>
-            return Want = "NoValue";
-
-         when others        =>
-            return False;
-      end case;
+      return
+        Want
+        = (case Got.Kind is
+             when Invalid_Input => "InvalidInput:" & Got.Error.Name.all,
+             when Parse         => "Parse:" & Decimal (Got.Error.Line),
+             when Singular      => "Singular",
+             when No_Value      => "NoValue",
+             when others        => "");
    end Error_Matches;
    use Ada.Strings.Unbounded;
    type Previous is record
@@ -130,7 +119,6 @@ is
    end record;
    package History is new
      Ada.Containers.Indefinite_Vectors (Positive, Previous);
-   function Num (Row : Fixture_Row; Index : Positive) return Long_Float;
    function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
       Value : constant Numeric := Number (Row.Data (Index), Row.Line);
    begin
@@ -140,11 +128,6 @@ is
       return Value.Value;
    end Num;
 
-   procedure Compare
-     (Row    : Fixture_Row;
-      Value  : Real;
-      Last   : in out History.Vector;
-      Result : in out Report);
    procedure Compare
      (Row    : Fixture_Row;
       Value  : Real;

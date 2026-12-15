@@ -5,12 +5,6 @@ package body Ricemath_Fluid_Network
 is
    --  Elementary functions use the native floating point implementation.
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
-   function From_F64 (Value : Long_Float) return Real
-   is (Real (Value));
-   function To_F64 (Value : Real) return Long_Float
-   is (Long_Float (Value));
-   function Absolute (Value : Real) return Real
-   is (abs Value);
    function Sqrt (Value : Real) return Real
    is (Math.Sqrt (Value));
    function Powf (Value, Power : Real) return Real
@@ -30,8 +24,4 @@ is
    is (Math.Log (Value, 10.0));
    function Exp (Value : Real) return Real
    is (Math.Exp (Value));
-   function Floor (Value : Real) return Real
-   is (Real'Floor (Value));
-   function Is_Finite (Value : Real) return Boolean
-   is (Value'Valid);
 end Ricemath_Fluid_Network;
