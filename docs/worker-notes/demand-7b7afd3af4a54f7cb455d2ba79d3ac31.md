@@ -12,3 +12,4 @@ C and Python gate checks passed; Perl checks are progressing. The final Ada sour
 Perl checks passed. MATLAB and Excel gate sections remain; Ada build, format, proofs, tests and source-cleanliness checks have passed.
 - 2026-12-15T02:59:17Z launcher: no commit for 60 s; 574 s elapsed. Files changed so far: .github/workflows/cpan.yml, .github/workflows/gate-prerequisites.mjs, README.md, ada/src/ricemath_fluid_network.ads, ada/src/ricemath_fluid_network_errors.ads, ada/tests/run_tests.adb, benches/batch.rs, docs/benchmarks.md, docs/perl.md, docs/worker-notes/demand-7b7afd3af4a54f7cb455d2ba79d3ac31.md, perl/MANIFEST, perl/lib/Math/RiceMath/FluidNetwork.pm.
 The full gate is still in the MATLAB replay; no failure has been reported. I am waiting for completion without changing sources.
+MATLAB replay passed with zero differences and all 20 Excel tests passed. The gate is now running the final XLL lint and execution checks.
