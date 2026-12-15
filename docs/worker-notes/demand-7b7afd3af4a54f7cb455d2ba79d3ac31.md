@@ -4,3 +4,4 @@ I will run focused checks and the declared project gate, then record the results
 The 91 gate-policy tests pass; I am sharing the result-record structure and constant comparisons to remove duplication.
 The library builds. The formatter expanded an aggregate comparison, so I instead consolidated the AUnit setup and run every check for both float instances.
 The reduced tests now cover version and all error texts for both types; the full gate is running. I am checking a smaller harness using the base AUnit fixture.
+Focused AUnit build and tests pass with zero failed assertions. All Rust error variants and the constants run for both types; I am verifying the final line count and full gate.

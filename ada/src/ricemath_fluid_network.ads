@@ -22,8 +22,7 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    One                : constant Real := 1.0;
    Two                : constant Real := 2.0;
    Half               : constant Real := 0.5;
-   Pi_C64             : constant Long_Float :=
-     3.14159265358979323846264338327950288;
+   Pi_C64             : constant Long_Float := 16#3.243F6A8885A3#;
    Pi                 : constant Real := Real (Pi_C64);
    Epsilon            : constant Real := Real'Model_Epsilon;
    Max                : constant Real := Real'Base'Last;

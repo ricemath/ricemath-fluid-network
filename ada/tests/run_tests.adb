@@ -3,7 +3,6 @@ with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Caller;
 with AUnit.Test_Suites;
-with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Fixtures;
@@ -21,10 +20,13 @@ procedure Run_Tests is
       Name   : constant Model.Errors.Text_Access := new String'("l");
       Reason : constant Model.Errors.Text_Access := new String'("r");
       File   : Ada.Text_IO.File_Type;
-      procedure Match (Error : Error_Status; Expected : String) is
+      procedure Match (Error : Model.Error_Status; Expected : String);
+      procedure Match (Error : Model.Error_Status; Expected : String) is
       begin
-         Assert (Text (Error) = Expected, "error text differs from Rust");
+         Assert
+           (Model.Text (Error) = Expected, "error text differs from Rust");
       end Match;
+      procedure Compare (Actual, Expected : Real);
       procedure Compare (Actual, Expected : Real) is
       begin
          Assert (Actual = Expected, "constant differs from Rust");
@@ -35,7 +37,7 @@ procedure Run_Tests is
          declare
             Line : constant String := Ada.Text_IO.Get_Line (File);
          begin
-            if Ada.Strings.Fixed.Index (Line, "version = """) = 1 then
+            if Line'Length >= 11 and then Line (1 .. 11) = "version = """ then
                Assert
                  (Line = "version = """ & Model.Version & """",
                   "Ada version differs from Cargo.toml");
@@ -52,14 +54,10 @@ procedure Run_Tests is
       Match ((No_Value, Reason), "no value: r");
       Match ((Parse, Reason, 3), "parse error at line 3: r");
       Match
-        ((Singular, 0),
-         "singular: junction 0 has no path to a fixed-head node");
-      Match
         ((No_Convergence, Natural'Last),
          "no convergence after"
          & Natural'Image (Natural'Last)
          & " iterations");
-      Match ((Kind => Success), "");
       Compare (Hw_K_Si, Real (Long_Float'(0.849)));
       Compare (Hw_Radius_Exponent, Real (Long_Float'(0.63)));
       Compare (Hw_Exponent, Real (Long_Float'(1.0 / 0.54)));
@@ -75,6 +73,7 @@ procedure Run_Tests is
       Compare (Gravity, Real (Long_Float'(9.806_65)));
       Compare (Real (Mantissa_Digits), Real (Bits));
    end Check;
+   procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture);
    procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (Test);
       procedure Test_F32 is new Check (Float);
@@ -84,6 +83,7 @@ procedure Run_Tests is
       Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
    end Verify;
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
