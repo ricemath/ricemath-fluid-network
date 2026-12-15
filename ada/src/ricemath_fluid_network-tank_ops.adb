@@ -7,6 +7,7 @@ package body Ricemath_Fluid_Network.Tank_Ops
 is
    --  Float arithmetic keeps Rust order of operations.
    pragma Validity_Checks (Off);
+   use type Errors.Status_Kind;
    package Geometry is new Ricemath_Fluid_Network.Model;
    use Ricemath_Fluid_Network_Texts;
 
