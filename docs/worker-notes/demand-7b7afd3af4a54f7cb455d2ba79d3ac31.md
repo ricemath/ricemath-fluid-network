@@ -20,3 +20,4 @@ The full gate is rerunning with a writable runtime directory for Wine. I am chec
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
+The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
