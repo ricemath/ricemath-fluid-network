@@ -21,7 +21,6 @@ is
    Wrong  : Boolean := False;
    Offset : Real := 0.0;
    use Model;
-   procedure Near (Actual, Expected : Real);
    procedure Near (Actual, Expected : Real) is
    begin
       Assert
@@ -29,7 +28,6 @@ is
          <= 16.0 * Epsilon * Real'Max (abs Expected, Min_Positive),
          "helper tolerance");
    end Near;
-   function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
    function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
       Want   : constant String (1 .. Row.Data.Element (3)'Length) :=
         Row.Data (3);
@@ -52,7 +50,6 @@ is
         (Invalid_Input,
          (Invalid_Input, Reason, new String'(Want (14 .. Want'Last))));
    end Oracle;
-   procedure Reject (Text, Expected : String);
    procedure Reject (Text, Expected : String) is
       Parts : constant Fields.Vector := Split (Text, ',');
       Got   : Natural;
@@ -73,7 +70,6 @@ is
            (Ada.Exceptions.Exception_Message (Error) = Expected,
             "line diagnostic: " & Expected);
    end Reject;
-   procedure Bad_File (Lines, Expected : String);
    procedure Bad_File (Lines, Expected : String) is
       File : Ada.Text_IO.File_Type;
    begin
@@ -84,7 +80,6 @@ is
       Ada.Text_IO.Close (File);
       Reject ("target/ada/bad.tsv", Expected);
    end Bad_File;
-   procedure Reader_Checks;
    procedure Reader_Checks is
       Parts : constant Fields.Vector := Split ("a,,", ',');
    begin
@@ -102,7 +97,7 @@ is
          "empty fields");
       Reject ("bad", "line 7: bad number");
       declare
-         Header_Text : String := "function,args,error,o,scale,k,x,mono,group";
+         Header_Text : String := Columns;
       begin
          for Item of Header_Text loop
             if Item = ',' then

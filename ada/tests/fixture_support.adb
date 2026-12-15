@@ -10,7 +10,6 @@ is
    use type Ada.Containers.Count_Type;
    use type Model.Status_Kind;
    use type Fields.Vector;
-   procedure Need (Line : Positive; Valid : Boolean; Reason : String);
    procedure Need (Line : Positive; Valid : Boolean; Reason : String) is
    begin
       if not Valid then
@@ -69,7 +68,7 @@ is
             Line := Line + 1;
             if Text'Length = 0 or else Text (Text'First) /= '#' then
                if Result.Header.Is_Empty then
-                  Need (Line, Data = Header, "column names");
+                  Need (Line, Data = Split (Columns, ','), "column names");
                   Result.Header := Data;
                else
                   Need (Line, Data.Length = Result.Header.Length, "row width");
@@ -94,15 +93,12 @@ is
    end record;
    package History is new
      Ada.Containers.Indefinite_Ordered_Maps (String, Previous);
-   function Num (Row : Fixture_Row; Index : Positive) return Long_Float;
    function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
       Value : constant Numeric := Number (Row.Data (Index), Row.Line);
    begin
       Need (Row.Line, Value.Kind = Finite, "expected finite number");
       return Value.Value;
    end Num;
-   procedure Compare
-     (Row : Fixture_Row; Value : Real; Last : in out History.Map);
    procedure Compare
      (Row : Fixture_Row; Value : Real; Last : in out History.Map)
    is
@@ -153,7 +149,7 @@ is
       Result : Natural := 0;
       Last   : History.Map;
    begin
-      Need (1, Table.Header = Header, "column names");
+      Need (1, Table.Header = Split (Columns, ','), "column names");
       for Row of Table.Rows loop
          Need (Row.Line, Row.Data.Length = Table.Header.Length, "row width");
          if Name = "" or else Row.Data (1) = Name then
