@@ -20,14 +20,9 @@ package Fixture_Support with SPARK_Mode => Off is
    Fixture_Error : exception;
    type Number_Kind is
      (Finite, Not_A_Number, Positive_Infinity, Negative_Infinity, Missing);
-   type Numeric (Kind : Number_Kind := Finite) is record
-      case Kind is
-         when Finite =>
-            Value : Long_Float;
-
-         when others =>
-            null;
-      end case;
+   type Numeric is record
+      Kind  : Number_Kind;
+      Value : Long_Float := 0.0;
    end record;
    --  Nonfinite tokens stay tagged, so Ada validity checks remain enabled.
    function Number (Text : String; Line : Positive) return Numeric;

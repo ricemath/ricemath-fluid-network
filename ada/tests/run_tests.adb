@@ -76,15 +76,6 @@ procedure Run_Tests is
       Compare (Gravity, Real (Long_Float'(9.806_65)));
       Compare (Real (Mantissa_Digits), Real (Bits));
    end Check;
-   procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture);
-   procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
-      pragma Unreferenced (Test);
-      procedure Test_F32 is new Check (Float);
-      procedure Test_F64 is new Check (Long_Float);
-   begin
-      Test_F32 (24, -126, 127, 16#3.243F6C#);
-      Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
-   end Verify;
    generic
       type Real is digits <>;
    procedure Check_Helpers;
@@ -118,15 +109,6 @@ procedure Run_Tests is
       Near (Powf (9.0, 0.5), 3.0);
       Near (Ln_1p (-Epsilon / 8.0), -Epsilon / 8.0);
    end Check_Helpers;
-   procedure Verify_Helpers (Test : in out AUnit.Test_Fixtures.Test_Fixture);
-   procedure Verify_Helpers (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
-      pragma Unreferenced (Test);
-      procedure F32 is new Check_Helpers (Float);
-      procedure F64 is new Check_Helpers (Long_Float);
-   begin
-      F32;
-      F64;
-   end Verify_Helpers;
    generic
       type Real is digits <>;
    procedure Check_Fixtures;
@@ -144,6 +126,7 @@ procedure Run_Tests is
       Other : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
       Names : Fields.Vector;
       Total : Natural := 0;
+      function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
       function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
          Want   : constant String := Row.Data (3);
          Reason : constant Text_Access := new String'("test");
@@ -185,6 +168,7 @@ procedure Run_Tests is
               (Ada.Exceptions.Exception_Message (Error) = Expected,
                "line diagnostic: " & Expected);
       end Reject;
+      procedure Reader_Checks;
       procedure Reader_Checks is
          File  : Ada.Text_IO.File_Type;
          Parts : constant Fields.Vector := Split ("a,,", ',');
@@ -233,15 +217,23 @@ procedure Run_Tests is
       Total := Replay (Table, "probe", Oracle'Access).Rows;
       Assert (Total = 2, "route P accepts descending group");
    end Check_Fixtures;
-   procedure Verify_Fixtures (Test : in out AUnit.Test_Fixtures.Test_Fixture)
-   is
+   procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture);
+   procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (Test);
-      procedure F32 is new Check_Fixtures (Float);
-      procedure F64 is new Check_Fixtures (Long_Float);
+      procedure Test_F32 is new Check (Float);
+      procedure Test_F64 is new Check (Long_Float);
+      procedure Helpers_F32 is new Check_Helpers (Float);
+      procedure Helpers_F64 is new Check_Helpers (Long_Float);
+      procedure Fixtures_F32 is new Check_Fixtures (Float);
+      procedure Fixtures_F64 is new Check_Fixtures (Long_Float);
    begin
-      F32;
-      F64;
-   end Verify_Fixtures;
+      Helpers_F32;
+      Helpers_F64;
+      Fixtures_F32;
+      Fixtures_F64;
+      Test_F32 (24, -126, 127, 16#3.243F6C#);
+      Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
+   end Verify;
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -249,8 +241,6 @@ procedure Run_Tests is
         new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test (Caller.Create ("Both float types", Verify'Access));
-      Result.Add_Test (Caller.Create ("Float helpers", Verify_Helpers'Access));
-      Result.Add_Test (Caller.Create ("Fixtures", Verify_Fixtures'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

@@ -9,6 +9,7 @@ is
    use type Ada.Containers.Count_Type;
    use type Model.Status_Kind;
    use type Fields.Vector;
+   procedure Bad (Line : Positive; Reason : String);
    procedure Bad (Line : Positive; Reason : String) is
    begin
       raise Fixture_Error
@@ -18,19 +19,19 @@ is
       Token : constant String := Ada.Characters.Handling.To_Lower (Text);
    begin
       if Token = "-" then
-         return (Kind => Missing);
+         return (Missing, 0.0);
       elsif Token = "nan" then
-         return (Kind => Not_A_Number);
+         return (Not_A_Number, 0.0);
       elsif Token = "inf" or Token = "+inf" then
-         return (Kind => Positive_Infinity);
+         return (Positive_Infinity, 0.0);
       elsif Token = "-inf" then
-         return (Kind => Negative_Infinity);
+         return (Negative_Infinity, 0.0);
       end if;
       return (Finite, Long_Float'Value (Text));
    exception
       when Constraint_Error =>
          Bad (Line, "bad number");
-         return (Kind => Missing);
+         return (Missing, 0.0);
    end Number;
    function Split (Text : String; Separator : Character) return Fields.Vector
    is
@@ -89,25 +90,12 @@ is
          end if;
          raise;
    end Read;
-   function Error_Matches
-     (Want : String; Got : Model.Scalar_Result) return Boolean
-   is
-      use Model.Errors;
-   begin
-      return
-        Want
-        = (case Got.Kind is
-             when Invalid_Input => "InvalidInput:" & Got.Error.Name.all,
-             when Parse         => "Parse:" & Decimal (Got.Error.Line),
-             when Singular      => "Singular",
-             when No_Value      => "NoValue",
-             when others        => "");
-   end Error_Matches;
    type Previous is record
       Value, Bound : Long_Float;
    end record;
    package History is new
      Ada.Containers.Indefinite_Ordered_Maps (String, Previous);
+   function Num (Row : Fixture_Row; Index : Positive) return Long_Float;
    function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
       Value : constant Numeric := Number (Row.Data (Index), Row.Line);
    begin
@@ -120,7 +108,12 @@ is
    procedure Compare
      (Row    : Fixture_Row;
       Value  : Real;
-      Last   : in out History.Vector;
+      Last   : in out History.Map;
+      Result : in out Report);
+   procedure Compare
+     (Row    : Fixture_Row;
+      Value  : Real;
+      Last   : in out History.Map;
       Result : in out Report)
    is
       Y      : constant Long_Float := Long_Float (Value);
@@ -169,7 +162,7 @@ is
           (Row : Fixture_Row) return Model.Scalar_Result) return Report
    is
       Result : Report;
-      Last   : History.Vector;
+      Last   : History.Map;
    begin
       if Table.Header
         /= Split ("function,args,error,o,scale,k,x,mono,group", ',')
@@ -180,11 +173,19 @@ is
          if Row.Data (1) = Name then
             Result.Rows := Result.Rows + 1;
             declare
-               Got : constant Model.Scalar_Result := Evaluate (Row);
+               Got  : constant Model.Scalar_Result := Evaluate (Row);
+               use Model.Errors;
+               Want : constant String :=
+                 (case Got.Kind is
+                    when Invalid_Input => "InvalidInput:" & Got.Error.Name.all,
+                    when Parse         => "Parse:" & Decimal (Got.Error.Line),
+                    when Singular      => "Singular",
+                    when No_Value      => "NoValue",
+                    when others        => "");
             begin
                if Row.Data (3) /= "-" then
                   Result.Error_Rows := Result.Error_Rows + 1;
-                  if not Error_Matches (Row.Data (3), Got) then
+                  if Row.Data (3) /= Want then
                      Bad (Row.Line, "error differs");
                   end if;
                elsif Got.Kind /= Model.Errors.Success then
