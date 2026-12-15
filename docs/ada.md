@@ -1,0 +1,718 @@
+**Languages:** [Rust](https://github.com/ricemath/ricemath-fluid-network/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-fluid-network/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-fluid-network/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-fluid-network/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#vb)
+
+# ricemath_fluid_network for Ada
+
+## In plain words
+
+This library calculates how water moves in a network of pipes. Think of the water pipes of a town, a factory or a building. The library gives you the head loss of a pipe, the head of a pump, the flow of an emitter and the level of a tank. It also runs a network through time. This page is for the Ada user. The code is native Ada 2022. It has no other library to install.
+
+## Install
+
+With Alire, add the crate to your project:
+
+```text
+alr with ricemath_fluid_network
+```
+
+From a clone of the repository:
+
+```text
+git clone https://github.com/ricemath/ricemath-fluid-network
+cd ricemath-fluid-network/ada
+alr build
+```
+
+Without Alire, build the project file `ada/ricemath_fluid_network.gpr` with `gprbuild -P ricemath_fluid_network.gpr`, and use `with "ricemath_fluid_network.gpr";` in your own project file.
+
+## Use
+
+The root package is generic. Give it a floating point type (`Float` or `Long_Float`). Then make an instance of each child package that you need:
+
+```ada
+package Fluid is new Ricemath_Fluid_Network (Long_Float);
+package Loss is new Fluid.Headloss;
+```
+
+Head and head loss are in m. Flow is in m^3/s. Length and diameter are in m. Time is in s. A function that can fail returns a result record. Its `Kind` is `Success` or an error kind. Read `Value` on success and `Error` otherwise. `Fluid.Text (Error)` gives the text of the error. The result types are `Scalar_Result` (one value), `Pair_Result` (a value and its slope) and `Triple_Result` (three values).
+
+The errors are `Invalid_Input` (the input breaks a limit), `Singular` (a junction has no path to a fixed-head node), `No_Convergence`, `No_Value` (a result is not a finite number) and `Parse` (a bad network file).
+
+## Functions
+
+### Hazen_Williams_Loss
+
+**In plain words:** Tells you how much head the water loses in a pipe at a given flow, when you know the roughness number C of the pipe. Use it for clean water in pipes with a known C value.
+
+**Package:** `Ricemath_Fluid_Network.Headloss`
+
+**Ada call:**
+
+```ada
+function Hazen_Williams_Loss (Q, Length, Diameter, C : Real) return Pair_Result;
+```
+
+**Units and limits:** `Q` in m^3/s, `Length` and `Diameter` in m, `C` is the roughness number (no unit). Length, diameter and C must be finite and greater than 0.
+
+**Result:** `Pair_Result`: head loss `h` in m and the slope `dh/dq` in m per (m^3/s). The sign of `h` is the sign of `Q`.
+
+**Errors:** `Invalid_Input` for a `Q` that is not finite, then for length, diameter and C in this order. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Loss.Hazen_Williams_Loss (0.05, 100.0, 0.2, 130.0);
+```
+
+### Hazen_Williams_Resistance
+
+**In plain words:** Gives one number that describes how much a pipe resists the flow. You need it when you want to write the loss as a simple power of the flow.
+
+**Package:** `Ricemath_Fluid_Network.Headloss`
+
+**Ada call:**
+
+```ada
+function Hazen_Williams_Resistance (Length, Diameter, C : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Length` and `Diameter` in m, `C` without unit. All three must be finite and greater than 0.
+
+**Result:** `Scalar_Result`: the resistance in s^n/m^(3n-1), with n = 1/0.54.
+
+**Errors:** `Invalid_Input` for length, diameter, C in this order. `No_Value` if the result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Loss.Hazen_Williams_Resistance (100.0, 0.2, 130.0);
+```
+
+### Manning_Loss
+
+**In plain words:** Tells you how much head the water loses in a full pipe, when you know the Manning roughness number n of the pipe wall.
+
+**Package:** `Ricemath_Fluid_Network.Manning`
+
+**Ada call:**
+
+```ada
+function Manning_Loss (Q, Length, Diameter, N : Real) return Pair_Result;
+```
+
+**Units and limits:** `Q` in m^3/s, `Length` and `Diameter` in m, `N` in s/m^(1/3). `Q` must be finite. The others must be finite and greater than 0.
+
+**Result:** `Pair_Result`: head loss in m and its slope in m per (m^3/s).
+
+**Errors:** `Invalid_Input` for q, length, diameter, n in this order. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Rough.Manning_Loss (0.05, 100.0, 0.2, 0.013);
+```
+
+### Minor_Loss
+
+**In plain words:** Tells you how much head the water loses in a fitting, such as a bend or a valve. Use it for the fitting alone.
+
+**Package:** `Ricemath_Fluid_Network.Minor`
+
+**Ada call:**
+
+```ada
+function Minor_Loss (Q, Diameter, K : Real) return Pair_Result;
+```
+
+**Units and limits:** `Q` in m^3/s, `Diameter` in m, `K` is the loss coefficient (no unit). `Q` must be finite. Diameter must be greater than 0. `K` must be 0 or more.
+
+**Result:** `Pair_Result`: head loss in m and its slope in m per (m^3/s).
+
+**Errors:** `Invalid_Input` for the first input that breaks its limit. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Fit.Minor_Loss (0.05, 0.2, 1.5);
+```
+
+### Pump_Curve_One_Point
+
+**In plain words:** Builds a pump curve from one design point. Use it when you know only the flow and the head at which the pump is meant to work.
+
+**Package:** `Ricemath_Fluid_Network.Pump`
+
+**Ada call:**
+
+```ada
+function Pump_Curve_One_Point (Flow, Head : Real) return Triple_Result;
+```
+
+**Units and limits:** `Flow` in m^3/s and `Head` in m. Both must be finite and greater than 0.
+
+**Result:** `Triple_Result`: the curve `[h0, r, c]`. The head is `h0 - r q^c`, with `q` in m^3/s.
+
+**Errors:** `Invalid_Input` for flow, then head. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Triple_Result := Pumps.Pump_Curve_One_Point (0.02, 30.0);
+```
+
+### Pump_Curve_Three_Points
+
+**In plain words:** Builds a pump curve from three measured points. Use it when you have a no-flow point and two more points from the data sheet of the pump.
+
+**Package:** `Ricemath_Fluid_Network.Pump`
+
+**Ada call:**
+
+```ada
+function Pump_Curve_Three_Points (Item : Points) return Triple_Result;
+```
+
+**Units and limits:** `Points` holds three (flow, head) pairs in m^3/s and m. The first flow is 0. The flows rise and the heads fall.
+
+**Result:** `Triple_Result`: the curve `[h0, r, c]`.
+
+**Errors:** `Invalid_Input` named `points` for a value that is not finite or points in the wrong order. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Triple_Result := Pumps.Pump_Curve_Three_Points ([[0.0, 40.0], [0.02, 30.0], [0.04, 10.0]]);
+```
+
+### Pump_Gain
+
+**In plain words:** Tells you how much head a pump adds at a given flow and speed. You need it to put a pump in a network.
+
+**Package:** `Ricemath_Fluid_Network.Pump`
+
+**Ada call:**
+
+```ada
+function Pump_Gain (Curve : Triple; Speed, Q : Real) return Pair_Result;
+```
+
+**Units and limits:** `Curve` is `[h0, r, c]`. `Speed` is the relative speed, greater than 0. `Q` is in m^3/s and 0 or more.
+
+**Result:** `Pair_Result`: the head gain in m and its slope in m per (m^3/s).
+
+**Errors:** `Invalid_Input` for curve, speed, q in this order. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Pumps.Pump_Gain ([40.0, 25000.0, 2.0], 1.0, 0.02);
+```
+
+### Pump_Flow_At_Head
+
+**In plain words:** Tells you the flow of a pump at a given head gain and speed. Use it when you know the head and want the flow.
+
+**Package:** `Ricemath_Fluid_Network.Pump`
+
+**Ada call:**
+
+```ada
+function Pump_Flow_At_Head (Curve : Triple; Speed, Head : Real) return Pair_Result;
+```
+
+**Units and limits:** `Curve` is `[h0, r, c]`. `Speed` is greater than 0. `Head` is in m and 0 or more.
+
+**Result:** `Pair_Result`: the flow in m^3/s and `dq/dh`.
+
+**Errors:** `Invalid_Input` for curve, speed, head in this order. `No_Value` if the head is at or above the shutoff head or a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Pumps.Pump_Flow_At_Head ([40.0, 25000.0, 2.0], 1.0, 20.0);
+```
+
+### Emitter_Flow
+
+**In plain words:** Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given pressure. The flow grows with the pressure and has no upper limit.
+
+**Package:** `Ricemath_Fluid_Network.Demand`
+
+**Ada call:**
+
+```ada
+function Emitter_Flow (Coefficient, Exponent, Pressure : Real) return Pair_Result;
+```
+
+**Units and limits:** `Coefficient` in m^3/s at 1 m of pressure, 0 or more. `Exponent` is greater than 0. `Pressure` in m, finite. At or below 0 m the flow is 0.
+
+**Result:** `Pair_Result`: the flow in m^3/s and its slope with the pressure.
+
+**Errors:** `Invalid_Input` for coefficient, exponent, pressure in this order. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Emit.Emitter_Flow (0.001, 0.5, 20.0);
+```
+
+### Pressure_Demand
+
+**In plain words:** Tells you how much water a node can give when the pressure is low. The node gives nothing at or below a minimum pressure. It gives the full demand at or above a required pressure.
+
+**Package:** `Ricemath_Fluid_Network.Demand`
+
+**Ada call:**
+
+```ada
+function Pressure_Demand (Required, P_Min, P_Required, Pressure, Exponent : Real) return Pair_Result;
+```
+
+**Units and limits:** `Required` in m^3/s, 0 or more. `P_Min`, `P_Required` and `Pressure` in m. `P_Required` is greater than `P_Min`. `Exponent` is greater than 0.
+
+**Result:** `Pair_Result`: the flow in m^3/s and its slope. The flow is 0 at or below `P_Min` and `Required` at or above `P_Required`.
+
+**Errors:** `Invalid_Input` for required, p_min, p_required, pressure, exponent. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Emit.Pressure_Demand (0.01, 0.0, 20.0, 10.0, 0.5);
+```
+
+### Tank_Area
+
+**In plain words:** Tells you the floor area of a round tank. You need it to turn a flow into a change of level.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Tank_Area (Item : Tank) return Scalar_Result;
+```
+
+**Units and limits:** The tank has elevation, levels and diameter in m. The levels satisfy 0 <= min <= init <= max. The diameter is greater than 0.
+
+**Result:** `Scalar_Result`: the area in m^2.
+
+**Errors:** `Invalid_Input` named elevation, min_level, init_level, max_level or diameter. `No_Value` if the area is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Tank_Area (T);
+```
+
+### Tank_Volume
+
+**In plain words:** Tells you how much water a round tank holds at a given level.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Tank_Volume (Item : Tank; Level : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Level` in m, from `Min_Level` to `Max_Level`.
+
+**Result:** `Scalar_Result`: the volume in m^3.
+
+**Errors:** The tank errors of `Tank_Area`, then `Invalid_Input` for level. `No_Value` if the volume is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Tank_Volume (T, 3.0);
+```
+
+### Tank_Step
+
+**In plain words:** Tells you the new water level of a tank after some time at a given inflow. Use it to move a tank forward in time.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Tank_Step (Item : Tank; Level, Inflow, Dt : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Level` in m, `Inflow` in m^3/s (negative for outflow), `Dt` in s and greater than 0.
+
+**Result:** `Scalar_Result`: the new level in m, held between `Min_Level` and `Max_Level`.
+
+**Errors:** The tank errors of `Tank_Area`, then `Invalid_Input` for level, inflow, dt in this order.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Tank_Step (T, 3.0, 0.01, 600.0);
+```
+
+### Pattern_Factor
+
+**In plain words:** Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can give a high value in the morning and a low value at night.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Pattern_Factor (Factors : Real_Array; Step, Time : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Factors` has no unit, each 0 or more, and at least one value. `Step` and `Time` in s. `Step` is greater than 0 and `Time` is 0 or more.
+
+**Result:** `Scalar_Result`: the factor at `floor (Time / Step)`, repeated around the pattern.
+
+**Errors:** `Invalid_Input` for factors, step, time in this order. `No_Value` if the index is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Pattern_Factor ([0.8, 1.2, 1.0], 3600.0, 7200.0);
+```
+
+### Curve_Tank_Volume
+
+**In plain words:** Tells you how much water a tank holds at a level, when the tank has a measured curve and not a round shape.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Curve_Tank_Volume (Item : Curve; Level : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Item` holds (level, volume) pairs, in m and m^3. Both rise strictly, with at least two pairs.
+
+**Result:** `Scalar_Result`: the volume in m^3, by straight lines between the pairs.
+
+**Errors:** `Invalid_Input` for a bad curve or a level that is not finite or is outside the curve.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Curve_Tank_Volume (C, 2.0);
+```
+
+### Curve_Tank_Level
+
+**In plain words:** Tells you the water level of a tank for a given volume, when the tank has a measured curve.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Curve_Tank_Level (Item : Curve; Volume : Real) return Scalar_Result;
+```
+
+**Units and limits:** As `Curve_Tank_Volume`, with `Volume` in m^3.
+
+**Result:** `Scalar_Result`: the level in m.
+
+**Errors:** `Invalid_Input` for a bad curve or a volume outside the curve.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Curve_Tank_Level (C, 50.0);
+```
+
+### Tank_Fill_Time
+
+**In plain words:** Tells you how long a round tank takes to fill or to empty to its limit.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Tank_Fill_Time (Item : Tank; Level, Inflow : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Level` in m, `Inflow` in m^3/s.
+
+**Result:** `Scalar_Result`: the time in s to reach `Max_Level` (inflow above 0) or `Min_Level`.
+
+**Errors:** The tank errors of `Tank_Area`, then `Invalid_Input` for level and inflow.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Tank_Fill_Time (T, 3.0, 0.01);
+```
+
+### Curve_Tank_Fill_Time
+
+**In plain words:** Tells you how long a tank with a measured curve takes to fill or to empty to its limit.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Curve_Tank_Fill_Time (Item : Curve; Level, Inflow : Real) return Scalar_Result;
+```
+
+**Units and limits:** As `Tank_Fill_Time`, for a tank that has a volume curve.
+
+**Result:** `Scalar_Result`: the time in s.
+
+**Errors:** `Invalid_Input` for a bad curve, level or inflow.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Curve_Tank_Fill_Time (C, 2.0, 0.01);
+```
+
+### Curve_Tank_Step
+
+**In plain words:** Tells you the new water level of a tank with a measured curve after some time at a given inflow.
+
+**Package:** `Ricemath_Fluid_Network.Tank_Ops`
+
+**Ada call:**
+
+```ada
+function Curve_Tank_Step (Item : Curve; Level, Inflow, Dt : Real) return Scalar_Result;
+```
+
+**Units and limits:** As `Tank_Step`, for a tank that has a volume curve. `Dt` in s, greater than 0.
+
+**Result:** `Scalar_Result`: the new level in m, held in the curve.
+
+**Errors:** `Invalid_Input` for a bad curve, level, inflow or dt.
+
+**Example:**
+
+```ada
+R : constant Fluid.Scalar_Result := Tanks.Curve_Tank_Step (C, 2.0, 0.01, 600.0);
+```
+
+### Inp_Counts
+
+**In plain words:** Counts the nodes and pipes in the text of a network file. You need it to know how big your buffers must be before you read the file.
+
+**Package:** `Ricemath_Fluid_Network.Inp`
+
+**Ada call:**
+
+```ada
+function Counts (Text : String) return Count_Result;
+```
+
+**Units and limits:** `Text` is the text of a network file. The counts have no unit.
+
+**Result:** `Count_Result`: the number of junctions, reservoirs, tanks and pipes.
+
+**Errors:** `Parse` for a bad section header or data before a section. The numbers in the lines are not checked.
+
+**Example:**
+
+```ada
+R : constant Files.Count_Result := Files.Counts (Text);
+```
+
+### Flow_Unit_Factor
+
+**In plain words:** Gives the number that turns a flow in a file unit into m^3/s. You need it because files often use gallons or litres, not m^3/s.
+
+**Package:** `Ricemath_Fluid_Network.Inp`
+
+**Ada call:**
+
+```ada
+function Flow_Unit_Factor (Units : Flow_Units) return Real;
+```
+
+**Units and limits:** `Units` is one of `CFS, GPM, MGD, IMGD, AFD, LPS, LPM, MLD, CMH, CMD`.
+
+**Result:** `Real`: m^3/s for one file unit.
+
+**Errors:** None.
+
+**Example:**
+
+```ada
+F : constant Fluid.Real := Files.Flow_Unit_Factor (Fluid.GPM);
+```
+
+### Ldlt_Solve
+
+**In plain words:** Solves a set of linear equations with a symmetric matrix. The network solve uses it at each step.
+
+**Package:** `Ricemath_Fluid_Network.Linalg`
+
+**Ada call:**
+
+```ada
+procedure Ldlt_Solve (A, B : in out Real_Array; Status : out Errors.Error_Status);
+```
+
+**Units and limits:** `A` holds n * n values by rows (n is `B'Length`). Only the lower triangle is read. `A` must be symmetric and positive definite. No unit.
+
+**Result:** `B` holds the answer `x` of `A x = b`. `A` holds the factors.
+
+**Errors:** `Invalid_Input` named `a` if `A` is too short. `Singular` with the failed row if a pivot is too small.
+
+**Example:**
+
+```ada
+Algebra.Ldlt_Solve (A, B, Status);
+```
+
+### Work_Len
+
+**In plain words:** Tells you how many values the work buffer of a network solve must hold. Use it before you call `gga_solve`.
+
+**Package:** `Ricemath_Fluid_Network.Model`
+
+**Ada call:**
+
+```ada
+function Work_Len (Junctions, Pipes : Natural) return Natural;
+```
+
+**Units and limits:** Both inputs are counts. The result must fit `Natural`.
+
+**Result:** `Natural`: junctions * (junctions + 1) + 2 * pipes.
+
+**Errors:** None.
+
+**Example:**
+
+```ada
+N : constant Natural := Nets.Work_Len (3, 4);
+```
+
+### Check_Slices
+
+**In plain words:** Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+
+**Package:** `Ricemath_Fluid_Network.Model`
+
+**Ada call:**
+
+```ada
+function Check_Slices (Net : Network; Work, Heads, Flows : Real_Array) return Error_Status;
+```
+
+**Units and limits:** `Work`, `Heads` in m and `Flows` in m^3/s are your arrays. Their values are not checked.
+
+**Result:** `Error_Status`: `Success` when the sizes are right.
+
+**Errors:** `Invalid_Input` for `work`, `heads` or `flows` with the wrong length, in this order.
+
+**Example:**
+
+```ada
+E : constant Fluid.Error_Status := Nets.Check_Slices (Net, Work, Heads, Flows);
+```
+
+### Eps_Run
+
+**In plain words:** Runs a network through time and gives the heads, flows and tank levels at each step. Use it to see a day of changing demand and of tank filling.
+
+**Package:** `Ricemath_Fluid_Network.Eps`
+
+**Ada call:**
+
+```ada
+function Run (Model : Eps_Model; Opts : Options; Buffers : Eps_Buffers; Results : Eps_Results) return Error_Status;
+```
+
+**Units and limits:** Heads and levels in m, flows in m^3/s, steps in s. `Heads` holds steps * junctions values, `Flows` steps * pipes, `Levels` (steps + 1) * tanks. The package takes a `Solve` function as a generic parameter: the steady solver of the network.
+
+**Result:** `Error_Status`: `Success`, or an error. The results are in the arrays of `Results`. After an error they hold partial values.
+
+**Errors:** `Invalid_Input` for a bad tank, network, pattern, step, step count, options or array length. `No_Value` for a value that is not finite. Errors of `Solve` come back unchanged.
+
+**Example:**
+
+```ada
+E : constant Fluid.Error_Status := Run (Model, Nets.Standard, Buffers, Results);
+```
+
+Not in this language: darcy_friction_factor, darcy_weisbach_loss, reynolds, gga_solve, inp_read, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
+
+The functions in the line above are in the other languages. They are not in the Ada package yet.
+
+## Example
+
+The program `ada/examples/example.adb` uses the code of `ada/examples/docs_example.adb`. The first part gives the head loss of a pipe. The second part shows an error. An AUnit test keeps the code and the output in this page equal to the files.
+
+<!-- code of ada/examples/docs_example.adb -->
+
+```ada
+with Ada.Text_IO;
+with Ricemath_Fluid_Network;
+with Ricemath_Fluid_Network.Demand;
+with Ricemath_Fluid_Network.Headloss;
+
+package body Docs_Example with SPARK_Mode => Off is
+   package Fluid is new Ricemath_Fluid_Network (Long_Float);
+   package Loss is new Fluid.Headloss;
+   package Emit is new Fluid.Demand;
+   package Long_IO is new Ada.Text_IO.Float_IO (Long_Float);
+   LF : constant Character := Character'Val (10);
+
+   function Image (Value : Long_Float) return String;
+   function Image (Value : Long_Float) return String is
+      Buffer : String (1 .. 24);
+   begin
+      Long_IO.Put (Buffer, Value, Aft => 6, Exp => 0);
+      for First in Buffer'Range loop
+         if Buffer (First) /= ' ' then
+            return Buffer (First .. Buffer'Last);
+         end if;
+      end loop;
+      return Buffer;
+   end Image;
+
+   function Output return String is
+      Pipe_Loss : constant Fluid.Pair_Result :=
+        Loss.Hazen_Williams_Loss (0.05, 100.0, 0.2, 130.0);
+      Bad       : constant Fluid.Pair_Result :=
+        Emit.Emitter_Flow (-1.0, 0.5, 10.0);
+      use type Fluid.Status_Kind;
+   begin
+      if Pipe_Loss.Kind /= Fluid.Errors.Success
+        or else Bad.Kind /= Fluid.Errors.Invalid_Input
+      then
+         return "unexpected status";
+      end if;
+      return
+        "h=" & Image (Pipe_Loss.Value (0))
+        & " dh/dq=" & Image (Pipe_Loss.Value (1)) & LF
+        & Fluid.Text (Bad.Error);
+   end Output;
+end Docs_Example;
+```
+
+<!-- expected output of ada/examples/docs_example.adb -->
+
+```text
+h=1.283961 dh/dq=47.554110
+invalid input coefficient: must be finite and not less than 0
+```
+
+## Release notes
+
+- 0.1.1: the Ada package has the functions of this page.
+
+## Technical notes
+
+The tests are in `ada/tests`. They replay the fixture files of the repository for `Float` and `Long_Float`, and check this page. `tools/gate.sh` builds the library, runs the checks and runs the tests.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
