@@ -73,10 +73,7 @@ is
                   Need (Line, Data = Split (Columns, ','), "column names");
                   Have_Header := True;
                else
-                  Need
-                    (Line,
-                     Data.Length = Split (Columns, ',').Length,
-                     "row width");
+                  Need (Line, Data.Length = Width, "row width");
                   Result.Append (Fixture_Row'(Line, Data));
                end if;
             end if;
@@ -157,10 +154,7 @@ is
       Last   : History.Map;
    begin
       for Row of Table loop
-         Need
-           (Row.Line,
-            Row.Data.Length = Split (Columns, ',').Length,
-            "row width");
+         Need (Row.Line, Row.Data.Length = Width, "row width");
          if Name = "" or else Row.Data (1) = Name then
             Result := Result + 1;
             declare
