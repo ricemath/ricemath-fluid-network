@@ -13,14 +13,12 @@ is
    use Support.Model;
    use Support.Model.Errors;
    use AUnit.Assertions;
-   package Model renames Support.Model;
    package Dem is new Support.Model.Demand;
    package Lin is new Support.Model.Linalg;
    Path  : constant String :=
      (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv");
    Table : constant Fixture_Table := Read ("tests/fixtures/" & Path);
    --  Form nonfinite test inputs at run time without static overflow.
-   function Twice (X : Real) return Real;
    function Twice (X : Real) return Real
    is (X + X);
    Inf   : constant Real := Twice (Real'Last);
@@ -107,6 +105,8 @@ is
    end Demand_Units;
    procedure Demand_Errors;
    procedure Demand_Errors is
+      Overflow : constant Pair_Result :=
+        Dem.Emitter_Flow (Real'Last, 1.0, Real'Last);
    begin
       Invalid (Dem.Emitter_Flow (-1.0, 0.5, 1.0), "coefficient");
       Invalid (Dem.Emitter_Flow (Nan, 0.5, 1.0), "coefficient");
@@ -121,9 +121,8 @@ is
       Invalid (Dem.Pressure_Demand (1.0, 0.0, 1.0, Nan, 1.0), "pressure");
       Invalid (Dem.Pressure_Demand (1.0, 0.0, 1.0, 0.5, 0.0), "exponent");
       Assert
-        (Dem.Emitter_Flow (Real'Last, 1.0, Real'Last).Kind = No_Value
-         and then Model.Text
-                    (Dem.Emitter_Flow (Real'Last, 1.0, Real'Last).Error)
+        (Overflow.Kind = No_Value
+         and then Model.Text (Overflow.Error)
                   = "no value: a result is not a finite value of the type",
          "overflow is a no-value error");
       Assert
@@ -166,7 +165,6 @@ is
       Assert (Status = (Singular, 1), "second pivot fails");
       Lin.Ldlt_Solve (Neg, Rhs, Status);
       Assert (Status = (Singular, 0), "negative pivot fails");
-      Rhs := [1.0];
       Lin.Ldlt_Solve (Bad_A, Rhs, Status);
       Assert (Status = (Singular, 0), "NaN pivot fails");
       Lin.Ldlt_Solve (Empty_A, Empty_B, Status);

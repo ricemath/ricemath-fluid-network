@@ -9,8 +9,6 @@ is
    package Check is new Ricemath_Fluid_Network.Checks;
    use Ricemath_Fluid_Network_Texts;
    use Check;
-   Zero_Pair : constant Pair_Result :=
-     (Kind => Errors.Success, Value => [Zero, Zero]);
    function Emitter_Flow
      (Coefficient, Exponent, Pressure : Real) return Pair_Result
    is
@@ -23,7 +21,7 @@ is
       elsif not Is_Finite (Pressure) then
          return Invalid (Pressure_Name'Access, Finite_Reason'Access);
       elsif Pressure <= Zero then
-         return Zero_Pair;
+         return Values ([Zero, Zero]);
       end if;
       T := Powf (Pressure, Exponent - One);
       return
@@ -48,7 +46,7 @@ is
       elsif not Check.Positive (Exponent) then
          return Invalid (Exponent_Name'Access, Positive_Reason'Access);
       elsif Pressure <= P_Min then
-         return Zero_Pair;
+         return Values ([Zero, Zero]);
       elsif Pressure >= P_Required then
          return Values ([Required, Zero]);
       end if;

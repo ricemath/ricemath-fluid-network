@@ -13,8 +13,6 @@ is
       D, S, V : Real;
       function Ix (Row, Col : Natural) return Natural
       is (A'First + Row * N + Col);
-      function Bx (Row : Natural) return Natural
-      is (B'First + Row);
    begin
       if Long_Long_Integer (A'Length)
         < Long_Long_Integer (N) * Long_Long_Integer (N)
@@ -47,18 +45,18 @@ is
          end loop;
       end loop;
       for I in 0 .. N - 1 loop
-         S := B (Bx (I));
+         S := B (B'First + I);
          for K in 0 .. I - 1 loop
-            S := S - A (Ix (I, K)) * B (Bx (K));
+            S := S - A (Ix (I, K)) * B (B'First + K);
          end loop;
-         B (Bx (I)) := S;
+         B (B'First + I) := S;
       end loop;
       for I in reverse 0 .. N - 1 loop
-         S := B (Bx (I)) / A (Ix (I, I));
+         S := B (B'First + I) / A (Ix (I, I));
          for K in I + 1 .. N - 1 loop
-            S := S - A (Ix (K, I)) * B (Bx (K));
+            S := S - A (Ix (K, I)) * B (B'First + K);
          end loop;
-         B (Bx (I)) := S;
+         B (B'First + I) := S;
       end loop;
       Status := (Kind => Errors.Success);
    end Ldlt_Solve;
