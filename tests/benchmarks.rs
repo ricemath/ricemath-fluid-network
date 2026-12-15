@@ -6,7 +6,9 @@ use std::error::Error;
 fn given_benchmark_document_when_read_then_all_measurements_and_command_exist()
 -> Result<(), Box<dyn Error>> {
     let doc = include_str!("../docs/benchmarks.md");
-    assert!(doc.contains("cargo test --offline --locked -j 2 --release --features simd --bench batch"));
+    assert!(
+        doc.contains("cargo test --offline --locked -j 2 --release --features simd --bench batch")
+    );
     assert!(doc.contains("| Function | Type | Elements | Scalar loop (ns/element) | Scalar batch (ns/element) | SIMD batch (ns/element) | Loop/SIMD |"));
     let mut expected = Vec::new();
     for function in ["`reynolds_batch`", "`minor_loss_batch`"] {
