@@ -3,7 +3,9 @@ with Ada.Text_IO;
 with AUnit.Assertions;
 with Docs_Example;
 
-package body Example_Checks with SPARK_Mode => Off is
+package body Example_Checks
+  with SPARK_Mode => Off
+is
    package IO renames Ada.Text_IO;
    package U renames Ada.Strings.Unbounded;
    use type U.Unbounded_String;
@@ -76,12 +78,15 @@ package body Example_Checks with SPARK_Mode => Off is
    is
    begin
       for I in 1 .. Natural'Max (Doc_Count, Want_Count) loop
-         if I > Doc_Count or else I > Want_Count
+         if I > Doc_Count
+           or else I > Want_Count
            or else Doc (I).Text /= Want (I).Text
          then
             AUnit.Assertions.Assert
               (False,
-               What & " differs at block line" & Natural'Image (I)
+               What
+               & " differs at block line"
+               & Natural'Image (I)
                & (if I <= Doc_Count
                   then ", page line" & Natural'Image (Doc (I).Line)
                   else ", missing in the page"));
@@ -90,12 +95,12 @@ package body Example_Checks with SPARK_Mode => Off is
    end Compare;
 
    procedure Run is
-      Doc       : Block_Array (1 .. Max_Lines);
-      Want      : Block_Array (1 .. Max_Lines);
-      Doc_Count : Natural;
+      Doc        : Block_Array (1 .. Max_Lines);
+      Want       : Block_Array (1 .. Max_Lines);
+      Doc_Count  : Natural;
       Want_Count : Natural;
-      Text      : constant String := Docs_Example.Output;
-      First     : Positive := Text'First;
+      Text       : constant String := Docs_Example.Output;
+      First      : Positive := Text'First;
    begin
       Read_Block (Page, Code_Tag, Doc, Doc_Count);
       Read_Block (Code, "", Want, Want_Count);
@@ -112,7 +117,6 @@ package body Example_Checks with SPARK_Mode => Off is
          end if;
       end loop;
       Read_Block (Page, Out_Tag, Doc, Doc_Count);
-      Compare
-        (Doc, Want, Doc_Count, Want_Count, "example output in " & Page);
+      Compare (Doc, Want, Doc_Count, Want_Count, "example output in " & Page);
    end Run;
 end Example_Checks;

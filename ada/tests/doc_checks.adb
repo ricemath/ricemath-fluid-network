@@ -4,7 +4,9 @@ with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
 
-package body Doc_Checks with SPARK_Mode => Off is
+package body Doc_Checks
+  with SPARK_Mode => Off
+is
    package IO renames Ada.Text_IO;
    package U renames Ada.Strings.Unbounded;
    use type U.Unbounded_String;
@@ -40,15 +42,15 @@ package body Doc_Checks with SPARK_Mode => Off is
          declare
             Field : constant String :=
               (case Key is
-                 when 1 => "description = ",
-                 when 2 => "long-description = ",
-                 when 3 => "website = ",
-                 when 4 => "authors = [""Kevin J. Rice""]",
-                 when 5 =>
+                 when 1      => "description = ",
+                 when 2      => "long-description = ",
+                 when 3      => "website = ",
+                 when 4      => "authors = [""Kevin J. Rice""]",
+                 when 5      =>
                    "maintainers = [""Kevin J. Rice <info@ricemath.com>""]",
-                 when 6 => "licenses = ",
-                 when 7 => "tags = [",
-                 when 8 => "maintainers-logins = [""justanyone""]",
+                 when 6      => "licenses = ",
+                 when 7      => "tags = [",
+                 when 8      => "maintainers-logins = [""justanyone""]",
                  when others => "https://ricemath.com/fluidnetwork");
          begin
             AUnit.Assertions.Assert
@@ -84,8 +86,7 @@ package body Doc_Checks with SPARK_Mode => Off is
    begin
       Check_Alire;
       Check_Function (Text, Pre & "headloss.ads", "Hazen_Williams_Loss");
-      Check_Function
-        (Text, Pre & "headloss.ads", "Hazen_Williams_Resistance");
+      Check_Function (Text, Pre & "headloss.ads", "Hazen_Williams_Resistance");
       Check_Function (Text, Pre & "manning.ads", "Manning_Loss");
       Check_Function (Text, Pre & "minor.ads", "Minor_Loss");
       Check_Function (Text, Pre & "pump.ads", "Pump_Curve_One_Point");
