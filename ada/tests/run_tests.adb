@@ -85,14 +85,14 @@ procedure Run_Tests is
       use Support.Model.Errors;
       use AUnit.Assertions;
       use type Ada.Containers.Count_Type;
-      Path  : constant String :=
+      Path   : constant String :=
         (if Real'Machine_Mantissa = 24
          then "values_f32.tsv"
          else "values.tsv");
-      Table : Fixture_Table := Read ("tests/fixtures/" & Path);
-      Other : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
-      Total : Natural := 0;
-      Wrong : Boolean := False;
+      Table  : Fixture_Table := Read ("tests/fixtures/" & Path);
+      Other  : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
+      Total  : Natural := 0;
+      Wrong  : Boolean := False;
       Offset : Real := 0.0;
       use Model;
       procedure Near (Actual, Expected : Real);
@@ -168,9 +168,24 @@ procedure Run_Tests is
          Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
          Ada.Text_IO.Put_Line (File, "# comment");
          Ada.Text_IO.Put_Line
-           (File, "function" & ASCII.HT & "args" & ASCII.HT & "error"
-            & ASCII.HT & "o" & ASCII.HT & "scale" & ASCII.HT & "k"
-            & ASCII.HT & "x" & ASCII.HT & "mono" & ASCII.HT & "group");
+           (File,
+            "function"
+            & ASCII.HT
+            & "args"
+            & ASCII.HT
+            & "error"
+            & ASCII.HT
+            & "o"
+            & ASCII.HT
+            & "scale"
+            & ASCII.HT
+            & "k"
+            & ASCII.HT
+            & "x"
+            & ASCII.HT
+            & "mono"
+            & ASCII.HT
+            & "group");
          Ada.Text_IO.Put_Line (File, "short");
          Ada.Text_IO.Close (File);
          Reject ("target/ada/bad.tsv", "line 3: row width");
