@@ -10,6 +10,7 @@ package body Docs_Example with SPARK_Mode => Off is
    package Long_IO is new Ada.Text_IO.Float_IO (Long_Float);
    LF : constant Character := Character'Val (10);
 
+   function Image (Value : Long_Float) return String;
    function Image (Value : Long_Float) return String is
       Buffer : String (1 .. 24);
    begin
