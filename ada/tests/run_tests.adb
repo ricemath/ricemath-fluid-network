@@ -104,7 +104,8 @@ procedure Run_Tests is
       end Near;
       function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
       function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
-         Want   : constant String (1 .. Row.Data (3)'Length) := Row.Data (3);
+         Want   : constant String (1 .. Row.Data.Element (3)'Length) :=
+           Row.Data (3);
          Reason : constant Text_Access := new String'("test");
       begin
          if Wrong then
