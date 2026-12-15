@@ -69,6 +69,12 @@ is
             Line := Line + 1;
             if Text'Length = 0 or else Text (Text'First) /= '#' then
                if Result.Header.Is_Empty then
+                  Need
+                    (Line,
+                     Data
+                     = Split
+                         ("function,args,error,o,scale,k,x,mono,group", ','),
+                     "column names");
                   Result.Header := Data;
                else
                   Need (Line, Data.Length = Result.Header.Length, "row width");
@@ -158,6 +164,7 @@ is
          = Split ("function,args,error,o,scale,k,x,mono,group", ','),
          "column names");
       for Row of Table.Rows loop
+         Need (Row.Line, Row.Data.Length = Table.Header.Length, "row width");
          if Name = "" or else Row.Data (1) = Name then
             Result := Result + 1;
             declare
