@@ -16,6 +16,7 @@ with Inp_Checks;
 with Pump_Tank_Checks;
 with Eps_Checks;
 with Example_Checks;
+with Doc_Checks;
 
 procedure Run_Tests with SPARK_Mode => Off is
    --  Tests compare floating point constants at both precisions.
@@ -138,6 +139,7 @@ procedure Run_Tests with SPARK_Mode => Off is
          Eps_F64.Run;
       end;
       Example_Checks.Run;
+      Doc_Checks.Run;
       Demand_F32.Run;
       Demand_F64.Run;
       Test_F32 (24, -126, 127, 16#3.243F6C#);
