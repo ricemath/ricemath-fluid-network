@@ -29,6 +29,18 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    Min_Positive       : constant Real :=
      Real (Real'Machine_Radix)**(Real'Machine_Emin - 1);
    Mantissa_Digits    : constant Positive := Real'Machine_Mantissa;
+   --  Elementary functions require inputs in their real domains.
+   function From_F64 (Value : Long_Float) return Real;
+   function To_F64 (Value : Real) return Long_Float;
+   function Absolute (Value : Real) return Real;
+   function Sqrt (Value : Real) return Real;
+   function Powf (Value, Power : Real) return Real;
+   function Ln (Value : Real) return Real;
+   function Ln_1p (Value : Real) return Real;
+   function Log10 (Value : Real) return Real;
+   function Exp (Value : Real) return Real;
+   function Floor (Value : Real) return Real;
+   function Is_Finite (Value : Real) return Boolean;
    type Real_Array is array (Natural range <>) of Real;
    type Pair is array (Natural range 0 .. 1) of Real;
    type Triple is array (Natural range 0 .. 2) of Real;
