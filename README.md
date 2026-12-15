@@ -106,36 +106,34 @@ All numeric arguments must be finite. Every function works with `f32` and `f64`.
 Each example is the body of a function that returns `Result<(), Error>`. The example values are test numbers, not network design guidance.
 The functions find hydraulic quantities from the data of the caller. They do not assess network adequacy and contain no design limits. Check the model and the results before real use.
 
-| Function | Compute / method | Inputs and output units |
-|---|---|---|
-| [`hazen_williams_resistance`](#hazen_williams_resistance) | Hazen-Williams resistance, SI velocity form | Length/diameter m, C dimensionless; r in m/(m^3/s)^n, n = 1/0.54 |
-| [`hazen_williams_loss`](#hazen_williams_loss) | Signed Hazen-Williams loss and slope | Flow m^3/s, length/diameter m, C dimensionless; [h, dh/dq] |
-| [`batch_kernel`](#batch_kernel) | No inputs; returns a kernel name | Reports `"scalar"`, `"avx2"` or `"neon"` |
-| [`force_scalar_kernel`](#force_scalar_kernel) | on: bool | Test hook; forces the scalar kernel |
-| [`reynolds_batch`](#reynolds_batch) | q: m^3/s; diameter: m; viscosity: m^2/s; result: no unit | Scalar Reynolds formula for each lane |
-| [`minor_loss_batch`](#minor_loss_batch) | q: m^3/s; diameter: m; k: no unit; result: m and s/m^2 | Scalar minor loss and derivative for each lane |
-| [`reynolds`](#reynolds) | Reynolds number from pipe flow | Flow m^3/s, diameter m, viscosity m^2/s; dimensionless Re |
-| [`darcy_friction_factor`](#darcy_friction_factor) | Darcy friction factor: laminar, Hermite transition, Swamee-Jain | Re and relative roughness dimensionless; dimensionless factor |
-| [`darcy_weisbach_loss`](#darcy_weisbach_loss) | Darcy-Weisbach loss and slope | Flow m^3/s, length/diameter/absolute roughness m, viscosity m^2/s; [h, dh/dq] |
-| [`manning_loss`](#manning_loss) | Chezy-Manning full circular pipe loss | Flow m^3/s, length/diameter m, n in s/m^(1/3); [h, dh/dq] |
-| [`minor_loss`](#minor_loss) | Fitting loss from coefficient K | Flow m^3/s, diameter m, K dimensionless; [h, dh/dq] |
-| [`pump_curve_one_point`](#pump_curve_one_point) | Quadratic pump curve from one operating point | Flow m^3/s, head m; [h0 in m, r in m/(m^3/s)^c, c dimensionless] |
-| [`pump_curve_three_points`](#pump_curve_three_points) | Power-law pump curve from shutoff and two operating points | Points [m^3/s, m]; [h0 in m, r in m/(m^3/s)^c, c dimensionless] |
-| [`pump_gain`](#pump_gain) | Pump gain and slope using speed affinity laws | Curve as above, relative speed dimensionless, flow m^3/s; [m, m/(m^3/s)] |
-| [`emitter_flow`](#emitter_flow) | Power-law emitter flow and pressure derivative | Head m, coefficient (m^3/s)/m^exponent, exponent dimensionless; [m^3/s, (m^3/s)/m] |
-| [`pressure_demand`](#pressure_demand) | Wagner-Shamir-Marks pressure-driven demand | Demand m^3/s, heads m, exponent dimensionless; [m^3/s, (m^3/s)/m] |
-| [`tank_area`](#tank_area) | Cylindrical tank cross-section | Tank dimensions m; area m^2 |
-| [`tank_volume`](#tank_volume) | Cylindrical tank water volume | Tank dimensions and level m; volume m^3 |
-| [`tank_step`](#tank_step) | Explicit mass balance with level clamp | Level m, net inflow m^3/s, duration s; level m |
-| [`pattern_factor`](#pattern_factor) | Repeating piecewise constant demand multiplier | Factors dimensionless, step/time s; dimensionless factor |
-| [`pipe_loss`](#pipe_loss) | Select head loss law and add minor loss | Pipe data in selected law's units, flow m^3/s; [h, dh/dq] |
-| [`gga_solve`](#gga_solve) | Todini-Pilati global gradient steady-state solve | SI network and loss closure; heads m, flows m^3/s, dimensionless convergence change |
-| [`eps_run`](#eps_run) | Fixed-step extended-period hydraulic simulation | SI model, time steps s; heads/levels m, flows m^3/s |
-| [`inp_counts`](#inp_counts) | Count supported EPANET .inp records | Text; dimensionless record counts |
-| [`inp_read`](#inp_read) | Read supported EPANET .inp records into slices | Text; values retain file units, options identify flow units and loss law |
-| [`flow_unit_factor`](#flow_unit_factor) | Convert a flow unit to SI | FlowUnits enum; factor in (m^3/s) per file flow unit |
-| [`work_len`](#work_len) | Size steady-state solver workspace | Junction/pipe counts; dimensionless count of float slots |
-| [`check_slices`](#check_slices) | Validate workspace and result lengths | Network and slices; unitless length checks |
+- [`hazen_williams_resistance`](#hazen_williams_resistance): Hazen-Williams resistance, SI velocity form; inputs Length/diameter m, C dimensionless; r in m/(m^3/s)^n, n = 1/0.54.
+- [`hazen_williams_loss`](#hazen_williams_loss): Signed Hazen-Williams loss and slope; inputs Flow m^3/s, length/diameter m, C dimensionless; [h, dh/dq].
+- [`batch_kernel`](#batch_kernel): No inputs; returns a kernel name; inputs Reports `"scalar"`, `"avx2"` or `"neon"`.
+- [`force_scalar_kernel`](#force_scalar_kernel): on: bool; inputs Test hook; forces the scalar kernel.
+- [`reynolds_batch`](#reynolds_batch): q: m^3/s; diameter: m; viscosity: m^2/s; result: no unit; inputs Scalar Reynolds formula for each lane.
+- [`minor_loss_batch`](#minor_loss_batch): q: m^3/s; diameter: m; k: no unit; result: m and s/m^2; inputs Scalar minor loss and derivative for each lane.
+- [`reynolds`](#reynolds): Reynolds number from pipe flow; inputs Flow m^3/s, diameter m, viscosity m^2/s; dimensionless Re.
+- [`darcy_friction_factor`](#darcy_friction_factor): Darcy friction factor: laminar, Hermite transition, Swamee-Jain; inputs Re and relative roughness dimensionless; dimensionless factor.
+- [`darcy_weisbach_loss`](#darcy_weisbach_loss): Darcy-Weisbach loss and slope; inputs Flow m^3/s, length/diameter/absolute roughness m, viscosity m^2/s; [h, dh/dq].
+- [`manning_loss`](#manning_loss): Chezy-Manning full circular pipe loss; inputs Flow m^3/s, length/diameter m, n in s/m^(1/3); [h, dh/dq].
+- [`minor_loss`](#minor_loss): Fitting loss from coefficient K; inputs Flow m^3/s, diameter m, K dimensionless; [h, dh/dq].
+- [`pump_curve_one_point`](#pump_curve_one_point): Quadratic pump curve from one operating point; inputs Flow m^3/s, head m; [h0 in m, r in m/(m^3/s)^c, c dimensionless].
+- [`pump_curve_three_points`](#pump_curve_three_points): Power-law pump curve from shutoff and two operating points; inputs Points [m^3/s, m]; [h0 in m, r in m/(m^3/s)^c, c dimensionless].
+- [`pump_gain`](#pump_gain): Pump gain and slope using speed affinity laws; inputs Curve as above, relative speed dimensionless, flow m^3/s; [m, m/(m^3/s)].
+- [`emitter_flow`](#emitter_flow): Power-law emitter flow and pressure derivative; inputs Head m, coefficient (m^3/s)/m^exponent, exponent dimensionless; [m^3/s, (m^3/s)/m].
+- [`pressure_demand`](#pressure_demand): Wagner-Shamir-Marks pressure-driven demand; inputs Demand m^3/s, heads m, exponent dimensionless; [m^3/s, (m^3/s)/m].
+- [`tank_area`](#tank_area): Cylindrical tank cross-section; inputs Tank dimensions m; area m^2.
+- [`tank_volume`](#tank_volume): Cylindrical tank water volume; inputs Tank dimensions and level m; volume m^3.
+- [`tank_step`](#tank_step): Explicit mass balance with level clamp; inputs Level m, net inflow m^3/s, duration s; level m.
+- [`pattern_factor`](#pattern_factor): Repeating piecewise constant demand multiplier; inputs Factors dimensionless, step/time s; dimensionless factor.
+- [`pipe_loss`](#pipe_loss): Select head loss law and add minor loss; inputs Pipe data in selected law's units, flow m^3/s; [h, dh/dq].
+- [`gga_solve`](#gga_solve): Todini-Pilati global gradient steady-state solve; inputs SI network and loss closure; heads m, flows m^3/s, dimensionless convergence change.
+- [`eps_run`](#eps_run): Fixed-step extended-period hydraulic simulation; inputs SI model, time steps s; heads/levels m, flows m^3/s.
+- [`inp_counts`](#inp_counts): Count supported EPANET .inp records; inputs Text; dimensionless record counts.
+- [`inp_read`](#inp_read): Read supported EPANET .inp records into slices; inputs Text; values retain file units, options identify flow units and loss law.
+- [`flow_unit_factor`](#flow_unit_factor): Convert a flow unit to SI; inputs FlowUnits enum; factor in (m^3/s) per file flow unit.
+- [`work_len`](#work_len): Size steady-state solver workspace; inputs Junction/pipe counts; dimensionless count of float slots.
+- [`check_slices`](#check_slices): Validate workspace and result lengths; inputs Network and slices; unitless length checks.
 
 Words to know:
 
@@ -167,11 +165,9 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `length` | `T` | m | pipe length in m. | Finite and more than 0. |
-| `diameter` | `T` | m | inside diameter in m. | Finite and more than 0. |
-| `c` | `T` | none | Hazen-Williams roughness number, no unit. | Finite and more than 0. |
+- `length`: type `T`; unit m; pipe length in m. Limits: Finite and more than 0.
+- `diameter`: type `T`; unit m; inside diameter in m. Limits: Finite and more than 0.
+- `c`: type `T`; unit none; Hazen-Williams roughness number, no unit. Limits: Finite and more than 0.
 
 - **Result:** type `T`, unit m/(m^3/s)^n, with n = 1/0.54. The resistance `r`, so that the loss is `r` times the flow to a power.
 - **Errors:**
@@ -206,12 +202,10 @@ pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Resu
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `q` | `T` | m^3/s | flow in m^3/s. | Finite. A negative value means the water flows the other way. |
-| `length` | `T` | m | pipe length in m. | Finite and more than 0. |
-| `diameter` | `T` | m | inside diameter in m. | Finite and more than 0. Do not give mm. |
-| `c` | `T` | none | Hazen-Williams roughness number, no unit. | Finite and more than 0. |
+- `q`: type `T`; unit m^3/s; flow in m^3/s. Limits: Finite. A negative value means the water flows the other way.
+- `length`: type `T`; unit m; pipe length in m. Limits: Finite and more than 0.
+- `diameter`: type `T`; unit m; inside diameter in m. Limits: Finite and more than 0. Do not give mm.
+- `c`: type `T`; unit none; Hazen-Williams roughness number, no unit. Limits: Finite and more than 0.
 
 - **Result:** type `[T; 2]`, unit m and m/(m^3/s). A pair `[h, dh/dq]`: the head loss in m (it has the sign of the flow) and its slope (never below 0).
 - **Errors:**
@@ -246,11 +240,9 @@ pub fn reynolds<T: Float>(q: T, diameter: T, viscosity: T) -> Result<T, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `q` | `T` | m^3/s | flow in m^3/s. | Finite. The sign is ignored. |
-| `diameter` | `T` | m | inside diameter in m. | Finite and more than 0. |
-| `viscosity` | `T` | m^2/s | kinematic viscosity of the water in m^2/s. | Finite and more than 0. Do not give dynamic viscosity. |
+- `q`: type `T`; unit m^3/s; flow in m^3/s. Limits: Finite. The sign is ignored.
+- `diameter`: type `T`; unit m; inside diameter in m. Limits: Finite and more than 0.
+- `viscosity`: type `T`; unit m^2/s; kinematic viscosity of the water in m^2/s. Limits: Finite and more than 0. Do not give dynamic viscosity.
 
 - **Result:** type `T`, unit none. The Reynolds number, no unit.
 - **Errors:**
@@ -285,10 +277,8 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `re` | `T` | none | Reynolds number, no unit. | Finite and more than 0. |
-| `rel_roughness` | `T` | none | wall roughness divided by diameter, no unit. | Finite and 0 or more. Do not give the roughness in m. |
+- `re`: type `T`; unit none; Reynolds number, no unit. Limits: Finite and more than 0.
+- `rel_roughness`: type `T`; unit none; wall roughness divided by diameter, no unit. Limits: Finite and 0 or more. Do not give the roughness in m.
 
 - **Result:** type `T`, unit none. The Darcy friction factor, no unit.
 - **Errors:**
@@ -323,13 +313,11 @@ pub fn darcy_weisbach_loss<T: Float>(q: T, length: T, diameter: T, roughness: T,
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `q` | `T` | m^3/s | flow in m^3/s. | Finite. |
-| `length` | `T` | m | pipe length in m. | Finite and more than 0. |
-| `diameter` | `T` | m | inside diameter in m. | Finite and more than 0. |
-| `roughness` | `T` | m | wall roughness in m. | Finite and 0 or more. Do not give mm or a relative value. |
-| `viscosity` | `T` | m^2/s | kinematic viscosity in m^2/s. | Finite and more than 0. |
+- `q`: type `T`; unit m^3/s; flow in m^3/s. Limits: Finite.
+- `length`: type `T`; unit m; pipe length in m. Limits: Finite and more than 0.
+- `diameter`: type `T`; unit m; inside diameter in m. Limits: Finite and more than 0.
+- `roughness`: type `T`; unit m; wall roughness in m. Limits: Finite and 0 or more. Do not give mm or a relative value.
+- `viscosity`: type `T`; unit m^2/s; kinematic viscosity in m^2/s. Limits: Finite and more than 0.
 
 - **Result:** type `[T; 2]`, unit m and m/(m^3/s). A pair `[h, dh/dq]`: the head loss in m and its slope.
 - **Errors:**
@@ -364,12 +352,10 @@ pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `q` | `T` | m^3/s | flow in m^3/s. | Finite. |
-| `length` | `T` | m | pipe length in m. | Finite and more than 0. |
-| `diameter` | `T` | m | inside diameter in m. | Finite and more than 0. |
-| `n` | `T` | s/m^(1/3) | Manning roughness in s/m^(1/3). | Finite and more than 0. Do not give a Hazen-Williams C. |
+- `q`: type `T`; unit m^3/s; flow in m^3/s. Limits: Finite.
+- `length`: type `T`; unit m; pipe length in m. Limits: Finite and more than 0.
+- `diameter`: type `T`; unit m; inside diameter in m. Limits: Finite and more than 0.
+- `n`: type `T`; unit s/m^(1/3); Manning roughness in s/m^(1/3). Limits: Finite and more than 0. Do not give a Hazen-Williams C.
 
 - **Result:** type `[T; 2]`, unit m and m/(m^3/s). A pair `[h, dh/dq]`: the head loss in m and its slope.
 - **Errors:**
@@ -404,11 +390,9 @@ pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `q` | `T` | m^3/s | flow in m^3/s. | Finite. |
-| `diameter` | `T` | m | inside diameter in m. | Finite and more than 0. |
-| `k` | `T` | none | loss coefficient of the fitting, no unit. | Finite and 0 or more. It is not a length. |
+- `q`: type `T`; unit m^3/s; flow in m^3/s. Limits: Finite.
+- `diameter`: type `T`; unit m; inside diameter in m. Limits: Finite and more than 0.
+- `k`: type `T`; unit none; loss coefficient of the fitting, no unit. Limits: Finite and 0 or more. It is not a length.
 
 - **Result:** type `[T; 2]`, unit m and m/(m^3/s). A pair `[h, dh/dq]`: the head loss in m and its slope.
 - **Errors:**
@@ -443,10 +427,8 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `flow` | `T` | m^3/s | design flow in m^3/s. | Finite and more than 0. |
-| `head` | `T` | m | design head in m. | Finite and more than 0. |
+- `flow`: type `T`; unit m^3/s; design flow in m^3/s. Limits: Finite and more than 0.
+- `head`: type `T`; unit m; design head in m. Limits: Finite and more than 0.
 
 - **Result:** type `[T; 3]`, unit m, m/(m^3/s)^c and none. The curve `[h0, r, c]`: the head at no flow in m, a drop factor and an exponent (always 2).
 - **Errors:**
@@ -482,9 +464,7 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `points` | `[[T; 2]; 3]` | m^3/s and m | three pairs `[flow, head]`. | Flow in m^3/s and head in m. All values are finite. The first flow is 0. The flows rise (0 < q1 < q2). The heads fall (h0 > h1 > h2 >= 0). |
+- `points`: type `[[T; 2]; 3]`; unit m^3/s and m; three pairs `[flow, head]`. Limits: Flow in m^3/s and head in m. All values are finite. The first flow is 0. The flows rise (0 < q1 < q2). The heads fall (h0 > h1 > h2 >= 0).
 
 - **Result:** type `[T; 3]`, unit m, m/(m^3/s)^c and none. The curve `[h0, r, c]`: the head at no flow in m, a drop factor and an exponent.
 - **Errors:**
@@ -519,11 +499,9 @@ pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Erro
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `curve` | `[T; 3]` | m, m/(m^3/s)^c, none | `[h0, r, c]` from a curve function. | All values are finite. `h0` is more than 0, `r` is 0 or more and `c` is more than 0. |
-| `speed` | `T` | none | speed as a ratio of the full speed (1 is full speed), no unit. | Finite and more than 0. Do not give rpm. |
-| `q` | `T` | m^3/s | flow in m^3/s. | Finite and 0 or more. |
+- `curve`: type `[T; 3]`; unit m, m/(m^3/s)^c, none; `[h0, r, c]` from a curve function. Limits: All values are finite. `h0` is more than 0, `r` is 0 or more and `c` is more than 0.
+- `speed`: type `T`; unit none; speed as a ratio of the full speed (1 is full speed), no unit. Limits: Finite and more than 0. Do not give rpm.
+- `q`: type `T`; unit m^3/s; flow in m^3/s. Limits: Finite and 0 or more.
 
 - **Result:** type `[T; 2]`, unit m and m/(m^3/s). A pair `[h, dh/dq]`: the head gain in m and its slope (never above 0).
 - **Errors:**
@@ -559,11 +537,9 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `coefficient` | `T` | (m^3/s) per m^exponent | flow in m^3/s at 1 m of pressure head. | Finite and 0 or more. |
-| `exponent` | `T` | none | power of the pressure, no unit. | Finite and more than 0. |
-| `pressure` | `T` | m | pressure head in m. | Finite. Do not give Pa. |
+- `coefficient`: type `T`; unit (m^3/s) per m^exponent; flow in m^3/s at 1 m of pressure head. Limits: Finite and 0 or more.
+- `exponent`: type `T`; unit none; power of the pressure, no unit. Limits: Finite and more than 0.
+- `pressure`: type `T`; unit m; pressure head in m. Limits: Finite. Do not give Pa.
 
 - **Result:** type `[T; 2]`, unit m^3/s and (m^3/s)/m. A pair `[q, dq/dp]`: the flow in m^3/s and its slope. A pressure of 0 or less gives 0 and 0.
 - **Errors:**
@@ -599,13 +575,11 @@ pub fn pressure_demand<T: Float>(required: T, p_min: T, p_required: T, pressure:
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `required` | `T` | m^3/s | full demand in m^3/s. | Finite and 0 or more. |
-| `p_min` | `T` | m | pressure head in m at or below which the flow is 0. | Finite. |
-| `p_required` | `T` | m | pressure head in m at or above which the flow is the full demand. | Finite and more than `p_min`. |
-| `pressure` | `T` | m | the pressure head in m. | Finite. It is the fourth argument. |
-| `exponent` | `T` | none | power for the range between the two limits, no unit. | Finite and more than 0. |
+- `required`: type `T`; unit m^3/s; full demand in m^3/s. Limits: Finite and 0 or more.
+- `p_min`: type `T`; unit m; pressure head in m at or below which the flow is 0. Limits: Finite.
+- `p_required`: type `T`; unit m; pressure head in m at or above which the flow is the full demand. Limits: Finite and more than `p_min`.
+- `pressure`: type `T`; unit m; the pressure head in m. Limits: Finite. It is the fourth argument.
+- `exponent`: type `T`; unit none; power for the range between the two limits, no unit. Limits: Finite and more than 0.
 
 - **Result:** type `[T; 2]`, unit m^3/s and (m^3/s)/m. A pair `[q, dq/dp]`: the flow in m^3/s and its slope.
 - **Errors:**
@@ -641,9 +615,7 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `tank` | `&Tank<T>` | see Tank | the tank data. | Elevation and levels in m, all finite, with 0 <= min_level <= init_level <= max_level. Diameter in m, finite and more than 0. |
+- `tank`: type `&Tank<T>`; unit see Tank; the tank data. Limits: Elevation and levels in m, all finite, with 0 <= min_level <= init_level <= max_level. Diameter in m, finite and more than 0.
 
 Type that this function uses:
 
@@ -688,10 +660,8 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `tank` | `&Tank<T>` | see Tank | the tank data, as for `tank_area`. | - |
-| `level` | `T` | m | water depth above the tank bottom in m. | Finite and from `min_level` to `max_level`. |
+- `tank`: type `&Tank<T>`; unit see Tank; the tank data, as for `tank_area`. Limits: -
+- `level`: type `T`; unit m; water depth above the tank bottom in m. Limits: Finite and from `min_level` to `max_level`.
 
 - **Result:** type `T`, unit m^3. The volume in m^3.
 - **Errors:**
@@ -732,12 +702,10 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `tank` | `&Tank<T>` | see Tank | the tank data, as for `tank_area`. | - |
-| `level` | `T` | m | the present depth in m. | Finite and from `min_level` to `max_level`. |
-| `inflow` | `T` | m^3/s | net flow into the tank in m^3/s. | Finite. A negative value means the tank drains. |
-| `dt` | `T` | s | time step in s. | Finite and more than 0. |
+- `tank`: type `&Tank<T>`; unit see Tank; the tank data, as for `tank_area`. Limits: -
+- `level`: type `T`; unit m; the present depth in m. Limits: Finite and from `min_level` to `max_level`.
+- `inflow`: type `T`; unit m^3/s; net flow into the tank in m^3/s. Limits: Finite. A negative value means the tank drains.
+- `dt`: type `T`; unit s; time step in s. Limits: Finite and more than 0.
 
 - **Result:** type `T`, unit m. The new level in m. It stays between `min_level` and `max_level`.
 - **Errors:**
@@ -779,11 +747,9 @@ pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Er
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `factors` | `&[T]` | none | the pattern, one or more values with no unit. | Each value is finite and 0 or more. |
-| `step` | `T` | s | the time that one value lasts, in s. | Finite and more than 0. |
-| `time` | `T` | s | the time in s. | Finite and 0 or more. |
+- `factors`: type `&[T]`; unit none; the pattern, one or more values with no unit. Limits: Each value is finite and 0 or more.
+- `step`: type `T`; unit s; the time that one value lasts, in s. Limits: Finite and more than 0.
+- `time`: type `T`; unit s; the time in s. Limits: Finite and 0 or more.
 
 - **Result:** type `T`, unit none. The multiplier, no unit.
 - **Errors:**
@@ -819,11 +785,9 @@ pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], 
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `law` | `Law<T>` | see Law | the law to use: Hazen-Williams, Darcy-Weisbach (with a viscosity in m^2/s, more than 0) or Chezy-Manning. | - |
-| `pipe` | `&Pipe<T>` | see Pipe | the pipe data. | `length`, `diameter` and `roughness` are finite and more than 0. `minor_loss` is finite and 0 or more. The roughness is a C value, a wall roughness in m or a Manning n, as `law` says. |
-| `q` | `T` | m^3/s | flow in m^3/s. | Finite. |
+- `law`: type `Law<T>`; unit see Law; the law to use: Hazen-Williams, Darcy-Weisbach (with a viscosity in m^2/s, more than 0) or Chezy-Manning. Limits: -
+- `pipe`: type `&Pipe<T>`; unit see Pipe; the pipe data. Limits: `length`, `diameter` and `roughness` are finite and more than 0. `minor_loss` is finite and 0 or more. The roughness is a C value, a wall roughness in m or a Manning n, as `law` says.
+- `q`: type `T`; unit m^3/s; flow in m^3/s. Limits: Finite.
 
 Types that this function uses:
 
@@ -879,14 +843,12 @@ pub fn gga_solve<T: Float><F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `net` | `&Network<T>` | see Network | The network. | All values finite. Pipe data valid. |
-| `loss` | `FnMut(usize, T) -> Result<[T; 2], Error>` | m and m/(m^3/s) | A function that gives `[h, dh/dq]` for a pipe index and a flow, for example one that calls `pipe_loss`. | It must not fail for the flows of the solve. |
-| `options` | `&Options<T>` | see Options | The stop rule. | `tolerance` finite and more than 0. `max_iterations` 1 or more. |
-| `work` | `&mut [T]` | count of values | Work buffer that you own. | Length at least `work_len(junctions, pipes)`. |
-| `heads` | `&mut [T]` | m | Result buffer: one head for each junction. | Length equal to the number of junctions. |
-| `flows` | `&mut [T]` | m^3/s | Result buffer: one flow for each pipe. | Length equal to the number of pipes. Closed pipes count. |
+- `net`: type `&Network<T>`; unit see Network; The network. Limits: All values finite. Pipe data valid.
+- `loss`: type `FnMut(usize, T) -> Result<[T; 2], Error>`; unit m and m/(m^3/s); A function that gives `[h, dh/dq]` for a pipe index and a flow, for example one that calls `pipe_loss`. Limits: It must not fail for the flows of the solve.
+- `options`: type `&Options<T>`; unit see Options; The stop rule. Limits: `tolerance` finite and more than 0. `max_iterations` 1 or more.
+- `work`: type `&mut [T]`; unit count of values; Work buffer that you own. Limits: Length at least `work_len(junctions, pipes)`.
+- `heads`: type `&mut [T]`; unit m; Result buffer: one head for each junction. Limits: Length equal to the number of junctions.
+- `flows`: type `&mut [T]`; unit m^3/s; Result buffer: one flow for each pipe. Limits: Length equal to the number of pipes. Closed pipes count.
 
 Types that this function uses:
 
@@ -986,12 +948,10 @@ pub fn eps_run<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `model` | `&EpsModel<T>` | see EpsModel | The network, the tanks, the demand pattern and the steps. | `hydraulic_step` and `pattern_step` finite and more than 0. `steps` 1 or more. The pattern is not empty and has values of 0 or more. |
-| `options` | `&Options<T>` | see Options | The stop rule of each solve, as for `gga_solve`. | `tolerance` finite and more than 0. `max_iterations` 1 or more. |
-| `buffers` | `EpsBuffers<T>` | see EpsBuffers | Work space that you own. | Lengths as in the description of `EpsBuffers`. |
-| `results` | `EpsResults<T>` | see EpsResults | Result arrays that you own. | Lengths as in the description of `EpsResults`. |
+- `model`: type `&EpsModel<T>`; unit see EpsModel; The network, the tanks, the demand pattern and the steps. Limits: `hydraulic_step` and `pattern_step` finite and more than 0. `steps` 1 or more. The pattern is not empty and has values of 0 or more.
+- `options`: type `&Options<T>`; unit see Options; The stop rule of each solve, as for `gga_solve`. Limits: `tolerance` finite and more than 0. `max_iterations` 1 or more.
+- `buffers`: type `EpsBuffers<T>`; unit see EpsBuffers; Work space that you own. Limits: Lengths as in the description of `EpsBuffers`.
+- `results`: type `EpsResults<T>`; unit see EpsResults; Result arrays that you own. Limits: Lengths as in the description of `EpsResults`.
 
 Types that this function uses:
 
@@ -1091,9 +1051,7 @@ pub fn inp_counts(text: &str) -> Result<InpCounts, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `text` | `&str` | text | the file content as UTF-8 text. | It is not a path. |
+- `text`: type `&str`; unit text; the file content as UTF-8 text. Limits: It is not a path.
 
 - **Result:** type `InpCounts`, unit count. The number of junctions, reservoirs, tanks and pipes. Fields of `InpCounts`: `junctions`, `reservoirs`, `tanks` and `pipes`. All are `usize` counts.
 - **Errors:**
@@ -1148,10 +1106,8 @@ pub fn inp_read<'a, T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `text` | `&str` | text | The file content as UTF-8 text. | It is text, not a path. |
-| `tables` | `&mut InpTables<T>` | see InpTables | Buffers that you own. | Lengths equal the counts that `inp_counts` gave. Every number in the file is finite in the number type. |
+- `text`: type `&str`; unit text; The file content as UTF-8 text. Limits: It is text, not a path.
+- `tables`: type `&mut InpTables<T>`; unit see InpTables; Buffers that you own. Limits: Lengths equal the counts that `inp_counts` gave. Every number in the file is finite in the number type.
 
 Types that this function uses:
 
@@ -1251,9 +1207,7 @@ pub fn flow_unit_factor<T: Float>(units: FlowUnits) -> T
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `units` | `FlowUnits` | none | the flow unit that `inp_read` returned (for example gallons per minute or litres per second). | - |
+- `units`: type `FlowUnits`; unit none; the flow unit that `inp_read` returned (for example gallons per minute or litres per second). Limits: -
 
 - **Result:** type `T`, unit (m^3/s) per file flow unit. The factor. Multiply a file flow by it to get m^3/s.
 - **Errors:**
@@ -1288,10 +1242,8 @@ pub fn work_len(junctions: usize, pipes: usize) -> usize
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `junctions` | `usize` | count | the number of junctions. | A count, 0 or more. |
-| `pipes` | `usize` | count | the number of pipes. | A count, 0 or more. Keep both counts small enough that the result fits in the integer type. |
+- `junctions`: type `usize`; unit count; the number of junctions. Limits: A count, 0 or more.
+- `pipes`: type `usize`; unit count; the number of pipes. Limits: A count, 0 or more. Keep both counts small enough that the result fits in the integer type.
 
 - **Result:** type `usize`, unit count of values. The length of the work buffer, as a count of values.
 - **Errors:**
@@ -1329,12 +1281,10 @@ pub fn check_slices<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `net` | `&Network<T>` | see Network | the network. | Only the counts of junctions and pipes are used. |
-| `work` | `&[T]` | count of values | the work buffer. | It holds at least `work_len` values. A longer buffer is fine. |
-| `heads` | `&[T]` | m | one value for each junction. | Fixed-head nodes are not counted. |
-| `flows` | `&[T]` | m^3/s | one value for each pipe. | Closed pipes are counted. |
+- `net`: type `&Network<T>`; unit see Network; the network. Limits: Only the counts of junctions and pipes are used.
+- `work`: type `&[T]`; unit count of values; the work buffer. Limits: It holds at least `work_len` values. A longer buffer is fine.
+- `heads`: type `&[T]`; unit m; one value for each junction. Limits: Fixed-head nodes are not counted.
+- `flows`: type `&[T]`; unit m^3/s; one value for each pipe. Limits: Closed pipes are counted.
 
 - **Result:** type `()`, unit none. Nothing, when all sizes are right.
 - **Errors:**
