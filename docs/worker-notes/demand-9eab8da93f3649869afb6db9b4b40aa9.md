@@ -27,3 +27,4 @@ The complete gate rerun uses writable XDG and npm caches and system git; the foc
 The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
 The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
 The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
+The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
