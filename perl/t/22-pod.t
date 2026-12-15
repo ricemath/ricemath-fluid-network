@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use Test2::V0;
 use Carp                         qw(croak);
+use Cwd                          qw(abs_path);
 use File::Find                   ();
 use File::Spec                   ();
 use File::Temp                   qw(tempfile);
@@ -11,7 +12,7 @@ use Pod::Checker                 ();
 use Math::RiceMath::FluidNetwork ();
 
 my $dist = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
-my $lib  = File::Spec->rel2abs( File::Spec->catdir( $dist, 'lib' ) );
+my $lib  = abs_path( File::Spec->catdir( $dist, 'lib' ) );
 
 sub read_text {
     my ($path) = @_;
