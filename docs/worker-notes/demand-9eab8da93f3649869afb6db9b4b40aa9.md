@@ -13,3 +13,4 @@ The stable full gate is running; ARM64 Clippy, QEMU batch tests, and the six gat
 The stable full gate is running; ARM64 Clippy, QEMU batch tests, and the six gate-section regression checks have passed separately.
 The stable full gate is running; ARM64 Clippy, QEMU batch tests, and the six gate-section regression checks have passed separately.
 The stable gate passed ARM64, no_std, and documentation checks, then staticcheck failed on a read-only home cache. I will rerun with XDG_CACHE_HOME in the checkout's target directory.
+The gate rerun uses a writable cache under target; all SIMD and no_std checks passed in the prior run.
