@@ -33,3 +33,4 @@ The run passed every stage before Wine, which failed on read-only /run/user/1000
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
+Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
