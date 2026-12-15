@@ -1,5 +1,6 @@
 with AUnit.Assertions;
 with Ricemath_Fluid_Network;
+with Ricemath_Fluid_Network.Eps;
 
 package body Eps_Checks with SPARK_Mode => Off is
    --  Port of the Rust doc example and the input-rule order of eps_run.
@@ -7,6 +8,7 @@ package body Eps_Checks with SPARK_Mode => Off is
    package Model is new Ricemath_Fluid_Network (Real);
    use Model;
    use Model.Errors;
+   subtype Error_Status is Model.Error_Status;
    use AUnit.Assertions;
 
    --  Stub solver: the first pipe carries the demand of junction 0.
