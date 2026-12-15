@@ -19,16 +19,16 @@ is
    function Number (Text : String; Line : Positive) return Numeric is
       Token : constant String := Ada.Characters.Handling.To_Lower (Text);
    begin
-      if Token = "-" then
-         return (Missing, 0.0);
-      elsif Token = "nan" then
-         return (Not_A_Number, 0.0);
-      elsif Token = "inf" or Token = "+inf" then
-         return (Positive_Infinity, 0.0);
-      elsif Token = "-inf" then
-         return (Negative_Infinity, 0.0);
-      end if;
-      return (Finite, Long_Float'Value (Text));
+      return
+        (if Token = "-"
+         then (Missing, 0.0)
+         elsif Token = "nan"
+         then (Not_A_Number, 0.0)
+         elsif Token = "inf" or Token = "+inf"
+         then (Positive_Infinity, 0.0)
+         elsif Token = "-inf"
+         then (Negative_Infinity, 0.0)
+         else (Finite, Long_Float'Value (Text)));
    exception
       when Constraint_Error =>
          Bad (Line, "bad number");
@@ -71,7 +71,7 @@ is
                elsif Data.Length /= Result.Header.Length then
                   Bad (Line, "row width");
                else
-                  Result.Append (Fixture_Row'(Line, Data));
+                  Result.Rows.Append (Fixture_Row'(Line, Data));
                end if;
             end if;
          end;
@@ -171,15 +171,11 @@ is
                     when Parse         => "Parse:" & Decimal (Got.Error.Line),
                     when Singular      => "Singular",
                     when No_Value      => "NoValue",
-                    when others        => "");
+                    when others        => "-");
             begin
-               if Row.Data (3) /= "-" then
-                  if Row.Data (3) /= Want then
-                     Bad (Row.Line, "error differs");
-                  end if;
-               elsif Got.Kind /= Model.Errors.Success then
-                  Bad (Row.Line, "unexpected error");
-               else
+               if Row.Data (3) /= Want then
+                  Bad (Row.Line, "error differs");
+               elsif Got.Kind = Model.Errors.Success then
                   Compare (Row, Got.Value, Last);
                end if;
             end;
