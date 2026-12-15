@@ -65,7 +65,9 @@ is
       elsif not Check.Positive (Head) then
          return Invalid_Triple (Head_Name'Access, Positive_Reason'Access);
       end if;
-      return Finite_Triple ([Four * Head / Three, Head / Flow / Flow / Three, Two]);
+      return
+        Finite_Triple
+          ([Four * Head / Three, Head / Flow / Flow / Three, Two]);
    exception
       when Constraint_Error =>
          return Overflow_Triple;
@@ -76,7 +78,8 @@ is
       for Point of Item loop
          for Value of Point loop
             if not Is_Finite (Value) then
-               return Invalid_Triple (Points_Name'Access, Finite_Reason'Access);
+               return
+                 Invalid_Triple (Points_Name'Access, Finite_Reason'Access);
             end if;
          end loop;
       end loop;
