@@ -22,7 +22,9 @@ is
      (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv");
    Table : constant Fixture_Table := Read ("tests/fixtures/" & Path);
    Other : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
-   Big   : constant Real := Real'Last;
+   --  Read at run time to form nonfinite test inputs without static overflow.
+   Big   : Real := Real'Last
+   with Volatile;
    Inf   : constant Real := Big + Big;
    Nan   : constant Real := Inf - Inf;
    function Value (Text : String; Line : Positive) return Real;
