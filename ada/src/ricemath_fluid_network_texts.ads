@@ -27,6 +27,8 @@ is
    Length_Name         : aliased constant String := "length";
    C_Name              : aliased constant String := "c";
    Q_Name              : aliased constant String := "q";
+   N_Name              : aliased constant String := "n";
+   K_Name              : aliased constant String := "k";
    Diameter_Name       : aliased constant String := "diameter";
    Junctions_Name      : aliased constant String := "junctions";
    Fixed_Name          : aliased constant String := "fixed";
