@@ -48,9 +48,11 @@ is
          else Dem.Pressure_Demand (V (2), V (3), V (4), V (5), V (6)));
    begin
       return
-        (if Item.Kind = Success
-         then (Success, Item.Value (Natural (V (1))))
-         else (Item.Kind, Item.Error));
+        (case Item.Kind is
+           when Success       => (Success, Item.Value (Natural (V (1)))),
+           when Invalid_Input => (Invalid_Input, Item.Error),
+           when No_Value      => (No_Value, Item.Error),
+           when others        => raise Program_Error);
    end Evaluate;
    procedure Invalid (Item : Pair_Result; Name : String);
    procedure Invalid (Item : Pair_Result; Name : String) is
