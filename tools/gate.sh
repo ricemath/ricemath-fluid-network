@@ -44,6 +44,7 @@ done
 
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
+node --test tests/gate_simd.mjs
 
 step "workflow actions are pinned by full commit hash"
 shopt -s nullglob
