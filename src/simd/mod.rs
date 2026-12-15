@@ -3,6 +3,9 @@
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
 
+#[cfg(target_arch = "aarch64")]
+mod aarch64;
+
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use crate::Float;
@@ -33,6 +36,10 @@ pub(crate) fn name() -> Option<&'static str> {
     if !FORCE_SCALAR.load(Ordering::Relaxed) && x86_64::available() {
         return Some("avx2");
     }
+    #[cfg(target_arch = "aarch64")]
+    if !FORCE_SCALAR.load(Ordering::Relaxed) {
+        return Some("neon");
+    }
     None
 }
 
@@ -42,6 +49,10 @@ pub(crate) fn compute<T: Float>(op: Op, inputs: [&[T]; 3], outputs: [&mut [T]; 2
     #[cfg(target_arch = "x86_64")]
     if name().is_some() {
         return x86_64::compute(op, inputs, outputs);
+    }
+    #[cfg(target_arch = "aarch64")]
+    if name().is_some() {
+        return aarch64::compute(op, inputs, outputs);
     }
     let _ = (op, inputs, outputs);
     0

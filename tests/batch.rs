@@ -23,7 +23,15 @@ macro_rules! batch_tests {
             use super::*;
             fn check<T: Float, B: PartialEq + core::fmt::Debug>(bits: impl Fn(T) -> B + Copy) {
                 let avx2 = cfg!(feature = "simd") && has_avx2();
-                assert_eq!(batch_kernel(), if avx2 { "avx2" } else { "scalar" });
+                let neon = cfg!(all(feature = "simd", target_arch = "aarch64"));
+                let expected = if avx2 {
+                    "avx2"
+                } else if neon {
+                    "neon"
+                } else {
+                    "scalar"
+                };
+                assert_eq!(batch_kernel(), expected);
                 let rows: Vec<_> = common::rows::<T>()
                     .into_iter()
                     .filter(|r| r.function == stringify!($scalar))
