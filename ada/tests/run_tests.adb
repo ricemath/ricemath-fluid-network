@@ -155,6 +155,23 @@ procedure Run_Tests is
       Assert (Number ("-inf", 1).Kind = Negative_Infinity, "-infinity");
       Assert (Number ("-", 1).Kind = Missing, "missing value");
       Assert (Number ("1.25", 1).Value = 1.25, "number");
+      declare
+         Parts : constant Fields.Vector :=
+           Split ("a" & ASCII.HT & ASCII.HT, ASCII.HT);
+      begin
+         Assert
+           (Parts.Length = 3 and then Parts (2) = "" and then Parts (3) = "",
+            "empty TSV fields");
+      end;
+      begin
+         Assert (Number ("bad", 7).Kind = Missing, "bad number accepted");
+         Assert (False, "bad number accepted");
+      exception
+         when Error : Fixture_Error =>
+            Assert
+              (Ada.Exceptions.Exception_Message (Error) = "line 7: bad number",
+               "number line");
+      end;
       Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
       Ada.Text_IO.Put_Line (File, "# comment");
       Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
