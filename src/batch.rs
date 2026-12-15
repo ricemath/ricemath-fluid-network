@@ -40,12 +40,12 @@ impl fmt::Display for BatchError {
 
 impl core::error::Error for BatchError {}
 
-/// The active batch kernel name: `"scalar"`.
+/// The active batch kernel name: `"scalar"`, `"avx2"` or `"neon"`.
 /// # Usage
 /// Use this to identify the implementation that processes batch lanes.
 /// # Examples
 /// ```
-/// assert!(["scalar", "avx2"].contains(&ricemath_fluid_network::batch_kernel()));
+/// assert!(["scalar", "avx2", "neon"].contains(&ricemath_fluid_network::batch_kernel()));
 /// ```
 /// # See also
 /// [`reynolds_batch`], [`minor_loss_batch`].

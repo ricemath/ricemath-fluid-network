@@ -8,6 +8,9 @@ export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
+# Keep tool caches writable in restricted checkouts.
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
+export npm_config_cache="${npm_config_cache:-$PWD/target/npm-cache}"
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
@@ -44,6 +47,7 @@ done
 
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
+node --test tests/gate_simd.mjs
 
 step "workflow actions are pinned by full commit hash"
 shopt -s nullglob
@@ -316,7 +320,22 @@ cmp target/validation-report.json docs/validation-report.json
 
 step "cargo clippy and test --features simd (vector kernels)"
 cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
-cargo test --offline --locked $J --features simd --test batch --test batch_simd
+cargo test --offline --locked $J --features simd --test batch --test batch_simd --test benchmarks --bench batch
+
+step "aarch64 NEON kernels: clippy, and batch tests under qemu-aarch64"
+if rustup target list --installed | grep -qx aarch64-unknown-linux-gnu; then
+  cargo clippy --offline --locked $J --target aarch64-unknown-linux-gnu --features simd -- -D warnings
+  if command -v qemu-aarch64 >/dev/null 2>&1 && command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" \
+      cargo test --offline --locked $J --target aarch64-unknown-linux-gnu --features simd \
+      --test batch --test batch_simd
+  else
+    echo "SKIPPED: qemu-aarch64 or aarch64-linux-gnu-gcc is not installed"
+  fi
+else
+  echo "SKIPPED: Rust target aarch64-unknown-linux-gnu is not installed"
+fi
 
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
@@ -358,7 +377,8 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 step "Go: the module alone (a copy of go/ outside the repository)"
 tmp=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$tmp"
+# Test the current checkout, including changes that are not committed yet.
+tar -cf - go | tar -xf - -C "$tmp"
 (cd "$tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 &&
   test "$(go list -m)" = ricemath.com/fluid-network &&
   go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)

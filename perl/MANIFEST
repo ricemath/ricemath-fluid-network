@@ -17,3 +17,4 @@ t/01-smoke.t
 Changes
 LICENSE
 README.md
+t/22-pod.t
