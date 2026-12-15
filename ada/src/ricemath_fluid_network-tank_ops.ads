@@ -23,10 +23,12 @@ package Ricemath_Fluid_Network.Tank_Ops with SPARK_Mode => Off is
    --  Invalid_Input curve: fewer than two points, a negative or non-finite
    --  coordinate, or coordinates not strictly increasing; level: not finite
    --  or outside the curve.
-   function Curve_Tank_Volume (Item : Curve; Level : Real) return Scalar_Result;
+   function Curve_Tank_Volume
+     (Item : Curve; Level : Real) return Scalar_Result;
    --  Level at a volume, the inverse interpolation. Errors as above, with
    --  volume in place of level.
-   function Curve_Tank_Level (Item : Curve; Volume : Real) return Scalar_Result;
+   function Curve_Tank_Level
+     (Item : Curve; Volume : Real) return Scalar_Result;
    --  Time = |end - level| a / |inflow|; end is max_level for inflow > 0,
    --  else min_level. Invalid_Input in order: level, inflow (finite).
    function Tank_Fill_Time

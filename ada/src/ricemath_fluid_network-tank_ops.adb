@@ -62,7 +62,11 @@ is
        else Invalid (Level_Name'Access, Level_Reason'Access));
 
    function Clamp (New_Level, Low, High : Real) return Real
-   is (if New_Level < Low then Low elsif New_Level > High then High else New_Level);
+   is (if New_Level < Low
+       then Low
+       elsif New_Level > High
+       then High
+       else New_Level);
 
    --  Walk the slice with a float counter, as the Rust code does.
    function Factor_At (Factors : Real_Array; Index : Real) return Real is
@@ -210,7 +214,8 @@ is
             end if;
             return
               Finite
-                (Left_Y + (X - Left_X) * ((Next_Y - Left_Y) / (Next_X - Left_X)));
+                (Left_Y
+                 + (X - Left_X) * ((Next_Y - Left_Y) / (Next_X - Left_X)));
          end if;
          Left_X := Next_X;
          Left_Y := Next_Y;
@@ -267,7 +272,9 @@ is
          return Invalid (Inflow_Name'Access, Finite_Reason'Access);
       end if;
       Target :=
-        (if Inflow > Zero then Item (Item'Last) (1) else Item (Item'First) (1));
+        (if Inflow > Zero
+         then Item (Item'Last) (1)
+         else Item (Item'First) (1));
       return Finite (abs (Target - Volume.Value) / abs Inflow);
    exception
       when Constraint_Error =>
@@ -294,7 +301,8 @@ is
              (Volume.Value + Inflow * Dt,
               Item (Item'First) (1),
               Item (Item'Last) (1)));
-      return (if Next.Kind /= Errors.Success then Next else Finite (Next.Value));
+      return
+        (if Next.Kind /= Errors.Success then Next else Finite (Next.Value));
    exception
       when Constraint_Error =>
          return Overflow;

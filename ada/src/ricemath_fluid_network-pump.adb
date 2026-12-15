@@ -106,7 +106,8 @@ is
         (Item (1) (1) - Item (2) (1)) / (Item (0) (1) - Item (1) (1));
       Flow_Ratio := (Item (2) (0) - Item (1) (0)) / Item (1) (0);
       Exponent := Ln_1p (Head_Ratio) / Ln_1p (Flow_Ratio);
-      Coefficient := (Item (0) (1) - Item (1) (1)) / Pow (Item (1) (0), Exponent);
+      Coefficient :=
+        (Item (0) (1) - Item (1) (1)) / Pow (Item (1) (0), Exponent);
       return Finite_Triple ([Item (0) (1), Coefficient, Exponent]);
    exception
       when Constraint_Error | Not_Finite | Ada.Numerics.Argument_Error =>
