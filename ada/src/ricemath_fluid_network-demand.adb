@@ -1,17 +1,12 @@
 with Ricemath_Fluid_Network.Checks;
+with Ricemath_Fluid_Network_Texts;
 
 package body Ricemath_Fluid_Network.Demand with SPARK_Mode => Off is
    --  Validity checks are off so that NaN and infinity reach the checks.
    pragma Validity_Checks (Off);
    package Check is new Ricemath_Fluid_Network.Checks;
-   Coefficient_Name : aliased constant String := "coefficient";
-   Exponent_Name    : aliased constant String := "exponent";
-   Pressure_Name    : aliased constant String := "pressure";
-   Required_Name    : aliased constant String := "required";
-   P_Min_Name       : aliased constant String := "p_min";
-   P_Required_Name  : aliased constant String := "p_required";
-   Order_Reason     : aliased constant String := "must be greater than p_min";
-   Zero_Pair        : constant Pair_Result :=
+   package Texts renames Ricemath_Fluid_Network_Texts;
+   Zero_Pair : constant Pair_Result :=
      (Kind => Errors.Success, Value => [Zero, Zero]);
    function Emitter_Flow
      (Coefficient, Exponent, Pressure : Real) return Pair_Result
@@ -21,13 +16,15 @@ package body Ricemath_Fluid_Network.Demand with SPARK_Mode => Off is
       if not Check.Non_Negative (Coefficient) then
          return
            Check.Invalid
-             (Coefficient_Name'Access, Check.Reason_Non_Negative'Access);
+             (Texts.Coefficient_Name'Access, Texts.Non_Negative_Reason'Access);
       elsif not Check.Positive (Exponent) then
          return
-           Check.Invalid (Exponent_Name'Access, Check.Reason_Positive'Access);
+           Check.Invalid
+             (Texts.Exponent_Name'Access, Texts.Positive_Reason'Access);
       elsif not Check.Finite (Pressure) then
          return
-           Check.Invalid (Pressure_Name'Access, Check.Reason_Finite'Access);
+           Check.Invalid
+             (Texts.Pressure_Name'Access, Texts.Finite_Reason'Access);
       elsif Pressure <= Zero then
          return Zero_Pair;
       end if;
@@ -45,21 +42,27 @@ package body Ricemath_Fluid_Network.Demand with SPARK_Mode => Off is
       if not Check.Non_Negative (Required) then
          return
            Check.Invalid
-             (Required_Name'Access, Check.Reason_Non_Negative'Access);
+             (Texts.Required_Name'Access, Texts.Non_Negative_Reason'Access);
       elsif not Check.Finite (P_Min) then
          return
-           Check.Invalid (P_Min_Name'Access, Check.Reason_Finite'Access);
+           Check.Invalid
+             (Texts.P_Min_Name'Access, Texts.Finite_Reason'Access);
       elsif not Check.Finite (P_Required) then
          return
-           Check.Invalid (P_Required_Name'Access, Check.Reason_Finite'Access);
+           Check.Invalid
+             (Texts.P_Required_Name'Access, Texts.Finite_Reason'Access);
       elsif P_Required <= P_Min then
-         return Check.Invalid (P_Required_Name'Access, Order_Reason'Access);
+         return
+           Check.Invalid
+             (Texts.P_Required_Name'Access, Texts.Order_Reason'Access);
       elsif not Check.Finite (Pressure) then
          return
-           Check.Invalid (Pressure_Name'Access, Check.Reason_Finite'Access);
+           Check.Invalid
+             (Texts.Pressure_Name'Access, Texts.Finite_Reason'Access);
       elsif not Check.Positive (Exponent) then
          return
-           Check.Invalid (Exponent_Name'Access, Check.Reason_Positive'Access);
+           Check.Invalid
+             (Texts.Exponent_Name'Access, Texts.Positive_Reason'Access);
       elsif Pressure <= P_Min then
          return Zero_Pair;
       elsif Pressure >= P_Required then

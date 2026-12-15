@@ -1,8 +1,8 @@
+with Ricemath_Fluid_Network_Texts;
+
 package body Ricemath_Fluid_Network.Linalg with SPARK_Mode => Off is
    --  Validity checks are off so that a NaN pivot reaches the pivot test.
    pragma Validity_Checks (Off);
-   A_Name   : aliased constant String := "a";
-   A_Reason : aliased constant String := "must hold at least n * n values";
    procedure Ldlt_Solve
      (A, B : in out Real_Array; Status : out Errors.Error_Status)
    is
@@ -17,7 +17,10 @@ package body Ricemath_Fluid_Network.Linalg with SPARK_Mode => Off is
       if Long_Long_Integer (A'Length)
         < Long_Long_Integer (N) * Long_Long_Integer (N)
       then
-         Status := (Errors.Invalid_Input, A_Reason'Access, A_Name'Access);
+         Status :=
+           (Errors.Invalid_Input,
+            Ricemath_Fluid_Network_Texts.Matrix_Reason'Access,
+            Ricemath_Fluid_Network_Texts.Matrix_Name'Access);
          return;
       end if;
       for J in 0 .. N - 1 loop
