@@ -11,7 +11,7 @@ use Pod::Checker                 ();
 use Math::RiceMath::FluidNetwork ();
 
 my $dist = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
-my $lib = File::Spec->rel2abs( File::Spec->catdir( $dist, 'lib' ) );
+my $lib  = File::Spec->rel2abs( File::Spec->catdir( $dist, 'lib' ) );
 
 sub read_text {
     my ($path) = @_;
@@ -26,7 +26,7 @@ sub read_text {
 my @modules;
 File::Find::find(
     {   no_chdir => 1,
-        wanted => sub { push @modules, $File::Find::name if /[.]pm\z/msx && -f $_; },
+        wanted   => sub { push @modules, $File::Find::name if /[.]pm\z/msx && -f $_; },
     },
     $lib
 );
@@ -41,12 +41,13 @@ for my $path ( sort @modules ) {
 # Given the main POD, when headings are read, then CPAN sections occur in order.
 my $module = File::Spec->catfile( $lib, 'Math', 'RiceMath', 'FluidNetwork.pm' );
 my $source = read_text($module);
-my ($pod) = $source =~ m{^__END__\s*\n(.*)\z}msx;
+my ($pod)  = $source =~ m{^__END__\s*\n(.*)\z}msx;
 $pod //= q{};
 my @required = (
-    'NAME', 'VERSION', 'SYNOPSIS', 'DESCRIPTION', 'INSTALLATION', 'EXPORTS',
-    'FUNCTIONS', 'ERRORS', 'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',
-    'AUTHOR', 'COPYRIGHT AND LICENSE'
+    'NAME',                      'VERSION',  'SYNOPSIS',  'DESCRIPTION',
+    'INSTALLATION',              'EXPORTS',  'FUNCTIONS', 'ERRORS',
+    'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',   'AUTHOR',
+    'COPYRIGHT AND LICENSE'
 );
 my @headings = $pod =~ m{^=head1[ ]+([^\n]+)}gmsx;
 is( \@headings, \@required, 'all 13 CPAN sections in order' );
@@ -70,20 +71,22 @@ my ($synopsis) = $pod =~ m{^=head1[ ]SYNOPSIS\s*\n(.*?)(?=^=head1|\z)}msx;
 $synopsis //= q{};
 my $program = join q{}, $synopsis =~ m{^([ \t]+[^\n]*\n)}gmsx;
 $program =~ s{^[ ]{4}}{}gmsx;
-like( $program, qr{use[ ]strict;}msx, 'SYNOPSIS enables strict' );
-like( $program, qr{use[ ]warnings;}msx, 'SYNOPSIS enables warnings' );
+like( $program, qr{use[ ]strict;}msx,                           'SYNOPSIS enables strict' );
+like( $program, qr{use[ ]warnings;}msx,                         'SYNOPSIS enables warnings' );
 like( $program, qr{use[ ]Math::RiceMath::FluidNetwork[ ]qw}msx, 'SYNOPSIS imports functions' );
 unlike( $program, qr{\$VERSION}msx, 'SYNOPSIS calculates results instead of printing VERSION' );
-my $native = eval { Math::RiceMath::FluidNetwork::library_path() };
+my $native          = eval { Math::RiceMath::FluidNetwork::library_path() };
 my $discovery_error = $@;
-my $explicit = $ENV{RICEMATH_FLUIDNETWORK_LIB} || $ENV{RICEMATH_FLUID_NETWORK_LIB};
+my $explicit        = $ENV{RICEMATH_FLUIDNETWORK_LIB} || $ENV{RICEMATH_FLUID_NETWORK_LIB};
 SKIP: {
     skip 'native library is not installed; set RICEMATH_FLUIDNETWORK_LIB', 2
-        if !$native && !$explicit && ref $discovery_error
+        if !$native
+        && !$explicit
+        && ref $discovery_error
         && $discovery_error->isa('Math::RiceMath::FluidNetwork::Error::LibraryNotFound');
     my ( $script, $script_path ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
     print {$script} $program or croak "write SYNOPSIS: $!";
-    close $script or croak "close SYNOPSIS: $!";
+    close $script            or croak "close SYNOPSIS: $!";
     open my $child, '-|', $^X, "-I$lib", $script_path or croak "run SYNOPSIS: $!";
     local $/ = undef;
     my $output = <$child>;

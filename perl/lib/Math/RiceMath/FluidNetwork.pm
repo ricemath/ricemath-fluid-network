@@ -110,82 +110,945 @@ __END__
 
 =head1 NAME
 
-Math::RiceMath::FluidNetwork - Perl binding of the ricemath fluid network C library
+Math::RiceMath::FluidNetwork - Calculate pipe flows, head losses, pump gains and tank levels
+
+=head1 VERSION
+
+Version v0.1.1.
+
+=head1 SYNOPSIS
+
+    use strict;
+    use warnings;
+    use Math::RiceMath::FluidNetwork qw(reynolds hazen_williams_loss emitter_flow);
+
+    printf "reynolds: %.6f\n", reynolds(0.05, 0.3, 1e-6);
+    my $loss = hazen_williams_loss(0.05, 100, 0.3, 130);
+    printf "loss: %.6f slope: %.6f\n", @{$loss};
+    my $emitter = emitter_flow(0.5, 0.5, 20);
+    printf "flow: %.6f slope: %.6f\n", @{$emitter};
+
+These calls print the Reynolds number, a pipe loss and an emitter flow.
 
 =head1 DESCRIPTION
 
-Positional arguments use array references for slices and hash references for
-models/options with C header field names. Networks hold junctions, fixed and pipes.
-Tables hold the eight arrays named in the header (hash placeholders size outputs).
-Numeric pairs return array references; counts, options and statistics return hash
-references. Mutable arrays and tables change on success. IDs are copied. Loss
-callbacks return [loss, derivative]. Both precisions use the C library validation.
+This library calculates flows, heads, losses and levels in hydraulic models.
+It calls the verified Rust core through the ricemath-fluid-network-capi C shared
+library via L<FFI::Platypus>. The binding contains no hydraulic formulas.
+Results describe the model. They do not assess network adequacy.
 
-=head1 LIBRARY DISCOVERY
+Arguments are positional. Units are SI: lengths and heads in m, flows in m^3/s,
+and times in s. Numeric slices, pairs and triples are array references.
+Records are hash references. Mutable buffers change only after native success.
+Input file IDs become copied Perl strings. Input file values keep their units.
 
-C<library_path()> returns the first existing native library file.
-C<library_names($platform)> returns the filenames for a Perl platform name.
-These helpers do not load the library.
+A network has C<junctions>, C<fixed> and C<pipes> arrays.
+Junctions have C<elevation> and C<demand>. Fixed-head nodes have C<head>.
+Node indices start at zero. Junctions come before fixed-head nodes.
+A pipe has C<start>, C<end>, C<length>, C<diameter>, C<roughness>, C<minor_loss>
+and C<open> (0 or 1). Positive flow goes from C<start> to C<end>.
+Lengths, diameters and roughness are positive and finite. Minor loss is finite
+and nonnegative. Pipe endpoints must be distinct valid node indices.
+A network needs at least one fixed-head node. Elevations, demands and heads
+must be finite. Negative demand represents inflow.
 
-Set C<RICEMATH_FLUIDNETWORK_LIB> to select an explicit file.
-The older C<RICEMATH_FLUID_NETWORK_LIB> name is also supported.
-A missing explicit file raises C<LibraryNotFound>.
-The loader then checks optional Alien::RiceMath, installed share directories,
-optional FFI::CheckLib, platform library paths, and standard library directories.
-The repository release directory is the last fallback.
-Get native archives from L<https://github.com/ricemath/ricemath-fluid-network/releases>.
+A tank has C<elevation>, C<init_level>, C<min_level>, C<max_level> and C<diameter>.
+All fields must be finite. Levels satisfy
+C<< 0 <= min_level <= init_level <= max_level >>. Diameter must be positive.
+A volume curve is an array of at least two C<[level, volume]> pairs.
+Both coordinates must be finite, nonnegative and strictly increasing.
+
+A law has C<kind> (0 Hazen-Williams, 1 Darcy-Weisbach, 2 Manning) and C<viscosity>.
+Roughness means C, wall roughness in m, or Manning n for the selected law.
+Options have a positive finite C<tolerance> and a positive integer C<max_iterations>.
+Allocate result buffers before a solver call. C<work_len> gives work capacity.
+
+=head1 INSTALLATION
+
+Use Perl 5.20 or later and FFI::Platypus 2.00 or later.
+Install a prebuilt ricemath-fluid-network-capi shared library from
+L<https://github.com/ricemath/ricemath-fluid-network/releases>.
+Set C<RICEMATH_FLUIDNETWORK_LIB> to its full file path.
+You can also install it in a system library directory.
+Then install the Perl module:
+
+    cpanm Math::RiceMath::FluidNetwork
+
+The native library and the Perl binding are separate installs.
+Native filenames end in C<.so> on Linux, C<.dylib> on macOS and C<.dll> on Windows.
+The older C<RICEMATH_FLUID_NETWORK_LIB> variable is also supported.
+A missing explicit path raises C<Math::RiceMath::FluidNetwork::Error::LibraryNotFound>.
+Discovery checks the explicit variables first, then optional Alien::RiceMath,
+installed share directories, optional FFI::CheckLib and platform library paths.
+It then checks standard library directories. The repository C<target/release>
+directory is the last fallback. Optional discovery modules are not required.
+
+=head1 EXPORTS
+
+Nothing is exported by default. Import names from C<@EXPORT_OK> explicitly:
+
+    use Math::RiceMath::FluidNetwork qw(reynolds emitter_flow);
+
+Each function below is in C<@EXPORT_OK>, including its C<_f32> form.
+You can also call a function with its full package name.
+C<Math::RiceMath::FluidNetwork::library_path()> returns the discovered filename.
+C<Math::RiceMath::FluidNetwork::library_names($platform)> returns native filenames
+for a Perl platform name. These helpers do not load the library and are not exported.
 
 =head1 FUNCTIONS
 
-    emitter_flow / emitter_flow_f32(coefficient, exponent, pressure)
-    pressure_demand / pressure_demand_f32(required, p_min, p_required, pressure, exponent)
-    ldlt_solve / ldlt_solve_f32(a, b)
-    work_len / work_len_f32(junctions, pipes)
-    check_slices / check_slices_f32(net, work, heads, flows)
-    reynolds / reynolds_f32(q, diameter, viscosity)
-    darcy_friction_factor / darcy_friction_factor_f32(re, rel_roughness)
-    darcy_weisbach_loss / darcy_weisbach_loss_f32(q, length, diameter, roughness, viscosity)
-    colebrook_friction_factor / colebrook_friction_factor_f32(re, rel_roughness)
-    churchill_friction_factor / churchill_friction_factor_f32(re, rel_roughness)
-    haaland_friction_factor / haaland_friction_factor_f32(re, rel_roughness)
-    gga_solve / gga_solve_f32(net, loss, options, work, heads, flows)
-    hazen_williams_resistance / hazen_williams_resistance_f32(length, diameter, c)
-    hazen_williams_loss / hazen_williams_loss_f32(q, length, diameter, c)
-    inp_counts / inp_counts_f32(text)
-    inp_read / inp_read_f32(text, tables)
-    flow_unit_factor / flow_unit_factor_f32(units)
-    manning_loss / manning_loss_f32(q, length, diameter, n)
-    minor_loss / minor_loss_f32(q, diameter, k)
-    pipe_loss / pipe_loss_f32(law, pipe, q)
-    pump_curve_one_point / pump_curve_one_point_f32(flow, head)
-    pump_curve_three_points / pump_curve_three_points_f32(points)
-    pump_gain / pump_gain_f32(curve, speed, q)
-    pump_flow_at_head / pump_flow_at_head_f32(curve, speed, head)
-    tank_area / tank_area_f32(tank)
-    tank_volume / tank_volume_f32(tank, level)
-    tank_step / tank_step_f32(tank, level, inflow, dt)
-    pattern_factor / pattern_factor_f32(factors, step, time)
-    curve_tank_volume / curve_tank_volume_f32(curve, level)
-    curve_tank_level / curve_tank_level_f32(curve, volume)
-    tank_fill_time / tank_fill_time_f32(tank, level, inflow)
-    curve_tank_fill_time / curve_tank_fill_time_f32(curve, level, inflow)
-    curve_tank_step / curve_tank_step_f32(curve, level, inflow, dt)
-    eps_run / eps_run_f32(model, options, buffers, results)
+Calls without a suffix use float64. The C<_f32> forms round inputs to float32.
+Each precision returns Perl numbers in the same containers.
+The examples below assume the named functions have been imported.
+The C<_f32> entries share the input rules and error classes of their base entry.
+All native calls need the shared library. A missing library raises
+C<Math::RiceMath::FluidNetwork::Error::LibraryNotFound>.
+Error names below are subclasses of C<Math::RiceMath::FluidNetwork::Error>.
 
-The C<eps_run> model is a hash reference with junctions, reservoirs, tanks,
-pipes, law (kind, viscosity), pattern, pattern_step, hydraulic_step and steps;
-buffers holds the array reference work; results holds the array references
-heads, flows and levels, which change on success.
+=head2 emitter_flow
+
+Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given pressure. The flow grows with the pressure and has no upper limit.
+
+Call: C<emitter_flow($coefficient, $exponent, $pressure)>.
+
+Inputs: C<coefficient>: flow in m^3/s at 1 m of pressure head. Finite and 0 or more. C<exponent>: power of the pressure, no unit. Finite and more than 0. C<pressure>: pressure head in m. Finite. Do not give Pa.
+
+Returns: type C<[flow, derivative with respect to pressure]>. A pair C<[q, dq/dp]>: the flow in m^3/s and its slope. A pressure of 0 or less gives 0 and 0.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = emitter_flow(0.5, 0.5, 20);
+    printf "flow=%.6f slope=%.6f\n", @{$r};
+
+=head2 emitter_flow_f32
+
+Single precision form of L</emitter_flow>. It has the same arguments, domains,
+return container and errors. Use C<emitter_flow_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 pressure_demand
+
+Tells you how much water a node can give when the pressure is low. The node gives nothing at or below a minimum pressure. It gives the full demand at or above a required pressure.
+
+Call: C<pressure_demand($required, $p_min, $p_required, $pressure, $exponent)>.
+
+Inputs: C<required>: full demand in m^3/s. Finite and 0 or more. C<p_min>: pressure head in m at or below which the flow is 0. Finite. C<p_required>: pressure head in m at or above which the flow is the full demand. Finite and more than C<p_min>. C<pressure>: the pressure head in m. Finite. It is the fourth argument. C<exponent>: power for the range between the two limits, no unit. Finite and more than 0.
+
+Returns: type C<[demand, derivative with respect to pressure]>. A pair C<[q, dq/dp]>: the flow in m^3/s and its slope.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = pressure_demand(0.01, 0, 20, 10, 0.5);
+    printf "demand=%.6f slope=%.6f\n", @{$r};
+
+=head2 pressure_demand_f32
+
+Single precision form of L</pressure_demand>. It has the same arguments, domains,
+return container and errors. Use C<pressure_demand_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 ldlt_solve
+
+Solves a symmetric positive definite linear system in place.
+
+Call: C<ldlt_solve($a, $b)>.
+
+Inputs: C<$a> is a flat row-major matrix array reference. It holds at least n*n values, where n is the length of array reference C<$b>. The lower triangle is used. Pivots must pass the native positivity test.
+
+Returns: Undef. The factorization replaces C<$a>; the solution replaces C<$b>.
+
+Errors: InvalidInput for a short matrix; Singular for a failed pivot.
+
+    my $a = [4, 1, 1, 3]; my $b = [1, 2]; ldlt_solve($a, $b);
+
+=head2 ldlt_solve_f32
+
+Single precision form of L</ldlt_solve>. It has the same arguments, domains,
+return container and errors. Use C<ldlt_solve_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 work_len
+
+Tells you how many values the work buffer of a network solve must hold. Use it before you call C<gga_solve>.
+
+Call: C<work_len($junctions, $pipes)>.
+
+Inputs: C<junctions>: the number of junctions. A count, 0 or more. C<pipes>: the number of pipes. A count, 0 or more. Keep both counts small enough that the result fits in the integer type.
+
+Returns: type C<required work length>. The length of the work buffer, as a count of values.
+
+Errors: No native domain error.
+
+    printf "work_len=%d\n", work_len( 3, 2 );
+
+=head2 work_len_f32
+
+Single precision form of L</work_len>. It has the same arguments, domains,
+return container and errors. Use C<work_len_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 check_slices
+
+Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+
+Call: C<check_slices($net, $work, $heads, $flows)>.
+
+Inputs: C<net>: the network. Only the counts of junctions and pipes are used. C<work>: the work buffer. It holds at least C<work_len> values. A longer buffer is fine. C<heads>: one value for each junction. Fixed-head nodes are not counted. C<flows>: one value for each pipe. Closed pipes are counted.
+
+Returns: type C<undef; validates model and slice lengths>. Nothing, when all sizes are right.
+
+Errors: InvalidInput. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $pipe = { start => 1, end => 0, length => 100, diameter => 0.3, roughness => 130, minor_loss => 0, open => 1 };
+    my $net = { junctions => [ { elevation => 0, demand => 0.01 } ], fixed => [ { head => 50 } ], pipes => [$pipe] };
+    my @work  = (0) x work_len( 1, 1 );
+    my @heads = (0);
+    my @flows = (0);
+    check_slices( $net, \@work, \@heads, \@flows );
+    print "sizes ok\n";
+
+=head2 check_slices_f32
+
+Single precision form of L</check_slices>. It has the same arguments, domains,
+return container and errors. Use C<check_slices_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 reynolds
+
+Tells you if the flow in a full pipe is smooth or turbulent. A small value means smooth flow. A large value means turbulent flow.
+
+Call: C<reynolds($q, $diameter, $viscosity)>.
+
+Inputs: C<q>: flow in m^3/s. Finite. The sign is ignored. C<diameter>: inside diameter in m. Finite and more than 0. C<viscosity>: kinematic viscosity of the water in m^2/s. Finite and more than 0. Do not give dynamic viscosity.
+
+Returns: type C<Reynolds number>. The Reynolds number, no unit.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    printf "re=%.6f\n", reynolds(0.05, 0.3, 1e-6);
+
+=head2 reynolds_f32
+
+Single precision form of L</reynolds>. It has the same arguments, domains,
+return container and errors. Use C<reynolds_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 darcy_friction_factor
+
+Tells you how much the pipe wall resists the flow. You need it when you want the friction factor alone, before you compute a loss.
+
+Call: C<darcy_friction_factor($re, $rel_roughness)>.
+
+Inputs: C<re>: Reynolds number, no unit. Finite and more than 0. C<rel_roughness>: wall roughness divided by diameter, no unit. Finite and 0 or more. Do not give the roughness in m.
+
+Returns: type C<friction factor>. The Darcy friction factor, no unit.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    printf "f=%.6f\n", darcy_friction_factor(200000, 0.0005);
+
+=head2 darcy_friction_factor_f32
+
+Single precision form of L</darcy_friction_factor>. It has the same arguments, domains,
+return container and errors. Use C<darcy_friction_factor_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 darcy_weisbach_loss
+
+Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. Use it when the water is not cold clean water, or when the flow is very slow.
+
+Call: C<darcy_weisbach_loss($q, $length, $diameter, $roughness, $viscosity)>.
+
+Inputs: C<q>: flow in m^3/s. Finite. C<length>: pipe length in m. Finite and more than 0. C<diameter>: inside diameter in m. Finite and more than 0. C<roughness>: wall roughness in m. Finite and 0 or more. Do not give mm or a relative value. C<viscosity>: kinematic viscosity in m^2/s. Finite and more than 0.
+
+Returns: type C<[loss, derivative with respect to q]>. A pair C<[h, dh/dq]>: the head loss in m and its slope.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = darcy_weisbach_loss(0.05, 100, 0.3, 0.00015, 1e-6);
+    printf "loss=%.6f slope=%.6f\n", @{$r};
+
+=head2 darcy_weisbach_loss_f32
+
+Single precision form of L</darcy_weisbach_loss>. It has the same arguments, domains,
+return container and errors. Use C<darcy_weisbach_loss_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 colebrook_friction_factor
+
+Finds the Colebrook friction factor and its slope with respect to Reynolds number.
+
+Call: C<colebrook_friction_factor($re, $rel_roughness)>.
+
+Inputs: Reynolds number must be finite and at least 4000. Relative roughness must be finite and nonnegative.
+
+Returns: An array reference C<[factor, derivative]> with no unit for the factor.
+
+Errors: InvalidInput for a domain error; NoConvergence if iteration fails; NoValue for a nonfinite result.
+
+    my $r = colebrook_friction_factor(1e5, 0.0005);
+
+=head2 colebrook_friction_factor_f32
+
+Single precision form of L</colebrook_friction_factor>. It has the same arguments, domains,
+return container and errors. Use C<colebrook_friction_factor_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 churchill_friction_factor
+
+Finds the Churchill friction factor.
+
+Call: C<churchill_friction_factor($re, $rel_roughness)>.
+
+Inputs: Reynolds number must be positive and finite. Relative roughness must be finite and nonnegative.
+
+Returns: A Perl number with no unit.
+
+Errors: InvalidInput for a domain error; NoValue for a nonfinite result.
+
+    my $f = churchill_friction_factor(1e5, 0.0005);
+
+=head2 churchill_friction_factor_f32
+
+Single precision form of L</churchill_friction_factor>. It has the same arguments, domains,
+return container and errors. Use C<churchill_friction_factor_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 haaland_friction_factor
+
+Estimates the turbulent friction factor with the Haaland formula.
+
+Call: C<haaland_friction_factor($re, $rel_roughness)>.
+
+Inputs: Reynolds number must be finite and at least 4000. Relative roughness must be finite and nonnegative.
+
+Returns: A Perl number with no unit.
+
+Errors: InvalidInput for a domain error; NoValue for a nonfinite result.
+
+    my $f = haaland_friction_factor(1e5, 0.0005);
+
+=head2 haaland_friction_factor_f32
+
+Single precision form of L</haaland_friction_factor>. It has the same arguments, domains,
+return container and errors. Use C<haaland_friction_factor_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 gga_solve
+
+Finds the head at each junction and the flow in each pipe of a network, for one moment in time. Use it to see how water spreads in a network when the demands are known.
+
+Call: C<gga_solve($net, $loss, $options, $work, $heads, $flows)>.
+
+Inputs: C<net>: the network: junctions (elevation in m, demand in m^3/s), fixed-head nodes (head in m) and pipes. All values are finite and the pipe data are valid. C<loss>: a function that gives C<[h, dh/dq]> for a pipe and a flow, for example one that calls C<pipe_loss>. none stated C<options>: the stop rule. C<tolerance> is finite and more than 0. C<max_iterations> is 1 or more. C<work>: C<work> holds at least C<work_len> values. Length as the meaning says. C<heads>: C<heads> holds one value for each junction. Length as the meaning says. C<flows>: C<flows> holds one value for each pipe. Length as the meaning says.
+
+Returns: type C<{iterations, change}>; updates work, heads and flowsC<. The heads in m and the flows in m^3/s in your buffers, with the number of rounds and the last change. The result is a hash ref with >iterationsC< and >change`.
+
+Errors: InvalidInput, Singular, NoConvergence, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. Singular reports a disconnected junction or failed pivot. NoConvergence reports the iteration limit.
+
+    my $pipe = { start => 1, end => 0, length => 100, diameter => 0.3, roughness => 130, minor_loss => 0, open => 1 };
+    my $net = { junctions => [ { elevation => 0, demand => 0.01 } ], fixed => [ { head => 50 } ], pipes => [$pipe] };
+    my $law  = { kind => 0, viscosity => 0 };
+    my $loss = sub { my ( $i, $q ) = @_; return pipe_loss( $law, $net->{pipes}[$i], $q ); };
+    my @work  = (0) x work_len( 1, 1 );
+    my @heads = (0);
+    my @flows = (0);
+    my $stats = gga_solve( $net, $loss, { tolerance => 1e-8, max_iterations => 50 }, \@work, \@heads, \@flows );
+    printf "head=%.6f flow=%.6f rounds=%d\n", $heads[0], $flows[0], $stats->{iterations};
+
+=head2 gga_solve_f32
+
+Single precision form of L</gga_solve>. It has the same arguments, domains,
+return container and errors. Use C<gga_solve_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 hazen_williams_resistance
+
+Gives one number that describes how much a pipe resists the flow. You need it when you want to write the loss as a simple power of the flow.
+
+Call: C<hazen_williams_resistance($length, $diameter, $c)>.
+
+Inputs: C<length>: pipe length in m. Finite and more than 0. C<diameter>: inside diameter in m. Finite and more than 0. C<c>: Hazen-Williams roughness number, no unit. Finite and more than 0.
+
+Returns: type C<resistance>. The resistance C<r>, so that the loss is C<r> times the flow to a power.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    printf "resistance=%.6f\n", hazen_williams_resistance(100, 0.3, 130);
+
+=head2 hazen_williams_resistance_f32
+
+Single precision form of L</hazen_williams_resistance>. It has the same arguments, domains,
+return container and errors. Use C<hazen_williams_resistance_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 hazen_williams_loss
+
+Tells you how much head the water loses in a pipe at a given flow, when you know the roughness number C of the pipe. Use it for clean water in pipes with a known C value.
+
+Call: C<hazen_williams_loss($q, $length, $diameter, $c)>.
+
+Inputs: C<q>: flow in m^3/s. Finite. A negative value means the water flows the other way. C<length>: pipe length in m. Finite and more than 0. C<diameter>: inside diameter in m. Finite and more than 0. Do not give mm. C<c>: Hazen-Williams roughness number, no unit. Finite and more than 0.
+
+Returns: type C<[loss, derivative with respect to q]>. A pair C<[h, dh/dq]>: the head loss in m (it has the sign of the flow) and its slope (never below 0).
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = hazen_williams_loss(0.05, 100, 0.3, 130);
+    printf "loss=%.6f slope=%.6f\n", @{$r};
+
+=head2 hazen_williams_loss_f32
+
+Single precision form of L</hazen_williams_loss>. It has the same arguments, domains,
+return container and errors. Use C<hazen_williams_loss_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 inp_counts
+
+Counts the nodes and pipes in the text of a network file. You need it to know how big your buffers must be before you read the file.
+
+Call: C<inp_counts($text)>.
+
+Inputs: C<text>: the file content as UTF-8 text. It is not a path.
+
+Returns: type C<{junctions, reservoirs, tanks, pipes}> countsC<. The number of junctions, reservoirs, tanks and pipes. The keys are >junctionsC<, >reservoirsC<, >tanksC< and >pipes`.
+
+Errors: Parse reports invalid input text. Counting does not validate numeric fields.
+
+    my $text = "[JUNCTIONS]\nJ1 10 0.5\n\n[RESERVOIRS]\nR1 50\n\n[PIPES]\nP1 R1 J1 100 300 130 0 Open\n\n[OPTIONS]\nUnits LPS\n";
+    my $c = inp_counts($text);
+    printf "junctions=%d reservoirs=%d tanks=%d pipes=%d\n", @{$c}{qw(junctions reservoirs tanks pipes)};
+
+=head2 inp_counts_f32
+
+Single precision form of L</inp_counts>. It has the same arguments, domains,
+return container and errors. Use C<inp_counts_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 inp_read
+
+Reads a network from the text of a network file into your buffers. Use it to load a network that you made in another tool.
+
+Call: C<inp_read($text, $tables)>.
+
+Inputs: C<text>: the file content as UTF-8 text. none stated C<tables>: buffers that you own, with the lengths that C<inp_counts> gave. Every number in the file must be finite in the number type.
+
+Returns: type C<{units, headloss}>; fills tablesC<. The ids, junctions, reservoirs, tanks and pipes in your buffers, with the flow unit and the loss formula of the file. The numbers are not converted. The default flow unit is gallons per minute. The keys are >unitsC< and >headloss`.
+
+Errors: Parse reports invalid input text. InvalidInput reports incorrect buffer lengths.
+
+    my $text = "[JUNCTIONS]\nJ1 10 0.5\n\n[RESERVOIRS]\nR1 50\n\n[PIPES]\nP1 R1 J1 100 300 130 0 Open\n\n[OPTIONS]\nUnits LPS\n";
+    my $tables = {
+        junction_ids => [undef], reservoir_ids => [undef], tank_ids => [], pipe_ids => [undef],
+        junctions    => [ {} ], reservoirs => [ {} ], tanks => [], pipes => [ {} ],
+    };
+    my $opts = inp_read( $text, $tables );
+    printf "units=%d ids=%s %s %s\n", $opts->{units}, $tables->{junction_ids}[0], $tables->{reservoir_ids}[0], $tables->{pipe_ids}[0];
+    printf "demand=%.6f head=%.6f length=%.6f\n", $tables->{junctions}[0]{demand}, $tables->{reservoirs}[0]{head}, $tables->{pipes}[0]{length};
+
+=head2 inp_read_f32
+
+Single precision form of L</inp_read>. It has the same arguments, domains,
+return container and errors. Use C<inp_read_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 flow_unit_factor
+
+Gives the number that turns a flow in a file unit into m^3/s. You need it because files often use gallons or litres, not m^3/s.
+
+Call: C<flow_unit_factor($units)>.
+
+Inputs: C<units>: the flow unit that C<inp_read> returned (for example gallons per minute or litres per second). none stated
+
+Returns: type C<cubic metres per second per input unit>. The factor. Multiply a file flow by it to get m^3/s.
+
+Errors: No native domain error. A unit code outside 0 through 9 returns NaN.
+
+    printf "factor=%.6f\n", flow_unit_factor(5);
+
+=head2 flow_unit_factor_f32
+
+Single precision form of L</flow_unit_factor>. It has the same arguments, domains,
+return container and errors. Use C<flow_unit_factor_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 manning_loss
+
+Tells you how much head the water loses in a full pipe, when you know the Manning roughness number n of the pipe wall.
+
+Call: C<manning_loss($q, $length, $diameter, $n)>.
+
+Inputs: C<q>: flow in m^3/s. Finite. C<length>: pipe length in m. Finite and more than 0. C<diameter>: inside diameter in m. Finite and more than 0. C<n>: Manning roughness in s/m^(1/3). Finite and more than 0. Do not give a Hazen-Williams C.
+
+Returns: type C<[loss, derivative with respect to q]>. A pair C<[h, dh/dq]>: the head loss in m and its slope.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = manning_loss(0.05, 100, 0.3, 0.013);
+    printf "loss=%.6f slope=%.6f\n", @{$r};
+
+=head2 manning_loss_f32
+
+Single precision form of L</manning_loss>. It has the same arguments, domains,
+return container and errors. Use C<manning_loss_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 minor_loss
+
+Tells you how much head the water loses in a fitting, such as a bend or a valve. Use it for the fitting alone.
+
+Call: C<minor_loss($q, $diameter, $k)>.
+
+Inputs: C<q>: flow in m^3/s. Finite. C<diameter>: inside diameter in m. Finite and more than 0. C<k>: loss coefficient of the fitting, no unit. Finite and 0 or more. It is not a length.
+
+Returns: type C<[loss, derivative with respect to q]>. A pair C<[h, dh/dq]>: the head loss in m and its slope.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = minor_loss(0.05, 0.3, 2.5);
+    printf "loss=%.6f slope=%.6f\n", @{$r};
+
+=head2 minor_loss_f32
+
+Single precision form of L</minor_loss>. It has the same arguments, domains,
+return container and errors. Use C<minor_loss_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 pipe_loss
+
+Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
+
+Call: C<pipe_loss($law, $pipe, $q)>.
+
+Inputs: C<law>: the law to use: Hazen-Williams, Darcy-Weisbach (with a viscosity in m^2/s, more than 0) or Chezy-Manning. none stated C<pipe>: the pipe data. C<length>, C<diameter> and C<roughness> are finite and more than 0. C<minor_loss> is finite and 0 or more. The roughness is a C value, a wall roughness in m or a Manning n, as C<law> says. C<q>: flow in m^3/s. Finite.
+
+Returns: type C<[loss, derivative with respect to q]>. A pair C<[h, dh/dq]>: the head loss in m and its slope.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $pipe = { start => 1, end => 0, length => 100, diameter => 0.3, roughness => 130, minor_loss => 0, open => 1 };
+    my $law = { kind => 0, viscosity => 0 };
+    my $r = pipe_loss($law, $pipe, 0.05);
+    printf "loss=%.6f slope=%.6f\n", @{$r};
+
+=head2 pipe_loss_f32
+
+Single precision form of L</pipe_loss>. It has the same arguments, domains,
+return container and errors. Use C<pipe_loss_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 pump_curve_one_point
+
+Builds a pump curve from one design point. Use it when you know only the flow and the head at which the pump is meant to work.
+
+Call: C<pump_curve_one_point($flow, $head)>.
+
+Inputs: C<flow>: design flow in m^3/s. Finite and more than 0. C<head>: design head in m. Finite and more than 0.
+
+Returns: type C<[h0, r, c]> pump curveC<. The curve >[h0, r, c]`: the head at no flow in m, a drop factor and an exponent (always 2).
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = pump_curve_one_point(0.02, 30);
+    printf "h0=%.6f r=%.6f c=%.6f\n", @{$r};
+
+=head2 pump_curve_one_point_f32
+
+Single precision form of L</pump_curve_one_point>. It has the same arguments, domains,
+return container and errors. Use C<pump_curve_one_point_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 pump_curve_three_points
+
+Builds a pump curve from three measured points. Use it when you have a no-flow point and two more points from the data sheet of the pump.
+
+Call: C<pump_curve_three_points($points)>.
+
+Inputs: C<points>: three pairs C<[flow, head]>. Flow in m^3/s and head in m. All values are finite. The first flow is 0. The flows rise (0 < q1 < q2). The heads fall (h0 > h1 > h2 >= 0).
+
+Returns: type C<[h0, r, c]> pump curveC<. The curve >[h0, r, c]`: the head at no flow in m, a drop factor and an exponent.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = pump_curve_three_points([ [ 0, 40 ], [ 0.02, 30 ], [ 0.04, 12 ] ]);
+    printf "h0=%.6f r=%.6f c=%.6f\n", @{$r};
+
+=head2 pump_curve_three_points_f32
+
+Single precision form of L</pump_curve_three_points>. It has the same arguments, domains,
+return container and errors. Use C<pump_curve_three_points_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 pump_gain
+
+Tells you how much head a pump adds at a given flow and speed. You need it to put a pump in a network.
+
+Call: C<pump_gain($curve, $speed, $q)>.
+
+Inputs: C<curve>: C<[h0, r, c]> from a curve function. All values are finite. C<h0> is more than 0, C<r> is 0 or more and C<c> is more than 0. C<speed>: speed as a ratio of the full speed (1 is full speed), no unit. Finite and more than 0. Do not give rpm. C<q>: flow in m^3/s. Finite and 0 or more.
+
+Returns: type C<[gain, derivative with respect to q]>. A pair C<[h, dh/dq]>: the head gain in m and its slope (never above 0).
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $r = pump_gain([ 40, 25000, 2 ], 1, 0.02);
+    printf "gain=%.6f slope=%.6f\n", @{$r};
+
+=head2 pump_gain_f32
+
+Single precision form of L</pump_gain>. It has the same arguments, domains,
+return container and errors. Use C<pump_gain_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 pump_flow_at_head
+
+Finds pump flow and its slope from a head.
+
+Call: C<pump_flow_at_head($curve, $speed, $head)>.
+
+Inputs: C<$curve> is C<[h0, r, c]>, all positive and finite. Speed must be positive and finite. Head in m must be finite and nonnegative.
+
+Returns: An array reference C<[flow, derivative with respect to head]>. Flow is in m^3/s.
+
+Errors: InvalidInput for a domain error; NoValue at or above the speed-adjusted shutoff head or for a nonfinite result.
+
+    my $r = pump_flow_at_head([40, 25000, 2], 1, 30);
+
+=head2 pump_flow_at_head_f32
+
+Single precision form of L</pump_flow_at_head>. It has the same arguments, domains,
+return container and errors. Use C<pump_flow_at_head_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 tank_area
+
+Tells you the floor area of a round tank. You need it to turn a flow into a change of level.
+
+Call: C<tank_area($tank)>.
+
+Inputs: C<tank>: the tank data. Elevation and levels in m, all finite, with 0 <= min_level <= init_level <= max_level. Diameter in m, finite and more than 0.
+
+Returns: type C<area>. The area in m^2.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $tank = { elevation => 10, init_level => 2, min_level => 0.5, max_level => 5, diameter => 6 };
+    printf "area=%.6f\n", tank_area($tank);
+
+=head2 tank_area_f32
+
+Single precision form of L</tank_area>. It has the same arguments, domains,
+return container and errors. Use C<tank_area_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 tank_volume
+
+Tells you how much water a round tank holds at a given level.
+
+Call: C<tank_volume($tank, $level)>.
+
+Inputs: C<tank>: the tank data, as for C<tank_area>. none stated C<level>: water depth above the tank bottom in m. Finite and from C<min_level> to C<max_level>.
+
+Returns: type C<volume>. The volume in m^3.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $tank = { elevation => 10, init_level => 2, min_level => 0.5, max_level => 5, diameter => 6 };
+    printf "volume=%.6f\n", tank_volume($tank, 3);
+
+=head2 tank_volume_f32
+
+Single precision form of L</tank_volume>. It has the same arguments, domains,
+return container and errors. Use C<tank_volume_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 tank_step
+
+Tells you the new water level of a tank after some time at a given inflow. Use it to move a tank forward in time.
+
+Call: C<tank_step($tank, $level, $inflow, $dt)>.
+
+Inputs: C<tank>: the tank data, as for C<tank_area>. none stated C<level>: the present depth in m. Finite and from C<min_level> to C<max_level>. C<inflow>: net flow into the tank in m^3/s. Finite. A negative value means the tank drains. C<dt>: time step in s. Finite and more than 0.
+
+Returns: type C<next level>. The new level in m. It stays between C<min_level> and C<max_level>.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    my $tank = { elevation => 10, init_level => 2, min_level => 0.5, max_level => 5, diameter => 6 };
+    printf "level=%.6f\n", tank_step($tank, 3, 0.01, 600);
+
+=head2 tank_step_f32
+
+Single precision form of L</tank_step>. It has the same arguments, domains,
+return container and errors. Use C<tank_step_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 pattern_factor
+
+Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can give a high value in the morning and a low value at night.
+
+Call: C<pattern_factor($factors, $step, $time)>.
+
+Inputs: C<factors>: the pattern, one or more values with no unit. Each value is finite and 0 or more. C<step>: the time that one value lasts, in s. Finite and more than 0. C<time>: the time in s. Finite and 0 or more.
+
+Returns: type C<pattern multiplier>. The multiplier, no unit.
+
+Errors: InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
+
+    printf "factor=%.6f\n", pattern_factor([ 0.8, 1.2, 1 ], 3600, 5000);
+
+=head2 pattern_factor_f32
+
+Single precision form of L</pattern_factor>. It has the same arguments, domains,
+return container and errors. Use C<pattern_factor_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 curve_tank_volume
+
+Finds tank volume by linear interpolation.
+
+Call: C<curve_tank_volume($curve, $level)>.
+
+Inputs: Use the volume curve described above. Level in m must be finite and within the curve endpoints.
+
+Returns: A Perl number: volume in m^3.
+
+Errors: InvalidInput for a bad curve or level; NoValue for a nonfinite result.
+
+    my $v = curve_tank_volume([[0, 0], [2, 100], [4, 250]], 3);
+
+=head2 curve_tank_volume_f32
+
+Single precision form of L</curve_tank_volume>. It has the same arguments, domains,
+return container and errors. Use C<curve_tank_volume_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 curve_tank_level
+
+Finds tank level by inverse linear interpolation.
+
+Call: C<curve_tank_level($curve, $volume)>.
+
+Inputs: Use the volume curve described above. Volume in m^3 must be finite and within the curve endpoints.
+
+Returns: A Perl number: level in m.
+
+Errors: InvalidInput for a bad curve or volume; NoValue for a nonfinite result.
+
+    my $h = curve_tank_level([[0, 0], [2, 100], [4, 250]], 100);
+
+=head2 curve_tank_level_f32
+
+Single precision form of L</curve_tank_level>. It has the same arguments, domains,
+return container and errors. Use C<curve_tank_level_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 tank_fill_time
+
+Finds the time until a cylindrical tank reaches a level limit.
+
+Call: C<tank_fill_time($tank, $level, $inflow)>.
+
+Inputs: Use the tank record described above. Level must be finite and within its limits. Inflow in m^3/s must be finite. Negative inflow drains the tank.
+
+Returns: A Perl number: time in s to the limit in the direction of flow.
+
+Errors: InvalidInput for a bad tank, level or inflow; NoValue for zero inflow or a nonfinite result.
+
+    my $tank = {elevation => 0, init_level => 2, min_level => 0, max_level => 5, diameter => 10};
+    my $t = tank_fill_time($tank, 2, 0.05);
+
+=head2 tank_fill_time_f32
+
+Single precision form of L</tank_fill_time>. It has the same arguments, domains,
+return container and errors. Use C<tank_fill_time_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 curve_tank_fill_time
+
+Finds the time until a curve tank reaches its upper or lower limit.
+
+Call: C<curve_tank_fill_time($curve, $level, $inflow)>.
+
+Inputs: Use the volume curve described above. Level must be within the curve. Inflow in m^3/s must be finite. Negative inflow drains the tank.
+
+Returns: A Perl number: time in s to the endpoint in the direction of flow.
+
+Errors: InvalidInput for a bad curve, level or inflow; NoValue for zero inflow or a nonfinite result.
+
+    my $t = curve_tank_fill_time([[0, 0], [2, 100], [4, 250]], 3, 0.5);
+
+=head2 curve_tank_fill_time_f32
+
+Single precision form of L</curve_tank_fill_time>. It has the same arguments, domains,
+return container and errors. Use C<curve_tank_fill_time_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 curve_tank_step
+
+Finds the tank level after one step with a volume curve.
+
+Call: C<curve_tank_step($curve, $level, $inflow, $dt)>.
+
+Inputs: Use the volume curve described above. Level must be within the curve. Inflow in m^3/s must be finite. Time step in s must be positive and finite.
+
+Returns: A Perl number: level in m, clamped to the curve endpoints.
+
+Errors: InvalidInput for a bad curve, level, inflow or time step; NoValue for a nonfinite result.
+
+    my $h = curve_tank_step([[0, 0], [2, 100], [4, 250]], 3, 0.5, 60);
+
+=head2 curve_tank_step_f32
+
+Single precision form of L</curve_tank_step>. It has the same arguments, domains,
+return container and errors. Use C<curve_tank_step_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
+
+=head2 eps_run
+
+Runs a network through time and gives the heads, flows and tank levels at each step. Use it to see a day of changing demand and of tank filling.
+
+Call: C<eps_run($model, $options, $buffers, $results)>.
+
+Inputs: C<model>: the network, the tanks, the demand pattern and the steps. Times in s, levels and heads in m, flows in m^3/s. C<hydraulic_step>: length of one step in s. Finite and more than 0. C<pattern_step>: length of one pattern value in s. Finite and more than 0. C<steps>: number of steps. 1 or more. The pattern is not empty and has values of 0 or more. C<options>: as for C<gga_solve>. none stated
+
+Returns: type C<undef; updates buffers and results>. The heads, flows and tank levels for every step, in your arrays.
+
+Errors: InvalidInput, Singular, NoConvergence, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. Singular reports a disconnected junction or failed pivot. NoConvergence reports the iteration limit.
+
+    my $pipe = { start => 1, end => 0, length => 100, diameter => 0.3, roughness => 130, minor_loss => 0, open => 1 };
+    my $model = {
+        junctions  => [ { elevation => 0, demand => 0.01 } ],
+        reservoirs => [ { head => 50 } ],
+        tanks      => [ { elevation => 20, init_level => 2, min_level => 0.5, max_level => 5, diameter => 6 } ],
+        pipes      => [ $pipe, { %{$pipe}, start => 0, end => 2 } ],
+        law        => { kind => 0, viscosity => 0 },
+        pattern    => [ 1, 1.5 ], pattern_step => 3600, hydraulic_step => 3600, steps => 2,
+    };
+    my $results = { heads => [ (0) x 2 ], flows => [ (0) x 4 ], levels => [ (0) x 3 ] };
+    eps_run( $model, { tolerance => 1e-8, max_iterations => 50 }, { work => [ (0) x work_len( 1, 2 ) ] }, $results );
+    printf "heads=%.6f %.6f\n", @{ $results->{heads} };
+    printf "levels=%.6f %.6f %.6f\n", @{ $results->{levels} };
+
+=head2 eps_run_f32
+
+Single precision form of L</eps_run>. It has the same arguments, domains,
+return container and errors. Use C<eps_run_f32> in the example above.
+See L</NUMBER TYPES AND ACCURACY> for rounding.
 
 =head1 ERRORS
 
-Nonzero C status throws a subclass of L<Math::RiceMath::FluidNetwork::Error>
-with the per-call detail. A missing library throws LibraryNotFound and names the
-environment path and repository fallback. A callback exception is caught at the
-FFI boundary and rethrown unchanged after C returns.
+Native failure throws a subclass of L<Math::RiceMath::FluidNetwork::Error>.
+The full class prefix is C<Math::RiceMath::FluidNetwork::Error::>.
 
-=head1 LICENSE
+=over 4
 
-MIT OR Apache-2.0
+=item InvalidInput
+
+An argument is outside its domain, or a buffer has the wrong length.
+
+=item Singular
+
+A junction has no open path to a fixed head, or a matrix pivot fails.
+
+=item NoConvergence
+
+An iterative calculation reaches its iteration limit.
+
+=item NoValue
+
+A result is not finite in the selected precision, or a fill time has zero inflow.
+The inverse pump call also uses this error at or above shutoff.
+
+=item Parse
+
+Input text has a format error. C<index> identifies the input line when set.
+
+=item NullPointer
+
+A required native pointer is null. Normal Perl calls supply native buffers.
+
+=item Panic
+
+The native boundary caught a Rust panic.
+
+=item UnknownError
+
+The native error kind is unknown.
+
+=item LibraryNotFound
+
+Discovery did not find the native library. String conversion gives the searched
+location, expected filenames, fallback and prebuilt archive URL.
+This discovery exception has a message rather than native detail fields.
+
+=item OK
+
+This class exists for the native success kind. Successful public calls do not throw it.
+
+=back
+
+Native exceptions expose C<status>, C<kind>, C<kind_name>, C<field>, C<reason>
+and C<position> methods. C<position> is the zero-based argument position when
+encoded in the status. It is otherwise undef. C<field> and C<reason> describe
+the failed input. C<expected>, C<found>, C<index>, C<expected_value> and
+C<found_value> methods return values only when the native detail set bit is
+present. Otherwise they return undef. String conversion returns the message.
+The error object stores these values under the same hash keys.
+C<Error-E<gt>throw($status, $detail)> constructs and throws the native subclass.
+Each call has its own detail. No stored global error state is used.
+
+A callback must return an array reference C<[loss, derivative]>.
+A callback exception is caught at the FFI boundary and rethrown unchanged after
+C returns. Catch errors with C<eval> and inspect C<$@>:
+
+    my $ok = eval { reynolds(0.05, 0, 1e-6); 1; };
+    if (!$ok) {
+        my $error = $@;
+        warn "$error";
+    }
+
+=head1 NUMBER TYPES AND ACCURACY
+
+A Perl number goes to float64 in a call without a suffix.
+A C<_f32> call rounds inputs to float32. Results return as Perl numbers.
+Nonfinite float32 arguments are invalid inputs. Nonfinite results raise NoValue,
+except for the documented NaN result of C<flow_unit_factor>.
+Pairs and triples are array references. Records are hash references.
+Counts, indices, unit codes and C<max_iterations> are integers.
+Counts must fit the native integer type. Keep work sizes small enough to avoid
+overflow. Input file content is a string, not a path. It is encoded as UTF-8.
+Parsed IDs are copied strings. The reader does not convert file values to SI.
+C<flow_unit_factor> gives the multiplier for file flows.
+
+The binding has no hydraulic formulas. Results are the Rust results for float64
+and float32. The repository report compares 1432 rows for each precision with
+independent calculations. Each row has its own error bound. All rows meet it.
+The reported C<worst> measures error in units of the rounding step times the
+scale of the values. The largest reported value is 2279.000 for C<gga_solve>
+in float64. These comparisons do not prove accuracy for every real network.
+
+=head1 SEE ALSO
+
+L<Math::RiceMath::FluidNetwork::Error>,
+L<Math::RiceMath::FluidNetwork::FFI> (internal adapter), L<Math::RiceMath>,
+L<https://github.com/ricemath/ricemath-fluid-network/blob/HEAD/docs/perl.md>,
+L<https://ricemath.com/>.
+
+=head1 SUPPORT
+
+Report faults or ask questions at
+L<https://github.com/ricemath/ricemath-fluid-network/issues>.
+See the module page at L<https://metacpan.org/pod/Math::RiceMath::FluidNetwork>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 COPYRIGHT AND LICENSE
+
+Copyright (c) 2026 Kevin J. Rice.
+Licensed under MIT OR Apache-2.0, at your option. See the distribution LICENSE.
+L<https://justanyone.com> is the home page of Kevin J. Rice.
 
 =cut
