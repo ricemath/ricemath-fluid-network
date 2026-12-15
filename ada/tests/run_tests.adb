@@ -133,18 +133,18 @@ procedure Run_Tests is
       use Support;
       use AUnit.Assertions;
       File : Ada.Text_IO.File_Type;
+      use type Ada.Containers.Count_Type;
       procedure Count (Name : String);
       procedure Count (Name : String) is
          Table : constant Fixture_Table := Read (Name);
          Other : constant Fixture_Table := Read ("go/testdata/fixtures/"
-           & Name (16 .. Name'Last));
+           & Name (Name'First + 15 .. Name'Last));
       begin
          --  Given each fixture, when read, then counts equal the Go copy.
          Assert (Table.Rows.Length = Other.Rows.Length, "Go row count");
          Assert (Column (Table, "function") = 1, "column lookup");
          Assert (Column (Table, "absent") = 0, "absent column");
       end Count;
-      use type Ada.Containers.Count_Type;
    begin
       Count ("tests/fixtures/values.tsv");
       Count ("tests/fixtures/values_f32.tsv");
