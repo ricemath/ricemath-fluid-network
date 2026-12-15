@@ -20,6 +20,7 @@ is
    is (X + X);
    Inf   : constant Real := Twice (Real'Last);
    Nan   : constant Real := Inf - Inf;
+   function Value (Text : String; Line : Positive) return Real;
    function Value (Text : String; Line : Positive) return Real is
       Item : constant Numeric := Number (Text, Line);
    begin
@@ -139,7 +140,8 @@ is
    procedure Run is
       Count : Natural;
    begin
-      --  Given fixture rows, when replayed, then O/X/P bounds and errors match.
+      --  Given fixture rows, when replayed, then O/X/P bounds
+      --  and error kinds and names match.
       Count := Replay (Table, "hazen_williams_loss", Evaluate'Access);
       Assert (Count = 134, "loss row count");
       Count := Replay (Table, "hazen_williams_resistance", Evaluate'Access);
