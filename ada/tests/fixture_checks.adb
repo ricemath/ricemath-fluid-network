@@ -73,9 +73,19 @@ is
            (Ada.Exceptions.Exception_Message (Error) = Expected,
             "line diagnostic: " & Expected);
    end Reject;
+   procedure Bad_File (Lines, Expected : String);
+   procedure Bad_File (Lines, Expected : String) is
+      File : Ada.Text_IO.File_Type;
+   begin
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
+      for Line of Split (Lines, '|') loop
+         Ada.Text_IO.Put_Line (File, Line);
+      end loop;
+      Ada.Text_IO.Close (File);
+      Reject ("target/ada/bad.tsv", Expected);
+   end Bad_File;
    procedure Reader_Checks;
    procedure Reader_Checks is
-      File  : Ada.Text_IO.File_Type;
       Parts : constant Fields.Vector := Split ("a,,", ',');
    begin
       --  Given fixture files, when read, counts match the Go copy.
@@ -91,40 +101,19 @@ is
         (Parts.Length = 3 and then Parts (2) = "" and then Parts (3) = "",
          "empty fields");
       Reject ("bad", "line 7: bad number");
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
-      Ada.Text_IO.Put_Line (File, "# comment");
-      Ada.Text_IO.Put_Line
-        (File,
-         "function"
-         & ASCII.HT
-         & "args"
-         & ASCII.HT
-         & "error"
-         & ASCII.HT
-         & "o"
-         & ASCII.HT
-         & "scale"
-         & ASCII.HT
-         & "k"
-         & ASCII.HT
-         & "x"
-         & ASCII.HT
-         & "mono"
-         & ASCII.HT
-         & "group");
-      Ada.Text_IO.Put_Line (File, "short");
-      Ada.Text_IO.Close (File);
-      Reject ("target/ada/bad.tsv", "line 3: row width");
+      declare
+         Header_Text : String := "function,args,error,o,scale,k,x,mono,group";
+      begin
+         for Item of Header_Text loop
+            if Item = ',' then
+               Item := ASCII.HT;
+            end if;
+         end loop;
+         Bad_File ("# comment|" & Header_Text & "|short", "line 3: row width");
+      end;
       --  Given a bad header, when read, then its source line is named.
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
-      Ada.Text_IO.Put_Line (File, "# comment");
-      Ada.Text_IO.Put_Line (File, "wrong");
-      Ada.Text_IO.Close (File);
-      Reject ("target/ada/bad.tsv", "line 2: column names");
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
-      Ada.Text_IO.Put_Line (File, "# no header");
-      Ada.Text_IO.Close (File);
-      Reject ("target/ada/bad.tsv", "line 1: missing header");
+      Bad_File ("# comment|wrong", "line 2: column names");
+      Bad_File ("# no header", "line 1: missing header");
    end Reader_Checks;
    procedure Run is
    begin

@@ -26,6 +26,8 @@ package Fixture_Support with SPARK_Mode => Off is
    end record;
    function Number (Text : String; Line : Positive) return Numeric;
    function Split (Text : String; Separator : Character) return Fields.Vector;
+   Header        : constant Fields.Vector :=
+     Split ("function,args,error,o,scale,k,x,mono,group", ',');
    function Read (Path : String) return Fixture_Table;
    function Replay
      (Table    : Fixture_Table;
