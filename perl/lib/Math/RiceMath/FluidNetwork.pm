@@ -160,7 +160,7 @@ Each function below is in C<@EXPORT_OK>, including its C<_f32> form. You can als
 
 =head1 FUNCTIONS
 
-Calls without a suffix use float64. The C<_f32> forms round inputs to float32. Each precision returns Perl numbers in the same containers. The examples below assume the named functions have been imported. The C<_f32> entries share the input rules and error classes of their base entry. Each scalar return is a Perl number. Each pair or triple is an array reference. Wrong argument counts throw a Perl exception before the native call. All native calls need the shared library. A missing library raises C<Math::RiceMath::FluidNetwork::Error::LibraryNotFound>. Error names below are subclasses of C<Math::RiceMath::FluidNetwork::Error>.
+Calls without a suffix use float64. The C<_f32> forms round floating inputs to float32. Each precision returns Perl numbers in the same containers. The examples below assume the named functions have been imported. The C<_f32> entries share the input rules and error classes of their base entry. Each scalar return is a Perl number. Each pair or triple is an array reference. Wrong argument counts throw a Perl exception before the native call. All native calls need the shared library. A missing library raises C<Math::RiceMath::FluidNetwork::Error::LibraryNotFound>. Error names below are subclasses of C<Math::RiceMath::FluidNetwork::Error>.
 
 =head2 emitter_flow
 
@@ -749,7 +749,7 @@ A callback must return an array reference C<[loss, derivative]>. A callback exce
 
 =head1 NUMBER TYPES AND ACCURACY
 
-A Perl number goes to float64 in a call without a suffix. A C<_f32> call rounds inputs to float32. Results return as Perl numbers. Nonfinite float32 arguments are invalid inputs. Nonfinite results raise NoValue, except for the documented NaN result of C<flow_unit_factor>. Pairs and triples are array references. Records are hash references. Counts, indices, unit codes and C<max_iterations> are integers. Counts must fit the native integer type. Keep work sizes small enough to avoid overflow. Input file content is a string, not a path. It is encoded as UTF-8. Parsed IDs are copied strings. The reader does not convert file values to SI. C<flow_unit_factor> gives the multiplier for file flows.
+A Perl number goes to float64 in a call without a suffix. A C<_f32> call rounds inputs to float32. Results return as Perl numbers. Domain checks apply after conversion to the selected precision. Functions that report NoValue reject nonfinite numeric results as described in their entries. C<flow_unit_factor> can return NaN for an unknown unit code. Pairs and triples are array references. Records are hash references. Counts, indices, unit codes and C<max_iterations> are integers. Counts must fit the native integer type. Keep work sizes small enough to avoid overflow. Input file content is a string, not a path. It is encoded as UTF-8. Parsed IDs are copied strings. The reader does not convert file values to SI. C<flow_unit_factor> gives the multiplier for file flows.
 
 The binding has no hydraulic formulas. Results are the Rust results for float64 and float32. The repository report compares 1432 rows for each precision with independent calculations. Each row has its own error bound. All rows meet it. The reported C<worst> measures error in units of the rounding step times the scale of the values. The largest reported value is 2279.000 for C<gga_solve> in float64. These comparisons do not prove accuracy for every real network.
 
