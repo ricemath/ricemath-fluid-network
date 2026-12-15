@@ -12,20 +12,28 @@ with Ricemath_Fluid_Network;
 procedure Run_Tests is
    package Tests is
       type Case_Type is new AUnit.Test_Fixtures.Test_Fixture with null record;
-      procedure Version (Test : in out Case_Type);
-      procedure Errors (Test : in out Case_Type);
-      procedure Constants (Test : in out Case_Type);
+      procedure Verify (Test : in out Case_Type);
    end Tests;
    package body Tests is
-      package F32 is new Ricemath_Fluid_Network (Float);
-      package F64 is new Ricemath_Fluid_Network (Long_Float);
-      use F32.Errors;
-      use AUnit.Assertions;
-      Name   : constant F32.Errors.Text_Access := new String'("l");
-      Reason : constant F32.Errors.Text_Access := new String'("r");
-      procedure Version (Test : in out Case_Type) is
-         pragma Unreferenced (Test);
-         File : Ada.Text_IO.File_Type;
+      generic
+         type Real is digits <>;
+      procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real);
+      procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real) is
+         package Model is new Ricemath_Fluid_Network (Real);
+         use Model;
+         use Model.Errors;
+         use AUnit.Assertions;
+         Name   : constant Model.Errors.Text_Access := new String'("l");
+         Reason : constant Model.Errors.Text_Access := new String'("r");
+         File   : Ada.Text_IO.File_Type;
+         procedure Match (Error : Error_Status; Expected : String) is
+         begin
+            Assert (Text (Error) = Expected, "error text differs from Rust");
+         end Match;
+         procedure Compare (Actual, Expected : Real) is
+         begin
+            Assert (Actual = Expected, "constant differs from Rust");
+         end Compare;
       begin
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
          loop
@@ -34,22 +42,13 @@ procedure Run_Tests is
             begin
                if Ada.Strings.Fixed.Index (Line, "version = """) = 1 then
                   Assert
-                    (Line = "version = """ & F32.Version & """"
-                     and then Line = "version = """ & F64.Version & """",
+                    (Line = "version = """ & Model.Version & """",
                      "Ada version differs from Cargo.toml");
                   exit;
                end if;
             end;
          end loop;
          Ada.Text_IO.Close (File);
-      end Version;
-      procedure Match (Error : Error_Status; Expected : String) is
-      begin
-         Assert (Text (Error) = Expected, "error text differs from Rust");
-      end Match;
-      procedure Errors (Test : in out Case_Type) is
-         pragma Unreferenced (Test);
-      begin
          Match ((Invalid_Input, Reason, Name), "invalid input l: r");
          Match
            ((Singular, 4),
@@ -66,64 +65,37 @@ procedure Run_Tests is
             & Natural'Image (Natural'Last)
             & " iterations");
          Match ((Kind => Success), "");
-      end Errors;
-      generic
-         type Real is digits <>;
-      procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real);
-      procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real) is
-         package Model is new Ricemath_Fluid_Network (Real);
-         use Model;
-      begin
-         Assert
-           (Real_Array'
-              (Hw_K_Si,
-               Hw_Radius_Exponent,
-               Hw_Exponent,
-               Pivot_Ulps,
-               Zero,
-               One,
-               Two,
-               Half,
-               Model.Pi,
-               Model.Epsilon,
-               Min_Positive,
-               Max,
-               Gravity,
-               Real (Mantissa_Digits))
-            = Real_Array'
-                (Real (Long_Float'(0.849)),
-                 Real (Long_Float'(0.63)),
-                 Real (Long_Float'(1.0 / 0.54)),
-                 1024.0,
-                 0.0,
-                 1.0,
-                 2.0,
-                 0.5,
-                 P,
-                 2.0**(1 - Bits),
-                 2.0**Min_Exp,
-                 (2.0 - 2.0**(1 - Bits)) * 2.0**Max_Exp,
-                 Real (Long_Float'(9.806_65)),
-                 Real (Bits)),
-            "constant differs from Rust");
+         Compare (Hw_K_Si, Real (Long_Float'(0.849)));
+         Compare (Hw_Radius_Exponent, Real (Long_Float'(0.63)));
+         Compare (Hw_Exponent, Real (Long_Float'(1.0 / 0.54)));
+         Compare (Pivot_Ulps, 1024.0);
+         Compare (Zero, 0.0);
+         Compare (One, 1.0);
+         Compare (Two, 2.0);
+         Compare (Half, 0.5);
+         Compare (Model.Pi, P);
+         Compare (Model.Epsilon, 2.0**(1 - Bits));
+         Compare (Min_Positive, 2.0**Min_Exp);
+         Compare (Max, (2.0 - 2.0**(1 - Bits)) * 2.0**Max_Exp);
+         Compare (Gravity, Real (Long_Float'(9.806_65)));
+         Compare (Real (Mantissa_Digits), Real (Bits));
       end Check;
-      procedure Constants (Test : in out Case_Type) is
+      procedure Verify (Test : in out Case_Type) is
          pragma Unreferenced (Test);
          procedure Test_F32 is new Check (Float);
          procedure Test_F64 is new Check (Long_Float);
       begin
          Test_F32 (24, -126, 127, 16#3.243F6C#);
          Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
-      end Constants;
+      end Verify;
    end Tests;
    package Caller is new AUnit.Test_Caller (Tests.Case_Type);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Caller.Create ("Version", Tests.Version'Access));
-      Result.Add_Test (Caller.Create ("Errors", Tests.Errors'Access));
-      Result.Add_Test (Caller.Create ("Constants", Tests.Constants'Access));
+      Result.Add_Test
+        (Caller.Create ("Version, errors, constants", Tests.Verify'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
