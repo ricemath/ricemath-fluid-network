@@ -65,7 +65,12 @@ use ricemath_fluid_network::{Error, hazen_williams_loss};
 
 fn main() -> Result<(), Error> {
     // Flow in m^3/s, length and inner diameter in m, C without unit.
-    let [head_loss, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
+    let [head_loss, slope] = hazen_williams_loss(
+        0.1_f64,
+        1000.0,
+        0.3,
+        130.0,
+    )?;
     println!("head loss = {head_loss:.3} m");
     println!("slope = {slope:.1} m per m^3/s");
     Ok(())
@@ -84,7 +89,8 @@ use ricemath_fluid_network::{Error, hazen_williams_loss};
 
 fn main() {
     // The diameter is negative, so the call gives an error.
-    let result: Result<[f64; 2], Error> = hazen_williams_loss(0.1, 1000.0, -0.3, 130.0);
+    let result: Result<[f64; 2], Error> =
+        hazen_williams_loss(0.1, 1000.0, -0.3, 130.0);
     match result {
         Ok([head_loss, _]) => println!("head loss = {head_loss:.3} m"),
         Err(error) => println!("error: {error}"),
@@ -160,7 +166,11 @@ Words to know:
 - **Call:**
 
 ```rust
-pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error>
+pub fn hazen_williams_resistance<T: Float>(
+    length: T,
+    diameter: T,
+    c: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -197,7 +207,12 @@ r = 457.3
 - **Call:**
 
 ```rust
-pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Result<[T; 2], Error>
+pub fn hazen_williams_loss<T: Float>(
+    q: T,
+    length: T,
+    diameter: T,
+    c: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -235,7 +250,11 @@ h = 6.433 m, slope = 119.1
 - **Call:**
 
 ```rust
-pub fn reynolds<T: Float>(q: T, diameter: T, viscosity: T) -> Result<T, Error>
+pub fn reynolds<T: Float>(
+    q: T,
+    diameter: T,
+    viscosity: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -272,7 +291,10 @@ Re = 318310
 - **Call:**
 
 ```rust
-pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error>
+pub fn darcy_friction_factor<T: Float>(
+    re: T,
+    rel_roughness: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -308,7 +330,13 @@ f = 0.0223
 - **Call:**
 
 ```rust
-pub fn darcy_weisbach_loss<T: Float>(q: T, length: T, diameter: T, roughness: T, viscosity: T) -> Result<[T; 2], Error>
+pub fn darcy_weisbach_loss<T: Float>(
+    q: T,
+    length: T,
+    diameter: T,
+    roughness: T,
+    viscosity: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -330,7 +358,13 @@ pub fn darcy_weisbach_loss<T: Float>(q: T, length: T, diameter: T, roughness: T,
 ```rust
 use ricemath_fluid_network::darcy_weisbach_loss;
 
-let [h, slope] = darcy_weisbach_loss(0.05_f64, 100.0, 0.2, 0.0001, 1.0e-6)?;
+let [h, slope] = darcy_weisbach_loss(
+    0.05_f64,
+    100.0,
+    0.2,
+    0.0001,
+    1.0e-6,
+)?;
 println!("h = {h:.3} m, slope = {slope:.1}");
 ```
 
@@ -347,7 +381,12 @@ h = 1.179 m, slope = 45.5
 - **Call:**
 
 ```rust
-pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 2], Error>
+pub fn manning_loss<T: Float>(
+    q: T,
+    length: T,
+    diameter: T,
+    n: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -385,7 +424,11 @@ h = 2.324 m, slope = 93.0
 - **Call:**
 
 ```rust
-pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error>
+pub fn minor_loss<T: Float>(
+    q: T,
+    diameter: T,
+    k: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -422,7 +465,10 @@ h = 0.0646 m, slope = 2.58
 - **Call:**
 
 ```rust
-pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
+pub fn pump_curve_one_point<T: Float>(
+    flow: T,
+    head: T,
+) -> Result<[T; 3], Error>
 ```
 
 - **Inputs:**
@@ -459,7 +505,9 @@ h0 = 40.0 m, r = 4000, c = 2
 - **Call:**
 
 ```rust
-pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error>
+pub fn pump_curve_three_points<T: Float>(
+    points: [[T; 2]; 3],
+) -> Result<[T; 3], Error>
 ```
 
 - **Inputs:**
@@ -494,7 +542,11 @@ h0 = 40.0 m, r = 1101.0, c = 1.644
 - **Call:**
 
 ```rust
-pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error>
+pub fn pump_gain<T: Float>(
+    curve: [T; 3],
+    speed: T,
+    q: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -532,7 +584,11 @@ gain = 36.40 m, slope = -240.0
 - **Call:**
 
 ```rust
-pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Result<[T; 2], Error>
+pub fn emitter_flow<T: Float>(
+    coefficient: T,
+    exponent: T,
+    pressure: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -570,7 +626,13 @@ q = 0.00447 m^3/s, slope = 0.000112
 - **Call:**
 
 ```rust
-pub fn pressure_demand<T: Float>(required: T, p_min: T, p_required: T, pressure: T, exponent: T) -> Result<[T; 2], Error>
+pub fn pressure_demand<T: Float>(
+    required: T,
+    p_min: T,
+    p_required: T,
+    pressure: T,
+    exponent: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -655,7 +717,10 @@ area = 78.54 m^2
 - **Call:**
 
 ```rust
-pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error>
+pub fn tank_volume<T: Float>(
+    tank: &Tank<T>,
+    level: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -697,7 +762,12 @@ volume = 157.08 m^3
 - **Call:**
 
 ```rust
-pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result<T, Error>
+pub fn tank_step<T: Float>(
+    tank: &Tank<T>,
+    level: T,
+    inflow: T,
+    dt: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -742,7 +812,11 @@ level = 2.4584 m
 - **Call:**
 
 ```rust
-pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Error>
+pub fn pattern_factor<T: Float>(
+    factors: &[T],
+    step: T,
+    time: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -780,7 +854,11 @@ factor = 1
 - **Call:**
 
 ```rust
-pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], Error>
+pub fn pipe_loss<T: Float>(
+    law: Law<T>,
+    pipe: &Pipe<T>,
+    q: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -871,7 +949,8 @@ Types that this function uses:
 
 ```rust
 use ricemath_fluid_network::{
-    FixedHead, Junction, Law, Network, Options, Pipe, gga_solve, pipe_loss, work_len,
+    FixedHead, Junction, Law, Network, Options, Pipe, gga_solve,
+    pipe_loss, work_len,
 };
 
 let junctions = [
@@ -971,7 +1050,8 @@ Types that this function uses:
 
 ```rust
 use ricemath_fluid_network::{
-    EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options, Pipe, Tank, eps_run,
+    EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options,
+    Pipe, Tank, eps_run,
     work_len,
 };
 
@@ -1125,7 +1205,14 @@ Types that this function uses:
 - **Example:**
 
 ```rust
-use ricemath_fluid_network::{FixedHead, InpTables, Junction, Pipe, inp_counts, inp_read};
+use ricemath_fluid_network::{
+    FixedHead,
+    InpTables,
+    Junction,
+    Pipe,
+    inp_counts,
+    inp_read,
+};
 
 let text = "[JUNCTIONS]
  J1 10 0.5
@@ -1294,7 +1381,13 @@ pub fn check_slices<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_fluid_network::{FixedHead, Junction, Network, Pipe, check_slices};
+use ricemath_fluid_network::{
+    FixedHead,
+    Junction,
+    Network,
+    Pipe,
+    check_slices,
+};
 
 let junctions = [Junction {
     elevation: 0.0_f64,

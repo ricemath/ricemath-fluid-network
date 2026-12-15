@@ -25,7 +25,12 @@ mod quick_result {
 
     fn main() -> Result<(), Error> {
         // Flow in m^3/s, length and inner diameter in m, C without unit.
-        let [head_loss, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
+        let [head_loss, slope] = hazen_williams_loss(
+            0.1_f64,
+            1000.0,
+            0.3,
+            130.0,
+        )?;
         println!("head loss = {head_loss:.3} m");
         println!("slope = {slope:.1} m per m^3/s");
         Ok(())
@@ -44,7 +49,8 @@ mod quick_error {
 
     fn main() {
         // The diameter is negative, so the call gives an error.
-        let result: Result<[f64; 2], Error> = hazen_williams_loss(0.1, 1000.0, -0.3, 130.0);
+        let result: Result<[f64; 2], Error> =
+            hazen_williams_loss(0.1, 1000.0, -0.3, 130.0);
         match result {
             Ok([head_loss, _]) => println!("head loss = {head_loss:.3} m"),
             Err(error) => println!("error: {error}"),
@@ -101,7 +107,13 @@ fn example_darcy_weisbach_loss() -> Result<(), Error> {
     // example darcy_weisbach_loss begins
     use ricemath_fluid_network::darcy_weisbach_loss;
 
-    let [h, slope] = darcy_weisbach_loss(0.05_f64, 100.0, 0.2, 0.0001, 1.0e-6)?;
+    let [h, slope] = darcy_weisbach_loss(
+        0.05_f64,
+        100.0,
+        0.2,
+        0.0001,
+        1.0e-6,
+    )?;
     println!("h = {h:.3} m, slope = {slope:.1}");
     // example darcy_weisbach_loss ends
     Ok(())
@@ -263,7 +275,8 @@ fn example_pattern_factor() -> Result<(), Error> {
 fn example_gga_solve() -> Result<(), Error> {
     // example gga_solve begins
     use ricemath_fluid_network::{
-        FixedHead, Junction, Law, Network, Options, Pipe, gga_solve, pipe_loss, work_len,
+        FixedHead, Junction, Law, Network, Options, Pipe, gga_solve,
+        pipe_loss, work_len,
     };
 
     let junctions = [
@@ -319,7 +332,8 @@ fn example_gga_solve() -> Result<(), Error> {
 fn example_eps_run() -> Result<(), Error> {
     // example eps_run begins
     use ricemath_fluid_network::{
-        EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options, Pipe, Tank, eps_run,
+        EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options,
+        Pipe, Tank, eps_run,
         work_len,
     };
 
@@ -409,7 +423,14 @@ fn example_inp_counts() -> Result<(), Error> {
 
 fn example_inp_read() -> Result<(), Error> {
     // example inp_read begins
-    use ricemath_fluid_network::{FixedHead, InpTables, Junction, Pipe, inp_counts, inp_read};
+    use ricemath_fluid_network::{
+        FixedHead,
+        InpTables,
+        Junction,
+        Pipe,
+        inp_counts,
+        inp_read,
+    };
 
     let text = "[JUNCTIONS]
      J1 10 0.5
@@ -491,7 +512,13 @@ fn example_work_len() {
 
 fn example_check_slices() {
     // example check_slices begins
-    use ricemath_fluid_network::{FixedHead, Junction, Network, Pipe, check_slices};
+    use ricemath_fluid_network::{
+        FixedHead,
+        Junction,
+        Network,
+        Pipe,
+        check_slices,
+    };
 
     let junctions = [Junction {
         elevation: 0.0_f64,
@@ -631,8 +658,8 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
             if name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
                 let needle = format!("[`{name}`](#{name})");
                 let row = readme.lines().find(|line| line.contains(&needle)).unwrap();
-                assert!(row.starts_with('|') && row.ends_with('|'), "{name}");
-                assert!(row.split('|').count() >= 5, "{name} needs units and method");
+                assert!(row.starts_with("- "), "{name}");
+                assert!(row.contains("; inputs "), "{name} needs units and method");
             }
         }
     }
@@ -903,7 +930,8 @@ fn select_pipe_head_loss_law_block_1() -> Result<(), Error> {
 #[test]
 fn solve_steady_state_network_block_1() -> Result<(), Error> {
     use ricemath_fluid_network::{
-        FixedHead, Junction, Law, Network, Options, Pipe, gga_solve, pipe_loss, work_len,
+        FixedHead, Junction, Law, Network, Options, Pipe, gga_solve,
+        pipe_loss, work_len,
     };
     // Synthetic SI model: junction 0, reservoir 1, positive flow toward junction.
     let junctions = [Junction {
@@ -1001,7 +1029,8 @@ fn read_epanet_input_file_block_1() -> Result<(), Error> {
 #[test]
 fn run_extended_period_simulation_block_1() -> Result<(), Error> {
     use ricemath_fluid_network::{
-        EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options, Pipe, Tank, eps_run,
+        EpsBuffers, EpsModel, EpsResults, FixedHead, Junction, Law, Options,
+        Pipe, Tank, eps_run,
         work_len,
     };
     // Synthetic SI model: junction 0 and supplying tank 1; two hydraulic steps.
