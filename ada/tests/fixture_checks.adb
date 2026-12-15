@@ -29,28 +29,25 @@ is
          <= 16.0 * Epsilon * Real'Max (abs Expected, Min_Positive),
          "helper tolerance");
    end Near;
-   function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
-   function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
-      Want   : constant String := Row.Data (3);
-      Reason : constant Text_Access := new String'("test");
-   begin
-      if Wrong then
-         return (Success, 0.0);
-      elsif Want = "-" then
-         return
-           (Success, Real (Number (Row.Data (4), Row.Line).Value) + Offset);
-      elsif Want = "NoValue" then
-         return (No_Value, (No_Value, Reason));
-      elsif Want = "Singular" then
-         return (Singular, (Singular, 0));
-      elsif Want (1 .. 6) = "Parse:" then
-         return
-           (Parse, (Parse, Reason, Natural'Value (Want (7 .. Want'Last))));
-      end if;
-      return
-        (Invalid_Input,
-         (Invalid_Input, Reason, new String'(Want (14 .. Want'Last))));
-   end Oracle;
+   function Oracle (Row : Fixture_Row) return Model.Scalar_Result
+   is (declare
+         Want   : constant String (1 .. Row.Data.Element (3)'Length) :=
+           Row.Data (3);
+         Reason : constant Text_Access := new String'("test");
+       begin
+         (if Wrong
+          then (Success, 0.0)
+          elsif Want = "-"
+          then (Success, Real (Number (Row.Data (4), Row.Line).Value) + Offset)
+          elsif Want = "NoValue"
+          then (No_Value, (No_Value, Reason))
+          elsif Want = "Singular"
+          then (Singular, (Singular, 0))
+          elsif Want (1 .. 6) = "Parse:"
+          then (Parse, (Parse, Reason, Natural'Value (Want (7 .. Want'Last))))
+          else
+            (Invalid_Input,
+             (Invalid_Input, Reason, new String'(Want (14 .. Want'Last))))));
    procedure Reject (Text, Expected : String);
    procedure Reject (Text, Expected : String) is
       Parts : constant Fields.Vector := Split (Text, ',');

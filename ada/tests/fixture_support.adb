@@ -1,4 +1,6 @@
 with Ada.Characters.Handling;
+with Ada.Strings.Fixed;
+with Ada.Strings.Maps;
 with Ada.Text_IO;
 with Ada.Containers.Indefinite_Ordered_Maps;
 
@@ -59,12 +61,11 @@ is
       IO.Open (File, IO.In_File, Path);
       while not IO.End_Of_File (File) loop
          declare
-            Raw  : constant String := IO.Get_Line (File);
-            Last : constant Natural :=
-              (if Raw'Length > 0 and then Raw (Raw'Last) = ASCII.CR
-               then Raw'Last - 1
-               else Raw'Last);
-            Text : constant String := Raw (Raw'First .. Last);
+            Text : constant String :=
+              Ada.Strings.Fixed.Trim
+                (IO.Get_Line (File),
+                 Ada.Strings.Maps.Null_Set,
+                 Ada.Strings.Maps.To_Set (ASCII.CR));
             Data : constant Fields.Vector := Split (Text, ASCII.HT);
          begin
             Line := Line + 1;
