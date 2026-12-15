@@ -2,7 +2,9 @@ with AUnit.Assertions;
 with Ricemath_Fluid_Network;
 with Ricemath_Fluid_Network.Eps;
 
-package body Eps_Checks with SPARK_Mode => Off is
+package body Eps_Checks
+  with SPARK_Mode => Off
+is
    --  Port of the Rust doc example and the input-rule order of eps_run.
    pragma Validity_Checks (Off);
    package Model is new Ricemath_Fluid_Network (Real);
@@ -50,15 +52,15 @@ package body Eps_Checks with SPARK_Mode => Off is
       Tanks (0) := (20.0, 3.0, 0.0, 4.0, 2.0);
       Pipes (0) := (1, 0, 100.0, 0.3, 120.0, 0.0, True);
       return
-        (Junctions    => Junctions'Access,
-         Reservoirs   => No_Res'Access,
-         Tanks        => Tanks'Access,
-         Pipes        => Pipes'Access,
-         Loss_Law     => (Kind => Hazen_Williams),
-         Pattern      => Pattern'Access,
-         Pattern_Step => 10.0,
+        (Junctions      => Junctions'Access,
+         Reservoirs     => No_Res'Access,
+         Tanks          => Tanks'Access,
+         Pipes          => Pipes'Access,
+         Loss_Law       => (Kind => Hazen_Williams),
+         Pattern        => Pattern'Access,
+         Pattern_Step   => 10.0,
          Hydraulic_Step => 10.0,
-         Steps        => 1);
+         Steps          => 1);
    end Fresh;
 
    function Go (Item : Eps_Model) return Error_Status;
@@ -66,7 +68,8 @@ package body Eps_Checks with SPARK_Mode => Off is
    begin
       return
         Runner.Run
-          (Item, Standard,
+          (Item,
+           Standard,
            (Work'Access, Step_Jn'Access, Fixed'Access),
            (Heads'Access, Flows'Access, Levels'Access));
    end Go;

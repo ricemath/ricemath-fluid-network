@@ -72,8 +72,7 @@ is
    --  The rules of the network check for step 0, applied before the
    --  buffer that joins reservoirs and tanks is filled.
    function Check_Network (Model : Eps_Model) return Error_Status is
-      Fixed : constant Natural :=
-        Model.Reservoirs'Length + Model.Tanks'Length;
+      Fixed : constant Natural := Model.Reservoirs'Length + Model.Tanks'Length;
       Nodes : constant Natural := Model.Junctions'Length + Fixed;
    begin
       for J of Model.Junctions.all loop
@@ -113,8 +112,7 @@ is
    end Check_Network;
 
    --  The input rules of the model and the options, in the documented order.
-   function Check_Model
-     (Model : Eps_Model; Opts : Options) return Error_Status
+   function Check_Model (Model : Eps_Model; Opts : Options) return Error_Status
    is
       Status : Error_Status;
    begin
@@ -161,8 +159,7 @@ is
          return Bad (Work_Name'Access, Length_Reason'Access);
       elsif Wide (Buffers.Junctions'Length) /= Nj then
          return Bad (Junctions_Name'Access, Length_Reason'Access);
-      elsif Wide (Buffers.Fixed'Length)
-        /= Wide (Model.Reservoirs'Length) + Nt
+      elsif Wide (Buffers.Fixed'Length) /= Wide (Model.Reservoirs'Length) + Nt
       then
          return Bad (Fixed_Name'Access, Length_Reason'Access);
       elsif Wide (Results.Heads'Length) /= Steps * Nj then
@@ -254,8 +251,8 @@ is
       From   : Natural) return Error_Status
    is
       Nt    : constant Natural := Model.Tanks'Length;
-      First : constant Natural := Model.Junctions'Length
-                                  + Model.Reservoirs'Length;
+      First : constant Natural :=
+        Model.Junctions'Length + Model.Reservoirs'Length;
    begin
       for I in 0 .. Nt - 1 loop
          declare
@@ -268,7 +265,9 @@ is
             Next :=
               Tnk.Tank_Step
                 (Model.Tanks (Model.Tanks'First + I),
-                 Levels (From + I), Inflow, Model.Hydraulic_Step);
+                 Levels (From + I),
+                 Inflow,
+                 Model.Hydraulic_Step);
             if Next.Kind /= Errors.Success then
                return Lift (Next);
             end if;
@@ -303,30 +302,37 @@ is
       end loop;
       for S in 0 .. Model.Steps - 1 loop
          declare
-            Row   : constant Natural := Results.Levels'First + S * Nt;
-            Hs    : constant Natural := Results.Heads'First + S * Nj;
-            Fs    : constant Natural := Results.Flows'First + S * Np;
-            Net   : constant Network :=
+            Row : constant Natural := Results.Levels'First + S * Nt;
+            Hs  : constant Natural := Results.Heads'First + S * Nj;
+            Fs  : constant Natural := Results.Flows'First + S * Np;
+            Net : constant Network :=
               (Junctions => Buffers.Junctions,
                Fixed     => Buffers.Fixed,
                Pipes     => Model.Pipes);
          begin
             Status :=
               Prepare
-                (Model, Buffers, Results.Levels (Row .. Row + Nt - 1),
+                (Model,
+                 Buffers,
+                 Results.Levels (Row .. Row + Nt - 1),
                  Counter);
             if Status.Kind = Errors.Success then
                Status :=
                  Solve
-                   (Net, Model.Loss_Law, Opts, Buffers.Work.all,
+                   (Net,
+                    Model.Loss_Law,
+                    Opts,
+                    Buffers.Work.all,
                     Results.Heads (Hs .. Hs + Nj - 1),
                     Results.Flows (Fs .. Fs + Np - 1));
             end if;
             if Status.Kind = Errors.Success then
                Status :=
                  Advance
-                   (Model, Results.Flows (Fs .. Fs + Np - 1),
-                    Results.Levels.all, Row);
+                   (Model,
+                    Results.Flows (Fs .. Fs + Np - 1),
+                    Results.Levels.all,
+                    Row);
             end if;
             if Status.Kind /= Errors.Success then
                return Status;

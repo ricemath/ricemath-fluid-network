@@ -2,13 +2,14 @@ generic
    --  One steady solve of the network (the Rust gga_solve with the loss law
    --  of the model). It writes the junction heads and the pipe flows.
    --  Its errors come back from Run unchanged.
-   with function Solve
-     (Net       : Network;
-      Loss_Law  : Law;
-      Item      : Options;
-      Work      : in out Real_Array;
-      Heads     : in out Real_Array;
-      Flows     : in out Real_Array) return Error_Status;
+   with
+     function Solve
+       (Net      : Network;
+        Loss_Law : Law;
+        Item     : Options;
+        Work     : in out Real_Array;
+        Heads    : in out Real_Array;
+        Flows    : in out Real_Array) return Error_Status;
 package Ricemath_Fluid_Network.Eps with SPARK_Mode => Off is
    --  Float arithmetic follows the Rust eps module. SI: m, m^3/s, s.
    --  Nodes: junctions, then reservoirs, then tanks. Heads hold
