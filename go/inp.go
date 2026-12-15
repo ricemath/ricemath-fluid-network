@@ -119,7 +119,10 @@ func inpNumber[T Float](word string, line int) (T, error) {
 }
 
 func inpOption(data string, line int, o *InpOptions) error {
-	f, _ := inpFields(data, line, 1)
+	f, err := inpFields(data, line, 1)
+	if err != nil {
+		return err
+	}
 	codes := []string{"H-W", "D-W", "C-M"}
 	units := inpEqual(f[0], "UNITS")
 	if units {

@@ -208,7 +208,7 @@ type tally struct {
 }
 
 // check applies the rules of replay to one row; got and err are the result of the function.
-func (s *tally) check(r row, at string, got float64, err error) {
+func (s *tally) check(r *row, at string, got float64, err error) {
 	s.rows++
 	if r.errText != "" {
 		s.errorRows++
@@ -253,14 +253,16 @@ func (s *tally) check(r row, at string, got float64, err error) {
 // name or line); route O: |y-o| <= k*(eps*scale+tiny) with tiny the smallest normal value of T;
 // route X: |y-x| <= bound+|x-o| where the row has an x; route P: over the rows of one group in
 // file order, no step against the direction larger than 2*max(bound of the two rows).
-func replayRows[T Float](function string, f func([]T) (T, error)) (report, []string) {
+func replayRows[T Float](function string, f func([]T) (T, error)) (summary report, failures []string) {
 	file := fileOf[T]()
 	tiny := math.Ldexp(1, -1022)
 	if is32[T]() {
 		tiny = math.Ldexp(1, -126)
 	}
 	s := &tally{eps: float64(epsilon[T]()), tiny: tiny, last: map[string][2]float64{}}
-	for _, r := range rows[T]() {
+	records := rows[T]()
+	for index := range records {
+		r := &records[index]
 		if r.function != function {
 			continue
 		}

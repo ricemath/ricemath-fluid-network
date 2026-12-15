@@ -7,7 +7,7 @@ The build has no signing step or certificate placeholder.
 
 ## Which route
 
-The [Office.js add-in](excel.md) supports web, Mac and Windows where its custom functions and shared runtime exist.
+The main page, with every function, is [docs/excel.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/excel.md). The [Office.js add-in](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/excel.md) supports web, Mac and Windows where its custom functions and shared runtime exist.
 The XLL supports Windows desktop without a web server and can be faster on large sheets through native calls.
 Both register `FLUIDNETWORK.<ID>`: load only one. The XLL calls the [C library](c-api.md) in `f64`.
 Functions compute hydraulic quantities without assessing network adequacy.

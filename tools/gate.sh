@@ -8,6 +8,9 @@ export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
+# Keep tool caches writable in restricted checkouts.
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
+export npm_config_cache="${npm_config_cache:-$PWD/target/npm-cache}"
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
@@ -28,7 +31,7 @@ require_target() {
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove \
-  ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier; do
+  ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier maturin; do
   require_tool "$tool"
 done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -44,6 +47,7 @@ done
 
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
+node --test tests/gate_simd.mjs
 
 step "workflow actions are pinned by full commit hash"
 shopt -s nullglob
@@ -267,6 +271,10 @@ python3 -I tools/check_specs.py
 step "public functions have required rustdoc sections (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
 
+step "user pages: plain words, footer and banned text (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
@@ -310,6 +318,25 @@ mkdir -p target
 cargo run --offline --locked $J --example validation_report -- target/validation-report.json
 cmp target/validation-report.json docs/validation-report.json
 
+step "cargo clippy and test --features simd (vector kernels)"
+cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J --features simd --test batch --test batch_simd
+
+step "aarch64 NEON kernels: clippy, and batch tests under qemu-aarch64"
+if rustup target list --installed | grep -qx aarch64-unknown-linux-gnu; then
+  cargo clippy --offline --locked $J --target aarch64-unknown-linux-gnu --features simd -- -D warnings
+  if command -v qemu-aarch64 >/dev/null 2>&1 && command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
+    CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" \
+      cargo test --offline --locked $J --target aarch64-unknown-linux-gnu --features simd \
+      --test batch --test batch_simd
+  else
+    echo "SKIPPED: qemu-aarch64 or aarch64-linux-gnu-gcc is not installed"
+  fi
+else
+  echo "SKIPPED: Rust target aarch64-unknown-linux-gnu is not installed"
+fi
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
@@ -350,7 +377,8 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 step "Go: the module alone (a copy of go/ outside the repository)"
 tmp=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$tmp"
+# Test the current checkout, including changes that are not committed yet.
+tar -cf - go | tar -xf - -C "$tmp"
 (cd "$tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 &&
   test "$(go list -m)" = ricemath.com/fluid-network &&
   go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
@@ -393,8 +421,8 @@ find target/wheels -name 'pyrmathfluidnetwork-*.whl' -delete
 cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_lib/
 (cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" \
   maturin build --release --offline --locked --compatibility linux --interpreter python3 -o ../target/wheels)
-wheels=(target/wheels/pyrmathfluidnetwork-0.1.1-cp311-abi3-*.whl)
-[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.1-cp311-abi3-*.whl"
+wheels=(target/wheels/pyrmathfluidnetwork-0.1.2-cp311-abi3-*.whl)
+[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.2-cp311-abi3-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
 # A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
@@ -456,6 +484,19 @@ cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_FLUID_NETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" RICEMATH_FLUID_NETWORK_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
+
+step "Perl: standalone CPAN tarball outside the repository"
+perl_native="$PWD/target/release/libricemath_fluid_network_capi.so"
+perl_dist_tmp=$(mktemp -d)
+perl_unpack_tmp=$(mktemp -d)
+cp -R perl/. "$perl_dist_tmp/"
+(cd "$perl_dist_tmp" && perl Makefile.PL && make -j 2 distcheck && make -j 2 dist)
+tar -xzf "$perl_dist_tmp/Math-RiceMath-FluidNetwork-v0.1.2.tar.gz" -C "$perl_unpack_tmp"
+(cd "$perl_unpack_tmp/Math-RiceMath-FluidNetwork-v0.1.2" &&
+  unset RICEMATH_FLUID_NETWORK_RESULTS &&
+  export RICEMATH_FLUIDNETWORK_LIB="$perl_native" &&
+  perl Makefile.PL && make -j 2 test)
 
 matlab_start=$SECONDS
 step "MATLAB: generated files match the C header"

@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Check the PyPI readme: the example output, absolute links and no work text."""
+"""Check the PyPI readme: section order, example output, absolute links and no work text."""
 
 import os
 import re
@@ -7,31 +7,34 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pyrmathfluidnetwork as api
+
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "python/README.md"
 PYPROJECT = ROOT / "python/pyproject.toml"
 
 
-def example_and_output(document: str) -> tuple[str, str]:
-    """Return the first python block and the first text block after it."""
-    code, separator, rest = document.partition("```python\n")
-    assert separator
-    code, separator, rest = rest.partition("```\n")
-    assert separator
-    output, separator, rest = rest.partition("```text\n")
-    assert separator
-    output, separator, _ = rest.partition("```")
-    assert separator
-    assert output.strip()
-    return code, output
+def examples(document: str) -> list[tuple[str, str]]:
+    """Return each python block that has a text block after it, as (code, expected output)."""
+    found = []
+    pattern = re.compile(
+        r"^( *)```python\n((?:(?! *```).*\n)*?)\1```\n\n\s*Output:\n\n\1```text\n((?:(?! *```).*\n)*?)\1```", re.M
+    )
+    for match in pattern.finditer(document):
+        indent = match.group(1)
+        code, output = (
+            "".join(line.removeprefix(indent) + "\n" for line in part.splitlines())
+            for part in (match.group(2), match.group(3))
+        )
+        found.append((code, output))
+    return found
 
 
-def test_readme_example_output() -> None:
-    """Given the readme, when its example runs, then it prints the output block after it."""
-    code, expected = example_and_output(README.read_text(encoding="utf-8"))
+def run_example(code: str) -> subprocess.CompletedProcess[str]:
+    """Run one example with the current Python and the package of the repository."""
     path = [str(ROOT / "python"), os.environ.get("PYTHONPATH", "")]
     env = os.environ | {"PYTHONPATH": os.pathsep.join(p for p in path if p)}
-    result = subprocess.run(  # Run the readme example with the current Python.
+    return subprocess.run(  # Run the readme example with the current Python.
         # argv[0] is a label; executable selects the current interpreter; stdin holds the code.
         args=["/python", "-"],
         executable=sys.executable,
@@ -43,22 +46,51 @@ def test_readme_example_output() -> None:
         check=False,
         timeout=30,
     )
-    assert not result.stderr, result.stderr.splitlines()[-1:]
-    assert result.returncode == 0
-    assert result.stdout == expected, result.stdout.splitlines()
+
+
+def test_readme_example_output() -> None:
+    """Given the readme, when each example runs, then it prints the output block after it."""
+    document = README.read_text(encoding="utf-8")
+    blocks = examples(document)
+    assert len(blocks) >= 22, len(blocks)
+    for code, expected in blocks:
+        result = run_example(code)
+        assert not result.stderr, result.stderr.splitlines()[-1:]
+        assert result.returncode == 0
+        assert result.stdout == expected, (code, result.stdout.splitlines())
 
 
 def test_readme_sections_and_links() -> None:
-    """Given the readme, when read, then the sections are present and every link is absolute."""
+    """Given the readme, when read, then the sections are in order and every link is absolute."""
     document = README.read_text(encoding="utf-8")
     assert document.splitlines()[0] == "# pyrmathfluidnetwork"
     assert "pip install pyrmathfluidnetwork" in document.split("## Install\n")[1].split("\n## ")[0]
-    for section in ("Install", "Example", "Rust core", "Licence"):
-        assert f"\n## {section}\n" in document
+    order = [
+        "Install", "Quick start", "Functions", "Errors", "Number types", "Accuracy",
+        "Release notes", "Help",
+    ]
+    positions = [document.index(f"\n## {section}\n") for section in order]
+    assert positions == sorted(positions)
+    assert document.rstrip().endswith("<!-- user-page -->")
     links = re.findall(r"\]\(([^)]*)\)", document)
     assert links
     for link in links:
-        assert link.startswith("https://"), link
+        assert link.startswith(("https://", "#")), link
+        if link.startswith("#"):
+            assert f"\n### `{link[1:]}`\n" in document, link
+
+
+def test_each_public_function_has_a_section() -> None:
+    """Given the package, when its functions are listed, then each has a section and an _f32 form."""
+    document = README.read_text(encoding="utf-8")
+    functions = [n for n in api.FUNCTIONS if not n.endswith("_f32")]
+    assert len(functions) >= 34
+    for name in functions:
+        assert f"\n### `{name}`\n" in document, name
+        assert f"{name}_f32" in api.FUNCTIONS
+        section = document.split(f"\n### `{name}`\n")[1].split("\n### ")[0].split("\n## ")[0]
+        for label in ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"):
+            assert f"**{label}:**" in section, (name, label)
 
 
 def test_pyproject_readme() -> None:

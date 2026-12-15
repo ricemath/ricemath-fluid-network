@@ -1,7 +1,73 @@
 package Math::RiceMath::FluidNetwork;
 #<<<
 use strict; use warnings; use Exporter 'import';
-our $VERSION   = '0.1.1';
+our $VERSION   = 'v0.1.2';
+use File::Basename qw(dirname);
+use File::Spec ();
+use Carp qw(croak);
+my $module_file = File::Spec->rel2abs(__FILE__);
+
+sub library_names {
+    my ($platform) = @_;
+    return qw(ricemath_fluid_network_capi.dll libricemath_fluid_network_capi.dll)
+        if $platform eq 'MSWin32';
+    return ('libricemath_fluid_network_capi.dylib') if $platform eq 'darwin';
+    return ('libricemath_fluid_network_capi.so');
+}
+
+sub _scan_libraries {
+    my ($names, @directories) = @_;
+    for my $directory (@directories) {
+        next if !defined $directory || !length $directory || ref $directory;
+        for my $name (@{$names}) {
+            my $path = File::Spec->catfile($directory, $name);
+            return $path if -f $path;
+        }
+    }
+    return;
+}
+
+sub _library_missing {
+    my ($location, $names, $fallback) = @_;
+    croak bless { message => "Library not found: $location; "
+        . 'set RICEMATH_FLUIDNETWORK_LIB; expected ' . join(', ', @{$names})
+        . "; fallback=$fallback; https://github.com/ricemath/ricemath-fluid-network/releases" },
+        'Math::RiceMath::FluidNetwork::Error::LibraryNotFound';
+}
+
+sub library_path {
+    my @names = library_names($^O);
+    my $root = dirname($module_file);
+    $root = dirname($root) for 1 .. 4;
+    my $fallback = File::Spec->catdir($root, 'target', 'release');
+    for my $variable (qw(RICEMATH_FLUIDNETWORK_LIB RICEMATH_FLUID_NETWORK_LIB)) {
+        my $path = $ENV{$variable};
+        next if !defined $path || !length $path;
+        return $path if -f $path;
+        _library_missing("$variable=$path", \@names, $fallback);
+    }
+    my @alien = eval { require Alien::RiceMath; Alien::RiceMath->dynamic_libs(); };
+    for my $path (@alien) {
+        return $path if defined $path && -f $path;
+    }
+    my @shares = map { File::Spec->catdir($_, 'auto', 'share', 'dist',
+        'Math-RiceMath-FluidNetwork') } grep { !ref $_ } @INC;
+    my $path = _scan_libraries(\@names, @shares);
+    return $path if defined $path;
+    my $checked = eval { require FFI::CheckLib;
+        FFI::CheckLib::find_lib(lib => 'ricemath_fluid_network_capi'); };
+    return $checked if defined $checked && -f $checked;
+    my $variable = $^O eq 'MSWin32' ? 'PATH'
+        : $^O eq 'darwin' ? 'DYLD_LIBRARY_PATH' : 'LD_LIBRARY_PATH';
+    my $separator = $^O eq 'MSWin32' ? qr/;/msx : qr/:/msx;
+    my @directories = split $separator, $ENV{$variable} // q{};
+    $path = _scan_libraries(\@names, @directories,
+        '/usr/local/lib', '/usr/lib', '/opt/homebrew/lib', $fallback);
+    return $path if defined $path;
+    _library_missing('automatic discovery', \@names, $fallback);
+    return;
+}
+
 our @EXPORT_OK; use Math::RiceMath::FluidNetwork::FFI (); my @functions = (
     [ emitter_flow => 'coefficient exponent pressure', 'pair' ],
     [ pressure_demand => 'required p_min p_required pressure exponent', 'pair' ],
@@ -54,6 +120,20 @@ Tables hold the eight arrays named in the header (hash placeholders size outputs
 Numeric pairs return array references; counts, options and statistics return hash
 references. Mutable arrays and tables change on success. IDs are copied. Loss
 callbacks return [loss, derivative]. Both precisions use the C library validation.
+
+=head1 LIBRARY DISCOVERY
+
+C<library_path()> returns the first existing native library file.
+C<library_names($platform)> returns the filenames for a Perl platform name.
+These helpers do not load the library.
+
+Set C<RICEMATH_FLUIDNETWORK_LIB> to select an explicit file.
+The older C<RICEMATH_FLUID_NETWORK_LIB> name is also supported.
+A missing explicit file raises C<LibraryNotFound>.
+The loader then checks optional Alien::RiceMath, installed share directories,
+optional FFI::CheckLib, platform library paths, and standard library directories.
+The repository release directory is the last fallback.
+Get native archives from L<https://github.com/ricemath/ricemath-fluid-network/releases>.
 
 =head1 FUNCTIONS
 
