@@ -33,9 +33,23 @@ Supported versions and platforms:
 - The crate is plain Rust. It runs on every platform that Rust supports.
 - `no_std` support: the default feature is `std`. For `no_std`, set `default-features = false` on the dependency.
 - No allocation: all work and result buffers are slices that you own.
-- No unsafe code.
+- Without `simd`, no unsafe code is compiled.
 - `f32` and `f64` work with every function.
 - One dependency: `libm`. Transcendental math goes through `libm` via the sealed `Float` trait.
+
+## SIMD batches
+
+The `simd` feature is off by default. To enable it, use:
+
+```toml
+ricemath-fluid-network = { version = "0.1", features = ["simd"] }
+```
+
+It adds AVX2 kernels on supported x86-64 processors and NEON kernels on ARM64.
+These kernels process `reynolds_batch` and `minor_loss_batch` for `f32` and `f64`.
+Other processors use the scalar kernel. Each result has the same bits as the scalar
+function, and errors stay the same. The feature permits unsafe code inside the kernels.
+Speed depends on the function and batch size. See the [measured timings](docs/benchmarks.md).
 
 ## Quick start
 
@@ -92,7 +106,7 @@ The functions find hydraulic quantities from the data of the caller. They do not
 |---|---|---|
 | [`hazen_williams_resistance`](#hazen_williams_resistance) | Hazen-Williams resistance, SI velocity form | Length/diameter m, C dimensionless; r in m/(m^3/s)^n, n = 1/0.54 |
 | [`hazen_williams_loss`](#hazen_williams_loss) | Signed Hazen-Williams loss and slope | Flow m^3/s, length/diameter m, C dimensionless; [h, dh/dq] |
-| [`batch_kernel`](#batch_kernel) | No inputs; returns a kernel name | Reports `"scalar"` or `"avx2"` |
+| [`batch_kernel`](#batch_kernel) | No inputs; returns a kernel name | Reports `"scalar"`, `"avx2"` or `"neon"` |
 | [`force_scalar_kernel`](#force_scalar_kernel) | on: bool | Test hook; forces the scalar kernel |
 | [`reynolds_batch`](#reynolds_batch) | q: m^3/s; diameter: m; viscosity: m^2/s; result: no unit | Scalar Reynolds formula for each lane |
 | [`minor_loss_batch`](#minor_loss_batch) | q: m^3/s; diameter: m; k: no unit; result: m and s/m^2 | Scalar minor loss and derivative for each lane |
@@ -1438,7 +1452,7 @@ No source paper or solver code was read. No design standard was read. The papers
 
 ### batch_kernel
 
-**In plain words:** Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd` feature is on and the processor has AVX2.
+**In plain words:** Report the Rust batch implementation. Returns `"scalar"`, `"avx2"` or `"neon"`. The vector kernels need the `simd` feature and a supported processor.
 
 ### force_scalar_kernel
 

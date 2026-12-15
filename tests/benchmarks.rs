@@ -1,6 +1,6 @@
 //! Checks the measured table and the SIMD instructions.
 
-use std::error::Error;
+use core::error::Error;
 
 #[test]
 fn given_benchmark_document_when_read_then_all_measurements_and_command_exist()
@@ -19,7 +19,10 @@ fn given_benchmark_document_when_read_then_all_measurements_and_command_exist()
         }
     }
     let mut actual = Vec::new();
-    for row in doc.lines().filter(|row| row.starts_with("| `")) {
+    for row in doc
+        .lines()
+        .filter(|row| row.starts_with("| `") && row.contains("_batch`"))
+    {
         let fields: Vec<_> = row.trim_matches('|').split('|').map(str::trim).collect();
         let [function, kind, count, scalar, batch, simd, gain] = fields.as_slice() else {
             return Err("measurement row must have seven columns".into());
