@@ -12,6 +12,22 @@ is
    use Ricemath_Fluid_Network_Texts;
 
    function Invalid
+     (Name, Reason : not null Errors.Text_Access) return Scalar_Result;
+   function Overflow return Scalar_Result;
+   function Finite (Value : Real) return Scalar_Result;
+   function Is_Positive (Value : Real) return Boolean;
+   function Check_Tank (Item : Tank) return Scalar_Result;
+   function Check_Level (Item : Tank; Level : Real) return Scalar_Result;
+   function Clamp (New_Level, Low, High : Real) return Real;
+   function Factor_At (Factors : Real_Array; Index : Real) return Real;
+   function Check_Curve (Item : Curve) return Scalar_Result;
+   function Curve_Value
+     (Item     : Curve;
+      X        : Real;
+      By_Level : Boolean;
+      Name     : not null Errors.Text_Access) return Scalar_Result;
+
+   function Invalid
      (Name, Reason : not null Errors.Text_Access) return Scalar_Result
    is (Kind  => Errors.Invalid_Input,
        Error => (Errors.Invalid_Input, Reason, Name));

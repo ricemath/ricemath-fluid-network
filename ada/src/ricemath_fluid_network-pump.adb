@@ -14,6 +14,16 @@ is
    Four       : constant Real := 4.0;
    Not_Finite : exception;
 
+   function Overflow_Pair return Pair_Result;
+   function Overflow_Triple return Triple_Result;
+   function Pow (X, Y : Real) return Real;
+   function Finite_Triple (Value : Triple) return Triple_Result;
+   function Invalid_Triple
+     (Name, Reason : not null Errors.Text_Access) return Triple_Result;
+   function Check_Points (Item : Points) return Triple_Result;
+   function Invalid_Pair
+     (Name, Reason : not null Errors.Text_Access) return Pair_Result;
+
    function Overflow_Pair return Pair_Result
    is (Kind  => Errors.No_Value,
        Error => (Errors.No_Value, Overflow_Reason'Access));
