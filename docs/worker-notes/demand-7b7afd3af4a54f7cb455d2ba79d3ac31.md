@@ -3,3 +3,4 @@ I will read the repository rules and inspect the gate policy before changing cod
 I will preserve the Ada acceptance criteria and run focused tests and the project gate.
 Reproduced the policy failure: 89 tests pass and the old skip-policy test rejects the Ada steps. Updated only the approved policy and added a missing-gprbuild regression test.
 The focused Node suite now passes all 91 tests in under four seconds. The full gate has passed prerequisite policy checks and reached the Rust checks.
+- 2026-12-15T02:35:25Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: .github/workflows/cpan.yml, .github/workflows/gate-prerequisites.mjs, README.md, benches/batch.rs, docs/benchmarks.md, docs/perl.md, docs/worker-notes/demand-7b7afd3af4a54f7cb455d2ba79d3ac31.md, perl/MANIFEST, perl/lib/Math/RiceMath/FluidNetwork.pm, perl/t/00-dist.t, perl/t/22-pod.t, src/batch.rs.
