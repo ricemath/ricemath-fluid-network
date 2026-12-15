@@ -1,3 +1,4 @@
+with Ada.Containers;
 with AUnit.Assertions;
 with Fixture_Support;
 with Ricemath_Fluid_Network.Demand;
@@ -11,6 +12,8 @@ package body Demand_Checks with SPARK_Mode => Off is
    use Support.Model;
    use Support.Model.Errors;
    use AUnit.Assertions;
+   use type Ada.Containers.Count_Type;
+   package Model renames Support.Model;
    package Dem is new Support.Model.Demand;
    package Lin is new Support.Model.Linalg;
    Path   : constant String :=
@@ -162,18 +165,18 @@ package body Demand_Checks with SPARK_Mode => Off is
          "demand errors name the argument");
       Assert
         (Dem.Emitter_Flow (Real'Last, 1.0, Real'Last).Kind = No_Value
-         and then Text (Dem.Emitter_Flow (Real'Last, 1.0, Real'Last).Error)
+         and then Model.Text (Dem.Emitter_Flow (Real'Last, 1.0, Real'Last).Error)
                   = "no value: a result is not a finite value of the type",
          "overflow is a no-value error");
       Assert
-        (Text (Dem.Pressure_Demand (1.0, 1.0, 1.0, 0.5, 1.0).Error)
+        (Model.Text (Dem.Pressure_Demand (1.0, 1.0, 1.0, 0.5, 1.0).Error)
          = "invalid input p_required: must be greater than p_min",
          "error text");
    end Demand_Errors;
    procedure Solve
      (A, B : in out Real_Array; Want : Real_Array; Tol : Real);
    procedure Solve (A, B : in out Real_Array; Want : Real_Array; Tol : Real) is
-      Status : Error_Status;
+      Status : Model.Error_Status;
    begin
       Lin.Ldlt_Solve (A, B, Status);
       Assert (Status.Kind = Success, "solve succeeds");
@@ -184,7 +187,7 @@ package body Demand_Checks with SPARK_Mode => Off is
    end Solve;
    procedure Linalg_Units;
    procedure Linalg_Units is
-      Status : Error_Status;
+      Status : Model.Error_Status;
       A3     : Real_Array (0 .. 8) := [4.0, 2.0, 0.0, 2.0, 5.0, 1.0, 0.0, 1.0, 3.0];
       B3     : Real_Array (0 .. 2) := [0.0, -5.0, 7.0];
       A2     : Real_Array (0 .. 3) := [2.0, 99.0, 1.0, 2.0];
@@ -214,7 +217,7 @@ package body Demand_Checks with SPARK_Mode => Off is
       Assert
         (Status.Kind = Invalid_Input
          and then Status.Name.all = "a"
-         and then Text (Status)
+         and then Model.Text (Status)
                   = "invalid input a: must hold at least n * n values",
          "short matrix");
    end Linalg_Units;
