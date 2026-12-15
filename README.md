@@ -9,6 +9,8 @@ It uses the Hazen-Williams, Darcy-Weisbach and Chezy-Manning head loss methods a
 
 ## Install
 
+For Perl, install [Math::RiceMath::FluidNetwork](docs/perl.md) with `cpanm Math::RiceMath::FluidNetwork`.
+
 Run this command in your project folder:
 
 ```sh
