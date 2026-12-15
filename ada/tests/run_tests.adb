@@ -1,4 +1,5 @@
 with Ada.Command_Line;
+with Ada.Containers;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Caller;
@@ -7,6 +8,8 @@ with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
+with Fixture_Support;
+with Ada.Exceptions;
 
 procedure Run_Tests is
    generic
@@ -82,6 +85,94 @@ procedure Run_Tests is
       Test_F32 (24, -126, 127, 16#3.243F6C#);
       Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
    end Verify;
+   generic
+      type Real is digits <>;
+   procedure Check_Helpers;
+   procedure Check_Helpers is
+      package Model is new Ricemath_Fluid_Network (Real);
+      use Model;
+      use AUnit.Assertions;
+      procedure Near (Actual, Expected : Real);
+      procedure Near (Actual, Expected : Real) is
+      begin
+         Assert
+           (abs (Actual - Expected) <= 16.0 * Epsilon
+            * Real'Max (abs Expected, Min_Positive), "helper tolerance");
+      end Near;
+   begin
+      --  Given the Go helper probes, when evaluated, then bounds hold.
+      Near (Absolute (-2.5), 2.5);
+      Near (Sqrt (2.25), 1.5);
+      Near (Powf (2.0, 10.0), 1024.0);
+      Near (Ln (1.0), 0.0);
+      Near (Ln_1p (0.0), 0.0);
+      Near (Ln_1p (Epsilon / 8.0), Epsilon / 8.0);
+      Near (Log10 (1000.0), 3.0);
+      Near (Exp (0.0), 1.0);
+      Near (Floor (-1.5), -2.0);
+      Near (Floor (2.75), 2.0);
+      Near (From_F64 (0.1), Real (Long_Float'(0.1)));
+      Assert (To_F64 (0.5) = 0.5 and Is_Finite (Max), "conversion");
+      Near (Exp (Ln (2.0)), 2.0);
+      Near (Powf (9.0, 0.5), 3.0);
+      Near (Ln_1p (-Epsilon / 8.0), -Epsilon / 8.0);
+   end Check_Helpers;
+   procedure Verify_Helpers (Test : in out AUnit.Test_Fixtures.Test_Fixture);
+   procedure Verify_Helpers (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
+      pragma Unreferenced (Test);
+      procedure F32 is new Check_Helpers (Float);
+      procedure F64 is new Check_Helpers (Long_Float);
+   begin
+      F32;
+      F64;
+   end Verify_Helpers;
+   procedure Verify_Reader (Test : in out AUnit.Test_Fixtures.Test_Fixture);
+   procedure Verify_Reader (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
+      pragma Unreferenced (Test);
+      package Support is new Fixture_Support (Long_Float);
+      use Support;
+      use AUnit.Assertions;
+      File : Ada.Text_IO.File_Type;
+      procedure Count (Name : String);
+      procedure Count (Name : String) is
+         Table : constant Fixture_Table := Read (Name);
+         Other : constant Fixture_Table := Read ("go/testdata/fixtures/"
+           & Name (16 .. Name'Last));
+      begin
+         --  Given each fixture, when read, then counts equal the Go copy.
+         Assert (Table.Rows.Length = Other.Rows.Length, "Go row count");
+         Assert (Column (Table, "function") = 1, "column lookup");
+         Assert (Column (Table, "absent") = 0, "absent column");
+      end Count;
+      use type Ada.Containers.Count_Type;
+   begin
+      Count ("tests/fixtures/values.tsv");
+      Count ("tests/fixtures/values_f32.tsv");
+      Assert (Number ("nan", 1).Kind = Not_A_Number, "NaN");
+      Assert (Number ("inf", 1).Kind = Positive_Infinity, "infinity");
+      Assert (Number ("-inf", 1).Kind = Negative_Infinity, "-infinity");
+      Assert (Number ("-", 1).Kind = Missing, "missing value");
+      Assert (Number ("1.25", 1).Value = 1.25, "number");
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File,
+                          "target/ada/bad.tsv");
+      Ada.Text_IO.Put_Line (File, "# comment");
+      Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
+      Ada.Text_IO.Put_Line (File, "short");
+      Ada.Text_IO.Close (File);
+      begin
+         declare
+            Table : constant Fixture_Table := Read ("target/ada/bad.tsv");
+         begin
+            Assert (Table.Rows.Is_Empty, "bad row accepted");
+         end;
+         Assert (False, "bad row accepted");
+      exception
+         when Error : Fixture_Error =>
+            Assert
+              (Ada.Exceptions.Exception_Message (Error) = "line 3: row width",
+               "bad row must name its line");
+      end;
+   end Verify_Reader;
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -89,6 +180,8 @@ procedure Run_Tests is
         new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test (Caller.Create ("Both float types", Verify'Access));
+      Result.Add_Test (Caller.Create ("Float helpers", Verify_Helpers'Access));
+      Result.Add_Test (Caller.Create ("Fixture reader", Verify_Reader'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
