@@ -9,3 +9,4 @@ The first full gate reached Ada proof (31 checks proved), then encountered the i
 Final Ada sources and tests are 305 lines, down from 336. The fresh gate has passed policy, lint and Rust tests so far; no further source edits are planned.
 The fresh gate passed Ada build, format, all 31 SPARK checks and AUnit. gnatcheck is absent and skipped as allowed; binding checks are continuing.
 C and Python gate checks passed; Perl checks are progressing. The final Ada sources remain unchanged while the full gate completes.
+Perl checks passed. MATLAB and Excel gate sections remain; Ada build, format, proofs, tests and source-cleanliness checks have passed.
