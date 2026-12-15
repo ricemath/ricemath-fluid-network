@@ -70,9 +70,8 @@ is
             if Text'Length = 0 or else Text (Text'First) /= '#' then
                if Result.Header.Is_Empty then
                   Result.Header := Data;
-               elsif Data.Length /= Result.Header.Length then
-                  Need (Line, False, "row width");
                else
+                  Need (Line, Data.Length = Result.Header.Length, "row width");
                   Result.Rows.Append (Fixture_Row'(Line, Data));
                end if;
             end if;
@@ -113,7 +112,7 @@ is
         * Num (Row, 5)
         + Long_Float (Model.Min_Positive);
       Bound  : constant Long_Float := Num (Row, 6) * Unit;
-      Group  : constant String := Row.Data (9);
+      Group  : constant String := Row.Data (1) & ":" & Row.Data (9);
       Mono   : constant String := Row.Data (8);
    begin
       Need
@@ -159,7 +158,7 @@ is
          = Split ("function,args,error,o,scale,k,x,mono,group", ','),
          "column names");
       for Row of Table.Rows loop
-         if Row.Data (1) = Name then
+         if Name = "" or else Row.Data (1) = Name then
             Result := Result + 1;
             declare
                Got  : constant Model.Scalar_Result := Evaluate (Row);

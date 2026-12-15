@@ -91,7 +91,6 @@ procedure Run_Tests is
          else "values.tsv");
       Table : Fixture_Table := Read ("tests/fixtures/" & Path);
       Other : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
-      Names : Fields.Vector;
       Total : Natural := 0;
       Wrong : Boolean := False;
       use Model;
@@ -105,7 +104,7 @@ procedure Run_Tests is
       end Near;
       function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
       function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
-         Want   : constant String := Row.Data (3);
+         Want   : constant String (1 .. Row.Data (3)'Length) := Row.Data (3);
          Reason : constant Text_Access := new String'("test");
       begin
          if Wrong then
@@ -116,18 +115,13 @@ procedure Run_Tests is
             return (No_Value, (No_Value, Reason));
          elsif Want = "Singular" then
             return (Singular, (Singular, 0));
-         elsif Want (Want'First .. Want'First + 5) = "Parse:" then
+         elsif Want (1 .. 6) = "Parse:" then
             return
-              (Parse,
-               (Parse,
-                Reason,
-                Natural'Value (Want (Want'First + 6 .. Want'Last))));
+              (Parse, (Parse, Reason, Natural'Value (Want (7 .. Want'Last))));
          end if;
          return
            (Invalid_Input,
-            (Invalid_Input,
-             Reason,
-             new String'(Want (Want'First + 13 .. Want'Last))));
+            (Invalid_Input, Reason, new String'(Want (14 .. Want'Last))));
       end Oracle;
       procedure Reject (Text, Expected : String);
       procedure Reject (Text, Expected : String) is
@@ -193,14 +187,7 @@ procedure Run_Tests is
       Near (Powf (9.0, 0.5), 3.0);
       Near (Ln_1p (-Epsilon / 8.0), -Epsilon / 8.0);
       --  Given oracle rows, when replayed at either precision, all pass.
-      for Row of Table.Rows loop
-         if not Names.Contains (Row.Data (1)) then
-            Names.Append (Row.Data (1));
-         end if;
-      end loop;
-      for Name of Names loop
-         Total := Total + Replay (Table, Name, Oracle'Access);
-      end loop;
+      Total := Replay (Table, "", Oracle'Access);
       Assert (Total = Natural (Table.Rows.Length), "replay row count");
       Table.Rows.Clear;
       Table.Rows.Append
