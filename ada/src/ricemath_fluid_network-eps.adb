@@ -42,14 +42,32 @@ is
    function Overflow return Error_Status
    is (Errors.No_Value, Overflow_Reason'Access);
 
+   --  The error of a failed scalar result, unchanged.
+   function Lift (Item : Scalar_Result) return Error_Status
+   is (case Item.Kind is
+         when Errors.Success       => Ok,
+         when Errors.Invalid_Input => Item.Error,
+         when Errors.No_Value      => Item.Error,
+         when others               => Overflow);
+
    function Check_Network (Model : Eps_Model) return Error_Status;
-   function Check_Model (Model : Eps_Model; Opts : Options)
-      return Error_Status;
+   function Check_Model
+     (Model : Eps_Model; Opts : Options) return Error_Status;
    function Check_Lengths
      (Model : Eps_Model; Buffers : Eps_Buffers; Results : Eps_Results)
       return Error_Status;
    function Inflow_Of
      (Model : Eps_Model; Flows : Real_Array; Node : Natural) return Real;
+   function Prepare
+     (Model   : Eps_Model;
+      Buffers : Eps_Buffers;
+      Levels  : Real_Array;
+      Counter : Real) return Error_Status;
+   function Advance
+     (Model  : Eps_Model;
+      Flows  : Real_Array;
+      Levels : in out Real_Array;
+      From   : Natural) return Error_Status;
 
    --  The rules of the network check for step 0, applied before the
    --  buffer that joins reservoirs and tanks is filled.
@@ -95,8 +113,8 @@ is
    end Check_Network;
 
    --  The input rules of the model and the options, in the documented order.
-   function Check_Model (Model : Eps_Model; Opts : Options)
-      return Error_Status
+   function Check_Model
+     (Model : Eps_Model; Opts : Options) return Error_Status
    is
       Status : Error_Status;
    begin
@@ -178,6 +196,88 @@ is
       return Sum;
    end Inflow_Of;
 
+   --  Fills the junctions with the scaled demands and the fixed heads with
+   --  the reservoir heads and the tank heads (elevation + level).
+   function Prepare
+     (Model   : Eps_Model;
+      Buffers : Eps_Buffers;
+      Levels  : Real_Array;
+      Counter : Real) return Error_Status
+   is
+      Time   : constant Real := Model.Hydraulic_Step * Counter;
+      Nr     : constant Natural := Model.Reservoirs'Length;
+      Factor : Scalar_Result;
+      Out_J  : Natural := Buffers.Junctions'First;
+      Out_F  : Natural := Buffers.Fixed'First;
+   begin
+      if not Is_Finite (Time) then
+         return Overflow;
+      end if;
+      Factor :=
+        Tnk.Pattern_Factor (Model.Pattern.all, Model.Pattern_Step, Time);
+      if Factor.Kind /= Errors.Success then
+         return Lift (Factor);
+      end if;
+      for Base of Model.Junctions.all loop
+         if not Is_Finite (Base.Demand * Factor.Value) then
+            return Overflow;
+         end if;
+         Buffers.Junctions (Out_J) :=
+           (Elevation => Base.Elevation, Demand => Base.Demand * Factor.Value);
+         Out_J := Out_J + 1;
+      end loop;
+      for R of Model.Reservoirs.all loop
+         Buffers.Fixed (Out_F) := (Head => R.Head);
+         Out_F := Out_F + 1;
+      end loop;
+      for I in 0 .. Model.Tanks'Length - 1 loop
+         declare
+            Head : constant Real :=
+              Model.Tanks (Model.Tanks'First + I).Elevation
+              + Levels (Levels'First + I);
+         begin
+            if not Is_Finite (Head) then
+               return Overflow;
+            end if;
+            Buffers.Fixed (Buffers.Fixed'First + Nr + I) := (Head => Head);
+         end;
+      end loop;
+      return Ok;
+   end Prepare;
+
+   --  Moves each tank level one step. Levels holds the row of this step
+   --  and then the row of the next step, starting at From.
+   function Advance
+     (Model  : Eps_Model;
+      Flows  : Real_Array;
+      Levels : in out Real_Array;
+      From   : Natural) return Error_Status
+   is
+      Nt    : constant Natural := Model.Tanks'Length;
+      First : constant Natural := Model.Junctions'Length
+                                  + Model.Reservoirs'Length;
+   begin
+      for I in 0 .. Nt - 1 loop
+         declare
+            Inflow : constant Real := Inflow_Of (Model, Flows, First + I);
+            Next   : Scalar_Result;
+         begin
+            if not Is_Finite (Inflow) then
+               return Overflow;
+            end if;
+            Next :=
+              Tnk.Tank_Step
+                (Model.Tanks (Model.Tanks'First + I),
+                 Levels (From + I), Inflow, Model.Hydraulic_Step);
+            if Next.Kind /= Errors.Success then
+               return Lift (Next);
+            end if;
+            Levels (From + Nt + I) := Next.Value;
+         end;
+      end loop;
+      return Ok;
+   end Advance;
+
    function Run
      (Model   : Eps_Model;
       Opts    : Options;
@@ -186,12 +286,9 @@ is
    is
       Status  : Error_Status := Check_Model (Model, Opts);
       Nj      : constant Natural := Model.Junctions'Length;
-      Nr      : constant Natural := Model.Reservoirs'Length;
       Nt      : constant Natural := Model.Tanks'Length;
       Np      : constant Natural := Model.Pipes'Length;
-      Lv      : constant Natural := Results.Levels'First;
       Counter : Real := Zero;
-      Time    : Real;
    begin
       if Status.Kind /= Errors.Success then
          return Status;
@@ -201,97 +298,39 @@ is
          return Status;
       end if;
       for I in 0 .. Nt - 1 loop
-         Results.Levels (Lv + I) := Model.Tanks (Model.Tanks'First + I).Init_Level;
+         Results.Levels (Results.Levels'First + I) :=
+           Model.Tanks (Model.Tanks'First + I).Init_Level;
       end loop;
       for S in 0 .. Model.Steps - 1 loop
-         Time := Model.Hydraulic_Step * Counter;
-         if not Is_Finite (Time) then
-            return Overflow;
-         end if;
          declare
-            Factor : constant Scalar_Result :=
-              Tnk.Pattern_Factor
-                (Model.Pattern.all, Model.Pattern_Step, Time);
-         begin
-            if Factor.Kind /= Errors.Success then
-               return (case Factor.Kind is
-                         when Errors.Invalid_Input =>
-                           (Errors.Invalid_Input, Factor.Error),
-                         when Errors.No_Value => (Errors.No_Value, Factor.Error),
-                         when others => Overflow);
-            end if;
-            for J in 0 .. Nj - 1 loop
-               declare
-                  Base   : Junction renames
-                    Model.Junctions (Model.Junctions'First + J);
-                  Demand : constant Real := Base.Demand * Factor.Value;
-               begin
-                  if not Is_Finite (Demand) then
-                     return Overflow;
-                  end if;
-                  Buffers.Junctions (Buffers.Junctions'First + J) :=
-                    (Elevation => Base.Elevation, Demand => Demand);
-               end;
-            end loop;
-         end;
-         for R in 0 .. Nr - 1 loop
-            Buffers.Fixed (Buffers.Fixed'First + R) :=
-              (Head => Model.Reservoirs (Model.Reservoirs'First + R).Head);
-         end loop;
-         for I in 0 .. Nt - 1 loop
-            declare
-               Head : constant Real :=
-                 Model.Tanks (Model.Tanks'First + I).Elevation
-                 + Results.Levels (Lv + S * Nt + I);
-            begin
-               if not Is_Finite (Head) then
-                  return Overflow;
-               end if;
-               Buffers.Fixed (Buffers.Fixed'First + Nr + I) := (Head => Head);
-            end;
-         end loop;
-         declare
-            Step_Net : constant Network :=
+            Row   : constant Natural := Results.Levels'First + S * Nt;
+            Hs    : constant Natural := Results.Heads'First + S * Nj;
+            Fs    : constant Natural := Results.Flows'First + S * Np;
+            Net   : constant Network :=
               (Junctions => Buffers.Junctions,
                Fixed     => Buffers.Fixed,
                Pipes     => Model.Pipes);
-            Head_Row : Real_Array renames Results.Heads
-              (Results.Heads'First + S * Nj
-               .. Results.Heads'First + S * Nj + Nj - 1);
-            Flow_Row : Real_Array renames Results.Flows
-              (Results.Flows'First + S * Np
-               .. Results.Flows'First + S * Np + Np - 1);
          begin
             Status :=
-              Solve
-                (Step_Net, Model.Loss_Law, Opts, Buffers.Work.all,
-                 Head_Row, Flow_Row);
+              Prepare
+                (Model, Buffers, Results.Levels (Row .. Row + Nt - 1),
+                 Counter);
+            if Status.Kind = Errors.Success then
+               Status :=
+                 Solve
+                   (Net, Model.Loss_Law, Opts, Buffers.Work.all,
+                    Results.Heads (Hs .. Hs + Nj - 1),
+                    Results.Flows (Fs .. Fs + Np - 1));
+            end if;
+            if Status.Kind = Errors.Success then
+               Status :=
+                 Advance
+                   (Model, Results.Flows (Fs .. Fs + Np - 1),
+                    Results.Levels.all, Row);
+            end if;
             if Status.Kind /= Errors.Success then
                return Status;
             end if;
-            for I in 0 .. Nt - 1 loop
-               declare
-                  Inflow : constant Real :=
-                    Inflow_Of (Model, Flow_Row, Nj + Nr + I);
-                  Next   : Scalar_Result;
-               begin
-                  if not Is_Finite (Inflow) then
-                     return Overflow;
-                  end if;
-                  Next :=
-                    Tnk.Tank_Step
-                      (Model.Tanks (Model.Tanks'First + I),
-                       Results.Levels (Lv + S * Nt + I), Inflow,
-                       Model.Hydraulic_Step);
-                  if Next.Kind /= Errors.Success then
-                     return (case Next.Kind is
-                               when Errors.Invalid_Input =>
-                                 (Errors.Invalid_Input, Next.Error),
-                               when others => Overflow);
-                  end if;
-                  Results.Levels (Lv + (S + 1) * Nt + I) := Next.Value;
-               end;
-            end loop;
          end;
          Counter := Counter + One;
       end loop;
