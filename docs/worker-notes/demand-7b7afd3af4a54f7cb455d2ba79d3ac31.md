@@ -21,3 +21,4 @@ The full gate is rerunning with a writable runtime directory for Wine. I am chec
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
+The rerun again passed through XLL compilation but Wine still used /run/user/1000 despite XDG_RUNTIME_DIR and TMPDIR overrides. I am checking the installed launcher to run the existing harness without changing project scope.
