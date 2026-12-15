@@ -51,9 +51,10 @@ is
       return Result;
    end Split;
    function Read (Path : String) return Fixture_Table is
-      File   : IO.File_Type;
-      Result : Fixture_Table;
-      Line   : Natural := 0;
+      File        : IO.File_Type;
+      Result      : Fixture_Table;
+      Line        : Natural := 0;
+      Have_Header : Boolean := False;
    begin
       IO.Open (File, IO.In_File, Path);
       while not IO.End_Of_File (File) loop
@@ -68,19 +69,21 @@ is
          begin
             Line := Line + 1;
             if Text'Length = 0 or else Text (Text'First) /= '#' then
-               if Result.Header.Is_Empty then
+               if not Have_Header then
                   Need (Line, Data = Split (Columns, ','), "column names");
-                  Result.Header := Data;
+                  Have_Header := True;
                else
-                  Need (Line, Data.Length = Result.Header.Length, "row width");
-                  Result.Rows.Append (Fixture_Row'(Line, Data));
+                  Need
+                    (Line,
+                     Data.Length = Split (Columns, ',').Length,
+                     "row width");
+                  Result.Append (Fixture_Row'(Line, Data));
                end if;
             end if;
          end;
       end loop;
       IO.Close (File);
-      Need
-        (Positive'Max (1, Line), not Result.Header.Is_Empty, "missing header");
+      Need (Positive'Max (1, Line), Have_Header, "missing header");
       return Result;
    exception
       when others =>
@@ -153,9 +156,11 @@ is
       Result : Natural := 0;
       Last   : History.Map;
    begin
-      Need (1, Table.Header = Split (Columns, ','), "column names");
-      for Row of Table.Rows loop
-         Need (Row.Line, Row.Data.Length = Table.Header.Length, "row width");
+      for Row of Table loop
+         Need
+           (Row.Line,
+            Row.Data.Length = Split (Columns, ',').Length,
+            "row width");
          if Name = "" or else Row.Data (1) = Name then
             Result := Result + 1;
             declare

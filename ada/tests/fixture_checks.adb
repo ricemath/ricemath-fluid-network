@@ -31,8 +31,7 @@ is
    end Near;
    function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
    function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
-      Want   : constant String (1 .. Row.Data.Element (3)'Length) :=
-        Row.Data (3);
+      Want   : constant String := Row.Data (3);
       Reason : constant Text_Access := new String'("test");
    begin
       if Wrong then
@@ -70,7 +69,7 @@ is
       elsif Parts.Length = 1 then
          Table := Read (Text);
       else
-         Table.Rows.Replace_Element (1, (2, Parts));
+         Table.Replace_Element (1, (2, Parts));
          Got := Replay (Table, "probe", Oracle'Access);
          Assert (Got = 0, "wrong replay accepted");
       end if;
@@ -87,8 +86,7 @@ is
    begin
       --  Given fixture files, when read, counts match the Go copy.
       Assert
-        (Table.Rows.Length = 1432
-         and then Table.Rows.Length = Other.Rows.Length,
+        (Table.Length = 1432 and then Table.Length = Other.Length,
          "Go TestFixtureTables row count");
       Assert (Number ("nan", 1).Kind = Not_A_Number, "NaN");
       Assert (Number ("inf", 1).Kind = Positive_Infinity, "infinity");
@@ -133,26 +131,22 @@ is
       Near (Ln_1p (-Epsilon / 8.0), -Epsilon / 8.0);
       --  Given oracle rows, when replayed at either precision, all pass.
       Total := Replay (Table, "", Oracle'Access);
-      Assert (Total = Natural (Table.Rows.Length), "replay row count");
-      Table.Rows.Set_Length (2);
-      Table.Rows.Replace_Element
-        (2, (3, Split ("probe,-,-,0,1,16,-,up,g", ',')));
+      Assert (Total = Natural (Table.Length), "replay row count");
+      Table.Set_Length (2);
+      Table.Replace_Element (2, (3, Split ("probe,-,-,0,1,16,-,up,g", ',')));
       Wrong := True;
       Reject ("probe,-,-,1,1,16,-,-,-", "line 2: route O");
       Reject ("probe,-,NoValue,-,-,-,-,-,-", "line 2: error differs");
       Wrong := False;
       Reject ("probe,-,-,1,1,16,-,up,g", "line 3: route P");
       Reject ("probe,-,-,0,1,16,nan,-,-", "line 2: expected finite number");
-      Table.Rows.Replace_Element
-        (1, (2, Split ("probe,-,-,1,1,16,2,up,g", ',')));
-      Table.Rows.Replace_Element
-        (2, (3, Split ("probe,-,-,0,1,16,-,down,g", ',')));
+      Table.Replace_Element (1, (2, Split ("probe,-,-,1,1,16,2,up,g", ',')));
+      Table.Replace_Element (2, (3, Split ("probe,-,-,0,1,16,-,down,g", ',')));
       Total := Replay (Table, "probe", Oracle'Access);
       Assert (Total = 2, "route P accepts descending group");
       --  Given a row bound, when replayed, its boundary is inclusive.
-      Table.Rows.Set_Length (1);
-      Table.Rows.Replace_Element
-        (1, (2, Split ("probe,-,-,0,1,16,-,-,-", ',')));
+      Table.Set_Length (1);
+      Table.Replace_Element (1, (2, Split ("probe,-,-,0,1,16,-,-,-", ',')));
       Offset := 16.0 * Epsilon;
       Total := Replay (Table, "probe", Oracle'Access);
       Assert (Total = 1, "inclusive fixture bound");

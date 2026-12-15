@@ -13,10 +13,7 @@ package Fixture_Support with SPARK_Mode => Off is
    end record;
    package Row_Lists is new
      Ada.Containers.Indefinite_Vectors (Positive, Fixture_Row);
-   type Fixture_Table is record
-      Header : Fields.Vector;
-      Rows   : Row_Lists.Vector;
-   end record;
+   subtype Fixture_Table is Row_Lists.Vector;
    Fixture_Error : exception;
    type Number_Kind is
      (Finite, Not_A_Number, Positive_Infinity, Negative_Infinity, Missing);
