@@ -61,3 +61,7 @@ These tests support the code facts above; no listed mutant is claimed killed.
 - The cached gate retry passed Rust, no_std, Go, C, Python, WebAssembly,
   and Perl checks, then was interrupted during MATLAB checks to preserve the
   session handoff; no complete `GATE GREEN` result was obtained.
+- A completed cargo-mutants 27.1.0 run limited to `colebrook_friction_factor` tested 71
+  mutants: 60 caught, 9 unviable, and 2 MISSED (`273:14` and `273:79`). They are the two
+  unresolved entries above; no timeout was reported.
+- `tools/gate.sh` completed with `GATE GREEN`.
