@@ -43,7 +43,6 @@ procedure Run_Tests is
          end loop;
          Ada.Text_IO.Close (File);
       end Version;
-      procedure Match (Error : Error_Status; Expected : String);
       procedure Match (Error : Error_Status; Expected : String) is
       begin
          Assert (Text (Error) = Expected, "error text differs from Rust");
@@ -74,7 +73,6 @@ procedure Run_Tests is
       procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real) is
          package Model is new Ricemath_Fluid_Network (Real);
          use Model;
-         procedure Compare (Actual, Expected : Real);
          procedure Compare (Actual, Expected : Real) is
          begin
             Assert (Actual = Expected, "constant differs from Rust");
@@ -105,7 +103,6 @@ procedure Run_Tests is
       end Constants;
    end Tests;
    package Caller is new AUnit.Test_Caller (Tests.Case_Type);
-   function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;

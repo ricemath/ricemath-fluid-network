@@ -364,7 +364,6 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
   go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
 
-# ADA_GATE_BEGIN
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)
 export ADA_BUILD_ROOT="$PWD/target/ada"
 ada_step() {
@@ -383,15 +382,11 @@ ada_step gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
 step "Ada: AUnit tests for Float and Long_Float"
 mkdir -p target/ada
 ada_tests_gpr="$PWD/target/ada/tests.gpr"
-printf '%s\n' 'with "aunit";' \
-  "with \"$PWD/ada/ricemath_fluid_network.gpr\";" \
-  'project Tests is' \
-  "   for Source_Dirs use (\"$PWD/ada/tests\");" \
+printf '%s\n' 'with "aunit";' "with \"$PWD/ada/ricemath_fluid_network.gpr\";" \
+  'project Tests is' "   for Source_Dirs use (\"$PWD/ada/tests\");" \
   "   for Object_Dir use \"$PWD/target/ada/tests/obj\";" \
-  "   for Exec_Dir use \"$PWD/target/ada/tests/bin\";" \
-  '   for Main use ("run_tests.adb");' \
-  '   package Compiler renames Ricemath_Fluid_Network.Compiler;' \
-  'end Tests;' > "$ada_tests_gpr"
+  "   for Exec_Dir use \"$PWD/target/ada/tests/bin\";" '   for Main use ("run_tests.adb");' \
+  '   package Compiler renames Ricemath_Fluid_Network.Compiler;' 'end Tests;' > "$ada_tests_gpr"
 if ! command -v gprbuild >/dev/null 2>&1 || \
    ! gprls -P "$ada_tests_gpr" >/dev/null 2>&1; then
   echo "SKIPPED: AUnit"
@@ -401,7 +396,6 @@ else
 fi
 [ "$ada_before" = "$(find ada -type f -exec sha256sum {} + | sort)" ] || \
   fail "Ada steps changed files under ada/"
-# ADA_GATE_END
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check

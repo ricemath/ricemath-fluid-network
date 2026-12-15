@@ -1,4 +1,3 @@
--- gnatcheck rules for the Ada rows (also passed by the project file).
 +RGOTO_Statements
 +RAbort_Statements
 +RRecursive_Subprograms
