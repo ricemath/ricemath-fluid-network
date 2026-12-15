@@ -48,3 +48,48 @@ fn colebrook_accepts_extreme_finite_coefficients() {
     colebrook_extremes(f32::MAX, f32::from_bits(1));
     colebrook_extremes(f64::MAX, f64::from_bits(1));
 }
+
+#[test]
+fn minimum_normal_flow_converges_in_three_evaluations() {
+    // Given a unit linear loss between fixed heads differing by MIN_POSITIVE,
+    // when solving, then the exact flow is MIN_POSITIVE and two stable steps stop it.
+    use ricemath_fluid_network::{FixedHead, Network, Options, Pipe, gga_solve};
+    let fixed = [
+        FixedHead {
+            head: f64::MIN_POSITIVE,
+        },
+        FixedHead { head: 0.0 },
+    ];
+    let pipes = [Pipe {
+        start: 0,
+        end: 1,
+        length: 1.0,
+        diameter: 1.0,
+        roughness: 1.0,
+        minor_loss: 0.0,
+        open: true,
+    }];
+    let net = Network {
+        junctions: &[],
+        fixed: &fixed,
+        pipes: &pipes,
+    };
+    let (mut work, mut flows) = ([0.0; 2], [0.0_f64]);
+    let mut evaluations = 0;
+    let stats = gga_solve(
+        &net,
+        |_, q| {
+            evaluations += 1;
+            Ok([q, 1.0])
+        },
+        &Options::standard(),
+        &mut work,
+        &mut [],
+        &mut flows,
+    )
+    .unwrap();
+    assert_eq!(flows.map(f64::to_bits), [f64::MIN_POSITIVE.to_bits()]);
+    assert_eq!(stats.iterations, 3);
+    assert_eq!(evaluations, 3);
+    assert_eq!(stats.change.to_bits(), 0.0_f64.to_bits());
+}

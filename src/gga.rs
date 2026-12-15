@@ -356,7 +356,7 @@ mod mutation_tests {
 
 #[cfg(test)]
 mod remaining_mutation_tests {
-    use super::assemble;
+    use super::{assemble, slopes};
     use crate::{FixedHead, Junction, Network, Pipe};
 
     #[test]
@@ -387,6 +387,47 @@ mod remaining_mutation_tests {
             assemble(&net, &mut a, &mut f, &[2.0], &[3.0], &[5.0]);
             assert_eq!(a.map(f64::to_bits), [0.0_f64.to_bits()]);
             assert_eq!(f.map(f64::to_bits), [(-0.0_f64).to_bits()]);
+        }
+    }
+
+    #[test]
+    fn equal_slopes_and_signed_zero_keep_the_positive_floor() {
+        // Given equal derivatives (including signed zeros), when normalizing,
+        // then ties use the same positive floor and give exact reciprocal weights.
+        let pipes = [Pipe {
+            start: 0,
+            end: 1,
+            length: 1.0_f64,
+            diameter: 1.0,
+            roughness: 1.0,
+            minor_loss: 0.0,
+            open: true,
+        }; 2];
+        let fixed = [FixedHead { head: 0.0 }; 2];
+        let net = Network {
+            junctions: &[],
+            fixed: &fixed,
+            pipes: &pipes,
+        };
+        // Powers of two make the floor and its reciprocal exact in binary64.
+        let largest = libm::scalbn(1.0, -996);
+        let reciprocal = libm::scalbn(1.0, 1022);
+        for (g, expected) in [
+            ([0.0, -0.0], [reciprocal; 2]),
+            ([-0.0, 0.0], [reciprocal; 2]),
+            ([largest, f64::MIN_POSITIVE], [1.0 / largest, reciprocal]),
+        ] {
+            let (mut p, mut y) = ([0.0_f64; 2], [0.0_f64; 2]);
+            slopes(
+                &net,
+                &mut |k, _| Ok([0.0, g.get(k).copied().unwrap()]),
+                &[0.0; 2],
+                &mut p,
+                &mut y,
+            )
+            .unwrap();
+            assert_eq!(p.map(f64::to_bits), expected.map(f64::to_bits));
+            assert_eq!(y.map(f64::to_bits), [0.0_f64.to_bits(); 2]);
         }
     }
 }
