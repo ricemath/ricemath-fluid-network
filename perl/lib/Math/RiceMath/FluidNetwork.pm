@@ -672,7 +672,7 @@ B<Inputs:> The input domains and limits are those of L</eps_run>. Floating input
 
 B<Errors:> InvalidInput, Singular, NoConvergence, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. Singular reports a disconnected junction or failed pivot. NoConvergence reports the iteration limit.
 
-B<Example:> C<< my $model = { junctions => $net->{junctions}, reservoirs => $net->{fixed}, tanks => [], pipes => [$pipe], law => $law, pattern => [1, 1.5], pattern_step => 3600, hydraulic_step => 3600, steps => 2 }; my $results = { heads => [0, 0], flows => [0, 0], levels => [] }; eps_run_f32($model, { %{$options}, tolerance => 1e-4 }, {work => $work}, $results); >>
+B<Example:> C<< my $model = { junctions => $net->{junctions}, reservoirs => $net->{fixed}, tanks => [], pipes => [$pipe], law => $law, pattern => [1, 1.5], pattern_step => 3600, hydraulic_step => 3600, steps => 2 }; my $results = { heads => [0, 0], flows => [0, 0], levels => [] }; eps_run_f32($model, { %{$options}, tolerance => 1e-3 }, {work => $work}, $results); >>
 
 =head1 ERRORS
 
