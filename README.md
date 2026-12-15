@@ -1452,7 +1452,9 @@ No source paper or solver code was read. No design standard was read. The papers
 
 ### batch_kernel
 
-**In plain words:** Report the Rust batch implementation. Returns `"scalar"`, `"avx2"` or `"neon"`. The vector kernels need the `simd` feature and a supported processor.
+**In plain words:** Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd` feature is on and the processor has AVX2.
+
+On ARM64, the `simd` feature selects `"neon"`.
 
 ### force_scalar_kernel
 
