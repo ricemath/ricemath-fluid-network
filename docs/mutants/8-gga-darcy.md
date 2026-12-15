@@ -55,3 +55,6 @@ These tests support the code facts above; no listed mutant is claimed killed.
   at `111:31` were caught; neither run reported a timeout before interruption.
 - Neither interrupted run is a completed mutation audit; the full output is still
   needed before checking that every reported miss appears in this document.
+- The first full gate attempt stopped at the existing Excel sandbox build test's
+  ten-second subprocess timeout (`status == null`); that test then passed in
+  isolation without edits, and a cached full-gate retry was started.
