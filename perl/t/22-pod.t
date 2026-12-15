@@ -83,20 +83,34 @@ my $native          = eval { Math::RiceMath::FluidNetwork::library_path() };
 my $discovery_error = $@;
 my $explicit        = $ENV{RICEMATH_FLUIDNETWORK_LIB} || $ENV{RICEMATH_FLUID_NETWORK_LIB};
 SKIP: {
-    skip 'native library is not installed; set RICEMATH_FLUIDNETWORK_LIB', 2
+    skip 'native library is not installed; set RICEMATH_FLUIDNETWORK_LIB',
+        4 + scalar @Math::RiceMath::FluidNetwork::EXPORT_OK
         if !$native
         && !$explicit
         && ref $discovery_error
         && $discovery_error->isa('Math::RiceMath::FluidNetwork::Error::LibraryNotFound');
-    my ( $script, $script_path ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
-    print {$script} $program or croak "write SYNOPSIS: $!";
-    close $script            or croak "close SYNOPSIS: $!";
-    open my $child, '-|', $^X, "-I$lib", $script_path or croak "run SYNOPSIS: $!";
-    local $/ = undef;
-    my $output = <$child>;
-    my $closed = close $child;
-    ok( $closed, 'SYNOPSIS exits successfully' );
-    like( $output // q{}, qr{\S}msx, 'SYNOPSIS prints results' );
+    my ($setup)  = $pod =~ m{^=head1[ ]FUNCTIONS\s*\n(.*?)(?=^=head2)}msx;
+    my $shared   = join q{}, ( $setup // q{} ) =~ m{^([ \t]+[^\n]*\n)}gmsx;
+    my $examples = "use strict; use warnings;\nuse Math::RiceMath::FluidNetwork qw("
+        . join( q{ }, @Math::RiceMath::FluidNetwork::EXPORT_OK ) . ");\n";
+    for my $name (@Math::RiceMath::FluidNetwork::EXPORT_OK) {
+        my ($example) = $entries{$name} =~ m{B<Example:>[ ]C<<[ ](.*?)[ ]>>}msx;
+        ok( defined $example, "$name has a code example" );
+        $examples .= "{\n$shared\n" . ( $example // q{} ) . "\n}\n";
+    }
+    $examples .= "print qq{All function examples passed\\n};\n";
+    for my $case ( [ SYNOPSIS => $program ], [ FUNCTIONS => $examples ] ) {
+        my ( $label,  $code )        = @{$case};
+        my ( $script, $script_path ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
+        print {$script} $code or croak "write $label: $!";
+        close $script         or croak "close $label: $!";
+        open my $child, '-|', $^X, "-I$lib", $script_path or croak "run $label: $!";
+        local $/ = undef;
+        my $output = <$child>;
+        my $closed = close $child;
+        ok( $closed, "$label exits successfully" );
+        like( $output // q{}, qr{\S}msx, "$label prints results" );
+    }
 }
 done_testing;
 1;
