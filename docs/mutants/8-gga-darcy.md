@@ -42,3 +42,16 @@ checks that two fixed endpoints contribute no junction equation, and checks sign
 slopes, an exact `MIN_POSITIVE` floor, and equality with that floor.
 
 These tests support the code facts above; no listed mutant is claimed killed.
+
+## Verification so far
+
+- The five new tests pass with default features and without default features; each
+  reports less than 0.1 seconds, and clippy and formatting checks pass.
+- An initial full cargo-mutants 27.1.0 run found 504 mutations; it was interrupted
+  after 13 caught and 8 unviable outcomes because its pace exceeded the session budget.
+- A run restricted to the listed source locations, after adding the tests, was also
+  interrupted: both Colebrook mutations, both Churchill comparisons, and
+  `assemble` at `111:26` were MISSED; two additional, unlisted comparison mutations
+  at `111:31` were caught; neither run reported a timeout before interruption.
+- Neither interrupted run is a completed mutation audit; the full output is still
+  needed before checking that every reported miss appears in this document.
