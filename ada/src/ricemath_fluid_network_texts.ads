@@ -1,6 +1,9 @@
 package Ricemath_Fluid_Network_Texts
   with SPARK_Mode => On, Pure
 is
+   Code_Name           : aliased constant String := "code";
+   Header_Reason       : aliased constant String := "bad section header";
+   Before_Reason       : aliased constant String := "data before section";
    --  Library-level error strings can be used by every generic instance.
    Positive_Reason     : aliased constant String :=
      "must be finite and greater than 0";
