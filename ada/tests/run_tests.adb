@@ -73,25 +73,39 @@ procedure Run_Tests is
       procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real) is
          package Model is new Ricemath_Fluid_Network (Real);
          use Model;
-         procedure Compare (Actual, Expected : Real) is
-         begin
-            Assert (Actual = Expected, "constant differs from Rust");
-         end Compare;
       begin
-         Compare (Hw_K_Si, Real (Long_Float'(0.849)));
-         Compare (Hw_Radius_Exponent, Real (Long_Float'(0.63)));
-         Compare (Hw_Exponent, Real (Long_Float'(1.0 / 0.54)));
-         Compare (Pivot_Ulps, 1024.0);
-         Compare (Zero, 0.0);
-         Compare (One, 1.0);
-         Compare (Two, 2.0);
-         Compare (Half, 0.5);
-         Compare (Model.Pi, P);
-         Compare (Model.Epsilon, 2.0**(1 - Bits));
-         Compare (Min_Positive, 2.0**Min_Exp);
-         Compare (Max, (2.0 - 2.0**(1 - Bits)) * 2.0**Max_Exp);
-         Compare (Gravity, Real (Long_Float'(9.806_65)));
-         Compare (Real (Mantissa_Digits), Real (Bits));
+         Assert
+           (Real_Array'
+              (Hw_K_Si,
+               Hw_Radius_Exponent,
+               Hw_Exponent,
+               Pivot_Ulps,
+               Zero,
+               One,
+               Two,
+               Half,
+               Model.Pi,
+               Model.Epsilon,
+               Min_Positive,
+               Max,
+               Gravity,
+               Real (Mantissa_Digits))
+            = Real_Array'
+                (Real (Long_Float'(0.849)),
+                 Real (Long_Float'(0.63)),
+                 Real (Long_Float'(1.0 / 0.54)),
+                 1024.0,
+                 0.0,
+                 1.0,
+                 2.0,
+                 0.5,
+                 P,
+                 2.0**(1 - Bits),
+                 2.0**Min_Exp,
+                 (2.0 - 2.0**(1 - Bits)) * 2.0**Max_Exp,
+                 Real (Long_Float'(9.806_65)),
+                 Real (Bits)),
+            "constant differs from Rust");
       end Check;
       procedure Constants (Test : in out Case_Type) is
          pragma Unreferenced (Test);

@@ -33,33 +33,25 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    type Real_Array is array (Natural range <>) of Real;
    type Pair is array (Natural range 0 .. 1) of Real;
    type Triple is array (Natural range 0 .. 2) of Real;
-   type Scalar_Result (Kind : Status_Kind := Errors.Success) is record
-      case Kind is
-         when Errors.Success =>
-            Value : Real;
+   generic
+      type Value_Type is private;
+   package Results is
+      type Result (Kind : Status_Kind := Errors.Success) is record
+         case Kind is
+            when Errors.Success =>
+               Value : Value_Type;
 
-         when others =>
-            Error : Error_Status (Kind);
-      end case;
-   end record;
-   type Pair_Result (Kind : Status_Kind := Errors.Success) is record
-      case Kind is
-         when Errors.Success =>
-            Value : Pair;
-
-         when others =>
-            Error : Error_Status (Kind);
-      end case;
-   end record;
-   type Triple_Result (Kind : Status_Kind := Errors.Success) is record
-      case Kind is
-         when Errors.Success =>
-            Value : Triple;
-
-         when others =>
-            Error : Error_Status (Kind);
-      end case;
-   end record;
+            when others =>
+               Error : Error_Status (Kind);
+         end case;
+      end record;
+   end Results;
+   package Scalars is new Results (Real);
+   package Pairs is new Results (Pair);
+   package Triples is new Results (Triple);
+   subtype Scalar_Result is Scalars.Result;
+   subtype Pair_Result is Pairs.Result;
+   subtype Triple_Result is Triples.Result;
    type Junction is record
       Elevation, Demand : Real;
    end record;
