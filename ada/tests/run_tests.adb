@@ -93,6 +93,7 @@ procedure Run_Tests is
       Other : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
       Total : Natural := 0;
       Wrong : Boolean := False;
+      Offset : Real := 0.0;
       use Model;
       procedure Near (Actual, Expected : Real);
       procedure Near (Actual, Expected : Real) is
@@ -111,7 +112,8 @@ procedure Run_Tests is
          if Wrong then
             return (Success, 0.0);
          elsif Want = "-" then
-            return (Success, Real (Number (Row.Data (4), Row.Line).Value));
+            return
+              (Success, Real (Number (Row.Data (4), Row.Line).Value) + Offset);
          elsif Want = "NoValue" then
             return (No_Value, (No_Value, Reason));
          elsif Want = "Singular" then
@@ -151,7 +153,10 @@ procedure Run_Tests is
          Parts : constant Fields.Vector := Split ("a,,", ',');
       begin
          --  Given fixture files, when read, counts match the Go copy.
-         Assert (Table.Rows.Length = Other.Rows.Length, "Go row count");
+         Assert
+           (Table.Rows.Length = 1432
+            and then Table.Rows.Length = Other.Rows.Length,
+            "Go TestFixtureTables row count");
          Assert (Number ("nan", 1).Kind = Not_A_Number, "NaN");
          Assert (Number ("inf", 1).Kind = Positive_Infinity, "infinity");
          Assert (Number ("-inf", 1).Kind = Negative_Infinity, "-infinity");
@@ -162,10 +167,19 @@ procedure Run_Tests is
          Reject ("bad", "line 7: bad number");
          Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
          Ada.Text_IO.Put_Line (File, "# comment");
-         Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
+         Ada.Text_IO.Put_Line
+           (File, "function" & ASCII.HT & "args" & ASCII.HT & "error"
+            & ASCII.HT & "o" & ASCII.HT & "scale" & ASCII.HT & "k"
+            & ASCII.HT & "x" & ASCII.HT & "mono" & ASCII.HT & "group");
          Ada.Text_IO.Put_Line (File, "short");
          Ada.Text_IO.Close (File);
          Reject ("target/ada/bad.tsv", "line 3: row width");
+         --  Given a bad header, when read, then its source line is named.
+         Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
+         Ada.Text_IO.Put_Line (File, "# comment");
+         Ada.Text_IO.Put_Line (File, "wrong");
+         Ada.Text_IO.Close (File);
+         Reject ("target/ada/bad.tsv", "line 2: column names");
       end Reader_Checks;
    begin
       Reader_Checks;
@@ -203,6 +217,17 @@ procedure Run_Tests is
         (2, (3, Split ("probe,-,-,0,1,16,-,down,g", ',')));
       Total := Replay (Table, "probe", Oracle'Access);
       Assert (Total = 2, "route P accepts descending group");
+      --  Given a row bound, when replayed, its boundary is inclusive.
+      Table.Rows.Set_Length (1);
+      Table.Rows.Replace_Element
+        (1, (2, Split ("probe,-,-,0,1,16,-,-,-", ',')));
+      Offset := 16.0 * Epsilon;
+      Total := Replay (Table, "probe", Oracle'Access);
+      Assert (Total = 1, "inclusive fixture bound");
+      Offset := 17.0 * Epsilon;
+      Reject ("probe,-,-,0,1,16,-,-,-", "line 2: route O");
+      Offset := 0.0;
+      Reject ("probe,-", "line 2: row width");
    end Check_Fixtures;
    procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture);
    procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
