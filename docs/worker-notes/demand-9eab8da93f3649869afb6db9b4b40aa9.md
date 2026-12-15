@@ -17,3 +17,4 @@ The gate rerun uses a writable cache under target; all SIMD and no_std checks pa
 The gate rerun uses a writable cache under target; all SIMD and no_std checks passed in the prior run.
 The gate rerun uses a writable cache under target; all SIMD and no_std checks passed in the prior run.
 The gate passed Go lint, race tests, and cross builds, then the launcher-provided git command did not produce a tar archive for the isolated-module check. I am checking the system git executable for the read-only archive operation.
+The full gate is running with system tools first on PATH and a writable cache; the prior run passed through Go cross builds.
