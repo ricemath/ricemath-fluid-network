@@ -29,3 +29,4 @@ The complete gate rerun uses writable XDG and npm caches and system git; the foc
 The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
 The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
 The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
+The run passed every stage before Wine, which failed on read-only /run/user/1000. I made the gate default to writable checkout caches, copy the current Go tree directly, and give Wine a private runtime directory. I will now run plain tools/gate.sh with no environment overrides.
