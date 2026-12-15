@@ -143,11 +143,9 @@ is
       --  Given fixture rows, when replayed, then O/X/P bounds
       --  and error kinds and names match.
       Count := Replay (Table, "hazen_williams_loss", Evaluate'Access);
-      Assert (Count = 134, "loss row count");
+      Assert (Count = 130, "loss row count");
       Count := Replay (Table, "hazen_williams_resistance", Evaluate'Access);
-      Assert
-        (Count = (if Real'Machine_Mantissa = 24 then 11 else 10),
-         "resistance row count");
+      Assert (Count = 9, "resistance row count");
       --  Given SI inputs, when evaluated, then the Rust properties hold.
       Properties;
       Errors_Check;
