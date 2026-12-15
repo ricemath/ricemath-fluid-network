@@ -8,6 +8,7 @@ with AUnit.Assertions;
 with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
 with Fixture_Checks;
+with Demand_Checks;
 
 procedure Run_Tests with SPARK_Mode => Off is
    --  Tests compare floating point constants at both precisions.
@@ -82,9 +83,13 @@ procedure Run_Tests with SPARK_Mode => Off is
       procedure Test_F64 is new Check (Long_Float);
       package Fixtures_F32 is new Fixture_Checks (Float);
       package Fixtures_F64 is new Fixture_Checks (Long_Float);
+      package Demand_F32 is new Demand_Checks (Float);
+      package Demand_F64 is new Demand_Checks (Long_Float);
    begin
       Fixtures_F32.Run;
       Fixtures_F64.Run;
+      Demand_F32.Run;
+      Demand_F64.Run;
       Test_F32 (24, -126, 127, 16#3.243F6C#);
       Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
    end Verify;
