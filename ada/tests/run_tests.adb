@@ -127,12 +127,10 @@ procedure Run_Tests is
       procedure Reject (Text, Expected : String);
       procedure Reject (Text, Expected : String) is
          Parts : constant Fields.Vector := Split (Text, ',');
-         N     : Numeric;
          Got   : Natural;
       begin
          if Text = "bad" then
-            N := Number (Text, 7);
-            Assert (N.Kind = Missing, "bad number accepted");
+            Assert (Number (Text, 7).Kind = Missing, "bad number accepted");
          elsif Parts.Length = 1 then
             Table := Read (Text);
          else

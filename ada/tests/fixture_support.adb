@@ -169,7 +169,8 @@ is
                     when Parse         => "Parse:" & Decimal (Got.Error.Line),
                     when Singular      => "Singular",
                     when No_Value      => "NoValue",
-                    when others        => "-");
+                    when Success       => "-",
+                    when others        => "");
             begin
                Need (Row.Line, Row.Data (3) = Want, "error differs");
                if Got.Kind = Model.Errors.Success then

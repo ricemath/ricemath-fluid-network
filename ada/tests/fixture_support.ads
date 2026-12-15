@@ -24,7 +24,6 @@ package Fixture_Support with SPARK_Mode => Off is
       Kind  : Number_Kind;
       Value : Long_Float := 0.0;
    end record;
-   --  Nonfinite tokens stay tagged, so Ada validity checks remain enabled.
    function Number (Text : String; Line : Positive) return Numeric;
    function Split (Text : String; Separator : Character) return Fields.Vector;
    function Read (Path : String) return Fixture_Table;
