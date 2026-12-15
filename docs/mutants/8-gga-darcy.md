@@ -58,3 +58,6 @@ These tests support the code facts above; no listed mutant is claimed killed.
 - The first full gate attempt stopped at the existing Excel sandbox build test's
   ten-second subprocess timeout (`status == null`); that test then passed in
   isolation without edits, and a cached full-gate retry was started.
+- The cached gate retry passed Rust, no_std, Go, C, Python, WebAssembly,
+  and Perl checks, then was interrupted during MATLAB checks to preserve the
+  session handoff; no complete `GATE GREEN` result was obtained.
