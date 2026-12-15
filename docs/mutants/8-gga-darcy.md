@@ -27,7 +27,7 @@ Locations below refer to the production source, whose lines are unchanged by thi
 | Location | Mutation | Evidence and missing argument |
 |---|---|---|
 | `src/darcy.rs:273:14`, `colebrook_friction_factor` | `\|\|` to `&&` | This changes the rejection when Newton exits without `done` but with positive `w` and `y`; sampled convergence does not prove that such an exit is unreachable for every accepted float. |
-| `src/darcy.rs:273:79`, `colebrook_friction_factor` | `\|\|` to `&&` | This can suppress rejection of failed convergence or nonpositive `w` when `y` is positive, so a universal reachability argument or a distinguishing input is still needed. |
+| `src/darcy.rs:273:79`, `colebrook_friction_factor` | `\|\|` to `&&` | Operator precedence preserves `!done` but changes rejection after convergence to require both nonpositive `w` and nonpositive `y`, so positivity of both final values needs a universal argument or a distinguishing input. |
 
 The earlier report `docs/mutants/7-gga-darcy.md` includes these two in its equivalent
 count, but its sampled convergence evidence is not a proof of equivalence.
