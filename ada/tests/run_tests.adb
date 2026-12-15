@@ -7,8 +7,10 @@ with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
+with Fixture_Checks;
 
-procedure Run_Tests is
+procedure Run_Tests with SPARK_Mode => Off is
+   --  Tests compare floating point constants at both precisions.
    generic
       type Real is digits <>;
    procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real);
@@ -78,7 +80,11 @@ procedure Run_Tests is
       pragma Unreferenced (Test);
       procedure Test_F32 is new Check (Float);
       procedure Test_F64 is new Check (Long_Float);
+      package Fixtures_F32 is new Fixture_Checks (Float);
+      package Fixtures_F64 is new Fixture_Checks (Long_Float);
    begin
+      Fixtures_F32.Run;
+      Fixtures_F64.Run;
       Test_F32 (24, -126, 127, 16#3.243F6C#);
       Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
    end Verify;

@@ -1,0 +1,35 @@
+with Ada.Containers.Indefinite_Vectors;
+with Ricemath_Fluid_Network;
+
+generic
+   type Real is digits <>;
+package Fixture_Support with SPARK_Mode => Off is
+   --  Test support parses and compares floating point fixture values.
+   package Model is new Ricemath_Fluid_Network (Real);
+   package Fields is new Ada.Containers.Indefinite_Vectors (Positive, String);
+   type Fixture_Row is record
+      Line : Positive;
+      Data : Fields.Vector;
+   end record;
+   package Row_Lists is new
+     Ada.Containers.Indefinite_Vectors (Positive, Fixture_Row);
+   subtype Fixture_Table is Row_Lists.Vector;
+   Fixture_Error : exception;
+   type Number_Kind is
+     (Finite, Not_A_Number, Positive_Infinity, Negative_Infinity, Missing);
+   type Numeric is record
+      Kind  : Number_Kind;
+      Value : Long_Float := 0.0;
+   end record;
+   function Number (Text : String; Line : Positive) return Numeric;
+   function Split (Text : String; Separator : Character) return Fields.Vector;
+   Width         : constant := 9;
+   Columns       : constant String :=
+     "function,args,error,o,scale,k,x,mono,group";
+   function Read (Path : String) return Fixture_Table;
+   type Evaluator is
+     not null access function (Row : Fixture_Row) return Model.Scalar_Result;
+   function Replay
+     (Table : Fixture_Table; Name : String; Evaluate : Evaluator)
+      return Natural;
+end Fixture_Support;

@@ -1,9 +1,10 @@
+with Ada.Numerics.Generic_Elementary_Functions;
 with Ricemath_Fluid_Network_Errors;
 
 generic
    type Real is digits <>;
 package Ricemath_Fluid_Network with SPARK_Mode => Off is
-   --  Floating point values follow the Rust rounding and operation order.
+   --  Arithmetic keeps Rust order; elementary functions use native math.
    package Errors renames Ricemath_Fluid_Network_Errors;
    subtype Status_Kind is Errors.Status_Kind;
    subtype Error_Status is Errors.Error_Status;
@@ -29,6 +30,31 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    Min_Positive       : constant Real :=
      Real (Real'Machine_Radix)**(Real'Machine_Emin - 1);
    Mantissa_Digits    : constant Positive := Real'Machine_Mantissa;
+   --  Elementary functions require inputs in their real domains.
+   package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
+   function From_F64 (Value : Long_Float) return Real
+   is (Real (Value));
+   function To_F64 (Value : Real) return Long_Float
+   is (Long_Float (Value));
+   function Absolute (Value : Real) return Real
+   is (abs Value);
+   function Sqrt (Value : Real) return Real renames Math.Sqrt;
+   function Powf (Value, Power : Real) return Real renames Math."**";
+   function Ln (Value : Real) return Real renames Math.Log;
+   function Ln_1p (Value : Real) return Real
+   is (declare
+         Sum : constant Real := 1.0 + Value;
+       begin
+         (if Sum = 1.0
+          then Value
+          else Math.Log (Sum) * (Value / (Sum - 1.0))));
+   function Log10 (Value : Real) return Real
+   is (Math.Log (Value, 10.0));
+   function Exp (Value : Real) return Real renames Math.Exp;
+   function Floor (Value : Real) return Real
+   is (Real'Floor (Value));
+   function Is_Finite (Value : Real) return Boolean
+   is (Value'Valid);
    type Real_Array is array (Natural range <>) of Real;
    type Pair is array (Natural range 0 .. 1) of Real;
    type Triple is array (Natural range 0 .. 2) of Real;
