@@ -4,7 +4,7 @@ with Ricemath_Fluid_Network_Errors;
 generic
    type Real is digits <>;
 package Ricemath_Fluid_Network with SPARK_Mode => Off is
-   --  Floating point values follow the Rust rounding and operation order.
+   --  Arithmetic keeps Rust order; elementary functions use native math.
    package Errors renames Ricemath_Fluid_Network_Errors;
    subtype Status_Kind is Errors.Status_Kind;
    subtype Error_Status is Errors.Error_Status;

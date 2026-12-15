@@ -9,7 +9,8 @@ with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
 with Fixture_Checks;
 
-procedure Run_Tests is
+procedure Run_Tests with SPARK_Mode => Off is
+   --  Tests compare floating point constants at both precisions.
    generic
       type Real is digits <>;
    procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real);

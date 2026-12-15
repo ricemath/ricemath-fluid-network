@@ -121,6 +121,10 @@ is
       Ada.Text_IO.Put_Line (File, "wrong");
       Ada.Text_IO.Close (File);
       Reject ("target/ada/bad.tsv", "line 2: column names");
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
+      Ada.Text_IO.Put_Line (File, "# no header");
+      Ada.Text_IO.Close (File);
+      Reject ("target/ada/bad.tsv", "line 1: missing header");
    end Reader_Checks;
    procedure Run is
    begin
