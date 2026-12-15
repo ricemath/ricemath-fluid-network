@@ -24,3 +24,4 @@ System git fixed the isolated Go archive check. Go, C, and Python checks passed;
 - 2026-12-15T00:38:41Z launcher: no commit for 60 s; 911 s elapsed. Files changed so far: docs/worker-notes/demand-9eab8da93f3649869afb6db9b4b40aa9.md, src/batch.rs, tests/batch.rs, tests/gate_simd.mjs, tools/gate.sh.
 The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
 The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
+The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
