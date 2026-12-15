@@ -403,7 +403,7 @@ step "Ada: AUnit tests for Float and Long_Float"
 mkdir -p target/ada
 ada_tests_gpr="$PWD/target/ada/tests.gpr"
 printf '%s\n' 'with "aunit";' "with \"$PWD/ada/ricemath_fluid_network.gpr\";" \
-  'project Tests is' "   for Source_Dirs use (\"$PWD/ada/tests\");" \
+  'project Tests is' "   for Source_Dirs use (\"$PWD/ada/tests\", \"$PWD/ada/examples\");" \
   "   for Object_Dir use \"$PWD/target/ada/tests/obj\";" \
   "   for Exec_Dir use \"$PWD/target/ada/tests/bin\";" '   for Main use ("run_tests.adb");' \
   '   package Compiler renames Ricemath_Fluid_Network.Compiler;' 'end Tests;' > "$ada_tests_gpr"
