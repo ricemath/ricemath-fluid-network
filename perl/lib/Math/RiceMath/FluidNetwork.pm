@@ -165,7 +165,7 @@ Tells you how much water leaves through an emitter, such as a nozzle or a leak, 
 
 =head2 emitter_flow_f32
 
-Single precision form of L</emitter_flow>. B<Call:> C<emitter_flow_f32($coefficient, $exponent, $pressure)>. B<Inputs:> See L</emitter_flow>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</emitter_flow>. B<Example:> C<< my $r = emitter_flow_f32(0.5, 0.5, 20); >>
+Single precision form of L</emitter_flow>. B<Call:> C<emitter_flow_f32($coefficient, $exponent, $pressure)>. B<Inputs:> See L</emitter_flow>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</emitter_flow>. B<Example:> C<< my $r = emitter_flow_f32(0.5, 0.5, 20); >>
 
 =head2 pressure_demand
 
@@ -173,7 +173,7 @@ Tells you how much water a node can give when the pressure is low. The node give
 
 =head2 pressure_demand_f32
 
-Single precision form of L</pressure_demand>. B<Call:> C<pressure_demand_f32($required, $p_min, $p_required, $pressure, $exponent)>. B<Inputs:> See L</pressure_demand>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</pressure_demand>. B<Example:> C<< my $r = pressure_demand_f32(0.01, 0, 20, 10, 0.5); >>
+Single precision form of L</pressure_demand>. B<Call:> C<pressure_demand_f32($required, $p_min, $p_required, $pressure, $exponent)>. B<Inputs:> See L</pressure_demand>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pressure_demand>. B<Example:> C<< my $r = pressure_demand_f32(0.01, 0, 20, 10, 0.5); >>
 
 =head2 ldlt_solve
 
@@ -181,7 +181,7 @@ Solves a symmetric positive definite linear system in place. B<Call:> C<ldlt_sol
 
 =head2 ldlt_solve_f32
 
-Single precision form of L</ldlt_solve>. B<Call:> C<ldlt_solve_f32($a, $b)>. B<Inputs:> See L</ldlt_solve>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</ldlt_solve>. B<Example:> C<< my $a = [4, 1, 1, 3]; my $b = [1, 2]; ldlt_solve_f32($a, $b); >>
+Single precision form of L</ldlt_solve>. B<Call:> C<ldlt_solve_f32($a, $b)>. B<Inputs:> See L</ldlt_solve>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</ldlt_solve>. B<Example:> C<< my $a = [4, 1, 1, 3]; my $b = [1, 2]; ldlt_solve_f32($a, $b); >>
 
 =head2 work_len
 
@@ -189,7 +189,7 @@ Tells you how many values the work buffer of a network solve must hold. Use it b
 
 =head2 work_len_f32
 
-Single precision form of L</work_len>. B<Call:> C<work_len_f32($junctions, $pipes)>. B<Inputs:> See L</work_len>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</work_len>. B<Example:> C<< printf "work_len_f32=%d\n", work_len_f32( 3, 2 ); >>
+Single precision form of L</work_len>. B<Call:> C<work_len_f32($junctions, $pipes)>. B<Inputs:> See L</work_len>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</work_len>. B<Example:> C<< printf "work_len_f32=%d\n", work_len_f32( 3, 2 ); >>
 
 =head2 check_slices
 
@@ -197,7 +197,7 @@ Checks that your buffers have the right sizes for a network solve. Use it to fin
 
 =head2 check_slices_f32
 
-Single precision form of L</check_slices>. B<Call:> C<check_slices_f32($net, $work, $heads, $flows)>. B<Inputs:> See L</check_slices>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</check_slices>. B<Example:> C<< check_slices_f32($net, $work, $heads, $flows); >>
+Single precision form of L</check_slices>. B<Call:> C<check_slices_f32($net, $work, $heads, $flows)>. B<Inputs:> See L</check_slices>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</check_slices>. B<Example:> C<< check_slices_f32($net, $work, $heads, $flows); >>
 
 =head2 reynolds
 
@@ -205,7 +205,7 @@ Tells you if the flow in a full pipe is smooth or turbulent. A small value means
 
 =head2 reynolds_f32
 
-Single precision form of L</reynolds>. B<Call:> C<reynolds_f32($q, $diameter, $viscosity)>. B<Inputs:> See L</reynolds>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</reynolds>. B<Example:> C<< printf "re=%.6f\n", reynolds_f32(0.05, 0.3, 1e-6); >>
+Single precision form of L</reynolds>. B<Call:> C<reynolds_f32($q, $diameter, $viscosity)>. B<Inputs:> See L</reynolds>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</reynolds>. B<Example:> C<< printf "re=%.6f\n", reynolds_f32(0.05, 0.3, 1e-6); >>
 
 =head2 darcy_friction_factor
 
@@ -213,7 +213,7 @@ Tells you how much the pipe wall resists the flow. You need it when you want the
 
 =head2 darcy_friction_factor_f32
 
-Single precision form of L</darcy_friction_factor>. B<Call:> C<darcy_friction_factor_f32($re, $rel_roughness)>. B<Inputs:> See L</darcy_friction_factor>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</darcy_friction_factor>. B<Example:> C<< printf "f=%.6f\n", darcy_friction_factor_f32(200000, 0.0005); >>
+Single precision form of L</darcy_friction_factor>. B<Call:> C<darcy_friction_factor_f32($re, $rel_roughness)>. B<Inputs:> See L</darcy_friction_factor>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</darcy_friction_factor>. B<Example:> C<< printf "f=%.6f\n", darcy_friction_factor_f32(200000, 0.0005); >>
 
 =head2 darcy_weisbach_loss
 
@@ -221,7 +221,7 @@ Tells you how much head the water loses in a pipe, when you know the wall roughn
 
 =head2 darcy_weisbach_loss_f32
 
-Single precision form of L</darcy_weisbach_loss>. B<Call:> C<darcy_weisbach_loss_f32($q, $length, $diameter, $roughness, $viscosity)>. B<Inputs:> See L</darcy_weisbach_loss>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</darcy_weisbach_loss>. B<Example:> C<< my $r = darcy_weisbach_loss_f32(0.05, 100, 0.3, 0.00015, 1e-6); >>
+Single precision form of L</darcy_weisbach_loss>. B<Call:> C<darcy_weisbach_loss_f32($q, $length, $diameter, $roughness, $viscosity)>. B<Inputs:> See L</darcy_weisbach_loss>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</darcy_weisbach_loss>. B<Example:> C<< my $r = darcy_weisbach_loss_f32(0.05, 100, 0.3, 0.00015, 1e-6); >>
 
 =head2 colebrook_friction_factor
 
@@ -229,7 +229,7 @@ Finds the Colebrook friction factor and its slope with respect to Reynolds numbe
 
 =head2 colebrook_friction_factor_f32
 
-Single precision form of L</colebrook_friction_factor>. B<Call:> C<colebrook_friction_factor_f32($re, $rel_roughness)>. B<Inputs:> See L</colebrook_friction_factor>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</colebrook_friction_factor>. B<Example:> C<< my $r = colebrook_friction_factor_f32(1e5, 0.0005); >>
+Single precision form of L</colebrook_friction_factor>. B<Call:> C<colebrook_friction_factor_f32($re, $rel_roughness)>. B<Inputs:> See L</colebrook_friction_factor>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</colebrook_friction_factor>. B<Example:> C<< my $r = colebrook_friction_factor_f32(1e5, 0.0005); >>
 
 =head2 churchill_friction_factor
 
@@ -237,7 +237,7 @@ Finds the Churchill friction factor. B<Call:> C<churchill_friction_factor($re, $
 
 =head2 churchill_friction_factor_f32
 
-Single precision form of L</churchill_friction_factor>. B<Call:> C<churchill_friction_factor_f32($re, $rel_roughness)>. B<Inputs:> See L</churchill_friction_factor>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</churchill_friction_factor>. B<Example:> C<< my $f = churchill_friction_factor_f32(1e5, 0.0005); >>
+Single precision form of L</churchill_friction_factor>. B<Call:> C<churchill_friction_factor_f32($re, $rel_roughness)>. B<Inputs:> See L</churchill_friction_factor>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</churchill_friction_factor>. B<Example:> C<< my $f = churchill_friction_factor_f32(1e5, 0.0005); >>
 
 =head2 haaland_friction_factor
 
@@ -245,7 +245,7 @@ Estimates the turbulent friction factor with the Haaland formula. B<Call:> C<haa
 
 =head2 haaland_friction_factor_f32
 
-Single precision form of L</haaland_friction_factor>. B<Call:> C<haaland_friction_factor_f32($re, $rel_roughness)>. B<Inputs:> See L</haaland_friction_factor>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</haaland_friction_factor>. B<Example:> C<< my $f = haaland_friction_factor_f32(1e5, 0.0005); >>
+Single precision form of L</haaland_friction_factor>. B<Call:> C<haaland_friction_factor_f32($re, $rel_roughness)>. B<Inputs:> See L</haaland_friction_factor>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</haaland_friction_factor>. B<Example:> C<< my $f = haaland_friction_factor_f32(1e5, 0.0005); >>
 
 =head2 gga_solve
 
@@ -253,7 +253,7 @@ Finds the head at each junction and the flow in each pipe of a network, for one 
 
 =head2 gga_solve_f32
 
-Single precision form of L</gga_solve>. B<Call:> C<gga_solve_f32($net, $loss, $options, $work, $heads, $flows)>. B<Inputs:> See L</gga_solve>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</gga_solve>. B<Example:> C<< my $stats = gga_solve_f32($net, sub { pipe_loss($law, $net->{pipes}[$_[0]], $_[1]) }, $options, $work, $heads, $flows); >>
+Single precision form of L</gga_solve>. B<Call:> C<gga_solve_f32($net, $loss, $options, $work, $heads, $flows)>. B<Inputs:> See L</gga_solve>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</gga_solve>. B<Example:> C<< my $stats = gga_solve_f32($net, sub { pipe_loss($law, $net->{pipes}[$_[0]], $_[1]) }, $options, $work, $heads, $flows); >>
 
 =head2 hazen_williams_resistance
 
@@ -261,7 +261,7 @@ Gives one number that describes how much a pipe resists the flow. You need it wh
 
 =head2 hazen_williams_resistance_f32
 
-Single precision form of L</hazen_williams_resistance>. B<Call:> C<hazen_williams_resistance_f32($length, $diameter, $c)>. B<Inputs:> See L</hazen_williams_resistance>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</hazen_williams_resistance>. B<Example:> C<< printf "resistance=%.6f\n", hazen_williams_resistance_f32(100, 0.3, 130); >>
+Single precision form of L</hazen_williams_resistance>. B<Call:> C<hazen_williams_resistance_f32($length, $diameter, $c)>. B<Inputs:> See L</hazen_williams_resistance>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</hazen_williams_resistance>. B<Example:> C<< printf "resistance=%.6f\n", hazen_williams_resistance_f32(100, 0.3, 130); >>
 
 =head2 hazen_williams_loss
 
@@ -269,7 +269,7 @@ Tells you how much head the water loses in a pipe at a given flow, when you know
 
 =head2 hazen_williams_loss_f32
 
-Single precision form of L</hazen_williams_loss>. B<Call:> C<hazen_williams_loss_f32($q, $length, $diameter, $c)>. B<Inputs:> See L</hazen_williams_loss>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</hazen_williams_loss>. B<Example:> C<< my $r = hazen_williams_loss_f32(0.05, 100, 0.3, 130); >>
+Single precision form of L</hazen_williams_loss>. B<Call:> C<hazen_williams_loss_f32($q, $length, $diameter, $c)>. B<Inputs:> See L</hazen_williams_loss>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</hazen_williams_loss>. B<Example:> C<< my $r = hazen_williams_loss_f32(0.05, 100, 0.3, 130); >>
 
 =head2 inp_counts
 
@@ -277,7 +277,7 @@ Counts the nodes and pipes in the text of a network file. You need it to know ho
 
 =head2 inp_counts_f32
 
-Single precision form of L</inp_counts>. B<Call:> C<inp_counts_f32($text)>. B<Inputs:> See L</inp_counts>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</inp_counts>. B<Example:> C<< my $counts = inp_counts_f32("[JUNCTIONS]\nJ1 10 0.5\n"); >>
+Single precision form of L</inp_counts>. B<Call:> C<inp_counts_f32($text)>. B<Inputs:> See L</inp_counts>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_counts>. B<Example:> C<< my $counts = inp_counts_f32("[JUNCTIONS]\nJ1 10 0.5\n"); >>
 
 =head2 inp_read
 
@@ -285,7 +285,7 @@ Reads a network from the text of a network file into your buffers. Use it to loa
 
 =head2 inp_read_f32
 
-Single precision form of L</inp_read>. B<Call:> C<inp_read_f32($text, $tables)>. B<Inputs:> See L</inp_read>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</inp_read>. B<Example:> C<< my $tables = { junction_ids => [undef], junctions => [{}], reservoir_ids => [], reservoirs => [], tank_ids => [], tanks => [], pipe_ids => [], pipes => [] }; my $opts = inp_read_f32("[JUNCTIONS]\nJ1 10 0.5\n", $tables); >>
+Single precision form of L</inp_read>. B<Call:> C<inp_read_f32($text, $tables)>. B<Inputs:> See L</inp_read>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_read>. B<Example:> C<< my $tables = { junction_ids => [undef], junctions => [{}], reservoir_ids => [], reservoirs => [], tank_ids => [], tanks => [], pipe_ids => [], pipes => [] }; my $opts = inp_read_f32("[JUNCTIONS]\nJ1 10 0.5\n", $tables); >>
 
 =head2 flow_unit_factor
 
@@ -293,7 +293,7 @@ Gives the number that turns a flow in a file unit into m^3/s. You need it becaus
 
 =head2 flow_unit_factor_f32
 
-Single precision form of L</flow_unit_factor>. B<Call:> C<flow_unit_factor_f32($units)>. B<Inputs:> See L</flow_unit_factor>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</flow_unit_factor>. B<Example:> C<< printf "factor=%.6f\n", flow_unit_factor_f32(5); >>
+Single precision form of L</flow_unit_factor>. B<Call:> C<flow_unit_factor_f32($units)>. B<Inputs:> See L</flow_unit_factor>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</flow_unit_factor>. B<Example:> C<< printf "factor=%.6f\n", flow_unit_factor_f32(5); >>
 
 =head2 manning_loss
 
@@ -301,7 +301,7 @@ Tells you how much head the water loses in a full pipe, when you know the Mannin
 
 =head2 manning_loss_f32
 
-Single precision form of L</manning_loss>. B<Call:> C<manning_loss_f32($q, $length, $diameter, $n)>. B<Inputs:> See L</manning_loss>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</manning_loss>. B<Example:> C<< my $r = manning_loss_f32(0.05, 100, 0.3, 0.013); >>
+Single precision form of L</manning_loss>. B<Call:> C<manning_loss_f32($q, $length, $diameter, $n)>. B<Inputs:> See L</manning_loss>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</manning_loss>. B<Example:> C<< my $r = manning_loss_f32(0.05, 100, 0.3, 0.013); >>
 
 =head2 minor_loss
 
@@ -309,7 +309,7 @@ Tells you how much head the water loses in a fitting, such as a bend or a valve.
 
 =head2 minor_loss_f32
 
-Single precision form of L</minor_loss>. B<Call:> C<minor_loss_f32($q, $diameter, $k)>. B<Inputs:> See L</minor_loss>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</minor_loss>. B<Example:> C<< my $r = minor_loss_f32(0.05, 0.3, 2.5); >>
+Single precision form of L</minor_loss>. B<Call:> C<minor_loss_f32($q, $diameter, $k)>. B<Inputs:> See L</minor_loss>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</minor_loss>. B<Example:> C<< my $r = minor_loss_f32(0.05, 0.3, 2.5); >>
 
 =head2 pipe_loss
 
@@ -317,7 +317,7 @@ Tells you the total head loss of one pipe, with its fittings, by the law that yo
 
 =head2 pipe_loss_f32
 
-Single precision form of L</pipe_loss>. B<Call:> C<pipe_loss_f32($law, $pipe, $q)>. B<Inputs:> See L</pipe_loss>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</pipe_loss>. B<Example:> C<< my $r = pipe_loss_f32($law, $pipe, 0.05); >>
+Single precision form of L</pipe_loss>. B<Call:> C<pipe_loss_f32($law, $pipe, $q)>. B<Inputs:> See L</pipe_loss>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pipe_loss>. B<Example:> C<< my $r = pipe_loss_f32($law, $pipe, 0.05); >>
 
 =head2 pump_curve_one_point
 
@@ -325,7 +325,7 @@ Builds a pump curve from one design point. Use it when you know only the flow an
 
 =head2 pump_curve_one_point_f32
 
-Single precision form of L</pump_curve_one_point>. B<Call:> C<pump_curve_one_point_f32($flow, $head)>. B<Inputs:> See L</pump_curve_one_point>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</pump_curve_one_point>. B<Example:> C<< my $r = pump_curve_one_point_f32(0.02, 30); >>
+Single precision form of L</pump_curve_one_point>. B<Call:> C<pump_curve_one_point_f32($flow, $head)>. B<Inputs:> See L</pump_curve_one_point>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pump_curve_one_point>. B<Example:> C<< my $r = pump_curve_one_point_f32(0.02, 30); >>
 
 =head2 pump_curve_three_points
 
@@ -333,7 +333,7 @@ Builds a pump curve from three measured points. Use it when you have a no-flow p
 
 =head2 pump_curve_three_points_f32
 
-Single precision form of L</pump_curve_three_points>. B<Call:> C<pump_curve_three_points_f32($points)>. B<Inputs:> See L</pump_curve_three_points>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</pump_curve_three_points>. B<Example:> C<< my $r = pump_curve_three_points_f32([ [ 0, 40 ], [ 0.02, 30 ], [ 0.04, 12 ] ]); >>
+Single precision form of L</pump_curve_three_points>. B<Call:> C<pump_curve_three_points_f32($points)>. B<Inputs:> See L</pump_curve_three_points>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pump_curve_three_points>. B<Example:> C<< my $r = pump_curve_three_points_f32([ [ 0, 40 ], [ 0.02, 30 ], [ 0.04, 12 ] ]); >>
 
 =head2 pump_gain
 
@@ -341,7 +341,7 @@ Tells you how much head a pump adds at a given flow and speed. You need it to pu
 
 =head2 pump_gain_f32
 
-Single precision form of L</pump_gain>. B<Call:> C<pump_gain_f32($curve, $speed, $q)>. B<Inputs:> See L</pump_gain>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</pump_gain>. B<Example:> C<< my $r = pump_gain_f32([ 40, 25000, 2 ], 1, 0.02); >>
+Single precision form of L</pump_gain>. B<Call:> C<pump_gain_f32($curve, $speed, $q)>. B<Inputs:> See L</pump_gain>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pump_gain>. B<Example:> C<< my $r = pump_gain_f32([ 40, 25000, 2 ], 1, 0.02); >>
 
 =head2 pump_flow_at_head
 
@@ -349,7 +349,7 @@ Finds pump flow and its slope from a head. B<Call:> C<pump_flow_at_head($curve, 
 
 =head2 pump_flow_at_head_f32
 
-Single precision form of L</pump_flow_at_head>. B<Call:> C<pump_flow_at_head_f32($curve, $speed, $head)>. B<Inputs:> See L</pump_flow_at_head>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</pump_flow_at_head>. B<Example:> C<< my $r = pump_flow_at_head_f32([40, 25000, 2], 1, 30); >>
+Single precision form of L</pump_flow_at_head>. B<Call:> C<pump_flow_at_head_f32($curve, $speed, $head)>. B<Inputs:> See L</pump_flow_at_head>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pump_flow_at_head>. B<Example:> C<< my $r = pump_flow_at_head_f32([40, 25000, 2], 1, 30); >>
 
 =head2 tank_area
 
@@ -357,7 +357,7 @@ Tells you the floor area of a round tank. You need it to turn a flow into a chan
 
 =head2 tank_area_f32
 
-Single precision form of L</tank_area>. B<Call:> C<tank_area_f32($tank)>. B<Inputs:> See L</tank_area>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</tank_area>. B<Example:> C<< my $area = tank_area_f32($tank); >>
+Single precision form of L</tank_area>. B<Call:> C<tank_area_f32($tank)>. B<Inputs:> See L</tank_area>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_area>. B<Example:> C<< my $area = tank_area_f32($tank); >>
 
 =head2 tank_volume
 
@@ -365,7 +365,7 @@ Tells you how much water a round tank holds at a given level. B<Call:> C<tank_vo
 
 =head2 tank_volume_f32
 
-Single precision form of L</tank_volume>. B<Call:> C<tank_volume_f32($tank, $level)>. B<Inputs:> See L</tank_volume>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</tank_volume>. B<Example:> C<< my $volume = tank_volume_f32($tank, 3); >>
+Single precision form of L</tank_volume>. B<Call:> C<tank_volume_f32($tank, $level)>. B<Inputs:> See L</tank_volume>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_volume>. B<Example:> C<< my $volume = tank_volume_f32($tank, 3); >>
 
 =head2 tank_step
 
@@ -373,7 +373,7 @@ Tells you the new water level of a tank after some time at a given inflow. Use i
 
 =head2 tank_step_f32
 
-Single precision form of L</tank_step>. B<Call:> C<tank_step_f32($tank, $level, $inflow, $dt)>. B<Inputs:> See L</tank_step>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</tank_step>. B<Example:> C<< my $level = tank_step_f32($tank, 3, 0.01, 600); >>
+Single precision form of L</tank_step>. B<Call:> C<tank_step_f32($tank, $level, $inflow, $dt)>. B<Inputs:> See L</tank_step>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_step>. B<Example:> C<< my $level = tank_step_f32($tank, 3, 0.01, 600); >>
 
 =head2 pattern_factor
 
@@ -381,7 +381,7 @@ Tells you the demand multiplier for a time, from a pattern that repeats. For exa
 
 =head2 pattern_factor_f32
 
-Single precision form of L</pattern_factor>. B<Call:> C<pattern_factor_f32($factors, $step, $time)>. B<Inputs:> See L</pattern_factor>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</pattern_factor>. B<Example:> C<< printf "factor=%.6f\n", pattern_factor_f32([ 0.8, 1.2, 1 ], 3600, 5000); >>
+Single precision form of L</pattern_factor>. B<Call:> C<pattern_factor_f32($factors, $step, $time)>. B<Inputs:> See L</pattern_factor>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pattern_factor>. B<Example:> C<< printf "factor=%.6f\n", pattern_factor_f32([ 0.8, 1.2, 1 ], 3600, 5000); >>
 
 =head2 curve_tank_volume
 
@@ -389,7 +389,7 @@ Finds tank volume by linear interpolation. B<Call:> C<curve_tank_volume($curve, 
 
 =head2 curve_tank_volume_f32
 
-Single precision form of L</curve_tank_volume>. B<Call:> C<curve_tank_volume_f32($curve, $level)>. B<Inputs:> See L</curve_tank_volume>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</curve_tank_volume>. B<Example:> C<< my $v = curve_tank_volume_f32([[0, 0], [2, 100], [4, 250]], 3); >>
+Single precision form of L</curve_tank_volume>. B<Call:> C<curve_tank_volume_f32($curve, $level)>. B<Inputs:> See L</curve_tank_volume>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</curve_tank_volume>. B<Example:> C<< my $v = curve_tank_volume_f32([[0, 0], [2, 100], [4, 250]], 3); >>
 
 =head2 curve_tank_level
 
@@ -397,7 +397,7 @@ Finds tank level by inverse linear interpolation. B<Call:> C<curve_tank_level($c
 
 =head2 curve_tank_level_f32
 
-Single precision form of L</curve_tank_level>. B<Call:> C<curve_tank_level_f32($curve, $volume)>. B<Inputs:> See L</curve_tank_level>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</curve_tank_level>. B<Example:> C<< my $h = curve_tank_level_f32([[0, 0], [2, 100], [4, 250]], 100); >>
+Single precision form of L</curve_tank_level>. B<Call:> C<curve_tank_level_f32($curve, $volume)>. B<Inputs:> See L</curve_tank_level>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</curve_tank_level>. B<Example:> C<< my $h = curve_tank_level_f32([[0, 0], [2, 100], [4, 250]], 100); >>
 
 =head2 tank_fill_time
 
@@ -405,7 +405,7 @@ Finds the time until a cylindrical tank reaches a level limit. B<Call:> C<tank_f
 
 =head2 tank_fill_time_f32
 
-Single precision form of L</tank_fill_time>. B<Call:> C<tank_fill_time_f32($tank, $level, $inflow)>. B<Inputs:> See L</tank_fill_time>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</tank_fill_time>. B<Example:> C<< my $seconds = tank_fill_time_f32($tank, 3, 0.01); >>
+Single precision form of L</tank_fill_time>. B<Call:> C<tank_fill_time_f32($tank, $level, $inflow)>. B<Inputs:> See L</tank_fill_time>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_fill_time>. B<Example:> C<< my $seconds = tank_fill_time_f32($tank, 3, 0.01); >>
 
 =head2 curve_tank_fill_time
 
@@ -413,7 +413,7 @@ Finds the time until a curve tank reaches its upper or lower limit. B<Call:> C<c
 
 =head2 curve_tank_fill_time_f32
 
-Single precision form of L</curve_tank_fill_time>. B<Call:> C<curve_tank_fill_time_f32($curve, $level, $inflow)>. B<Inputs:> See L</curve_tank_fill_time>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</curve_tank_fill_time>. B<Example:> C<< my $t = curve_tank_fill_time_f32([[0, 0], [2, 100], [4, 250]], 3, 0.5); >>
+Single precision form of L</curve_tank_fill_time>. B<Call:> C<curve_tank_fill_time_f32($curve, $level, $inflow)>. B<Inputs:> See L</curve_tank_fill_time>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</curve_tank_fill_time>. B<Example:> C<< my $t = curve_tank_fill_time_f32([[0, 0], [2, 100], [4, 250]], 3, 0.5); >>
 
 =head2 curve_tank_step
 
@@ -421,7 +421,7 @@ Finds the tank level after one step with a volume curve. B<Call:> C<curve_tank_s
 
 =head2 curve_tank_step_f32
 
-Single precision form of L</curve_tank_step>. B<Call:> C<curve_tank_step_f32($curve, $level, $inflow, $dt)>. B<Inputs:> See L</curve_tank_step>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</curve_tank_step>. B<Example:> C<< my $h = curve_tank_step_f32([[0, 0], [2, 100], [4, 250]], 3, 0.5, 60); >>
+Single precision form of L</curve_tank_step>. B<Call:> C<curve_tank_step_f32($curve, $level, $inflow, $dt)>. B<Inputs:> See L</curve_tank_step>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</curve_tank_step>. B<Example:> C<< my $h = curve_tank_step_f32([[0, 0], [2, 100], [4, 250]], 3, 0.5, 60); >>
 
 =head2 eps_run
 
@@ -429,7 +429,7 @@ Runs a network through time and gives the heads, flows and tank levels at each s
 
 =head2 eps_run_f32
 
-Single precision form of L</eps_run>. B<Call:> C<eps_run_f32($model, $options, $buffers, $results)>. B<Inputs:> See L</eps_run>; floating inputs round to float32. B<Returns:> The same type, with float32 results. B<Errors:> See L</eps_run>. B<Example:> C<< my $model = { junctions => $net->{junctions}, reservoirs => $net->{fixed}, tanks => [], pipes => [$pipe], law => $law, pattern => [1, 1.5], pattern_step => 3600, hydraulic_step => 3600, steps => 2 }; my $results = { heads => [0, 0], flows => [0, 0], levels => [] }; eps_run_f32($model, { %{$options}, tolerance => 1e-3 }, {work => $work}, $results); >>
+Single precision form of L</eps_run>. B<Call:> C<eps_run_f32($model, $options, $buffers, $results)>. B<Inputs:> See L</eps_run>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</eps_run>. B<Example:> C<< my $model = { junctions => $net->{junctions}, reservoirs => $net->{fixed}, tanks => [], pipes => [$pipe], law => $law, pattern => [1, 1.5], pattern_step => 3600, hydraulic_step => 3600, steps => 2 }; my $results = { heads => [0, 0], flows => [0, 0], levels => [] }; eps_run_f32($model, { %{$options}, tolerance => 1e-3 }, {work => $work}, $results); >>
 
 =head1 ERRORS
 
