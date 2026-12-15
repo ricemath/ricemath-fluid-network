@@ -10,6 +10,7 @@ with Ricemath_Fluid_Network;
 with Fixture_Checks;
 with Demand_Checks;
 with Model_Checks;
+with Headloss_Checks;
 
 procedure Run_Tests with SPARK_Mode => Off is
    --  Tests compare floating point constants at both precisions.
@@ -95,6 +96,13 @@ procedure Run_Tests with SPARK_Mode => Off is
       begin
          Model_F32.Run;
          Model_F64.Run;
+      end;
+      declare
+         package Headloss_F32 is new Headloss_Checks (Float);
+         package Headloss_F64 is new Headloss_Checks (Long_Float);
+      begin
+         Headloss_F32.Run;
+         Headloss_F64.Run;
       end;
       Demand_F32.Run;
       Demand_F64.Run;

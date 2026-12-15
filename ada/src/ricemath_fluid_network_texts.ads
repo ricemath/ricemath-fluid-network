@@ -24,6 +24,9 @@ is
    Min_Level_Name      : aliased constant String := "min_level";
    Init_Level_Name     : aliased constant String := "init_level";
    Max_Level_Name      : aliased constant String := "max_level";
+   Length_Name         : aliased constant String := "length";
+   C_Name              : aliased constant String := "c";
+   Q_Name              : aliased constant String := "q";
    Diameter_Name       : aliased constant String := "diameter";
    Junctions_Name      : aliased constant String := "junctions";
    Fixed_Name          : aliased constant String := "fixed";
