@@ -363,7 +363,6 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
   test "$(go list -m)" = ricemath.com/fluid-network &&
   go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
-
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)
 export ADA_BUILD_ROOT="$PWD/target/ada"
 ada_step() {
@@ -376,7 +375,8 @@ ada_step() {
 }
 ada_step gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
 ada_step gnatformat --check ada/src/*.ad? ada/tests/*.ad?
-ada_step gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out
+ada_step gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out \
+  -rules -from=ada/gnatcheck.rules
 ada_step gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
   --mode=silver --checks-as-errors=on --warnings=error
 step "Ada: AUnit tests for Float and Long_Float"
