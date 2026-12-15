@@ -13,6 +13,7 @@ with Model_Checks;
 with Headloss_Checks;
 with Minor_Manning_Checks;
 with Inp_Checks;
+with Pump_Tank_Checks;
 
 procedure Run_Tests with SPARK_Mode => Off is
    --  Tests compare floating point constants at both precisions.
@@ -119,6 +120,13 @@ procedure Run_Tests with SPARK_Mode => Off is
       begin
          Inp_F32.Run;
          Inp_F64.Run;
+      end;
+      declare
+         package Pump_F32 is new Pump_Tank_Checks (Float);
+         package Pump_F64 is new Pump_Tank_Checks (Long_Float);
+      begin
+         Pump_F32.Run;
+         Pump_F64.Run;
       end;
       Demand_F32.Run;
       Demand_F64.Run;
