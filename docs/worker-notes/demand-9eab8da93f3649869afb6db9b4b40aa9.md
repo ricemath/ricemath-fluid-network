@@ -34,3 +34,4 @@ Plain tools/gate.sh is running with the gate-local cache and runtime defaults; a
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
+Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
