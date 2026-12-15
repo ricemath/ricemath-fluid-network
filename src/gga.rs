@@ -353,3 +353,40 @@ mod mutation_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod remaining_mutation_tests {
+    use super::assemble;
+    use crate::{FixedHead, Junction, Network, Pipe};
+
+    #[test]
+    fn fixed_to_fixed_pipe_cannot_change_junction_equations() {
+        // Given a junction and two fixed nodes, when a pipe joins the fixed nodes
+        // in either direction, then the junction diagonal and forcing stay zero.
+        let junctions = [Junction {
+            elevation: 0.0_f64,
+            demand: 0.0,
+        }];
+        let fixed = [FixedHead { head: 4.0 }, FixedHead { head: 8.0 }];
+        for (start, end) in [(1, 2), (2, 1)] {
+            let pipes = [Pipe {
+                start,
+                end,
+                length: 1.0,
+                diameter: 1.0,
+                roughness: 1.0,
+                minor_loss: 0.0,
+                open: true,
+            }];
+            let net = Network {
+                junctions: &junctions,
+                fixed: &fixed,
+                pipes: &pipes,
+            };
+            let (mut a, mut f) = ([99.0_f64], [99.0_f64]);
+            assemble(&net, &mut a, &mut f, &[2.0], &[3.0], &[5.0]);
+            assert_eq!(a.map(f64::to_bits), [0.0_f64.to_bits()]);
+            assert_eq!(f.map(f64::to_bits), [(-0.0_f64).to_bits()]);
+        }
+    }
+}
