@@ -33,7 +33,7 @@ is
    function Nodes (Net : Network) return Natural
    is (Net.Junctions'Length + Net.Fixed'Length);
    function Check (Net : Network) return Error_Status is
-      N : constant Natural := Nodes (Net);
+      N : Natural;
    begin
       for J of Net.Junctions.all loop
          if not Is_Finite (J.Elevation) or else not Is_Finite (J.Demand) then
@@ -48,6 +48,7 @@ is
             return Bad (Fixed_Name'Access, Fixed_Reason'Access);
          end if;
       end loop;
+      N := Nodes (Net);
       if Net.Pipes'Length = 0 then
          return Bad (Pipes_Name'Access, Pipes_Reason'Access);
       end if;

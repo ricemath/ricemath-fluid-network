@@ -115,45 +115,15 @@ is
       Match (M.Check (T), "diameter");
       T.Diameter := 1.0;
       Match (M.Check (T));
-      for I in 0 .. 8 loop
-         T := Good;
-         case I is
-            when 0      =>
-               T.Init_Level := 0.1;
-
-            when 1      =>
-               T.Max_Level := 1.0;
-
-            when 2      =>
-               T.Min_Level := -1.0;
-
-            when 3      =>
-               T.Diameter := 0.0;
-
-            when 4      =>
-               T.Elevation := Nan;
-
-            when 5      =>
-               T.Min_Level := Inf;
-
-            when 6      =>
-               T.Init_Level := Nan;
-
-            when 7      =>
-               T.Max_Level := Nan;
-
-            when others =>
-               T.Diameter := Inf;
-         end case;
-         Match
-           (M.Check (T),
-            (case I is
-               when 0 | 6  => "init_level",
-               when 1 | 7  => "max_level",
-               when 2 | 5  => "min_level",
-               when 3 | 8  => "diameter",
-               when others => "elevation"));
-      end loop;
+      Match (M.Check (Tank'(30.0, 0.1, 0.5, 5.0, 10.0)), "init_level");
+      Match (M.Check (Tank'(30.0, 2.0, 0.5, 1.0, 10.0)), "max_level");
+      Match (M.Check (Tank'(30.0, 2.0, -1.0, 5.0, 10.0)), "min_level");
+      Match (M.Check (Tank'(30.0, 2.0, 0.5, 5.0, 0.0)), "diameter");
+      Match (M.Check (Tank'(Nan, 2.0, 0.5, 5.0, 10.0)), "elevation");
+      Match (M.Check (Tank'(30.0, 2.0, Inf, 5.0, 10.0)), "min_level");
+      Match (M.Check (Tank'(30.0, Nan, 0.5, 5.0, 10.0)), "init_level");
+      Match (M.Check (Tank'(30.0, 2.0, 0.5, Nan, 10.0)), "max_level");
+      Match (M.Check (Tank'(30.0, 2.0, 0.5, 5.0, Inf)), "diameter");
       Assert
         (O.Max_Iterations = 100 and O.Tolerance = Sqrt (Epsilon),
          "standard options");
