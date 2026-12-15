@@ -22,3 +22,4 @@ The full gate is running with system tools first on PATH and a writable cache; t
 The full gate is running with system tools first on PATH and a writable cache; the prior run passed through Go cross builds.
 System git fixed the isolated Go archive check. Go, C, and Python checks passed; the Node README packaging test failed at npm pack. I will rerun it with npm's cache in target to check the remaining sandbox cache path.
 - 2026-12-15T00:38:41Z launcher: no commit for 60 s; 911 s elapsed. Files changed so far: docs/worker-notes/demand-9eab8da93f3649869afb6db9b4b40aa9.md, src/batch.rs, tests/batch.rs, tests/gate_simd.mjs, tools/gate.sh.
+The complete gate rerun uses writable XDG and npm caches and system git; the focused npm README tests now pass too.
