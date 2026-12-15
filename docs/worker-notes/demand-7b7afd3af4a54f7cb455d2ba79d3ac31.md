@@ -16,3 +16,4 @@ The required full gate is still running. I am checking its live command output a
 The required full gate is still running. I am checking its live command output and will address any failure within this task.
 The required full gate is still running. I am checking its live command output and will address any failure within this task.
 Ada build, format and all 31 proof checks pass; gnatcheck and AUnit skip because unavailable. The full gate reached Wine, which failed on read-only /run/user/1000. Next run uses a writable XDG_RUNTIME_DIR under target/.
+The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
