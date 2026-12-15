@@ -10,92 +10,86 @@ with AUnit.Test_Fixtures;
 with Ricemath_Fluid_Network;
 
 procedure Run_Tests is
-   package Tests is
-      type Case_Type is new AUnit.Test_Fixtures.Test_Fixture with null record;
-      procedure Verify (Test : in out Case_Type);
-   end Tests;
-   package body Tests is
-      generic
-         type Real is digits <>;
-      procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real);
-      procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real) is
-         package Model is new Ricemath_Fluid_Network (Real);
-         use Model;
-         use Model.Errors;
-         use AUnit.Assertions;
-         Name   : constant Model.Errors.Text_Access := new String'("l");
-         Reason : constant Model.Errors.Text_Access := new String'("r");
-         File   : Ada.Text_IO.File_Type;
-         procedure Match (Error : Error_Status; Expected : String) is
-         begin
-            Assert (Text (Error) = Expected, "error text differs from Rust");
-         end Match;
-         procedure Compare (Actual, Expected : Real) is
-         begin
-            Assert (Actual = Expected, "constant differs from Rust");
-         end Compare;
+   generic
+      type Real is digits <>;
+   procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real);
+   procedure Check (Bits, Min_Exp, Max_Exp : Integer; P : Real) is
+      package Model is new Ricemath_Fluid_Network (Real);
+      use Model;
+      use Model.Errors;
+      use AUnit.Assertions;
+      Name   : constant Model.Errors.Text_Access := new String'("l");
+      Reason : constant Model.Errors.Text_Access := new String'("r");
+      File   : Ada.Text_IO.File_Type;
+      procedure Match (Error : Error_Status; Expected : String) is
       begin
-         Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
-         loop
-            declare
-               Line : constant String := Ada.Text_IO.Get_Line (File);
-            begin
-               if Ada.Strings.Fixed.Index (Line, "version = """) = 1 then
-                  Assert
-                    (Line = "version = """ & Model.Version & """",
-                     "Ada version differs from Cargo.toml");
-                  exit;
-               end if;
-            end;
-         end loop;
-         Ada.Text_IO.Close (File);
-         Match ((Invalid_Input, Reason, Name), "invalid input l: r");
-         Match
-           ((Singular, 4),
-            "singular: junction 4 has no path to a fixed-head node");
-         Match ((No_Convergence, 7), "no convergence after 7 iterations");
-         Match ((No_Value, Reason), "no value: r");
-         Match ((Parse, Reason, 3), "parse error at line 3: r");
-         Match
-           ((Singular, 0),
-            "singular: junction 0 has no path to a fixed-head node");
-         Match
-           ((No_Convergence, Natural'Last),
-            "no convergence after"
-            & Natural'Image (Natural'Last)
-            & " iterations");
-         Match ((Kind => Success), "");
-         Compare (Hw_K_Si, Real (Long_Float'(0.849)));
-         Compare (Hw_Radius_Exponent, Real (Long_Float'(0.63)));
-         Compare (Hw_Exponent, Real (Long_Float'(1.0 / 0.54)));
-         Compare (Pivot_Ulps, 1024.0);
-         Compare (Zero, 0.0);
-         Compare (One, 1.0);
-         Compare (Two, 2.0);
-         Compare (Half, 0.5);
-         Compare (Model.Pi, P);
-         Compare (Model.Epsilon, 2.0**(1 - Bits));
-         Compare (Min_Positive, 2.0**Min_Exp);
-         Compare (Max, (2.0 - 2.0**(1 - Bits)) * 2.0**Max_Exp);
-         Compare (Gravity, Real (Long_Float'(9.806_65)));
-         Compare (Real (Mantissa_Digits), Real (Bits));
-      end Check;
-      procedure Verify (Test : in out Case_Type) is
-         pragma Unreferenced (Test);
-         procedure Test_F32 is new Check (Float);
-         procedure Test_F64 is new Check (Long_Float);
+         Assert (Text (Error) = Expected, "error text differs from Rust");
+      end Match;
+      procedure Compare (Actual, Expected : Real) is
       begin
-         Test_F32 (24, -126, 127, 16#3.243F6C#);
-         Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
-      end Verify;
-   end Tests;
-   package Caller is new AUnit.Test_Caller (Tests.Case_Type);
+         Assert (Actual = Expected, "constant differs from Rust");
+      end Compare;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
+      loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            if Ada.Strings.Fixed.Index (Line, "version = """) = 1 then
+               Assert
+                 (Line = "version = """ & Model.Version & """",
+                  "Ada version differs from Cargo.toml");
+               exit;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Match ((Invalid_Input, Reason, Name), "invalid input l: r");
+      Match
+        ((Singular, 4),
+         "singular: junction 4 has no path to a fixed-head node");
+      Match ((No_Convergence, 7), "no convergence after 7 iterations");
+      Match ((No_Value, Reason), "no value: r");
+      Match ((Parse, Reason, 3), "parse error at line 3: r");
+      Match
+        ((Singular, 0),
+         "singular: junction 0 has no path to a fixed-head node");
+      Match
+        ((No_Convergence, Natural'Last),
+         "no convergence after"
+         & Natural'Image (Natural'Last)
+         & " iterations");
+      Match ((Kind => Success), "");
+      Compare (Hw_K_Si, Real (Long_Float'(0.849)));
+      Compare (Hw_Radius_Exponent, Real (Long_Float'(0.63)));
+      Compare (Hw_Exponent, Real (Long_Float'(1.0 / 0.54)));
+      Compare (Pivot_Ulps, 1024.0);
+      Compare (Zero, 0.0);
+      Compare (One, 1.0);
+      Compare (Two, 2.0);
+      Compare (Half, 0.5);
+      Compare (Model.Pi, P);
+      Compare (Model.Epsilon, 2.0**(1 - Bits));
+      Compare (Min_Positive, 2.0**Min_Exp);
+      Compare (Max, (2.0 - 2.0**(1 - Bits)) * 2.0**Max_Exp);
+      Compare (Gravity, Real (Long_Float'(9.806_65)));
+      Compare (Real (Mantissa_Digits), Real (Bits));
+   end Check;
+   procedure Verify (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
+      pragma Unreferenced (Test);
+      procedure Test_F32 is new Check (Float);
+      procedure Test_F64 is new Check (Long_Float);
+   begin
+      Test_F32 (24, -126, 127, 16#3.243F6C#);
+      Test_F64 (53, -1022, 1023, 16#3.243F6A8885A3#);
+   end Verify;
+   package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test
-        (Caller.Create ("Version, errors, constants", Tests.Verify'Access));
+        (Caller.Create ("Version, errors, constants", Verify'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
