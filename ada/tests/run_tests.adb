@@ -155,8 +155,8 @@ procedure Run_Tests is
       begin
          --  Given fixture files, when read, counts match the Go copy.
          Assert (Table.Rows.Length = Other.Rows.Length, "Go row count");
-         Assert (Column (Table, "function") = 1, "column lookup");
-         Assert (Column (Table, "absent") = 0, "absent column");
+         Assert (Table.Header.Find_Index ("function") = 1, "column lookup");
+         Assert (Table.Header.Find_Index ("absent") = 0, "absent column");
          Assert (Number ("nan", 1).Kind = Not_A_Number, "NaN");
          Assert (Number ("inf", 1).Kind = Positive_Infinity, "infinity");
          Assert (Number ("-inf", 1).Kind = Negative_Infinity, "-infinity");
@@ -191,7 +191,6 @@ procedure Run_Tests is
       Near (Exp (Ln (2.0)), 2.0);
       Near (Powf (9.0, 0.5), 3.0);
       Near (Ln_1p (-Epsilon / 8.0), -Epsilon / 8.0);
-
       --  Given oracle rows, when replayed at either precision, all pass.
       for Row of Table.Rows loop
          if not Names.Contains (Row.Data (1)) then

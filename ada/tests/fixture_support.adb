@@ -10,12 +10,14 @@ is
    use type Ada.Containers.Count_Type;
    use type Model.Status_Kind;
    use type Fields.Vector;
-   procedure Bad (Line : Positive; Reason : String);
-   procedure Bad (Line : Positive; Reason : String) is
+   procedure Need (Line : Positive; Valid : Boolean; Reason : String);
+   procedure Need (Line : Positive; Valid : Boolean; Reason : String) is
    begin
-      raise Fixture_Error
-        with "line " & Model.Errors.Decimal (Line) & ": " & Reason;
-   end Bad;
+      if not Valid then
+         raise Fixture_Error
+           with "line " & Model.Errors.Decimal (Line) & ": " & Reason;
+      end if;
+   end Need;
    function Number (Text : String; Line : Positive) return Numeric is
       Token : constant String := Ada.Characters.Handling.To_Lower (Text);
    begin
@@ -31,7 +33,7 @@ is
          else (Finite, Long_Float'Value (Text)));
    exception
       when Constraint_Error =>
-         Bad (Line, "bad number");
+         Need (Line, False, "bad number");
          return (Missing, 0.0);
    end Number;
    function Split (Text : String; Separator : Character) return Fields.Vector
@@ -69,7 +71,7 @@ is
                if Result.Header.Is_Empty then
                   Result.Header := Data;
                elsif Data.Length /= Result.Header.Length then
-                  Bad (Line, "row width");
+                  Need (Line, False, "row width");
                else
                   Result.Rows.Append (Fixture_Row'(Line, Data));
                end if;
@@ -77,9 +79,8 @@ is
          end;
       end loop;
       IO.Close (File);
-      if Result.Header.Is_Empty then
-         Bad (Positive'Max (1, Line), "missing header");
-      end if;
+      Need
+        (Positive'Max (1, Line), not Result.Header.Is_Empty, "missing header");
       return Result;
    exception
       when others =>
@@ -97,12 +98,9 @@ is
    function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
       Value : constant Numeric := Number (Row.Data (Index), Row.Line);
    begin
-      if Value.Kind /= Finite then
-         Bad (Row.Line, "expected finite number");
-      end if;
+      Need (Row.Line, Value.Kind = Finite, "expected finite number");
       return Value.Value;
    end Num;
-
    procedure Compare
      (Row : Fixture_Row; Value : Real; Last : in out History.Map);
    procedure Compare
@@ -118,15 +116,15 @@ is
       Group  : constant String := Row.Data (9);
       Mono   : constant String := Row.Data (8);
    begin
-      if not Model.Is_Finite (Value) or else not (abs (Y - Oracle) <= Bound)
-      then
-         Bad (Row.Line, "route O");
-      end if;
+      Need
+        (Row.Line,
+         Model.Is_Finite (Value) and then abs (Y - Oracle) <= Bound,
+         "route O");
       if Row.Data (7) /= "-" then
-         if not (abs (Y - Num (Row, 7)) <= Bound + abs (Num (Row, 7) - Oracle))
-         then
-            Bad (Row.Line, "route X");
-         end if;
+         Need
+           (Row.Line,
+            abs (Y - Num (Row, 7)) <= Bound + abs (Num (Row, 7) - Oracle),
+            "route X");
       end if;
       if Mono = "-" then
          return;
@@ -137,9 +135,10 @@ is
             Step  : constant Long_Float :=
               (if Mono = "up" then Y - Prior.Value else Prior.Value - Y);
          begin
-            if not (-Step <= 2.0 * Long_Float'Max (Bound, Prior.Bound)) then
-               Bad (Row.Line, "route P");
-            end if;
+            Need
+              (Row.Line,
+               -Step <= 2.0 * Long_Float'Max (Bound, Prior.Bound),
+               "route P");
          end;
       end if;
       Last.Include (Group, (Y, Bound));
@@ -154,11 +153,11 @@ is
       Result : Natural := 0;
       Last   : History.Map;
    begin
-      if Table.Header
-        /= Split ("function,args,error,o,scale,k,x,mono,group", ',')
-      then
-         Bad (1, "column names");
-      end if;
+      Need
+        (1,
+         Table.Header
+         = Split ("function,args,error,o,scale,k,x,mono,group", ','),
+         "column names");
       for Row of Table.Rows loop
          if Row.Data (1) = Name then
             Result := Result + 1;
@@ -173,17 +172,14 @@ is
                     when No_Value      => "NoValue",
                     when others        => "-");
             begin
-               if Row.Data (3) /= Want then
-                  Bad (Row.Line, "error differs");
-               elsif Got.Kind = Model.Errors.Success then
+               Need (Row.Line, Row.Data (3) = Want, "error differs");
+               if Got.Kind = Model.Errors.Success then
                   Compare (Row, Got.Value, Last);
                end if;
             end;
          end if;
       end loop;
-      if Result = 0 then
-         Bad (1, "no rows for function");
-      end if;
+      Need (1, Result /= 0, "no rows for function");
       return Result;
    end Replay;
 end Fixture_Support;

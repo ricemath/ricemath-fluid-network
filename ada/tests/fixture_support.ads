@@ -28,8 +28,6 @@ package Fixture_Support with SPARK_Mode => Off is
    function Number (Text : String; Line : Positive) return Numeric;
    function Split (Text : String; Separator : Character) return Fields.Vector;
    function Read (Path : String) return Fixture_Table;
-   function Column (Table : Fixture_Table; Name : String) return Natural
-   is (Table.Header.Find_Index (Name));
    function Replay
      (Table    : Fixture_Table;
       Name     : String;
