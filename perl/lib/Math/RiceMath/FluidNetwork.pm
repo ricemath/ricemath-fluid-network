@@ -204,13 +204,9 @@ Tells you how much water leaves through an emitter, such as a nozzle or a leak, 
 
 =head2 emitter_flow_f32
 
-Single precision form of L</emitter_flow>.
+Single precision form of L</emitter_flow>. B<Call:> C<emitter_flow_f32($coefficient, $exponent, $pressure)>.
 
-B<Call:> C<emitter_flow_f32($coefficient, $exponent, $pressure)>.
-
-B<Inputs:> The input domains and limits are those of L</emitter_flow>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</emitter_flow>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</emitter_flow>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</emitter_flow>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -222,13 +218,9 @@ Tells you how much water a node can give when the pressure is low. The node give
 
 =head2 pressure_demand_f32
 
-Single precision form of L</pressure_demand>.
+Single precision form of L</pressure_demand>. B<Call:> C<pressure_demand_f32($required, $p_min, $p_required, $pressure, $exponent)>.
 
-B<Call:> C<pressure_demand_f32($required, $p_min, $p_required, $pressure, $exponent)>.
-
-B<Inputs:> The input domains and limits are those of L</pressure_demand>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</pressure_demand>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</pressure_demand>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</pressure_demand>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -240,13 +232,9 @@ Solves a symmetric positive definite linear system in place. B<Call:> C<ldlt_sol
 
 =head2 ldlt_solve_f32
 
-Single precision form of L</ldlt_solve>.
+Single precision form of L</ldlt_solve>. B<Call:> C<ldlt_solve_f32($a, $b)>.
 
-B<Call:> C<ldlt_solve_f32($a, $b)>.
-
-B<Inputs:> The input domains and limits are those of L</ldlt_solve>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</ldlt_solve>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</ldlt_solve>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</ldlt_solve>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a short matrix; Singular for a failed pivot.
 
@@ -258,13 +246,9 @@ Tells you how many values the work buffer of a network solve must hold. Use it b
 
 =head2 work_len_f32
 
-Single precision form of L</work_len>.
+Single precision form of L</work_len>. B<Call:> C<work_len_f32($junctions, $pipes)>.
 
-B<Call:> C<work_len_f32($junctions, $pipes)>.
-
-B<Inputs:> The input domains and limits are those of L</work_len>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</work_len>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</work_len>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</work_len>. Floating results use float32 precision.
 
 B<Errors:> No native domain error.
 
@@ -276,13 +260,9 @@ Checks that your buffers have the right sizes for a network solve. Use it to fin
 
 =head2 check_slices_f32
 
-Single precision form of L</check_slices>.
+Single precision form of L</check_slices>. B<Call:> C<check_slices_f32($net, $work, $heads, $flows)>.
 
-B<Call:> C<check_slices_f32($net, $work, $heads, $flows)>.
-
-B<Inputs:> The input domains and limits are those of L</check_slices>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</check_slices>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</check_slices>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</check_slices>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput reports incorrect buffer lengths.
 
@@ -294,13 +274,9 @@ Tells you if the flow in a full pipe is smooth or turbulent. A small value means
 
 =head2 reynolds_f32
 
-Single precision form of L</reynolds>.
+Single precision form of L</reynolds>. B<Call:> C<reynolds_f32($q, $diameter, $viscosity)>.
 
-B<Call:> C<reynolds_f32($q, $diameter, $viscosity)>.
-
-B<Inputs:> The input domains and limits are those of L</reynolds>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</reynolds>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</reynolds>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</reynolds>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -312,13 +288,9 @@ Tells you how much the pipe wall resists the flow. You need it when you want the
 
 =head2 darcy_friction_factor_f32
 
-Single precision form of L</darcy_friction_factor>.
+Single precision form of L</darcy_friction_factor>. B<Call:> C<darcy_friction_factor_f32($re, $rel_roughness)>.
 
-B<Call:> C<darcy_friction_factor_f32($re, $rel_roughness)>.
-
-B<Inputs:> The input domains and limits are those of L</darcy_friction_factor>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</darcy_friction_factor>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</darcy_friction_factor>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</darcy_friction_factor>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -330,13 +302,9 @@ Tells you how much head the water loses in a pipe, when you know the wall roughn
 
 =head2 darcy_weisbach_loss_f32
 
-Single precision form of L</darcy_weisbach_loss>.
+Single precision form of L</darcy_weisbach_loss>. B<Call:> C<darcy_weisbach_loss_f32($q, $length, $diameter, $roughness, $viscosity)>.
 
-B<Call:> C<darcy_weisbach_loss_f32($q, $length, $diameter, $roughness, $viscosity)>.
-
-B<Inputs:> The input domains and limits are those of L</darcy_weisbach_loss>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</darcy_weisbach_loss>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</darcy_weisbach_loss>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</darcy_weisbach_loss>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -348,13 +316,9 @@ Finds the Colebrook friction factor and its slope with respect to Reynolds numbe
 
 =head2 colebrook_friction_factor_f32
 
-Single precision form of L</colebrook_friction_factor>.
+Single precision form of L</colebrook_friction_factor>. B<Call:> C<colebrook_friction_factor_f32($re, $rel_roughness)>.
 
-B<Call:> C<colebrook_friction_factor_f32($re, $rel_roughness)>.
-
-B<Inputs:> The input domains and limits are those of L</colebrook_friction_factor>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</colebrook_friction_factor>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</colebrook_friction_factor>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</colebrook_friction_factor>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a domain error; NoConvergence if iteration fails; NoValue for a nonfinite result.
 
@@ -366,13 +330,9 @@ Finds the Churchill friction factor. B<Call:> C<churchill_friction_factor($re, $
 
 =head2 churchill_friction_factor_f32
 
-Single precision form of L</churchill_friction_factor>.
+Single precision form of L</churchill_friction_factor>. B<Call:> C<churchill_friction_factor_f32($re, $rel_roughness)>.
 
-B<Call:> C<churchill_friction_factor_f32($re, $rel_roughness)>.
-
-B<Inputs:> The input domains and limits are those of L</churchill_friction_factor>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</churchill_friction_factor>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</churchill_friction_factor>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</churchill_friction_factor>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a domain error; NoValue for a nonfinite result.
 
@@ -384,13 +344,9 @@ Estimates the turbulent friction factor with the Haaland formula. B<Call:> C<haa
 
 =head2 haaland_friction_factor_f32
 
-Single precision form of L</haaland_friction_factor>.
+Single precision form of L</haaland_friction_factor>. B<Call:> C<haaland_friction_factor_f32($re, $rel_roughness)>.
 
-B<Call:> C<haaland_friction_factor_f32($re, $rel_roughness)>.
-
-B<Inputs:> The input domains and limits are those of L</haaland_friction_factor>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</haaland_friction_factor>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</haaland_friction_factor>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</haaland_friction_factor>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a domain error; NoValue for a nonpositive inverse square root or a nonfinite result.
 
@@ -402,13 +358,9 @@ Finds the head at each junction and the flow in each pipe of a network, for one 
 
 =head2 gga_solve_f32
 
-Single precision form of L</gga_solve>.
+Single precision form of L</gga_solve>. B<Call:> C<gga_solve_f32($net, $loss, $options, $work, $heads, $flows)>.
 
-B<Call:> C<gga_solve_f32($net, $loss, $options, $work, $heads, $flows)>.
-
-B<Inputs:> The input domains and limits are those of L</gga_solve>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</gga_solve>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</gga_solve>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</gga_solve>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, Singular, NoConvergence, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. Singular reports a disconnected junction or failed pivot. NoConvergence reports the iteration limit.
 
@@ -420,13 +372,9 @@ Gives one number that describes how much a pipe resists the flow. You need it wh
 
 =head2 hazen_williams_resistance_f32
 
-Single precision form of L</hazen_williams_resistance>.
+Single precision form of L</hazen_williams_resistance>. B<Call:> C<hazen_williams_resistance_f32($length, $diameter, $c)>.
 
-B<Call:> C<hazen_williams_resistance_f32($length, $diameter, $c)>.
-
-B<Inputs:> The input domains and limits are those of L</hazen_williams_resistance>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</hazen_williams_resistance>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</hazen_williams_resistance>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</hazen_williams_resistance>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -438,13 +386,9 @@ Tells you how much head the water loses in a pipe at a given flow, when you know
 
 =head2 hazen_williams_loss_f32
 
-Single precision form of L</hazen_williams_loss>.
+Single precision form of L</hazen_williams_loss>. B<Call:> C<hazen_williams_loss_f32($q, $length, $diameter, $c)>.
 
-B<Call:> C<hazen_williams_loss_f32($q, $length, $diameter, $c)>.
-
-B<Inputs:> The input domains and limits are those of L</hazen_williams_loss>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</hazen_williams_loss>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</hazen_williams_loss>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</hazen_williams_loss>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -456,13 +400,9 @@ Counts the nodes and pipes in the text of a network file. You need it to know ho
 
 =head2 inp_counts_f32
 
-Single precision form of L</inp_counts>.
+Single precision form of L</inp_counts>. B<Call:> C<inp_counts_f32($text)>.
 
-B<Call:> C<inp_counts_f32($text)>.
-
-B<Inputs:> The input domains and limits are those of L</inp_counts>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</inp_counts>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</inp_counts>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</inp_counts>. Floating results use float32 precision.
 
 B<Errors:> Parse reports invalid input text. Counting does not validate numeric fields.
 
@@ -474,13 +414,9 @@ Reads a network from the text of a network file into your buffers. Use it to loa
 
 =head2 inp_read_f32
 
-Single precision form of L</inp_read>.
+Single precision form of L</inp_read>. B<Call:> C<inp_read_f32($text, $tables)>.
 
-B<Call:> C<inp_read_f32($text, $tables)>.
-
-B<Inputs:> The input domains and limits are those of L</inp_read>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</inp_read>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</inp_read>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</inp_read>. Floating results use float32 precision.
 
 B<Errors:> Parse reports invalid input text. InvalidInput reports incorrect buffer lengths.
 
@@ -492,13 +428,9 @@ Gives the number that turns a flow in a file unit into m^3/s. You need it becaus
 
 =head2 flow_unit_factor_f32
 
-Single precision form of L</flow_unit_factor>.
+Single precision form of L</flow_unit_factor>. B<Call:> C<flow_unit_factor_f32($units)>.
 
-B<Call:> C<flow_unit_factor_f32($units)>.
-
-B<Inputs:> The input domains and limits are those of L</flow_unit_factor>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</flow_unit_factor>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</flow_unit_factor>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</flow_unit_factor>. Floating results use float32 precision.
 
 B<Errors:> No native domain error. A unit code outside 0 through 9 returns NaN.
 
@@ -510,13 +442,9 @@ Tells you how much head the water loses in a full pipe, when you know the Mannin
 
 =head2 manning_loss_f32
 
-Single precision form of L</manning_loss>.
+Single precision form of L</manning_loss>. B<Call:> C<manning_loss_f32($q, $length, $diameter, $n)>.
 
-B<Call:> C<manning_loss_f32($q, $length, $diameter, $n)>.
-
-B<Inputs:> The input domains and limits are those of L</manning_loss>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</manning_loss>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</manning_loss>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</manning_loss>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -528,13 +456,9 @@ Tells you how much head the water loses in a fitting, such as a bend or a valve.
 
 =head2 minor_loss_f32
 
-Single precision form of L</minor_loss>.
+Single precision form of L</minor_loss>. B<Call:> C<minor_loss_f32($q, $diameter, $k)>.
 
-B<Call:> C<minor_loss_f32($q, $diameter, $k)>.
-
-B<Inputs:> The input domains and limits are those of L</minor_loss>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</minor_loss>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</minor_loss>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</minor_loss>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -546,13 +470,9 @@ Tells you the total head loss of one pipe, with its fittings, by the law that yo
 
 =head2 pipe_loss_f32
 
-Single precision form of L</pipe_loss>.
+Single precision form of L</pipe_loss>. B<Call:> C<pipe_loss_f32($law, $pipe, $q)>.
 
-B<Call:> C<pipe_loss_f32($law, $pipe, $q)>.
-
-B<Inputs:> The input domains and limits are those of L</pipe_loss>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</pipe_loss>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</pipe_loss>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</pipe_loss>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -564,13 +484,9 @@ Builds a pump curve from one design point. Use it when you know only the flow an
 
 =head2 pump_curve_one_point_f32
 
-Single precision form of L</pump_curve_one_point>.
+Single precision form of L</pump_curve_one_point>. B<Call:> C<pump_curve_one_point_f32($flow, $head)>.
 
-B<Call:> C<pump_curve_one_point_f32($flow, $head)>.
-
-B<Inputs:> The input domains and limits are those of L</pump_curve_one_point>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</pump_curve_one_point>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</pump_curve_one_point>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</pump_curve_one_point>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -582,13 +498,9 @@ Builds a pump curve from three measured points. Use it when you have a no-flow p
 
 =head2 pump_curve_three_points_f32
 
-Single precision form of L</pump_curve_three_points>.
+Single precision form of L</pump_curve_three_points>. B<Call:> C<pump_curve_three_points_f32($points)>.
 
-B<Call:> C<pump_curve_three_points_f32($points)>.
-
-B<Inputs:> The input domains and limits are those of L</pump_curve_three_points>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</pump_curve_three_points>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</pump_curve_three_points>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</pump_curve_three_points>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -600,13 +512,9 @@ Tells you how much head a pump adds at a given flow and speed. You need it to pu
 
 =head2 pump_gain_f32
 
-Single precision form of L</pump_gain>.
+Single precision form of L</pump_gain>. B<Call:> C<pump_gain_f32($curve, $speed, $q)>.
 
-B<Call:> C<pump_gain_f32($curve, $speed, $q)>.
-
-B<Inputs:> The input domains and limits are those of L</pump_gain>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</pump_gain>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</pump_gain>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</pump_gain>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result, including the slope at zero flow when c is below 1.
 
@@ -618,13 +526,9 @@ Finds pump flow and its slope from a head. B<Call:> C<pump_flow_at_head($curve, 
 
 =head2 pump_flow_at_head_f32
 
-Single precision form of L</pump_flow_at_head>.
+Single precision form of L</pump_flow_at_head>. B<Call:> C<pump_flow_at_head_f32($curve, $speed, $head)>.
 
-B<Call:> C<pump_flow_at_head_f32($curve, $speed, $head)>.
-
-B<Inputs:> The input domains and limits are those of L</pump_flow_at_head>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</pump_flow_at_head>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</pump_flow_at_head>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</pump_flow_at_head>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a domain error; NoValue at or above the speed-adjusted shutoff head or for a nonfinite result.
 
@@ -636,13 +540,9 @@ Tells you the floor area of a round tank. You need it to turn a flow into a chan
 
 =head2 tank_area_f32
 
-Single precision form of L</tank_area>.
+Single precision form of L</tank_area>. B<Call:> C<tank_area_f32($tank)>.
 
-B<Call:> C<tank_area_f32($tank)>.
-
-B<Inputs:> The input domains and limits are those of L</tank_area>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</tank_area>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</tank_area>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</tank_area>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -654,13 +554,9 @@ Tells you how much water a round tank holds at a given level. B<Call:> C<tank_vo
 
 =head2 tank_volume_f32
 
-Single precision form of L</tank_volume>.
+Single precision form of L</tank_volume>. B<Call:> C<tank_volume_f32($tank, $level)>.
 
-B<Call:> C<tank_volume_f32($tank, $level)>.
-
-B<Inputs:> The input domains and limits are those of L</tank_volume>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</tank_volume>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</tank_volume>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</tank_volume>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -672,13 +568,9 @@ Tells you the new water level of a tank after some time at a given inflow. Use i
 
 =head2 tank_step_f32
 
-Single precision form of L</tank_step>.
+Single precision form of L</tank_step>. B<Call:> C<tank_step_f32($tank, $level, $inflow, $dt)>.
 
-B<Call:> C<tank_step_f32($tank, $level, $inflow, $dt)>.
-
-B<Inputs:> The input domains and limits are those of L</tank_step>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</tank_step>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</tank_step>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</tank_step>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -690,13 +582,9 @@ Tells you the demand multiplier for a time, from a pattern that repeats. For exa
 
 =head2 pattern_factor_f32
 
-Single precision form of L</pattern_factor>.
+Single precision form of L</pattern_factor>. B<Call:> C<pattern_factor_f32($factors, $step, $time)>.
 
-B<Call:> C<pattern_factor_f32($factors, $step, $time)>.
-
-B<Inputs:> The input domains and limits are those of L</pattern_factor>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</pattern_factor>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</pattern_factor>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</pattern_factor>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result.
 
@@ -708,13 +596,9 @@ Finds tank volume by linear interpolation. B<Call:> C<curve_tank_volume($curve, 
 
 =head2 curve_tank_volume_f32
 
-Single precision form of L</curve_tank_volume>.
+Single precision form of L</curve_tank_volume>. B<Call:> C<curve_tank_volume_f32($curve, $level)>.
 
-B<Call:> C<curve_tank_volume_f32($curve, $level)>.
-
-B<Inputs:> The input domains and limits are those of L</curve_tank_volume>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</curve_tank_volume>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</curve_tank_volume>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</curve_tank_volume>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a bad curve or level; NoValue for a nonfinite result.
 
@@ -726,13 +610,9 @@ Finds tank level by inverse linear interpolation. B<Call:> C<curve_tank_level($c
 
 =head2 curve_tank_level_f32
 
-Single precision form of L</curve_tank_level>.
+Single precision form of L</curve_tank_level>. B<Call:> C<curve_tank_level_f32($curve, $volume)>.
 
-B<Call:> C<curve_tank_level_f32($curve, $volume)>.
-
-B<Inputs:> The input domains and limits are those of L</curve_tank_level>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</curve_tank_level>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</curve_tank_level>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</curve_tank_level>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a bad curve or volume; NoValue for a nonfinite result.
 
@@ -744,13 +624,9 @@ Finds the time until a cylindrical tank reaches a level limit. B<Call:> C<tank_f
 
 =head2 tank_fill_time_f32
 
-Single precision form of L</tank_fill_time>.
+Single precision form of L</tank_fill_time>. B<Call:> C<tank_fill_time_f32($tank, $level, $inflow)>.
 
-B<Call:> C<tank_fill_time_f32($tank, $level, $inflow)>.
-
-B<Inputs:> The input domains and limits are those of L</tank_fill_time>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</tank_fill_time>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</tank_fill_time>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</tank_fill_time>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a bad tank, level or inflow; NoValue for zero inflow or a nonfinite result.
 
@@ -762,13 +638,9 @@ Finds the time until a curve tank reaches its upper or lower limit. B<Call:> C<c
 
 =head2 curve_tank_fill_time_f32
 
-Single precision form of L</curve_tank_fill_time>.
+Single precision form of L</curve_tank_fill_time>. B<Call:> C<curve_tank_fill_time_f32($curve, $level, $inflow)>.
 
-B<Call:> C<curve_tank_fill_time_f32($curve, $level, $inflow)>.
-
-B<Inputs:> The input domains and limits are those of L</curve_tank_fill_time>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</curve_tank_fill_time>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</curve_tank_fill_time>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</curve_tank_fill_time>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a bad curve, level or inflow; NoValue for zero inflow or a nonfinite result.
 
@@ -780,13 +652,9 @@ Finds the tank level after one step with a volume curve. B<Call:> C<curve_tank_s
 
 =head2 curve_tank_step_f32
 
-Single precision form of L</curve_tank_step>.
+Single precision form of L</curve_tank_step>. B<Call:> C<curve_tank_step_f32($curve, $level, $inflow, $dt)>.
 
-B<Call:> C<curve_tank_step_f32($curve, $level, $inflow, $dt)>.
-
-B<Inputs:> The input domains and limits are those of L</curve_tank_step>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</curve_tank_step>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</curve_tank_step>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</curve_tank_step>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput for a bad curve, level, inflow or time step; NoValue for a nonfinite result.
 
@@ -798,13 +666,9 @@ Runs a network through time and gives the heads, flows and tank levels at each s
 
 =head2 eps_run_f32
 
-Single precision form of L</eps_run>.
+Single precision form of L</eps_run>. B<Call:> C<eps_run_f32($model, $options, $buffers, $results)>.
 
-B<Call:> C<eps_run_f32($model, $options, $buffers, $results)>.
-
-B<Inputs:> The input domains and limits are those of L</eps_run>. Floating inputs round to float32 before the native checks.
-
-B<Returns:> The return type, units and buffer updates are those of L</eps_run>. Numeric results use float32 precision.
+B<Inputs:> The input domains and limits are those of L</eps_run>. Floating inputs round to float32 before the native checks. B<Returns:> The return type, units and buffer updates are those of L</eps_run>. Floating results use float32 precision.
 
 B<Errors:> InvalidInput, Singular, NoConvergence, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. Singular reports a disconnected junction or failed pivot. NoConvergence reports the iteration limit.
 
