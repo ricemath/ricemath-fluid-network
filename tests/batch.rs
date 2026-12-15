@@ -7,12 +7,23 @@ use ricemath_fluid_network::{
     BatchError, Error, Float, batch_kernel, minor_loss, minor_loss_batch, reynolds, reynolds_batch,
 };
 
+#[cfg(target_arch = "x86_64")]
+fn has_avx2() -> bool {
+    is_x86_feature_detected!("avx2")
+}
+
+#[cfg(not(target_arch = "x86_64"))]
+fn has_avx2() -> bool {
+    false
+}
+
 macro_rules! batch_tests {
     ($name:ident, $scalar:ident, $batch:ident, $offset:expr, $third:literal, $convert:expr) => {
         mod $name {
             use super::*;
             fn check<T: Float, B: PartialEq + core::fmt::Debug>(bits: impl Fn(T) -> B + Copy) {
-                assert_eq!(batch_kernel(), "scalar");
+                let avx2 = cfg!(feature = "simd") && has_avx2();
+                assert_eq!(batch_kernel(), if avx2 { "avx2" } else { "scalar" });
                 let rows: Vec<_> = common::rows::<T>()
                     .into_iter()
                     .filter(|r| r.function == stringify!($scalar))

@@ -25,6 +25,8 @@ name = "ricemath_fluid_network"
 [features]
 default = ["std"]
 std = []
+# Vector kernels (AVX2). Off by default; without it no unsafe code is compiled.
+simd = []
 
 # The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
 # results are bit-identical on every platform). No dev-dependency.
