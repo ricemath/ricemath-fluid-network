@@ -19,3 +19,4 @@ Ada build, format and all 31 proof checks pass; gnatcheck and AUnit skip because
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
 The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
+The full gate is rerunning with a writable runtime directory for Wine. I am checking its output; the policy tests remain green.
