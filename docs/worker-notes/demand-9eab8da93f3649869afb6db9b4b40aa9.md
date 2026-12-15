@@ -32,3 +32,4 @@ The complete gate rerun uses writable XDG and npm caches and system git; the foc
 The run passed every stage before Wine, which failed on read-only /run/user/1000. I made the gate default to writable checkout caches, copy the current Go tree directly, and give Wine a private runtime directory. I will now run plain tools/gate.sh with no environment overrides.
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
+Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
