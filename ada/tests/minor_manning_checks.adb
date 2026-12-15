@@ -117,9 +117,9 @@ is
    begin
       --  Given fixture rows, when replayed, then bounds and errors match.
       Assert
-        (Replay (Table, "manning_loss", Evaluate'Access) = 32, "manning rows");
+        (Replay (Table, "manning_loss", Evaluate'Access) = 52, "manning rows");
       Assert
-        (Replay (Table, "minor_loss", Evaluate'Access) = 32, "minor rows");
+        (Replay (Table, "minor_loss", Evaluate'Access) = 123, "minor rows");
       Properties;
       Errors_Check;
    end Run;
