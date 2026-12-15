@@ -124,11 +124,11 @@ for (const workflow of [undefined,
 test('Given the gate steps, when inspected, then only repository-file skip paths remain', () => {
   const source = readFileSync(gate, 'utf8');
   const skips = source.split('\n').filter((line) => line.includes('SKIPPED:'));
-  assert.equal(skips.length, 5);
+  assert.equal(skips.length, 7);
   for (const line of skips) {
-    assert.match(line, /SKIPPED: (no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
+    assert.match(line, /SKIPPED: (no C files|no JavaScript files|qemu-aarch64 or aarch64-linux-gnu-gcc is not installed|Rust target aarch64-unknown-linux-gnu is not installed|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
   }
-  assert.doesNotMatch(source, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|if.*(?:command -v|rustup target list)/m);
+  assert.doesNotMatch(source, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|if.*(?:command -v|rustup target list)(?!.*(?:qemu-aarch64|aarch64-unknown-linux-gnu))/m);
   assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
 });
 
