@@ -36,3 +36,5 @@ Plain tools/gate.sh is running with the gate-local cache and runtime defaults; a
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
 Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
+Plain tools/gate.sh is running with the gate-local cache and runtime defaults; all earlier stages passed with equivalent invocation settings.
+Plain gate passed through XLL lint but Wine still selected /run/user/1000 despite XDG_RUNTIME_DIR. I am testing a short writable temporary runtime path and TMPDIR for the Wine harness before the next full gate run.
