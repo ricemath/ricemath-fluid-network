@@ -54,8 +54,7 @@ is
    end Oracle;
    procedure Reject (Text, Expected : String);
    procedure Reject (Text, Expected : String) is
-      Parts : constant Fields.Vector := Split (Text, ',');
-      File  : Ada.Text_IO.File_Type;
+      File : Ada.Text_IO.File_Type;
    begin
       if Text (Text'First) = '#' then
          Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
@@ -67,7 +66,7 @@ is
       elsif Text = "bad" then
          Assert (Number (Text, 7).Kind = Missing, "bad number accepted");
       else
-         Table.Replace_Element (1, (2, Parts));
+         Table.Replace_Element (1, (2, Split (Text, ',')));
          Total := Replay (Table, "probe", Oracle'Access);
       end if;
       Assert (False, "invalid input accepted");
@@ -82,7 +81,6 @@ is
       Parts       : constant Fields.Vector := Split ("a,,", ',');
       Header_Text : String := Columns;
    begin
-      --  Given fixture files, when read, counts match the Go copy.
       Assert
         (Table.Length = 1432 and then Table.Length = Other.Length,
          "Go TestFixtureTables row count");
@@ -100,14 +98,12 @@ is
          end if;
       end loop;
       Reject ("# comment|" & Header_Text & "|short", "line 3: row width");
-      --  Given a bad header, when read, then its source line is named.
       Reject ("# comment|wrong", "line 2: column names");
       Reject ("# no header", "line 1: missing header");
    end Reader_Checks;
    procedure Run is
    begin
       Reader_Checks;
-      --  Given the Go helper probes, when evaluated, then bounds hold.
       Near (Absolute (-2.5), 2.5);
       Near (Sqrt (2.25), 1.5);
       Near (Powf (2.0, 10.0), 1024.0);
@@ -123,7 +119,6 @@ is
       Near (Exp (Ln (2.0)), 2.0);
       Near (Powf (9.0, 0.5), 3.0);
       Near (Ln_1p (-Epsilon / 8.0), -Epsilon / 8.0);
-      --  Given oracle rows, when replayed at either precision, all pass.
       Total := Replay (Table, "", Oracle'Access);
       Assert (Total = Natural (Table.Length), "replay row count");
       Table.Set_Length (2);
@@ -138,7 +133,6 @@ is
       Table.Replace_Element (2, (3, Split ("probe,-,-,0,1,16,-,down,g", ',')));
       Total := Replay (Table, "probe", Oracle'Access);
       Assert (Total = 2, "route P accepts descending group");
-      --  Given a row bound, when replayed, its boundary is inclusive.
       Table.Set_Length (1);
       Table.Replace_Element (1, (2, Split ("probe,-,-,0,1,16,-,-,-", ',')));
       Offset := 16.0 * Epsilon;

@@ -35,8 +35,8 @@ is
          else (Finite, Long_Float'Value (Text)));
    exception
       when Constraint_Error =>
-         Need (Line, False, "bad number");
-         return (Missing, 0.0);
+         raise Fixture_Error
+           with "line " & Model.Errors.Decimal (Line) & ": bad number";
    end Number;
    function Split (Text : String; Separator : Character) return Fields.Vector
    is
@@ -133,23 +133,19 @@ is
       if Last.Contains (Group) then
          declare
             Prior : constant Previous := Last.Element (Group);
-            Step  : constant Long_Float :=
-              (if Mono = "up" then Y - Prior.Value else Prior.Value - Y);
          begin
             Need
               (Row.Line,
-               -Step <= 2.0 * Long_Float'Max (Bound, Prior.Bound),
+               (if Mono = "up" then Prior.Value - Y else Y - Prior.Value)
+               <= 2.0 * Long_Float'Max (Bound, Prior.Bound),
                "route P");
          end;
       end if;
       Last.Include (Group, (Y, Bound));
    end Compare;
    function Replay
-     (Table    : Fixture_Table;
-      Name     : String;
-      Evaluate :
-        not null access function
-          (Row : Fixture_Row) return Model.Scalar_Result) return Natural
+     (Table : Fixture_Table; Name : String; Evaluate : Evaluator)
+      return Natural
    is
       Result : Natural := 0;
       Last   : History.Map;

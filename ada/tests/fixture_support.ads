@@ -27,10 +27,9 @@ package Fixture_Support with SPARK_Mode => Off is
    Columns       : constant String :=
      "function,args,error,o,scale,k,x,mono,group";
    function Read (Path : String) return Fixture_Table;
+   type Evaluator is
+     not null access function (Row : Fixture_Row) return Model.Scalar_Result;
    function Replay
-     (Table    : Fixture_Table;
-      Name     : String;
-      Evaluate :
-        not null access function
-          (Row : Fixture_Row) return Model.Scalar_Result) return Natural;
+     (Table : Fixture_Table; Name : String; Evaluate : Evaluator)
+      return Natural;
 end Fixture_Support;
