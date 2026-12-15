@@ -134,11 +134,7 @@ This library calculates flows, heads, losses and levels in hydraulic models. It 
 
 Arguments are positional. Units are SI: lengths and heads in m, flows in m^3/s, and times in s. Numeric slices, pairs and triples are array references. Records are hash references. Mutable buffers change only after native success. Input file IDs become copied Perl strings. Input file values keep their units.
 
-A network has C<junctions>, C<fixed> and C<pipes> arrays. Junctions have C<elevation> and C<demand>. Fixed-head nodes have C<head>. Node indices start at zero. Junctions come before fixed-head nodes. A pipe has C<start>, C<end>, C<length>, C<diameter>, C<roughness>, C<minor_loss> and C<open> (0 or 1). Positive flow goes from C<start> to C<end>. Lengths, diameters and roughness are positive and finite. Minor loss is finite and nonnegative. Pipe endpoints must be distinct valid node indices. A network needs at least one fixed-head node. Elevations, demands and heads must be finite. Negative demand represents inflow.
-
-A tank has C<elevation>, C<init_level>, C<min_level>, C<max_level> and C<diameter>. All fields must be finite. Levels satisfy C<< 0 <= min_level <= init_level <= max_level >>. Diameter must be positive. A volume curve is an array of at least two C<[level, volume]> pairs. Both coordinates must be finite, nonnegative and strictly increasing.
-
-A law has C<kind> (0 Hazen-Williams, 1 Darcy-Weisbach, 2 Manning) and C<viscosity>. Roughness means C, wall roughness in m, or Manning n for the selected law. Options have a positive finite C<tolerance> and a positive integer C<max_iterations>. Allocate result buffers before a solver call. C<work_len> gives work capacity.
+A network has C<junctions>, C<fixed> and C<pipes> arrays. Junctions have C<elevation> and C<demand>. Fixed-head nodes have C<head>. Node indices start at zero. Junctions come before fixed-head nodes. A pipe has C<start>, C<end>, C<length>, C<diameter>, C<roughness>, C<minor_loss> and C<open> (0 or 1). Positive flow goes from C<start> to C<end>. Lengths, diameters and roughness are positive and finite. Minor loss is finite and nonnegative. Pipe endpoints must be distinct valid node indices. A network needs at least one fixed-head node. Elevations, demands and heads must be finite. Negative demand represents inflow. A tank has C<elevation>, C<init_level>, C<min_level>, C<max_level> and C<diameter>. All fields must be finite. Levels satisfy C<< 0 <= min_level <= init_level <= max_level >>. Diameter must be positive. A volume curve is an array of at least two C<[level, volume]> pairs. Both coordinates must be finite, nonnegative and strictly increasing. A law has C<kind> (0 Hazen-Williams, 1 Darcy-Weisbach, 2 Manning) and C<viscosity>. Roughness means C, wall roughness in m, or Manning n for the selected law. Options have a positive finite C<tolerance> and a positive integer C<max_iterations>. Allocate result buffers before a solver call. C<work_len> gives work capacity.
 
 =head1 INSTALLATION
 
@@ -449,13 +445,7 @@ C<InvalidInput>: An argument is outside its domain, or a buffer has the wrong le
 
 Native exceptions expose C<status>, C<kind>, C<kind_name>, C<field>, C<reason> and C<position> methods. C<position> is the zero-based argument position when encoded in the status. It is otherwise undef. C<field> and C<reason> describe the failed input. C<expected>, C<found>, C<index>, C<expected_value> and C<found_value> methods return values only when the native detail set bit is present. Otherwise they return undef. String conversion returns the message. The error object stores these values under the same hash keys. C<Error-E<gt>throw($status, $detail)> constructs and throws the native subclass. Each call has its own detail. No stored global error state is used.
 
-A callback must return an array reference C<[loss, derivative]>. A callback exception is caught at the FFI boundary and rethrown unchanged after C returns. Catch errors with C<eval> and inspect C<$@>:
-
-    my $ok = eval { reynolds(0.05, 0, 1e-6); 1; };
-    if (!$ok) {
-        my $error = $@;
-        warn "$error";
-    }
+A callback must return an array reference C<[loss, derivative]>. A callback exception is caught at the FFI boundary and rethrown unchanged after C returns. Catch errors with C<eval { reynolds(0.05, 0, 1e-6); 1 }> and inspect C<$@>.
 
 =head1 NUMBER TYPES AND ACCURACY
 
