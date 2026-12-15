@@ -130,7 +130,6 @@ is
    end record;
    package History is new
      Ada.Containers.Indefinite_Vectors (Positive, Previous);
-   Last : History.Vector;
    function Num (Row : Fixture_Row; Index : Positive) return Long_Float;
    function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
       Value : constant Numeric := Number (Row.Data (Index), Row.Line);
