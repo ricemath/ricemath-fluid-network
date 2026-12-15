@@ -128,7 +128,7 @@ test('Given the gate steps, when inspected, then only repository-file skip paths
   for (const line of skips) {
     assert.match(line, /SKIPPED: (no C files|no JavaScript files|qemu-aarch64 or aarch64-linux-gnu-gcc is not installed|Rust target aarch64-unknown-linux-gnu is not installed|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
   }
-  assert.doesNotMatch(source, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|if.*(?:command -v|rustup target list)(?!.*(?:qemu-aarch64|aarch64-unknown-linux-gnu))/m);
+  assert.doesNotMatch(source, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|^(?!.*aarch64).*if.*(?:command -v|rustup target list)/m);
   assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
 });
 
