@@ -10,9 +10,7 @@ is
    package Check is new Ricemath_Fluid_Network.Checks;
    package Geometry is new Ricemath_Fluid_Network.Model;
    use Ricemath_Fluid_Network_Texts;
-   Length_Name : aliased constant String := "length";
-   C_Name      : aliased constant String := "c";
-   Q_Name      : aliased constant String := "q";
+   use type Errors.Status_Kind;
    function Base (Length, Diameter, C : Real) return Pair_Result;
    function Base (Length, Diameter, C : Real) return Pair_Result is
       R : Real;
@@ -39,11 +37,14 @@ is
       R : Pair_Result;
    begin
       if B.Kind /= Errors.Success then
-         return (B.Kind, B.Error);
+         return
+           (case B.Kind is
+              when Errors.Invalid_Input => (Errors.Invalid_Input, B.Error),
+              when others               => (Errors.No_Value, No_Value.Error));
       end if;
       R := Check.Values ([Length / Powf (B.Value (0), Hw_Exponent), Zero]);
       if R.Kind /= Errors.Success then
-         return (R.Kind, R.Error);
+         return (Errors.No_Value, R.Error);
       end if;
       return (Errors.Success, R.Value (0));
    exception
