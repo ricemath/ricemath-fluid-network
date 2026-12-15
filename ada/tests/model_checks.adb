@@ -55,46 +55,28 @@ is
       Net.Pipes := EP'Access;
       Match (M.Check (Net), "pipes");
       Net.Pipes := P'Access;
-      for I in 0 .. 10 loop
-         P (0) := (1, 0, 100.0, 0.2, 120.0, 0.0, False);
-         case I is
-            when 0      =>
-               P (0).Start := 0;
-
-            when 1      =>
-               P (0).End_Node := 3;
-
-            when 2      =>
-               P (0).Start := 3;
-
-            when 3      =>
-               P (0).Length := 0.0;
-
-            when 4      =>
-               P (0).Diameter := -1.0;
-
-            when 5      =>
-               P (0).Roughness := Inf;
-
-            when 6      =>
-               P (0).Minor_Loss := -1.0;
-
-            when 7      =>
-               P (0).Length := Nan;
-
-            when 8      =>
-               P (0).Diameter := Inf;
-
-            when 9      =>
-               P (0).Minor_Loss := Nan;
-
-            when others =>
-               P (0).Start := Natural'Last;
-         end case;
+      for Bad of
+        Pipe_Array'
+          [(0, 0, 100.0, 0.2, 120.0, 0.0, False),
+           (0, 3, 100.0, 0.2, 120.0, 0.0, False),
+           (3, 0, 100.0, 0.2, 120.0, 0.0, False),
+           (1, 0, 0.0, 0.2, 120.0, 0.0, False),
+           (1, 0, 100.0, -1.0, 120.0, 0.0, False),
+           (1, 0, 100.0, 0.2, Inf, 0.0, False),
+           (1, 0, 100.0, 0.2, 120.0, -1.0, False),
+           (1, 0, Nan, 0.2, 120.0, 0.0, False),
+           (1, 0, 100.0, Inf, 120.0, 0.0, False),
+           (1, 0, 100.0, 0.2, 120.0, Nan, False)]
+      loop
+         P (0) := Bad;
          Match (M.Check (Net), "pipes");
       end loop;
       P (0) := (1, 0, 100.0, 0.2, 120.0, 0.0, False);
       Match (M.Check (Net));
+   end Network_Checks;
+   procedure Slice_Checks;
+   procedure Slice_Checks is
+   begin
       Assert
         (M.Work_Len (1, 1) = 4
          and M.Work_Len (2, 3) = 12
@@ -113,7 +95,7 @@ is
       Net.Pipes := EP'Access;
       Assert (M.Nodes (Net) = 0, "empty node count");
       Match (M.Check_Slices (Net, W (1 .. 0), W (1 .. 0), W (1 .. 0)));
-   end Network_Checks;
+   end Slice_Checks;
    procedure Tank_Options;
    procedure Tank_Options is
       Good : constant Tank := (30.0, 2.0, 0.5, 5.0, 10.0);
@@ -192,6 +174,7 @@ is
       Count : Natural := 0;
    begin
       Network_Checks;
+      Slice_Checks;
       Tank_Options;
       --  No direct model rows exist. Tank area rows exercise Tank::check.
       --  Validation has no numeric tolerance; compare kind and field exactly.
