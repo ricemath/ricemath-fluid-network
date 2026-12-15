@@ -82,7 +82,9 @@ package body Inp_Checks with SPARK_Mode => Off is
       --  Given malformed text, when counted, then the first format error wins.
       Bad ("data", "data before section", 1);
       Bad ("; comment" & LF & "[bad", "bad section header", 2);
-      for Ending of [LF, LF] loop
+      declare
+         Ending : constant String := LF;
+      begin
          declare
             Item : constant Input.Count_Result := Input.Counts
               (" ; comment" & Ending & "[jUnCtIoNs] trailing" & Ending
@@ -93,7 +95,7 @@ package body Inp_Checks with SPARK_Mode => Off is
             Assert (Item.Kind = Success and then Item.Value = (1, 0, 0, 1),
                     "counts skip number checks, unknown sections and end");
          end;
-      end loop;
+      end;
       Assert (Input.Counts ("[TANKS]" & CRLF & ASCII.HT & "t" & CRLF)
               .Value.Tanks = 1, "CRLF and tabs");
       Assert (Input.Counts ("").Value = (0, 0, 0, 0), "empty input");
