@@ -58,6 +58,9 @@ like( $pod, qr{https://justanyone[.]com}msx, 'copyright site is present' );
 my %entries = $pod =~ m{^=head2[ ]+(\w+)\s*\n(.*?)(?=^=head[12]|^=cut|\z)}gmsx;
 for my $name (@Math::RiceMath::FluidNetwork::EXPORT_OK) {
     ok( exists $entries{$name} && $entries{$name} =~ m{\S}msx, "$name has documentation" );
+    for my $note (qw(Call Inputs Returns Errors Example)) {
+        like( $entries{$name} // q{}, qr{B<\Q$note\E:>}msx, "$name documents $note" );
+    }
 }
 
 # Given Changes, when the release is read, then it includes the current version.
