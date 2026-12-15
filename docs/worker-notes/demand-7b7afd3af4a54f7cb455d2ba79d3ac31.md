@@ -6,3 +6,4 @@ The library builds. The formatter expanded an aggregate comparison, so I instead
 The reduced tests now cover version and all error texts for both types; the full gate is running. I am checking a smaller harness using the base AUnit fixture.
 Focused AUnit build and tests pass with zero failed assertions. All Rust error variants and the constants run for both types; I am verifying the final line count and full gate.
 The first full gate reached Ada proof (31 checks proved), then encountered the in-progress harness compile error. The corrected harness now builds and passes; I will rerun the gate with final sources.
+Final Ada sources and tests are 305 lines, down from 336. The fresh gate has passed policy, lint and Rust tests so far; no further source edits are planned.
