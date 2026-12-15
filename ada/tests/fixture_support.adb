@@ -1,6 +1,6 @@
 with Ada.Characters.Handling;
 with Ada.Text_IO;
-with Ada.Strings.Unbounded;
+with Ada.Containers.Indefinite_Ordered_Maps;
 
 package body Fixture_Support
   with SPARK_Mode => Off
@@ -89,15 +89,6 @@ is
          end if;
          raise;
    end Read;
-   function Column (Table : Fixture_Table; Name : String) return Natural is
-   begin
-      for Index in Table.Header.First_Index .. Table.Header.Last_Index loop
-         if Table.Header (Index) = Name then
-            return Index;
-         end if;
-      end loop;
-      return 0;
-   end Column;
    function Error_Matches
      (Want : String; Got : Model.Scalar_Result) return Boolean
    is
@@ -112,13 +103,11 @@ is
              when No_Value      => "NoValue",
              when others        => "");
    end Error_Matches;
-   use Ada.Strings.Unbounded;
    type Previous is record
-      Group        : Unbounded_String;
       Value, Bound : Long_Float;
    end record;
    package History is new
-     Ada.Containers.Indefinite_Vectors (Positive, Previous);
+     Ada.Containers.Indefinite_Ordered_Maps (String, Previous);
    function Num (Row : Fixture_Row; Index : Positive) return Long_Float is
       Value : constant Numeric := Number (Row.Data (Index), Row.Line);
    begin
@@ -159,23 +148,18 @@ is
       if Mono = "-" then
          return;
       end if;
-      for Index in Last.First_Index .. Last.Last_Index loop
-         if To_String (Last (Index).Group) = Group then
-            declare
-               Prior : constant Previous := Last (Index);
-               Step  : constant Long_Float :=
-                 (if Mono = "up" then Y - Prior.Value else Prior.Value - Y);
-            begin
-               if not (-Step <= 2.0 * Long_Float'Max (Bound, Prior.Bound)) then
-                  Bad (Row.Line, "route P");
-               end if;
-               Last.Replace_Element
-                 (Index, (To_Unbounded_String (Group), Y, Bound));
-               return;
-            end;
-         end if;
-      end loop;
-      Last.Append (Previous'(To_Unbounded_String (Group), Y, Bound));
+      if Last.Contains (Group) then
+         declare
+            Prior : constant Previous := Last.Element (Group);
+            Step  : constant Long_Float :=
+              (if Mono = "up" then Y - Prior.Value else Prior.Value - Y);
+         begin
+            if not (-Step <= 2.0 * Long_Float'Max (Bound, Prior.Bound)) then
+               Bad (Row.Line, "route P");
+            end if;
+         end;
+      end if;
+      Last.Include (Group, (Y, Bound));
    end Compare;
    function Replay
      (Table    : Fixture_Table;

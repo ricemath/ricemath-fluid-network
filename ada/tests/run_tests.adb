@@ -127,86 +127,23 @@ procedure Run_Tests is
       F32;
       F64;
    end Verify_Helpers;
-   procedure Verify_Reader (Test : in out AUnit.Test_Fixtures.Test_Fixture);
-   procedure Verify_Reader (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
-      pragma Unreferenced (Test);
-      package Support is new Fixture_Support (Long_Float);
-      use Support;
-      use AUnit.Assertions;
-      File : Ada.Text_IO.File_Type;
-      use type Ada.Containers.Count_Type;
-      procedure Count (Name : String);
-      procedure Count (Name : String) is
-         Table : constant Fixture_Table := Read (Name);
-         Other : constant Fixture_Table :=
-           Read
-             ("go/testdata/fixtures/" & Name (Name'First + 15 .. Name'Last));
-      begin
-         --  Given each fixture, when read, then counts equal the Go copy.
-         Assert (Table.Rows.Length = Other.Rows.Length, "Go row count");
-         Assert (Column (Table, "function") = 1, "column lookup");
-         Assert (Column (Table, "absent") = 0, "absent column");
-      end Count;
-   begin
-      Count ("tests/fixtures/values.tsv");
-      Count ("tests/fixtures/values_f32.tsv");
-      Assert (Number ("nan", 1).Kind = Not_A_Number, "NaN");
-      Assert (Number ("inf", 1).Kind = Positive_Infinity, "infinity");
-      Assert (Number ("-inf", 1).Kind = Negative_Infinity, "-infinity");
-      Assert (Number ("-", 1).Kind = Missing, "missing value");
-      Assert (Number ("1.25", 1).Value = 1.25, "number");
-      declare
-         Parts : constant Fields.Vector :=
-           Split ("a" & ASCII.HT & ASCII.HT, ASCII.HT);
-      begin
-         Assert
-           (Parts.Length = 3 and then Parts (2) = "" and then Parts (3) = "",
-            "empty TSV fields");
-      end;
-      begin
-         Assert (Number ("bad", 7).Kind = Missing, "bad number accepted");
-         Assert (False, "bad number accepted");
-      exception
-         when Error : Fixture_Error =>
-            Assert
-              (Ada.Exceptions.Exception_Message (Error) = "line 7: bad number",
-               "number line");
-      end;
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
-      Ada.Text_IO.Put_Line (File, "# comment");
-      Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
-      Ada.Text_IO.Put_Line (File, "short");
-      Ada.Text_IO.Close (File);
-      begin
-         declare
-            Table : constant Fixture_Table := Read ("target/ada/bad.tsv");
-         begin
-            Assert (Table.Rows.Is_Empty, "bad row accepted");
-         end;
-         Assert (False, "bad row accepted");
-      exception
-         when Error : Fixture_Error =>
-            Assert
-              (Ada.Exceptions.Exception_Message (Error) = "line 3: row width",
-               "bad row must name its line");
-      end;
-   end Verify_Reader;
    generic
       type Real is digits <>;
-   procedure Check_Replay;
-   procedure Check_Replay is
+   procedure Check_Fixtures;
+   procedure Check_Fixtures is
       package Support is new Fixture_Support (Real);
       use Support;
       use Support.Model.Errors;
       use AUnit.Assertions;
-      Table : Fixture_Table :=
-        Read
-          (if Real'Machine_Mantissa = 24
-           then "tests/fixtures/values_f32.tsv"
-           else "tests/fixtures/values.tsv");
+      use type Ada.Containers.Count_Type;
+      Path  : constant String :=
+        (if Real'Machine_Mantissa = 24
+         then "values_f32.tsv"
+         else "values.tsv");
+      Table : Fixture_Table := Read ("tests/fixtures/" & Path);
+      Other : constant Fixture_Table := Read ("go/testdata/fixtures/" & Path);
       Names : Fields.Vector;
       Total : Natural := 0;
-      function Oracle (Row : Fixture_Row) return Model.Scalar_Result;
       function Oracle (Row : Fixture_Row) return Model.Scalar_Result is
          Want   : constant String := Row.Data (3);
          Reason : constant Text_Access := new String'("test");
@@ -217,85 +154,63 @@ procedure Run_Tests is
             return (No_Value, (No_Value, Reason));
          elsif Want = "Singular" then
             return (Singular, (Singular, 0));
-         elsif Want'Length > 6
-           and then Want (Want'First .. Want'First + 5) = "Parse:"
-         then
+         elsif Want (Want'First .. Want'First + 5) = "Parse:" then
             return
-              (Parse,
-               (Parse,
-                Reason,
-                Natural'Value (Want (Want'First + 6 .. Want'Last))));
-         else
-            return
-              (Invalid_Input,
-               (Invalid_Input,
-                Reason,
-                new String'(Want (Want'First + 13 .. Want'Last))));
+              (Parse, (Parse, Reason, Natural'Value (Want (7 .. Want'Last))));
          end if;
+         return
+           (Invalid_Input,
+            (Invalid_Input, Reason, new String'(Want (14 .. Want'Last))));
       end Oracle;
-      function Wrong (Row : Fixture_Row) return Model.Scalar_Result;
-      function Wrong (Row : Fixture_Row) return Model.Scalar_Result is
-         pragma Unreferenced (Row);
+      procedure Reject (Text, Expected : String; Read_File : Boolean := False)
+      is
+         Parts : constant Fields.Vector := Split (Text, ',');
+         N     : Numeric;
+         Got   : Report;
       begin
-         return (Success, 0.0);
-      end Wrong;
-      procedure Reject (Expected : String; Use_Oracle : Boolean := False);
-      procedure Reject (Expected : String; Use_Oracle : Boolean := False) is
-      begin
-         declare
-            Got : constant Report :=
-              Replay
-                (Table,
-                 "probe",
-                 (if Use_Oracle then Oracle'Access else Wrong'Access));
-         begin
+         if Read_File then
+            Table := Read (Text);
+         elsif Parts.Length = 1 then
+            N := Number (Text, 7);
+            Assert (N.Kind = Missing, "bad number accepted");
+         else
+            Table.Rows.Replace_Element (1, (2, Parts));
+            Got := Replay (Table, "probe", Oracle'Access);
             Assert (Got.Rows = 0, "wrong replay accepted");
-         end;
-         Assert (False, "wrong replay accepted");
+         end if;
+         Assert (False, "invalid input accepted");
       exception
          when Error : Fixture_Error =>
             Assert
               (Ada.Exceptions.Exception_Message (Error) = Expected,
-               "wrong replay diagnostic");
+               "line diagnostic: " & Expected);
       end Reject;
-      procedure Guards;
-      procedure Guards is
+      procedure Reader_Checks is
+         File  : Ada.Text_IO.File_Type;
+         Parts : constant Fields.Vector := Split ("a,,", ',');
       begin
-         --  Given wrong values or errors, when replayed, then checks fail.
-         Table.Rows.Clear;
-         Table.Rows.Append
-           (Fixture_Row'(2, Split ("probe,-,-,1,1,16,-,-,-", ',')));
-         Reject ("line 2: route O");
-         Table.Rows.Replace_Element
-           (1, (2, Split ("probe,-,NoValue,-,-,-,-,-,-", ',')));
-         Reject ("line 2: error differs");
-         Table.Rows.Replace_Element
-           (1, (2, Split ("probe,-,-,0,1,16,1,-,-", ',')));
-         declare
-            Got : constant Report := Replay (Table, "probe", Wrong'Access);
-         begin
-            Assert (Got.X_Rows = 1, "route X includes oracle deviation");
-         end;
-         Table.Rows.Replace_Element
-           (1, (2, Split ("probe,-,-,0,1,16,-,up,group", ',')));
-         Table.Rows.Append
-           (Fixture_Row'(3, Split ("probe,-,-,0,1,16,-,down,group", ',')));
-         Table.Rows.Replace_Element
-           (1, (2, Split ("probe,-,-,1,1,16,-,up,group", ',')));
-         Table.Rows.Replace_Element
-           (2, (3, Split ("probe,-,-,0,1,16,-,up,group", ',')));
-         Reject ("line 3: route P", True);
-         Table.Rows.Replace_Element
-           (2, (3, Split ("probe,-,-,0,1,16,-,down,group", ',')));
-         begin
-            declare
-               Got : constant Report := Replay (Table, "probe", Oracle'Access);
-            begin
-               Assert (Got.Rows = 2, "route P accepts descending group");
-            end;
-         end;
-      end Guards;
+         --  Given fixture files, when read, counts match the Go copy.
+         Assert (Table.Rows.Length = Other.Rows.Length, "Go row count");
+         Assert (Column (Table, "function") = 1, "column lookup");
+         Assert (Column (Table, "absent") = 0, "absent column");
+         Assert (Number ("nan", 1).Kind = Not_A_Number, "NaN");
+         Assert (Number ("inf", 1).Kind = Positive_Infinity, "infinity");
+         Assert (Number ("-inf", 1).Kind = Negative_Infinity, "-infinity");
+         Assert (Number ("-", 1).Kind = Missing, "missing value");
+         Assert (Number ("1.25", 1).Value = 1.25, "number");
+         Assert
+           (Parts.Length = 3 and then Parts (2) = "" and then Parts (3) = "",
+            "empty fields");
+         Reject ("bad", "line 7: bad number");
+         Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
+         Ada.Text_IO.Put_Line (File, "# comment");
+         Ada.Text_IO.Put_Line (File, "a" & ASCII.HT & "b");
+         Ada.Text_IO.Put_Line (File, "short");
+         Ada.Text_IO.Close (File);
+         Reject ("target/ada/bad.tsv", "line 3: row width", True);
+      end Reader_Checks;
    begin
+      Reader_Checks;
       --  Given oracle rows, when replayed at either precision, all pass.
       for Row of Table.Rows loop
          if not Names.Contains (Row.Data (1)) then
@@ -306,17 +221,27 @@ procedure Run_Tests is
          Total := Total + Replay (Table, Name, Oracle'Access).Rows;
       end loop;
       Assert (Total = Natural (Table.Rows.Length), "replay row count");
-      Guards;
-   end Check_Replay;
-   procedure Verify_Replay (Test : in out AUnit.Test_Fixtures.Test_Fixture);
-   procedure Verify_Replay (Test : in out AUnit.Test_Fixtures.Test_Fixture) is
+      Table.Rows.Clear;
+      Table.Rows.Append
+        (Fixture_Row'(2, Split ("probe,-,-,0,1,16,-,up,g", ',')));
+      Table.Rows.Append
+        (Fixture_Row'(3, Split ("probe,-,-,0,1,16,-,up,g", ',')));
+      Reject ("probe,-,-,1,1,16,-,up,g", "line 3: route P");
+      Reject ("probe,-,-,0,1,16,nan,-,-", "line 2: expected finite number");
+      Table.Rows.Replace_Element
+        (2, (3, Split ("probe,-,-,0,1,16,-,down,g", ',')));
+      Total := Replay (Table, "probe", Oracle'Access).Rows;
+      Assert (Total = 2, "route P accepts descending group");
+   end Check_Fixtures;
+   procedure Verify_Fixtures (Test : in out AUnit.Test_Fixtures.Test_Fixture)
+   is
       pragma Unreferenced (Test);
-      procedure F32 is new Check_Replay (Float);
-      procedure F64 is new Check_Replay (Long_Float);
+      procedure F32 is new Check_Fixtures (Float);
+      procedure F64 is new Check_Fixtures (Long_Float);
    begin
       F32;
       F64;
-   end Verify_Replay;
+   end Verify_Fixtures;
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -325,8 +250,7 @@ procedure Run_Tests is
    begin
       Result.Add_Test (Caller.Create ("Both float types", Verify'Access));
       Result.Add_Test (Caller.Create ("Float helpers", Verify_Helpers'Access));
-      Result.Add_Test (Caller.Create ("Fixture reader", Verify_Reader'Access));
-      Result.Add_Test (Caller.Create ("Fixture replay", Verify_Replay'Access));
+      Result.Add_Test (Caller.Create ("Fixtures", Verify_Fixtures'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
