@@ -29,7 +29,7 @@ fn time(count: u32, mut run: impl FnMut()) -> f64 {
 
 fn inputs<T: Float>(count: u32, third: f64) -> [Vec<T>; 3] {
     let q: Vec<_> = (0..count)
-        .map(|i| T::from_f64((f64::from(i % 127) - 63.0) * 0.001))
+        .map(|i| T::from_f64((f64::from(i % 127) - 31.0) * 0.001))
         .collect();
     let diameter: Vec<_> = (0..count)
         .map(|i| T::from_f64(0.1 + f64::from(i % 31) * 0.01))
@@ -134,11 +134,14 @@ fn benchmark() -> io::Result<()> {
 
 #[test]
 fn given_each_batch_size_when_inputs_are_built_then_flows_cover_both_signs_and_zero() {
-    for count in [64, 1000, 100_000] {
-        for flows in [inputs::<f32>(count, 2.0)[0].iter().map(|v| f64::from(*v)).collect::<Vec<_>>(), inputs::<f64>(count, 2.0)[0].clone()] {
-            assert!(flows.iter().any(|&q| q < 0.0));
-            assert!(flows.iter().any(|&q| q > 0.0));
-            assert!(flows.contains(&0.0));
+    fn check<T: Float>() {
+        for count in [64, 1000, 100_000] {
+            let [flows, ..] = inputs::<T>(count, 2.0);
+            assert!(flows.iter().any(|&q| q < T::ZERO));
+            assert!(flows.iter().any(|&q| q > T::ZERO));
+            assert!(flows.contains(&T::ZERO));
         }
     }
+    check::<f32>();
+    check::<f64>();
 }

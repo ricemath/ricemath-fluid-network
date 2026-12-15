@@ -10,6 +10,9 @@ fn given_benchmark_document_when_read_then_all_measurements_and_command_exist()
         doc.contains("cargo test --offline --locked -j 2 --release --features simd --bench batch")
     );
     assert!(doc.contains("| Function | Type | Elements | Scalar loop (ns/element) | Scalar batch (ns/element) | SIMD batch (ns/element) | Loop/SIMD |"));
+    for metadata in ["Processor family:", "Active kernel:", "Compiler:"] {
+        assert!(doc.contains(metadata));
+    }
     let mut expected = Vec::new();
     for function in ["`reynolds_batch`", "`minor_loss_batch`"] {
         for kind in ["f32", "f64"] {
@@ -28,6 +31,8 @@ fn given_benchmark_document_when_read_then_all_measurements_and_command_exist()
             return Err("measurement row must have seven columns".into());
         };
         actual.push(format!("{function}/{kind}/{count}"));
+        let ratio = scalar.parse::<f64>()? / simd.parse::<f64>()?;
+        assert!((gain.parse::<f64>()? - ratio).abs() < 0.001);
         for value in [scalar, batch, simd, gain] {
             let number: f64 = value.parse()?;
             assert!(number.is_finite() && number > 0.0);

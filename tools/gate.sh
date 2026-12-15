@@ -320,7 +320,7 @@ cmp target/validation-report.json docs/validation-report.json
 
 step "cargo clippy and test --features simd (vector kernels)"
 cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
-cargo test --offline --locked $J --features simd --test batch --test batch_simd
+cargo test --offline --locked $J --features simd --test batch --test batch_simd --test benchmarks --bench batch
 
 step "aarch64 NEON kernels: clippy, and batch tests under qemu-aarch64"
 if rustup target list --installed | grep -qx aarch64-unknown-linux-gnu; then
