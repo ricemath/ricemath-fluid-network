@@ -1,4 +1,6 @@
-package Ricemath_Fluid_Network_Texts with SPARK_Mode => On, Pure is
+package Ricemath_Fluid_Network_Texts
+  with SPARK_Mode => On, Pure
+is
    --  Argument names and reasons of the Rust errors. They live at library
    --  level so that an error value can point to them in any instance.
    Positive_Reason     : aliased constant String :=

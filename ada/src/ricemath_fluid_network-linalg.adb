@@ -1,6 +1,8 @@
 with Ricemath_Fluid_Network_Texts;
 
-package body Ricemath_Fluid_Network.Linalg with SPARK_Mode => Off is
+package body Ricemath_Fluid_Network.Linalg
+  with SPARK_Mode => Off
+is
    --  Validity checks are off so that a NaN pivot reaches the pivot test.
    pragma Validity_Checks (Off);
    procedure Ldlt_Solve

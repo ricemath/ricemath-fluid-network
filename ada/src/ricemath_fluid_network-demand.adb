@@ -1,7 +1,9 @@
 with Ricemath_Fluid_Network.Checks;
 with Ricemath_Fluid_Network_Texts;
 
-package body Ricemath_Fluid_Network.Demand with SPARK_Mode => Off is
+package body Ricemath_Fluid_Network.Demand
+  with SPARK_Mode => Off
+is
    --  Validity checks are off so that NaN and infinity reach the checks.
    pragma Validity_Checks (Off);
    package Check is new Ricemath_Fluid_Network.Checks;
@@ -45,8 +47,7 @@ package body Ricemath_Fluid_Network.Demand with SPARK_Mode => Off is
              (Texts.Required_Name'Access, Texts.Non_Negative_Reason'Access);
       elsif not Check.Finite (P_Min) then
          return
-           Check.Invalid
-             (Texts.P_Min_Name'Access, Texts.Finite_Reason'Access);
+           Check.Invalid (Texts.P_Min_Name'Access, Texts.Finite_Reason'Access);
       elsif not Check.Finite (P_Required) then
          return
            Check.Invalid
