@@ -15,3 +15,5 @@ The stable full gate is running; ARM64 Clippy, QEMU batch tests, and the six gat
 The stable gate passed ARM64, no_std, and documentation checks, then staticcheck failed on a read-only home cache. I will rerun with XDG_CACHE_HOME in the checkout's target directory.
 The gate rerun uses a writable cache under target; all SIMD and no_std checks passed in the prior run.
 The gate rerun uses a writable cache under target; all SIMD and no_std checks passed in the prior run.
+The gate rerun uses a writable cache under target; all SIMD and no_std checks passed in the prior run.
+The gate passed Go lint, race tests, and cross builds, then the launcher-provided git command did not produce a tar archive for the isolated-module check. I am checking the system git executable for the read-only archive operation.
