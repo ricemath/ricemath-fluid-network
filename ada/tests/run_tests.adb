@@ -14,6 +14,7 @@ with Headloss_Checks;
 with Minor_Manning_Checks;
 with Inp_Checks;
 with Pump_Tank_Checks;
+with Eps_Checks;
 
 procedure Run_Tests with SPARK_Mode => Off is
    --  Tests compare floating point constants at both precisions.
@@ -127,6 +128,13 @@ procedure Run_Tests with SPARK_Mode => Off is
       begin
          Pump_F32.Run;
          Pump_F64.Run;
+      end;
+      declare
+         package Eps_F32 is new Eps_Checks (Float);
+         package Eps_F64 is new Eps_Checks (Long_Float);
+      begin
+         Eps_F32.Run;
+         Eps_F64.Run;
       end;
       Demand_F32.Run;
       Demand_F64.Run;
