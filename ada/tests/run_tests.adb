@@ -188,11 +188,9 @@ procedure Run_Tests is
       --  Given oracle rows, when replayed at either precision, all pass.
       Total := Replay (Table, "", Oracle'Access);
       Assert (Total = Natural (Table.Rows.Length), "replay row count");
-      Table.Rows.Clear;
-      Table.Rows.Append
-        (Fixture_Row'(2, Split ("probe,-,-,0,1,16,-,up,g", ',')));
-      Table.Rows.Append
-        (Fixture_Row'(3, Split ("probe,-,-,0,1,16,-,up,g", ',')));
+      Table.Rows.Set_Length (2);
+      Table.Rows.Replace_Element
+        (2, (3, Split ("probe,-,-,0,1,16,-,up,g", ',')));
       Wrong := True;
       Reject ("probe,-,-,1,1,16,-,-,-", "line 2: route O");
       Reject ("probe,-,NoValue,-,-,-,-,-,-", "line 2: error differs");
@@ -200,7 +198,7 @@ procedure Run_Tests is
       Reject ("probe,-,-,1,1,16,-,up,g", "line 3: route P");
       Reject ("probe,-,-,0,1,16,nan,-,-", "line 2: expected finite number");
       Table.Rows.Replace_Element
-        (1, (2, Split ("probe,-,-,1,1,16,1,up,g", ',')));
+        (1, (2, Split ("probe,-,-,1,1,16,2,up,g", ',')));
       Table.Rows.Replace_Element
         (2, (3, Split ("probe,-,-,0,1,16,-,down,g", ',')));
       Total := Replay (Table, "probe", Oracle'Access);
