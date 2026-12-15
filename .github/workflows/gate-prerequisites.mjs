@@ -15,6 +15,7 @@ const tools = [
   'x86_64-w64-mingw32-gcc', 'eslint', 'prettier', 'maturin',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
+const optionalAdaTools = ['gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit'];
 
 function runGate(options = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gate-prerequisites-'));
@@ -121,15 +122,52 @@ for (const workflow of [undefined,
   });
 }
 
-test('Given the gate steps, when inspected, then only repository-file skip paths remain', () => {
+function adaSteps(source) {
+  const start = source.indexOf('\nada_before=');
+  const end = source.indexOf('\nstep "C library:', start);
+  assert.ok(start > 0 && end > start, 'Ada steps must precede the C library steps');
+  return source.slice(start, end);
+}
+
+test('Given the gate steps, when inspected, then only approved skip paths remain', () => {
   const source = readFileSync(gate, 'utf8');
-  const skips = source.split('\n').filter((line) => line.includes('SKIPPED:'));
+  const ada = adaSteps(source);
+  assert.deepEqual([...ada.matchAll(/^ada_step (\S+)/gm)].map((match) => match[1]),
+    optionalAdaTools.slice(0, -1));
+  assert.deepEqual(ada.split('\n').filter((line) => line.includes('SKIPPED:')).map((line) => line.trim()),
+    ['echo "SKIPPED: $1"', 'echo "SKIPPED: AUnit"']);
+  const required = source.replace(ada, '');
+  const skips = required.split('\n').filter((line) => line.includes('SKIPPED:'));
   assert.equal(skips.length, 7);
   for (const line of skips) {
     assert.match(line, /SKIPPED: (no C files|no JavaScript files|qemu-aarch64 or aarch64-linux-gnu-gcc is not installed|Rust target aarch64-unknown-linux-gnu is not installed|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
   }
-  assert.doesNotMatch(source, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|^(?!.*aarch64).*if.*(?:command -v|rustup target list)/m);
+  assert.doesNotMatch(required, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|^(?!.*aarch64).*if.*(?:command -v|rustup target list)/m);
   assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
+});
+
+test('Given no gprbuild, when the Ada gate steps run, then all five tools skip and sources stay clean', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gate-ada-'));
+  try {
+    mkdirSync(join(root, 'bin'));
+    mkdirSync(join(root, 'ada'));
+    for (const tool of ['find', 'sha256sum', 'sort', 'mkdir']) {
+      symlinkSync(`/usr/bin/${tool}`, join(root, 'bin', tool));
+    }
+    writeFileSync(join(root, 'ada/source.ads'), '-- caller source\n');
+    const result = spawnSync('/bin/bash', ['-euc',
+      'step() { :; }; fail() { echo "$*" >&2; exit 1; };'
+      + adaSteps(readFileSync(gate, 'utf8')) + '\nprintf "GATE GREEN\\n"'], {
+      cwd: root, env: { PATH: join(root, 'bin') }, encoding: 'utf8', timeout: 5000,
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout,
+      optionalAdaTools.map((tool) => `SKIPPED: ${tool}\n`).join('') + 'GATE GREEN\n');
+    assert.equal(readFileSync(join(root, 'ada/source.ads'), 'utf8'), '-- caller source\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
