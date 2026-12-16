@@ -25,6 +25,23 @@ standard is stated here. Pump curves and settings are caller inputs.
 - **shutoff (isolation) valve**: left out, same reason.
 - **pump status logic in the solve** (closed pump): left out, same reason.
 
+## Emitters and pressure-driven demand (PDD)
+
+- **emitter flow**: already present, `src/demand.rs`,
+  `emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Result<[T; 2], Error>`
+  (`q = C p^gamma`, with slope).
+- **PDD, power form (Wagner type)**: already present, `src/demand.rs`,
+  `pressure_demand<T: Float>(required: T, p_min: T, p_required: T, pressure: T, exponent: T) -> Result<[T; 2], Error>`.
+  Exponent 0.5 gives the form of Wagner et al. (1988).
+- **PDD, cubic (FG93)**: built, `src/demand.rs`,
+  `pressure_demand_fg93<T: Float>(required: T, p_min: T, p_required: T, pressure: T) -> Result<[T; 2], Error>`
+  (Fujiwara and Ganesharajah 1993; citation `read: none`). Tests: `tests/demand_fg93.rs`, hand-worked values.
+- **emitters and PDD inside the solve** (`gga_solve`): left out. Reason: the solve takes plain demands;
+  adding an argument needs `src/gga.rs`, `src/lib.rs` and oracle fixtures, which `AGENTS.md` sections 2 and 3
+  forbid a function row to change. It goes to an oracle row, then a code row.
+- **mpmath reference values for FG93**: left out (offline run; fixtures come from `tools/oracle`). The existing
+  `tests/demand.rs` replays the mpmath fixtures for `emitter_flow` and `pressure_demand`.
+
 ## Continuation
 
 1. Oracle row: generators and fixtures for pump, check, PRV, PSV, FCV, TCV and shutoff, with independent
