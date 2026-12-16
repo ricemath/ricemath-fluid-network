@@ -2,3 +2,4 @@
 - Owner answer (hint) says: oracle row first, then code row. So this row writes the inventory doc and a doc test only.
 - Done: docs/expansion/x30-pumps-and-valves-in-the-solv.md, tests/x30_docs.rs.
 - 2026-12-16T05:27:15Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/expansion/x30-pumps-and-valves-in-the-solv.md, docs/worker-notes/demand-fdba592e6b894eaab461541571cad7aa.md, tests/x30_docs.rs.
+- 2026-12-16T05:28:15Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/expansion/x30-pumps-and-valves-in-the-solv.md, docs/worker-notes/demand-fdba592e6b894eaab461541571cad7aa.md, tests/x30_docs.rs.
