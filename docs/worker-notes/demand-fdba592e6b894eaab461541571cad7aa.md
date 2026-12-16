@@ -1,0 +1,3 @@
+- Read AGENTS.md/PLAN.md: valve status logic is a scope cut; building it needs tools/oracle fixtures and a lib.rs line, which a row may not touch.
+- Owner answer (hint) says: oracle row first, then code row. So this row writes the inventory doc and a doc test only.
+- Done: docs/expansion/x30-pumps-and-valves-in-the-solv.md, tests/x30_docs.rs.
