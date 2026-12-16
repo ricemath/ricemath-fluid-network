@@ -8,3 +8,4 @@
 - 2026-12-16T05:32:48Z launcher: no commit for 60 s; 423 s elapsed. Files changed so far: docs/expansion/x30-pumps-and-valves-in-the-solv.md, docs/worker-notes/demand-fdba592e6b894eaab461541571cad7aa.md, tests/x30_docs.rs.
 - 2026-12-16T05:33:49Z launcher: no commit for 60 s; 484 s elapsed. Files changed so far: docs/expansion/x30-pumps-and-valves-in-the-solv.md, docs/worker-notes/demand-fdba592e6b894eaab461541571cad7aa.md, tests/x30_docs.rs.
 - 2026-12-16T05:34:49Z launcher: no commit for 60 s; 544 s elapsed. Files changed so far: docs/expansion/x30-pumps-and-valves-in-the-solv.md, docs/worker-notes/demand-fdba592e6b894eaab461541571cad7aa.md, tests/x30_docs.rs.
+- Gate green; doc test passes. Committing. Valve code left for the two follow-up rows.
