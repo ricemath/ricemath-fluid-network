@@ -123,7 +123,7 @@ mod controls_codec {
         let mut r = Reader(raw); let mut out = Vec::new();
         if r.0.is_empty() { return Ok(out); }
         for _ in 0..r.size()? {
-            let p = r.number::<f64>()?; let priority = if p == -1.0 { None } else { Some(u32::try_from(Reader(core::slice::from_ref(&p)).size()?).or(bad("invalid priority"))?) };
+            let p = r.number::<f64>()?; let priority = if (p + 1.0).abs() < 0.5 { None } else { Some(u32::try_from(Reader(core::slice::from_ref(&p)).size()?).or(bad("invalid priority"))?) };
             let (np, nt, ne) = (r.size()?, r.size()?, r.size()?);
             let premises = (0..np).map(|_| premise(&mut r)).collect::<Result<Vec<_>, _>>()?;
             let then = (0..nt).map(|_| action(&mut r)).collect::<Result<Vec<_>, _>>()?; let other = (0..ne).map(|_| action(&mut r)).collect::<Result<Vec<_>, _>>()?;
@@ -259,9 +259,9 @@ pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
             let heads_of = |a: &mut Reader<'_>| -> Result<Vec<T>, Fault> { let n = a.size()?; Ok(a.take(n)?.iter().copied().map(T::from_f64).collect()) };
             let (changed, states) = match name.to_bytes() {
                 b"controls_apply_time" => { let previous = a.number::<T>()?; let has = a.size()?; let time = a.number::<T>()?; if has > 1 { return Err(Fault::BadCall("invalid bool")); }
-                    let mut states = controls_codec::states::<T>(&core::mem::take(&mut a.0).to_vec())?; (build(states.len())?.apply_time((has == 1).then_some(previous), time, &mut states)?, states) }
-                b"controls_apply_pressure" => { let heads = heads_of(&mut a)?; let mut states = controls_codec::states::<T>(&core::mem::take(&mut a.0).to_vec())?; (build(states.len())?.apply_pressure(&heads, &mut states)?, states) }
-                _ => { let heads = heads_of(&mut a)?; let time = a.number::<T>()?; let current = controls_codec::states::<T>(&core::mem::take(&mut a.0).to_vec())?; let mut next = current.clone(); (build(current.len())?.apply_rules(&heads, time, &current, &mut next)?, next) }
+                    let mut states = controls_codec::states::<T>(&core::mem::take(&mut a.0))?; (build(states.len())?.apply_time((has == 1).then_some(previous), time, &mut states)?, states) }
+                b"controls_apply_pressure" => { let heads = heads_of(&mut a)?; let mut states = controls_codec::states::<T>(&core::mem::take(&mut a.0))?; (build(states.len())?.apply_pressure(&heads, &mut states)?, states) }
+                _ => { let heads = heads_of(&mut a)?; let time = a.number::<T>()?; let current = controls_codec::states::<T>(&core::mem::take(&mut a.0))?; let mut next = current.clone(); (build(current.len())?.apply_rules(&heads, time, &current, &mut next)?, next) }
             };
             controls_codec::write(&mut result, changed, &states);
         }
