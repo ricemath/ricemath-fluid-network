@@ -9,7 +9,7 @@ plan skip_all => 'native library not found'
 
 # Records of two simple controls and one rule; every number is a test number.
 my @simple = ( 0, 1, 0, 0, 0, 0, 30, 1, 2, 5, 2, 0, 0, 10 );
-my @rules  = ( 1, 3, 1, 1, 0, 0, 3, 0, 1, 0, 1, 1, 0 );
+my @rules  = ( 1, 3, 1, 1, 0, 0, 3,  0, 1, 0, 1, 1, 0 );
 
 for my $suffix ( q{}, '_f32' ) {
     my $time     = Math::RiceMath::FluidNetwork->can("controls_apply_time$suffix");
@@ -30,8 +30,8 @@ for my $suffix ( q{}, '_f32' ) {
     my @before = ( 1, 1, 1, 2 );
     my $next   = [ 0, 0, 0, 0 ];
     $rule->( [0], [50], \@simple, \@rules, [40], 10, \@before, $next );
-    is( \@before, [ 1, 1, 1, 2 ], "apply_rules$suffix keeps links" );
-    is( scalar @{$next}, 4, "apply_rules$suffix next size" );
+    is( \@before,        [ 1, 1, 1, 2 ], "apply_rules$suffix keeps links" );
+    is( scalar @{$next}, 4,              "apply_rules$suffix next size" );
 }
 done_testing;
 1;
