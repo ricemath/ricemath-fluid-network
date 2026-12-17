@@ -33,8 +33,7 @@ is
       Pressure : Boolean) return Real is
    begin
       if Node >= Set.Junctions'Length then
-         return
-           Set.Fixed (Set.Fixed'First + Node - Set.Junctions'Length).Head;
+         return Set.Fixed (Set.Fixed'First + Node - Set.Junctions'Length).Head;
       elsif Pressure then
          return
            Heads (Heads'First + Node)
@@ -177,10 +176,10 @@ is
             Value :=
               Node_Value (Set, Heads, Test.Node, Test.Kind = Cond_Pressure);
 
-         when Cond_Time    =>
+         when Cond_Time                 =>
             null;
 
-         when Cond_Setting =>
+         when Cond_Setting              =>
             if Test.Link >= Links'Length then
                return False;
             end if;
@@ -207,8 +206,7 @@ is
    function Heads_Ok
      (Set : Controls_Set; Heads : Real_Array; Time : Real) return Boolean is
    begin
-      if Heads'Length /= Set.Junctions'Length or else not Is_Finite (Time)
-      then
+      if Heads'Length /= Set.Junctions'Length or else not Is_Finite (Time) then
          return False;
       end if;
       return (for all H of Heads => Is_Finite (H));
@@ -247,7 +245,7 @@ is
       Links        : in out Link_State_Array;
       Result       : out Flag_Result)
    is
-      Before : constant Real := (if Has_Previous then Previous else Zero);
+      Before  : constant Real := (if Has_Previous then Previous else Zero);
       function Active (Trigger : Condition) return Boolean
       is (Trigger.Kind = Cond_Time
           and then Trigger.Value <= Time
@@ -342,8 +340,7 @@ is
                if A.Link = B.Link
                  and then (A.Kind = Set_Setting) = (B.Kind = Set_Setting)
                  and then (Rank (Set.Rules (J)) > Rank (Set.Rules (I))
-                           or else (Rank (Set.Rules (J))
-                                    = Rank (Set.Rules (I))
+                           or else (Rank (Set.Rules (J)) = Rank (Set.Rules (I))
                                     and then J < I))
                then
                   return True;
