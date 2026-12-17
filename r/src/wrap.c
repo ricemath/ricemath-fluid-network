@@ -322,7 +322,7 @@ static SEXP w_inp_read(SEXP text) {
 }
 static SEXP w_version(void) { return Rf_mkString(rm_fluidnetwork_version()); }
 
-#define E(f, n) {"w_" #f, (DL_FUNC)&w_##f, n}
+#define E(f, n) {"w_" #f, (DL_FUNC)(void (*)(void))&w_##f, n}
 static const R_CallMethodDef calls[] = {
     E(emitter_flow, 3), E(pressure_demand, 5), E(reynolds, 3), E(darcy_friction_factor, 2), E(darcy_weisbach_loss, 5),
     E(colebrook_friction_factor, 2), E(churchill_friction_factor, 2), E(haaland_friction_factor, 2),

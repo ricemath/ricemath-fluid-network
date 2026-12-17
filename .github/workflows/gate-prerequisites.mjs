@@ -403,7 +403,7 @@ const imageTools = ['c++', 'cargo', 'cc', 'g++', 'gcc', 'go', 'node', 'perl', 'p
 const setupNames = {
   tsc: 'typescript@', mh_lint: 'miss_hit', mh_metric: 'miss_hit', mh_style: 'miss_hit',
   mkoctfile: 'octave-dev', perlcritic: 'libperl-critic-perl', wine: 'wine64',
-  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
+  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', R: 'r-base-dev', Rscript: 'r-base-dev',
 };
 for (const tool of tools.filter((name) => !imageTools.includes(name))) {
   test(`Given the tool ${tool}, when the setup is read, then it installs ${tool}`, () => {
