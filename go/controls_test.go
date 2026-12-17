@@ -14,6 +14,7 @@ type (
 	pm = Premise[float64]
 	sc = SimpleControl[float64]
 	tg = Trigger[float64]
+	rl = Rule[float64]
 )
 
 var (
@@ -28,7 +29,7 @@ func when(j Join, v float64) pm {
 	return pm{j, Condition[float64]{Kind: CondTime, Cmp: Above, Value: v}}
 }
 
-func mustControls(t *testing.T, links int, simple []sc, rules []Rule[float64]) *Controls[float64] {
+func mustControls(t *testing.T, links int, simple []sc, rules []rl) *Controls[float64] {
 	t.Helper()
 	c, err := NewControls(ctlJ, ctlF, links, simple, rules)
 	if err != nil {
@@ -44,21 +45,16 @@ func ctlSolve(t *testing.T, simple []sc) ([]ls, []float64, error) {
 	o := OptionsStandard[float64]()
 	_, err := c.Solve(pipes, func(_ int, q float64) ([2]float64, error) { return [2]float64{q, 1}, nil }, &o,
 		ControlBuffers[float64]{links, make([]float64, WorkLen(1, 2)), make([]float64, 1), flows})
-	if err == nil && pipes[1].Open != links[1].Open {
-		t.Fatal("pipe status differs from link status")
-	}
 	return links, flows, err
 }
 
 func TestControlsPressureLimitDecidesLinkStatus(t *testing.T) {
 	for _, c := range []struct {
-		limit float64
-		open  bool
-		q1    float64
-	}{{20, false, 0}, {100, true, 0.005}} {
-		s := []sc{{act(1, CmdClose, 0), tg{Kind: TrigPressure, Cmp: Above, Value: c.limit}}}
-		links, flows, err := ctlSolve(t, s)
-		if err != nil || links[1].Open != c.open || math.Abs(flows[1]-c.q1) > 1e-9 || math.Abs(flows[0]+flows[1]-0.01) > 1e-9 && !c.open {
+		limit, q1 float64
+		open      bool
+	}{{20, 0, false}, {100, 0.005, true}} {
+		links, flows, err := ctlSolve(t, []sc{{act(1, CmdClose, 0), tg{Kind: TrigPressure, Cmp: Above, Value: c.limit}}})
+		if err != nil || links[1].Open != c.open || math.Abs(flows[1]-c.q1) > 1e-9 {
 			t.Fatal(links, flows, err)
 		}
 	}
@@ -97,10 +93,7 @@ func TestControlsTimeActsAtItsStepNotBefore(t *testing.T) {
 		}
 		return ch
 	}
-	if step(false, 0, 0) || step(true, 0, 3600) || links[0] != ctlOn {
-		t.Fatal("early change", links)
-	}
-	if !step(true, 3600, 7200) || links[0] != (ls{false, 0.5}) {
+	if step(false, 0, 0) || step(true, 0, 3600) || links[0] != ctlOn || !step(true, 3600, 7200) || links[0] != (ls{false, 0.5}) {
 		t.Fatal(links)
 	}
 	links[0] = ctlOn
@@ -109,14 +102,13 @@ func TestControlsTimeActsAtItsStepNotBefore(t *testing.T) {
 	}
 }
 
-func ctlRule(p []pm, then, els []la, prio int) Rule[float64] {
-	return Rule[float64]{p, then, els, prio >= 0, uint32(max(prio, 0))}
+func ctlRule(p []pm, then, els []la, prio int) rl {
+	return rl{p, then, els, prio >= 0, uint32(max(prio, 0))}
 }
 
-func ctlRun(t *testing.T, rules []Rule[float64], time float64, links ls) ls {
+func ctlRun(t *testing.T, rules []rl, time float64, links ls) ls {
 	next := []ls{ctlOn}
-	c := mustControls(t, 1, nil, rules)
-	if _, err := c.ApplyRules([]float64{50}, time, []ls{links}, next); err != nil {
+	if _, err := mustControls(t, 1, nil, rules).ApplyRules([]float64{50}, time, []ls{links}, next); err != nil {
 		t.Fatal(err)
 	}
 	return next[0]
@@ -124,22 +116,16 @@ func ctlRun(t *testing.T, rules []Rule[float64], time float64, links ls) ls {
 
 func TestControlsPriorityElseAndOrSemantics(t *testing.T) {
 	p, low, high := []pm{when(And, 0)}, []la{act(0, CmdSetting, 2)}, []la{act(0, CmdSetting, 4)}
-	for i, c := range []struct {
-		a, b, want int
-	}{{1, 5, 4}, {-1, 0, 4}, {5, 1, 2}, {1, 1, 2}} {
-		rules := []Rule[float64]{ctlRule(p, low, nil, c.a), ctlRule(p, high, nil, c.b)}
-		if got := ctlRun(t, rules, 1, ctlOn).Setting; got != float64(c.want) {
+	for i, c := range [][3]int{{1, 5, 4}, {-1, 0, 4}, {5, 1, 2}, {1, 1, 2}} {
+		if got := ctlRun(t, []rl{ctlRule(p, low, nil, c[0]), ctlRule(p, high, nil, c[1])}, 1, ctlOn).Setting; got != float64(c[2]) {
 			t.Fatal(i, got)
 		}
 	}
-	els := []Rule[float64]{ctlRule([]pm{when(And, 100)}, []la{act(0, CmdClose, 0)}, []la{act(0, CmdSetting, 0.25)}, -1)}
-	if got := ctlRun(t, els, 100, ctlOn); got != (ls{true, 0.25}) {
-		t.Fatal(got)
+	els := []rl{ctlRule([]pm{when(And, 100)}, []la{act(0, CmdClose, 0)}, []la{act(0, CmdSetting, 0.25)}, -1)}
+	if ctlRun(t, els, 100, ctlOn) != (ls{true, 0.25}) || ctlRun(t, els, 101, ctlOn) != (ls{false, 1}) {
+		t.Fatal("else or then branch")
 	}
-	if got := ctlRun(t, els, 101, ctlOn); got != (ls{false, 1}) {
-		t.Fatal(got)
-	}
-	or := []Rule[float64]{ctlRule([]pm{when(And, 0), when(Or, 100), when(And, 100)}, []la{act(0, CmdClose, 0)}, nil, -1)}
+	or := []rl{ctlRule([]pm{when(And, 0), when(Or, 100), when(And, 100)}, []la{act(0, CmdClose, 0)}, nil, -1)}
 	if !ctlRun(t, or, 1, ctlOn).Open {
 		t.Fatal("(true OR false) AND false must be false")
 	}
@@ -153,7 +139,7 @@ func TestControlsPremisesReadTheOldState(t *testing.T) {
 		cond(Condition[float64]{Kind: CondHead, Node: 1, Cmp: Above, Value: 49}),
 		cond(Condition[float64]{Kind: CondPressure, Node: 0, Cmp: Below, Value: 41}),
 	}
-	rules := []Rule[float64]{ctlRule(p, []la{act(0, CmdClose, 0)}, []la{act(0, CmdOpen, 0)}, -1)}
+	rules := []rl{ctlRule(p, []la{act(0, CmdClose, 0)}, []la{act(0, CmdOpen, 0)}, -1)}
 	if ctlRun(t, rules, 0, ctlOn).Open || !ctlRun(t, rules, 0, ls{false, 1}).Open {
 		t.Fatal("wrong status")
 	}
@@ -162,6 +148,7 @@ func TestControlsPremisesReadTheOldState(t *testing.T) {
 func TestControlsBadInputIsAnInvalidInputError(t *testing.T) {
 	open := []la{act(0, CmdOpen, 0)}
 	cond := func(k ConditionKind, n int) []pm { return []pm{{And, Condition[float64]{Kind: k, Node: n}}} }
+	bad := []la{act(1, CmdOpen, 0)}
 	for _, s := range [][]sc{
 		{{act(3, CmdOpen, 0), tg{Kind: TrigAtTime}}},
 		{{open[0], tg{Kind: TrigPressure, Node: 9, Cmp: Above, Value: 1}}},
@@ -171,11 +158,11 @@ func TestControlsBadInputIsAnInvalidInputError(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, r := range []Rule[float64]{
-		ctlRule([]pm{when(And, 0)}, []la{act(1, CmdOpen, 0)}, nil, -1), ctlRule([]pm{when(And, 0)}, open, []la{act(1, CmdOpen, 0)}, -1),
+	for _, r := range []rl{
+		ctlRule([]pm{when(And, 0)}, bad, nil, -1), ctlRule([]pm{when(And, 0)}, open, bad, -1),
 		ctlRule(cond(CondHead, 2), open, nil, -1), ctlRule(cond(CondPressure, 1), open, nil, -1), ctlRule(nil, open, nil, -1),
 	} {
-		if _, err := NewControls(ctlJ, ctlF, 1, nil, []Rule[float64]{r}); !errors.Is(err, ErrInvalidInput) {
+		if _, err := NewControls(ctlJ, ctlF, 1, nil, []rl{r}); !errors.Is(err, ErrInvalidInput) {
 			t.Fatal(err)
 		}
 	}

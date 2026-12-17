@@ -45,9 +45,7 @@ func (a LinkAction[T]) apply(s *LinkState[T]) {
 	}
 }
 
-// ConditionKind selects a condition: pressure head of junction Node, total head
-// of node Node, the simulation time (s), the status of Link equal to Open, or
-// the setting of Link. The trigger of a simple control is a Condition too.
+// ConditionKind selects what a Condition reads: pressure, head, time, link status or link setting.
 type ConditionKind int
 
 // The kinds of condition; the Trig names are the kinds a simple trigger uses.
@@ -72,8 +70,7 @@ type Condition[T Float] struct {
 	Open  bool
 }
 
-// Trigger is the trigger of a simple control. TrigAtTime fires once when the
-// time reaches Value (Cmp is not read); the others compare as Cmp says.
+// Trigger is a Condition; TrigAtTime fires once at time Value (Cmp is not read).
 type Trigger[T Float] = Condition[T]
 
 // SimpleControl is one action with one trigger.
@@ -97,8 +94,7 @@ type Premise[T Float] struct {
 	Condition Condition[T]
 }
 
-// Rule is IF premises THEN actions ELSE actions. A greater Priority wins a
-// conflict; HasPriority false is lowest.
+// Rule is IF premises THEN actions ELSE actions; HasPriority false is lowest.
 type Rule[T Float] struct {
 	Premises    []Premise[T]
 	ThenActions []LinkAction[T]
@@ -116,8 +112,7 @@ type Controls[T Float] struct {
 	rules     []Rule[T]
 }
 
-// ControlBuffers is the caller storage of Controls.Solve: one state per link,
-// work as for GgaSolve, one head per junction, one flow per pipe.
+// ControlBuffers is the caller storage of Controls.Solve.
 type ControlBuffers[T Float] struct {
 	Links []LinkState[T]
 	Work  []T
@@ -125,10 +120,7 @@ type ControlBuffers[T Float] struct {
 	Flows []T
 }
 
-// NewControls checks and holds controls for a network with links links. It
-// returns an InvalidInputError named simple or rules for a link or node that
-// does not exist, a pressure on a fixed-head node, a value outside its range,
-// or a rule without premises.
+// NewControls checks and holds controls; it returns an InvalidInputError for a bad link, node, value or rule.
 func NewControls[T Float](junctions []Junction[T], fixed []FixedHead[T], links int, simple []SimpleControl[T], rules []Rule[T]) (*Controls[T], error) {
 	c := &Controls[T]{junctions, fixed, links, simple, rules}
 	for _, s := range simple {
@@ -246,10 +238,7 @@ func (c *Controls[T]) runSimple(links []LinkState[T], active func(Trigger[T]) bo
 	return changed
 }
 
-// ApplyTime applies the time controls of the step at time (s): each with a
-// time t such that previous < t <= time, or t <= time for the first step
-// (hasPrevious false). It returns whether a link changed, or an
-// InvalidInputError for previous, time or a wrong links length.
+// ApplyTime fires the time controls with previous < t <= time (t <= time at the first step); it reports a change.
 func (c *Controls[T]) ApplyTime(hasPrevious bool, previous, time T, links []LinkState[T]) (bool, error) {
 	if !hasPrevious {
 		previous = 0
@@ -265,9 +254,7 @@ func (c *Controls[T]) ApplyTime(hasPrevious bool, previous, time T, links []Link
 	}), nil
 }
 
-// ApplyPressure applies the node controls (pressure and head) for the junction
-// heads heads (m). It returns whether a link changed, or an InvalidInputError
-// for heads (length, finite) or links (length).
+// ApplyPressure applies the pressure and head controls for the junction heads (m); it reports a change.
 func (c *Controls[T]) ApplyPressure(heads []T, links []LinkState[T]) (bool, error) {
 	if err := c.check(heads, 0, links, nil); err != nil {
 		return false, err
@@ -297,12 +284,8 @@ func (c *Controls[T]) chosen(r Rule[T], heads []T, time T, links []LinkState[T])
 	return r.ElseActions
 }
 
-// ApplyRules evaluates all rules on the states links, the junction heads heads
-// (m) and the time time (s), and writes the new states to next. It returns
-// whether a link changed. Every premise reads links, never next. The status and
-// the setting of a link are resolved apart, each by the highest priority; on
-// equal priority the first rule wins. It returns an InvalidInputError for
-// heads, time, links or next.
+// ApplyRules evaluates the rules on links and writes the new states to next (premises read links only).
+// Status and setting of a link resolve apart by highest priority; on a tie the first rule wins.
 func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) (bool, error) {
 	if err := c.check(heads, time, links, append([]LinkState[T]{}, next...)); err != nil {
 		return false, err
@@ -339,11 +322,8 @@ func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) 
 	return changed, nil
 }
 
-// Solve solves the network, applies the node controls and solves again until
-// no link changes. It sets pipes[k].Open from link k before each solve. There
-// are at most options.MaxIterations solves. It returns the errors of GgaSolve
-// and ApplyPressure, an InvalidInputError for fewer links than pipes, and a
-// NoConvergenceError when the controls keep changing a link.
+// Solve sets pipes[k].Open from link k, solves, applies the node controls, and repeats until no link changes
+// (at most options.MaxIterations solves, else NoConvergenceError).
 func (c *Controls[T]) Solve(pipes []Pipe[T], loss func(int, T) ([2]T, error), options *Options[T], b ControlBuffers[T]) (Stats[T], error) {
 	if len(b.Links) != c.links || len(b.Links) < len(pipes) {
 		return Stats[T]{}, &InvalidInputError{"links", "one state per link, and per pipe, is needed"}
