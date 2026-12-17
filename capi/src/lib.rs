@@ -609,6 +609,126 @@ export!("Extended-period run; scratch holds model copies, staged results and the
 });
 }
 pub use part_three::*;
+/// Controls: flat numeric tagged records, see docs/expansion/x30-pumps-and-valves-in-the-solv.md.
+/// Every count is a number of values, not of records; `Controls::solve` has no C export.
+#[rustfmt::skip]
+mod part_four {
+use super::{fluid, Error, input_error, Float, Arena, RmFluidnetworkErrorDetail, run, put, finish, RmSlice, slice, mutable};
+fn bad(name: &'static str) -> Error { input_error(name, "record is malformed") }
+fn index<T: Float>(v: T, name: &'static str) -> Result<usize, Error> {
+    let x = v.to_f64();
+    if !x.is_finite() || !(0.0..=16_777_216.0).contains(&x) { return Err(bad(name)); }
+    let (mut rest, mut bit, mut n) = (x, 16_777_216_u32, 0_u32);
+    while bit > 0 { if rest >= f64::from(bit) { rest -= f64::from(bit); n |= bit; } bit >>= 1; }
+    if rest != 0.0 { return Err(bad(name)); }
+    usize::try_from(n).map_err(|_| bad(name))
+}
+fn flag<T: Float>(v: T, name: &'static str) -> Result<bool, Error> { match index(v, name)? { 0 => Ok(false), 1 => Ok(true), _ => Err(bad(name)) } }
+fn cmp_of<T: Float>(v: T, name: &'static str) -> Result<fluid::Cmp, Error> { match index(v, name)? { 0 => Ok(fluid::Cmp::Above), 1 => Ok(fluid::Cmp::Below), _ => Err(bad(name)) } }
+fn rec<const N: usize, T: Float>(s: &[T], name: &'static str) -> Result<[T; N], Error> { s.get(..N).and_then(|x| <[T; N]>::try_from(x).ok()).ok_or(bad(name)) }
+fn action<T: Float>(s: &[T], name: &'static str) -> Result<fluid::LinkAction<T>, Error> {
+    let [link, command, value] = rec::<3, T>(s, name)?;
+    let command = match index(command, name)? { 0 => fluid::LinkCommand::Open, 1 => fluid::LinkCommand::Close, 2 => fluid::LinkCommand::Setting(value), _ => return Err(bad(name)) };
+    Ok(fluid::LinkAction { link: index(link, name)?, command })
+}
+fn simple_of<T: Float>(s: &[T]) -> Result<fluid::SimpleControl<T>, Error> {
+    let [_, _, _, kind, node, cmp, value] = rec::<7, T>(s, "simple")?;
+    let (node, cmp) = (index(node, "simple")?, cmp_of(cmp, "simple")?);
+    let trigger = match index(kind, "simple")? { 0 => fluid::Trigger::Pressure { node, cmp, value }, 1 => fluid::Trigger::Head { node, cmp, value }, 2 => fluid::Trigger::AtTime(value), _ => return Err(bad("simple")) };
+    Ok(fluid::SimpleControl { action: action(s, "simple")?, trigger })
+}
+fn premise_of<T: Float>(s: &[T]) -> Result<fluid::Premise<T>, Error> {
+    let [join, kind, at, how, value] = rec::<5, T>(s, "rules")?;
+    let join = if flag(join, "rules")? { fluid::Join::Or } else { fluid::Join::And };
+    let at = index(at, "rules")?;
+    let condition = match index(kind, "rules")? {
+        0 => fluid::Condition::Pressure { node: at, cmp: cmp_of(how, "rules")?, value }, 1 => fluid::Condition::Head { node: at, cmp: cmp_of(how, "rules")?, value },
+        2 => fluid::Condition::Time { cmp: cmp_of(how, "rules")?, value }, 3 => fluid::Condition::Status { link: at, open: flag(how, "rules")? },
+        4 => fluid::Condition::Setting { link: at, cmp: cmp_of(how, "rules")?, value }, _ => return Err(bad("rules")),
+    };
+    Ok(fluid::Premise { join, condition })
+}
+/// Walks the rule stream: a rule count, then per rule `priority, np, nt, ne`, np premises of 5, nt and ne actions of 3.
+fn walk<'s, T: Float>(rules: &'s [T], mut visit: impl FnMut(T, &'s [T], &'s [T], &'s [T]) -> Result<(), Error>) -> Result<(), Error> {
+    let Some((count, mut rest)) = rules.split_first() else { return Ok(()) };
+    for _ in 0..index(*count, "rules")? {
+        let [priority, np, nt, ne] = rec::<4, T>(rest, "rules")?;
+        let (np, nt, ne) = (index(np, "rules")?.saturating_mul(5), index(nt, "rules")?.saturating_mul(3), index(ne, "rules")?.saturating_mul(3));
+        let body = rest.get(4..).ok_or(bad("rules"))?;
+        let (p, body) = (body.get(..np).ok_or(bad("rules"))?, body.get(np..).ok_or(bad("rules"))?);
+        let (t, body) = (body.get(..nt).ok_or(bad("rules"))?, body.get(nt..).ok_or(bad("rules"))?);
+        let (e, body) = (body.get(..ne).ok_or(bad("rules"))?, body.get(ne..).ok_or(bad("rules"))?);
+        visit(priority, p, t, e)?; rest = body;
+    }
+    if rest.is_empty() { Ok(()) } else { Err(bad("rules")) }
+}
+fn priority_of<T: Float>(v: T) -> Result<Option<u32>, Error> {
+    if v.to_f64() == -1.0 { return Ok(None); }
+    u32::try_from(index(v, "rules")?).map(Some).map_err(|_| bad("rules"))
+}
+fn controls<'a, T: Float>(arena: &mut Arena<'a>, elevations: &[T], fixed: &[T], links: usize, simple: &[T], rules: &[T]) -> Result<fluid::Controls<'a, T>, Error> {
+    let j = arena.take(elevations.len(), fluid::Junction { elevation: T::ZERO, demand: T::ZERO })?;
+    for (a, b) in j.iter_mut().zip(elevations) { a.elevation = *b; }
+    let f = arena.take(fixed.len(), fluid::FixedHead { head: T::ZERO })?;
+    for (a, b) in f.iter_mut().zip(fixed) { a.head = *b; }
+    if simple.len() % 7 != 0 { return Err(bad("simple")); }
+    let blank = fluid::LinkAction { link: 0, command: fluid::LinkCommand::Open };
+    let s = arena.take(simple.len() / 7, fluid::SimpleControl { action: blank, trigger: fluid::Trigger::AtTime(T::ZERO) })?;
+    for (a, c) in s.iter_mut().zip(simple.chunks_exact(7)) { *a = simple_of(c)?; }
+    let (mut np, mut nt, mut ne, mut nr) = (0_usize, 0_usize, 0_usize, 0_usize);
+    walk(rules, |_, p, t, e| { nr += 1; np += p.len() / 5; nt += t.len() / 3; ne += e.len() / 3; Ok(()) })?;
+    let prem = arena.take(np, fluid::Premise { join: fluid::Join::And, condition: fluid::Condition::Time { cmp: fluid::Cmp::Above, value: T::ZERO } })?;
+    let then = arena.take(nt, blank)?; let other = arena.take(ne, blank)?;
+    let rs = arena.take(nr, fluid::Rule { premises: &[], then_actions: &[], else_actions: &[], priority: None })?;
+    let (mut po, mut to, mut eo) = (0_usize, 0_usize, 0_usize);
+    walk(rules, |_, p, t, e| {
+        for c in p.chunks_exact(5) { *prem.get_mut(po).ok_or(bad("rules"))? = premise_of(c)?; po += 1; }
+        for c in t.chunks_exact(3) { *then.get_mut(to).ok_or(bad("rules"))? = action(c, "rules")?; to += 1; }
+        for c in e.chunks_exact(3) { *other.get_mut(eo).ok_or(bad("rules"))? = action(c, "rules")?; eo += 1; }
+        Ok(())
+    })?;
+    let (prem, then, other): (&'a [_], &'a [_], &'a [_]) = (prem, then, other);
+    let (mut po, mut to, mut eo, mut ri) = (0_usize, 0_usize, 0_usize, 0_usize);
+    walk(rules, |priority, p, t, e| {
+        let (p, t, e) = (p.len() / 5, t.len() / 3, e.len() / 3);
+        *rs.get_mut(ri).ok_or(bad("rules"))? = fluid::Rule { premises: prem.get(po..po + p).ok_or(bad("rules"))?, then_actions: then.get(to..to + t).ok_or(bad("rules"))?, else_actions: other.get(eo..eo + e).ok_or(bad("rules"))?, priority: priority_of(priority)? };
+        (po, to, eo, ri) = (po + p, to + t, eo + e, ri + 1); Ok(())
+    })?;
+    let rs: &'a [_] = rs;
+    fluid::Controls::new(j, f, links, s, rs)
+}
+fn states<'a, T: Float>(arena: &mut Arena<'a>, raw: &[T], links: usize) -> Result<&'a mut [fluid::LinkState<T>], Error> {
+    if links.checked_mul(2) != Some(raw.len()) { return Err(input_error("links", "needs two values per link")); }
+    let out = arena.take(links, fluid::LinkState { open: true, setting: T::ZERO })?;
+    for (a, c) in out.iter_mut().zip(raw.chunks_exact(2)) { let [open, setting] = rec::<2, T>(c, "links")?; *a = fluid::LinkState { open: flag(open, "links")?, setting }; }
+    Ok(out)
+}
+fn write_states<T: Float>(dst: &mut [T], states: &[fluid::LinkState<T>]) {
+    for (c, s) in dst.chunks_exact_mut(2).zip(states) { if let [open, setting] = c { *open = if s.open { T::ONE } else { T::ZERO }; *setting = s.setting; } }
+}
+fn pair_len(links: usize) -> Result<usize, Error> { links.checked_mul(2).ok_or(input_error("links", "length overflows")) }
+export!("Controls apply_time; previous is used when has_previous is 1; links hold open, setting pairs and change only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_time, rm_fluidnetwork_controls_apply_time_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, previous: scalar, has_previous: code, time: scalar, links: buffer, links_len: size, scratch: scratch, out: count), {
+    let mut arena = Arena { rest: borrow!(mut scratch.data, scratch.len) };
+    let set = controls(&mut arena, borrow!(elevations, elevations_len), borrow!(fixed, fixed_len), links_len, borrow!(simple, simple_len), borrow!(rules, rules_len))?;
+    let dst = borrow!(mut links, pair_len(links_len)?); let state = states(&mut arena, dst, links_len)?;
+    let previous = match has_previous { 0 => None, 1 => Some(previous), _ => return Err(input_error("has_previous", "must be 0 or 1")) };
+    let changed = set.apply_time(previous, time, state)?; write_states(dst, state); Ok(usize::from(changed))
+});
+export!("Controls apply_pressure; heads are the junction heads; links hold open, setting pairs and change only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_pressure, rm_fluidnetwork_controls_apply_pressure_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, heads: input, heads_len: size, links: buffer, links_len: size, scratch: scratch, out: count), {
+    let mut arena = Arena { rest: borrow!(mut scratch.data, scratch.len) };
+    let set = controls(&mut arena, borrow!(elevations, elevations_len), borrow!(fixed, fixed_len), links_len, borrow!(simple, simple_len), borrow!(rules, rules_len))?;
+    let dst = borrow!(mut links, pair_len(links_len)?); let state = states(&mut arena, dst, links_len)?;
+    let changed = set.apply_pressure(borrow!(heads, heads_len), state)?; write_states(dst, state); Ok(usize::from(changed))
+});
+export!("Controls apply_rules; links are read, next receives the new open, setting pairs only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_rules, rm_fluidnetwork_controls_apply_rules_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, heads: input, heads_len: size, time: scalar, links: input, next: buffer, links_len: size, scratch: scratch, out: count), {
+    let mut arena = Arena { rest: borrow!(mut scratch.data, scratch.len) };
+    let set = controls(&mut arena, borrow!(elevations, elevations_len), borrow!(fixed, fixed_len), links_len, borrow!(simple, simple_len), borrow!(rules, rules_len))?;
+    let current = states(&mut arena, borrow!(links, pair_len(links_len)?), links_len)?;
+    let dst = borrow!(mut next, pair_len(links_len)?); let target = states(&mut arena, dst, links_len)?;
+    let changed = set.apply_rules(borrow!(heads, heads_len), time, current, target)?; write_states(dst, target); Ok(usize::from(changed))
+});
+}
+pub use part_four::*;
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
