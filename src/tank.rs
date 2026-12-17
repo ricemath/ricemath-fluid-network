@@ -443,25 +443,13 @@ fn finite_time<T: Float>(gap: T, inflow: T) -> Result<Option<T>, Error> {
     Ok(Some(time))
 }
 
-/// `target` finite and inside the tank limits.
-fn check_target<T: Float>(tank: &Tank<T>, target: T) -> Result<(), Error> {
-    if target.is_finite() && target >= tank.min_level && target <= tank.max_level {
+/// `value` (argument `name`) finite and inside the tank limits.
+fn check_limits<T: Float>(tank: &Tank<T>, name: &'static str, value: T) -> Result<(), Error> {
+    if value.is_finite() && value >= tank.min_level && value <= tank.max_level {
         Ok(())
     } else {
         Err(invalid(
-            "target",
-            "must be finite and in [min_level, max_level]",
-        ))
-    }
-}
-
-/// One control level, same limits as [`check_target`] but named `controls`.
-fn check_control<T: Float>(tank: &Tank<T>, control: T) -> Result<(), Error> {
-    if control.is_finite() && control >= tank.min_level && control <= tank.max_level {
-        Ok(())
-    } else {
-        Err(invalid(
-            "controls",
+            name,
             "must be finite and in [min_level, max_level]",
         ))
     }
@@ -509,7 +497,7 @@ fn check_event_step<T: Float>(
         curve_value(curve, level, "level")?;
     }
     for &control in controls {
-        check_control(tank, control)?;
+        check_limits(tank, "controls", control)?;
         if !curve.is_empty() {
             curve_value(curve, control, "controls")?;
         }
@@ -623,7 +611,7 @@ pub fn tank_event_time_lin<T: Float>(
 ) -> Result<Option<T>, Error> {
     tank.check()?;
     check_level(tank, level)?;
-    check_target(tank, target)?;
+    check_limits(tank, "target", target)?;
     check_finite("inflow", inflow)?;
     if !moves_toward(level, target, inflow) {
         return Ok(None);
