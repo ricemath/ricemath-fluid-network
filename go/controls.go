@@ -3,6 +3,7 @@ package fluidnetwork
 // Cmp is a strict comparison with a limit: Above is value > limit, Below is value < limit.
 type Cmp int
 
+// Above and Below are the two strict comparisons.
 const (
 	Above Cmp = iota
 	Below
@@ -24,6 +25,7 @@ type LinkState[T Float] struct {
 // CommandKind selects what a LinkCommand does: open, close, or set the setting.
 type CommandKind int
 
+// The kinds of link command.
 const (
 	CmdOpen CommandKind = iota
 	CmdClose
@@ -43,14 +45,14 @@ type LinkAction[T Float] struct {
 }
 
 func (a LinkAction[T]) apply(s *LinkState[T]) {
-	switch a.Command.Kind {
-	case CmdOpen, CmdClose:
-		s.Open = a.Command.Kind == CmdOpen
-	case CmdSetting:
+	if a.Command.Kind == CmdSetting {
 		s.Setting = a.Command.Value
+	} else {
+		s.Open = a.Command.Kind == CmdOpen
 	}
 }
 
+// competes is true when both set the same link property (status or setting).
 func (a LinkAction[T]) competes(b LinkAction[T]) bool {
 	return a.Link == b.Link && (a.Command.Kind == CmdSetting) == (b.Command.Kind == CmdSetting)
 }
@@ -59,6 +61,7 @@ func (a LinkAction[T]) competes(b LinkAction[T]) bool {
 // head of node Node, or the simulation time (s) reaching Value.
 type TriggerKind int
 
+// The kinds of simple trigger.
 const (
 	TrigPressure TriggerKind = iota
 	TrigHead
@@ -83,6 +86,7 @@ type SimpleControl[T Float] struct {
 // the simulation time (s), the status of Link equal to Open, or the setting of Link.
 type ConditionKind int
 
+// The kinds of rule condition.
 const (
 	CondPressure ConditionKind = iota
 	CondHead
@@ -104,6 +108,7 @@ type Condition[T Float] struct {
 // Join says how a premise joins the premises before it; Or binds tighter than And.
 type Join int
 
+// The two joins.
 const (
 	And Join = iota
 	Or
@@ -186,10 +191,10 @@ func NewControls[T Float](junctions []Junction[T], fixed []FixedHead[T], links i
 }
 
 func (c *Controls[T]) checkLink(name string, link int) error {
-	if link >= 0 && link < c.links {
-		return nil
+	if link < 0 || link >= c.links {
+		return &InvalidInputError{name, "link does not exist"}
 	}
-	return &InvalidInputError{name, "link does not exist"}
+	return nil
 }
 
 func (c *Controls[T]) checkNode(name string, node int, pressure bool, v T) error {
@@ -207,13 +212,11 @@ func (c *Controls[T]) checkAction(name string, a LinkAction[T]) error {
 }
 
 func (c *Controls[T]) checkCondition(d Condition[T]) error {
-	switch d.Kind {
-	case CondPressure, CondHead:
+	if d.Kind == CondPressure || d.Kind == CondHead {
 		return c.checkNode("rules", d.Node, d.Kind == CondPressure, d.Value)
-	case CondStatus:
-		return c.checkLink("rules", d.Link)
-	case CondSetting:
-		if err := c.checkLink("rules", d.Link); err != nil {
+	}
+	if d.Kind == CondStatus || d.Kind == CondSetting {
+		if err := c.checkLink("rules", d.Link); err != nil || d.Kind == CondStatus {
 			return err
 		}
 	}
@@ -254,6 +257,7 @@ func (c *Controls[T]) nodeHolds(heads []T, node int, pressure bool, cmp Cmp, lim
 	return ok && cmpHolds(cmp, v, limit)
 }
 
+// runSimple applies, per link and in order, the actions whose trigger is active.
 func (c *Controls[T]) runSimple(links []LinkState[T], active func(Trigger[T]) bool) bool {
 	changed := false
 	for k := range links {
@@ -301,21 +305,19 @@ func (c *Controls[T]) ApplyPressure(heads []T, links []LinkState[T]) (bool, erro
 }
 
 func (c *Controls[T]) holds(d Condition[T], heads []T, time T, links []LinkState[T]) bool {
-	linkOK := d.Link >= 0 && d.Link < len(links)
+	ok := d.Link >= 0 && d.Link < len(links)
 	switch d.Kind {
 	case CondPressure, CondHead:
 		return c.nodeHolds(heads, d.Node, d.Kind == CondPressure, d.Cmp, d.Value)
 	case CondTime:
 		return cmpHolds(d.Cmp, time, d.Value)
 	case CondStatus:
-		return linkOK && links[d.Link].Open == d.Open
-	case CondSetting:
-		return linkOK && cmpHolds(d.Cmp, links[d.Link].Setting, d.Value)
+		return ok && links[d.Link].Open == d.Open
 	}
-	return false
+	return ok && cmpHolds(d.Cmp, links[d.Link].Setting, d.Value)
 }
 
-// chosen returns the THEN or ELSE actions of a rule.
+// chosen returns the THEN or ELSE actions of a rule: AND of OR groups.
 func (c *Controls[T]) chosen(r Rule[T], heads []T, time T, links []LinkState[T]) []LinkAction[T] {
 	all, group := true, false
 	for i, p := range r.Premises {
@@ -350,6 +352,7 @@ func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) 
 	for i, r := range c.rules {
 		picks[i] = c.chosen(r, heads, time, links)
 	}
+	changed := false
 	for i, r := range c.rules {
 		for _, a := range picks[i] {
 			beaten := false
@@ -366,11 +369,9 @@ func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) 
 		}
 	}
 	for k := range next {
-		if next[k] != links[k] {
-			return true, nil
-		}
+		changed = changed || next[k] != links[k]
 	}
-	return false, nil
+	return changed, nil
 }
 
 // Solve solves the network, applies the node controls and solves again until
