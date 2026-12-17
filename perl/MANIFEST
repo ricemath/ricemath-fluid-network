@@ -18,3 +18,4 @@ Changes
 LICENSE
 README.md
 t/22-pod.t
+t/04-controls.t

@@ -434,6 +434,31 @@ Runs a network through time and gives the heads, flows and tank levels at each s
 
 Single precision form of L</eps_run>. B<Call:> C<eps_run_f32($model, $options, $buffers, $results)>. B<Inputs:> See L</eps_run>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</eps_run>. B<Example:> C<< my $model = { junctions => $net->{junctions}, reservoirs => $net->{fixed}, tanks => [], pipes => [$pipe], law => $law, pattern => [1, 1.5], pattern_step => 3600, hydraulic_step => 3600, steps => 2 }; my $results = { heads => [0, 0], flows => [0, 0], levels => [] }; eps_run_f32($model, { %{$options}, tolerance => 1e-3 }, {work => $work}, $results); >>
 
+
+=head2 controls_apply_time
+
+Checks the simple controls and the rules of a set of links and changes their open state and settings. B<Call:> C<controls_apply_time($elevations, $fixed, $simple, $rules, $previous, $has_previous, $time, $links)>. B<Inputs:> The first four are number lists. C<previous> is the earlier time, used when C<has_previous> is 1. C<links> is a list of open, setting pairs and changes only on success. Records are flat lists of numbers. See docs/expansion/x30-pumps-and-valves-in-the-solv.md, section Flat encoding of controls. B<Returns:> The changed flag, 0 or 1. B<Errors:> InvalidInput, NoValue. B<Example:> C<< my \$changed = controls_apply_time($elevations, $fixed, $simple, $rules, $previous, $has_previous, $time, $links); >>
+
+=head2 controls_apply_time_f32
+
+Single precision form of L</controls_apply_time>. B<Call:> C<controls_apply_time_f32(...)>. B<Inputs:> See L</controls_apply_time>; floating inputs round to float32. B<Returns:> The same type. B<Errors:> See L</controls_apply_time>. B<Example:> See L</controls_apply_time>.
+
+=head2 controls_apply_pressure
+
+Checks the simple controls and the rules of a set of links and changes their open state and settings. B<Call:> C<controls_apply_pressure($elevations, $fixed, $simple, $rules, $heads, $links)>. B<Inputs:> The first four are number lists. C<heads> are the junction heads in m. C<links> changes only on success. Records are flat lists of numbers. See docs/expansion/x30-pumps-and-valves-in-the-solv.md, section Flat encoding of controls. B<Returns:> The changed flag, 0 or 1. B<Errors:> InvalidInput, NoValue. B<Example:> C<< my \$changed = controls_apply_pressure($elevations, $fixed, $simple, $rules, $heads, $links); >>
+
+=head2 controls_apply_pressure_f32
+
+Single precision form of L</controls_apply_pressure>. B<Call:> C<controls_apply_pressure_f32(...)>. B<Inputs:> See L</controls_apply_pressure>; floating inputs round to float32. B<Returns:> The same type. B<Errors:> See L</controls_apply_pressure>. B<Example:> See L</controls_apply_pressure>.
+
+=head2 controls_apply_rules
+
+Checks the simple controls and the rules of a set of links and changes their open state and settings. B<Call:> C<controls_apply_rules($elevations, $fixed, $simple, $rules, $heads, $time, $links, $next)>. B<Inputs:> The first four are number lists. C<heads> are the junction heads in m. C<links> is read. C<next> receives the new pairs only on success. Records are flat lists of numbers. See docs/expansion/x30-pumps-and-valves-in-the-solv.md, section Flat encoding of controls. B<Returns:> The changed flag, 0 or 1. B<Errors:> InvalidInput, NoValue. B<Example:> C<< my \$changed = controls_apply_rules($elevations, $fixed, $simple, $rules, $heads, $time, $links, $next); >>
+
+=head2 controls_apply_rules_f32
+
+Single precision form of L</controls_apply_rules>. B<Call:> C<controls_apply_rules_f32(...)>. B<Inputs:> See L</controls_apply_rules>; floating inputs round to float32. B<Returns:> The same type. B<Errors:> See L</controls_apply_rules>. B<Example:> See L</controls_apply_rules>.
+
 =head1 ERRORS
 
 Native failure throws a subclass of L<Math::RiceMath::FluidNetwork::Error>. The full class prefix is C<Math::RiceMath::FluidNetwork::Error::>.
