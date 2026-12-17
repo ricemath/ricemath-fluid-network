@@ -69,11 +69,11 @@ func (a LinkAction[T]) competes(b LinkAction[T]) bool {
 type TriggerKind int
 
 const (
-	// TrigPressure: the pressure head (m) of junction Node against Value.
+	// TrigPressure is the pressure head (m) of junction Node against Value.
 	TrigPressure TriggerKind = iota
-	// TrigHead: the total head (m) of any node Node against Value.
+	// TrigHead is the total head (m) of any node Node against Value.
 	TrigHead
-	// TrigAtTime: the simulation time reaches Value (s, not less than 0).
+	// TrigAtTime is the simulation time reaches Value (s, not less than 0).
 	TrigAtTime
 )
 
@@ -95,15 +95,15 @@ type SimpleControl[T Float] struct {
 type ConditionKind int
 
 const (
-	// CondPressure: pressure head (m) of junction Node.
+	// CondPressure is pressure head (m) of junction Node.
 	CondPressure ConditionKind = iota
-	// CondHead: total head (m) of any node Node.
+	// CondHead is total head (m) of any node Node.
 	CondHead
-	// CondTime: the simulation time (s).
+	// CondTime is the simulation time (s).
 	CondTime
-	// CondStatus: the status of link Link equals Open.
+	// CondStatus is the status of link Link equals Open.
 	CondStatus
-	// CondSetting: the setting of link Link.
+	// CondSetting is the setting of link Link.
 	CondSetting
 )
 
@@ -190,7 +190,7 @@ func NewControls[T Float](junctions []Junction[T], fixed []FixedHead[T], links i
 			err = c.checkNode("simple", s.Trigger.Node, len(junctions), s.Trigger.Value)
 		case TrigHead:
 			err = c.checkNode("simple", s.Trigger.Node, len(junctions)+len(fixed), s.Trigger.Value)
-		default:
+		case TrigAtTime:
 			err = checkNonNegative("simple", s.Trigger.Value)
 		}
 		if err != nil {
@@ -250,12 +250,13 @@ func (c *Controls[T]) checkCondition(d Condition[T]) error {
 		return checkFinite("rules", d.Value)
 	case CondStatus:
 		return c.checkLink("rules", d.Link)
-	default:
+	case CondSetting:
 		if err := c.checkLink("rules", d.Link); err != nil {
 			return err
 		}
 		return checkFinite("rules", d.Value)
 	}
+	return nil
 }
 
 func (c *Controls[T]) checkHeads(heads []T) error {
@@ -357,6 +358,7 @@ func (c *Controls[T]) ApplyPressure(heads []T, links []LinkState[T]) (bool, erro
 			return c.pressureHolds(heads, t.Node, t.Cmp, t.Value)
 		case TrigHead:
 			return c.headHolds(heads, t.Node, t.Cmp, t.Value)
+		case TrigAtTime:
 		}
 		return false
 	}), nil
@@ -372,9 +374,10 @@ func (c *Controls[T]) holds(d Condition[T], heads []T, time T, links []LinkState
 		return cmpHolds(d.Cmp, time, d.Value)
 	case CondStatus:
 		return d.Link >= 0 && d.Link < len(links) && links[d.Link].Open == d.Open
-	default:
+	case CondSetting:
 		return d.Link >= 0 && d.Link < len(links) && cmpHolds(d.Cmp, links[d.Link].Setting, d.Value)
 	}
+	return false
 }
 
 // chosen returns the THEN or ELSE actions of a rule.
@@ -422,7 +425,7 @@ func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) 
 		for _, a := range c.chosen(r, heads, time, links) {
 			beaten := false
 			for j, o := range c.rules {
-				if !(o.higherThan(r) || (o.samePriority(r) && j < i)) {
+				if !o.higherThan(r) && !(o.samePriority(r) && j < i) {
 					continue
 				}
 				for _, b := range c.chosen(o, heads, time, links) {

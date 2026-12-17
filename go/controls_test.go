@@ -135,7 +135,7 @@ func ctlRun(t *testing.T, rules []Rule[float64], time float64, links LinkState[f
 }
 
 func ctlRule(p []Premise[float64], then, els []LinkAction[float64], prio int) Rule[float64] {
-	return Rule[float64]{p, then, els, prio >= 0, uint32(max(prio, 0))}
+	return Rule[float64]{p, then, els, prio >= 0, uint32(max(prio, 0)) % 1000}
 }
 
 func TestControlsHigherPriorityRuleSetsTheLink(t *testing.T) {
