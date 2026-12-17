@@ -22,8 +22,14 @@ macro_rules! controls_test {
                 (conv(&[0.0]), conv(&[50.0]), conv(&SIMPLE), conv(&RULES));
             let fresh = || {
                 [
-                    fluid::LinkState { open: true, setting: T::ONE },
-                    fluid::LinkState { open: true, setting: T::TWO },
+                    fluid::LinkState {
+                        open: true,
+                        setting: T::ONE,
+                    },
+                    fluid::LinkState {
+                        open: true,
+                        setting: T::TWO,
+                    },
                 ]
             };
             let pairs = |s: &[fluid::LinkState<T>]| {
@@ -31,40 +37,83 @@ macro_rules! controls_test {
                     .flat_map(|l| [if l.open { T::ONE } else { T::ZERO }, l.setting])
                     .collect::<Vec<T>>()
             };
-            let junctions = [fluid::Junction { elevation: T::ZERO, demand: T::ZERO }];
+            let junctions = [fluid::Junction {
+                elevation: T::ZERO,
+                demand: T::ZERO,
+            }];
             let heads_fixed = [fluid::FixedHead { head: f(50.0) }];
             let simple_rust = [
                 fluid::SimpleControl {
-                    action: fluid::LinkAction { link: 0, command: fluid::LinkCommand::Close },
-                    trigger: fluid::Trigger::Pressure { node: 0, cmp: fluid::Cmp::Above, value: f(30.0) },
+                    action: fluid::LinkAction {
+                        link: 0,
+                        command: fluid::LinkCommand::Close,
+                    },
+                    trigger: fluid::Trigger::Pressure {
+                        node: 0,
+                        cmp: fluid::Cmp::Above,
+                        value: f(30.0),
+                    },
                 },
                 fluid::SimpleControl {
-                    action: fluid::LinkAction { link: 1, command: fluid::LinkCommand::Setting(f(5.0)) },
+                    action: fluid::LinkAction {
+                        link: 1,
+                        command: fluid::LinkCommand::Setting(f(5.0)),
+                    },
                     trigger: fluid::Trigger::AtTime(f(10.0)),
                 },
             ];
             let premise = [fluid::Premise {
                 join: fluid::Join::And,
-                condition: fluid::Condition::Status { link: 0, open: true },
+                condition: fluid::Condition::Status {
+                    link: 0,
+                    open: true,
+                },
             }];
-            let then = [fluid::LinkAction { link: 1, command: fluid::LinkCommand::Close }];
+            let then = [fluid::LinkAction {
+                link: 1,
+                command: fluid::LinkCommand::Close,
+            }];
             let rule_rust = [fluid::Rule {
                 premises: &premise,
                 then_actions: &then,
                 else_actions: &[],
                 priority: Some(3),
             }];
-            let controls = fluid::Controls::new(&junctions, &heads_fixed, 2, &simple_rust, &rule_rust).unwrap();
+            let controls =
+                fluid::Controls::new(&junctions, &heads_fixed, 2, &simple_rust, &rule_rust)
+                    .unwrap();
             let scratch = vec![0_u8; 4096];
-            let slot = || capi::RmSlice { data: scratch.as_ptr().cast_mut(), len: scratch.len() };
+            let slot = || capi::RmSlice {
+                data: scratch.as_ptr().cast_mut(),
+                len: scratch.len(),
+            };
             let (mut out, mut detail) = (9_usize, capi::RmFluidnetworkErrorDetail::default());
 
             let mut expected = fresh();
-            let changed = controls.apply_time(Some(f(5.0)), f(10.0), &mut expected).unwrap();
+            let changed = controls
+                .apply_time(Some(f(5.0)), f(10.0), &mut expected)
+                .unwrap();
             let mut links = pairs(&fresh());
             // SAFETY: every pointer is valid for its length; the buffers are disjoint.
             let code = unsafe {
-                capi::$time(elevations.as_ptr(), 1, fixed.as_ptr(), 1, simple.as_ptr(), simple.len(), rules.as_ptr(), rules.len(), f(5.0), 1, f(10.0), links.as_mut_ptr(), 2, slot(), &raw mut out, &raw mut detail)
+                capi::$time(
+                    elevations.as_ptr(),
+                    1,
+                    fixed.as_ptr(),
+                    1,
+                    simple.as_ptr(),
+                    simple.len(),
+                    rules.as_ptr(),
+                    rules.len(),
+                    f(5.0),
+                    1,
+                    f(10.0),
+                    links.as_mut_ptr(),
+                    2,
+                    slot(),
+                    &raw mut out,
+                    &raw mut detail,
+                )
             };
             assert_eq!((code, out == usize::from(changed)), (0, true));
             assert_eq!(links, pairs(&expected));
@@ -74,17 +123,53 @@ macro_rules! controls_test {
             let (mut links, heads) = (pairs(&fresh()), [f(40.0)]);
             // SAFETY: every pointer is valid for its length; the buffers are disjoint.
             let code = unsafe {
-                capi::$pressure(elevations.as_ptr(), 1, fixed.as_ptr(), 1, simple.as_ptr(), simple.len(), rules.as_ptr(), rules.len(), heads.as_ptr(), 1, links.as_mut_ptr(), 2, slot(), &raw mut out, &raw mut detail)
+                capi::$pressure(
+                    elevations.as_ptr(),
+                    1,
+                    fixed.as_ptr(),
+                    1,
+                    simple.as_ptr(),
+                    simple.len(),
+                    rules.as_ptr(),
+                    rules.len(),
+                    heads.as_ptr(),
+                    1,
+                    links.as_mut_ptr(),
+                    2,
+                    slot(),
+                    &raw mut out,
+                    &raw mut detail,
+                )
             };
             assert_eq!((code, out == usize::from(changed)), (0, true));
             assert_eq!(links, pairs(&expected));
 
             let (current, mut next) = (fresh(), fresh());
-            let changed = controls.apply_rules(&[f(40.0)], T::ZERO, &current, &mut next).unwrap();
+            let changed = controls
+                .apply_rules(&[f(40.0)], T::ZERO, &current, &mut next)
+                .unwrap();
             let (cur, mut got) = (pairs(&current), pairs(&fresh()));
             // SAFETY: every pointer is valid for its length; the buffers are disjoint.
             let code = unsafe {
-                capi::$rules(elevations.as_ptr(), 1, fixed.as_ptr(), 1, simple.as_ptr(), simple.len(), rules.as_ptr(), rules.len(), heads.as_ptr(), 1, T::ZERO, cur.as_ptr(), got.as_mut_ptr(), 2, slot(), &raw mut out, &raw mut detail)
+                capi::$rules(
+                    elevations.as_ptr(),
+                    1,
+                    fixed.as_ptr(),
+                    1,
+                    simple.as_ptr(),
+                    simple.len(),
+                    rules.as_ptr(),
+                    rules.len(),
+                    heads.as_ptr(),
+                    1,
+                    T::ZERO,
+                    cur.as_ptr(),
+                    got.as_mut_ptr(),
+                    2,
+                    slot(),
+                    &raw mut out,
+                    &raw mut detail,
+                )
             };
             assert_eq!((code, out == usize::from(changed)), (0, true));
             assert_eq!(got, pairs(&next));
@@ -94,7 +179,23 @@ macro_rules! controls_test {
             let mut links = pairs(&fresh());
             // SAFETY: every pointer is valid for its length; the buffers are disjoint.
             let code = unsafe {
-                capi::$pressure(elevations.as_ptr(), 1, fixed.as_ptr(), 1, bad.as_ptr(), bad.len(), rules.as_ptr(), 0, heads.as_ptr(), 1, links.as_mut_ptr(), 2, slot(), &raw mut out, &raw mut detail)
+                capi::$pressure(
+                    elevations.as_ptr(),
+                    1,
+                    fixed.as_ptr(),
+                    1,
+                    bad.as_ptr(),
+                    bad.len(),
+                    rules.as_ptr(),
+                    0,
+                    heads.as_ptr(),
+                    1,
+                    links.as_mut_ptr(),
+                    2,
+                    slot(),
+                    &raw mut out,
+                    &raw mut detail,
+                )
             };
             assert_eq!(code & 255, 1);
             assert_eq!(links, pairs(&fresh()));

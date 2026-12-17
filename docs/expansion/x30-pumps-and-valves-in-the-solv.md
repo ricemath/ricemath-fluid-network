@@ -67,8 +67,36 @@ of the tests follow from the rule semantics. Rules of this crate, to check again
   `wasm/js/fluid-network.js` and `.d.ts`; replay tests `capi/tests/replay.rs`, `wasm/tests/replay.mjs`):
   `pump_curve_one_point`, `pump_curve_three_points`, `pump_gain`, `pump_flow_at_head`, `minor_loss`,
   `emitter_flow`, `pressure_demand`.
-- **controls and rules** (`Controls::new`, `apply_time`, `apply_pressure`, `apply_rules`, `solve`): not exported.
-  Waits for the owner: the flat encoding of controls, rules and link states for C and wasm is not decided.
+- **controls and rules**: `Controls::apply_time`, `Controls::apply_pressure` and `Controls::apply_rules` are
+  exported as `rm_fluidnetwork_controls_apply_time`, `_apply_pressure`, `_apply_rules` (C, with `_f32` twins)
+  and as the wasm functions `controls_apply_time`, `controls_apply_pressure`, `controls_apply_rules`
+  (JavaScript: `controlsApplyTime`, `controlsApplyPressure`, `controlsApplyRules`). Tests:
+  `capi/tests/controls.rs` and the `controls` tests of `wasm/src/lib.rs`; both compare with the Rust calls.
+- Controls solve has no C or wasm export: `Controls::solve` stays Rust-only (owner decision).
+
+### Flat encoding of controls
+
+All values are numbers of the call precision; every code and index is a whole number. The C calls take
+pointers and counts of values (not of records), the wasm calls take one number list, and each list that is
+not last starts with its count of values. `Controls::new` runs on the decoded input, so its errors apply.
+
+- **junction elevations** and **fixed heads**: one number per node (m). Node numbers: junctions, then fixed heads.
+- **link states**: two numbers per link: `open` (0 or 1), `setting`. The result has the same layout.
+- **action** (3 numbers): `link`, `command` (0 open, 1 close, 2 setting), `value` (used for command 2 only).
+- **simple control** (7 numbers): an action, then `trigger` (0 pressure, 1 head, 2 at time), `node`
+  (0 for trigger 2), `cmp` (0 above, 1 below; 0 for trigger 2), `value` (limit in m, or time in s).
+- **premise** (5 numbers): `join` (0 and, 1 or), `kind` (0 pressure, 1 head, 2 time, 3 status,
+  4 setting), `at` (node for kinds 0 and 1, link for kinds 3 and 4, else 0), `how` (`cmp` for kinds 0, 1,
+  2 and 4; the status `open` 0 or 1 for kind 3), `value` (limit; 0 for kind 3).
+- **rules** stream: the rule count, then per rule `priority` (-1 is none), `np`, `nt`, `ne`, then `np`
+  premises, `nt` THEN actions and `ne` ELSE actions. An empty stream has no rules.
+- **C calls**: `apply_time(elevations, fixed, simple, rules, previous, has_previous, time, links, scratch)`,
+  `apply_pressure(elevations, fixed, simple, rules, heads, links, scratch)` change `links` only on success.
+  `apply_rules(elevations, fixed, simple, rules, heads, time, links, next, scratch)` reads `links` and writes
+  `next`. Each writes the changed flag (0 or 1) to `out`. `scratch` is caller bytes for the decoded records.
+- **wasm calls**: the arguments are `[n, elevations...]`, `[n, fixed...]`, `[n, simple...]`, `[n, rules...]`,
+  then `previous, has_previous, time` for `apply_time`, or `[n, heads...]` (and `time` for `apply_rules`),
+  then the link states to the end. The result is the changed flag, then the new link states.
 
 ## Go port
 
