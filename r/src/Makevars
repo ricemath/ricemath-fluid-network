@@ -1,0 +1,4 @@
+# RICEMATH_FLUIDNETWORK_INCLUDE: folder of ricemath_fluidnetwork.h
+# RICEMATH_FLUIDNETWORK_STATIC: full path of the static library
+PKG_CPPFLAGS = -I"$(RICEMATH_FLUIDNETWORK_INCLUDE)"
+PKG_LIBS = "$(RICEMATH_FLUIDNETWORK_STATIC)" -ldl -lpthread -lm
