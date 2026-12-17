@@ -107,12 +107,6 @@ if _native_pyo3 is not None and all(hasattr(_native_pyo3, name) for name in _SWI
     globals().update({name: getattr(_native_pyo3, name) for name in _SWITCHED})
 
 __all__ = [
-    "controls_apply_pressure",
-    "controls_apply_pressure_f32",
-    "controls_apply_rules",
-    "controls_apply_rules_f32",
-    "controls_apply_time",
-    "controls_apply_time_f32",
     "FluidNetworkError",
     "InvalidInputError",
     "LibraryNotFoundError",
@@ -130,6 +124,12 @@ __all__ = [
     "churchill_friction_factor_f32",
     "colebrook_friction_factor",
     "colebrook_friction_factor_f32",
+    "controls_apply_pressure",
+    "controls_apply_pressure_f32",
+    "controls_apply_rules",
+    "controls_apply_rules_f32",
+    "controls_apply_time",
+    "controls_apply_time_f32",
     "curve_tank_fill_time",
     "curve_tank_fill_time_f32",
     "curve_tank_level",

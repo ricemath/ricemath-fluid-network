@@ -12,7 +12,8 @@ SCRATCH_BYTES = 4096
 
 
 def _array(values: Sequence[float], suffix: str) -> Any:
-    return (ctype("d", suffix) * len(values))(*values)
+    element: Any = ctype("d", suffix)
+    return (element * len(values))(*values)
 
 
 def _records(suffix: str, groups: Sequence[Sequence[float]]) -> list[Any]:
