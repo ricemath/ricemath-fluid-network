@@ -1,0 +1,23 @@
+name: tank_events
+module: tank
+status: implemented
+row: FNET-X31-WATER-QUALITY-TANK-EVENTS-IN-RS-2
+functions: [tank_event_time_lin, curve_event_time_lin, curve_event_time_vol, tank_event_step_vol]
+signatures: |
+  pub fn tank_event_time_lin<T: Float>(tank: &Tank<T>, level: T, target: T, inflow: T) -> Result<Option<T>, Error>
+  pub fn curve_event_time_lin<T: Float>(curve: &[[T; 2]], level: T, target: T, inflow: T) -> Result<Option<T>, Error>
+  pub fn curve_event_time_vol<T: Float>(curve: &[[T; 2]], level: T, target: T, inflow: T) -> Result<Option<T>, Error>
+  pub fn tank_event_step_vol<T: Float>(tank: &Tank<T>, curve: &[[T; 2]], level: T, controls: &[T], inflow: T, dt: T) -> Result<(T, T), Error>
+summary: "time inside a step at which a tank reaches a target level, and the step shortened to the first event"
+fixture: ../data/tank_time.tsv tank_fill_time
+formula: "lin: time = A (target - level) / inflow with A the surface area at the level; vol: time = (volume(target) - volume(level)) / inflow on the piecewise-linear volume curve"
+range_note: "levels and target inside the tank or curve; inflow finite; no event (None) for zero inflow or flow away from the target; nonfinite results are NoValue"
+citations:
+  - source: "tank mass balance; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: P
+    what: "constant-area analytic time, curve reference values, shortened step ends at the event level, no event for zero or reversed flow"
+    test: tests/tank_time.rs
+types: [f32, f64]
