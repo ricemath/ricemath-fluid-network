@@ -69,6 +69,7 @@ call_row <- function(f, a) {
       if (k <= 1) r$junctions[i, k + 2]
       else if (k == 2) r$reservoirs$head[i]
       else if (k <= 7) r$tanks[i, k - 1]
+      else if (k <= 9) r$pipes[i, k - 6] - 1
       else if (k <= 14) r$pipes[i, k - 6]
       else if (k == 15) r$units else r$headloss
     },
