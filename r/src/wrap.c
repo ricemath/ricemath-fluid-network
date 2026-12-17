@@ -182,11 +182,11 @@ static void loss_cb(size_t k, double q, double *out, void *ctx) {
         if (rm_fluidnetwork_pipe_loss(l->law, &l->pipes[k], q, &o, NULL) == RM_FLUIDNETWORK_OK) { out[0] = o[0]; out[1] = o[1]; }
         return;
     }
-    /* R_tryEval: an R error must not jump over the frames of the library. */
+    /* R_tryEvalSilent: an R error must not jump over the frames of the library. */
     SEXP idx = PROTECT(Rf_ScalarInteger((int)k + 1)), flow = PROTECT(Rf_ScalarReal(q));
     SEXP call = PROTECT(Rf_lang3(l->fn, idx, flow));
     int failed = 0;
-    SEXP r = PROTECT(R_tryEval(call, R_GlobalEnv, &failed));
+    SEXP r = PROTECT(R_tryEvalSilent(call, R_GlobalEnv, &failed));
     if (!failed && TYPEOF(r) == REALSXP && XLENGTH(r) == 2) { out[0] = REAL(r)[0]; out[1] = REAL(r)[1]; }
     UNPROTECT(4);
 }

@@ -22,6 +22,9 @@ groups <- function(a, at, counts, widths) {
 tank <- function(v) stats::setNames(as.list(v), c("elevation", "init_level", "min_level", "max_level", "diameter"))
 curve <- function(a) rows_of(a[1 + seq_len(2 * a[1])], n = 2)
 
+# The fixtures number the nodes from 0, the package from 1.
+pipes_of <- function(v) rows_of(v, n = 7) + rep(c(1, 1, 0, 0, 0, 0, 0), each = length(v) / 7)
+
 call_row <- function(f, a) {
   at <- function(i) a[i + 1]
   entry <- function(v) v[a[1] + 1]
@@ -43,18 +46,18 @@ call_row <- function(f, a) {
     curve_tank_fill_time = curve_tank_fill_time(curve(a), a[2 * a[1] + 2], a[2 * a[1] + 3]),
     curve_tank_step = curve_tank_step(curve(a), a[2 * a[1] + 2], a[2 * a[1] + 3], a[2 * a[1] + 4]),
     pattern_factor = pattern_factor(a[1 + seq_len(a[1])], a[a[1] + 2], a[a[1] + 3]),
-    pipe_loss = entry(pipe_loss(c(start = 1, end = 2, length = at(5), diameter = at(6), roughness = at(7),
-                                  minor_loss = at(8), open = 1), at(4), law = at(2), viscosity = at(3))),
+    pipe_loss = entry(pipe_loss(c(start = 1, end = 2, length = at(4), diameter = at(5), roughness = at(6),
+                                  minor_loss = at(7), open = 1), at(3), law = at(1), viscosity = at(2))),
     flow_unit_factor = flow_unit_factor(a[1]),
     gga_solve = {
       g <- groups(a, 5, a[3:5], c(2, 1, 7))
-      r <- gga_solve(rows_of(g[[1]], n = 2), g[[2]], rows_of(g[[3]], n = 7), tolerance = gga_tolerance,
+      r <- gga_solve(rows_of(g[[1]], n = 2), g[[2]], pipes_of(g[[3]]), tolerance = gga_tolerance,
                      max_iterations = gga_iterations)
       (if (a[1] == 0) r$heads else r$flows)[a[2] + 1]
     },
     eps_run = {
       g <- groups(a, 10, a[c(3, 4, 5, 6, 10)], c(2, 1, 5, 7, 1))
-      r <- eps_run(rows_of(g[[1]], n = 2), g[[2]], rows_of(g[[3]], n = 5), rows_of(g[[4]], n = 7), g[[5]],
+      r <- eps_run(rows_of(g[[1]], n = 2), g[[2]], rows_of(g[[3]], n = 5), pipes_of(g[[4]]), g[[5]],
                    at(8), at(7), at(6), tolerance = gga_tolerance, max_iterations = gga_iterations)
       as.vector(t(r[[a[1] + 1]]))[a[2] + 1]
     },
@@ -88,6 +91,7 @@ replay <- function(path) {
       is.numeric(got) && length(got) == 1L && isTRUE(got == want || abs(got - want) <= bound)
     } else {
       parts <- strsplit(col[3], ":", fixed = TRUE)[[1]]
+      if (!parts[1] %in% c("NoValue", "Singular", "Parse")) parts <- c("InvalidInput", parts[length(parts)])
       kind <- c(NoValue = "NO_VALUE", Singular = "SINGULAR", Parse = "PARSE",
                 InvalidInput = "INVALID_INPUT")[[parts[1]]]
       inherits(got, "ricemath_error") && grepl(kind, gsub("([a-z])([A-Z])", "\\1_\\2", got$kind), ignore.case = TRUE)
