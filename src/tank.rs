@@ -82,7 +82,7 @@ fn factor_at<T: Float>(factors: &[T], index: T) -> T {
 }
 
 /// Clamp `new` to `[min_level, max_level]`. A NaN stays NaN (both comparisons are false).
-fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
+pub(crate) fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
     if new < min_level {
         min_level
     } else if new > max_level {

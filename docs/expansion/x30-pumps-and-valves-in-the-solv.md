@@ -70,6 +70,10 @@ of the tests follow from the rule semantics. Rules of this crate, to check again
 - **controls and rules** (`Controls::new`, `apply_time`, `apply_pressure`, `apply_rules`, `solve`): not exported.
   Waits for the owner: the flat encoding of controls, rules and link states for C and wasm is not decided.
 
+## Go port
+
+The native Go port (`go/`) holds `pump.go`, `minor.go`, `demand.go` (pump, `minor_loss`, `emitter_flow`, `pressure_demand`) and `controls.go` (`NewControls`, `ApplyTime`, `ApplyPressure`, `ApplyRules`, `Solve`), with tests in `go/controls_test.go` that mirror `tests/controls.rs`. Items marked "left out" above are not ported.
+
 ## Continuation
 
 1. Oracle row: generators and fixtures for pump, check, PRV, PSV, FCV, TCV and shutoff, with independent

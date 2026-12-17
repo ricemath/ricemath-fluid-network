@@ -138,7 +138,7 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtm
 ```
 
 The prefix is `target/xll/wine`; DLL overrides disable `mscoree` and `mshtml`.
-The included `docs.c` requires one table row per registered Excel ID and compares the example with exported UDF results.
+The included `docs.h` requires one table row per registered Excel ID and compares the example with exported UDF results.
 A missing document/block or differing line fails the harness, which prints the first differing line.
 
 ## Example

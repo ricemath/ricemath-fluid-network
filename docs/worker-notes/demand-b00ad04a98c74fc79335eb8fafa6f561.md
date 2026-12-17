@@ -1,0 +1,2 @@
+- Resolved the merge conflict in docs/expansion/x30 doc: kept both the C/wasm section and the Go port section.
+- Plan: add C ABI and wasm exports for Controls apply_time, apply_pressure, apply_rules with flat tagged-record encoding; document the encoding; state that Controls solve stays Rust-only.
