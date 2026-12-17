@@ -61,6 +61,15 @@ of the tests follow from the rule semantics. Rules of this crate, to check again
 - **clock-time triggers**: left out. The crate has no start clock time; use the simulation time.
 - **rule premises on flow, demand, tank fill or drain time**: left out. The task does not name them.
 
+## C ABI and wasm/JavaScript/TypeScript
+
+- **exported already** (C: `capi/src/lib.rs`, `rm_fluidnetwork_<name>` and `_f32`; wasm: `wasm/src/lib.rs`,
+  `wasm/js/fluid-network.js` and `.d.ts`; replay tests `capi/tests/replay.rs`, `wasm/tests/replay.mjs`):
+  `pump_curve_one_point`, `pump_curve_three_points`, `pump_gain`, `pump_flow_at_head`, `minor_loss`,
+  `emitter_flow`, `pressure_demand`.
+- **controls and rules** (`Controls::new`, `apply_time`, `apply_pressure`, `apply_rules`, `solve`): not exported.
+  Waits for the owner: the flat encoding of controls, rules and link states for C and wasm is not decided.
+
 ## Continuation
 
 1. Oracle row: generators and fixtures for pump, check, PRV, PSV, FCV, TCV and shutoff, with independent
