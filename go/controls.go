@@ -9,13 +9,6 @@ const (
 	Below
 )
 
-func cmpHolds[T Float](c Cmp, value, limit T) bool {
-	if c == Above {
-		return value > limit
-	}
-	return value < limit
-}
-
 // LinkState is the status (Open) and the setting (finite, not less than 0) of a link.
 type LinkState[T Float] struct {
 	Open    bool
@@ -52,50 +45,24 @@ func (a LinkAction[T]) apply(s *LinkState[T]) {
 	}
 }
 
-// competes is true when both set the same link property (status or setting).
-func (a LinkAction[T]) competes(b LinkAction[T]) bool {
-	return a.Link == b.Link && (a.Command.Kind == CmdSetting) == (b.Command.Kind == CmdSetting)
-}
-
-// TriggerKind selects a simple trigger: pressure head of junction Node, total
-// head of node Node, or the simulation time (s) reaching Value.
-type TriggerKind int
-
-// The kinds of simple trigger.
-const (
-	TrigPressure TriggerKind = iota
-	TrigHead
-	TrigAtTime
-)
-
-// Trigger is the trigger of a simple control.
-type Trigger[T Float] struct {
-	Kind  TriggerKind
-	Node  int
-	Cmp   Cmp
-	Value T
-}
-
-// SimpleControl is one action with one trigger.
-type SimpleControl[T Float] struct {
-	Action  LinkAction[T]
-	Trigger Trigger[T]
-}
-
-// ConditionKind selects a premise condition: pressure or head as for triggers,
-// the simulation time (s), the status of Link equal to Open, or the setting of Link.
+// ConditionKind selects a condition: pressure head of junction Node, total head
+// of node Node, the simulation time (s), the status of Link equal to Open, or
+// the setting of Link. The trigger of a simple control is a Condition too.
 type ConditionKind int
 
-// The kinds of rule condition.
+// The kinds of condition; the Trig names are the kinds a simple trigger uses.
 const (
 	CondPressure ConditionKind = iota
 	CondHead
 	CondTime
 	CondStatus
 	CondSetting
+	TrigPressure = CondPressure
+	TrigHead     = CondHead
+	TrigAtTime   = CondTime
 )
 
-// Condition is the condition of a rule premise. Limits must be finite.
+// Condition is a comparison of Value with a state. Limits must be finite.
 type Condition[T Float] struct {
 	Kind  ConditionKind
 	Node  int
@@ -103,6 +70,16 @@ type Condition[T Float] struct {
 	Cmp   Cmp
 	Value T
 	Open  bool
+}
+
+// Trigger is the trigger of a simple control. TrigAtTime fires once when the
+// time reaches Value (Cmp is not read); the others compare as Cmp says.
+type Trigger[T Float] = Condition[T]
+
+// SimpleControl is one action with one trigger.
+type SimpleControl[T Float] struct {
+	Action  LinkAction[T]
+	Trigger Trigger[T]
 }
 
 // Join says how a premise joins the premises before it; Or binds tighter than And.
@@ -130,13 +107,6 @@ type Rule[T Float] struct {
 	Priority    uint32
 }
 
-func (r Rule[T]) rank() int64 {
-	if !r.HasPriority {
-		return -1
-	}
-	return int64(r.Priority)
-}
-
 // Controls is a checked set of simple controls and rules.
 type Controls[T Float] struct {
 	junctions []Junction[T]
@@ -162,13 +132,9 @@ type ControlBuffers[T Float] struct {
 func NewControls[T Float](junctions []Junction[T], fixed []FixedHead[T], links int, simple []SimpleControl[T], rules []Rule[T]) (*Controls[T], error) {
 	c := &Controls[T]{junctions, fixed, links, simple, rules}
 	for _, s := range simple {
-		err := c.checkAction("simple", s.Action)
-		if err == nil && s.Trigger.Kind == TrigAtTime {
-			err = checkNonNegative("simple", s.Trigger.Value)
-		} else if err == nil {
-			err = c.checkNode("simple", s.Trigger.Node, s.Trigger.Kind == TrigPressure, s.Trigger.Value)
-		}
-		if err != nil {
+		if err := c.checkAction("simple", s.Action); err != nil {
+			return nil, err
+		} else if err = c.checkCondition("simple", s.Trigger); err != nil {
 			return nil, err
 		}
 	}
@@ -177,7 +143,7 @@ func NewControls[T Float](junctions []Junction[T], fixed []FixedHead[T], links i
 			return nil, &InvalidInputError{"rules", "a rule needs a premise"}
 		}
 		for _, p := range r.Premises {
-			if err := c.checkCondition(p.Condition); err != nil {
+			if err := c.checkCondition("rules", p.Condition); err != nil {
 				return nil, err
 			}
 		}
@@ -197,13 +163,6 @@ func (c *Controls[T]) checkLink(name string, link int) error {
 	return nil
 }
 
-func (c *Controls[T]) checkNode(name string, node int, pressure bool, v T) error {
-	if _, ok := c.nodeValue(make([]T, len(c.junctions)), node, pressure); !ok {
-		return &InvalidInputError{name, "node does not exist, or has no pressure"}
-	}
-	return checkFinite(name, v)
-}
-
 func (c *Controls[T]) checkAction(name string, a LinkAction[T]) error {
 	if err := c.checkLink(name, a.Link); err != nil || a.Command.Kind != CmdSetting {
 		return err
@@ -211,16 +170,19 @@ func (c *Controls[T]) checkAction(name string, a LinkAction[T]) error {
 	return checkNonNegative(name, a.Command.Value)
 }
 
-func (c *Controls[T]) checkCondition(d Condition[T]) error {
-	if d.Kind == CondPressure || d.Kind == CondHead {
-		return c.checkNode("rules", d.Node, d.Kind == CondPressure, d.Value)
+func (c *Controls[T]) checkCondition(name string, d Condition[T]) error {
+	if _, ok := c.nodeValue(make([]T, len(c.junctions)), d.Node, d.Kind == CondPressure); !ok && d.Kind <= CondHead {
+		return &InvalidInputError{name, "node does not exist, or has no pressure"}
 	}
-	if d.Kind == CondStatus || d.Kind == CondSetting {
-		if err := c.checkLink("rules", d.Link); err != nil || d.Kind == CondStatus {
+	if d.Kind >= CondStatus {
+		if err := c.checkLink(name, d.Link); err != nil || d.Kind == CondStatus {
 			return err
 		}
 	}
-	return checkFinite("rules", d.Value)
+	if d.Kind == CondTime && name == "simple" {
+		return checkNonNegative(name, d.Value)
+	}
+	return checkFinite(name, d.Value)
 }
 
 func (c *Controls[T]) check(heads []T, time T, links, next []LinkState[T]) error {
@@ -252,9 +214,20 @@ func (c *Controls[T]) nodeValue(heads []T, node int, pressure bool) (T, bool) {
 	return 0, false
 }
 
-func (c *Controls[T]) nodeHolds(heads []T, node int, pressure bool, cmp Cmp, limit T) bool {
-	v, ok := c.nodeValue(heads, node, pressure)
-	return ok && cmpHolds(cmp, v, limit)
+// holds tells whether the condition d is true for the heads, the time and the link states.
+func (c *Controls[T]) holds(d Condition[T], heads []T, time T, links []LinkState[T]) bool {
+	v, ok := time, true
+	switch d.Kind {
+	case CondPressure, CondHead:
+		v, ok = c.nodeValue(heads, d.Node, d.Kind == CondPressure)
+	case CondStatus:
+		return d.Link >= 0 && d.Link < len(links) && links[d.Link].Open == d.Open
+	case CondSetting:
+		if ok = d.Link >= 0 && d.Link < len(links); ok {
+			v = links[d.Link].Setting
+		}
+	}
+	return ok && (d.Cmp == Above && v > d.Value || d.Cmp == Below && v < d.Value)
 }
 
 // runSimple applies, per link and in order, the actions whose trigger is active.
@@ -300,24 +273,11 @@ func (c *Controls[T]) ApplyPressure(heads []T, links []LinkState[T]) (bool, erro
 		return false, err
 	}
 	return c.runSimple(links, func(t Trigger[T]) bool {
-		return t.Kind != TrigAtTime && c.nodeHolds(heads, t.Node, t.Kind == TrigPressure, t.Cmp, t.Value)
+		return t.Kind != TrigAtTime && c.holds(t, heads, 0, links)
 	}), nil
 }
 
-func (c *Controls[T]) holds(d Condition[T], heads []T, time T, links []LinkState[T]) bool {
-	ok := d.Link >= 0 && d.Link < len(links)
-	switch d.Kind {
-	case CondPressure, CondHead:
-		return c.nodeHolds(heads, d.Node, d.Kind == CondPressure, d.Cmp, d.Value)
-	case CondTime:
-		return cmpHolds(d.Cmp, time, d.Value)
-	case CondStatus:
-		return ok && links[d.Link].Open == d.Open
-	}
-	return ok && cmpHolds(d.Cmp, links[d.Link].Setting, d.Value)
-}
-
-// chosen returns the THEN or ELSE actions of a rule: AND of OR groups.
+// chosen returns the THEN or ELSE actions of a rule: an AND of OR groups.
 func (c *Controls[T]) chosen(r Rule[T], heads []T, time T, links []LinkState[T]) []LinkAction[T] {
 	all, group := true, false
 	for i, p := range r.Premises {
@@ -348,26 +308,31 @@ func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) 
 		return false, err
 	}
 	copy(next, links)
+	rank := func(r Rule[T]) int64 {
+		if !r.HasPriority {
+			return -1
+		}
+		return int64(r.Priority)
+	}
 	picks := make([][]LinkAction[T], len(c.rules))
 	for i, r := range c.rules {
 		picks[i] = c.chosen(r, heads, time, links)
 	}
-	changed := false
 	for i, r := range c.rules {
 		for _, a := range picks[i] {
 			beaten := false
 			for j, o := range c.rules {
-				if o.rank() > r.rank() || (o.rank() == r.rank() && j < i) {
-					for _, b := range picks[j] {
-						beaten = beaten || b.competes(a)
-					}
+				for _, b := range picks[j] {
+					same := a.Link == b.Link && (a.Command.Kind == CmdSetting) == (b.Command.Kind == CmdSetting)
+					beaten = beaten || same && (rank(o) > rank(r) || rank(o) == rank(r) && j < i)
 				}
 			}
-			if !beaten && a.Link >= 0 && a.Link < len(next) {
+			if !beaten {
 				a.apply(&next[a.Link])
 			}
 		}
 	}
+	changed := false
 	for k := range next {
 		changed = changed || next[k] != links[k]
 	}
