@@ -1,10 +1,5 @@
-//! Variable-area tanks in the extended-period run: each tank may have a piecewise-linear
-//! volume curve of `(level, volume)` points. The level moves by explicit Euler or by the
-//! explicit trapezoidal method (Heun).
-//!
-//! An empty curve means the cylindrical tank of [`Tank::diameter`]. A tank with a curve
-//! does not use its diameter, but [`Tank::check`] still applies to it. A curve must cover
-//! `[min_level, max_level]` of its tank. The new level is clamped to these limits.
+//! Variable-area tanks in the extended-period run, by explicit Euler or trapezoidal (Heun)
+//! level steps. A tank with a curve ignores [`Tank::diameter`]; [`Tank::check`] still applies.
 
 use crate::eps::{EpsBuffers, EpsModel, EpsResults, run};
 use crate::error::{Error, invalid};
