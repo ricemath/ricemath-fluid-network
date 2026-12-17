@@ -49,12 +49,13 @@ def main() -> None:
               f"python {platform.python_version()}; mpmath {version('mpmath')} at 60 digits"),
              "# args: initial level (m), step (s)",
              "level\tdt\teuler\ttrapezoidal"]
-    for start, dt in ((1.5, 100.0), (2.5, 100.0), (1.9, 60.0), (4.0, 50.0)):
-        level, span = mpf(start), mpf(dt)
-        first = inflow(level)
-        euler = step(level, first, span)
-        trapezoidal = step(level, (first + inflow(euler)) / 2, span)
-        lines.append(f"{start!r}\t{dt!r}\t{float(euler)!r}\t{float(trapezoidal)!r}")
+    with mp.workdps(60):
+        for start, dt in ((1.5, 100.0), (2.5, 100.0), (1.9, 60.0), (4.0, 50.0)):
+            level, span = mpf(start), mpf(dt)
+            first = inflow(level)
+            euler = step(level, first, span)
+            trapezoidal = step(level, (first + inflow(euler)) / 2, span)
+            lines.append(f"{start!r}\t{dt!r}\t{float(euler)!r}\t{float(trapezoidal)!r}")
     dest = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
     (dest / "eps_curve.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
