@@ -35,7 +35,9 @@ function test_replay(errors_only)
         count = count + 1;
         name = names{str2double(fields{3}) + 1};
         if ~any(strcmp(bound, name))
-            assert(any(strcmp(name, {'controls_apply_pressure', 'controls_apply_rules', 'controls_apply_time', 'eps_run', 'inp_counts', 'inp_read'})));
+            unbound = {'controls_apply_pressure', 'controls_apply_rules', ...
+                       'controls_apply_time', 'eps_run', 'inp_counts', 'inp_read'};
+            assert(any(strcmp(name, unbound)));
             continue
         end
         kind = mod(str2double(fields{7}), 256);

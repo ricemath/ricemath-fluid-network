@@ -81,4 +81,6 @@
 %! % Given the current C catalogue, when listed, then only unbound forms are skipped.
 %! [status, text] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
 %! assert(status, 0);
-%! assert(sort(strsplit(strtrim(text))), {'controls_apply_pressure', 'controls_apply_rules', 'controls_apply_time', 'eps_run', 'inp_counts', 'inp_read'});
+%! unbound = {'controls_apply_pressure', 'controls_apply_rules', 'controls_apply_time', ...
+%!            'eps_run', 'inp_counts', 'inp_read'};
+%! assert(sort(strsplit(strtrim(text))), unbound);
