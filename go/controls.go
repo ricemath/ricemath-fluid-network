@@ -3,10 +3,9 @@ package fluidnetwork
 // Cmp is the strict comparison of a value with a limit.
 type Cmp int
 
+// Above means value > limit; Below means value < limit.
 const (
-	// Above means the value is greater than the limit.
 	Above Cmp = iota
-	// Below means the value is less than the limit.
 	Below
 )
 
@@ -17,8 +16,7 @@ func cmpHolds[T Float](c Cmp, value, limit T) bool {
 	return value < limit
 }
 
-// LinkState is the status (Open) and the setting of a link. The setting is
-// finite, not less than 0, and has the unit of the caller.
+// LinkState is the status (Open) and the setting (finite, not less than 0) of a link.
 type LinkState[T Float] struct {
 	Open    bool
 	Setting T
@@ -27,17 +25,14 @@ type LinkState[T Float] struct {
 // CommandKind selects what a LinkCommand does.
 type CommandKind int
 
+// CmdOpen opens, CmdClose closes (the setting stays); CmdSetting sets the setting.
 const (
-	// CmdOpen opens the link; the setting stays.
 	CmdOpen CommandKind = iota
-	// CmdClose closes the link; the setting stays.
 	CmdClose
-	// CmdSetting sets the setting; the status stays.
 	CmdSetting
 )
 
-// LinkCommand is what a control does to a link. Value is used by CmdSetting
-// only (finite, not less than 0).
+// LinkCommand is what a control does to a link. Value is for CmdSetting only.
 type LinkCommand[T Float] struct {
 	Kind  CommandKind
 	Value T
@@ -68,12 +63,11 @@ func (a LinkAction[T]) competes(b LinkAction[T]) bool {
 // TriggerKind selects the trigger of a simple control.
 type TriggerKind int
 
+// TrigPressure: pressure head of junction Node; TrigHead: total head of node
+// Node; TrigAtTime: the simulation time (s) reaches Value.
 const (
-	// TrigPressure is the pressure head (m) of junction Node against Value.
 	TrigPressure TriggerKind = iota
-	// TrigHead is the total head (m) of any node Node against Value.
 	TrigHead
-	// TrigAtTime is the simulation time reaches Value (s, not less than 0).
 	TrigAtTime
 )
 
@@ -94,16 +88,13 @@ type SimpleControl[T Float] struct {
 // ConditionKind selects the condition of a rule premise.
 type ConditionKind int
 
+// CondPressure and CondHead are as for triggers; CondTime is the simulation
+// time (s); CondStatus: status of Link equals Open; CondSetting: setting of Link.
 const (
-	// CondPressure is pressure head (m) of junction Node.
 	CondPressure ConditionKind = iota
-	// CondHead is total head (m) of any node Node.
 	CondHead
-	// CondTime is the simulation time (s).
 	CondTime
-	// CondStatus is the status of link Link equals Open.
 	CondStatus
-	// CondSetting is the setting of link Link.
 	CondSetting
 )
 
@@ -120,10 +111,9 @@ type Condition[T Float] struct {
 // Join says how a premise joins the premises before it; Or binds tighter than And.
 type Join int
 
+// And is logical and; Or is logical or.
 const (
-	// And is logical and.
 	And Join = iota
-	// Or is logical or.
 	Or
 )
 
@@ -143,16 +133,11 @@ type Rule[T Float] struct {
 	Priority    uint32
 }
 
-// higherThan reports whether the priority of r is greater than that of o.
-func (r Rule[T]) higherThan(o Rule[T]) bool {
-	if r.HasPriority != o.HasPriority {
-		return r.HasPriority
+func (r Rule[T]) rank() int64 {
+	if !r.HasPriority {
+		return -1
 	}
-	return r.HasPriority && r.Priority > o.Priority
-}
-
-func (r Rule[T]) samePriority(o Rule[T]) bool {
-	return r.HasPriority == o.HasPriority && (!r.HasPriority || r.Priority == o.Priority)
+	return int64(r.Priority)
 }
 
 // Controls is a checked set of simple controls and rules.
@@ -164,8 +149,8 @@ type Controls[T Float] struct {
 	rules     []Rule[T]
 }
 
-// ControlBuffers is the caller storage of Controls.Solve: one state per link
-// (in and out), work as for GgaSolve, one head per junction, one flow per pipe.
+// ControlBuffers is the caller storage of Controls.Solve: one state per link,
+// work as for GgaSolve, one head per junction, one flow per pipe.
 type ControlBuffers[T Float] struct {
 	Links []LinkState[T]
 	Work  []T
@@ -174,24 +159,17 @@ type ControlBuffers[T Float] struct {
 }
 
 // NewControls checks and holds controls for a network with links links.
-// Elevations and fixed heads are in m and finite. It returns an
-// InvalidInputError named simple or rules for a link or node that does not
-// exist, a pressure on a fixed-head node, a value outside its range, or a rule
-// without premises.
+// It returns an InvalidInputError named simple or rules for a link or node that
+// does not exist, a pressure on a fixed-head node, a value outside its range,
+// or a rule without premises.
 func NewControls[T Float](junctions []Junction[T], fixed []FixedHead[T], links int, simple []SimpleControl[T], rules []Rule[T]) (*Controls[T], error) {
 	c := &Controls[T]{junctions, fixed, links, simple, rules}
 	for _, s := range simple {
-		if err := c.checkAction("simple", s.Action); err != nil {
-			return nil, err
-		}
-		var err error
-		switch s.Trigger.Kind {
-		case TrigPressure:
-			err = c.checkNode("simple", s.Trigger.Node, len(junctions), s.Trigger.Value)
-		case TrigHead:
-			err = c.checkNode("simple", s.Trigger.Node, len(junctions)+len(fixed), s.Trigger.Value)
-		case TrigAtTime:
+		err := c.checkAction("simple", s.Action)
+		if err == nil && s.Trigger.Kind == TrigAtTime {
 			err = checkNonNegative("simple", s.Trigger.Value)
+		} else if err == nil {
+			err = c.checkNode("simple", s.Trigger.Node, s.Trigger.Kind == TrigPressure, s.Trigger.Value)
 		}
 		if err != nil {
 			return nil, err
@@ -222,41 +200,32 @@ func (c *Controls[T]) checkLink(name string, link int) error {
 	return &InvalidInputError{name, "link does not exist"}
 }
 
-func (c *Controls[T]) checkNode(name string, node, nodes int, v T) error {
-	if node < 0 || node >= nodes {
+func (c *Controls[T]) checkNode(name string, node int, pressure bool, v T) error {
+	if _, ok := c.nodeValue(make([]T, len(c.junctions)), node, pressure); !ok {
 		return &InvalidInputError{name, "node does not exist, or has no pressure"}
 	}
 	return checkFinite(name, v)
 }
 
 func (c *Controls[T]) checkAction(name string, a LinkAction[T]) error {
-	if err := c.checkLink(name, a.Link); err != nil {
+	if err := c.checkLink(name, a.Link); err != nil || a.Command.Kind != CmdSetting {
 		return err
 	}
-	if a.Command.Kind == CmdSetting {
-		return checkNonNegative(name, a.Command.Value)
-	}
-	return nil
+	return checkNonNegative(name, a.Command.Value)
 }
 
 func (c *Controls[T]) checkCondition(d Condition[T]) error {
-	nj := len(c.junctions)
 	switch d.Kind {
-	case CondPressure:
-		return c.checkNode("rules", d.Node, nj, d.Value)
-	case CondHead:
-		return c.checkNode("rules", d.Node, nj+len(c.fixed), d.Value)
-	case CondTime:
-		return checkFinite("rules", d.Value)
+	case CondPressure, CondHead:
+		return c.checkNode("rules", d.Node, d.Kind == CondPressure, d.Value)
 	case CondStatus:
 		return c.checkLink("rules", d.Link)
 	case CondSetting:
 		if err := c.checkLink("rules", d.Link); err != nil {
 			return err
 		}
-		return checkFinite("rules", d.Value)
 	}
-	return nil
+	return checkFinite("rules", d.Value)
 }
 
 func (c *Controls[T]) checkHeads(heads []T) error {
@@ -278,29 +247,23 @@ func (c *Controls[T]) checkLinks(name string, n int) error {
 	return &InvalidInputError{name, "one state per link is needed"}
 }
 
-func (c *Controls[T]) totalHead(heads []T, node int) (T, bool) {
-	if node < 0 {
-		return 0, false
-	}
-	if node < len(heads) {
+// nodeValue is the pressure head (junctions only) or the total head of a node.
+func (c *Controls[T]) nodeValue(heads []T, node int, pressure bool) (T, bool) {
+	switch f := node - len(heads); {
+	case node < 0:
+	case f < 0 && pressure:
+		return heads[node] - c.junctions[node].Elevation, true
+	case f < 0:
 		return heads[node], true
-	}
-	if f := node - len(heads); f < len(c.fixed) {
+	case f < len(c.fixed) && !pressure:
 		return c.fixed[f].Head, true
 	}
 	return 0, false
 }
 
-func (c *Controls[T]) pressureHolds(heads []T, node int, cmp Cmp, limit T) bool {
-	if node < 0 || node >= len(heads) || node >= len(c.junctions) {
-		return false
-	}
-	return cmpHolds(cmp, heads[node]-c.junctions[node].Elevation, limit)
-}
-
-func (c *Controls[T]) headHolds(heads []T, node int, cmp Cmp, limit T) bool {
-	h, ok := c.totalHead(heads, node)
-	return ok && cmpHolds(cmp, h, limit)
+func (c *Controls[T]) nodeHolds(heads []T, node int, pressure bool, cmp Cmp, limit T) bool {
+	v, ok := c.nodeValue(heads, node, pressure)
+	return ok && cmpHolds(cmp, v, limit)
 }
 
 // runSimple runs the simple controls that active selects, in list order; it
@@ -322,9 +285,8 @@ func (c *Controls[T]) runSimple(links []LinkState[T], active func(Trigger[T]) bo
 
 // ApplyTime applies the time controls of the step at time (s): each with a
 // time t such that previous < t <= time, or t <= time for the first step
-// (hasPrevious false). It returns whether a link changed. Call it before the
-// solve of each step. It returns an InvalidInputError for previous, time or a
-// wrong links length.
+// (hasPrevious false). It returns whether a link changed. It returns an
+// InvalidInputError for previous, time or a wrong links length.
 func (c *Controls[T]) ApplyTime(hasPrevious bool, previous, time T, links []LinkState[T]) (bool, error) {
 	if hasPrevious {
 		if err := checkFinite("previous", previous); err != nil {
@@ -353,29 +315,21 @@ func (c *Controls[T]) ApplyPressure(heads []T, links []LinkState[T]) (bool, erro
 		return false, err
 	}
 	return c.runSimple(links, func(t Trigger[T]) bool {
-		switch t.Kind {
-		case TrigPressure:
-			return c.pressureHolds(heads, t.Node, t.Cmp, t.Value)
-		case TrigHead:
-			return c.headHolds(heads, t.Node, t.Cmp, t.Value)
-		case TrigAtTime:
-		}
-		return false
+		return t.Kind != TrigAtTime && c.nodeHolds(heads, t.Node, t.Kind == TrigPressure, t.Cmp, t.Value)
 	}), nil
 }
 
 func (c *Controls[T]) holds(d Condition[T], heads []T, time T, links []LinkState[T]) bool {
+	linkOK := d.Link >= 0 && d.Link < len(links)
 	switch d.Kind {
-	case CondPressure:
-		return c.pressureHolds(heads, d.Node, d.Cmp, d.Value)
-	case CondHead:
-		return c.headHolds(heads, d.Node, d.Cmp, d.Value)
+	case CondPressure, CondHead:
+		return c.nodeHolds(heads, d.Node, d.Kind == CondPressure, d.Cmp, d.Value)
 	case CondTime:
 		return cmpHolds(d.Cmp, time, d.Value)
 	case CondStatus:
-		return d.Link >= 0 && d.Link < len(links) && links[d.Link].Open == d.Open
+		return linkOK && links[d.Link].Open == d.Open
 	case CondSetting:
-		return d.Link >= 0 && d.Link < len(links) && cmpHolds(d.Cmp, links[d.Link].Setting, d.Value)
+		return linkOK && cmpHolds(d.Cmp, links[d.Link].Setting, d.Value)
 	}
 	return false
 }
@@ -391,8 +345,7 @@ func (c *Controls[T]) chosen(r Rule[T], heads []T, time T, links []LinkState[T])
 		case p.Join == Or:
 			group = group || v
 		default:
-			all = all && group
-			group = v
+			all, group = all && group, v
 		}
 	}
 	if all && group {
@@ -421,16 +374,17 @@ func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) 
 		return false, err
 	}
 	copy(next, links)
+	picks := make([][]LinkAction[T], len(c.rules))
 	for i, r := range c.rules {
-		for _, a := range c.chosen(r, heads, time, links) {
+		picks[i] = c.chosen(r, heads, time, links)
+	}
+	for i, r := range c.rules {
+		for _, a := range picks[i] {
 			beaten := false
 			for j, o := range c.rules {
-				if wins := o.higherThan(r) || (o.samePriority(r) && j < i); !wins {
-					continue
-				}
-				for _, b := range c.chosen(o, heads, time, links) {
-					if b.competes(a) {
-						beaten = true
+				if o.rank() > r.rank() || (o.rank() == r.rank() && j < i) {
+					for _, b := range picks[j] {
+						beaten = beaten || b.competes(a)
 					}
 				}
 			}
@@ -448,10 +402,9 @@ func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) 
 }
 
 // Solve solves the network, applies the node controls and solves again until
-// no link changes. It sets pipes[k].Open from link k before each solve.
-// Settings are not written to the pipes. There are at most
-// options.MaxIterations solves. It returns the errors of GgaSolve and
-// ApplyPressure, an InvalidInputError for fewer links than pipes, and a
+// no link changes. It sets pipes[k].Open from link k before each solve. There
+// are at most options.MaxIterations solves. It returns the errors of GgaSolve
+// and ApplyPressure, an InvalidInputError for fewer links than pipes, and a
 // NoConvergenceError when the controls keep changing a link.
 func (c *Controls[T]) Solve(pipes []Pipe[T], loss func(int, T) ([2]T, error), options *Options[T], b ControlBuffers[T]) (Stats[T], error) {
 	if err := c.checkLinks("links", len(b.Links)); err != nil {
@@ -469,12 +422,8 @@ func (c *Controls[T]) Solve(pipes []Pipe[T], loss func(int, T) ([2]T, error), op
 		if err != nil {
 			return Stats[T]{}, err
 		}
-		changed, err := c.ApplyPressure(b.Heads, b.Links)
-		if err != nil {
-			return Stats[T]{}, err
-		}
-		if !changed {
-			return stats, nil
+		if changed, err := c.ApplyPressure(b.Heads, b.Links); err != nil || !changed {
+			return stats, err
 		}
 	}
 	return Stats[T]{}, &NoConvergenceError{options.MaxIterations}
