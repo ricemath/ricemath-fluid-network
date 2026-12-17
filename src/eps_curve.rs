@@ -164,7 +164,8 @@ fn solve_at<T: Float>(
         let pipe = pipe.ok_or_else(|| invalid("pipes", "no pipe with this index"))?;
         pipe_loss(model.law, pipe, q)
     };
-    gga_solve(&network, loss, options, work, results.0, results.1)?;
+    let (heads, flows) = results;
+    gga_solve(&network, loss, options, work, heads, flows)?;
     Ok(())
 }
 

@@ -126,7 +126,6 @@ fn one_step(level: f64, dt: f64, curve: &[[f64; 2]], trap: bool) -> Result<f64, 
     let options = Options {
         tolerance: 1e-12,
         max_iterations: 100,
-        ..Options::standard()
     };
     let (mut work, mut step, mut fixed) = ([0.0; 32], junctions, [FixedHead { head: 0.0 }; 2]);
     let (mut heads, mut flows, mut levels) = ([0.0; 1], [0.0; 2], [0.0; 2]);
