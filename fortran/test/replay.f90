@@ -52,7 +52,7 @@ program replay_fixtures
   use replay_f64, only: replay64 => replay, others64 => others
   use replay_f32, only: replay32 => replay, others32 => others
   implicit none
-  character(len=18), parameter :: files(6) = [character(len=18) :: 'fixtures/values', &
+  character(len=22), parameter :: files(6) = [character(len=22) :: 'fixtures/values', &
     'data/colebrook', 'data/friction_explicit', 'data/pump_inverse', 'data/tank_curve', &
     'data/tank_time']
   character(len=4096) :: env
