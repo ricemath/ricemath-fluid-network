@@ -12,7 +12,7 @@ const tools = [
   'gofumpt', 'goimports', 'golangci-lint', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'nm', 'node', 'octave', 'perl', 'perlcritic', 'perltidy',
   'prove', 'ruff', 'rustup', 'staticcheck', 'tsc', 'wine',
-  'x86_64-w64-mingw32-gcc', 'eslint', 'prettier', 'maturin',
+  'x86_64-w64-mingw32-gcc', 'eslint', 'prettier', 'maturin', 'R', 'Rscript',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
 const optionalAdaTools = ['gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit'];
@@ -403,7 +403,7 @@ const imageTools = ['c++', 'cargo', 'cc', 'g++', 'gcc', 'go', 'node', 'perl', 'p
 const setupNames = {
   tsc: 'typescript@', mh_lint: 'miss_hit', mh_metric: 'miss_hit', mh_style: 'miss_hit',
   mkoctfile: 'octave-dev', perlcritic: 'libperl-critic-perl', wine: 'wine64',
-  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
+  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', R: 'r-base-dev', Rscript: 'r-base-dev',
 };
 for (const tool of tools.filter((name) => !imageTools.includes(name))) {
   test(`Given the tool ${tool}, when the setup is read, then it installs ${tool}`, () => {
