@@ -90,6 +90,9 @@ const TABLE = [
   ['curveTankFillTime', 'curve_tank_fill_time', 'curve level inflow', 'time'],
   ['curveTankStep', 'curve_tank_step', 'curve level inflow dt', 'level'],
   ['epsRun', 'eps_run', 'model options buffers results', null],
+  ['controlsApplyTime', 'controls_apply_time', 'elevations fixed simple rules previous hasPrevious time links', null],
+  ['controlsApplyPressure', 'controls_apply_pressure', 'elevations fixed simple rules heads links', null],
+  ['controlsApplyRules', 'controls_apply_rules', 'elevations fixed simple rules heads time links', null],
 ];
 
 // Names of the results that are one number: a single name, not a list of fields.

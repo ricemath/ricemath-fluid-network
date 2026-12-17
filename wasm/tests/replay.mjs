@@ -58,7 +58,8 @@ for (const line of (await readFile(process.argv[2] ?? 'target/wasm/fixture_resul
 }
 assert.ok(ended, 'missing END');
 for (const type of ['f64', 'f32']) {
-  m.functionNames.forEach((_, i) => assert.ok(seen.has(`${type}:${i}`), `missing ${type} function ${i}`));
+  // The Controls functions have no fixture row; capi/tests/controls.rs compares them with Rust.
+  m.functionNames.forEach((name, i) => assert.ok(name.startsWith('controls_apply_') || seen.has(`${type}:${i}`), `missing ${type} function ${i}`));
   const api = m[type];
   assert.equal(bits([api.reynolds(0.1, 0.2, 1e-6)]), bits(api.call('reynolds', [0.1, 0.2, 1e-6])));
   const pair = api.emitterFlow(0.1, 0.5, 20);

@@ -34,6 +34,9 @@
     c_curve_tank_fill_time => rm_fluidnetwork_curve_tank_fill_time_f32, &
     c_curve_tank_step => rm_fluidnetwork_curve_tank_step_f32, &
     c_eps_run => rm_fluidnetwork_eps_run_f32, &
+    c_controls_apply_time => rm_fluidnetwork_controls_apply_time_f32, &
+    c_controls_apply_pressure => rm_fluidnetwork_controls_apply_pressure_f32, &
+    c_controls_apply_rules => rm_fluidnetwork_controls_apply_rules_f32, &
     TSlice => RmSlice_f32, &
     TJunction => RmJunction_f32, &
     TFixedHead => RmFixedHead_f32, &

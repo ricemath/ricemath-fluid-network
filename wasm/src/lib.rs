@@ -19,7 +19,7 @@ const LIMIT: usize = 16_777_216;
 #[rustfmt::skip]
 macro_rules! catalogue { ($($name:ident => [$($params:expr),*];)*) => {
     /// Function numbers follow the existing C export declarations.
-    pub const FUNCTION_NAMES: [&CStr; 34] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
+    pub const FUNCTION_NAMES: [&CStr; 37] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
     const PARAMS: &[&[&[&str]]] = &[$(&[$($params),*],)*];
 }; }
 catalogue! {
@@ -57,6 +57,9 @@ catalogue! {
     curve_tank_fill_time => [&["curve"],&["curve_len"],&["level"],&["inflow"],&["out"]];
     curve_tank_step => [&["curve"],&["curve_len"],&["level"],&["inflow"],&["dt"],&["out"]];
     eps_run => [&["model","junctions","reservoirs","tanks","pipes","pattern","pattern_step","hydraulic_step","steps"],&["options"],&["buffers","work"],&["results","heads","flows","levels"]];
+    controls_apply_time => [&["elevations"],&["fixed"],&["simple"],&["rules"],&["previous"],&["has_previous"],&["time"],&["links"]];
+    controls_apply_pressure => [&["elevations"],&["fixed"],&["simple"],&["rules"],&["heads"],&["links"]];
+    controls_apply_rules => [&["elevations"],&["fixed"],&["simple"],&["rules"],&["heads"],&["time"],&["links"]];
 }
 #[rustfmt::skip]
 mod codec {
@@ -84,6 +87,57 @@ mod codec {
     pub(super) fn bounded(n: usize) -> Result<usize, Fault> { if n > LIMIT { Err(Fault::BadCall("buffer exceeds limit")) } else { Ok(n) } }
 }
 use codec::{Reader, append, bounded, integer};
+#[rustfmt::skip]
+mod controls_codec {
+    use super::{codec::Reader, Fault, Float, fluid};
+    fn bad<R>(why: &'static str) -> Result<R, Fault> { Err(Fault::BadCall(why)) }
+    fn action<T: Float>(r: &mut Reader<'_>) -> Result<fluid::LinkAction<T>, Fault> {
+        let (link, command, value) = (r.size()?, r.size()?, r.number::<T>()?);
+        let command = match command { 0 => fluid::LinkCommand::Open, 1 => fluid::LinkCommand::Close, 2 => fluid::LinkCommand::Setting(value), _ => return bad("invalid command") };
+        Ok(fluid::LinkAction { link, command })
+    }
+    fn cmp_of(code: usize) -> Result<fluid::Cmp, Fault> { match code { 0 => Ok(fluid::Cmp::Above), 1 => Ok(fluid::Cmp::Below), _ => bad("invalid comparison") } }
+    fn flag(code: usize) -> Result<bool, Fault> { match code { 0 => Ok(false), 1 => Ok(true), _ => bad("invalid bool") } }
+    pub(super) fn simple<T: Float>(raw: &[f64]) -> Result<Vec<fluid::SimpleControl<T>>, Fault> {
+        let (mut r, mut out) = (Reader(raw), Vec::new());
+        while !r.0.is_empty() {
+            let action = action(&mut r)?; let (kind, node, cmp, value) = (r.size()?, r.size()?, cmp_of(r.size()?)?, r.number::<T>()?);
+            let trigger = match kind { 0 => fluid::Trigger::Pressure { node, cmp, value }, 1 => fluid::Trigger::Head { node, cmp, value }, 2 => fluid::Trigger::AtTime(value), _ => return bad("invalid trigger") };
+            out.push(fluid::SimpleControl { action, trigger });
+        }
+        Ok(out)
+    }
+    fn premise<T: Float>(r: &mut Reader<'_>) -> Result<fluid::Premise<T>, Fault> {
+        let join = if flag(r.size()?)? { fluid::Join::Or } else { fluid::Join::And };
+        let (kind, at, how, value) = (r.size()?, r.size()?, r.size()?, r.number::<T>()?);
+        let condition = match kind {
+            0 => fluid::Condition::Pressure { node: at, cmp: cmp_of(how)?, value }, 1 => fluid::Condition::Head { node: at, cmp: cmp_of(how)?, value },
+            2 => fluid::Condition::Time { cmp: cmp_of(how)?, value }, 3 => fluid::Condition::Status { link: at, open: flag(how)? },
+            4 => fluid::Condition::Setting { link: at, cmp: cmp_of(how)?, value }, _ => return bad("invalid condition"),
+        };
+        Ok(fluid::Premise { join, condition })
+    }
+    /// A decoded rule: priority, premises, THEN actions, ELSE actions.
+    pub(super) type Parts<T> = (Option<u32>, Vec<fluid::Premise<T>>, Vec<fluid::LinkAction<T>>, Vec<fluid::LinkAction<T>>);
+    pub(super) fn rules<T: Float>(raw: &[f64]) -> Result<Vec<Parts<T>>, Fault> {
+        let mut r = Reader(raw); let mut out = Vec::new();
+        if r.0.is_empty() { return Ok(out); }
+        for _ in 0..r.size()? {
+            let p = r.number::<f64>()?; let priority = if (p + 1.0).abs() < 0.5 { None } else { Some(u32::try_from(Reader(core::slice::from_ref(&p)).size()?).or(bad("invalid priority"))?) };
+            let (np, nt, ne) = (r.size()?, r.size()?, r.size()?);
+            let premises = (0..np).map(|_| premise(&mut r)).collect::<Result<Vec<_>, _>>()?;
+            let then = (0..nt).map(|_| action(&mut r)).collect::<Result<Vec<_>, _>>()?; let other = (0..ne).map(|_| action(&mut r)).collect::<Result<Vec<_>, _>>()?;
+            out.push((priority, premises, then, other));
+        }
+        if r.0.is_empty() { Ok(out) } else { bad("extra rule values") }
+    }
+    pub(super) fn states<T: Float>(raw: &[f64]) -> Result<Vec<fluid::LinkState<T>>, Fault> {
+        let (mut r, mut out) = (Reader(raw), Vec::new());
+        while !r.0.is_empty() { out.push(fluid::LinkState { open: flag(r.size()?)?, setting: r.number::<T>()? }); }
+        Ok(out)
+    }
+    pub(super) fn write(out: &mut Vec<f64>, changed: bool, states: &[fluid::LinkState<impl Float>]) { out.push(f64::from(u8::from(changed))); for s in states { out.extend([f64::from(u8::from(s.open)), s.setting.to_f64()]); } }
+}
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
@@ -113,6 +167,28 @@ fn host(slot: u32, x: f64) -> f64 {
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     call_with_host::<T>(function, args, out, host)
 }
+/// Runs one of the three Controls methods on the flat tagged-record arguments.
+/// # Errors
+/// Returns protocol and core errors.
+#[rustfmt::skip]
+fn controls_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64>) -> Result<(), Fault> {
+            let (elevations, fixed_heads, simple_raw, rules_raw) = (a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec());
+            let junctions: Vec<fluid::Junction<T>> = elevations.iter().map(|e| fluid::Junction { elevation: T::from_f64(*e), demand: T::ZERO }).collect();
+            let fixed: Vec<fluid::FixedHead<T>> = fixed_heads.iter().map(|h| fluid::FixedHead { head: T::from_f64(*h) }).collect();
+            let simple = controls_codec::simple::<T>(&simple_raw)?; let parts = controls_codec::rules::<T>(&rules_raw)?;
+            let rule_list: Vec<fluid::Rule<'_, T>> = parts.iter().map(|(priority, premises, then_actions, else_actions)| fluid::Rule { premises, then_actions, else_actions, priority: *priority }).collect();
+            let build = |links: usize| fluid::Controls::new(&junctions, &fixed, links, &simple, &rule_list);
+            let heads_of = |a: &mut Reader<'_>| -> Result<Vec<T>, Fault> { let n = a.size()?; Ok(a.take(n)?.iter().copied().map(T::from_f64).collect()) };
+            let (changed, states) = match name {
+                b"controls_apply_time" => { let previous = a.number::<T>()?; let has = a.size()?; let time = a.number::<T>()?; if has > 1 { return Err(Fault::BadCall("invalid bool")); }
+                    let mut states = controls_codec::states::<T>(core::mem::take(&mut a.0))?; (build(states.len())?.apply_time((has == 1).then_some(previous), time, &mut states)?, states) }
+                b"controls_apply_pressure" => { let heads = heads_of(a)?; let mut states = controls_codec::states::<T>(core::mem::take(&mut a.0))?; (build(states.len())?.apply_pressure(&heads, &mut states)?, states) }
+                _ => { let heads = heads_of(a)?; let time = a.number::<T>()?; let current = controls_codec::states::<T>(core::mem::take(&mut a.0))?; let mut next = current.clone(); (build(current.len())?.apply_rules(&heads, time, &current, &mut next)?, next) }
+            };
+            controls_codec::write(result, changed, &states);
+    Ok(())
+}
+
 /// Calls the core with a synchronous loss callback, also on native hosts.
 /// # Errors
 /// Returns the same protocol and core errors as [`call`].
@@ -189,12 +265,12 @@ pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
         b"flow_unit_factor" => { use fluid::FlowUnits::{Cfs,Gpm,Mgd,Imgd,Afd,Lps,Lpm,Mld,Cmh,Cmd}; let units = [Cfs,Gpm,Mgd,Imgd,Afd,Lps,Lpm,Mld,Cmh,Cmd]; let u = units.get(a.size()?).copied().ok_or(fluid::Error::InvalidInput { name:"units", reason:"unknown flow unit code" })?; append(&mut result,[fluid::flow_unit_factor::<T>(u)]); }
         b"eps_run" => {
             let junctions = a.records(junction)?; let reservoirs = a.records(fixed)?; let tanks = a.records(tank)?; let pipes = a.records(pipe)?;
-            let selected_law = law(&mut a)?; let pattern = a.list()?; let pattern_step = a.number()?; let hydraulic_step = a.number()?; let steps = a.size()?; let options = options(&mut a)?;
-            let mut work = a.list()?; let mut js = a.records(junction)?; let mut fixed = a.records(fixed)?; let mut heads = a.list()?; let mut flows = a.list()?; let mut levels = a.rest();
+            let selected_law = law(&mut a)?; let pattern = a.list()?; let pattern_step = a.number()?; let hydraulic_step = a.number()?; let steps = a.size()?; let options = options(&mut a)?; let mut work = a.list()?; let mut js = a.records(junction)?; let mut fixed = a.records(fixed)?; let mut heads = a.list()?; let mut flows = a.list()?; let mut levels = a.rest();
             let model = fluid::EpsModel { junctions:&junctions,reservoirs:&reservoirs,tanks:&tanks,pipes:&pipes,law:selected_law,pattern:&pattern,pattern_step,hydraulic_step,steps };
             fluid::eps_run(&model,&options,fluid::EpsBuffers { work:&mut work,junctions:&mut js,fixed:&mut fixed },fluid::EpsResults { heads:&mut heads,flows:&mut flows,levels:&mut levels })?;
             append(&mut result,heads); append(&mut result,flows); append(&mut result,levels);
         }
+        b"controls_apply_time" | b"controls_apply_pressure" | b"controls_apply_rules" => controls_call::<T>(name.to_bytes(), &mut a, &mut result)?,
         _ => return Err(Fault::BadCall("unknown function")),
     } Ok(()) })();
     if !a.0.is_empty() { return Err(Fault::BadCall("extra arguments")); } status?; *out = result; Ok(())
@@ -236,7 +312,7 @@ exports! {
     rm_fluidnetwork_wasm_result_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.result.as_ptr()))) }
     rm_fluidnetwork_wasm_result_len() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.result.len()).unwrap_or(0))) }
     rm_fluidnetwork_wasm_error_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(core::ptr::from_ref(&s.detail)))) }
-    rm_fluidnetwork_wasm_function_count() -> u32 { 34 }
+    rm_fluidnetwork_wasm_function_count() -> u32 { 37 }
     rm_fluidnetwork_wasm_function_name(function:u32) -> u32 { FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).map_or(0,|n| address(n.as_ptr())) }
     rm_fluidnetwork_wasm_status_name(status:i32) -> u32 { if status == 100 { address(c"bad_call".as_ptr()) } else { address(capi::rm_fluidnetwork_error_kind_name(status)) } }
     rm_fluidnetwork_wasm_version() -> u32 { address(capi::rm_fluidnetwork_version()) }
@@ -278,6 +354,33 @@ mod tests {
         let (mut ji,mut ri) = ([""],[""]); let (mut jt,mut rt)=([j[0]],[fixed[0]]); let options=fluid::inp_read::<T>(text,&mut fluid::InpTables { junction_ids:&mut ji,junctions:&mut jt,reservoir_ids:&mut ri,reservoirs:&mut rt,tank_ids:&mut [],tanks:&mut [],pipe_ids:&mut [],pipes:&mut [] }).unwrap();
         let mut args=vec![integer(bytes.len())]; args.extend(bytes); args.extend([1.0,1.0,0.0,0.0]); check::<T>("inp_read",&args,vec![integer(ji[0].as_ptr() as usize-text.as_ptr() as usize),integer(ji[0].len()),jt[0].elevation.to_f64(),jt[0].demand.to_f64(),integer(ri[0].as_ptr() as usize-text.as_ptr() as usize),integer(ri[0].len()),rt[0].head.to_f64(),f64::from(options.units as u8),f64::from(options.headloss as u8)]);
     }
+    fn controls_cases<T: Float>() {
+        // Given tagged records for controls and rules, when called, then the result equals the Rust call.
+        let f = T::from_f64;
+        let (s1, s2) = ([0.0,1.0,0.0,0.0,0.0,0.0,30.0], [1.0,2.0,5.0,2.0,0.0,0.0,10.0]); let rule_raw = [1.0,3.0,1.0,1.0,0.0,0.0,3.0,0.0,1.0,0.0,1.0,1.0,0.0];
+        let head = [vec![1.0,0.0,1.0,50.0,14.0],s1.to_vec(),s2.to_vec(),vec![13.0],rule_raw.to_vec()].concat(); let links = [1.0,1.0,1.0,2.0];
+        let (j, fx) = ([fluid::Junction { elevation: T::ZERO, demand: T::ZERO }], [fluid::FixedHead { head: f(50.0) }]);
+        let simple = [fluid::SimpleControl { action: fluid::LinkAction { link: 0, command: fluid::LinkCommand::Close }, trigger: fluid::Trigger::Pressure { node: 0, cmp: fluid::Cmp::Above, value: f(30.0) } },
+            fluid::SimpleControl { action: fluid::LinkAction { link: 1, command: fluid::LinkCommand::Setting(f(5.0)) }, trigger: fluid::Trigger::AtTime(f(10.0)) }];
+        let premise = [fluid::Premise { join: fluid::Join::And, condition: fluid::Condition::Status { link: 0, open: true } }]; let then = [fluid::LinkAction { link: 1, command: fluid::LinkCommand::Close }];
+        let rules = [fluid::Rule { premises: &premise, then_actions: &then, else_actions: &[], priority: Some(3) }];
+        let controls = fluid::Controls::new(&j, &fx, 2, &simple, &rules).unwrap();
+        let fresh = || [fluid::LinkState { open: true, setting: T::ONE }, fluid::LinkState { open: true, setting: T::TWO }];
+        let expect = |changed: bool, s: &[fluid::LinkState<T>]| { let mut v = vec![f64::from(u8::from(changed))]; for l in s { v.extend([f64::from(u8::from(l.open)), l.setting.to_f64()]); } v };
+        let mut s = fresh(); let changed = controls.apply_time(Some(f(5.0)), f(10.0), &mut s).unwrap(); assert!(changed);
+        check::<T>("controls_apply_time", &[head.clone(), vec![5.0,1.0,10.0], links.to_vec()].concat(), expect(changed, &s));
+        let mut s = fresh(); let changed = controls.apply_pressure(&[f(40.0)], &mut s).unwrap(); assert!(changed);
+        check::<T>("controls_apply_pressure", &[head.clone(), vec![1.0,40.0], links.to_vec()].concat(), expect(changed, &s));
+        let (cur, mut next) = (fresh(), fresh()); let changed = controls.apply_rules(&[f(40.0)], T::ZERO, &cur, &mut next).unwrap(); assert!(changed);
+        check::<T>("controls_apply_rules", &[head, vec![1.0,40.0,0.0], links.to_vec()].concat(), expect(changed, &next));
+    }
+    #[test] fn given_controls_records_when_called_then_agree_with_rust_f64() { controls_cases::<f64>(); }
+    #[test] fn given_controls_records_when_called_then_agree_with_rust_f32() { controls_cases::<f32>(); }
+    #[test] fn given_bad_control_records_when_called_then_status_100() {
+        let number = u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes() == b"controls_apply_pressure").unwrap()).unwrap();
+        STATE.with(|s| s.borrow_mut().args = vec![0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0]); assert_eq!(rm_fluidnetwork_wasm_call(number), 100);
+        STATE.with(|s| s.borrow_mut().args = vec![0.0,0.0,0.0,0.0,0.0,1.0]); assert_eq!(rm_fluidnetwork_wasm_call(number), 100);
+    }
     #[test] fn given_all_functions_when_called_then_core_bits_f64() { cases::<f64>(); }
     #[test] fn given_all_functions_when_called_then_core_bits_f32() { cases::<f32>(); }
     #[test] fn given_bad_calls_when_run_then_empty_results_and_status_100() {
@@ -291,6 +394,6 @@ mod tests {
         for (name,args,code,field) in cases { let number=u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes()==name.as_bytes()).unwrap()).unwrap(); for single in [false,true] { STATE.with(|s| s.borrow_mut().args=args.clone()); let got=if single { rm_fluidnetwork_wasm_call_f32(number) } else { rm_fluidnetwork_wasm_call(number) }; assert_eq!(got,code,"{name}"); STATE.with(|s| { let s=s.borrow(); assert_eq!(s.detail.code,code); assert_eq!(s.detail.field.iter().take_while(|c| **c!=0).map(|c| c.to_ne_bytes()[0]).collect::<Vec<_>>(),field.as_bytes(),"{name}"); assert_eq!(s.result.len(), 0); if name=="inp_counts" { assert_eq!(s.detail.index,1); assert_eq!(s.detail.set,capi::RM_FLUIDNETWORK_DETAIL_INDEX); } }); } }
     }
     #[test] fn given_catalogue_when_checked_then_matches_c_exports() {
-        let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),34); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }
+        let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),37); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }
     }
 }

@@ -129,6 +129,9 @@ The package exports `load`, `STATUS` and `FluidNetworkError`.
 | `curveTankFillTime(curve, level, inflow)` | Fill time of a tank with a volume curve. |
 | `curveTankStep(curve, level, inflow, dt)` | Level of a tank with a volume curve after one time step. |
 | `epsRun(model, options, buffers, results)` | `{ values }`: heads, flows and levels of an extended-period run. |
+| `controlsApplyTime(elevations, fixed, simple, rules, previous, hasPrevious, time, links)` | `{ values }`: the changed flag, then the open, setting pairs of every link, after the time controls. |
+| `controlsApplyPressure(elevations, fixed, simple, rules, heads, links)` | `{ values }`: the changed flag, then the open, setting pairs of every link, after the pressure controls. |
+| `controlsApplyRules(elevations, fixed, simple, rules, heads, time, links)` | `{ values }`: the changed flag, then the new open, setting pairs of every link, after the rules. |
 
 An argument is a number, a `BigInt` for a wide integer, or a nested list of them.
 Give a record as a list in this order:
