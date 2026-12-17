@@ -10,3 +10,4 @@ fixed matlab complexity via unbound_ok helper; header/fortran checks pass
 excel replay test: skip controls_apply_* (Excel out of scope)
 - 2026-12-17T23:06:29Z launcher: no commit for 60 s; 640 s elapsed. Files changed so far: docs/worker-notes/demand-965df2e3fe8544deb9c3b0fd027b29d8.md, excel/tests/replay.test.ts, matlab/tests/test_replay.m.
 - 2026-12-17T23:07:29Z launcher: no commit for 60 s; 700 s elapsed. Files changed so far: docs/worker-notes/demand-965df2e3fe8544deb9c3b0fd027b29d8.md, excel/tests/replay.test.ts, matlab/tests/test_replay.m.
+- 2026-12-17T23:08:29Z launcher: no commit for 60 s; 760 s elapsed. Files changed so far: docs/worker-notes/demand-965df2e3fe8544deb9c3b0fd027b29d8.md, excel/tests/replay.test.ts, matlab/tests/test_replay.m.
