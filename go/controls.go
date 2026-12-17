@@ -3,7 +3,6 @@ package fluidnetwork
 // Cmp is a strict comparison with a limit: Above is value > limit, Below is value < limit.
 type Cmp int
 
-// Comparison kinds.
 const (
 	Above Cmp = iota
 	Below
@@ -17,12 +16,14 @@ func cmpHolds[T Float](c Cmp, value, limit T) bool {
 }
 
 // LinkState is the status (Open) and the setting (finite, not less than 0) of a link.
-type LinkState[T Float] struct{ Open bool; Setting T }
+type LinkState[T Float] struct {
+	Open    bool
+	Setting T
+}
 
 // CommandKind selects what a LinkCommand does: open, close, or set the setting.
 type CommandKind int
 
-// Command kinds.
 const (
 	CmdOpen CommandKind = iota
 	CmdClose
@@ -50,7 +51,6 @@ func (a LinkAction[T]) apply(s *LinkState[T]) {
 	}
 }
 
-// competes reports whether both act on the same property of the same link.
 func (a LinkAction[T]) competes(b LinkAction[T]) bool {
 	return a.Link == b.Link && (a.Command.Kind == CmdSetting) == (b.Command.Kind == CmdSetting)
 }
@@ -59,7 +59,6 @@ func (a LinkAction[T]) competes(b LinkAction[T]) bool {
 // head of node Node, or the simulation time (s) reaching Value.
 type TriggerKind int
 
-// Trigger kinds.
 const (
 	TrigPressure TriggerKind = iota
 	TrigHead
@@ -84,7 +83,6 @@ type SimpleControl[T Float] struct {
 // the simulation time (s), the status of Link equal to Open, or the setting of Link.
 type ConditionKind int
 
-// Condition kinds.
 const (
 	CondPressure ConditionKind = iota
 	CondHead
@@ -106,7 +104,6 @@ type Condition[T Float] struct {
 // Join says how a premise joins the premises before it; Or binds tighter than And.
 type Join int
 
-// Join kinds.
 const (
 	And Join = iota
 	Or
@@ -223,7 +220,6 @@ func (c *Controls[T]) checkCondition(d Condition[T]) error {
 	return checkFinite("rules", d.Value)
 }
 
-// check validates the junction heads, the time and the link slices of a call.
 func (c *Controls[T]) check(heads []T, time T, links, next []LinkState[T]) error {
 	if len(heads) != len(c.junctions) {
 		return &InvalidInputError{"heads", "one head per junction is needed"}
@@ -258,8 +254,6 @@ func (c *Controls[T]) nodeHolds(heads []T, node int, pressure bool, cmp Cmp, lim
 	return ok && cmpHolds(cmp, v, limit)
 }
 
-// runSimple runs the simple controls that active selects, in list order; it
-// returns true on a change.
 func (c *Controls[T]) runSimple(links []LinkState[T], active func(Trigger[T]) bool) bool {
 	changed := false
 	for k := range links {
