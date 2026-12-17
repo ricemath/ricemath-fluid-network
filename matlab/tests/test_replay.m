@@ -35,8 +35,8 @@ function test_replay(errors_only)
         count = count + 1;
         name = names{str2double(fields{3}) + 1};
         if ~any(strcmp(bound, name))
-            assert(any(strcmp(name, {'eps_run', 'inp_counts', 'inp_read'})) ...
-                   || strncmp(name, 'controls_apply_', 15));
+            assert(any(strcmp(name, {'eps_run', 'inp_counts', 'inp_read'})) || ...
+                   strncmp(name, 'controls_apply_', 15));
             continue
         end
         kind = mod(str2double(fields{7}), 256);
