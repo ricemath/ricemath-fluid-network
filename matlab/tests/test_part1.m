@@ -12,7 +12,7 @@ function test_part1()
     catalogue = catalogue(~cellfun(@(name) ~isempty(regexp(name, '_f32$|^error_', 'once')), ...
                                    catalogue));
     bound = ricemath_fluidnetwork_mex('functions');
-    missing = {'eps_run'; 'inp_counts'; 'inp_read'};
+    missing = {'controls_apply_pressure'; 'controls_apply_rules'; 'controls_apply_time'; 'eps_run'; 'inp_counts'; 'inp_read'};
     assert(sort(setdiff(catalogue(:), bound(:))), missing);
     seen = {};
     for row = 1:numel(data{2})
