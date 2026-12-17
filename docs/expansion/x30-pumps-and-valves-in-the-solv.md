@@ -33,9 +33,10 @@ standard is stated here. Pump curves and settings are caller inputs.
 - **PDD, power form (Wagner type)**: already present, `src/demand.rs`,
   `pressure_demand<T: Float>(required: T, p_min: T, p_required: T, pressure: T, exponent: T) -> Result<[T; 2], Error>`.
   Exponent 0.5 gives the form of Wagner et al. (1988).
-- **PDD, cubic (FG93)**: built, `src/demand.rs`,
-  `pressure_demand_fg93<T: Float>(required: T, p_min: T, p_required: T, pressure: T) -> Result<[T; 2], Error>`
-  (Fujiwara and Ganesharajah 1993; citation `read: none`). Tests: `tests/demand_fg93.rs`, hand-worked values.
+- **PDD, cubic (FG93)**: left out for now. The code was written and removed again: a public function
+  needs a spec, and a spec needs fixture rows, which `tools/check_specs.py` checks. Owner runs
+  `tools/oracle/gen_fixtures.py`; the next row restores `pressure_demand_fg93` (Fujiwara and Ganesharajah 1993;
+  `read: none`) in `src/demand.rs` with its replay test and spec entry.
 - **emitters and PDD inside the solve** (`gga_solve`): left out. Reason: the solve takes plain demands;
   adding an argument needs `src/gga.rs`, `src/lib.rs` and oracle fixtures, which `AGENTS.md` sections 2 and 3
   forbid a function row to change. It goes to an oracle row, then a code row.
