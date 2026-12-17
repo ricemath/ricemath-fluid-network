@@ -1,7 +1,4 @@
-"""Generate one-step levels of a curve tank fed by two equal Hazen-Williams pipes.
-
-The junction between the pipes has no demand, so the inflow is closed form. No crate code is used.
-"""
+"""Make one-step curve tank levels: two equal pipes, no junction demand, no crate code."""
 
 import pathlib
 import platform
@@ -23,8 +20,7 @@ def interp(points: tuple, x: Number) -> Number:
     for (a, b), (c, d) in pairwise(points):
         if x <= c:
             return b + (x - a) * mpf(d - b) / (c - a)
-    message = "outside the curve"
-    raise ValueError(message)
+    raise ValueError(x)
 
 
 def inflow(level: Number) -> Number:
