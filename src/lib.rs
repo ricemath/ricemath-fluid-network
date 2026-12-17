@@ -54,6 +54,7 @@ pub mod controls;
 pub mod darcy;
 pub mod demand;
 pub mod eps;
+pub mod eps_curve;
 pub mod gga;
 pub mod headloss;
 pub mod inp;
