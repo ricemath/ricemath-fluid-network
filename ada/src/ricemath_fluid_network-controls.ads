@@ -16,7 +16,8 @@ package Ricemath_Fluid_Network.Controls with SPARK_Mode => Off is
       Value : Real;
    end record;
    type Link_Action_Array is array (Natural range <>) of Link_Action;
-   type Condition_Kind is (Cond_Pressure, Cond_Head, Cond_Time, Cond_Status, Cond_Setting);
+   type Condition_Kind is
+     (Cond_Pressure, Cond_Head, Cond_Time, Cond_Status, Cond_Setting);
    --  Node is read for Cond_Pressure and Cond_Head, Link for Cond_Status
    --  and Cond_Setting.
    --  Compare is read for all but Cond_Status, Open for Cond_Status only.

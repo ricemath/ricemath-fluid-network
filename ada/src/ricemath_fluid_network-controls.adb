@@ -56,7 +56,9 @@ is
         and then not Has_Node (Set, Test.Node, Test.Kind = Cond_Pressure)
       then
          return Bad (Name, Node_Reason'Access);
-      elsif Test.Kind in Cond_Status | Cond_Setting and then Test.Link >= Set.Links then
+      elsif Test.Kind in Cond_Status | Cond_Setting
+        and then Test.Link >= Set.Links
+      then
          return Bad (Name, Link_Reason'Access);
       elsif Test.Kind = Cond_Status then
          return Success;
@@ -154,7 +156,8 @@ is
             if not Has_Node (Set, Test.Node, Test.Kind = Cond_Pressure) then
                return False;
             end if;
-            Value := Node_Value (Set, Heads, Test.Node, Test.Kind = Cond_Pressure);
+            Value :=
+              Node_Value (Set, Heads, Test.Node, Test.Kind = Cond_Pressure);
 
          when Cond_Time    =>
             null;
