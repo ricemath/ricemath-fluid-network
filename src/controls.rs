@@ -318,10 +318,10 @@ impl<'a, T: Float> Controls<'a, T> {
             set.check_action("simple", &control.action)?;
             match control.trigger {
                 Trigger::Pressure { node, value, .. } => {
-                    set.check_node("simple", node, junctions.len(), value)?;
+                    Self::check_node("simple", node, junctions.len(), value)?;
                 }
                 Trigger::Head { node, value, .. } => {
-                    set.check_node("simple", node, junctions.len() + fixed.len(), value)?;
+                    Self::check_node("simple", node, junctions.len() + fixed.len(), value)?;
                 }
                 Trigger::AtTime(time) => check_non_negative("simple", time)?,
             }
@@ -348,7 +348,7 @@ impl<'a, T: Float> Controls<'a, T> {
         }
     }
 
-    fn check_node(&self, name: &'static str, node: usize, nodes: usize, v: T) -> Result<(), Error> {
+    fn check_node(name: &'static str, node: usize, nodes: usize, v: T) -> Result<(), Error> {
         if node >= nodes {
             return Err(invalid(name, "node does not exist, or has no pressure"));
         }
@@ -366,9 +366,9 @@ impl<'a, T: Float> Controls<'a, T> {
     fn check_condition(&self, condition: Condition<T>) -> Result<(), Error> {
         let nj = self.junctions.len();
         match condition {
-            Condition::Pressure { node, value, .. } => self.check_node("rules", node, nj, value),
+            Condition::Pressure { node, value, .. } => Self::check_node("rules", node, nj, value),
             Condition::Head { node, value, .. } => {
-                self.check_node("rules", node, nj + self.fixed.len(), value)
+                Self::check_node("rules", node, nj + self.fixed.len(), value)
             }
             Condition::Time { value, .. } => check_finite("rules", value),
             Condition::Status { link, .. } => self.check_link("rules", link),
