@@ -177,31 +177,8 @@ def renames(types: list[str], names: list[str], single: bool) -> str:
     return "\n".join(lines) + "\n"
 
 
-def page() -> None:
-    """Write the Functions part of the README one time, from the R page."""
-    header = HEADER.read_text(encoding="utf-8")
-    text = (ROOT / "r/README.md").read_text(encoding="utf-8")
-    part = text[text.index("## Functions") : text.index("## Release notes")]
-    calls = {
-        name: ", ".join(param(p)[0] for p in split_params(args) if args != "void")
-        for name, args in re.findall(r"(?:int32_t |char \*)rm_fluidnetwork_(\w+)\((.*?)\);", header)
-    }
-
-    def call(found: re.Match) -> str:
-        name = found.group(1)
-        return f"Fortran call: `status = rm_fluidnetwork_{name}({calls[name]})`"
-
-    part = re.sub(r"R call: `(\w+)\(.*`", call, part)
-    target = ROOT / "fortran/README.md"
-    old = target.read_text(encoding="utf-8")
-    target.write_text(old.replace("@FUNCTIONS@\n", part), encoding="utf-8")
-
-
 def main() -> int:
     """Write the generated files, or check them."""
-    if "--page" in sys.argv[1:]:
-        page()
-        return 0
     module, types, names = render(HEADER.read_text(encoding="utf-8"))
     files = {
         MODULE: module,
