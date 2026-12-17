@@ -35,8 +35,7 @@ function test_replay(errors_only)
         count = count + 1;
         name = names{str2double(fields{3}) + 1};
         if ~any(strcmp(bound, name))
-            assert(any(strcmp(name, {'eps_run', 'inp_counts', 'inp_read'})) || ...
-                   strncmp(name, 'controls_apply_', 15));
+            assert(unbound_ok(name));
             continue
         end
         kind = mod(str2double(fields{7}), 256);
@@ -77,6 +76,11 @@ function test_replay(errors_only)
     if errors_only
         assert(all(ismember([1, 2, 4], kinds)), 'Missing fixture error kinds');
     end
+end
+
+function ok = unbound_ok(name)
+    ok = any(strcmp(name, {'eps_run', 'inp_counts', 'inp_read'})) || ...
+         strncmp(name, 'controls_apply_', 15);
 end
 
 function [names, bound] = catalogue()
