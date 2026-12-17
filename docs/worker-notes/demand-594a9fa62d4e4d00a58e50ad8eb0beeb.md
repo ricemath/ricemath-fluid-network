@@ -17,3 +17,4 @@ No Petri change, no logfile reads, no settings files. Tests stay under one minut
 - 2026-12-17T21:22:41Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: docs/worker-notes/demand-594a9fa62d4e4d00a58e50ad8eb0beeb.md.
 - 2026-12-17T21:24:12Z launcher: no commit for 60 s; 664 s elapsed. Files changed so far: docs/worker-notes/demand-594a9fa62d4e4d00a58e50ad8eb0beeb.md.
 - 2026-12-17T21:25:13Z launcher: no commit for 60 s; 725 s elapsed. Files changed so far: docs/worker-notes/demand-594a9fa62d4e4d00a58e50ad8eb0beeb.md.
+- 2026-12-17T21:26:13Z launcher: no commit for 60 s; 785 s elapsed. Files changed so far: docs/worker-notes/demand-594a9fa62d4e4d00a58e50ad8eb0beeb.md.
