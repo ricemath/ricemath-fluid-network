@@ -25,6 +25,11 @@ is
      (Set      : Controls_Set;
       Heads    : Real_Array;
       Node     : Natural;
+      Pressure : Boolean) return Real;
+   function Node_Value
+     (Set      : Controls_Set;
+      Heads    : Real_Array;
+      Node     : Natural;
       Pressure : Boolean) return Real is
    begin
       if Node >= Set.Junctions'Length then
@@ -46,6 +51,11 @@ is
          and then not Check.Non_Negative (Item.Value)
        then Bad (Name, Non_Negative_Reason'Access)
        else Success);
+   function Condition_Status
+     (Set    : Controls_Set;
+      Name   : Name_Access;
+      Simple : Boolean;
+      Test   : Condition) return Error_Status;
    function Condition_Status
      (Set    : Controls_Set;
       Name   : Name_Access;
@@ -73,6 +83,7 @@ is
          then Success
          else Bad (Name, Finite_Reason'Access));
    end Condition_Status;
+   function Rule_Status (Set : Controls_Set; Item : Rule) return Error_Status;
    function Rule_Status (Set : Controls_Set; Item : Rule) return Error_Status
    is
       Found : Error_Status;
@@ -100,6 +111,7 @@ is
       end loop;
       return Success;
    end Rule_Status;
+   function Problem (Set : Controls_Set) return Error_Status;
    function Problem (Set : Controls_Set) return Error_Status is
       Found : Error_Status;
    begin
@@ -142,6 +154,12 @@ is
       Test  : Condition;
       Heads : Real_Array;
       Time  : Real;
+      Links : Link_State_Array) return Boolean;
+   function Holds
+     (Set   : Controls_Set;
+      Test  : Condition;
+      Heads : Real_Array;
+      Time  : Real;
       Links : Link_State_Array) return Boolean
    is
       Value : Real := Time;
@@ -172,6 +190,7 @@ is
         (Test.Compare = Above and then Value > Test.Value)
         or else (Test.Compare = Below and then Value < Test.Value);
    end Holds;
+   procedure Apply (Item : Link_Action; State : in out Link_State);
    procedure Apply (Item : Link_Action; State : in out Link_State) is
    begin
       if Item.Kind = Set_Setting then
