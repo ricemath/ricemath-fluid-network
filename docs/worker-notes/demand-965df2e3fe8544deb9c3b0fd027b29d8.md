@@ -1,2 +1,3 @@
 Start: read findings; gate fails on header/fortran generated files, clippy float eq, matlab test_replay complexity. Plan: inspect gate.
 fixed matlab complexity via unbound_ok helper; header/fortran checks pass
+- 2026-12-17T22:57:19Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-965df2e3fe8544deb9c3b0fd027b29d8.md, matlab/tests/test_replay.m.
