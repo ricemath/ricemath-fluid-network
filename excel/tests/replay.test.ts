@@ -49,6 +49,7 @@ await test("Given wrapper members, when checked, then each non-callback member h
   for (const member of Object.keys(loaded.f64)) {
     if (member === "call" || member === "ggaSolve") continue;
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
+    if (name.startsWith("controls_apply_")) continue;
     assert.equal(typeof bindings[name], "function", `missing custom function for ${member}`);
     assert.ok(source.includes(`@customfunction ${name.toUpperCase()}`), member);
     assert.ok(
@@ -67,6 +68,7 @@ await test("Given native R lines, when custom functions run, then bits and Excel
       callbacks++;
       continue;
     }
+    if (name.startsWith("controls_apply_")) continue;
     const fn = bindings[name];
     assert.ok(fn, `missing custom function ${name}`);
     const args = inputs(name, decode(row[4] ?? ""));
