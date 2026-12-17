@@ -428,6 +428,347 @@ pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -
     Ok(new)
 }
 
+/// True when `inflow` carries the level toward `target` (m, m^3/s).
+fn moves_toward<T: Float>(level: T, target: T, inflow: T) -> bool {
+    let gap = target - level;
+    (gap > T::ZERO && inflow > T::ZERO) || (gap < T::ZERO && inflow < T::ZERO)
+}
+
+/// Time `gap / inflow` when the signed volume gap faces the inflow; otherwise no event.
+fn finite_time<T: Float>(gap: T, inflow: T) -> Result<Option<T>, Error> {
+    if !moves_toward(T::ZERO, gap, inflow) {
+        return Ok(None);
+    }
+    let [time] = values([gap / inflow])?;
+    Ok(Some(time))
+}
+
+/// `target` finite and inside the tank limits.
+fn check_target<T: Float>(tank: &Tank<T>, target: T) -> Result<(), Error> {
+    if target.is_finite() && target >= tank.min_level && target <= tank.max_level {
+        Ok(())
+    } else {
+        Err(invalid(
+            "target",
+            "must be finite and in [min_level, max_level]",
+        ))
+    }
+}
+
+/// One control level, same limits as [`check_target`] but named `controls`.
+fn check_control<T: Float>(tank: &Tank<T>, control: T) -> Result<(), Error> {
+    if control.is_finite() && control >= tank.min_level && control <= tank.max_level {
+        Ok(())
+    } else {
+        Err(invalid(
+            "controls",
+            "must be finite and in [min_level, max_level]",
+        ))
+    }
+}
+
+/// Surface area of the segment that leaves `level` toward `target` (m^2).
+fn local_area<T: Float>(curve: &[[T; 2]], level: T, target: T) -> Result<T, Error> {
+    let forward = target > level;
+    let mut previous: Option<[T; 2]> = None;
+    let mut slope = None;
+    for &[height, volume] in curve {
+        if let Some([h0, v0]) = previous {
+            let covers = if forward {
+                level >= h0 && level < height
+            } else {
+                level > h0 && level <= height
+            };
+            if covers {
+                let [value] = values([(volume - v0) / (height - h0)])?;
+                slope = Some(value);
+            }
+        }
+        previous = Some([height, volume]);
+    }
+    slope.ok_or_else(|| invalid("target", "must be within the curve"))
+}
+
+/// The arguments of [`tank_event_step_vol`], in signature order.
+fn check_event_step<T: Float>(
+    tank: &Tank<T>,
+    curve: &[[T; 2]],
+    level: T,
+    controls: &[T],
+    inflow: T,
+    dt: T,
+) -> Result<(), Error> {
+    tank.check()?;
+    if !curve.is_empty() {
+        check_curve(curve)?;
+        curve_value(curve, tank.min_level, "curve")?;
+        curve_value(curve, tank.max_level, "curve")?;
+    }
+    check_level(tank, level)?;
+    if !curve.is_empty() {
+        curve_value(curve, level, "level")?;
+    }
+    for &control in controls {
+        check_control(tank, control)?;
+        if !curve.is_empty() {
+            curve_value(curve, control, "controls")?;
+        }
+    }
+    check_finite("inflow", inflow)?;
+    check_positive("dt", dt)
+}
+
+/// Volume-balance time to one target. An empty curve is the cylinder.
+fn one_event_time<T: Float>(
+    tank: &Tank<T>,
+    curve: &[[T; 2]],
+    level: T,
+    target: T,
+    inflow: T,
+) -> Result<Option<T>, Error> {
+    if curve.is_empty() {
+        tank_event_time_lin(tank, level, target, inflow)
+    } else {
+        curve_event_time_vol(curve, level, target, inflow)
+    }
+}
+
+/// The soonest of `hit` and `best`.
+fn note_event<T: Float>(
+    best: Option<(T, T)>,
+    hit: Result<Option<T>, Error>,
+    target: T,
+) -> Result<Option<(T, T)>, Error> {
+    let Some(time) = hit? else {
+        return Ok(best);
+    };
+    let keep = best.is_some_and(|(old, _)| !(time < old));
+    if keep { Ok(best) } else { Ok(Some((time, target))) }
+}
+
+/// Soonest full, empty or control event under constant `inflow`.
+fn earliest_event<T: Float>(
+    tank: &Tank<T>,
+    curve: &[[T; 2]],
+    level: T,
+    controls: &[T],
+    inflow: T,
+) -> Result<Option<(T, T)>, Error> {
+    let mut best = None;
+    let limits = [tank.min_level, tank.max_level];
+    for &target in limits.iter().chain(controls) {
+        let hit = one_event_time(tank, curve, level, target, inflow);
+        best = note_event(best, hit, target)?;
+    }
+    Ok(best)
+}
+
+/// Level after `dt` seconds at constant `inflow`, clamped to the tank.
+fn advance_level<T: Float>(
+    tank: &Tank<T>,
+    curve: &[[T; 2]],
+    level: T,
+    inflow: T,
+    dt: T,
+) -> Result<T, Error> {
+    if curve.is_empty() {
+        return tank_step(tank, level, inflow, dt);
+    }
+    let new = curve_tank_step(curve, level, inflow, dt)?;
+    Ok(clamp_level(new, tank.min_level, tank.max_level))
+}
+
+/// Time in seconds for a cylindrical tank to reach `target` at constant inflow.
+///
+/// # Usage
+///
+/// `lin`: frozen area `A = pi d^2 / 4`, so `time = A (target - level) / inflow`.
+/// For a cylinder this is the volume to fill or empty divided by the net inflow.
+/// Levels and `target` are in m inside `[min_level, max_level]`; `inflow` is in
+/// m^3/s. Positive inflow can reach a higher target only. The result is `Ok(None)`
+/// when the inflow is zero, the target is not strictly ahead of the flow, or the
+/// level is already the target. Citation: constant-inflow tank balance, written
+/// from memory of the extended-period step; no source text was read.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for the tank, then `level`, `target` and `inflow`.
+/// [`Error::NoValue`] when the time is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::tank::tank_event_time_lin;
+/// use ricemath_fluid_network::Tank;
+/// let tank = Tank { elevation: 0.0, init_level: 1.0, min_level: 0.0,
+///     max_level: 4.0, diameter: 2.0 };
+/// let time = tank_event_time_lin(&tank, 1.0, 4.0, core::f64::consts::PI).unwrap();
+/// assert!((time.unwrap() - 3.0).abs() < 1e-12);
+/// assert!(tank_event_time_lin(&tank, 1.0, 4.0, 0.0).unwrap().is_none());
+/// ```
+///
+/// # See also
+///
+/// [`curve_event_time_lin`], [`curve_event_time_vol`], [`tank_fill_time`].
+pub fn tank_event_time_lin<T: Float>(
+    tank: &Tank<T>,
+    level: T,
+    target: T,
+    inflow: T,
+) -> Result<Option<T>, Error> {
+    tank.check()?;
+    check_level(tank, level)?;
+    check_target(tank, target)?;
+    check_finite("inflow", inflow)?;
+    if !moves_toward(level, target, inflow) {
+        return Ok(None);
+    }
+    let [gap] = values([area(tank.diameter) * (target - level)])?;
+    finite_time(gap, inflow)
+}
+
+/// Time in seconds to `target` using the surface area at the current level.
+///
+/// # Usage
+///
+/// `lin`: `time = A(level) (target - level) / inflow`, with `A` the slope of the
+/// piecewise-linear volume curve on the segment that leaves `level` toward
+/// `target`. This matches [`curve_event_time_vol`] on one segment and differs when
+/// the target lies past a change of area. Levels are in m on the curve; inflow is
+/// in m^3/s. `Ok(None)` has the same meaning as [`tank_event_time_lin`]. Citation:
+/// frozen-area estimate `dh/dt = Q / A(h)`; no source text was read.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for `curve`, then `level`, `target` and `inflow`.
+/// [`Error::NoValue`] when the area or the time is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::tank::curve_event_time_lin;
+/// let curve = [[0.0_f64, 0.0], [2.0, 2.0], [4.0, 10.0]];
+/// let time = curve_event_time_lin(&curve, 1.0, 3.0, 1.0).unwrap();
+/// assert_eq!(time.unwrap().to_bits(), 2.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`curve_event_time_vol`], [`tank_event_time_lin`].
+pub fn curve_event_time_lin<T: Float>(
+    curve: &[[T; 2]],
+    level: T,
+    target: T,
+    inflow: T,
+) -> Result<Option<T>, Error> {
+    curve_value(curve, level, "level")?;
+    curve_value(curve, target, "target")?;
+    check_finite("inflow", inflow)?;
+    if !moves_toward(level, target, inflow) {
+        return Ok(None);
+    }
+    let slope = local_area(curve, level, target)?;
+    let [gap] = values([slope * (target - level)])?;
+    finite_time(gap, inflow)
+}
+
+/// Time in seconds to `target` from the stored-volume balance.
+///
+/// # Usage
+///
+/// `vol`: `time = (V(target) - V(level)) / inflow`. For a constant net inflow and
+/// a piecewise-linear volume curve this is the exact time, and it is the closed
+/// form of a root of `V(level) + inflow * time - V(target) = 0`. Units and the
+/// `Ok(None)` cases match [`curve_event_time_lin`]. Citation: constant-inflow
+/// volume balance, written from memory; no source text was read.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for `curve`, then `level`, `target` and `inflow`.
+/// [`Error::NoValue`] when the time is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::tank::curve_event_time_vol;
+/// let curve = [[0.0_f64, 0.0], [2.0, 2.0], [4.0, 10.0]];
+/// let time = curve_event_time_vol(&curve, 1.0, 3.0, 1.0).unwrap();
+/// assert_eq!(time.unwrap().to_bits(), 5.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`curve_event_time_lin`], [`tank_event_step_vol`], [`curve_tank_volume`].
+pub fn curve_event_time_vol<T: Float>(
+    curve: &[[T; 2]],
+    level: T,
+    target: T,
+    inflow: T,
+) -> Result<Option<T>, Error> {
+    let volume = curve_value(curve, level, "level")?;
+    let end = curve_value(curve, target, "target")?;
+    check_finite("inflow", inflow)?;
+    let [gap] = values([end - volume])?;
+    finite_time(gap, inflow)
+}
+
+/// Advance one tank by at most `dt`, stopping at the first volume-balance event.
+///
+/// # Usage
+///
+/// Returns `(time, level)` in seconds and metres. `time` is `dt` when no full,
+/// empty or control level is reached sooner; otherwise it is that event time and
+/// `level` is the event level. An empty `curve` is the cylinder [`tank_event_time_lin`]
+/// (the same value as the volume balance). A curve uses [`curve_event_time_vol`].
+/// `controls` holds extra levels in m; the tank limits are always included.
+/// `inflow` is the constant net inflow in m^3/s. Citation: the same volume balance
+/// as [`curve_event_time_vol`].
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] in order: the tank, `curve`, `level`, `controls`,
+/// `inflow`, `dt`. [`Error::NoValue`] when a level or a time is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::tank::tank_event_step_vol;
+/// use ricemath_fluid_network::Tank;
+/// let tank = Tank { elevation: 0.0, init_level: 1.0, min_level: 0.0,
+///     max_level: 4.0, diameter: 2.0 };
+/// let curve = [[0.0_f64, 0.0], [4.0, 8.0]];
+/// let (time, level) = tank_event_step_vol(&tank, &curve, 1.0, &[3.0], 2.0, 10.0).unwrap();
+/// assert_eq!(time.to_bits(), 3.0_f64.to_bits());
+/// assert_eq!(level.to_bits(), 3.0_f64.to_bits());
+/// let (full, stayed) = tank_event_step_vol(&tank, &[], 1.0, &[4.0], 0.0, 10.0).unwrap();
+/// assert_eq!(full.to_bits(), 10.0_f64.to_bits());
+/// assert_eq!(stayed.to_bits(), 1.0_f64.to_bits());
+/// ```
+///
+/// # See also
+///
+/// [`curve_event_time_vol`], [`tank_event_time_lin`], [`tank_step`].
+pub fn tank_event_step_vol<T: Float>(
+    tank: &Tank<T>,
+    curve: &[[T; 2]],
+    level: T,
+    controls: &[T],
+    inflow: T,
+    dt: T,
+) -> Result<(T, T), Error> {
+    check_event_step(tank, curve, level, controls, inflow, dt)?;
+    let hit = earliest_event(tank, curve, level, controls, inflow)?;
+    let used = match hit {
+        Some((time, _)) if time < dt => time,
+        _ => dt,
+    };
+    let new = match hit {
+        Some((time, event_level)) if !(time > used) => event_level,
+        _ => advance_level(tank, curve, level, inflow, used)?,
+    };
+    Ok((used, new))
+}
+
 #[cfg(test)]
 mod mutation_tests {
     #[test]
