@@ -34,3 +34,4 @@ for my $suffix ( q{}, '_f32' ) {
     is( scalar @{$next}, 4, "apply_rules$suffix next size" );
 }
 done_testing;
+1;
