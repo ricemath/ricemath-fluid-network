@@ -1,0 +1,88 @@
+package Ricemath_Fluid_Network_Texts
+  with SPARK_Mode => On, Pure
+is
+   Code_Name           : aliased constant String := "code";
+   Header_Reason       : aliased constant String := "bad section header";
+   Before_Reason       : aliased constant String := "data before section";
+   --  Library-level error strings can be used by every generic instance.
+   Positive_Reason     : aliased constant String :=
+     "must be finite and greater than 0";
+   Non_Negative_Reason : aliased constant String :=
+     "must be finite and not less than 0";
+   Finite_Reason       : aliased constant String := "must be finite";
+   Overflow_Reason     : aliased constant String :=
+     "a result is not a finite value of the type";
+   Order_Reason        : aliased constant String :=
+     "must be greater than p_min";
+   Matrix_Reason       : aliased constant String :=
+     "must hold at least n * n values";
+   Coefficient_Name    : aliased constant String := "coefficient";
+   Exponent_Name       : aliased constant String := "exponent";
+   Pressure_Name       : aliased constant String := "pressure";
+   Required_Name       : aliased constant String := "required";
+   P_Min_Name          : aliased constant String := "p_min";
+   P_Required_Name     : aliased constant String := "p_required";
+   Matrix_Name         : aliased constant String := "a";
+   Elevation_Name      : aliased constant String := "elevation";
+   Min_Level_Name      : aliased constant String := "min_level";
+   Init_Level_Name     : aliased constant String := "init_level";
+   Max_Level_Name      : aliased constant String := "max_level";
+   Length_Name         : aliased constant String := "length";
+   C_Name              : aliased constant String := "c";
+   Q_Name              : aliased constant String := "q";
+   N_Name              : aliased constant String := "n";
+   K_Name              : aliased constant String := "k";
+   Diameter_Name       : aliased constant String := "diameter";
+   Junctions_Name      : aliased constant String := "junctions";
+   Fixed_Name          : aliased constant String := "fixed";
+   Pipes_Name          : aliased constant String := "pipes";
+   Options_Name        : aliased constant String := "options";
+   Work_Name           : aliased constant String := "work";
+   Heads_Name          : aliased constant String := "heads";
+   Flows_Name          : aliased constant String := "flows";
+   Min_Order_Reason    : aliased constant String :=
+     "must not be less than min_level";
+   Init_Order_Reason   : aliased constant String :=
+     "must not be less than init_level";
+   Junctions_Reason    : aliased constant String :=
+     "elevation and demand must be finite";
+   Fixed_Reason        : aliased constant String :=
+     "must hold at least one node, each with a finite head";
+   Pipes_Reason        : aliased constant String :=
+     "must hold at least one pipe; nodes in range and different; "
+     & "length, diameter, roughness > 0; minor_loss >= 0";
+   Options_Reason      : aliased constant String :=
+     "tolerance must be finite and > 0, max_iterations >= 1";
+   Work_Reason         : aliased constant String :=
+     "must hold at least work_len values";
+   Heads_Reason        : aliased constant String :=
+     "must hold one value per junction";
+   Flows_Reason        : aliased constant String :=
+     "must hold one value per pipe";
+   Flow_Name           : aliased constant String := "flow";
+   Head_Name           : aliased constant String := "head";
+   Points_Name         : aliased constant String := "points";
+   Curve_Name          : aliased constant String := "curve";
+   Speed_Name          : aliased constant String := "speed";
+   Level_Name          : aliased constant String := "level";
+   Volume_Name         : aliased constant String := "volume";
+   Inflow_Name         : aliased constant String := "inflow";
+   Dt_Name             : aliased constant String := "dt";
+   Factors_Name        : aliased constant String := "factors";
+   Step_Name           : aliased constant String := "step";
+   Time_Name           : aliased constant String := "time";
+   Points_Reason       : aliased constant String :=
+     "must be (0, h0), (q1, h1), (q2, h2) with 0 < q1 < q2 "
+     & "and h0 > h1 > h2 >= 0";
+   Level_Reason        : aliased constant String :=
+     "must be finite and in [min_level, max_level]";
+   Factors_Reason      : aliased constant String :=
+     "must hold at least one value, each finite and not less than 0";
+   Short_Curve_Reason  : aliased constant String :=
+     "must contain at least two points";
+   Increase_Reason     : aliased constant String :=
+     "coordinates must strictly increase";
+   Within_Reason       : aliased constant String := "must be within the curve";
+   Shutoff_Reason      : aliased constant String :=
+     "head is at or above pump shutoff";
+end Ricemath_Fluid_Network_Texts;

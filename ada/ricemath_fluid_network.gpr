@@ -1,0 +1,13 @@
+library project Ricemath_Fluid_Network is
+   Build_Root := external ("ADA_BUILD_ROOT", "../target/ada");
+   for Source_Dirs use ("src");
+   for Object_Dir use Build_Root & "/obj";
+   for Library_Dir use Build_Root & "/lib";
+   for Library_Name use "ricemath_fluid_network";
+   for Library_Kind use "static";
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-gnaty", "-ffp-contract=off", "-O1");
+   end Compiler;
+end Ricemath_Fluid_Network;
