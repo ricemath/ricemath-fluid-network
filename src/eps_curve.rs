@@ -44,8 +44,7 @@ fn check_curves<T: Float>(tanks: &[Tank<T>], curves: &[&[[T; 2]]]) -> Result<(),
 ///
 /// ```
 /// use ricemath_fluid_network::eps_curve::eps_run_curve_euler;
-/// use ricemath_fluid_network::law::Law;
-/// use ricemath_fluid_network::{EpsBuffers, EpsModel, EpsResults};
+/// use ricemath_fluid_network::{EpsBuffers, EpsModel, EpsResults, Law};
 /// use ricemath_fluid_network::{FixedHead, Junction, Options, Pipe, Tank};
 /// // Test numbers: the tank feeds 0.01 m^3/s for 100 s from 2 m^2 of area: 0.5 m less.
 /// let junctions = [Junction { elevation: 0.0, demand: 0.01 }];
@@ -97,8 +96,7 @@ pub fn eps_run_curve_euler<T: Float>(
 ///
 /// ```
 /// use ricemath_fluid_network::eps_curve::eps_run_curve_trap;
-/// use ricemath_fluid_network::law::Law;
-/// use ricemath_fluid_network::{EpsBuffers, EpsModel, EpsResults, Options};
+/// use ricemath_fluid_network::{EpsBuffers, EpsModel, EpsResults, Law, Options};
 /// // Test numbers: a model without nodes is refused.
 /// let model = EpsModel { junctions: &[], reservoirs: &[], tanks: &[], pipes: &[],
 ///     law: Law::HazenWilliams, pattern: &[1.0], pattern_step: 1.0,
