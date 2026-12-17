@@ -381,17 +381,17 @@ R call: `check_slices(junctions, fixed, pipes, work_len, heads_len, flows_len)`
 
 ### Other calls
 
-- `colebrook_friction_factor(re, rel_roughness)`
-- `churchill_friction_factor(re, rel_roughness)`
-- `haaland_friction_factor(re, rel_roughness)`
-- `version()`
-- `pump_flow_at_head(curve, speed, head)`
-- `tank_fill_time(tank, level, inflow)`
-- `curve_tank_volume(curve, level)`
-- `curve_tank_level(curve, volume)`
-- `curve_tank_fill_time(curve, level, inflow)`
-- `curve_tank_step(curve, level, inflow, dt)`
-- `ldlt_solve(a, b)`
+- `colebrook_friction_factor(re, rel_roughness)`. Inputs: `re` (Reynolds number, no unit), `rel_roughness` (roughness divided by diameter, no unit). Result: the Colebrook friction factor and its slope `df/dRe`.
+- `churchill_friction_factor(re, rel_roughness)`. Inputs: `re`, `rel_roughness` (no unit). Result: the Churchill friction factor, no unit.
+- `haaland_friction_factor(re, rel_roughness)`. Inputs: `re`, `rel_roughness` (no unit). Result: the Haaland friction factor, no unit.
+- `version()`. No inputs. Result: the version of the C library.
+- `pump_flow_at_head(curve, speed, head)`. Inputs: `curve` (`c(h0, r, c)` of a pump curve), `speed` (relative speed, no unit), `head` (m). Result: the flow in m^3/s and its slope.
+- `tank_fill_time(tank, level, inflow)`. Inputs: `tank`, `level` (m), `inflow` (m^3/s, negative when the tank drains). Result: the time in s until the tank is full or empty.
+- `curve_tank_volume(curve, level)`. Inputs: `curve` (table of `level` in m and `volume` in m^3), `level` (m). Result: the volume in m^3.
+- `curve_tank_level(curve, volume)`. Inputs: `curve`, `volume` (m^3). Result: the level in m.
+- `curve_tank_fill_time(curve, level, inflow)`. Inputs: `curve`, `level` (m), `inflow` (m^3/s). Result: the time in s until the tank is full or empty.
+- `curve_tank_step(curve, level, inflow, dt)`. Inputs: `curve`, `level` (m), `inflow` (m^3/s), `dt` (s). Result: the new level in m.
+- `ldlt_solve(a, b)`. Inputs: `a` (a symmetric matrix), `b` (the right side). Result: the solution `x` of `a x = b`.
 
 Not in this language: batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
 
