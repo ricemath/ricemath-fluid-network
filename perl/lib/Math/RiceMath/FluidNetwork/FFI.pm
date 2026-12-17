@@ -157,8 +157,8 @@ sub controls_call {
         if ( $field eq 'has_previous' ) { push @types, 'sint32'; push @call, $value; next; }
         if ( !ref $value ) { push @types, $type; push @call, $value; next; }
         $total += @{$value}; push @types, 'opaque'; push @call, buffer( pack( $pack, @{$value} ), \@keep );
-        if ( $field eq 'links' && $name eq 'controls_apply_rules' ) { next; }
-        if ( $field eq 'links' || $field eq 'next' ) { push @updates, [ $value, $keep[-1] ]; }
+        if ( $field eq 'links' || $field eq 'next' ) { push @updates, [ $value, $keep[-1] ] if $field eq ( $name eq 'controls_apply_rules' ? 'next' : 'links' ); }
+        if ( ( $field eq 'links' || $field eq 'next' ) && $name eq 'controls_apply_rules' ) { next; }
         push @types, 'size_t'; push @call, $field eq 'links' || $field eq 'next' ? scalar( @{$value} ) / 2 : scalar @{$value};
     }
     if ( $name eq 'controls_apply_rules' ) { push @types, 'size_t'; push @call, scalar( @{$links} ) / 2; }
