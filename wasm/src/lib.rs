@@ -19,7 +19,7 @@ const LIMIT: usize = 16_777_216;
 #[rustfmt::skip]
 macro_rules! catalogue { ($($name:ident => [$($params:expr),*];)*) => {
     /// Function numbers follow the existing C export declarations.
-    pub const FUNCTION_NAMES: [&CStr; 34] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
+    pub const FUNCTION_NAMES: [&CStr; 37] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
     const PARAMS: &[&[&[&str]]] = &[$(&[$($params),*],)*];
 }; }
 catalogue! {
