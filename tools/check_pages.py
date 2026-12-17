@@ -37,7 +37,10 @@ _BAN = (
 )
 BANNED = _BAN.split("|")
 NOTES = "\n## Technical notes"
-_PG = "README.md r/README.md python/README.md wasm/js/README.md go/README.md docs/*.md docs/pages/*.md"
+_PG = (
+    "README.md r/README.md python/README.md wasm/js/README.md go/README.md "
+    "docs/*.md docs/pages/*.md"
+)
 PAGES = _PG.split()
 CANON = "docs/pages/functions.md"
 NO_FUNCTIONS = ("functions.md", "under-construction.md")
