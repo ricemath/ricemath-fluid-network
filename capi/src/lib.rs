@@ -663,7 +663,7 @@ fn walk<'s, T: Float>(rules: &'s [T], mut visit: impl FnMut(T, &'s [T], &'s [T],
     if rest.is_empty() { Ok(()) } else { Err(bad("rules")) }
 }
 fn priority_of<T: Float>(v: T) -> Result<Option<u32>, Error> {
-    if v.to_f64() == -1.0 { return Ok(None); }
+    if (v.to_f64() + 1.0).abs() < 0.5 { return Ok(None); }
     u32::try_from(index(v, "rules")?).map(Some).map_err(|_| bad("rules"))
 }
 fn controls<'a, T: Float>(arena: &mut Arena<'a>, elevations: &[T], fixed: &[T], links: usize, simple: &[T], rules: &[T]) -> Result<fluid::Controls<'a, T>, Error> {
@@ -707,20 +707,20 @@ fn write_states<T: Float>(dst: &mut [T], states: &[fluid::LinkState<T>]) {
     for (c, s) in dst.chunks_exact_mut(2).zip(states) { if let [open, setting] = c { *open = if s.open { T::ONE } else { T::ZERO }; *setting = s.setting; } }
 }
 fn pair_len(links: usize) -> Result<usize, Error> { links.checked_mul(2).ok_or(input_error("links", "length overflows")) }
-export!("Controls apply_time; previous is used when has_previous is 1; links hold open, setting pairs and change only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_time, rm_fluidnetwork_controls_apply_time_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, previous: scalar, has_previous: code, time: scalar, links: buffer, links_len: size, scratch: scratch, out: count), {
+export!("Controls `apply_time`; previous is used when `has_previous` is 1; links hold open, setting pairs and change only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_time, rm_fluidnetwork_controls_apply_time_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, previous: scalar, has_previous: code, time: scalar, links: buffer, links_len: size, scratch: scratch, out: count), {
     let mut arena = Arena { rest: borrow!(mut scratch.data, scratch.len) };
     let set = controls(&mut arena, borrow!(elevations, elevations_len), borrow!(fixed, fixed_len), links_len, borrow!(simple, simple_len), borrow!(rules, rules_len))?;
     let dst = borrow!(mut links, pair_len(links_len)?); let state = states(&mut arena, dst, links_len)?;
     let previous = match has_previous { 0 => None, 1 => Some(previous), _ => return Err(input_error("has_previous", "must be 0 or 1")) };
     let changed = set.apply_time(previous, time, state)?; write_states(dst, state); Ok(usize::from(changed))
 });
-export!("Controls apply_pressure; heads are the junction heads; links hold open, setting pairs and change only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_pressure, rm_fluidnetwork_controls_apply_pressure_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, heads: input, heads_len: size, links: buffer, links_len: size, scratch: scratch, out: count), {
+export!("Controls `apply_pressure`; heads are the junction heads; links hold open, setting pairs and change only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_pressure, rm_fluidnetwork_controls_apply_pressure_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, heads: input, heads_len: size, links: buffer, links_len: size, scratch: scratch, out: count), {
     let mut arena = Arena { rest: borrow!(mut scratch.data, scratch.len) };
     let set = controls(&mut arena, borrow!(elevations, elevations_len), borrow!(fixed, fixed_len), links_len, borrow!(simple, simple_len), borrow!(rules, rules_len))?;
     let dst = borrow!(mut links, pair_len(links_len)?); let state = states(&mut arena, dst, links_len)?;
     let changed = set.apply_pressure(borrow!(heads, heads_len), state)?; write_states(dst, state); Ok(usize::from(changed))
 });
-export!("Controls apply_rules; links are read, next receives the new open, setting pairs only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_rules, rm_fluidnetwork_controls_apply_rules_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, heads: input, heads_len: size, time: scalar, links: input, next: buffer, links_len: size, scratch: scratch, out: count), {
+export!("Controls `apply_rules`; links are read, next receives the new open, setting pairs only on success; returns the changed flag 0 or 1.", rm_fluidnetwork_controls_apply_rules, rm_fluidnetwork_controls_apply_rules_f32, (elevations: input, elevations_len: size, fixed: input, fixed_len: size, simple: input, simple_len: size, rules: input, rules_len: size, heads: input, heads_len: size, time: scalar, links: input, next: buffer, links_len: size, scratch: scratch, out: count), {
     let mut arena = Arena { rest: borrow!(mut scratch.data, scratch.len) };
     let set = controls(&mut arena, borrow!(elevations, elevations_len), borrow!(fixed, fixed_len), links_len, borrow!(simple, simple_len), borrow!(rules, rules_len))?;
     let current = states(&mut arena, borrow!(links, pair_len(links_len)?), links_len)?;
