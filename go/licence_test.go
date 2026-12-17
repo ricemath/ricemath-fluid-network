@@ -12,14 +12,14 @@ import (
 // root copy is reachable.
 func TestLicenceFilesPresent(t *testing.T) {
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
-		got, err := os.ReadFile(name)
+		got, err := os.ReadFile(filepath.Clean(name))
 		if err != nil {
 			t.Fatalf("%s is missing from the module directory: %v", name, err)
 		}
 		if len(got) == 0 {
 			t.Fatalf("%s is empty", name)
 		}
-		root, err := os.ReadFile(filepath.Join("..", name))
+		root, err := os.ReadFile(filepath.Clean(filepath.Join("..", name)))
 		if err != nil {
 			continue // module copied alone: no root file to compare
 		}
