@@ -18,7 +18,9 @@ def examples(document: str) -> list[tuple[str, str]]:
     """Return each python block that has a text block after it, as (code, expected output)."""
     found = []
     pattern = re.compile(
-        r"^( *)```python\n((?:(?! *```).*\n)*?)\1```\n\n\s*Output:\n\n\1```text\n((?:(?! *```).*\n)*?)\1```", re.M
+        r"^( *)```python\n((?:(?! *```).*\n)*?)\1```\n\n\s*Output:\n\n"
+        r"\1```text\n((?:(?! *```).*\n)*?)\1```",
+        re.MULTILINE,
     )
     for match in pattern.finditer(document):
         indent = match.group(1)
@@ -81,7 +83,7 @@ def test_readme_sections_and_links() -> None:
 
 
 def test_each_public_function_has_a_section() -> None:
-    """Given the package, when its functions are listed, then each has a section and an _f32 form."""
+    """Given the package, when its functions are listed, each has a section and an _f32 form."""
     document = README.read_text(encoding="utf-8")
     functions = [n for n in api.FUNCTIONS if not n.endswith("_f32")]
     assert len(functions) >= 34
