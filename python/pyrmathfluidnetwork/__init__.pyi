@@ -64,3 +64,35 @@ tank_fill_time_f32 = tank_fill_time
 curve_tank_fill_time_f32 = curve_tank_fill_time
 curve_tank_step_f32 = curve_tank_step
 eps_run_f32 = eps_run
+
+def controls_apply_time(
+    elevations: Sequence[float],
+    fixed: Sequence[float],
+    simple: Sequence[float],
+    rules: Sequence[float],
+    previous: float,
+    has_previous: int,
+    time: float,
+    links: Sequence[float],
+) -> tuple[bool, list[float]]: ...
+def controls_apply_pressure(
+    elevations: Sequence[float],
+    fixed: Sequence[float],
+    simple: Sequence[float],
+    rules: Sequence[float],
+    heads: Sequence[float],
+    links: Sequence[float],
+) -> tuple[bool, list[float]]: ...
+def controls_apply_rules(
+    elevations: Sequence[float],
+    fixed: Sequence[float],
+    simple: Sequence[float],
+    rules: Sequence[float],
+    heads: Sequence[float],
+    time: float,
+    links: Sequence[float],
+) -> tuple[bool, list[float]]: ...
+
+controls_apply_time_f32 = controls_apply_time
+controls_apply_pressure_f32 = controls_apply_pressure
+controls_apply_rules_f32 = controls_apply_rules
