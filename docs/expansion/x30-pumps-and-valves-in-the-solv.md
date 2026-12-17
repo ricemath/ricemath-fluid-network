@@ -107,3 +107,8 @@ The native Go port (`go/`) holds `pump.go`, `minor.go`, `demand.go` (pump, `mino
 1. Oracle row: generators and fixtures for pump, check, PRV, PSV, FCV, TCV and shutoff, with independent
    reference values.
 2. Code row: the new module, its `src/lib.rs` line, tests and spec, which read these fixtures.
+
+## MATLAB/Octave and Excel (Office.js, XLL)
+
+- **bound already** (`matlab/generated/`, `excel/src/functions.ts`, `excel-xll/src/udf_list.h`): `pump_curve_one_point`, `pump_curve_three_points`, `pump_gain`, `pump_flow_at_head`, `minor_loss`, `emitter_flow`, `pressure_demand`. The replay tests (`matlab/tests/test_replay.m`, `excel/tests/replay.test.ts`, `excel-xll/tests/replay.c`) compare them with the Rust fixtures.
+- **controls and rules** (`controls_apply_time`, `controls_apply_pressure`, `controls_apply_rules`): left out of MATLAB and Excel. They take buffer and scratch arguments that the generators (`tools/matlab/gen_mex.py`) do not bind, and the replay tests list them as unbound on purpose. A binding needs a generator change and a new row.
