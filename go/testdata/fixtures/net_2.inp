@@ -1,0 +1,9 @@
+[PIPES]
+Z1 A B 10 0.1 130
+[JUNCTIONS]
+A 1.5e1 -2.5E-3
+[RESERVOIRS]
+B 2e2
+[OPTIONS]
+UNITS gpm
+headloss c-m
