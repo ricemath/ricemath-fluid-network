@@ -34,6 +34,7 @@ tank_of <- function(tank) {
   vapply(TANK, function(n) num(tank[[n]]), double(1), USE.NAMES = FALSE)
 }
 law_code <- function(law) {
+  if (is.numeric(law)) return(as.integer(num(law)))
   match(match.arg(law, c("hazen_williams", "darcy_weisbach", "manning")),
         c("hazen_williams", "darcy_weisbach", "manning")) - 1L
 }
