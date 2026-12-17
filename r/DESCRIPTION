@@ -1,0 +1,11 @@
+Package: ricemathfluidnetwork
+Title: Heads, Flows, Losses and Tank Levels of Pipe Networks
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre", "cph"), email = "noreply@ricemath.com")
+Description: R functions over the RiceMath fluid network C library.
+License: MIT + file LICENSE | Apache License 2.0
+Encoding: UTF-8
+Depends: R (>= 4.0)
+Suggests: testthat (>= 3.0.0)
+SystemRequirements: the ricemath_fluidnetwork C library (static) and its header
+Config/testthat/edition: 3

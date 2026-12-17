@@ -1,6 +1,62 @@
-# Batch candidate selection
+# Batch benchmarks
 
-Scalar batch kernels use slices and at most 64 stack lanes. The scalar function defines each result and error. No speed claim is made; hardware kernels belong to later work.
+Measured on 2026-12-14. Processor family: Intel Xeon E5 v4
+(x86-64). Active kernel: `avx2`.
+Compiler: `rustc 1.100.1 (20ddd0171 2026-11-25)`.
+The build uses Cargo's release profile and no extra target flags.
+
+Repeat from the repository root on a processor with a supported SIMD kernel:
+
+```sh
+nice -n 10 cargo test --offline --locked -j 2 --release --features simd --bench batch -- --ignored --nocapture
+```
+
+The program needs no new dependency. It uses the Rust test harness as a manual
+benchmark runner. Normal tests skip the timing run. It rejects a scalar fallback
+so that the SIMD column always measures a vector kernel. ARM64 selects `neon`;
+NEON timings were not measured here.
+
+Each row measures a scalar function loop, the batch API with the scalar kernel
+forced, and the batch API with SIMD enabled. Each path writes the same result
+buffer. Setup and allocation are outside the timer. Inputs vary by lane. Flow
+includes zero and both signs. All inputs are valid. The third input is 1e-6 for
+Reynolds numbers and 2 for minor losses. The source defines the input sequence.
+
+Values are median nanoseconds per element from five samples. Each sample processes
+two million elements. One warmup call runs before each set of samples. Inputs and
+outputs pass through `black_box`. The table is from one complete run.
+The processor was not pinned. Scheduling and clock changes can affect the values.
+
+| Function | Type | Elements | Scalar loop (ns/element) | Scalar batch (ns/element) | SIMD batch (ns/element) | Loop/SIMD |
+|---|---|---:|---:|---:|---:|---:|
+| `reynolds_batch` | f32 | 64 | 14.551 | 21.002 | 19.015 | 0.765 |
+| `reynolds_batch` | f64 | 64 | 8.986 | 12.222 | 18.035 | 0.498 |
+| `minor_loss_batch` | f32 | 64 | 17.300 | 21.067 | 17.231 | 1.004 |
+| `minor_loss_batch` | f64 | 64 | 16.723 | 20.237 | 21.064 | 0.794 |
+| `reynolds_batch` | f32 | 1000 | 12.278 | 14.361 | 20.399 | 0.602 |
+| `reynolds_batch` | f64 | 1000 | 17.121 | 21.062 | 26.711 | 0.641 |
+| `minor_loss_batch` | f32 | 1000 | 10.931 | 15.227 | 15.652 | 0.698 |
+| `minor_loss_batch` | f64 | 1000 | 12.456 | 16.235 | 21.484 | 0.580 |
+| `reynolds_batch` | f32 | 100000 | 11.379 | 16.936 | 18.839 | 0.604 |
+| `reynolds_batch` | f64 | 100000 | 10.245 | 18.068 | 22.610 | 0.453 |
+| `minor_loss_batch` | f32 | 100000 | 12.213 | 16.309 | 19.835 | 0.616 |
+| `minor_loss_batch` | f64 | 100000 | 15.993 | 28.031 | 24.715 | 0.647 |
+
+Loop/SIMD divides scalar loop time by SIMD batch time. A value below 1 means that
+SIMD is slower. The gain is small: at most 1.004 in this run. Reynolds batches
+were slower than the scalar loop at every size. Most minor loss cases were also
+slower. This run gives no broad speed gain. The SIMD path can beat the scalar
+batch path while still losing to the scalar loop. Repeat the test for your workload.
+Results retain the same bits as the scalar functions.
+
+`tests/benchmarks.rs` checks the table columns, all twelve rows, numeric values,
+ratios, processor and compiler details, and the repeat command.
+It also checks the README feature instructions. A test in `benches/batch.rs`
+checks that each input size includes zero and both flow signs for both types.
+
+## Batch candidate selection
+
+Batch kernels use slices and at most 64 stack lanes. The scalar function defines each result and error.
 
 | Public function candidates | Decision and reason |
 |---|---|

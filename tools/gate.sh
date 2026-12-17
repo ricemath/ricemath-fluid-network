@@ -4,7 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
-export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
@@ -31,7 +31,7 @@ require_target() {
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove \
-  ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier maturin; do
+  ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier maturin R Rscript; do
   require_tool "$tool"
 done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -39,6 +39,7 @@ for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 done
 perl -MFFI::Platypus -e1 2>/dev/null || fail "required Perl module FFI::Platypus is missing"
 perl -MTest2::V0 -e1 2>/dev/null || fail "required Perl module Test2::V0 is missing"
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
 for package in @types/node typescript-eslint; do
@@ -320,7 +321,7 @@ cmp target/validation-report.json docs/validation-report.json
 
 step "cargo clippy and test --features simd (vector kernels)"
 cargo clippy --offline --locked $J --all-targets --features simd -- -D warnings
-cargo test --offline --locked $J --features simd --test batch --test batch_simd
+cargo test --offline --locked $J --features simd --test batch --test batch_simd --test benchmarks --bench batch
 
 step "aarch64 NEON kernels: clippy, and batch tests under qemu-aarch64"
 if rustup target list --installed | grep -qx aarch64-unknown-linux-gnu; then
@@ -383,6 +384,39 @@ tar -cf - go | tar -xf - -C "$tmp"
   test "$(go list -m)" = ricemath.com/fluid-network &&
   go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
+ada_before=$(find ada -type f -exec sha256sum {} + | sort)
+export ADA_BUILD_ROOT="$PWD/target/ada"
+ada_step() {
+  step "Ada: $1"
+  if command -v gprbuild >/dev/null 2>&1 && command -v "$1" >/dev/null 2>&1; then
+    nice -n 10 "$@"
+  else
+    echo "SKIPPED: $1"
+  fi
+}
+ada_step gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
+ada_step gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+ada_step gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out \
+  -rules -from=ada/gnatcheck.rules
+ada_step gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
+  --mode=silver --checks-as-errors=on --warnings=error
+step "Ada: AUnit tests for Float and Long_Float"
+mkdir -p target/ada
+ada_tests_gpr="$PWD/target/ada/tests.gpr"
+printf '%s\n' 'with "aunit";' "with \"$PWD/ada/ricemath_fluid_network.gpr\";" \
+  'project Tests is' "   for Source_Dirs use (\"$PWD/ada/tests\", \"$PWD/ada/examples\");" \
+  "   for Object_Dir use \"$PWD/target/ada/tests/obj\";" \
+  "   for Exec_Dir use \"$PWD/target/ada/tests/bin\";" '   for Main use ("run_tests.adb");' \
+  '   package Compiler renames Ricemath_Fluid_Network.Compiler;' 'end Tests;' > "$ada_tests_gpr"
+if ! command -v gprbuild >/dev/null 2>&1 || \
+   ! gprls -P "$ada_tests_gpr" >/dev/null 2>&1; then
+  echo "SKIPPED: AUnit"
+else
+  nice -n 10 gprbuild -p -j2 -P "$ada_tests_gpr"
+  nice -n 10 target/ada/tests/bin/run_tests
+fi
+[ "$ada_before" = "$(find ada -type f -exec sha256sum {} + | sort)" ] || \
+  fail "Ada steps changed files under ada/"
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
@@ -410,6 +444,26 @@ diff -u target/capi/expected.txt target/capi/example-static.txt
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_fluid_network_capi -ldl -lpthread -lm -o target/capi/example-shared
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.txt
 diff -u target/capi/expected.txt target/capi/example-shared.txt
+
+step "R: C lint of the .Call wrappers (r/src)"
+R_INC="-Icapi/include -isystem $(Rscript -e 'cat(R.home("include"))')"
+# shellcheck disable=SC2086
+gcc -std=gnu99 -Wall -Wextra -Werror -Wshadow -Wstrict-prototypes -Wformat=2 -Wundef -Wvla $R_INC -c r/src/wrap.c -o /dev/null
+step "R: install the package, replay the fixtures, run the example of r/README.md"
+mkdir -p target/r
+r_tmp=$(mktemp -d)
+mkdir "$r_tmp/lib"
+cp -R r "$r_tmp/src"
+RICEMATH_FLUIDNETWORK_INCLUDE="$PWD/capi/include" RICEMATH_FLUIDNETWORK_STATIC="$PWD/target/release/libricemath_fluid_network_capi.a" \
+  nice -n 10 R CMD INSTALL --preclean -l "$r_tmp/lib" "$r_tmp/src"
+R_LIBS="$r_tmp/lib" RICEMATH_FLUIDNETWORK_ROOT="$PWD" Rscript -e 'library(testthat); library(ricemathfluidnetwork); test_dir(commandArgs(TRUE), package = "ricemathfluidnetwork", load_package = "installed", stop_on_failure = TRUE)' "$r_tmp/src/tests/testthat"
+awk '/^<!-- r example -->$/ { m = 1; next } m && /^```r$/ { b = 1; next } b && /^```$/ { exit } b { print }' r/README.md > target/r/example.R
+awk '/^<!-- r example -->$/ { m = 1; next } m && /^```text$/ { b = 1; next } b && /^```$/ { exit } b { print }' r/README.md > target/r/expected.txt
+test -s target/r/example.R
+test -s target/r/expected.txt
+R_LIBS="$r_tmp/lib" Rscript target/r/example.R | sed 's/ *$//' > target/r/example.txt
+diff -u target/r/expected.txt target/r/example.txt
+rm -rf "$r_tmp"
 
 step "Python: wheel build, install and replay"
 # The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.

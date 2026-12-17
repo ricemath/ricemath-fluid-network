@@ -12,9 +12,10 @@ const tools = [
   'gofumpt', 'goimports', 'golangci-lint', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'nm', 'node', 'octave', 'perl', 'perlcritic', 'perltidy',
   'prove', 'ruff', 'rustup', 'staticcheck', 'tsc', 'wine',
-  'x86_64-w64-mingw32-gcc', 'eslint', 'prettier', 'maturin',
+  'x86_64-w64-mingw32-gcc', 'eslint', 'prettier', 'maturin', 'R', 'Rscript',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
+const optionalAdaTools = ['gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit'];
 
 function runGate(options = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gate-prerequisites-'));
@@ -121,15 +122,52 @@ for (const workflow of [undefined,
   });
 }
 
-test('Given the gate steps, when inspected, then only repository-file skip paths remain', () => {
+function adaSteps(source) {
+  const start = source.indexOf('\nada_before=');
+  const end = source.indexOf('\nstep "C library:', start);
+  assert.ok(start > 0 && end > start, 'Ada steps must precede the C library steps');
+  return source.slice(start, end);
+}
+
+test('Given the gate steps, when inspected, then only approved skip paths remain', () => {
   const source = readFileSync(gate, 'utf8');
-  const skips = source.split('\n').filter((line) => line.includes('SKIPPED:'));
+  const ada = adaSteps(source);
+  assert.deepEqual([...ada.matchAll(/^ada_step (\S+)/gm)].map((match) => match[1]),
+    optionalAdaTools.slice(0, -1));
+  assert.deepEqual(ada.split('\n').filter((line) => line.includes('SKIPPED:')).map((line) => line.trim()),
+    ['echo "SKIPPED: $1"', 'echo "SKIPPED: AUnit"']);
+  const required = source.replace(ada, '');
+  const skips = required.split('\n').filter((line) => line.includes('SKIPPED:'));
   assert.equal(skips.length, 7);
   for (const line of skips) {
     assert.match(line, /SKIPPED: (no C files|no JavaScript files|qemu-aarch64 or aarch64-linux-gnu-gcc is not installed|Rust target aarch64-unknown-linux-gnu is not installed|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
   }
-  assert.doesNotMatch(source, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|^(?!.*aarch64).*if.*(?:command -v|rustup target list)/m);
+  assert.doesNotMatch(required, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|^(?!.*aarch64).*if.*(?:command -v|rustup target list)/m);
   assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
+});
+
+test('Given no gprbuild, when the Ada gate steps run, then all five tools skip and sources stay clean', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gate-ada-'));
+  try {
+    mkdirSync(join(root, 'bin'));
+    mkdirSync(join(root, 'ada'));
+    for (const tool of ['find', 'sha256sum', 'sort', 'mkdir']) {
+      symlinkSync(`/usr/bin/${tool}`, join(root, 'bin', tool));
+    }
+    writeFileSync(join(root, 'ada/source.ads'), '-- caller source\n');
+    const result = spawnSync('/bin/bash', ['-euc',
+      'step() { :; }; fail() { echo "$*" >&2; exit 1; };'
+      + adaSteps(readFileSync(gate, 'utf8')) + '\nprintf "GATE GREEN\\n"'], {
+      cwd: root, env: { PATH: join(root, 'bin') }, encoding: 'utf8', timeout: 5000,
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout,
+      optionalAdaTools.map((tool) => `SKIPPED: ${tool}\n`).join('') + 'GATE GREEN\n');
+    assert.equal(readFileSync(join(root, 'ada/source.ads'), 'utf8'), '-- caller source\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
@@ -313,39 +351,59 @@ for (const [label, mutate, exitCode, message] of [
   });
 }
 
-test('Given the release workflow, when inspected, then it publishes only from a tag with the organization token', () => {
-  const source = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
+function checkReleaseWorkflow(source) {
   assert.match(source, /^name: release$/m);
   assert.match(source, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:$/m);
-  assert.doesNotMatch(source, /pull_request|workflow_dispatch|schedule/);
-  assert.deepEqual(source.match(/secrets\.\w+/g), ['secrets.CARGO_REGISTRY_TOKEN']);
+  assert.doesNotMatch(source, /pull_request|workflow_dispatch|schedule|id-token|crates-io-auth-action/);
+  assert.equal(source.match(/secrets\./g)?.length, 1);
   const check = source.slice(source.indexOf('\n  check:\n'), source.indexOf('\n  publish-crate:\n'));
   const publish = source.slice(source.indexOf('\n  publish-crate:\n'));
   assert.ok(check.length > 0 && publish.length > 0);
-  assert.doesNotMatch(source, /id-token|crates-io-auth-action/);
-  assert.doesNotMatch(check, /secrets\./);
   assert.match(publish, /^    needs: check$/m);
   assert.match(publish, /^    environment: crates-io$/m);
-  assert.match(publish, /^    permissions:\n      contents: read\n    steps:$/m);
+  assert.match(publish, /^    permissions:\n      contents: read$/m);
   for (const text of ['nice -n 10 tools/gate.sh', 'test "${GITHUB_REF_NAME}" = "v${v}"',
     'cargo publish --dry-run --locked']) {
     assert.ok(check.includes(text), text);
   }
   assert.match(publish, /id: exists/);
-  assert.match(publish, /if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+  assert.match(publish, /^      - if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}$/m);
   const actions = source.split('\n').filter((line) => /\buses:/.test(line));
   assert.equal(actions.length, 4);
   for (const action of actions) {
     assert.match(action, /uses: [a-z-]+\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
   }
+}
+
+const releaseWorkflow = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
+const tokenEnv = '        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n';
+
+test('Given the release workflow, when inspected, then it publishes only from a tag with the organisation token', () => {
+  checkReleaseWorkflow(releaseWorkflow);
 });
+
+for (const [label, mutate] of [
+  ['job level', (source) => source.replace(tokenEnv, '').replace(
+    '  publish-crate:\n',
+    '  publish-crate:\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n',
+  )],
+  ['a second step', (source) => `${source}      - run: echo extra\n${tokenEnv}`],
+  ['another step instead of publish', (source) =>
+    `${source.replace(tokenEnv, '')}      - run: echo extra\n${tokenEnv}`],
+]) {
+  test(`Given the release token at ${label}, when inspected, then the workflow fails the check`, () => {
+    const changed = mutate(releaseWorkflow);
+    assert.notEqual(changed, releaseWorkflow);
+    assert.throws(() => checkReleaseWorkflow(changed), assert.AssertionError);
+  });
+}
 
 const setup = readFileSync(fileURLToPath(new URL('./gate-setup.sh', import.meta.url)), 'utf8');
 const imageTools = ['c++', 'cargo', 'cc', 'g++', 'gcc', 'go', 'node', 'perl', 'prove', 'rustup', 'nm'];
 const setupNames = {
   tsc: 'typescript@', mh_lint: 'miss_hit', mh_metric: 'miss_hit', mh_style: 'miss_hit',
   mkoctfile: 'octave-dev', perlcritic: 'libperl-critic-perl', wine: 'wine64',
-  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
+  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', R: 'r-base-dev', Rscript: 'r-base-dev',
 };
 for (const tool of tools.filter((name) => !imageTools.includes(name))) {
   test(`Given the tool ${tool}, when the setup is read, then it installs ${tool}`, () => {
