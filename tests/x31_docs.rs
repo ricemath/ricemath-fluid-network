@@ -10,3 +10,13 @@ fn x31_doc_lists_every_function() {
         assert!(text.contains(&format!("`{name}<T: Float>(")), "{name}");
     }
 }
+
+#[test]
+fn x31_doc_lists_every_tank_event_function() {
+    let text = include_str!("../docs/expansion/x31-water-quality-tank-events-in.md");
+    let names = "tank_event_time_lin curve_event_time_lin curve_event_time_vol tank_event_step_vol";
+    for name in names.split(' ') {
+        assert!(text.contains(&format!("`{name}<T: Float>(")), "{name}");
+    }
+    assert!(text.contains("## Tank events"));
+}
