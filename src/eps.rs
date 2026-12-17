@@ -68,7 +68,7 @@ use crate::float::Float;
 use crate::gga::gga_solve;
 use crate::law::{Law, pipe_loss};
 use crate::model::{FixedHead, Junction, Network, Options, Pipe, Tank, work_len};
-use crate::tank::{curve_tank_step, pattern_factor, tank_step};
+use crate::tank::{clamp_level, curve_tank_step, pattern_factor, tank_step};
 
 /// The model of an extended-period run (m, m^3/s, s).
 #[derive(Clone, Copy, Debug)]
@@ -257,13 +257,7 @@ fn level_step<T: Float>(
         return tank_step(tank, level, inflow, dt);
     }
     let new = curve_tank_step(curve, level, inflow, dt)?;
-    Ok(if new < tank.min_level {
-        tank.min_level
-    } else if new > tank.max_level {
-        tank.max_level
-    } else {
-        new
-    })
+    Ok(clamp_level(new, tank.min_level, tank.max_level))
 }
 
 /// The net flow into `node`.
