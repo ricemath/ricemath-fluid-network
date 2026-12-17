@@ -245,10 +245,93 @@ pub fn eps_run<T: Float>(
     buffers: EpsBuffers<'_, T>,
     results: EpsResults<'_, T>,
 ) -> Result<(), Error> {
+    run(model, &[], options, buffers, results, false)
+}
+
+/// The new level of one tank, cylindrical (empty curve) or with a curve, within its limits.
+fn level_step<T: Float>(
+    tank: &Tank<T>,
+    curve: &[[T; 2]],
+    level: T,
+    inflow: T,
+    dt: T,
+) -> Result<T, Error> {
+    if curve.is_empty() {
+        return tank_step(tank, level, inflow, dt);
+    }
+    let new = curve_tank_step(curve, level, inflow, dt)?;
+    Ok(if new < tank.min_level {
+        tank.min_level
+    } else if new > tank.max_level {
+        tank.max_level
+    } else {
+        new
+    })
+}
+
+/// The net flow into `node`.
+fn net_inflow<T: Float>(pipes: &[Pipe<T>], flows: &[T], node: usize) -> Result<T, Error> {
+    let sum = pipes.iter().zip(flows).fold(T::ZERO, |sum, (p, &q)| {
+        let sum = if p.end == node { sum + q } else { sum };
+        if p.start == node { sum - q } else { sum }
+    });
+    let [sum] = values([sum])?;
+    Ok(sum)
+}
+
+/// Solves the network with the tanks at `levels`.
+fn solve_at<T: Float>(
+    model: &EpsModel<'_, T>,
+    options: &Options<T>,
+    buffers: (&[Junction<T>], &mut [FixedHead<T>], &mut [T]),
+    levels: impl Iterator<Item = Result<T, Error>>,
+    heads: &mut [T],
+    flows: &mut [T],
+) -> Result<(), Error> {
+    let (junctions, fixed, work) = buffers;
+    let tanks = model.tanks.iter().zip(levels);
+    let all_heads = (model.reservoirs.iter().map(|r| Ok(r.head)))
+        .chain(tanks.map(|(t, level)| level.map(|l| t.elevation + l)));
+    for (node, head) in fixed.iter_mut().zip(all_heads) {
+        let [head] = values([head?])?;
+        *node = FixedHead { head };
+    }
+    let network = Network {
+        junctions,
+        fixed,
+        pipes: model.pipes,
+    };
+    let loss = |k: usize, q| {
+        let pipe = model.pipes.get(k);
+        let pipe = pipe.ok_or_else(|| invalid("pipes", "no pipe with this index"))?;
+        pipe_loss(model.law, pipe, q)
+    };
+    gga_solve(&network, loss, options, work, heads, flows)?;
+    Ok(())
+}
+
+/// The run of every method. A missing or empty curve is a cylindrical tank; `trapezoidal`
+/// needs `nj + np` more work values.
+pub(crate) fn run<T: Float>(
+    model: &EpsModel<'_, T>,
+    curves: &[&[[T; 2]]],
+    options: &Options<T>,
+    buffers: EpsBuffers<'_, T>,
+    results: EpsResults<'_, T>,
+    trapezoidal: bool,
+) -> Result<(), Error> {
     check_model(model, options)?;
     check_lengths(model, &buffers, &results)?;
     let (nj, nt, np) = (model.junctions.len(), model.tanks.len(), model.pipes.len());
-    let (work, junctions, fixed) = (buffers.work, buffers.junctions, buffers.fixed);
+    let (junctions, fixed) = (buffers.junctions, buffers.fixed);
+    let split = work_len(nj, np);
+    if trapezoidal && buffers.work.len() < split + nj + np {
+        return Err(invalid("work", "wrong length"));
+    }
+    let (work, spare) = buffers.work.split_at_mut(split);
+    let dt = model.hydraulic_step;
+    let first = nj + model.reservoirs.len();
+    let curve = |i: usize| curves.get(i).copied().unwrap_or_default();
     let (mut heads, mut flows) = (results.heads, results.flows);
     let (mut level, mut later) = results.levels.split_at_mut(nt);
     for (value, tank) in level.iter_mut().zip(model.tanks) {
@@ -256,41 +339,39 @@ pub fn eps_run<T: Float>(
     }
     let mut counter = T::ZERO;
     for _ in 0..model.steps {
-        let [time] = values([model.hydraulic_step * counter])?;
+        let [time] = values([dt * counter])?;
         let factor = pattern_factor(model.pattern, model.pattern_step, time)?;
         for (now, base) in junctions.iter_mut().zip(model.junctions) {
             let [demand] = values([base.demand * factor])?;
             *now = Junction { demand, ..*base };
         }
-        let tank_heads = model.tanks.iter().zip(level.iter());
-        let all_heads = (model.reservoirs.iter().map(|r| r.head))
-            .chain(tank_heads.map(|(t, &l)| t.elevation + l));
-        for (node, head) in fixed.iter_mut().zip(all_heads) {
-            let [head] = values([head])?;
-            *node = FixedHead { head };
-        }
-        let network = Network {
-            junctions,
-            fixed,
-            pipes: model.pipes,
-        };
         let (head_row, head_rest) = heads.split_at_mut(nj);
         let (flow_row, flow_rest) = flows.split_at_mut(np);
-        let loss = |k: usize, q| {
-            let pipe = model.pipes.get(k);
-            let pipe = pipe.ok_or_else(|| invalid("pipes", "no pipe with this index"))?;
-            pipe_loss(model.law, pipe, q)
-        };
-        gga_solve(&network, loss, options, work, head_row, flow_row)?;
+        let start = level.iter().map(|&l| Ok(l));
+        let shared = (&*junctions, &mut *fixed, &mut *work);
+        solve_at(model, options, shared, start, head_row, flow_row)?;
+        if trapezoidal {
+            let (end_heads, end_flows) = spare.split_at_mut(nj);
+            let tanks = model.tanks.iter().zip(level.iter()).enumerate();
+            let predicted = tanks.map(|(i, (tank, &l))| {
+                let inflow = net_inflow(model.pipes, flow_row, first + i)?;
+                level_step(tank, curve(i), l, inflow, dt)
+            });
+            let shared = (&*junctions, &mut *fixed, &mut *work);
+            let end_flows = end_flows.split_at_mut(np).0;
+            solve_at(model, options, shared, predicted, end_heads, end_flows)?;
+        }
         let (next, rest) = later.split_at_mut(nt);
         let tanks = model.tanks.iter().zip(level.iter()).zip(next.iter_mut());
-        for (node, ((tank, &old), new)) in (nj + model.reservoirs.len()..).zip(tanks) {
-            let inflow = (model.pipes.iter().zip(flow_row.iter())).fold(T::ZERO, |sum, (p, &q)| {
-                let sum = if p.end == node { sum + q } else { sum };
-                if p.start == node { sum - q } else { sum }
-            });
-            let [inflow] = values([inflow])?;
-            *new = tank_step(tank, old, inflow, model.hydraulic_step)?;
+        for (i, ((tank, &old), new)) in tanks.enumerate() {
+            let mut inflow = net_inflow(model.pipes, flow_row, first + i)?;
+            if trapezoidal {
+                // Halves first, so that the mean of two large inflows does not overflow.
+                let half = T::from_f64(0.5);
+                let end = net_inflow(model.pipes, spare.split_at(nj).1, first + i)?;
+                inflow = half * inflow + half * end;
+            }
+            *new = level_step(tank, curve(i), old, inflow, dt)?;
         }
         (level, later) = (next, rest);
         (heads, flows) = (head_rest, flow_rest);
