@@ -1,8 +1,0 @@
-FNET-X31-WATER-QUALITY-TANK-EVENTS-IN-RS-2: tank-events doc section, doc test, spec draft
-
-The event functions already existed in src/tank.rs. This adds the tank-events
-section to the X31 doc, a doc test, and spec/tank_events.yaml. The gate fails
-in check_specs: the spec needs fixture rows and routes O and X from
-tools/oracle, which a row may not edit. See NEEDS_OWNER.json.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
