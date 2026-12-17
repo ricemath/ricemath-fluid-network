@@ -51,4 +51,5 @@
     TEpsResults => RmEpsResults_f32, &
     TNetwork => RmNetwork_f32, &
     TInpTables => RmInpTables_f32, &
-    RmInpCounts, RmInpOptions, RmText, RmSlice_RmText, RmSlice_u8
+    RmInpCounts, RmInpOptions, RmText, RmSlice_RmText, RmSlice_u8, &
+    RmFluidnetworkErrorDetail
