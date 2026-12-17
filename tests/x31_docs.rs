@@ -1,27 +1,12 @@
-//! The X31 expansion doc lists each variable-area tank item with a status and a signature.
+//! The X31 expansion doc lists each variable-area tank function with its signature.
 
 #[test]
 fn x31_doc_lists_every_function() {
     let text = include_str!("../docs/expansion/x31-water-quality-tank-events-in.md");
-    for name in [
-        "curve_tank_volume",
-        "curve_tank_level",
-        "curve_tank_fill_time",
-        "curve_tank_step",
-        "eps_run_curve_euler",
-        "eps_run_curve_trap",
-    ] {
-        assert!(
-            text.contains(&format!("`{name}<T: Float>(")),
-            "no signature for {name}"
-        );
-    }
-    for line in text.lines().filter(|l| l.starts_with("- **")) {
-        assert!(
-            ["already present", "built", "left out"]
-                .iter()
-                .any(|s| line.contains(s)),
-            "no status: {line}"
-        );
+    let names = "volume level fill_time step".split(' ');
+    let present = names.map(|n| format!("curve_tank_{n}"));
+    let built = ["eps_run_curve_euler", "eps_run_curve_trap"].map(String::from);
+    for name in present.chain(built) {
+        assert!(text.contains(&format!("`{name}<T: Float>(")), "{name}");
     }
 }

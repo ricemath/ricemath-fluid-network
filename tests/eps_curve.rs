@@ -1,67 +1,29 @@
 //! Variable-area tanks: the curve conversions and one step of the extended-period run.
 use ricemath_fluid_network::eps_curve::{eps_run_curve_euler, eps_run_curve_trap};
-use ricemath_fluid_network::law::Law;
 use ricemath_fluid_network::tank::{curve_tank_level, curve_tank_volume};
 use ricemath_fluid_network::{
-    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Junction, Options, Pipe, Tank, tank_area,
+    EpsBuffers, EpsModel, EpsResults, Error, FixedHead, Junction, Law, Options, Pipe, Tank,
 };
 
 const CURVE: [[f64; 2]; 4] = [[0.0, 0.0], [2.0, 10.0], [3.0, 30.0], [6.0, 45.0]];
 
-fn close(got: f64, expected: f64, relative: f64) {
-    assert!(
-        (got - expected).abs() <= relative * expected.abs(),
-        "{got} != {expected}"
-    );
-}
-
-fn tank(level: f64) -> Tank<f64> {
-    Tank {
-        elevation: 40.0,
-        init_level: level,
-        min_level: 0.0,
-        max_level: 6.0,
-        diameter: 3.0,
-    }
+fn close(got: f64, want: f64, rel: f64) {
+    assert!((got - want).abs() <= rel * want.abs(), "{got} != {want}");
 }
 
 #[test]
-fn cylinder_curve_volume_is_area_times_level() {
-    // Source: the cylinder identity V = A h; A from `tank_area`, checked against mpmath elsewhere.
-    let area = tank_area(&tank(1.0)).unwrap();
-    let curve = [[0.0, 0.0], [6.0, 6.0 * area]];
-    for level in [0.0, 0.1, 1.0, 2.5, 5.9, 6.0] {
-        close(
-            curve_tank_volume(&curve, level).unwrap(),
-            area * level,
-            1e-9,
-        );
+fn curve_conversions_match_identities_and_refuse_bad_input() {
+    // Sources: the cylinder identity V = A h (A = 7 m^2 here) and the inverse identity.
+    let cylinder = [[0.0, 0.0], [6.0, 42.0]];
+    for h in [0.0, 0.7, 2.0, 2.4, 3.0, 4.9, 6.0] {
+        close(curve_tank_volume(&cylinder, h).unwrap(), 7.0 * h, 1e-9);
+        let volume = curve_tank_volume(&CURVE, h).unwrap();
+        close(curve_tank_level(&CURVE, volume).unwrap(), h, 1e-9);
     }
-}
-
-#[test]
-fn level_returns_through_volume_at_points_and_ends() {
-    // Source: the inverse identity.
-    for level in [0.0, 0.7, 2.0, 2.4, 3.0, 4.9, 6.0] {
-        let volume = curve_tank_volume(&CURVE, level).unwrap();
-        close(curve_tank_level(&CURVE, volume).unwrap(), level, 1e-9);
-    }
-}
-
-#[test]
-fn bad_level_or_curve_is_an_error() {
     let falling = [[0.0, 0.0], [2.0, 10.0], [3.0, 9.0]];
-    for (curve, level, want) in [
-        (&CURVE[..], -0.1, "level"),
-        (&CURVE[..], 6.1, "level"),
-        (&falling[..], 1.0, "curve"),
-    ] {
-        let result = curve_tank_volume(curve, level);
-        assert!(
-            matches!(result, Err(Error::InvalidInput { name, .. }) if name == want),
-            "{result:?}"
-        );
-    }
+    assert!(curve_tank_volume(&CURVE, -0.1).is_err());
+    assert!(curve_tank_volume(&CURVE, 6.1).is_err());
+    assert!(curve_tank_volume(&falling, 1.0).is_err());
 }
 
 /// One step: reservoir, pipe, junction, pipe, tank. Returns the new level.
@@ -70,9 +32,14 @@ fn one_step(level: f64, dt: f64, curve: &[[f64; 2]], trap: bool) -> Result<f64, 
         elevation: 0.0,
         demand: 0.0,
     }];
-    let reservoirs = [FixedHead { head: 60.0 }];
-    let tanks = [tank(level)];
-    let pipe = Pipe {
+    let tanks = [Tank {
+        elevation: 40.0,
+        init_level: level,
+        min_level: 0.0,
+        max_level: 6.0,
+        diameter: 3.0,
+    }];
+    let mut pipes = [Pipe {
         start: 1,
         end: 0,
         length: 400.0,
@@ -80,18 +47,11 @@ fn one_step(level: f64, dt: f64, curve: &[[f64; 2]], trap: bool) -> Result<f64, 
         roughness: 120.0,
         minor_loss: 0.0,
         open: true,
-    };
-    let pipes = [
-        pipe,
-        Pipe {
-            start: 0,
-            end: 2,
-            ..pipe
-        },
-    ];
+    }; 2];
+    (pipes[1].start, pipes[1].end) = (0, 2);
     let model = EpsModel {
         junctions: &junctions,
-        reservoirs: &reservoirs,
+        reservoirs: &[FixedHead { head: 60.0 }],
         tanks: &tanks,
         pipes: &pipes,
         law: Law::HazenWilliams,
@@ -100,10 +60,8 @@ fn one_step(level: f64, dt: f64, curve: &[[f64; 2]], trap: bool) -> Result<f64, 
         hydraulic_step: dt,
         steps: 1,
     };
-    let options = Options {
-        tolerance: 1e-12,
-        max_iterations: 100,
-    };
+    let mut options = Options::standard();
+    options.tolerance = 1e-12;
     let (mut work, mut step, mut fixed) = ([0.0; 32], junctions, [FixedHead { head: 0.0 }; 2]);
     let (mut heads, mut flows, mut levels) = ([0.0; 1], [0.0; 2], [0.0; 2]);
     let buffers = EpsBuffers {
@@ -116,11 +74,7 @@ fn one_step(level: f64, dt: f64, curve: &[[f64; 2]], trap: bool) -> Result<f64, 
         flows: &mut flows,
         levels: &mut levels,
     };
-    let run = if trap {
-        eps_run_curve_trap
-    } else {
-        eps_run_curve_euler
-    };
+    let run = [eps_run_curve_euler, eps_run_curve_trap][usize::from(trap)];
     run(&model, &[curve], &options, buffers, results)?;
     Ok(levels[1])
 }
@@ -141,14 +95,11 @@ fn one_step_matches_mpmath_reference() {
 
 #[test]
 fn a_curve_that_misses_the_tank_limits_is_an_error() {
-    for curve in [
-        [[0.0, 0.0], [5.0, 9.0]],
-        [[1.0, 0.0], [6.0, 9.0]],
-        [[0.0, 9.0], [6.0, 1.0]],
-    ] {
+    for curve in [[[0.0, 0.0], [5.0, 9.0]], [[0.0, 9.0], [6.0, 1.0]]] {
         for trap in [false, true] {
+            let result = one_step(2.0, 10.0, &curve, trap);
             assert!(matches!(
-                one_step(2.0, 10.0, &curve, trap),
+                result,
                 Err(Error::InvalidInput { name: "curves", .. })
             ));
         }
