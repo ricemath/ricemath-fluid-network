@@ -31,7 +31,7 @@ require_target() {
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove \
-  ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier maturin R Rscript fpm; do
+  ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier maturin R Rscript; do
   require_tool "$tool"
 done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -468,6 +468,7 @@ rm -rf "$r_tmp"
 step "Fortran: the module is generated from the C header"
 python3 -I fortran/tools/gen.py --check
 step "Fortran: build the package, replay the fixtures, run the example of fortran/README.md"
+require_tool fpm
 # A conda install of gfortran has only the name with the target prefix.
 FC=$(command -v gfortran || command -v x86_64-conda-linux-gnu-gfortran) || fail "required tool gfortran is not installed"
 mkdir -p target/fortran
