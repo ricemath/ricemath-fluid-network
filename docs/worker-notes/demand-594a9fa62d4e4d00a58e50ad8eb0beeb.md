@@ -5,3 +5,4 @@ Search `src/` for a hydraulic step that stops when a tank hits full, empty, or a
 No Petri change, no logfile reads, no settings files. Tests stay under one minute. Fixtures come from `tools/oracle`, not typed by hand.
 
 - 15:13 start: read AGENTS.md, PLAN.md, and the part-1 expansion note. Next: search tank, eps, and controls for an in-step event time.
+- 2026-12-17T21:14:38Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-594a9fa62d4e4d00a58e50ad8eb0beeb.md.
