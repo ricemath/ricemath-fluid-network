@@ -1330,6 +1330,228 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_eps_run_f32
+    function rm_fluidnetwork_controls_apply_time( &
+        elevations, &
+        elevations_len, &
+        fixed, &
+        fixed_len, &
+        simple, &
+        simple_len, &
+        rules, &
+        rules_len, &
+        previous, &
+        has_previous, &
+        time, &
+        links, &
+        links_len, &
+        scratch, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_controls_apply_time')
+      import
+      real(c_double), intent(in) :: elevations
+      integer(c_size_t), value :: elevations_len
+      real(c_double), intent(in) :: fixed
+      integer(c_size_t), value :: fixed_len
+      real(c_double), intent(in) :: simple
+      integer(c_size_t), value :: simple_len
+      real(c_double), intent(in) :: rules
+      integer(c_size_t), value :: rules_len
+      real(c_double), value :: previous
+      integer(c_int32_t), value :: has_previous
+      real(c_double), value :: time
+      real(c_double), intent(inout) :: links
+      integer(c_size_t), value :: links_len
+      type(RmSlice_u8), value :: scratch
+      integer(c_size_t), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_controls_apply_time
+    function rm_fluidnetwork_controls_apply_time_f32( &
+        elevations, &
+        elevations_len, &
+        fixed, &
+        fixed_len, &
+        simple, &
+        simple_len, &
+        rules, &
+        rules_len, &
+        previous, &
+        has_previous, &
+        time, &
+        links, &
+        links_len, &
+        scratch, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_controls_apply_time_f32')
+      import
+      real(c_float), intent(in) :: elevations
+      integer(c_size_t), value :: elevations_len
+      real(c_float), intent(in) :: fixed
+      integer(c_size_t), value :: fixed_len
+      real(c_float), intent(in) :: simple
+      integer(c_size_t), value :: simple_len
+      real(c_float), intent(in) :: rules
+      integer(c_size_t), value :: rules_len
+      real(c_float), value :: previous
+      integer(c_int32_t), value :: has_previous
+      real(c_float), value :: time
+      real(c_float), intent(inout) :: links
+      integer(c_size_t), value :: links_len
+      type(RmSlice_u8), value :: scratch
+      integer(c_size_t), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_controls_apply_time_f32
+    function rm_fluidnetwork_controls_apply_pressure( &
+        elevations, &
+        elevations_len, &
+        fixed, &
+        fixed_len, &
+        simple, &
+        simple_len, &
+        rules, &
+        rules_len, &
+        heads, &
+        heads_len, &
+        links, &
+        links_len, &
+        scratch, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_controls_apply_pressure')
+      import
+      real(c_double), intent(in) :: elevations
+      integer(c_size_t), value :: elevations_len
+      real(c_double), intent(in) :: fixed
+      integer(c_size_t), value :: fixed_len
+      real(c_double), intent(in) :: simple
+      integer(c_size_t), value :: simple_len
+      real(c_double), intent(in) :: rules
+      integer(c_size_t), value :: rules_len
+      real(c_double), intent(in) :: heads(*)
+      integer(c_size_t), value :: heads_len
+      real(c_double), intent(inout) :: links
+      integer(c_size_t), value :: links_len
+      type(RmSlice_u8), value :: scratch
+      integer(c_size_t), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_controls_apply_pressure
+    function rm_fluidnetwork_controls_apply_pressure_f32( &
+        elevations, &
+        elevations_len, &
+        fixed, &
+        fixed_len, &
+        simple, &
+        simple_len, &
+        rules, &
+        rules_len, &
+        heads, &
+        heads_len, &
+        links, &
+        links_len, &
+        scratch, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_controls_apply_pressure_f32')
+      import
+      real(c_float), intent(in) :: elevations
+      integer(c_size_t), value :: elevations_len
+      real(c_float), intent(in) :: fixed
+      integer(c_size_t), value :: fixed_len
+      real(c_float), intent(in) :: simple
+      integer(c_size_t), value :: simple_len
+      real(c_float), intent(in) :: rules
+      integer(c_size_t), value :: rules_len
+      real(c_float), intent(in) :: heads(*)
+      integer(c_size_t), value :: heads_len
+      real(c_float), intent(inout) :: links
+      integer(c_size_t), value :: links_len
+      type(RmSlice_u8), value :: scratch
+      integer(c_size_t), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_controls_apply_pressure_f32
+    function rm_fluidnetwork_controls_apply_rules( &
+        elevations, &
+        elevations_len, &
+        fixed, &
+        fixed_len, &
+        simple, &
+        simple_len, &
+        rules, &
+        rules_len, &
+        heads, &
+        heads_len, &
+        time, &
+        links, &
+        next, &
+        links_len, &
+        scratch, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_controls_apply_rules')
+      import
+      real(c_double), intent(in) :: elevations
+      integer(c_size_t), value :: elevations_len
+      real(c_double), intent(in) :: fixed
+      integer(c_size_t), value :: fixed_len
+      real(c_double), intent(in) :: simple
+      integer(c_size_t), value :: simple_len
+      real(c_double), intent(in) :: rules
+      integer(c_size_t), value :: rules_len
+      real(c_double), intent(in) :: heads(*)
+      integer(c_size_t), value :: heads_len
+      real(c_double), value :: time
+      real(c_double), intent(in) :: links
+      real(c_double), intent(inout) :: next
+      integer(c_size_t), value :: links_len
+      type(RmSlice_u8), value :: scratch
+      integer(c_size_t), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_controls_apply_rules
+    function rm_fluidnetwork_controls_apply_rules_f32( &
+        elevations, &
+        elevations_len, &
+        fixed, &
+        fixed_len, &
+        simple, &
+        simple_len, &
+        rules, &
+        rules_len, &
+        heads, &
+        heads_len, &
+        time, &
+        links, &
+        next, &
+        links_len, &
+        scratch, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_controls_apply_rules_f32')
+      import
+      real(c_float), intent(in) :: elevations
+      integer(c_size_t), value :: elevations_len
+      real(c_float), intent(in) :: fixed
+      integer(c_size_t), value :: fixed_len
+      real(c_float), intent(in) :: simple
+      integer(c_size_t), value :: simple_len
+      real(c_float), intent(in) :: rules
+      integer(c_size_t), value :: rules_len
+      real(c_float), intent(in) :: heads(*)
+      integer(c_size_t), value :: heads_len
+      real(c_float), value :: time
+      real(c_float), intent(in) :: links
+      real(c_float), intent(inout) :: next
+      integer(c_size_t), value :: links_len
+      type(RmSlice_u8), value :: scratch
+      integer(c_size_t), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_controls_apply_rules_f32
     function rm_fluidnetwork_error_kind( &
         code &
         ) result(status) bind(c, name='rm_fluidnetwork_error_kind')
