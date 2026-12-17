@@ -7,8 +7,7 @@
 
 use ricemath_fluid_network::{
     Cmp, Condition, ControlBuffers, Controls, Error, FixedHead, Join, Junction, LinkAction,
-    LinkCommand, LinkState, Options, Pipe, Premise, Rule, SimpleControl, Trigger, controls_solve,
-    work_len,
+    LinkCommand, LinkState, Options, Pipe, Premise, Rule, SimpleControl, Trigger, work_len,
 };
 
 const J: [Junction<f64>; 1] = [Junction {
@@ -66,14 +65,14 @@ fn solve(limit: f64) -> (bool, [f64; 2]) {
         heads: &mut heads,
         flows: &mut flows,
     };
-    controls_solve(
-        &controls,
-        &mut pipes,
-        |_, q| Ok([q, 1.0]),
-        &Options::standard(),
-        buffers,
-    )
-    .unwrap();
+    controls
+        .solve(
+            &mut pipes,
+            |_, q| Ok([q, 1.0]),
+            &Options::standard(),
+            buffers,
+        )
+        .unwrap();
     assert_eq!(pipes[1].open, links[1].open);
     (links[1].open, flows)
 }
@@ -151,8 +150,7 @@ fn controls_that_keep_switching_return_no_convergence() {
         heads: &mut heads,
         flows: &mut flows,
     };
-    let got = controls_solve(
-        &controls,
+    let got = controls.solve(
         &mut pipes,
         |_, q| Ok([q, 1.0]),
         &Options::standard(),

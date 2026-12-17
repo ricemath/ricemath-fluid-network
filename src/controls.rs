@@ -1,6 +1,6 @@
 //! Simple controls and rule-based controls that change the status and the setting of links.
 //!
-//! A link is a number into the caller's [`LinkState`] slice. In [`controls_solve`] link `k`
+//! A link is a number into the caller's [`LinkState`] slice. In [`Controls::solve`] link `k`
 //! is pipe `k` for `k < pipes.len()`; later numbers are free for caller-held pumps and
 //! valves (a pump speed for [`pump_gain`](crate::pump_gain), a loss coefficient for
 //! [`minor_loss`](crate::minor_loss)). Node numbers are those of [`crate::model`].
@@ -280,7 +280,7 @@ impl<'a, T: Float> Controls<'a, T> {
     ///
     /// Build once, then call [`apply_time`](Self::apply_time),
     /// [`apply_pressure`](Self::apply_pressure) and [`apply_rules`](Self::apply_rules), or
-    /// [`controls_solve`].
+    /// [`Controls::solve`].
     ///
     /// # Errors
     ///
@@ -299,7 +299,7 @@ impl<'a, T: Float> Controls<'a, T> {
     ///
     /// # See also
     ///
-    /// - [`controls_solve`](crate::controls_solve): the related call.
+    /// - [`solve`](Self::solve): the related call.
     pub fn new(
         junctions: &'a [Junction<T>],
         fixed: &'a [FixedHead<T>],
@@ -470,7 +470,7 @@ impl<'a, T: Float> Controls<'a, T> {
     ///
     /// # Usage
     ///
-    /// Call after a solve; solve again while it returns `true`, as [`controls_solve`] does.
+    /// Call after a solve; solve again while it returns `true`, as [`Controls::solve`] does.
     ///
     /// # Errors
     ///
@@ -596,9 +596,82 @@ impl<'a, T: Float> Controls<'a, T> {
         }
         Ok(*next != *links)
     }
+
+    /// Solves the network, applies the node controls and solves again until no link changes.
+    ///
+    /// Sets `pipes[k].open` from link `k` before each solve. Settings are not written to the
+    /// pipes: the caller's `loss` closure and data use them. Units as in [`gga_solve`].
+    ///
+    /// # Usage
+    ///
+    /// Call [`Controls::apply_time`] and [`Controls::apply_rules`] between time steps, then this
+    /// for the step. There are at most `options.max_iterations` solves.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`gga_solve`] and [`Controls::apply_pressure`]; `InvalidInput` for fewer
+    /// links than pipes; [`Error::NoConvergence`] when the controls keep changing a link.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::{ControlBuffers, Controls, FixedHead, Junction};
+    /// use ricemath_fluid_network::{LinkState, Options, Pipe};
+    /// let j = [Junction { elevation: 0.0, demand: 0.125_f64 }];
+    /// let f = [FixedHead { head: 1.0 }];
+    /// let mut p = [Pipe { start: 1, end: 0, length: 1.0, diameter: 1.0,
+    ///     roughness: 1.0, minor_loss: 0.0, open: true }];
+    /// let controls = Controls::new(&j, &f, 1, &[], &[]).unwrap();
+    /// let mut links = [LinkState { open: true, setting: 1.0 }];
+    /// let (mut work, mut heads, mut flows) = ([0.0; 4], [0.0], [0.0]);
+    /// let buffers = ControlBuffers {
+    ///     links: &mut links, work: &mut work, heads: &mut heads, flows: &mut flows,
+    /// };
+    /// controls.solve(&mut p, |_, q| Ok([q, 1.0]), &Options::standard(), buffers).unwrap();
+    /// assert!((flows[0] - 0.125).abs() < 1e-15);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`gga_solve`]: the solve without controls.
+    pub fn solve<F: FnMut(usize, T) -> Result<[T; 2], Error>>(
+        &self,
+        pipes: &mut [Pipe<T>],
+        mut loss: F,
+        options: &Options<T>,
+        buffers: ControlBuffers<'_, T>,
+    ) -> Result<Stats<T>, Error> {
+        let ControlBuffers {
+            links,
+            work,
+            heads,
+            flows,
+        } = buffers;
+        self.check_links("links", links.len())?;
+        if links.len() < pipes.len() {
+            return Err(invalid("links", "one state per pipe is needed"));
+        }
+        for _ in 0..options.max_iterations {
+            for (pipe, link) in pipes.iter_mut().zip(links.iter()) {
+                pipe.open = link.open;
+            }
+            let net = Network {
+                junctions: self.junctions,
+                fixed: self.fixed,
+                pipes,
+            };
+            let stats = gga_solve(&net, &mut loss, options, work, heads, flows)?;
+            if !self.apply_pressure(heads, links)? {
+                return Ok(stats);
+            }
+        }
+        Err(Error::NoConvergence {
+            iterations: options.max_iterations,
+        })
+    }
 }
 
-/// The caller storage of [`controls_solve`]; see [`gga_solve`] for `work`, `heads` (m) and
+/// The caller storage of [`Controls::solve`]; see [`gga_solve`] for `work`, `heads` (m) and
 /// `flows` (m^3/s).
 ///
 /// ```
@@ -618,78 +691,4 @@ pub struct ControlBuffers<'a, T> {
     pub heads: &'a mut [T],
     /// One flow per pipe; 0 for a closed pipe.
     pub flows: &'a mut [T],
-}
-
-/// Solves the network, applies the node controls and solves again until no link changes.
-///
-/// Sets `pipes[k].open` from link `k` before each solve. Settings are not written to the
-/// pipes: the caller's `loss` closure and data use them. Units as in [`gga_solve`].
-///
-/// # Usage
-///
-/// Call [`Controls::apply_time`] and [`Controls::apply_rules`] between time steps, then this
-/// for the step. There are at most `options.max_iterations` solves.
-///
-/// # Errors
-///
-/// The errors of [`gga_solve`] and [`Controls::apply_pressure`]; `InvalidInput` for fewer
-/// links than pipes; [`Error::NoConvergence`] when the controls keep changing a link.
-///
-/// # Examples
-///
-/// ```
-/// use ricemath_fluid_network::{ControlBuffers, Controls, FixedHead, Junction};
-/// use ricemath_fluid_network::{LinkState, Options, Pipe, controls_solve};
-/// let j = [Junction { elevation: 0.0, demand: 0.125_f64 }];
-/// let f = [FixedHead { head: 1.0 }];
-/// let mut p = [Pipe { start: 1, end: 0, length: 1.0, diameter: 1.0,
-///     roughness: 1.0, minor_loss: 0.0, open: true }];
-/// let controls = Controls::new(&j, &f, 1, &[], &[]).unwrap();
-/// let mut links = [LinkState { open: true, setting: 1.0 }];
-/// let (mut work, mut heads, mut flows) = ([0.0; 4], [0.0], [0.0]);
-/// let buffers = ControlBuffers {
-///     links: &mut links, work: &mut work, heads: &mut heads, flows: &mut flows,
-/// };
-/// controls_solve(&controls, &mut p, |_, q| Ok([q, 1.0]), &Options::standard(), buffers)
-///     .unwrap();
-/// assert!((flows[0] - 0.125).abs() < 1e-15);
-/// ```
-///
-/// # See also
-///
-/// - [`gga_solve`]: the solve without controls.
-pub fn controls_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
-    controls: &Controls<'_, T>,
-    pipes: &mut [Pipe<T>],
-    mut loss: F,
-    options: &Options<T>,
-    buffers: ControlBuffers<'_, T>,
-) -> Result<Stats<T>, Error> {
-    let ControlBuffers {
-        links,
-        work,
-        heads,
-        flows,
-    } = buffers;
-    controls.check_links("links", links.len())?;
-    if links.len() < pipes.len() {
-        return Err(invalid("links", "one state per pipe is needed"));
-    }
-    for _ in 0..options.max_iterations {
-        for (pipe, link) in pipes.iter_mut().zip(links.iter()) {
-            pipe.open = link.open;
-        }
-        let net = Network {
-            junctions: controls.junctions,
-            fixed: controls.fixed,
-            pipes,
-        };
-        let stats = gga_solve(&net, &mut loss, options, work, heads, flows)?;
-        if !controls.apply_pressure(heads, links)? {
-            return Ok(stats);
-        }
-    }
-    Err(Error::NoConvergence {
-        iterations: options.max_iterations,
-    })
 }

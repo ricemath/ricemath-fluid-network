@@ -52,9 +52,9 @@ of the tests follow from the rule semantics. Rules of this crate, to check again
 "above" and "below", `OR` before `AND`, no priority is lowest, equal priority goes to the first rule.
 
 - **controls** (simple: pressure, head or tank level, time): built. `Controls::apply_pressure`,
-  `Controls::apply_time`, and `controls_solve`, which solves again until no link changes.
+  `Controls::apply_time`, and `Controls::solve`, which solves again until no link changes.
 - **rules** (IF / THEN / ELSE with priority): built. `Controls::apply_rules`, called between time steps.
-- **link status in the solve**: built for pipes (`controls_solve` sets `Pipe::open`).
+- **link status in the solve**: built for pipes (`Controls::solve` sets `Pipe::open`).
 - **pump and valve settings**: built as states only. A pump speed (`pump_gain`) or a loss coefficient
   (`minor_loss`) is read by the caller; `gga_solve` holds no pumps or valves (see above).
 - **control hooks inside `eps_run`**: left out. `eps_run` has no step callback; the caller runs the steps.

@@ -75,7 +75,7 @@ pub use model::{
 pub use batch::{BatchError, batch_kernel, minor_loss_batch, reynolds_batch};
 pub use controls::{
     Cmp, Condition, ControlBuffers, Controls, Join, LinkAction, LinkCommand, LinkState, Premise,
-    Rule, SimpleControl, Trigger, controls_solve,
+    Rule, SimpleControl, Trigger,
 };
 pub use darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
 pub use demand::{emitter_flow, pressure_demand};
