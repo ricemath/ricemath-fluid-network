@@ -212,6 +212,7 @@ func (c *Controls[T]) holds(d Condition[T], heads []T, time T, links []LinkState
 	switch d.Kind {
 	case CondPressure, CondHead:
 		v, ok = c.nodeValue(heads, d.Node, d.Kind == CondPressure)
+	case CondTime:
 	case CondStatus:
 		return d.Link >= 0 && d.Link < len(links) && links[d.Link].Open == d.Open
 	case CondSetting:

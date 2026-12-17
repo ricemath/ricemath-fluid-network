@@ -103,7 +103,7 @@ func TestControlsTimeActsAtItsStepNotBefore(t *testing.T) {
 }
 
 func ctlRule(p []pm, then, els []la, prio int) rl {
-	return rl{p, then, els, prio >= 0, uint32(max(prio, 0))}
+	return rl{p, then, els, prio >= 0, uint32(max(prio, 0) & 0xffff)}
 }
 
 func ctlRun(t *testing.T, rules []rl, time float64, links ls) ls {
