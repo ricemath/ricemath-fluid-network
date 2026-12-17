@@ -16,9 +16,10 @@ package Ricemath_Fluid_Network.Controls with SPARK_Mode => Off is
       Value : Real;
    end record;
    type Link_Action_Array is array (Natural range <>) of Link_Action;
-   type Condition_Kind is (Pressure, Head, Time, Status, Setting);
-   --  Node is read for Pressure and Head, Link for Status and Setting.
-   --  Compare is read for all but Status, Open for Status only.
+   type Condition_Kind is (Cond_Pressure, Cond_Head, Cond_Time, Cond_Status, Cond_Setting);
+   --  Node is read for Cond_Pressure and Cond_Head, Link for Cond_Status
+   --  and Cond_Setting.
+   --  Compare is read for all but Cond_Status, Open for Cond_Status only.
    type Condition is record
       Kind    : Condition_Kind;
       Node    : Natural;
@@ -27,7 +28,7 @@ package Ricemath_Fluid_Network.Controls with SPARK_Mode => Off is
       Value   : Real;
       Open    : Boolean;
    end record;
-   --  A simple trigger is a Pressure, Head or Time condition; Time fires
+   --  A simple trigger is a pressure, head or time condition; time fires
    --  once at Value.
    type Simple_Control is record
       Action  : Link_Action;
