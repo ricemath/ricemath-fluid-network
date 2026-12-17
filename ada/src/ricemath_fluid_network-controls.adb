@@ -184,6 +184,8 @@ is
      (Set : Controls_Set; Links : Link_State_Array) return Boolean
    is (Links'Length = Set.Links);
    function Heads_Ok
+     (Set : Controls_Set; Heads : Real_Array; Time : Real) return Boolean;
+   function Heads_Ok
      (Set : Controls_Set; Heads : Real_Array; Time : Real) return Boolean is
    begin
       if Heads'Length /= Set.Junctions'Length or else not Is_Finite (Time)
@@ -272,6 +274,12 @@ is
       Item  : Rule;
       Heads : Real_Array;
       Time  : Real;
+      Links : Link_State_Array) return Boolean;
+   function Chosen
+     (Set   : Controls_Set;
+      Item  : Rule;
+      Heads : Real_Array;
+      Time  : Real;
       Links : Link_State_Array) return Boolean
    is
       All_Hold, Group, Value : Boolean := True;
@@ -307,6 +315,7 @@ is
           then Set.Rules (R).Then_Actions.all
           else Set.Rules (R).Else_Actions.all);
       --  True when a rule other than I beats action A of rule I.
+      function Beaten (A : Link_Action; I : Natural) return Boolean;
       function Beaten (A : Link_Action; I : Natural) return Boolean is
       begin
          for J in Set.Rules'Range loop
