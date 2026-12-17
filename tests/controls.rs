@@ -95,8 +95,7 @@ fn pressure_below_limit_leaves_link_open() {
 }
 
 #[test]
-fn oscillating_control_returns_no_convergence() {
-    // Closing on high pressure and opening on low pressure with overlapping limits.
+fn later_control_wins_and_a_repeat_changes_nothing() {
     let simple = [
         SimpleControl {
             action: act(0, LinkCommand::Setting(2.0)),
@@ -121,6 +120,45 @@ fn oscillating_control_returns_no_convergence() {
     // Both hold: the later control wins, and a second pass changes nothing.
     assert!((links[0].setting - 3.0).abs() <= 0.0);
     assert!(!controls.apply_pressure(&[50.0], &mut links).unwrap());
+}
+
+#[test]
+fn controls_that_keep_switching_return_no_convergence() {
+    // Test law h = q: the head is 49.995 with two open pipes and 49.99 with one, so
+    // each solve switches the second pipe again.
+    let trigger = |cmp| Trigger::Head {
+        node: 0,
+        cmp,
+        value: 49.992,
+    };
+    let simple = [
+        SimpleControl {
+            action: act(1, LinkCommand::Close),
+            trigger: trigger(Cmp::Above),
+        },
+        SimpleControl {
+            action: act(1, LinkCommand::Open),
+            trigger: trigger(Cmp::Below),
+        },
+    ];
+    let controls = Controls::new(&J, &F, 2, &simple, &[]).unwrap();
+    let mut pipes = [pipe(), pipe()];
+    let mut links = [ON; 2];
+    let (mut work, mut heads, mut flows) = (vec![0.0; work_len(1, 2)], [0.0; 1], [0.0; 2]);
+    let buffers = ControlBuffers {
+        links: &mut links,
+        work: &mut work,
+        heads: &mut heads,
+        flows: &mut flows,
+    };
+    let got = controls_solve(
+        &controls,
+        &mut pipes,
+        |_, q| Ok([q, 1.0]),
+        &Options::standard(),
+        buffers,
+    );
+    assert!(matches!(got, Err(Error::NoConvergence { .. })));
 }
 
 #[test]
@@ -224,8 +262,7 @@ fn else_action_applies_when_condition_is_false() {
 
 #[test]
 fn or_binds_tighter_than_and() {
-    // (false OR true) AND false is false; false OR (true AND false) is also false, but
-    // (true OR false) AND false differs from true OR (false AND false).
+    // (true OR false) AND false is false; true OR (false AND false) would be true.
     let p = [
         when(Join::And, 0.0),
         when(Join::Or, 100.0),

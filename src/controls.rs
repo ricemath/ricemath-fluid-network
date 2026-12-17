@@ -296,6 +296,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// let simple = [SimpleControl { action, trigger: Trigger::AtTime(0.0_f64) }];
     /// assert!(Controls::new(&[], &[], 1, &simple, &[]).is_err());
     /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`controls_solve`](crate::controls_solve): the related call.
     pub fn new(
         junctions: &'a [Junction<T>],
         fixed: &'a [FixedHead<T>],
@@ -440,6 +444,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// let controls = Controls::<f64>::new(&[], &[], 0, &[], &[]).unwrap();
     /// assert_eq!(controls.apply_time(None, 0.0, &mut []), Ok(false));
     /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`apply_pressure`](Self::apply_pressure): the related call.
     pub fn apply_time(
         &self,
         previous: Option<T>,
@@ -475,6 +483,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// let controls = Controls::<f64>::new(&[], &[], 0, &[], &[]).unwrap();
     /// assert_eq!(controls.apply_pressure(&[], &mut []), Ok(false));
     /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`apply_time`](Self::apply_time): the related call.
     pub fn apply_pressure(&self, heads: &[T], links: &mut [LinkState<T>]) -> Result<bool, Error> {
         self.check_heads(heads)?;
         self.check_links("links", links.len())?;
@@ -550,6 +562,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// let controls = Controls::<f64>::new(&[], &[], 0, &[], &[]).unwrap();
     /// assert_eq!(controls.apply_rules(&[], 0.0, &[], &mut []), Ok(false));
     /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`apply_time`](Self::apply_time): the related call.
     pub fn apply_rules(
         &self,
         heads: &[T],

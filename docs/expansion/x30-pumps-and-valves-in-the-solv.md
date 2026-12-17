@@ -1,6 +1,6 @@
 # X30: pumps and valves in the hydraulic solve
 
-Status of each item after a search of `src/` by name. Pure mechanics only: no design rule or limit of any
+Status of each item after a search of `src/` by name. Controls and rules have their own section below. Pure mechanics only: no design rule or limit of any
 standard is stated here. Pump curves and settings are caller inputs.
 
 ## Pumps and valves
@@ -42,6 +42,24 @@ standard is stated here. Pump curves and settings are caller inputs.
   forbid a function row to change. It goes to an oracle row, then a code row.
 - **mpmath reference values for FG93**: left out (offline run; fixtures come from `tools/oracle`). The existing
   `tests/demand.rs` replays the mpmath fixtures for `emitter_flow` and `pressure_demand`.
+
+## Controls and rules
+
+All in `src/controls.rs`; tests in `tests/controls.rs`. A link is a number into the caller's `LinkState`
+(status and setting). Source of the semantics: EPANET 2 Users Manual, EPA/600/R-00/057, written from memory
+(`read: none`, no locator; the run had no network). No numeric reference values apply: the expected values
+of the tests follow from the rule semantics. Rules of this crate, to check against the manual: strict
+"above" and "below", `OR` before `AND`, no priority is lowest, equal priority goes to the first rule.
+
+- **controls** (simple: pressure, head or tank level, time): built. `Controls::apply_pressure`,
+  `Controls::apply_time`, and `controls_solve`, which solves again until no link changes.
+- **rules** (IF / THEN / ELSE with priority): built. `Controls::apply_rules`, called between time steps.
+- **link status in the solve**: built for pipes (`controls_solve` sets `Pipe::open`).
+- **pump and valve settings**: built as states only. A pump speed (`pump_gain`) or a loss coefficient
+  (`minor_loss`) is read by the caller; `gga_solve` holds no pumps or valves (see above).
+- **control hooks inside `eps_run`**: left out. `eps_run` has no step callback; the caller runs the steps.
+- **clock-time triggers**: left out. The crate has no start clock time; use the simulation time.
+- **rule premises on flow, demand, tank fill or drain time**: left out. The task does not name them.
 
 ## Continuation
 
