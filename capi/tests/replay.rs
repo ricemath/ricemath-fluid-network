@@ -573,7 +573,9 @@ fn struct_and_array_rows_match_the_core_in_f64_and_f32() {
 /// Reason of the six functions with `tests/data` rows.
 const SMOKE: &str =
     "tests/data rows replayed through the C header in f64 and f32 by capi/tests/smoke.c";
-const EXCLUDED: [(&str, &str); 10] = [
+const CONTROLS: &str =
+    "no fixture row; capi/tests/controls.rs compares the tagged-record calls with Rust";
+const EXCLUDED: [(&str, &str); 13] = [
     ("pump_flow_at_head", SMOKE),
     ("tank_fill_time", SMOKE),
     ("curve_tank_volume", SMOKE),
@@ -596,6 +598,9 @@ const EXCLUDED: [(&str, &str); 10] = [
         "eps_run",
         "row value is one entry of a multi-step run; needs model, buffer and pattern decoding",
     ),
+    ("controls_apply_time", CONTROLS),
+    ("controls_apply_pressure", CONTROLS),
+    ("controls_apply_rules", CONTROLS),
 ];
 
 #[test]
