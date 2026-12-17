@@ -124,7 +124,7 @@ fn one_step(level: f64, dt: f64, curve: &[[f64; 2]], trap: bool) -> Result<f64, 
         steps: 1,
     };
     let options = Options {
-        accuracy: 1e-12,
+        tolerance: 1e-12,
         max_iterations: 100,
         ..Options::standard()
     };

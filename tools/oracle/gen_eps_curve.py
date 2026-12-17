@@ -10,7 +10,7 @@ import platform
 from importlib.metadata import version
 from itertools import pairwise
 
-from formulas import hazen_williams_resistance
+from formulas import HW_N, hazen_williams_resistance
 from mpmath import mp, mpf
 
 CURVE = ((0.0, 0.0), (2.0, 10.0), (3.0, 30.0), (6.0, 45.0))
@@ -30,7 +30,7 @@ def inflow(level: mpf) -> mpf:
     """Return the flow into the tank through the two pipes in series."""
     total = 2 * hazen_williams_resistance(mpf(LENGTH), mpf(DIAMETER), mpf(ROUGHNESS))
     drop = mpf(RESERVOIR) - mpf(ELEVATION) - level
-    return mp.sign(drop) * (abs(drop) / total) ** (1 / mpf("1.852"))
+    return mp.sign(drop) * (abs(drop) / total) ** (1 / HW_N)
 
 
 def step(level: mpf, q: mpf, dt: mpf) -> mpf:
@@ -50,7 +50,7 @@ def main() -> None:
               f"python {platform.python_version()}; mpmath {version('mpmath')} at 60 digits"),
              "# args: initial level (m), step (s)",
              "level\tdt\teuler\ttrapezoidal"]
-    for start, dt in ((1.5, 100.0), (2.5, 200.0), (1.9, 60.0), (4.0, 300.0)):
+    for start, dt in ((1.5, 100.0), (2.5, 100.0), (1.9, 60.0), (4.0, 50.0)):
         level, span = mpf(start), mpf(dt)
         first = inflow(level)
         euler = step(level, first, span)

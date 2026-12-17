@@ -142,7 +142,10 @@ fn check_network<T: Float>(model: &EpsModel<'_, T>) -> Result<(), Error> {
 }
 
 /// The input rules of the model and the options, in the order of the module doc.
-fn check_model<T: Float>(model: &EpsModel<'_, T>, options: &Options<T>) -> Result<(), Error> {
+pub(crate) fn check_model<T: Float>(
+    model: &EpsModel<'_, T>,
+    options: &Options<T>,
+) -> Result<(), Error> {
     if !model.tanks.iter().all(|t| t.check().is_ok()) {
         return Err(invalid("tanks", "each tank must pass Tank::check"));
     }
@@ -160,7 +163,7 @@ fn check_model<T: Float>(model: &EpsModel<'_, T>, options: &Options<T>) -> Resul
 }
 
 /// The buffer and result lengths, by field name.
-fn check_lengths<T: Float>(
+pub(crate) fn check_lengths<T: Float>(
     model: &EpsModel<'_, T>,
     buffers: &EpsBuffers<'_, T>,
     results: &EpsResults<'_, T>,
