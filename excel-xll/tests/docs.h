@@ -1,4 +1,7 @@
-/* Included by harness.c so the fixed gate checks the document too. */
+/* Included only by harness.c, so the fixed gate checks the document too. It uses the
+ * harness names, registration counts and invoke functions declared before the include. */
+#ifndef FLUIDNETWORK_XLL_TEST_DOCS_H
+#define FLUIDNETWORK_XLL_TEST_DOCS_H
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -106,3 +109,4 @@ static int docs_check(HMODULE dll) {
     if (ok) { (void)puts("XLL document: 33 function rows and example match"); }
     return ok;
 }
+#endif

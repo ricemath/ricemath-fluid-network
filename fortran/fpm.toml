@@ -1,0 +1,14 @@
+name = "ricemath_fluidnetwork"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+maintainer = "Kevin J. Rice"
+copyright = "Copyright (c) 2026 Kevin J. Rice"
+description = "Heads, flows, losses and tank levels of pipe networks (iso_c_binding interface)"
+
+[build]
+# The C library of this project and the system libraries that it needs.
+link = ["ricemath_fluid_network_capi", "dl", "pthread", "m"]
+
+[library]
+source-dir = "src"

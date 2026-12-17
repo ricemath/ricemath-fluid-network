@@ -465,6 +465,30 @@ R_LIBS="$r_tmp/lib" Rscript target/r/example.R | sed 's/ *$//' > target/r/exampl
 diff -u target/r/expected.txt target/r/example.txt
 rm -rf "$r_tmp"
 
+step "Fortran: the module is generated from the C header"
+python3 -I fortran/tools/gen.py --check
+step "Fortran: build the package, replay the fixtures, run the example of fortran/README.md"
+require_tool fpm
+# A conda install of gfortran has only the name with the target prefix.
+FC=$(command -v gfortran || command -v x86_64-conda-linux-gnu-gfortran) || fail "required tool gfortran is not installed"
+mkdir -p target/fortran
+f_tmp=$(mktemp -d)
+cp -R fortran/src fortran/test fortran/fpm.toml "$f_tmp/"
+mkdir "$f_tmp/lib" "$f_tmp/example"
+# Only the static library is in this folder, so the programs need no library path at run time.
+cp target/release/libricemath_fluid_network_capi.a "$f_tmp/lib/"
+awk '/^<!-- fortran example -->$/ { m = 1; next } m && /^```fortran$/ { b = 1; next } b && /^```$/ { exit } b { print }' fortran/README.md > "$f_tmp/example/readme.f90"
+awk '/^<!-- fortran example -->$/ { m = 1; next } m && /^```text$/ { b = 1; next } b && /^```$/ { exit } b { print }' fortran/README.md > target/fortran/expected.txt
+test -s "$f_tmp/example/readme.f90"
+test -s target/fortran/expected.txt
+f_flags=(--compiler "$FC" --flag "-Wall -fcheck=bounds" --link-flag "-L$f_tmp/lib")
+(cd "$f_tmp" && RICEMATH_FLUIDNETWORK_ROOT="$OLDPWD" nice -n 10 fpm test "${f_flags[@]}")
+(cd "$f_tmp" && nice -n 10 fpm run --example readme "${f_flags[@]}" > /dev/null)
+f_example=$(find "$f_tmp/build" -type f -name readme -perm -u+x | head -n 1)
+"$f_example" > target/fortran/example.txt
+diff -u target/fortran/expected.txt target/fortran/example.txt
+rm -rf "$f_tmp"
+
 step "Python: wheel build, install and replay"
 # The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.
 # The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
