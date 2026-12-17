@@ -4,6 +4,7 @@
 # Export bindings generated from _errors.ERRORS and _functions.PARAMETERS.
 import importlib
 
+from ._controls import CONTROLS
 from ._errors import ERRORS
 from ._errors import FluidNetworkError as FluidNetworkError
 from ._functions import FUNCTIONS
@@ -12,6 +13,12 @@ from ._native import LibraryNotFoundError as LibraryNotFoundError
 
 __version__ = LIB.rm_fluidnetwork_version().decode()
 
+controls_apply_time = CONTROLS["controls_apply_time"]
+controls_apply_time_f32 = CONTROLS["controls_apply_time_f32"]
+controls_apply_pressure = CONTROLS["controls_apply_pressure"]
+controls_apply_pressure_f32 = CONTROLS["controls_apply_pressure_f32"]
+controls_apply_rules = CONTROLS["controls_apply_rules"]
+controls_apply_rules_f32 = CONTROLS["controls_apply_rules_f32"]
 InvalidInputError = ERRORS[0]
 SingularError = ERRORS[1]
 NoConvergenceError = ERRORS[2]
@@ -117,6 +124,12 @@ __all__ = [
     "churchill_friction_factor_f32",
     "colebrook_friction_factor",
     "colebrook_friction_factor_f32",
+    "controls_apply_pressure",
+    "controls_apply_pressure_f32",
+    "controls_apply_rules",
+    "controls_apply_rules_f32",
+    "controls_apply_time",
+    "controls_apply_time_f32",
     "curve_tank_fill_time",
     "curve_tank_fill_time_f32",
     "curve_tank_level",
