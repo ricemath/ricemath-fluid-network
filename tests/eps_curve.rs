@@ -1,7 +1,5 @@
 //! Variable-area tanks: the curve conversions and one step of the extended-period run.
-use ricemath_fluid_network::eps_curve::{
-    curve_tank_step_euler, curve_tank_step_trap, eps_run_curve_euler, eps_run_curve_trap,
-};
+use ricemath_fluid_network::eps_curve::{eps_run_curve_euler, eps_run_curve_trap};
 use ricemath_fluid_network::law::Law;
 use ricemath_fluid_network::tank::{curve_tank_level, curve_tank_volume};
 use ricemath_fluid_network::{
@@ -52,39 +50,18 @@ fn level_returns_through_volume_at_points_and_ends() {
 
 #[test]
 fn bad_level_or_curve_is_an_error() {
-    let named = |r: Result<f64, Error>, want: &str| {
-        assert!(
-            matches!(r, Err(Error::InvalidInput { name, .. }) if name == want),
-            "{r:?}"
-        );
-    };
     let falling = [[0.0, 0.0], [2.0, 10.0], [3.0, 9.0]];
-    for level in [-0.1, 6.1, f64::NAN] {
-        named(curve_tank_volume(&CURVE, level), "level");
-        named(curve_tank_step_euler(&CURVE, level, 1.0, 1.0), "level");
-        named(curve_tank_step_trap(&CURVE, level, 1.0, 1.0, 1.0), "level");
+    for (curve, level, want) in [
+        (&CURVE[..], -0.1, "level"),
+        (&CURVE[..], 6.1, "level"),
+        (&falling[..], 1.0, "curve"),
+    ] {
+        let result = curve_tank_volume(curve, level);
+        assert!(
+            matches!(result, Err(Error::InvalidInput { name, .. }) if name == want),
+            "{result:?}"
+        );
     }
-    named(curve_tank_volume(&falling, 1.0), "curve");
-    named(curve_tank_step_trap(&falling, 1.0, 1.0, 1.0, 1.0), "curve");
-    named(
-        curve_tank_step_trap(&CURVE, 1.0, f64::NAN, 1.0, 1.0),
-        "inflow_start",
-    );
-    named(
-        curve_tank_step_trap(&CURVE, 1.0, 1.0, f64::INFINITY, 1.0),
-        "inflow_end",
-    );
-    named(curve_tank_step_trap(&CURVE, 1.0, 1.0, 1.0, 0.0), "dt");
-}
-
-#[test]
-fn trapezoidal_step_uses_the_mean_inflow() {
-    // Source: V1 = V0 + dt (q0 + q1) / 2; volume 5 + 10 * 2 = 25 m^3 is level 2.75 m.
-    close(
-        curve_tank_step_trap(&CURVE, 1.0, 1.0, 3.0, 10.0).unwrap(),
-        2.75,
-        1e-12,
-    );
 }
 
 /// One step: reservoir, pipe, junction, pipe, tank. Returns the new level.

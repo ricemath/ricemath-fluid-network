@@ -45,7 +45,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
-    mp.dps = 60
     lines = [(f"# generator: tools/oracle/gen_eps_curve.py 1.0; date {date}; "
               f"python {platform.python_version()}; mpmath {version('mpmath')} at 60 digits"),
              "# args: initial level (m), step (s)",

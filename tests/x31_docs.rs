@@ -8,8 +8,6 @@ fn x31_doc_lists_every_function() {
         "curve_tank_level",
         "curve_tank_fill_time",
         "curve_tank_step",
-        "curve_tank_step_euler",
-        "curve_tank_step_trap",
         "eps_run_curve_euler",
         "eps_run_curve_trap",
     ] {

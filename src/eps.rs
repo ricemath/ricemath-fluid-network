@@ -68,7 +68,7 @@ use crate::float::Float;
 use crate::gga::gga_solve;
 use crate::law::{Law, pipe_loss};
 use crate::model::{FixedHead, Junction, Network, Options, Pipe, Tank, work_len};
-use crate::tank::{pattern_factor, tank_step};
+use crate::tank::{curve_tank_step, pattern_factor, tank_step};
 
 /// The model of an extended-period run (m, m^3/s, s).
 #[derive(Clone, Copy, Debug)]
@@ -142,7 +142,7 @@ fn check_network<T: Float>(model: &EpsModel<'_, T>) -> Result<(), Error> {
 }
 
 /// The input rules of the model and the options, in the order of the module doc.
-pub(crate) fn check_model<T: Float>(
+fn check_model<T: Float>(
     model: &EpsModel<'_, T>,
     options: &Options<T>,
 ) -> Result<(), Error> {
@@ -163,7 +163,7 @@ pub(crate) fn check_model<T: Float>(
 }
 
 /// The buffer and result lengths, by field name.
-pub(crate) fn check_lengths<T: Float>(
+fn check_lengths<T: Float>(
     model: &EpsModel<'_, T>,
     buffers: &EpsBuffers<'_, T>,
     results: &EpsResults<'_, T>,
