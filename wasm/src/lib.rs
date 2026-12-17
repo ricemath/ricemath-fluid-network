@@ -348,6 +348,33 @@ mod tests {
         let (mut ji,mut ri) = ([""],[""]); let (mut jt,mut rt)=([j[0]],[fixed[0]]); let options=fluid::inp_read::<T>(text,&mut fluid::InpTables { junction_ids:&mut ji,junctions:&mut jt,reservoir_ids:&mut ri,reservoirs:&mut rt,tank_ids:&mut [],tanks:&mut [],pipe_ids:&mut [],pipes:&mut [] }).unwrap();
         let mut args=vec![integer(bytes.len())]; args.extend(bytes); args.extend([1.0,1.0,0.0,0.0]); check::<T>("inp_read",&args,vec![integer(ji[0].as_ptr() as usize-text.as_ptr() as usize),integer(ji[0].len()),jt[0].elevation.to_f64(),jt[0].demand.to_f64(),integer(ri[0].as_ptr() as usize-text.as_ptr() as usize),integer(ri[0].len()),rt[0].head.to_f64(),f64::from(options.units as u8),f64::from(options.headloss as u8)]);
     }
+    fn controls_cases<T: Float>() {
+        // Given tagged records for controls and rules, when called, then the result equals the Rust call.
+        let f = T::from_f64;
+        let (s1, s2) = ([0.0,1.0,0.0,0.0,0.0,0.0,30.0], [1.0,2.0,5.0,2.0,0.0,0.0,10.0]); let rule_raw = [1.0,3.0,1.0,1.0,0.0,0.0,3.0,0.0,1.0,0.0,1.0,1.0,0.0];
+        let head = [vec![1.0,0.0,1.0,50.0,14.0],s1.to_vec(),s2.to_vec(),vec![13.0],rule_raw.to_vec()].concat(); let links = [1.0,1.0,1.0,2.0];
+        let (j, fx) = ([fluid::Junction { elevation: T::ZERO, demand: T::ZERO }], [fluid::FixedHead { head: f(50.0) }]);
+        let simple = [fluid::SimpleControl { action: fluid::LinkAction { link: 0, command: fluid::LinkCommand::Close }, trigger: fluid::Trigger::Pressure { node: 0, cmp: fluid::Cmp::Above, value: f(30.0) } },
+            fluid::SimpleControl { action: fluid::LinkAction { link: 1, command: fluid::LinkCommand::Setting(f(5.0)) }, trigger: fluid::Trigger::AtTime(f(10.0)) }];
+        let premise = [fluid::Premise { join: fluid::Join::And, condition: fluid::Condition::Status { link: 0, open: true } }]; let then = [fluid::LinkAction { link: 1, command: fluid::LinkCommand::Close }];
+        let rules = [fluid::Rule { premises: &premise, then_actions: &then, else_actions: &[], priority: Some(3) }];
+        let controls = fluid::Controls::new(&j, &fx, 2, &simple, &rules).unwrap();
+        let fresh = || [fluid::LinkState { open: true, setting: T::ONE }, fluid::LinkState { open: true, setting: T::TWO }];
+        let expect = |changed: bool, s: &[fluid::LinkState<T>]| { let mut v = vec![f64::from(u8::from(changed))]; for l in s { v.extend([f64::from(u8::from(l.open)), l.setting.to_f64()]); } v };
+        let mut s = fresh(); let changed = controls.apply_time(Some(f(5.0)), f(10.0), &mut s).unwrap(); assert!(changed);
+        check::<T>("controls_apply_time", &[head.clone(), vec![5.0,1.0,10.0], links.to_vec()].concat(), expect(changed, &s));
+        let mut s = fresh(); let changed = controls.apply_pressure(&[f(40.0)], &mut s).unwrap(); assert!(changed);
+        check::<T>("controls_apply_pressure", &[head.clone(), vec![1.0,40.0], links.to_vec()].concat(), expect(changed, &s));
+        let (cur, mut next) = (fresh(), fresh()); let changed = controls.apply_rules(&[f(40.0)], T::ZERO, &cur, &mut next).unwrap(); assert!(changed);
+        check::<T>("controls_apply_rules", &[head, vec![1.0,40.0,0.0], links.to_vec()].concat(), expect(changed, &next));
+    }
+    #[test] fn given_controls_records_when_called_then_agree_with_rust_f64() { controls_cases::<f64>(); }
+    #[test] fn given_controls_records_when_called_then_agree_with_rust_f32() { controls_cases::<f32>(); }
+    #[test] fn given_bad_control_records_when_called_then_status_100() {
+        let number = u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes() == b"controls_apply_pressure").unwrap()).unwrap();
+        STATE.with(|s| s.borrow_mut().args = vec![0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0]); assert_eq!(rm_fluidnetwork_wasm_call(number), 100);
+        STATE.with(|s| s.borrow_mut().args = vec![0.0,0.0,0.0,0.0,0.0,1.0]); assert_eq!(rm_fluidnetwork_wasm_call(number), 100);
+    }
     #[test] fn given_all_functions_when_called_then_core_bits_f64() { cases::<f64>(); }
     #[test] fn given_all_functions_when_called_then_core_bits_f32() { cases::<f32>(); }
     #[test] fn given_bad_calls_when_run_then_empty_results_and_status_100() {
