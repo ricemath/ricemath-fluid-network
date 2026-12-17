@@ -542,8 +542,13 @@ fn note_event<T: Float>(
     let Some(time) = hit? else {
         return Ok(best);
     };
-    let keep = best.is_some_and(|(old, _)| !(time < old));
-    if keep { Ok(best) } else { Ok(Some((time, target))) }
+    let keep = best
+        .is_some_and(|(old, _)| !matches!(time.partial_cmp(&old), Some(core::cmp::Ordering::Less)));
+    if keep {
+        Ok(best)
+    } else {
+        Ok(Some((time, target)))
+    }
 }
 
 /// Soonest full, empty or control event under constant `inflow`.
@@ -763,7 +768,11 @@ pub fn tank_event_step_vol<T: Float>(
         _ => dt,
     };
     let new = match hit {
-        Some((time, event_level)) if !(time > used) => event_level,
+        Some((time, event_level))
+            if !matches!(time.partial_cmp(&used), Some(core::cmp::Ordering::Greater)) =>
+        {
+            event_level
+        }
         _ => advance_level(tank, curve, level, inflow, used)?,
     };
     Ok((used, new))
