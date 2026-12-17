@@ -425,7 +425,7 @@ func (c *Controls[T]) ApplyRules(heads []T, time T, links, next []LinkState[T]) 
 		for _, a := range c.chosen(r, heads, time, links) {
 			beaten := false
 			for j, o := range c.rules {
-				if !o.higherThan(r) && !(o.samePriority(r) && j < i) {
+				if wins := o.higherThan(r) || (o.samePriority(r) && j < i); !wins {
 					continue
 				}
 				for _, b := range c.chosen(o, heads, time, links) {
