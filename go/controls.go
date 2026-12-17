@@ -17,10 +17,7 @@ func cmpHolds[T Float](c Cmp, value, limit T) bool {
 }
 
 // LinkState is the status (Open) and the setting (finite, not less than 0) of a link.
-type LinkState[T Float] struct {
-	Open    bool
-	Setting T
-}
+type LinkState[T Float] struct{ Open bool; Setting T }
 
 // CommandKind selects what a LinkCommand does: open, close, or set the setting.
 type CommandKind int
