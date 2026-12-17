@@ -47,7 +47,9 @@ fn pairs<T: Float>(s: &[fluid::LinkState<T>]) -> Vec<T> {
 }
 
 /// Calls `check` with the Rust `Controls` that the records of [`records`] describe.
-fn with_controls<T: Float, R>(check: impl FnOnce(&fluid::Controls<'_, T>) -> R) -> R {
+fn with_controls<T: Float, R>(
+    check: impl FnOnce(&fluid::Controls<'_, T>) -> Result<R, fluid::Error>,
+) -> Result<R, fluid::Error> {
     let f = T::from_f64;
     let junctions = [fluid::Junction {
         elevation: T::ZERO,
@@ -91,11 +93,11 @@ fn with_controls<T: Float, R>(check: impl FnOnce(&fluid::Controls<'_, T>) -> R) 
         else_actions: &[],
         priority: Some(3),
     }];
-    let controls = fluid::Controls::new(&junctions, &heads_fixed, 2, &simple, &rule).unwrap();
+    let controls = fluid::Controls::new(&junctions, &heads_fixed, 2, &simple, &rule)?;
     check(&controls)
 }
 
-fn slot(scratch: &[u8]) -> capi::RmSlice {
+fn slot(scratch: &[u8]) -> capi::RmSlice<u8> {
     capi::RmSlice {
         data: scratch.as_ptr().cast_mut(),
         len: scratch.len(),
@@ -116,7 +118,7 @@ macro_rules! controls_tests {
                 let r = records::<T>();
                 let mut expected = fresh::<T>();
                 let changed =
-                    with_controls(|c| c.apply_time(Some(f(5.0)), f(10.0), &mut expected).unwrap());
+                    with_controls(|c| c.apply_time(Some(f(5.0)), f(10.0), &mut expected)).unwrap();
                 let scratch = vec![0_u8; 4096];
                 let (mut out, mut detail) = (9_usize, capi::RmFluidnetworkErrorDetail::default());
                 let mut links = pairs(&fresh::<T>());
@@ -153,7 +155,7 @@ macro_rules! controls_tests {
                 let r = records::<T>();
                 let mut expected = fresh::<T>();
                 let changed =
-                    with_controls(|c| c.apply_pressure(&[f(40.0)], &mut expected).unwrap());
+                    with_controls(|c| c.apply_pressure(&[f(40.0)], &mut expected)).unwrap();
                 let scratch = vec![0_u8; 4096];
                 let (mut out, mut detail) = (9_usize, capi::RmFluidnetworkErrorDetail::default());
                 let (mut links, heads) = (pairs(&fresh::<T>()), [f(40.0)]);
@@ -188,10 +190,9 @@ macro_rules! controls_tests {
                 let f = <T as Float>::from_f64;
                 let r = records::<T>();
                 let (current, mut next) = (fresh::<T>(), fresh::<T>());
-                let changed = with_controls(|c| {
-                    c.apply_rules(&[f(40.0)], T::ZERO, &current, &mut next)
-                        .unwrap()
-                });
+                let changed =
+                    with_controls(|c| c.apply_rules(&[f(40.0)], T::ZERO, &current, &mut next))
+                        .unwrap();
                 let scratch = vec![0_u8; 4096];
                 let (mut out, mut detail) = (9_usize, capi::RmFluidnetworkErrorDetail::default());
                 let (cur, mut got, heads) = (pairs(&current), pairs(&fresh::<T>()), [f(40.0)]);
