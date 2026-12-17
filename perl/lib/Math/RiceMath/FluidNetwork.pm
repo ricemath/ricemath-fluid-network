@@ -94,6 +94,9 @@ our @EXPORT_OK; use Math::RiceMath::FluidNetwork::FFI (); my @functions = (
     [ tank_fill_time => 'tank level inflow', 'scalar' ], [ curve_tank_fill_time => 'curve level inflow', 'scalar' ],
     [ curve_tank_step => 'curve level inflow dt', 'scalar' ],
     [ eps_run => 'model options buffers results', 'eps' ],
+    [ controls_apply_time => 'elevations fixed simple rules previous has_previous time links', 'controls' ],
+    [ controls_apply_pressure => 'elevations fixed simple rules heads links', 'controls' ],
+    [ controls_apply_rules => 'elevations fixed simple rules heads time links next', 'controls' ],
 );
 for my $row (@functions) {
     for my $single ( 0, 1 ) {
