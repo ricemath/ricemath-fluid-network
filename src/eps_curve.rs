@@ -291,7 +291,7 @@ fn run<T: Float>(
 /// eps_run_curve_euler(&model, &[&curve], &Options::standard(),
 ///     EpsBuffers { work: &mut work, junctions: &mut step, fixed: &mut fixed },
 ///     EpsResults { heads: &mut heads, flows: &mut flows, levels: &mut levels }).unwrap();
-/// assert!((levels[1] - 2.5).abs() < 1e-9);
+/// assert!((levels[1] - 2.5_f64).abs() < 1e-9);
 /// ```
 ///
 /// # See also
@@ -344,7 +344,7 @@ pub fn eps_run_curve_euler<T: Float>(
 /// eps_run_curve_trap(&model, &[&curve], &Options::standard(),
 ///     EpsBuffers { work: &mut work, junctions: &mut step, fixed: &mut fixed },
 ///     EpsResults { heads: &mut heads, flows: &mut flows, levels: &mut levels }).unwrap();
-/// assert!((levels[1] - 2.5).abs() < 1e-9);
+/// assert!((levels[1] - 2.5_f64).abs() < 1e-9);
 /// ```
 ///
 /// # See also
