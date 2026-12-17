@@ -85,4 +85,16 @@ is
    Within_Reason       : aliased constant String := "must be within the curve";
    Shutoff_Reason      : aliased constant String :=
      "head is at or above pump shutoff";
+   Simple_Name         : aliased constant String := "simple";
+   Rules_Name          : aliased constant String := "rules";
+   Links_Name          : aliased constant String := "links";
+   Previous_Name       : aliased constant String := "previous";
+   Link_Reason         : aliased constant String := "link does not exist";
+   Node_Reason         : aliased constant String :=
+     "node does not exist, or has no pressure";
+   Premise_Reason      : aliased constant String := "a rule needs a premise";
+   Head_Count_Reason   : aliased constant String :=
+     "one head per junction is needed";
+   Link_Count_Reason   : aliased constant String :=
+     "one state per link is needed";
 end Ricemath_Fluid_Network_Texts;
