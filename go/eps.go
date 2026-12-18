@@ -106,28 +106,82 @@ func prepareEpsStep[T Float](m *EpsModel[T], b EpsBuffers[T], level []T, counter
 	return nil
 }
 
-func advanceEpsTanks[T Float](m *EpsModel[T], old, next, flows []T) error {
-	for i := range m.Tanks {
-		node := len(m.Junctions) + len(m.Reservoirs) + i
-		inflow := T(0)
-		for k, p := range m.Pipes {
-			if p.End == node {
-				inflow += flows[k]
-			}
-			if p.Start == node {
-				inflow -= flows[k]
-			}
+func epsNetInflow[T Float](m *EpsModel[T], flows []T, i int) (T, error) {
+	node := len(m.Junctions) + len(m.Reservoirs) + i
+	inflow := T(0)
+	for k, p := range m.Pipes {
+		if p.End == node {
+			inflow += flows[k]
 		}
-		inflow, err := scalarValue(inflow)
+		if p.Start == node {
+			inflow -= flows[k]
+		}
+	}
+	return scalarValue(inflow)
+}
+
+// epsLevelStep moves one tank: cylindrical when curve is empty, else by its curve within the level limits.
+func epsLevelStep[T Float](tank *Tank[T], curve [][2]T, level, inflow, dt T) (T, error) {
+	if len(curve) == 0 {
+		return TankStep(tank, level, inflow, dt)
+	}
+	next, err := CurveTankStep(curve, level, inflow, dt)
+	if err != nil {
+		return 0, err
+	}
+	return clampLevel(next, tank.MinLevel, tank.MaxLevel), nil
+}
+
+// advanceEpsTanks writes next from old; a non-nil endFlows gives the trapezoidal mean inflow.
+func advanceEpsTanks[T Float](m *EpsModel[T], curves [][][2]T, old, next, flows, endFlows []T) error {
+	for i := range m.Tanks {
+		inflow, err := epsNetInflow(m, flows, i)
 		if err != nil {
 			return err
 		}
-		next[i], err = TankStep(&m.Tanks[i], old[i], inflow, m.HydraulicStep)
+		if endFlows != nil {
+			end, err := epsNetInflow(m, endFlows, i)
+			if err != nil {
+				return err
+			}
+			inflow = T(0.5*inflow) + T(0.5*end)
+		}
+		curve := [][2]T(nil)
+		if i < len(curves) {
+			curve = curves[i]
+		}
+		next[i], err = epsLevelStep(&m.Tanks[i], curve, old[i], inflow, m.HydraulicStep)
 		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func checkEpsCurves[T Float](tanks []Tank[T], curves [][][2]T) error {
+	fits := len(curves) == len(tanks)
+	for i := 0; fits && i < len(tanks); i++ {
+		if len(curves[i]) == 0 {
+			continue
+		}
+		_, lo := CurveTankVolume(curves[i], tanks[i].MinLevel)
+		_, hi := CurveTankVolume(curves[i], tanks[i].MaxLevel)
+		fits = lo == nil && hi == nil
+	}
+	if !fits {
+		return &InvalidInputError{"curves", "needs one per tank, empty or valid over its level limits"}
+	}
+	return nil
+}
+
+func epsSolveAt[T Float](m *EpsModel[T], o *Options[T], b EpsBuffers[T], level, work, heads, flows []T, counter T) error {
+	if err := prepareEpsStep(m, b, level, counter); err != nil {
+		return err
+	}
+	net := Network[T]{b.Junctions, b.Fixed, m.Pipes}
+	loss := func(k int, q T) ([2]T, error) { return PipeLoss(m.Law, &m.Pipes[k], q) }
+	_, err := GgaSolve(&net, loss, o, work, heads, flows)
+	return err
 }
 
 // EpsRun solves demands = base*pattern(dt*counter) at each fixed hydraulic step,
