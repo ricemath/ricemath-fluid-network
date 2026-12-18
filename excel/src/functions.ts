@@ -338,3 +338,24 @@ export const curve_tank_step = (curve: Range, level: number, inflow: number, dt:
  * @returns Column of heads m, flows m^3/s, levels m in step order. */
 export const eps_run = (model: Range, options: Range, buffers: Range, results: Range): Range =>
   call(() => column(engine().f64.epsRun(model, options, buffers, results)));
+/** Convert an input length unit to SI.
+ * @customfunction INP_LENGTH_FACTOR
+ * @param units Integer 0..9: CFS,GPM,MGD,IMGD,AFD,LPS,LPM,MLD,CMH,CMD, dimensionless.
+ * @returns m per input length unit. */
+export const inp_length_factor = (units: number): number =>
+  call(() => engine().f64.inpLengthFactor(count(units, "units")));
+/** Convert an input pipe diameter unit to SI.
+ * @customfunction INP_DIAMETER_FACTOR
+ * @param units Integer 0..9: CFS,GPM,MGD,IMGD,AFD,LPS,LPM,MLD,CMH,CMD, dimensionless.
+ * @returns m per input diameter unit. */
+export const inp_diameter_factor = (units: number): number =>
+  call(() => engine().f64.inpDiameterFactor(count(units, "units")));
+/** Read the times section of input text.
+ * @customfunction INP_TIMES_READ
+ * @param text Input text in file units; the times section.
+ * @returns One row [duration, hydraulic step, pattern step], s. */
+export const inp_times_read = (text: string): Range =>
+  call(() => {
+    const t = engine().f64.inpTimesRead(Array.from(new TextEncoder().encode(text)));
+    return [[t.duration, t.hydraulicStep, t.patternStep]];
+  });
