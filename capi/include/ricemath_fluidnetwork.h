@@ -187,6 +187,12 @@ int32_t rm_fluidnetwork_inp_diameter_factor_f32(int32_t units, float *out, RmFlu
 int32_t rm_fluidnetwork_inp_convert_si_f32(int32_t units, RmInpTables_f32 tables, RmFluidnetworkErrorDetail *detail);
 /* Write the six core sections as text; `written` gets the byte count. */ int32_t rm_fluidnetwork_inp_write(RmInpOptions options, RmInpTables tables, uint8_t *out, size_t out_len, size_t *written, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_inp_write_f32(RmInpOptions options, RmInpTables_f32 tables, uint8_t *out, size_t out_len, size_t *written, RmFluidnetworkErrorDetail *detail);
+/* Hazen-Williams loss in the rounded form and derivative. */ int32_t rm_fluidnetwork_hazen_williams_loss_rhw(double q, double length, double diameter, double c, double (*out)[2], RmFluidnetworkErrorDetail *detail);
+int32_t rm_fluidnetwork_hazen_williams_loss_rhw_f32(float q, float length, float diameter, float c, float (*out)[2], RmFluidnetworkErrorDetail *detail);
+/* Darcy-Weisbach loss with Colebrook-White and derivative. */ int32_t rm_fluidnetwork_darcy_weisbach_loss_cw(double q, double length, double diameter, double roughness, double viscosity, double (*out)[2], RmFluidnetworkErrorDetail *detail);
+int32_t rm_fluidnetwork_darcy_weisbach_loss_cw_f32(float q, float length, float diameter, float roughness, float viscosity, float (*out)[2], RmFluidnetworkErrorDetail *detail);
+/* Sparse PCG solve of A x = b (CSR, SPD, Jacobi); n is the length of b and x; work holds 4 n values at least; x and work may change on failure; out gets the iterations. */ int32_t rm_fluidnetwork_sparse_pcg_solve(const size_t *row_ptr, size_t row_ptr_len, const size_t *col, const double *val, size_t nnz, const double *b, size_t n, double *x, double *work, size_t work_len, double tol, size_t max_iter, size_t *out, RmFluidnetworkErrorDetail *detail);
+int32_t rm_fluidnetwork_sparse_pcg_solve_f32(const size_t *row_ptr, size_t row_ptr_len, const size_t *col, const float *val, size_t nnz, const float *b, size_t n, float *x, float *work, size_t work_len, float tol, size_t max_iter, size_t *out, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_error_kind(int32_t code);
 const char *rm_fluidnetwork_error_kind_name(int32_t code);
 const char *rm_fluidnetwork_version(void);
