@@ -4,7 +4,7 @@ use ricemath_fluid_network::{self as fluid, quality, tank_event};
 use ricemath_fluid_network_capi as c;
 
 macro_rules! agree {
-    ($name:ident, $t:ty, $s:expr, $bulk:ident, $mix:ident, $fifo:ident, $lifo:ident, $cmix:ident, $lag:ident, $trav:ident, $wall:ident, $tev:ident, $cev:ident, $step:ident) => {
+    ($name:ident, $events:ident, $t:ty, $s:expr, $bulk:ident, $mix:ident, $fifo:ident, $lifo:ident, $cmix:ident, $lag:ident, $trav:ident, $wall:ident, $tev:ident, $cev:ident, $step:ident) => {
         #[test]
         fn $name() {
             let tol: $t = $s;
@@ -13,6 +13,7 @@ macro_rules! agree {
             let mut o: $t = 0.0;
             let op = &raw mut o;
             let (v, cn): ([$t; 3], [$t; 3]) = ([1.0, 2.0, 3.0], [4.0, 1.0, 2.0]);
+            // SAFETY: every pointer is valid, aligned and sized as each call states; null is allowed for detail.
             unsafe {
                 assert_eq!(c::$bulk(8.0, 0.1, 3.0, op, null_mut()), 0);
                 near(o, quality::bulk_decay(k(8.0), 0.1, 3.0).unwrap());
@@ -46,22 +47,32 @@ macro_rules! agree {
                     6
                 );
             }
+        }
+        #[test]
+        fn $events() {
+            let tol: $t = $s;
+            let k = |x: f64| -> $t { <$t as fluid::Float>::from_f64(x) };
+            let near = |a: $t, b: $t| assert!((a - b).abs() <= tol * (1.0 + b.abs()), "{a} vs {b}");
+            let mut o: $t = 0.0;
+            let op = &raw mut o;
+            let [e, i, lo, hi, d]: [$t; 5] = [0.0, 1.0, 0.0, 5.0, 4.0];
             let tank = fluid::Tank {
-                elevation: k(0.0),
-                init_level: 1.0,
-                min_level: 0.0,
-                max_level: 5.0,
-                diameter: 4.0,
+                elevation: e,
+                init_level: i,
+                min_level: lo,
+                max_level: hi,
+                diameter: d,
             };
             let ct = c::RmTank {
-                elevation: k(0.0),
-                init_level: 1.0,
-                min_level: 0.0,
-                max_level: 5.0,
-                diameter: 4.0,
+                elevation: e,
+                init_level: i,
+                min_level: lo,
+                max_level: hi,
+                diameter: d,
             };
             let curve = [[k(0.0), 0.0], [2.0, 10.0], [4.0, 30.0]];
             let mut p: [$t; 2] = [0.0; 2];
+            // SAFETY: tank, curve and output pointers are valid, aligned and sized as each call states.
             unsafe {
                 assert_eq!(c::$tev(&ct, 1.0, 3.0, 0.5, &raw mut p, null_mut()), 0);
                 let e = tank_event::tank_event_time_lin(&tank, 1.0, 3.0, 0.5)
@@ -97,6 +108,7 @@ macro_rules! agree {
 
 agree!(
     x31_c_agrees_f64,
+    x31_c_events_agree_f64,
     f64,
     1e-12,
     rm_fluidnetwork_bulk_decay,
@@ -113,6 +125,7 @@ agree!(
 );
 agree!(
     x31_c_agrees_f32,
+    x31_c_events_agree_f32,
     f32,
     1e-6,
     rm_fluidnetwork_bulk_decay_f32,
