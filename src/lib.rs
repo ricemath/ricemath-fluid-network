@@ -58,6 +58,7 @@ pub mod eps_curve;
 pub mod gga;
 pub mod headloss;
 pub mod inp;
+pub mod inp_sections;
 pub mod law;
 pub mod linalg;
 pub mod manning;
