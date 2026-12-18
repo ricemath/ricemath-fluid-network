@@ -7,7 +7,7 @@
 
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
-use ricemath_fluid_network::{Error, darcy, demand, headloss, manning, minor};
+use ricemath_fluid_network::{Error, darcy, demand, headloss, law_variants, manning, minor};
 
 /// The import name of this module.
 const MODULE: &str = "pyrmathfluidnetwork._native_pyo3";
@@ -269,6 +269,10 @@ bind! {
         one, f64, f32, [length, diameter, c];
     headloss::hazen_williams_loss, hazen_williams_loss, hazen_williams_loss_f32, pair, Pair64,
         Pair32, [q, length, diameter, c];
+    law_variants::hazen_williams_loss_rhw, hazen_williams_loss_rhw, hazen_williams_loss_rhw_f32,
+        pair, Pair64, Pair32, [q, length, diameter, c];
+    law_variants::darcy_weisbach_loss_cw, darcy_weisbach_loss_cw, darcy_weisbach_loss_cw_f32,
+        pair, Pair64, Pair32, [q, length, diameter, roughness, viscosity];
     manning::manning_loss, manning_loss, manning_loss_f32, pair, Pair64, Pair32,
         [q, length, diameter, n];
     minor::minor_loss, minor_loss, minor_loss_f32, pair, Pair64, Pair32, [q, diameter, k];

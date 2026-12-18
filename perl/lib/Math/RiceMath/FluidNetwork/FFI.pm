@@ -21,11 +21,14 @@ sub loader {
     record_class( 'Detail', sint32 => 'code', uint32 => 'set', uint64 => 'expected', uint64 => 'found',
         uint64 => 'index', double => 'expected_value', double => 'found_value',
         'string(32)' => 'field', 'string(128)' => 'reason' ); record_class( 'Counts', map { ( size_t => $_ ) } qw(junctions reservoirs tanks pipes) );
-    record_class( 'Parsed', sint32 => 'units', sint32 => 'headloss' );
+    record_class( 'Parsed', sint32 => 'units', sint32 => 'headloss' ); record_class( 'Text', opaque => 'data', size_t => 'len' );
     for my $type (qw(double float)) {
         record_class( "Junction$type", $type => 'elevation', $type => 'demand' ); record_class( "Fixed$type", $type => 'head' );
         record_class( "Tank$type", map { ( $type => $_ ) } qw(elevation init_level min_level max_level diameter) ); record_class( "Pipe$type", size_t => 'start', size_t => 'end',
             ( map { ( $type => $_ ) } qw(length diameter roughness minor_loss) ), sint32 => 'open', ( $ffi->sizeof('size_t') == 8 ? ( uint32 => '_pad' ) : () ) );
+        record_class( "InpTimes$type", map { ( $type => $_ ) } qw(duration hydraulic_step pattern_step) );
+        record_class( "InpPump$type", sint32 => 'found', ( map { ( opaque => "${_}_data", size_t => "${_}_len" ) } qw(id node1 node2 curve) ), sint32 => 'has_power', $type => 'power', $type => 'speed', ( $type eq 'float' ? ( uint32 => '_pad' ) : () ) );
+        record_class( "InpValve$type", sint32 => 'found', ( map { ( opaque => "${_}_data", size_t => "${_}_len" ) } qw(id node1 node2) ), $type => 'diameter', sint32 => 'kind', $type => 'setting', $type => 'minor_loss' );
         record_class( "Options$type", $type => 'tolerance', size_t => 'max_iterations' ); record_class( "Law$type", sint32 => 'kind', $type => 'viscosity' );
         record_class( "EpsModel$type", ( map { ( opaque => $_, size_t => "${_}_len" ) } qw(junctions reservoirs tanks pipes) ), sint32 => 'law_kind', $type => 'law_viscosity',
             opaque => 'pattern', size_t => 'pattern_len', $type => 'pattern_step', $type => 'hydraulic_step', size_t => 'steps' );
@@ -93,7 +96,7 @@ sub simple_args {
         } elsif ( ref $value eq 'ARRAY' ) {
             my $bytes = pack $pack, flat( @{$value} ); push @{$types}, 'opaque'; push @{$call}, buffer( $bytes, $keep );
             if ( $name =~ m{\A(?:pattern_factor|curve_tank)}msx ) { push @{$types}, 'size_t'; push @{$call}, scalar @{$value}; }
-        } else { push @{$types}, $name eq 'flow_unit_factor' ? 'sint32' : $type; push @{$call}, $value; }
+        } else { push @{$types}, $name =~ m{\A(?:flow_unit_factor|inp_(?:length|diameter)_factor)\z}msx ? 'sint32' : $type; push @{$call}, $value; }
     }
     return;
 }
@@ -183,11 +186,45 @@ sub pcg_call {
     @{$x} = unpack $pack, substr ${$xk}, 0, -1;
     return $out->[0];
 }
+sub text_of {
+    my ($text) = @_; return FFI::Platypus::Buffer::buffer_to_scalar( $text->data, $text->len );
+}
+sub section_call {
+    my ( $name, $single, @values ) = @_; my ( $api, $type, $pack ) = ( loader(), $single ? 'float' : 'double', $single ? 'f*' : 'd*' );
+    my ( @types, @call, @keep ); my $bytes = encode( 'UTF-8', shift @values ); my $detail = record_class('Detail')->new;
+    push @types, 'opaque', 'size_t'; push @call, buffer( $bytes, \@keep ), length $bytes; my ( $out, $count, $class );
+    if ( $name eq 'inp_pattern_read' || $name eq 'inp_curve_read' ) {
+        my ( $id, $capacity ) = @values; my $idbytes = encode( 'UTF-8', $id ); my $width = $name eq 'inp_curve_read' ? 2 : 1;
+        $out = pack $pack, (0) x ( $width * $capacity ); $count = [0];
+        push @types, 'opaque', 'size_t', 'opaque', 'size_t', 'size_t[1]'; push @call, buffer( $idbytes, \@keep ), length $idbytes, buffer( $out, \@keep ), $capacity, $count;
+        $out = $keep[-1];
+    } else {
+        $class = record_class( { inp_times_read => 'InpTimes', inp_pump_read => 'InpPump', inp_valve_read => 'InpValve' }->{$name} . $type );
+        if ( $name ne 'inp_times_read' ) { push @types, 'size_t'; push @call, $values[0]; }
+        $out = $class->new; push @types, 'record(' . $class . ')*'; push @call, $out;
+    }
+    push @types, 'record(' . record_class('Detail') . ')*'; push @call, $detail;
+    my $status = $api->function( 'rm_fluidnetwork_' . $name . ( $single ? '_f32' : q{} ), \@types, 'sint32' )->call(@call);
+    Math::RiceMath::FluidNetwork::Error->throw( $status, $detail ) if $status;
+    if ( $name eq 'inp_pattern_read' ) { return [ ( unpack $pack, substr ${$out}, 0, -1 )[ 0 .. $count->[0] - 1 ] ]; }
+    if ( $name eq 'inp_curve_read' ) {
+        my @flat = unpack $pack, substr ${$out}, 0, -1; return [ map { [ @flat[ 2 * $_, 2 * $_ + 1 ] ] } 0 .. $count->[0] - 1 ];
+    }
+    return hash_record( 'InpTimes' . $type, $out ) if $name eq 'inp_times_read';
+    return if !$out->found;
+    my @fields = @{ $layout{ ( $name eq 'inp_pump_read' ? 'InpPump' : 'InpValve' ) . $type } }; my %result;
+    for my $field ( grep { $_ !~ m{\A_pad\z|_len\z}msx } @fields ) {
+        if ( $field =~ m{\A(.+)_data\z}msx ) { my ( $text, $length ) = ( $1, $1 . '_len' ); $result{$text} = FFI::Platypus::Buffer::buffer_to_scalar( $out->$field, $out->$length ); }
+        else { $result{$field} = $out->$field; }
+    }
+    return \%result;
+}
 sub invoke {
     my ( $name, $args, $mode, $single, @values ) = @_;
     croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
     return pcg_call( $name, $single, @values ) if $mode eq 'pcg';
     return controls_call( $name, $args, $single, @values ) if $mode eq 'controls';
+    return section_call( $name, $single, @values ) if $mode eq 'section';
     my $api = loader(); my $type = $single ? 'float' : 'double'; my $pack = $single ? 'f*' : 'd*'; my ( @types, @call, @keep, @updates, $out, $exception );
     my %width = ( scalar => 1, size => 1, pair => 2, trio => 3 );
     if ( $width{$mode} ) {

@@ -68,8 +68,8 @@ func TestInpTimes(t *testing.T) {
 	if got, err := InpTimesRead[float64](text); err != nil || got != (InpTimes[float64]{88215, 900, 7200}) {
 		t.Fatalf("times %+v %v", got, err)
 	}
-	if d, _ := InpTimesRead[float64]("[TIMES]\nDuration 2 days"); d.Duration != 172800 || d.HydraulicStep != 3600 {
-		t.Fatalf("days %+v", d)
+	if d, derr := InpTimesRead[float64]("[TIMES]\nDuration 2 days"); derr != nil || d.Duration != 172800 || d.HydraulicStep != 3600 {
+		t.Fatalf("days %+v %v", d, derr)
 	}
 	for _, bad := range []string{"[TIMES]\nDuration 2 years", "[TIMES]\nDuration -1"} {
 		if _, err := InpTimesRead[float64](bad); !errors.Is(err, ErrParse) {
@@ -123,7 +123,10 @@ func TestInpWriteRoundTrip(t *testing.T) {
 	if _, err = InpWrite(o, &a, make([]byte, 20)); !errors.As(err, &ie) || ie.Name != "out" {
 		t.Fatalf("short %v", err)
 	}
-	b, _ := inpStorage[float64](string(buf[:n]))
+	b, err := inpStorage[float64](string(buf[:n]))
+	if err != nil {
+		t.Fatal(err)
+	}
 	o2, err := InpRead(string(buf[:n]), &b)
 	if err != nil || o2 != o || len(b.Pipes) != 3 || b.Pipes[1] != a.Pipes[1] || b.Tanks[0] != a.Tanks[0] || b.PipeIDs[2] != "P3" {
 		t.Fatalf("reread %v %v %v", o2, o, err)

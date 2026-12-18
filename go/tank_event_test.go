@@ -7,7 +7,8 @@ import (
 
 func TestTankEventTimeLin(t *testing.T) {
 	tank := Tank[float64]{InitLevel: 1, MaxLevel: 4, Diameter: 2}
-	a, _ := TankArea(&tank)
+	a, err := TankArea(&tank)
+	epsRequire(t, err == nil, "area")
 	got, ok, err := TankEventTimeLin(&tank, 1, 4, 0.02)
 	epsRequire(t, err == nil && ok && math.Abs(got-3*a/0.02) <= 1e-9*got, "up")
 	_, ok, err = TankEventTimeLin(&tank, 1, 4, -0.02)

@@ -469,6 +469,34 @@ static int32_t call_event_step_f32(const mxArray **args, size_t item,
     result[0] = (double)out;
     return status;
 }
+static int32_t call_inp_length_factor(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out = {0};
+    const int32_t status = rm_fluidnetwork_inp_length_factor(read_int32_t(read_number(args[0], item)), &out, detail);
+    result[0] = out;
+    return status;
+}
+static int32_t call_inp_length_factor_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out = {0};
+    const int32_t status = rm_fluidnetwork_inp_length_factor_f32(read_int32_t(read_number(args[0], item)), &out, detail);
+    result[0] = (double)out;
+    return status;
+}
+static int32_t call_inp_diameter_factor(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out = {0};
+    const int32_t status = rm_fluidnetwork_inp_diameter_factor(read_int32_t(read_number(args[0], item)), &out, detail);
+    result[0] = out;
+    return status;
+}
+static int32_t call_inp_diameter_factor_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out = {0};
+    const int32_t status = rm_fluidnetwork_inp_diameter_factor_f32(read_int32_t(read_number(args[0], item)), &out, detail);
+    result[0] = (double)out;
+    return status;
+}
 static int32_t slice_ldlt_solve(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     size_t n0 = vector_count(args[0], 1);
@@ -1093,4 +1121,6 @@ static const Entry entries[] = {
     {"tank_cmix_step", 6, 1, call_tank_cmix_step, call_tank_cmix_step_f32},
     {"tank_event_time_lin", 8, 2, call_tank_event_time_lin, call_tank_event_time_lin_f32},
     {"event_step", 3, 1, call_event_step, call_event_step_f32},
+    {"inp_length_factor", 1, 1, call_inp_length_factor, call_inp_length_factor_f32},
+    {"inp_diameter_factor", 1, 1, call_inp_diameter_factor, call_inp_diameter_factor_f32},
 };

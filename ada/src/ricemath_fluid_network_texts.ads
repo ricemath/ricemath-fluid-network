@@ -4,6 +4,11 @@ is
    Code_Name           : aliased constant String := "code";
    Header_Reason       : aliased constant String := "bad section header";
    Before_Reason       : aliased constant String := "data before section";
+   Few_Reason          : aliased constant String := "too few fields";
+   Number_Reason       : aliased constant String := "bad number";
+   Unit_Reason         : aliased constant String := "unknown time unit";
+   Short_Reason        : aliased constant String := "too short";
+   Out_Name            : aliased constant String := "out";
    --  Library-level error strings can be used by every generic instance.
    Positive_Reason     : aliased constant String :=
      "must be finite and greater than 0";
