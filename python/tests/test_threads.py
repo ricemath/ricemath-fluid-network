@@ -32,7 +32,11 @@ def outcome(row: list[str]) -> tuple:
     except api.FluidNetworkError as error:
         return type(error), error.status, error.name
     results = (
-        collect(result) if collect else list(result) if isinstance(result, tuple) else [result]
+        collect(result)
+        if collect
+        else list(result)
+        if isinstance(result, tuple)
+        else [result]
     )
     return (encode_bits(results),)
 
@@ -42,7 +46,9 @@ def test_threads_equal_serial_bits() -> None:
     started = monotonic()
     rows = read_rows()
     assert {(row[1], int(row[2])) for row in rows} == {
-        (precision, index) for precision in ("f64", "f32") for index in range(len(FUNCTIONS))
+        (precision, index)
+        for precision in ("f64", "f32")
+        for index in range(len(FUNCTIONS))
     }
     serial = [outcome(row) for row in rows]
     # The C library has no state; each call makes its own detail struct.

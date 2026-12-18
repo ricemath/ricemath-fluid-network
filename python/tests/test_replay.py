@@ -10,8 +10,9 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
-import pyrmathfluidnetwork as api
 import pytest
+
+import pyrmathfluidnetwork as api
 from pyrmathfluidnetwork._native import TYPES
 
 # The compiled extension has a stub but no Python source, so load it by name.
@@ -67,7 +68,9 @@ def decode_bits(text: str) -> list[float]:
     if text == "-":
         return []
     words = text.split(",")
-    assert all(len(word) == 16 and set(word) <= set("0123456789abcdef") for word in words)
+    assert all(
+        len(word) == 16 and set(word) <= set("0123456789abcdef") for word in words
+    )
     return [struct.unpack(">d", bytes.fromhex(word))[0] for word in words]
 
 
@@ -140,7 +143,13 @@ class Slots:
 
     def array(self, kind: str, items: list) -> object:
         """Build a non-null slice with an owner retained until comparison ends."""
-        element = TYPES[kind + self.suffix] if kind else ct.c_float if self.suffix else ct.c_double
+        element = (
+            TYPES[kind + self.suffix]
+            if kind
+            else ct.c_float
+            if self.suffix
+            else ct.c_double
+        )
         array = (element * len(items))(*items)
         self.keep.append(array)
         slice_kind = "Slice" if kind == "" else "Slice_Rm" + kind
@@ -181,7 +190,9 @@ def network_arguments(slots: Slots, name: str) -> tuple[list, Callable]:
     work, heads, flows = slots.numbers(), slots.numbers(), slots.rest()
 
     def collect(result: object) -> list:
-        return heads + flows + [result.iterations, result.change] if configuration else []
+        return (
+            heads + flows + [result.iterations, result.change] if configuration else []
+        )
 
     return [net, *configuration, work, heads, flows], collect
 
@@ -194,7 +205,9 @@ def parser_arguments(slots: Slots) -> tuple[list, Callable]:
     for kind in ("Junction", "FixedHead", "Tank", "Pipe"):
         count = slots.size()
         ids = slots.array("Text", [TYPES["Text"]() for _ in range(count)])
-        records = slots.array(kind, [TYPES[kind + slots.suffix]() for _ in range(count)])
+        records = slots.array(
+            kind, [TYPES[kind + slots.suffix]() for _ in range(count)]
+        )
         fields.extend([ids, records])
         groups.append((ids, records, kind))
     tables = TYPES["InpTables" + slots.suffix](*fields, scratch)
@@ -209,7 +222,8 @@ def parser_arguments(slots: Slots) -> tuple[list, Callable]:
             for index in range(records.len):
                 item = records.data[index]
                 values.extend(
-                    getattr(item, field) for field, _ in TYPES[kind + slots.suffix]._fields_
+                    getattr(item, field)
+                    for field, _ in TYPES[kind + slots.suffix]._fields_
                 )
         return [*values, result.units, result.headloss]
 
@@ -238,7 +252,9 @@ def eps_arguments(slots: Slots) -> tuple[list, Callable]:
         slots.size(),
     )
     options = slots.options()
-    buffers = TYPES["EpsBuffers" + slots.suffix](slots.array("", slots.numbers()), scratch)
+    buffers = TYPES["EpsBuffers" + slots.suffix](
+        slots.array("", slots.numbers()), scratch
+    )
     slots.records(2)
     slots.records(1)
     arrays = [slots.array("", slots.numbers()) for _ in range(2)]
@@ -258,7 +274,9 @@ def arguments_for(name: str, slots: Slots) -> tuple[list, Callable | None]:
     if name == "eps_run":
         return eps_arguments(slots)
     if name == "inp_counts":
-        return [bytes(map(int, slots.rest())).decode()], lambda result: list(vars(result).values())
+        return [bytes(map(int, slots.rest())).decode()], lambda result: list(
+            vars(result).values()
+        )
     if name == "ldlt_solve":
         matrix, rhs = slots.numbers(), slots.rest()
         return [matrix, rhs], lambda _: matrix + rhs
@@ -303,13 +321,21 @@ def compare_row(row: list[str], layer: ModuleType = api) -> str:
     try:
         result = function(*arguments)
         results = (
-            collect(result) if collect else list(result) if isinstance(result, tuple) else [result]
+            collect(result)
+            if collect
+            else list(result)
+            if isinstance(result, tuple)
+            else [result]
         )
     except layer.FluidNetworkError as error:
         status, detail = error.status, error.name or "-"
     actual = (encode_bits(results), status, detail)
     expected = (row[5], int(row[6]), row[7])
-    return "" if actual == expected else f"{row[1]} {name} case {row[3]}: {actual} != {expected}"
+    return (
+        ""
+        if actual == expected
+        else f"{row[1]} {name} case {row[3]}: {actual} != {expected}"
+    )
 
 
 def pyo3_rows() -> list[list[str]]:
@@ -317,7 +343,8 @@ def pyo3_rows() -> list[list[str]]:
     names = tuple(FUNCTIONS)
     suffixes = {"f64": "", "f32": "_f32"}
     return [
-        row for row in read_rows()
+        row
+        for row in read_rows()
         if hasattr(native_pyo3, names[int(row[2])] + suffixes[row[1]])
     ]
 
@@ -325,7 +352,9 @@ def pyo3_rows() -> list[list[str]]:
 @pytest.mark.parametrize("layer", ["ctypes", "pyo3"])
 def test_fixture_rows_replay(layer: str) -> None:
     """Given reference rows, when replayed through a layer, then bits, status and detail match."""
-    module, rows = (api, read_rows()) if layer == "ctypes" else (native_pyo3, pyo3_rows())
+    module, rows = (
+        (api, read_rows()) if layer == "ctypes" else (native_pyo3, pyo3_rows())
+    )
     assert {row[1] for row in rows} == {"f64", "f32"}, "both precisions are replayed"
     differences = []
     for row in rows:
@@ -339,7 +368,9 @@ def test_every_function_covered() -> None:
     """Given the file, when decoded, then END and both precision catalogues agree."""
     rows = read_rows()
     assert {(row[1], int(row[2])) for row in rows} == {
-        (precision, index) for precision in ("f64", "f32") for index in range(len(FUNCTIONS))
+        (precision, index)
+        for precision in ("f64", "f32")
+        for index in range(len(FUNCTIONS))
     }
 
 

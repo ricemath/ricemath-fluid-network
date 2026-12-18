@@ -5,22 +5,14 @@ import ctypes as ct
 import enum
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from ._errors import Dynamic, check
 from ._functions import FlowUnits
 from ._native import LIB, TYPES, ctype
 
-
-class ValveKind(enum.IntEnum):
-    """Valve kind codes of the C interface."""
-
-    PRV = 0
-    PSV = 1
-    PBV = 2
-    FCV = 3
-    TCV = 4
-    GPV = 5
+ValveKind = enum.IntEnum("ValveKind", "PRV PSV PBV FCV TCV GPV", start=0)
 
 
 @dataclass(frozen=True)
@@ -67,10 +59,6 @@ def _call(native: Any, args: list[Any]) -> None:
     check(native(*args, ct.byref(detail)), detail)
 
 
-def _string(text: Any) -> str:
-    return ct.string_at(text.data, text.len).decode() if text.data else ""
-
-
 def _prototype(name: str, suffix: str, argtypes: list[Any]) -> Any:
     native = getattr(LIB, "rm_fluidnetwork_" + name + suffix)
     native.restype = ct.c_int32
@@ -110,107 +98,89 @@ def _record(kind: str, suffix: str, number: Any) -> type:
     return type("Inp" + kind + suffix, (ct.Structure,), {"_fields_": fields})
 
 
+def _plain(row: Any) -> dict[str, Any]:
+    """Row fields as plain values; empty text is None for curve, absent power is None."""
+    out = {}
+    for name, _ in row._fields_:
+        value = getattr(row, name)
+        out[name] = (
+            ct.string_at(value.data, value.len).decode()
+            if hasattr(value, "len")
+            else value
+        )
+    out["curve"] = out.get("curve") or None
+    if not out.pop("has_power", 1):
+        out["power"] = None
+    if "kind" in out:
+        out["kind"] = ValveKind(out["kind"])
+    return out
+
+
+def _series(native: Any, element: Any, text: str, name: str, out: list[Any]) -> int:
+    buffer = (element * max(len(out), 1))(*out)
+    count = ct.c_size_t()
+    _call(native, [*_bytes(text), *_bytes(name), buffer, len(out), ct.byref(count)])
+    out[: count.value] = [
+        tuple(x) if hasattr(x, "__len__") else x for x in buffer[: count.value]
+    ]
+    return count.value
+
+
+def _row(native: Any, record: type, build: Any, text: str, *index: int) -> Any:
+    row = record()
+    _call(native, [*_bytes(text), *index, ct.byref(row)])
+    if not getattr(row, "found", 1):
+        return None
+    fields = _plain(row)
+    fields.pop("found", None)
+    return build(**fields)
+
+
+def _factor(native: Any, number: Any, units: int) -> float:
+    out = number()
+    _call(native, [int(FlowUnits(units)), ct.byref(out)])
+    return out.value
+
+
+def _write(native: Any, options: Dynamic, tables: Dynamic, out: bytearray) -> int:
+    buffer = (ct.c_uint8 * max(len(out), 1)).from_buffer(out)
+    written = ct.c_size_t()
+    _call(native, [options, tables, buffer, len(out), ct.byref(written)])
+    return written.value
+
+
+def _convert(native: Any, units: int, tables: Dynamic) -> None:
+    _call(native, [int(FlowUnits(units)), tables])
+
+
 def _make(suffix: str) -> dict[str, Callable[..., Any]]:
     number: Any = ctype("d", suffix)
-    byte_ptr = ct.POINTER(ct.c_uint8)
-    sz = ct.c_size_t
-    text_args = [byte_ptr, sz]
-    pump_t, valve_t, times_t = (_record(k, suffix, number) for k in ("pump", "valve", "times"))
-    tables_t = TYPES["InpTables" + suffix]
-
-    pattern = _prototype(
-        "inp_pattern_read", suffix, [*text_args, *text_args, ct.POINTER(number), sz, ct.POINTER(sz)]
-    )
-    curve = _prototype(
-        "inp_curve_read",
-        suffix,
-        [*text_args, *text_args, ct.POINTER(number * 2), sz, ct.POINTER(sz)],
-    )
-    pump = _prototype("inp_pump_read", suffix, [*text_args, sz, ct.POINTER(pump_t)])
-    valve = _prototype("inp_valve_read", suffix, [*text_args, sz, ct.POINTER(valve_t)])
-    times = _prototype("inp_times_read", suffix, [*text_args, ct.POINTER(times_t)])
-    length = _prototype("inp_length_factor", suffix, [ct.c_int32, ct.POINTER(number)])
-    diameter = _prototype("inp_diameter_factor", suffix, [ct.c_int32, ct.POINTER(number)])
-    convert = _prototype("inp_convert_si", suffix, [ct.c_int32, tables_t])
-    write = _prototype(
-        "inp_write", suffix, [TYPES["InpOptions"], tables_t, byte_ptr, sz, ct.POINTER(sz)]
-    )
-
-    def inp_pattern_read(text: str, pattern_id: str, out: list[float]) -> int:
-        buffer = (number * max(len(out), 1))(*out)
-        count = sz()
-        _call(pattern, [*_bytes(text), *_bytes(pattern_id), buffer, len(out), ct.byref(count)])
-        out[: count.value] = buffer[: count.value]
-        return count.value
-
-    def inp_curve_read(text: str, curve_id: str, out: list[Any]) -> int:
-        buffer = ((number * 2) * max(len(out), 1))(*[(p[0], p[1]) for p in out])
-        count = sz()
-        _call(curve, [*_bytes(text), *_bytes(curve_id), buffer, len(out), ct.byref(count)])
-        out[: count.value] = [tuple(buffer[i]) for i in range(count.value)]
-        return count.value
-
-    def inp_pump_read(text: str, index: int) -> InpPump | None:
-        row = pump_t()
-        _call(pump, [*_bytes(text), index, ct.byref(row)])
-        if not row.found:
-            return None
-        return InpPump(
-            _string(row.id),
-            _string(row.node1),
-            _string(row.node2),
-            _string(row.curve) if row.curve.data else None,
-            row.power if row.has_power else None,
-            row.speed,
-        )
-
-    def inp_valve_read(text: str, index: int) -> InpValve | None:
-        row = valve_t()
-        _call(valve, [*_bytes(text), index, ct.byref(row)])
-        if not row.found:
-            return None
-        return InpValve(
-            _string(row.id),
-            _string(row.node1),
-            _string(row.node2),
-            row.diameter,
-            ValveKind(row.kind),
-            row.setting,
-            row.minor_loss,
-        )
-
-    def inp_times_read(text: str) -> InpTimes:
-        row = times_t()
-        _call(times, [*_bytes(text), ct.byref(row)])
-        return InpTimes(row.duration, row.hydraulic_step, row.pattern_step)
-
-    def factor(native: Any) -> Callable[[int], float]:
-        def call(units: int) -> float:
-            out = number()
-            _call(native, [int(FlowUnits(units)), ct.byref(out)])
-            return out.value
-
-        return call
-
-    def inp_convert_si(units: int, tables: Dynamic) -> None:
-        _call(convert, [int(FlowUnits(units)), tables])
-
-    def inp_write(options: Dynamic, tables: Dynamic, out: bytearray) -> int:
-        buffer = (ct.c_uint8 * max(len(out), 1)).from_buffer(out)
-        written = sz()
-        _call(write, [options, tables, buffer, len(out), ct.byref(written)])
-        return written.value
-
+    bp, sz = ct.POINTER(ct.c_uint8), ct.c_size_t
+    ta, tail, one = [bp, sz], [sz, ct.POINTER(sz)], [ct.c_int32, ct.POINTER(number)]
+    rec = {k: _record(k, suffix, number) for k in ("pump", "valve", "times")}
+    tables, series = TYPES["InpTables" + suffix], [*ta, *ta]
+    protos = {
+        "inp_pattern_read": [*series, ct.POINTER(number), *tail],
+        "inp_curve_read": [*series, ct.POINTER(number * 2), *tail],
+        "inp_pump_read": [*ta, sz, ct.POINTER(rec["pump"])],
+        "inp_valve_read": [*ta, sz, ct.POINTER(rec["valve"])],
+        "inp_times_read": [*ta, ct.POINTER(rec["times"])],
+        "inp_length_factor": one,
+        "inp_diameter_factor": one,
+        "inp_convert_si": [ct.c_int32, tables],
+        "inp_write": [TYPES["InpOptions"], tables, bp, sz, ct.POINTER(sz)],
+    }
+    n = {k: _prototype(k, suffix, v) for k, v in protos.items()}
     return {
-        "inp_pattern_read": inp_pattern_read,
-        "inp_curve_read": inp_curve_read,
-        "inp_pump_read": inp_pump_read,
-        "inp_valve_read": inp_valve_read,
-        "inp_times_read": inp_times_read,
-        "inp_length_factor": factor(length),
-        "inp_diameter_factor": factor(diameter),
-        "inp_convert_si": inp_convert_si,
-        "inp_write": inp_write,
+        "inp_pattern_read": partial(_series, n["inp_pattern_read"], number),
+        "inp_curve_read": partial(_series, n["inp_curve_read"], number * 2),
+        "inp_pump_read": partial(_row, n["inp_pump_read"], rec["pump"], InpPump),
+        "inp_valve_read": partial(_row, n["inp_valve_read"], rec["valve"], InpValve),
+        "inp_times_read": partial(_row, n["inp_times_read"], rec["times"], InpTimes),
+        "inp_length_factor": partial(_factor, n["inp_length_factor"], number),
+        "inp_diameter_factor": partial(_factor, n["inp_diameter_factor"], number),
+        "inp_convert_si": partial(_convert, n["inp_convert_si"]),
+        "inp_write": partial(_write, n["inp_write"]),
     }
 
 

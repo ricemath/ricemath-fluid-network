@@ -1,9 +1,11 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given the X32 section readers, verify ctypes calls against the exact unit definitions."""
 
-import pyrmathfluidnetwork as api
 import pytest
+
+import pyrmathfluidnetwork as api
 from pyrmathfluidnetwork._functions import FlowUnits
+from pyrmathfluidnetwork._inp_sections import ValveKind
 
 TEXT = (
     "[PATTERNS]\nP1 1 2 3\nP1 4\n\n[CURVES]\nC1 1 2\nC1 3 4\n\n"
@@ -38,7 +40,7 @@ def test_pump_valve_times(suffix: str) -> None:
     assert (pump.id, pump.node1, pump.node2, pump.curve) == ("PU1", "A", "B", "C1")
     assert getattr(api, "inp_pump_read" + suffix)(TEXT, 1) is None
     valve = getattr(api, "inp_valve_read" + suffix)(TEXT, 0)
-    assert (valve.id, valve.kind) == ("V1", api.ValveKind.PRV)
+    assert (valve.id, valve.kind) == ("V1", ValveKind.PRV)
     assert getattr(api, "inp_valve_read" + suffix)(TEXT, 1) is None
     times = getattr(api, "inp_times_read" + suffix)(TEXT)
     assert (times.duration, times.hydraulic_step) == (7200.0, 3600.0)

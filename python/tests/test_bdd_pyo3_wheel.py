@@ -15,8 +15,9 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-import pyrmathfluidnetwork as api
 import yaml
+
+import pyrmathfluidnetwork as api
 from pyrmathfluidnetwork import _errors, _functions
 
 # The compiled extension has a stub but no Python source, so load it by name.
@@ -47,9 +48,13 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
     assert native_file is not None, "the pyo3 module must be loaded from a file"
     assert package_file is not None, "pyrmathfluidnetwork must be loaded from a file"
     origin = Path(native_file)
-    assert origin.parent == Path(package_file).parent, "loaded from the installed package"
+    assert origin.parent == Path(package_file).parent, (
+        "loaded from the installed package"
+    )
     assert origin.name.endswith(".abi3.so") or origin.suffix == ".pyd", origin
-    assert any(origin.name.endswith(s) for s in importlib.machinery.EXTENSION_SUFFIXES), origin
+    assert any(
+        origin.name.endswith(s) for s in importlib.machinery.EXTENSION_SUFFIXES
+    ), origin
 
 
 def has_native_module(names: set[str]) -> bool:
@@ -81,7 +86,9 @@ def has_c_library(names: set[str]) -> bool:
 def test_c_library_names() -> None:
     """Given each C library name, when checked, then it passes and other lists fail."""
     assert has_c_library({"pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.so"})
-    assert has_c_library({"pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.dylib"})
+    assert has_c_library(
+        {"pyrmathfluidnetwork/_lib/libricemath_fluid_network_capi.dylib"}
+    )
     assert has_c_library({"pyrmathfluidnetwork/_lib/ricemath_fluid_network_capi.dll"})
     assert not has_c_library(set())
     assert not has_c_library({"pyrmathfluidnetwork/_lib/other.dll"})
@@ -93,12 +100,22 @@ def test_native_module_names() -> None:
     base = "pyrmathfluidnetwork/"
     layer = {
         f"{base}{n}"
-        for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")
+        for n in (
+            "__init__.py",
+            "_errors.py",
+            "_functions.py",
+            "_native.py",
+            "py.typed",
+        )
     }
-    assert not has_native_module(layer | {f"{base}_native_pyo3.cpython-311-x86_64-linux-gnu.so"})
+    assert not has_native_module(
+        layer | {f"{base}_native_pyo3.cpython-311-x86_64-linux-gnu.so"}
+    )
     assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so"})
     assert has_native_module(layer | {f"{base}_native_pyo3.pyd"})
-    assert has_native_module(layer | {f"{base}_native_pyo3.abi3.so", f"{base}_native_pyo3.pyd"})
+    assert has_native_module(
+        layer | {f"{base}_native_pyo3.abi3.so", f"{base}_native_pyo3.pyd"}
+    )
     assert not has_native_module(layer)
 
 
@@ -106,7 +123,13 @@ def test_windows_wheel_file_list_is_accepted(tmp_path: Path) -> None:
     """Given Windows wheel files, when checked, then only a missing module fails."""
     layer = [
         f"pyrmathfluidnetwork/{n}"
-        for n in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed")
+        for n in (
+            "__init__.py",
+            "_errors.py",
+            "_functions.py",
+            "_native.py",
+            "py.typed",
+        )
     ]
     wheel_name = "pyrmathfluidnetwork-0.0.0-cp311-abi3-win_amd64.whl"
     with_pyd = tmp_path / wheel_name
@@ -129,9 +152,17 @@ def test_wheel_holds_both_layers() -> None:
     assert "-cp311-abi3-" in Path(wheel).name
     names = set(zipfile.ZipFile(wheel).namelist())
     assert has_native_module(names), "the wheel needs an _native_pyo3 extension module"
-    for layer in ("__init__.py", "_errors.py", "_functions.py", "_native.py", "py.typed"):
+    for layer in (
+        "__init__.py",
+        "_errors.py",
+        "_functions.py",
+        "_native.py",
+        "py.typed",
+    ):
         assert f"pyrmathfluidnetwork/{layer}" in names, layer
-    assert has_c_library(names), "the wheel needs the C library under pyrmathfluidnetwork/_lib/"
+    assert has_c_library(names), (
+        "the wheel needs the C library under pyrmathfluidnetwork/_lib/"
+    )
 
 
 def test_maturin_settings() -> None:
@@ -176,7 +207,9 @@ def test_shared_names_match() -> None:
     for name in bound:
         ctypes_signature = inspect.signature(_functions.FUNCTIONS[name])
         pyo3_signature = inspect.signature(getattr(native_pyo3, name))
-        assert list(ctypes_signature.parameters) == list(pyo3_signature.parameters), name
+        assert list(ctypes_signature.parameters) == list(pyo3_signature.parameters), (
+            name
+        )
     for error in (*_errors.ERRORS, _errors.FluidNetworkError):
         twin = getattr(native_pyo3, error.__name__)
         assert [b.__name__ for b in twin.__mro__] == [b.__name__ for b in error.__mro__]

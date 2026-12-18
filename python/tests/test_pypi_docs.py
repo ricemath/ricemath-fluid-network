@@ -44,7 +44,9 @@ def test_relative_links_point_to_files() -> None:
 
 def test_pyproject_has_the_url_keys() -> None:
     """Given pyproject.toml, when read, then project.urls has the keys with absolute URLs."""
-    urls = tomllib.loads((ROOT / "python/pyproject.toml").read_text())["project"]["urls"]
+    urls = tomllib.loads((ROOT / "python/pyproject.toml").read_text())["project"][
+        "urls"
+    ]
     for key, value in URL_KEYS.items():
         if urls.get(key) != value:
             pytest.fail(f"project.urls {key} is {urls.get(key)!r}, not {value!r}")

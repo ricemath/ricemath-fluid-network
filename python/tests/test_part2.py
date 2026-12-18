@@ -7,8 +7,9 @@ from collections import defaultdict
 from pathlib import Path
 from unittest import TestCase
 
-import pyrmathfluidnetwork as api
 import pytest
+
+import pyrmathfluidnetwork as api
 from pyrmathfluidnetwork._native import TYPES
 
 # Catalogue order of the native reference writer, from the function manning_loss on.
@@ -106,14 +107,23 @@ def _eps(flat: Flat, suffix: str) -> tuple[list, list]:
     """Build the four structures of an eps_run call and the arrays that receive results."""
     keep: list = []
     junctions = _slice(
-        "Junction", suffix, [TYPES["Junction" + suffix](*r) for r in flat.records(2)], keep,
+        "Junction",
+        suffix,
+        [TYPES["Junction" + suffix](*r) for r in flat.records(2)],
+        keep,
     )
     fixed = _slice(
-        "FixedHead", suffix, [TYPES["FixedHead" + suffix](*r) for r in flat.records(1)], keep,
+        "FixedHead",
+        suffix,
+        [TYPES["FixedHead" + suffix](*r) for r in flat.records(1)],
+        keep,
     )
-    tanks = _slice("Tank", suffix, [TYPES["Tank" + suffix](*r) for r in flat.records(5)], keep)
+    tanks = _slice(
+        "Tank", suffix, [TYPES["Tank" + suffix](*r) for r in flat.records(5)], keep
+    )
     pipes = [
-        TYPES["Pipe" + suffix](int(r[0]), int(r[1]), *r[2:6], int(r[6])) for r in flat.records(7)
+        TYPES["Pipe" + suffix](int(r[0]), int(r[1]), *r[2:6], int(r[6]))
+        for r in flat.records(7)
     ]
     kind, viscosity = flat.take(2)
     pattern, _ = _numbers(suffix, flat.numbers(), keep)
@@ -126,7 +136,14 @@ def _eps(flat: Flat, suffix: str) -> tuple[list, list]:
     keep.append(scratch)
     buffers = TYPES["EpsBuffers" + suffix](work, TYPES["Slice_u8"](scratch, spare))
     law = TYPES["Law" + suffix](int(kind), viscosity)
-    layout = (junctions, fixed, tanks, _slice("Pipe", suffix, pipes, keep), law, pattern)
+    layout = (
+        junctions,
+        fixed,
+        tanks,
+        _slice("Pipe", suffix, pipes, keep),
+        law,
+        pattern,
+    )
     model = TYPES["EpsModel" + suffix](*layout, step, hydraulic, steps)
     outputs = [_numbers(suffix, flat.numbers(), keep) for _ in range(2)]
     outputs.append(_numbers(suffix, flat.rest(), keep))
@@ -171,7 +188,9 @@ def _flat(result: object, outputs: list | None) -> list[float]:
     return list(result) if isinstance(result, tuple) else [result]
 
 
-@pytest.mark.parametrize("row", VALID, ids=lambda r: f"{NAMES[int(r[2]) - FIRST]}-{r[1]}-{r[3]}")
+@pytest.mark.parametrize(
+    "row", VALID, ids=lambda r: f"{NAMES[int(r[2]) - FIRST]}-{r[1]}-{r[3]}"
+)
 def test_bits(row: list[str]) -> None:
     """Given valid inputs, when called, then the result keeps the Rust core bits."""
     code = "<f" if row[1] == "f32" else "<d"
@@ -180,7 +199,9 @@ def test_bits(row: list[str]) -> None:
     EQ(got, [struct.pack(code, v) for v in _floats(row[5])])
 
 
-@pytest.mark.parametrize("row", ERRORS, ids=lambda r: f"{NAMES[int(r[2]) - FIRST]}-{r[1]}-{r[3]}")
+@pytest.mark.parametrize(
+    "row", ERRORS, ids=lambda r: f"{NAMES[int(r[2]) - FIRST]}-{r[1]}-{r[3]}"
+)
 def test_error(row: list[str]) -> None:
     """Given an error input, when called, then the class carries the C code and detail."""
     with pytest.raises(api.FluidNetworkError) as caught:

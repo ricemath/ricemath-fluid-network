@@ -12,14 +12,18 @@ from typing import Any
 from ._errors import Dynamic, check
 from ._native import LIB, PROTOTYPES, TYPES, ctype
 
-FlowUnits = enum.IntEnum("FlowUnits", "CFS GPM MGD IMGD AFD LPS LPM MLD CMH CMD", start=0)
+FlowUnits = enum.IntEnum(
+    "FlowUnits", "CFS GPM MGD IMGD AFD LPS LPM MLD CMH CMD", start=0
+)
 HeadlossFormula = enum.IntEnum(
     "HeadlossFormula",
     "HazenWilliams DarcyWeisbach ChezyManning",
     start=0,
 )
 RESULTS = {
-    name: make_dataclass(name, [(f, type(k().value)) for f, k in TYPES[name]._fields_], frozen=True)
+    name: make_dataclass(
+        name, [(f, type(k().value)) for f, k in TYPES[name]._fields_], frozen=True
+    )
     for name in ("InpCounts", "InpOptions", "Stats")
 }
 PARAMETERS = """
@@ -60,7 +64,9 @@ eps_run model options buffers results
 """
 
 
-def _callback(loss: Callable[..., Any], failures: list[BaseException], suffix: str) -> Dynamic:
+def _callback(
+    loss: Callable[..., Any], failures: list[BaseException], suffix: str
+) -> Dynamic:
     def callback(index: int, q: float, out: Dynamic, context: Dynamic) -> None:
         del context
         with suppress(BaseException):
@@ -78,11 +84,17 @@ def _inputs(parameter: str, value: Dynamic, state: tuple[Any, ...]) -> bool:
     """Append read-only number lists: a pump curve, points or pairs of a tank curve."""
     suffix, values, name = state[0], state[1], state[4]
     number: Any = ctype("d", suffix)
-    if parameter in {"factors", "curve"} and (parameter == "factors" or name.startswith("curve_")):
+    if parameter in {"factors", "curve"} and (
+        parameter == "factors" or name.startswith("curve_")
+    ):
         kind: Any = number if parameter == "factors" else number * 2
         values.extend(((kind * len(value))(*value), len(value)))
     elif parameter in {"curve", "points"}:
-        values.append(((number * 2) * 3)(*value) if parameter == "points" else (number * 3)(*value))
+        values.append(
+            ((number * 2) * 3)(*value)
+            if parameter == "points"
+            else (number * 3)(*value)
+        )
     else:
         return False
     return True
@@ -107,8 +119,14 @@ def _argument(parameter: str, value: Dynamic, state: tuple[Any, ...]) -> None:
 
 def _result(name: str, output: Dynamic) -> Dynamic:
     if not isinstance(output, ct.Structure):
-        return tuple(output) if isinstance(output, ct.Array) else getattr(output, "value", None)
-    result_name = {"inp_counts": "InpCounts", "inp_read": "InpOptions"}.get(name, "Stats")
+        return (
+            tuple(output)
+            if isinstance(output, ct.Array)
+            else getattr(output, "value", None)
+        )
+    result_name = {"inp_counts": "InpCounts", "inp_read": "InpOptions"}.get(
+        name, "Stats"
+    )
     fields = [getattr(output, field) for field, *_ in output._fields_]
     if name == "inp_read":
         fields = [FlowUnits(fields[0]), HeadlossFormula(fields[1])]
@@ -148,7 +166,10 @@ def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., 
                 original[:] = array[:]
         return _result(name, output)
 
-    function.__name__, function.__doc__ = native_name, f"Call {name} with caller-owned buffers."
+    function.__name__, function.__doc__ = (
+        native_name,
+        f"Call {name} with caller-owned buffers.",
+    )
     function.__signature__ = signature
     return function
 
