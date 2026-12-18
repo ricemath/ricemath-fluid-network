@@ -29,11 +29,17 @@ func TestRoundedHazenWilliamsMatchesFormulaAndExactForm(t *testing.T) {
 	if relDiff(r[0], want) > 1e-13 || relDiff(r[1], 1.852*want/q) > 1e-13 {
 		t.Fatalf("got %v want %v", r, want)
 	}
-	exact, _ := HazenWilliamsLoss(q, l, d, c)
+	exact, err := HazenWilliamsLoss(q, l, d, c)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if relDiff(r[0], exact[0]) > 0.01 {
 		t.Fatalf("rounded %v far from exact %v", r[0], exact[0])
 	}
-	neg, _ := HazenWilliamsLossRhw(-q, l, d, c)
+	neg, err := HazenWilliamsLossRhw(-q, l, d, c)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if neg[0] != -r[0] {
 		t.Fatal("sign")
 	}

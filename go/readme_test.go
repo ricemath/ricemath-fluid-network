@@ -57,7 +57,11 @@ func TestReadmeExamplesRun(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			t.Cleanup(func() { _ = os.RemoveAll(dir) })
+			t.Cleanup(func() {
+				if rmErr := os.RemoveAll(dir); rmErr != nil {
+					t.Error(rmErr)
+				}
+			})
 			if err = os.WriteFile(filepath.Join(dir, "main.go"), []byte(pair[1]), 0o600); err != nil {
 				t.Fatal(err)
 			}

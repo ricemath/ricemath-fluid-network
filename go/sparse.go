@@ -21,7 +21,7 @@ func csrDiagonal[T Float](rowPtr, col []int, val []T, i int) T {
 	return d
 }
 
-func csrMul[T Float](rowPtr, col []int, val []T, v, y []T) {
+func csrMul[T Float](rowPtr, col []int, val, v, y []T) {
 	for i := range y {
 		cs, vs := csrRow(rowPtr, col, val, i)
 		var s T
