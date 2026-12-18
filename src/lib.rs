@@ -65,6 +65,7 @@ pub mod minor;
 pub mod model;
 pub mod pump;
 pub mod tank;
+pub mod tank_event;
 
 pub use error::Error;
 pub use float::Float;
