@@ -4,9 +4,8 @@
 import ctypes as ct
 import enum
 from collections.abc import Callable
-from dataclasses import dataclass
 from functools import partial
-from typing import Any
+from typing import Any, NamedTuple
 
 from ._errors import Dynamic, check
 from ._functions import FlowUnits
@@ -15,8 +14,7 @@ from ._native import LIB, TYPES, ctype
 ValveKind = enum.IntEnum("ValveKind", "PRV PSV PBV FCV TCV GPV", start=0)
 
 
-@dataclass(frozen=True)
-class InpPump:
+class InpPump(NamedTuple):
     """One pump row; `curve` is None when absent, `power` is None unless given."""
 
     id: str
@@ -27,8 +25,7 @@ class InpPump:
     speed: float
 
 
-@dataclass(frozen=True)
-class InpValve:
+class InpValve(NamedTuple):
     """One valve row."""
 
     id: str
@@ -40,8 +37,7 @@ class InpValve:
     minor_loss: float
 
 
-@dataclass(frozen=True)
-class InpTimes:
+class InpTimes(NamedTuple):
     """TIMES section values in seconds."""
 
     duration: float
@@ -146,9 +142,7 @@ def _make(suffix: str) -> dict[str, Callable[..., Any]]:
         "inp_times_read": partial(_row, n["inp_times_read"], rec["times"], InpTimes),
         "inp_length_factor": partial(_factor, n["inp_length_factor"], number),
         "inp_diameter_factor": partial(_factor, n["inp_diameter_factor"], number),
-        "inp_convert_si": lambda units, tables: _call(
-            n["inp_convert_si"], [int(FlowUnits(units)), tables]
-        ),
+        "inp_convert_si": lambda u, t: _call(n["inp_convert_si"], [int(FlowUnits(u)), t]),
         "inp_write": partial(_write, n["inp_write"]),
     }
 
