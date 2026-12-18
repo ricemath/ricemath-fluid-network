@@ -66,33 +66,14 @@ def _prototype(name: str, suffix: str, argtypes: list[Any]) -> Any:
 
 
 def _record(kind: str, suffix: str, number: Any) -> type:
-    text = TYPES["Text"]
+    text, i32 = TYPES["Text"], ct.c_int32
+    ends = [("node1", text), ("node2", text)]
     fields = {
-        "pump": [
-            ("found", ct.c_int32),
-            ("id", text),
-            ("node1", text),
-            ("node2", text),
-            ("curve", text),
-            ("has_power", ct.c_int32),
-            ("power", number),
-            ("speed", number),
-        ],
-        "valve": [
-            ("found", ct.c_int32),
-            ("id", text),
-            ("node1", text),
-            ("node2", text),
-            ("diameter", number),
-            ("kind", ct.c_int32),
-            ("setting", number),
-            ("minor_loss", number),
-        ],
-        "times": [
-            ("duration", number),
-            ("hydraulic_step", number),
-            ("pattern_step", number),
-        ],
+        "pump": [("found", i32), ("id", text), *ends, ("curve", text),
+                 ("has_power", i32), ("power", number), ("speed", number)],
+        "valve": [("found", i32), ("id", text), *ends, ("diameter", number),
+                  ("kind", i32), ("setting", number), ("minor_loss", number)],
+        "times": [(n, number) for n in ("duration", "hydraulic_step", "pattern_step")],
     }[kind]
     return type("Inp" + kind + suffix, (ct.Structure,), {"_fields_": fields})
 
@@ -149,10 +130,6 @@ def _write(native: Any, options: Dynamic, tables: Dynamic, out: bytearray) -> in
     return written.value
 
 
-def _convert(native: Any, units: int, tables: Dynamic) -> None:
-    _call(native, [int(FlowUnits(units)), tables])
-
-
 def _make(suffix: str) -> dict[str, Callable[..., Any]]:
     number: Any = ctype("d", suffix)
     bp, sz = ct.POINTER(ct.c_uint8), ct.c_size_t
@@ -179,7 +156,9 @@ def _make(suffix: str) -> dict[str, Callable[..., Any]]:
         "inp_times_read": partial(_row, n["inp_times_read"], rec["times"], InpTimes),
         "inp_length_factor": partial(_factor, n["inp_length_factor"], number),
         "inp_diameter_factor": partial(_factor, n["inp_diameter_factor"], number),
-        "inp_convert_si": partial(_convert, n["inp_convert_si"]),
+        "inp_convert_si": lambda units, tables: _call(
+            n["inp_convert_si"], [int(FlowUnits(units)), tables]
+        ),
         "inp_write": partial(_write, n["inp_write"]),
     }
 
