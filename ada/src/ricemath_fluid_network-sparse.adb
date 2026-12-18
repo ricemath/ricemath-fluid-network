@@ -105,18 +105,17 @@ is
       Rz, Rz_New, Pap, Alpha, Bb : Real := Zero;
    begin
       Iterations := 0;
-      Status := (Kind => Errors.Success);
-      if not Valid_Pointers (Row_Ptr, N) then
-         Status := Invalid (Row_Ptr_Name'Access, Row_Ptr_Reason'Access);
-         return;
-      elsif not Valid_Columns (Row_Ptr, Col, N) then
-         Status := Invalid (Col_Name'Access, Col_Reason'Access);
-         return;
-      elsif not Valid_Values (Row_Ptr, Col, Val, N) then
-         Status := Invalid (Val_Name'Access, Val_Reason'Access);
-         return;
-      elsif not Valid_Rest (B, X, Work, Tol, Max_Iter) then
-         Status := Invalid (X_Name'Access, X_Reason'Access);
+      Status :=
+        (if not Valid_Pointers (Row_Ptr, N)
+         then Invalid (Row_Ptr_Name'Access, Row_Ptr_Reason'Access)
+         elsif not Valid_Columns (Row_Ptr, Col, N)
+         then Invalid (Col_Name'Access, Col_Reason'Access)
+         elsif not Valid_Values (Row_Ptr, Col, Val, N)
+         then Invalid (Val_Name'Access, Val_Reason'Access)
+         elsif not Valid_Rest (B, X, Work, Tol, Max_Iter)
+         then Invalid (X_Name'Access, X_Reason'Access)
+         else (Kind => Errors.Success));
+      if Status.Kind /= Errors.Success then
          return;
       end if;
       Spmv (0, True);
