@@ -91,8 +91,8 @@ func TestInpUnitConversion(t *testing.T) {
 		!inpClose(p.Length, 304.8) || !inpClose(p.Diameter, 0.3048) || p.Roughness != 100 {
 		t.Fatalf("converted %+v", tb)
 	}
-	over := InpTables[float32]{Reservoirs: []FixedHead[float32]{{math.MaxFloat32}}}
-	if err := InpConvertSI(GPM, &over); !errors.Is(err, ErrNoValue) {
+	over := InpTables[float64]{Junctions: []Junction[float64]{{1, 1}}}
+	if err := InpConvertSI(FlowUnits(99), &over); !errors.Is(err, ErrNoValue) {
 		t.Fatalf("no value %v", err)
 	}
 }
