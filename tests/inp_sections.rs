@@ -51,7 +51,10 @@ fn pump_rows() {
     assert_eq!((b.power, b.speed, b.curve), (Some(7.5), 0.8, None));
     assert_eq!(
         inp_pump_read::<f64>(text, 2),
-        Err(Error::Parse { line: 4, reason: "unknown keyword" })
+        Err(Error::Parse {
+            line: 4,
+            reason: "unknown keyword"
+        })
     );
     assert_eq!(inp_pump_read::<f64>("[PUMPS]\nA N1 N2", 1), Ok(None));
 }
@@ -64,8 +67,14 @@ fn valve_rows() {
         (v.kind, v.diameter, v.setting, v.minor_loss),
         (ValveKind::Tcv, 200.0, 2.5, 0.3)
     );
-    assert_eq!(inp_valve_read::<f64>(text, 0).unwrap().unwrap().kind, ValveKind::Prv);
-    assert!(matches!(inp_valve_read::<f64>(text, 2), Err(Error::Parse { line: 4, .. })));
+    assert_eq!(
+        inp_valve_read::<f64>(text, 0).unwrap().unwrap().kind,
+        ValveKind::Prv
+    );
+    assert!(matches!(
+        inp_valve_read::<f64>(text, 2),
+        Err(Error::Parse { line: 4, .. })
+    ));
     assert!(matches!(
         inp_valve_read::<f64>("[VALVES]\nV A B 1 PRV", 0),
         Err(Error::Parse { .. })
@@ -76,7 +85,10 @@ fn valve_rows() {
 fn times_forms() {
     let text = "[TIMES]\nDuration 24:30:15\nHydraulic Timestep 0:15\nPattern Timestep 2\nQuality Timestep 5 min";
     let t = inp_times_read::<f64>(text).unwrap();
-    assert_eq!((t.duration, t.hydraulic_step, t.pattern_step), (88215.0, 900.0, 7200.0));
+    assert_eq!(
+        (t.duration, t.hydraulic_step, t.pattern_step),
+        (88215.0, 900.0, 7200.0)
+    );
     let d = inp_times_read::<f64>("[TIMES]\nDuration 2 days").unwrap();
     assert_eq!((d.duration, d.hydraulic_step), (172_800.0, 3600.0));
     let m = inp_times_read::<f64>("[TIMES]\nHydraulic Timestep 90 SEC").unwrap();
@@ -102,7 +114,10 @@ fn unit_factors_and_conversion() {
     assert_eq!(inp_length_factor::<f64>(FlowUnits::Cmh), 1.0);
     assert_eq!(inp_diameter_factor::<f64>(FlowUnits::Cfs), 0.0254);
     assert_eq!(inp_diameter_factor::<f64>(FlowUnits::Mld), 0.001);
-    let mut j = [Junction { elevation: 10.0_f64, demand: 60.0 }];
+    let mut j = [Junction {
+        elevation: 10.0_f64,
+        demand: 60.0,
+    }];
     let mut r = [FixedHead { head: 100.0 }];
     let mut k = [Tank {
         elevation: 1.0,
@@ -147,7 +162,10 @@ fn write_then_read_round_trips() {
     let c = inp_counts(NET).unwrap();
     assert_eq!((c.junctions, c.pipes), (2, 3));
     let (mut ji, mut ri, mut ti, mut pi) = ([""; 2], [""; 1], [""; 1], [""; 3]);
-    let mut j = [Junction { elevation: 0.0_f64, demand: 0.0 }; 2];
+    let mut j = [Junction {
+        elevation: 0.0_f64,
+        demand: 0.0,
+    }; 2];
     let mut r = [FixedHead { head: 0.0 }; 1];
     let mut k = [Tank {
         elevation: 0.0,

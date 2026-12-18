@@ -41,7 +41,10 @@ fn rows<'a>(
             }
             inside = word.eq_ignore_ascii_case(name);
         } else if inside {
-            row(i + 1, &mut data.split([' ', '\t']).filter(|s| !s.is_empty()))?;
+            row(
+                i + 1,
+                &mut data.split([' ', '\t']).filter(|s| !s.is_empty()),
+            )?;
         }
     }
     Ok(())
@@ -79,6 +82,8 @@ fn number<T: Float>(word: Option<&str>, line: usize) -> Result<T, Error> {
 /// let n = inp_pattern_read("[PATTERNS]\nP1 1.0 0.5\nP1 2.0", "P1", &mut out).unwrap();
 /// assert_eq!((n, out[2]), (3, 2.0));
 /// ```
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_pattern_read<T: Float>(text: &str, id: &str, out: &mut [T]) -> Result<usize, Error> {
     let mut count = 0;
     rows(text, "PATTERNS", |line, words| {
@@ -114,11 +119,9 @@ pub fn inp_pattern_read<T: Float>(text: &str, id: &str, out: &mut [T]) -> Result
 /// let n = inp_curve_read("[CURVES]\nC1 0 30\nC1 10 20", "C1", &mut out).unwrap();
 /// assert_eq!((n, out[1]), (2, [10.0, 20.0]));
 /// ```
-pub fn inp_curve_read<T: Float>(
-    text: &str,
-    id: &str,
-    out: &mut [[T; 2]],
-) -> Result<usize, Error> {
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
+pub fn inp_curve_read<T: Float>(text: &str, id: &str, out: &mut [[T; 2]]) -> Result<usize, Error> {
     let mut count = 0;
     rows(text, "CURVES", |line, words| {
         if words.next() != Some(id) {
@@ -164,6 +167,8 @@ pub struct InpPump<'a, T> {
 /// let p = inp_pump_read::<f64>("[PUMPS]\nPU1 A B HEAD C1 SPEED 0.9", 0).unwrap().unwrap();
 /// assert_eq!((p.curve, p.speed), (Some("C1"), 0.9));
 /// ```
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_pump_read<T: Float>(text: &str, index: usize) -> Result<Option<InpPump<'_, T>>, Error> {
     let mut seen = 0;
     let mut found = None;
@@ -249,6 +254,8 @@ pub struct InpValve<'a, T> {
 /// let v = inp_valve_read::<f64>("[VALVES]\nV1 A B 300 PRV 40", 0).unwrap().unwrap();
 /// assert_eq!((v.kind, v.setting, v.minor_loss), (ValveKind::Prv, 40.0, 0.0));
 /// ```
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_valve_read<T: Float>(
     text: &str,
     index: usize,
@@ -306,10 +313,7 @@ pub struct InpTimes<T> {
     pub pattern_step: T,
 }
 
-fn clock_seconds<'a>(
-    mut words: impl Iterator<Item = &'a str>,
-    line: usize,
-) -> Result<f64, Error> {
+fn clock_seconds<'a>(mut words: impl Iterator<Item = &'a str>, line: usize) -> Result<f64, Error> {
     let first = words.next().ok_or(parse_error(line, "too few fields"))?;
     let bad = || parse_error(line, "bad number");
     let total = if first.contains(':') {
@@ -322,12 +326,17 @@ fn clock_seconds<'a>(
         sum
     } else {
         let unit = words.next().unwrap_or("HOURS");
-        let factor = [("SEC", 1.0), ("SECONDS", 1.0), ("MIN", 60.0), ("MINUTES", 60.0)]
-            .into_iter()
-            .chain([("HOURS", 3600.0), ("DAYS", 86400.0)])
-            .find(|(code, _)| unit.eq_ignore_ascii_case(code))
-            .map(|(_, f)| f)
-            .ok_or(parse_error(line, "unknown time unit"))?;
+        let factor = [
+            ("SEC", 1.0),
+            ("SECONDS", 1.0),
+            ("MIN", 60.0),
+            ("MINUTES", 60.0),
+        ]
+        .into_iter()
+        .chain([("HOURS", 3600.0), ("DAYS", 86400.0)])
+        .find(|(code, _)| unit.eq_ignore_ascii_case(code))
+        .map(|(_, f)| f)
+        .ok_or(parse_error(line, "unknown time unit"))?;
         first.parse::<f64>().map_err(|_| bad())? * factor
     };
     (total.is_finite() && total >= 0.0)
@@ -350,13 +359,18 @@ fn clock_seconds<'a>(
 /// let t = inp_times_read::<f64>("[TIMES]\nDuration 24:00\nHydraulic Timestep 15 min").unwrap();
 /// assert_eq!((t.duration, t.hydraulic_step), (86400.0, 900.0));
 /// ```
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_times_read<T: Float>(text: &str) -> Result<InpTimes<T>, Error> {
     let mut out = [0.0, 3600.0, 3600.0];
     rows(text, "TIMES", |line, words| {
         let first = words.next().unwrap_or("");
         let slot = if first.eq_ignore_ascii_case("DURATION") {
             0
-        } else if words.next().is_some_and(|w| w.eq_ignore_ascii_case("TIMESTEP")) {
+        } else if words
+            .next()
+            .is_some_and(|w| w.eq_ignore_ascii_case("TIMESTEP"))
+        {
             if first.eq_ignore_ascii_case("HYDRAULIC") {
                 1
             } else if first.eq_ignore_ascii_case("PATTERN") {
@@ -367,7 +381,8 @@ pub fn inp_times_read<T: Float>(text: &str) -> Result<InpTimes<T>, Error> {
         } else {
             return Ok(());
         };
-        out[slot] = clock_seconds(words, line)?;
+        let value = clock_seconds(words, line)?;
+        *out.get_mut(slot).ok_or(parse_error(line, "bad key"))? = value;
         Ok(())
     })?;
     Ok(InpTimes {
@@ -398,6 +413,8 @@ fn is_us(units: FlowUnits) -> bool {
 /// use ricemath_fluid_network::{FlowUnits, inp_sections::inp_length_factor};
 /// assert_eq!(inp_length_factor::<f64>(FlowUnits::Gpm), 0.3048);
 /// ```
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
 #[must_use]
 pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T {
     T::from_f64(if is_us(units) { 0.3048 } else { 1.0 })
@@ -417,6 +434,8 @@ pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T {
 /// use ricemath_fluid_network::{FlowUnits, inp_sections::inp_diameter_factor};
 /// assert_eq!(inp_diameter_factor::<f64>(FlowUnits::Lps), 0.001);
 /// ```
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
 #[must_use]
 pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T {
     T::from_f64(if is_us(units) { 0.0254 } else { 0.001 })
@@ -441,6 +460,8 @@ pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T {
 /// inp_convert_si(FlowUnits::Gpm, &mut t).unwrap();
 /// assert!((r[0].head - 30.48).abs() < 1e-12);
 /// ```
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_convert_si<T: Float>(
     units: FlowUnits,
     tables: &mut InpTables<'_, '_, T>,
@@ -450,9 +471,11 @@ pub fn inp_convert_si<T: Float>(
         inp_diameter_factor::<T>(units),
         flow_unit_factor::<T>(units),
     );
-    let check = |v: T| v.is_finite().then_some(v).ok_or(Error::NoValue {
-        reason: "a result is not a finite value of the type",
-    });
+    let check = |v: T| {
+        v.is_finite().then_some(v).ok_or(Error::NoValue {
+            reason: "a result is not a finite value of the type",
+        })
+    };
     for j in tables.junctions.iter_mut() {
         j.elevation = check(j.elevation * len)?;
         j.demand = check(j.demand * flow)?;
@@ -537,6 +560,8 @@ fn formula_code(h: HeadlossFormula) -> &'static str {
 /// let n = inp_write(o, &t, &mut buf).unwrap();
 /// assert!(core::str::from_utf8(&buf[..n]).unwrap().contains("UNITS LPS"));
 /// ```
+/// # See also
+/// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_write<T: Float>(
     options: InpOptions,
     tables: &InpTables<'_, '_, T>,
