@@ -4,6 +4,7 @@ package body Ricemath_Fluid_Network.Sparse
   with SPARK_Mode => Off
 is
    use Ricemath_Fluid_Network_Texts;
+   use type Errors.Status_Kind;
    --  Float arithmetic keeps Rust order of the PCG loop.
    pragma Validity_Checks (Off);
    function Invalid (N, R : not null Errors.Text_Access)
@@ -55,6 +56,9 @@ is
       Z : constant Natural := N;
       P : constant Natural := 2 * N;
       A : constant Natural := 3 * N;
+
+      function Dot (U, V : Natural) return Real;
+      procedure Spmv (V : Natural; Use_X : Boolean);
 
       function Dot (U, V : Natural) return Real is
          S : Real := Zero;
