@@ -37,16 +37,33 @@ def test_example_output() -> None:
     )
     assert result.stdout == expected
     assert not result.stderr
-    assert expected == output_block((ROOT / "docs/c-api.md").read_text(), "capi/examples/example.c")
+    assert expected == output_block(
+        (ROOT / "docs/c-api.md").read_text(), "capi/examples/example.c"
+    )
 
 
 def test_document_sections_and_api() -> None:
     """Given the document, when read, then required sections and every export appear."""
     document = (ROOT / "docs/python.md").read_text()
-    for section in ("Status", "Why ctypes", "Setup", "API", "Threads", "Equal bits", "Example"):
+    for section in (
+        "Status",
+        "Why ctypes",
+        "Setup",
+        "API",
+        "Threads",
+        "Equal bits",
+        "Example",
+    ):
         assert f"## {section}\n" in document
     table = document.split("## API\n")[1].split("\n## ")[0]
-    names = set(re.findall(r"`(\w+)`", "\n".join(
-        line.split("|")[1] for line in table.splitlines() if line.startswith("|")
-    )))
+    names = set(
+        re.findall(
+            r"`(\w+)`",
+            "\n".join(
+                line.split("|")[1]
+                for line in table.splitlines()
+                if line.startswith("|")
+            ),
+        )
+    )
     assert names == set(vars(api)["__all__"])
