@@ -65,13 +65,13 @@ func TestColebrookLossSatisfiesEquationSlopeAndContinuity(t *testing.T) {
 		if math.Abs(y+2*math.Log10(k/d/3.7+2.51*y*nu/(v*d))) > 1e-9 {
 			t.Fatalf("equation at %v", q)
 		}
-		if relDiff(r[1], (loss(q+eps)[0]-loss(q-eps)[0])/(2*eps)) > 1e-5 {
+		if relDiff(r[1], (loss(q + eps)[0]-loss(q - eps)[0])/(2*eps)) > 1e-5 {
 			t.Fatalf("slope at %v", q)
 		}
 	}
 	for _, re := range []float64{2000, 4000} {
 		qOf := func(re float64) float64 { return re * nu * a / d }
-		if relDiff(loss(qOf(re*(1-1e-9)))[0], loss(qOf(re*(1+1e-9)))[0]) > 1e-6 {
+		if relDiff(loss(qOf(re * (1 - 1e-9)))[0], loss(qOf(re * (1 + 1e-9)))[0]) > 1e-6 {
 			t.Fatalf("continuity at %v", re)
 		}
 	}
