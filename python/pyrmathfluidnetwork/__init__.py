@@ -95,6 +95,28 @@ curve_tank_step = FUNCTIONS["curve_tank_step"]
 curve_tank_step_f32 = FUNCTIONS["curve_tank_step_f32"]
 eps_run = FUNCTIONS["eps_run"]
 eps_run_f32 = FUNCTIONS["eps_run_f32"]
+bulk_decay = FUNCTIONS["bulk_decay"]
+bulk_decay_f32 = FUNCTIONS["bulk_decay_f32"]
+wall_rate_first_order = FUNCTIONS["wall_rate_first_order"]
+wall_rate_first_order_f32 = FUNCTIONS["wall_rate_first_order_f32"]
+node_mix = FUNCTIONS["node_mix"]
+node_mix_f32 = FUNCTIONS["node_mix_f32"]
+pipe_travel_time = FUNCTIONS["pipe_travel_time"]
+pipe_travel_time_f32 = FUNCTIONS["pipe_travel_time_f32"]
+pipe_step_outlet_lag = FUNCTIONS["pipe_step_outlet_lag"]
+pipe_step_outlet_lag_f32 = FUNCTIONS["pipe_step_outlet_lag_f32"]
+tank_cmix_step = FUNCTIONS["tank_cmix_step"]
+tank_cmix_step_f32 = FUNCTIONS["tank_cmix_step_f32"]
+tank_fifo_outflow = FUNCTIONS["tank_fifo_outflow"]
+tank_fifo_outflow_f32 = FUNCTIONS["tank_fifo_outflow_f32"]
+tank_lifo_outflow = FUNCTIONS["tank_lifo_outflow"]
+tank_lifo_outflow_f32 = FUNCTIONS["tank_lifo_outflow_f32"]
+tank_event_time_lin = FUNCTIONS["tank_event_time_lin"]
+tank_event_time_lin_f32 = FUNCTIONS["tank_event_time_lin_f32"]
+curve_tank_event_time_lin = FUNCTIONS["curve_tank_event_time_lin"]
+curve_tank_event_time_lin_f32 = FUNCTIONS["curve_tank_event_time_lin_f32"]
+event_step = FUNCTIONS["event_step"]
+event_step_f32 = FUNCTIONS["event_step_f32"]
 
 # Use the pyo3 module when it is present and binds every public function and error class;
 # otherwise keep the ctypes layer, so that functions and error classes come from one layer.
@@ -118,6 +140,8 @@ __all__ = [
     "SingularError",
     "UnknownErrorError",
     "__version__",
+    "bulk_decay",
+    "bulk_decay_f32",
     "check_slices",
     "check_slices_f32",
     "churchill_friction_factor",
@@ -130,6 +154,8 @@ __all__ = [
     "controls_apply_rules_f32",
     "controls_apply_time",
     "controls_apply_time_f32",
+    "curve_tank_event_time_lin",
+    "curve_tank_event_time_lin_f32",
     "curve_tank_fill_time",
     "curve_tank_fill_time_f32",
     "curve_tank_level",
@@ -146,6 +172,8 @@ __all__ = [
     "emitter_flow_f32",
     "eps_run",
     "eps_run_f32",
+    "event_step",
+    "event_step_f32",
     "flow_unit_factor",
     "flow_unit_factor_f32",
     "gga_solve",
@@ -166,10 +194,16 @@ __all__ = [
     "manning_loss_f32",
     "minor_loss",
     "minor_loss_f32",
+    "node_mix",
+    "node_mix_f32",
     "pattern_factor",
     "pattern_factor_f32",
     "pipe_loss",
     "pipe_loss_f32",
+    "pipe_step_outlet_lag",
+    "pipe_step_outlet_lag_f32",
+    "pipe_travel_time",
+    "pipe_travel_time_f32",
     "pressure_demand",
     "pressure_demand_f32",
     "pump_curve_one_point",
@@ -184,12 +218,22 @@ __all__ = [
     "reynolds_f32",
     "tank_area",
     "tank_area_f32",
+    "tank_cmix_step",
+    "tank_cmix_step_f32",
+    "tank_event_time_lin",
+    "tank_event_time_lin_f32",
+    "tank_fifo_outflow",
+    "tank_fifo_outflow_f32",
     "tank_fill_time",
     "tank_fill_time_f32",
+    "tank_lifo_outflow",
+    "tank_lifo_outflow_f32",
     "tank_step",
     "tank_step_f32",
     "tank_volume",
     "tank_volume_f32",
+    "wall_rate_first_order",
+    "wall_rate_first_order_f32",
     "work_len",
     "work_len_f32",
 ]

@@ -57,7 +57,19 @@ tank_fill_time tank level inflow
 curve_tank_fill_time curve level inflow
 curve_tank_step curve level inflow dt
 eps_run model options buffers results
+bulk_decay c0 k time
+wall_rate_first_order kw kf radius
+node_mix flows concs
+pipe_travel_time length diameter flow
+pipe_step_outlet_lag c_old c_new k travel_time time
+tank_cmix_step volume conc c_in inflow outflow dt
+tank_fifo_outflow volumes concs out_volume
+tank_lifo_outflow volumes concs out_volume
+tank_event_time_lin tank level target inflow
+curve_tank_event_time_lin curve level target inflow
+event_step dt event has_event
 """
+PAIRED = {"node_mix", "tank_fifo_outflow", "tank_lifo_outflow"}
 
 
 def _callback(loss: Callable[..., Any], failures: list[BaseException], suffix: str) -> Dynamic:
@@ -90,6 +102,13 @@ def _inputs(parameter: str, value: Dynamic, state: tuple[Any, ...]) -> bool:
 
 def _argument(parameter: str, value: Dynamic, state: tuple[Any, ...]) -> None:
     suffix, values, buffers, failures = state[:4]
+    if state[4] in PAIRED and parameter in {"flows", "concs", "volumes"}:
+        # Two read-only lists of one length; the length follows the second list.
+        paired: Any = ctype("d", suffix)
+        values.append((paired * len(value))(*value))
+        if parameter == "concs":
+            values.append(len(value))
+        return
     if _inputs(parameter, value, state):
         return
     if parameter in {"a", "b", "work", "heads", "flows"}:
