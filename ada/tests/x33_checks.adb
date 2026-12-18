@@ -33,17 +33,14 @@ is
       W_Bad : Real_Array (0 .. 6) := [others => 0.0];
       It    : Natural;
       Stat  : Errors.Error_Status;
-      N     : Real;
+      N     : constant Real := Real (Long_Float'(1.852));
    begin
       --  Given q, L, d, C, when RHW runs, then dh/dq = n h / q.
-      Assert (Hw.Kind = Success, "rhw success");
-      N := Real (Long_Float'(1.852));
+      Assert (Hw.Kind = Success and then Neg.Kind = Success, "rhw success");
       Assert
-        (abs (Hw.Value (1) - N * Hw.Value (0) / 0.1) <= Tol * Hw.Value (1),
-         "rhw slope");
-      Assert
-        (Neg.Kind = Success and then Neg.Value (0) = -Hw.Value (0),
-         "rhw sign");
+        (abs (Hw.Value (1) - N * Hw.Value (0) / 0.1) <= Tol * Hw.Value (1)
+         and then Neg.Value (0) = -Hw.Value (0),
+         "rhw slope and sign");
       Assert (Bad.Kind = Invalid_Input, "rhw rejects length 0");
       --  Given a 2 x 2 SPD system, when PCG runs, then A x = b.
       Pcg.Sparse_Pcg_Solve (Rp, Col, Val, B, X, W, Tol, 10, It, Stat);
