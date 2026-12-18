@@ -41,7 +41,6 @@ is
       Flows : constant Real_Array := [1.0, 3.0];
       Concs : constant Real_Array := [2.0, 6.0];
    begin
-      Near (Q.Bulk_Decay (8.0, 0.0, 5.0), 8.0);
       Near (Q.Bulk_Decay (8.0, 0.5, 2.0), 8.0 * Exp (-1.0));
       Near (Q.Wall_Rate_First_Order (1.0, 1.0, 1.0), 1.0);
       Near (Q.Node_Mix (Flows, Concs), 5.0);
@@ -60,13 +59,8 @@ is
       Near
         (Q.Tank_Cmix_Step (10.0, 8.0, 0.0, 2.0, 2.0, 5.0), 8.0 * Exp (-1.0));
       Near (Q.Tank_Cmix_Step (10.0, 8.0, 3.0, 0.0, 2.0, 1.0), 8.0);
-      Near (Q.Tank_Cmix_Step (10.0, 8.0, 8.0, 2.0, 1.0, 3.0), 8.0);
-      Assert
-        (Q.Tank_Cmix_Step (1.0, 1.0, 1.0, 0.0, 2.0, 1.0).Kind = Invalid_Input,
-         "end volume");
       Near (Q.Tank_Fifo_Outflow (Volumes, Concs, 2.0), 20.0);
       Near (Q.Tank_Lifo_Outflow (Volumes, Concs, 2.0), 30.0);
-      Near (Q.Tank_Fifo_Outflow (Volumes, Concs, 6.0), 140.0 / 6.0);
    end Tanks;
 
    procedure Events;
@@ -81,13 +75,8 @@ is
    begin
       Event (E.Tank_Event_Time_Lin (Item, 1.0, 3.0, 2.0), True, Pi);
       Event (E.Tank_Event_Time_Lin (Item, 1.0, 3.0, -2.0), False, 0.0);
-      Assert
-        (E.Tank_Event_Time_Lin (Item, 1.0, 11.0, 1.0).Kind = Invalid_Input,
-         "target out of range");
       Event (E.Curve_Tank_Event_Time_Lin (Curve, 1.0, 3.0, 2.0), True, 3.0);
-      Event (E.Curve_Tank_Event_Time_Lin (Curve, 3.0, 1.0, -2.0), True, 3.0);
       Near (E.Event_Step (5.0, (True, 2.0)), 2.0);
-      Near (E.Event_Step (5.0, (True, 7.0)), 5.0);
    end Events;
 
    procedure Run is

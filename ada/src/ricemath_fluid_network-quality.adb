@@ -11,25 +11,19 @@ is
      (Name, Reason : not null Errors.Text_Access) return Scalar_Result
    is (Kind  => Errors.Invalid_Input,
        Error => (Errors.Invalid_Input, Reason, Name));
-
    function Overflow return Scalar_Result
    is (Kind  => Errors.No_Value,
        Error => (Errors.No_Value, Overflow_Reason'Access));
-
    function Finite (Value : Real) return Scalar_Result
    is (if Is_Finite (Value)
        then (Kind => Errors.Success, Value => Value)
        else Overflow);
-
    function Pos (Value : Real) return Boolean
    is (Is_Finite (Value) and then Value > Zero);
-
    function Non_Neg (Value : Real) return Boolean
    is (Is_Finite (Value) and then Value >= Zero);
-
    function Bad_Pos (Name : not null Errors.Text_Access) return Scalar_Result
    is (Invalid (Name, Positive_Reason'Access));
-
    function Bad_Non_Neg
      (Name : not null Errors.Text_Access) return Scalar_Result
    is (Invalid (Name, Non_Negative_Reason'Access));
@@ -87,10 +81,7 @@ is
    end Node_Mix;
 
    function Pipe_Travel_Time
-     (Length, Diameter, Flow : Real) return Scalar_Result
-   is
-      Quarter_Pi : constant Real :=
-        Real (Long_Float'(0.785398163397448309615660845819875721));
+     (Length, Diameter, Flow : Real) return Scalar_Result is
    begin
       if not Pos (Length) then
          return Bad_Pos (Length_Name'Access);
@@ -99,7 +90,7 @@ is
       elsif not Pos (Flow) then
          return Bad_Pos (Flow_Name'Access);
       end if;
-      return Finite (Length * Quarter_Pi * Diameter * Diameter / Flow);
+      return Finite (Length * (Pi / 4.0) * Diameter * Diameter / Flow);
    end Pipe_Travel_Time;
 
    function Pipe_Step_Outlet_Lag
