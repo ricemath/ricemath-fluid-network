@@ -38,12 +38,12 @@ func mustControls(t *testing.T, links int, simple []sc, rules []rl) *Controls[fl
 	return c
 }
 
-func ctlSolve(t *testing.T, simple []sc) ([]ls, []float64, error) {
+func ctlSolve(t *testing.T, simple []sc) (gotLinks []ls, gotFlows []float64, err error) {
 	c := mustControls(t, 2, simple, nil)
 	p := Pipe[float64]{Start: 1, End: 0, Length: 100, Diameter: 0.3, Roughness: 100, Open: true}
 	pipes, links, flows := []Pipe[float64]{p, p}, []ls{ctlOn, ctlOn}, make([]float64, 2)
 	o := OptionsStandard[float64]()
-	_, err := c.Solve(pipes, func(_ int, q float64) ([2]float64, error) { return [2]float64{q, 1}, nil }, &o,
+	_, err = c.Solve(pipes, func(_ int, q float64) ([2]float64, error) { return [2]float64{q, 1}, nil }, &o,
 		ControlBuffers[float64]{links, make([]float64, WorkLen(1, 2)), make([]float64, 1), flows})
 	return links, flows, err
 }

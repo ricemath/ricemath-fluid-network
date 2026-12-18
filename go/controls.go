@@ -126,7 +126,8 @@ func NewControls[T Float](junctions []Junction[T], fixed []FixedHead[T], links i
 	for _, s := range simple {
 		if err := c.checkAction("simple", s.Action); err != nil {
 			return nil, err
-		} else if err = c.checkCondition("simple", s.Trigger); err != nil {
+		}
+		if err := c.checkCondition("simple", s.Trigger); err != nil {
 			return nil, err
 		}
 	}
