@@ -80,14 +80,10 @@ def _record(kind: str, suffix: str, number: Any) -> type:
 
 def _plain(row: Any) -> dict[str, Any]:
     """Row fields as plain values; empty text is None for curve, absent power is None."""
-    out = {}
-    for name, _ in row._fields_:
-        value = getattr(row, name)
-        out[name] = (
-            ct.string_at(value.data, value.len).decode()
-            if hasattr(value, "len")
-            else value
-        )
+    out = {n: getattr(row, n) for n, _ in row._fields_ if n != "found"}
+    for name, value in out.items():
+        if hasattr(value, "len"):
+            out[name] = ct.string_at(value.data, value.len).decode()
     if "curve" in out:
         out["curve"] = out["curve"] or None
     if not out.pop("has_power", 1):
@@ -112,9 +108,7 @@ def _row(native: Any, record: type, build: Any, text: str, *index: int) -> Any:
     _call(native, [*_bytes(text), *index, ct.byref(row)])
     if not getattr(row, "found", 1):
         return None
-    fields = _plain(row)
-    fields.pop("found", None)
-    return build(**fields)
+    return build(**_plain(row))
 
 
 def _factor(native: Any, number: Any, units: int) -> float:
