@@ -151,6 +151,15 @@ def _result(name: str, output: Dynamic) -> Dynamic:
     return RESULTS[result_name](*fields)
 
 
+def _collect(name: str, bound: Dynamic, state: Dynamic) -> None:
+    suffix, values, buffers, failures = state
+    if name == "sparse_pcg_solve":
+        _pcg_arguments(bound, suffix, values, buffers)
+        return
+    for parameter, value in bound.items():
+        _argument(parameter, value, (suffix, values, buffers, failures, name))
+
+
 def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., Any]:
     """Build one typed native call with the corresponding Rust signature."""
     kind = inspect.Parameter.POSITIONAL_OR_KEYWORD
@@ -162,11 +171,7 @@ def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., 
     def function(*args: Dynamic, **kwargs: Dynamic) -> Dynamic:
         bound = signature.bind(*args, **kwargs).arguments
         values, buffers, failures = [], [], []
-        if name == "sparse_pcg_solve":
-            _pcg_arguments(bound, suffix, values, buffers)
-        for parameter, value in bound.items():
-            if name != "sparse_pcg_solve":
-                _argument(parameter, value, (suffix, values, buffers, failures, name))
+        _collect(name, bound, (suffix, values, buffers, failures))
         if name == "ldlt_solve":
             scratch = (ct.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
             values.append(TYPES["Slice_u8"](scratch, len(scratch)))
