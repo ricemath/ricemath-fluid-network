@@ -233,6 +233,26 @@ fn with_tables<T: Float>(text: &str, f: impl FnOnce(fluid::InpOptions, &mut flui
     let options = fluid::inp_read(text, &mut tables)?;
     f(options, &mut tables)
 }
+/// Runs the functions of docs/expansion/x33-sparse-solver-rounded-hazen.md on flat slots.
+/// The sparse solver takes `row_ptr`, `col`, `val`, `b` and `x` as counted lists, then `tol` and
+/// `max_iter`; the result is the iteration count, then the solution.
+/// # Errors
+/// Returns protocol and core errors.
+#[rustfmt::skip]
+fn solver_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64>) -> Result<(), Fault> {
+    macro_rules! pair { ($f:path; $($v:ident),+) => {{ $(let $v = a.number::<T>()?;)+ append(result, $f($($v),+)?); }}; }
+    match name {
+        b"hazen_williams_loss_rhw" => pair!(fluid::law_variants::hazen_williams_loss_rhw; q, length, diameter, c),
+        b"darcy_weisbach_loss_cw" => pair!(fluid::law_variants::darcy_weisbach_loss_cw; q, length, diameter, roughness, viscosity),
+        _ => {
+            let (rp, col) = (a.sizes()?, a.sizes()?); let (val, b, mut x) = (a.list::<T>()?, a.list::<T>()?, a.list::<T>()?); let (tol, max_iter) = (a.number::<T>()?, a.size()?);
+            let mut work = vec![T::ZERO; bounded(x.len().saturating_mul(4))?];
+            let it = fluid::sparse::sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, fluid::sparse::PcgStop { tol, max_iter })?;
+            append(result, [T::from_f64(f64::from(u32::try_from(it).unwrap_or(u32::MAX)))]); append(result, x);
+        }
+    }
+    Ok(())
+}
 /// Runs the functions of docs/expansion/x32-remaining-inp-sections-pumps.md on flat slots.
 /// Text is a count and bytes; ids and records of a result are offsets and lengths into the text.
 /// # Errors
