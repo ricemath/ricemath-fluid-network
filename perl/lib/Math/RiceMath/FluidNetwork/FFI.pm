@@ -170,9 +170,23 @@ sub controls_call {
     for my $update (@updates) { @{ $update->[0] } = unpack $pack, substr ${ $update->[1] }, 0, -1; }
     return $out->[0];
 }
+sub pcg_call {
+    my ( $name, $single, @v ) = @_; my ( $row_ptr, $col, $val, $b, $x, $tol, $max_iter ) = @v;
+    my ( $api, $type, $pack ) = ( loader(), $single ? 'float' : 'double', $single ? 'f*' : 'd*' ); my ( @keep, $detail, $out );
+    my $n = @{$b}; my @work = (0) x ( 4 * $n ); $out = [0]; $detail = record_class('Detail')->new;
+    my $xb = buffer( pack( $pack, @{$x} ), \@keep ); my $xk = $keep[-1];
+    my @call = ( buffer( pack( 'Q*', @{$row_ptr} ), \@keep ), scalar @{$row_ptr}, buffer( pack( 'Q*', @{$col} ), \@keep ), buffer( pack( $pack, @{$val} ), \@keep ), scalar @{$col},
+        buffer( pack( $pack, @{$b} ), \@keep ), $n, $xb, buffer( pack( $pack, @work ), \@keep ), scalar @work, $tol, $max_iter, $out, $detail );
+    my @types = ( 'opaque', 'size_t', 'opaque', 'opaque', 'size_t', 'opaque', 'size_t', 'opaque', 'opaque', 'size_t', $type, 'size_t', 'size_t[1]', 'record(' . record_class('Detail') . ')*' );
+    my $status = $api->function( 'rm_fluidnetwork_' . $name . ( $single ? '_f32' : q{} ), \@types, 'sint32' )->call(@call);
+    Math::RiceMath::FluidNetwork::Error->throw( $status, $detail ) if $status;
+    @{$x} = unpack $pack, substr ${$xk}, 0, -1;
+    return $out->[0];
+}
 sub invoke {
     my ( $name, $args, $mode, $single, @values ) = @_;
     croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
+    return pcg_call( $name, $single, @values ) if $mode eq 'pcg';
     return controls_call( $name, $args, $single, @values ) if $mode eq 'controls';
     my $api = loader(); my $type = $single ? 'float' : 'double'; my $pack = $single ? 'f*' : 'd*'; my ( @types, @call, @keep, @updates, $out, $exception );
     my %width = ( scalar => 1, size => 1, pair => 2, trio => 3 );

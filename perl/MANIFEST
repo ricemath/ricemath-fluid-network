@@ -19,3 +19,4 @@ LICENSE
 README.md
 t/22-pod.t
 t/04-controls.t
+t/05-x33.t
