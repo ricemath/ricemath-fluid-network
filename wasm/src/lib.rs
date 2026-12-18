@@ -80,6 +80,9 @@ catalogue! {
     inp_diameter_factor => [&["units"],&["out"]];
     inp_convert_si => [&["units"],&["text"],&["tables"]];
     inp_write => [&["options"],&["tables"],&["out"],&["out_len"],&["written"]];
+    hazen_williams_loss_rhw => [&["q"],&["length"],&["diameter"],&["c"],&["out"]];
+    darcy_weisbach_loss_cw => [&["q"],&["length"],&["diameter"],&["roughness"],&["viscosity"],&["out"]];
+    sparse_pcg_solve => [&["row_ptr"],&["row_ptr_len"],&["col"],&["val"],&["nnz"],&["b"],&["n"],&["x"],&["work"],&["work_len"],&["tol"],&["max_iter"],&["out"]];
 }
 #[rustfmt::skip]
 mod codec {
@@ -93,6 +96,7 @@ mod codec {
         }
         pub(super) fn take(&mut self, n: usize) -> Result<&[f64], Fault> { let v = self.0.get(..n).ok_or(Fault::BadCall("short slice"))?; self.0 = self.0.get(n..).ok_or(Fault::BadCall("short slice"))?; Ok(v) }
         pub(super) fn list<T: Float>(&mut self) -> Result<Vec<T>, Fault> { let n = self.size()?; Ok(self.take(n)?.iter().copied().map(T::from_f64).collect()) }
+        pub(super) fn sizes(&mut self) -> Result<Vec<usize>, Fault> { let n = self.size()?; if n > self.0.len() { return Err(Fault::BadCall("short slice")); } (0..n).map(|_| self.size()).collect() }
         pub(super) fn rest<T: Float>(&mut self) -> Vec<T> { core::mem::take(&mut self.0).iter().copied().map(T::from_f64).collect() }
         pub(super) fn array<T: Float, const N: usize>(&mut self) -> Result<[T; N], Fault> { let mut out = [T::ZERO; N]; for v in &mut out { *v = self.number()?; } Ok(out) }
         pub(super) fn records<T>(&mut self, mut read: impl FnMut(&mut Self) -> Result<T, Fault>) -> Result<Vec<T>, Fault> { let n = self.size()?; if n > self.0.len() { return Err(Fault::BadCall("short records")); } (0..n).map(|_| read(self)).collect() }
@@ -357,6 +361,11 @@ pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
         }
         b"bulk_decay" => scalar!(fluid::quality::bulk_decay; c0, k, time),
         b"wall_rate_first_order" => scalar!(fluid::quality::wall_rate_first_order; kw, kf, radius),
+        b"hazen_williams_loss_rhw" => pair!(fluid::law_variants::hazen_williams_loss_rhw; q, length, diameter, c),
+        b"darcy_weisbach_loss_cw" => pair!(fluid::law_variants::darcy_weisbach_loss_cw; q, length, diameter, roughness, viscosity),
+        b"sparse_pcg_solve" => { let (rp, col) = (a.sizes()?, a.sizes()?); let (val, b, mut x) = (a.list::<T>()?, a.list::<T>()?, a.list::<T>()?); let (tol, max_iter) = (a.number::<T>()?, a.size()?);
+            let mut work = vec![T::ZERO; bounded(x.len().saturating_mul(4))?];
+            let it = fluid::sparse::sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, fluid::sparse::PcgStop { tol, max_iter })?; append(&mut result, [T::from_f64(f64::from(u32::try_from(it).unwrap_or(u32::MAX)))]); append(&mut result, x); }
         b"pipe_travel_time" => scalar!(fluid::quality::pipe_travel_time; length, diameter, flow),
         b"pipe_step_outlet_lag" => scalar!(fluid::quality::pipe_step_outlet_lag; c_old, c_new, k, travel_time, time),
         b"tank_cmix_step" => scalar!(fluid::quality::tank_cmix_step; volume, conc, c_in, inflow, outflow, dt),
@@ -433,6 +442,11 @@ mod tests {
         scalar!(reynolds,fluid::reynolds,[0.1,0.2,0.000_001]); scalar!(darcy_friction_factor,fluid::darcy_friction_factor,[10000.0,0.001]); vector!(darcy_weisbach_loss,fluid::darcy_weisbach_loss,[0.1,100.0,0.2,0.001,0.000_001]);
         vector!(colebrook_friction_factor,fluid::darcy::colebrook_friction_factor,[10000.0,0.001]); scalar!(churchill_friction_factor,fluid::darcy::churchill_friction_factor,[10000.0,0.001]); scalar!(haaland_friction_factor,fluid::darcy::haaland_friction_factor,[10000.0,0.001]);
         scalar!(hazen_williams_resistance,fluid::hazen_williams_resistance,[100.0,0.2,100.0]); vector!(hazen_williams_loss,fluid::hazen_williams_loss,[0.1,100.0,0.2,100.0]); vector!(manning_loss,fluid::manning_loss,[0.1,100.0,0.2,0.01]); vector!(minor_loss,fluid::minor_loss,[0.1,0.2,2.0]); vector!(pump_curve_one_point,fluid::pump_curve_one_point,[0.1,50.0]);
+        vector!(hazen_williams_loss_rhw,fluid::law_variants::hazen_williams_loss_rhw,[0.05,800.0,0.2,110.0]); vector!(darcy_weisbach_loss_cw,fluid::law_variants::darcy_weisbach_loss_cw,[0.05,500.0,0.3,0.0001,0.000_001]);
+        { let (rp,col,val,b)=([0usize,2,5,7],[0usize,1,0,1,2,1,2],[4.0,1.0,1.0,3.0,1.0,1.0,2.0].map(f),[1.0,2.0,3.0].map(f)); let (mut x,mut w)=([T::ZERO;3],[T::ZERO;12]);
+          let it=fluid::sparse::sparse_pcg_solve(&rp,&col,&val,&b,&mut x,&mut w,fluid::sparse::PcgStop{tol:f(1e-6),max_iter:50}).unwrap();
+          let mut want=vec![f64::from(u32::try_from(it).unwrap())]; want.extend(x.iter().map(|v| v.to_f64()));
+          check::<T>("sparse_pcg_solve",&[4.0,0.0,2.0,5.0,7.0, 7.0,0.0,1.0,0.0,1.0,2.0,1.0,2.0, 7.0,4.0,1.0,1.0,3.0,1.0,1.0,2.0, 3.0,1.0,2.0,3.0, 3.0,0.0,0.0,0.0, 1e-6,50.0],want); }
         let curve=[f(100.0),f(10.0),f(2.0)]; check::<T>("pump_gain",&[100.0,10.0,2.0,1.0,0.1],fluid::pump_gain(curve,T::ONE,f(0.1)).unwrap().map(Float::to_f64).to_vec()); check::<T>("pump_flow_at_head",&[100.0,10.0,2.0,1.0,50.0],fluid::pump::pump_flow_at_head(curve,T::ONE,f(50.0)).unwrap().map(Float::to_f64).to_vec());
         check::<T>("pump_curve_three_points",&[0.0,100.0,1.0,90.0,2.0,60.0],fluid::pump_curve_three_points([[T::ZERO,f(100.0)],[T::ONE,f(90.0)],[T::TWO,f(60.0)]]).unwrap().map(Float::to_f64).to_vec());
         let tank=fluid::Tank { elevation:T::ZERO,init_level:T::ONE,min_level:T::ZERO,max_level:f(5.0),diameter:T::TWO }; let tv=[0.0,1.0,0.0,5.0,2.0];

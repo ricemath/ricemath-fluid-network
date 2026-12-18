@@ -113,6 +113,9 @@ const TABLE = [
   ['inpDiameterFactor', 'inp_diameter_factor', 'units', 'factor'],
   ['inpConvertSi', 'inp_convert_si', 'units text', null],
   ['inpWrite', 'inp_write', 'text', null],
+  ['hazenWilliamsLossRhw', 'hazen_williams_loss_rhw', 'q length diameter c', 'loss slope'],
+  ['darcyWeisbachLossCw', 'darcy_weisbach_loss_cw', 'q length diameter roughness viscosity', 'loss slope'],
+  ['sparsePcgSolve', 'sparse_pcg_solve', 'rowPtr col val b x tol maxIter', null],
 ];
 
 // Names of the results that are one number: a single name, not a list of fields.
