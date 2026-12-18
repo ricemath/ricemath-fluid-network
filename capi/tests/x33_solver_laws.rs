@@ -1,8 +1,7 @@
 //! X33 through the C exports: the sparse solver and the two loss laws agree with the Rust results.
 use core::ptr::null_mut;
-use ricemath_fluid_network::{law_variants, sparse};
+use ricemath_fluid_network::{law_variants as lv, sparse};
 use ricemath_fluid_network_capi as c;
-
 macro_rules! agree {
     ($name:ident, $t:ty, $tol:expr, $rhw:ident, $cw:ident, $pcg:ident) => {
         mod $name {
@@ -18,8 +17,7 @@ macro_rules! agree {
                 // SAFETY: every pointer is valid, aligned and sized as each call states; null is allowed for detail.
                 unsafe {
                     assert_eq!(c::$rhw(0.05, 800.0, 0.2, 110.0, op, null_mut()), 0);
-                    let want = law_variants::hazen_williams_loss_rhw::<$t>(0.05, 800.0, 0.2, 110.0)
-                        .unwrap();
+                    let want = lv::hazen_williams_loss_rhw::<$t>(0.05, 800.0, 0.2, 110.0).unwrap();
                     near(o[0], want[0]);
                     near(o[1], want[1]);
                     o = [7.0; 2];
@@ -39,10 +37,9 @@ macro_rules! agree {
                 unsafe {
                     for q in [0.0005, 0.05, 0.4] {
                         assert_eq!(c::$cw(q, 500.0, 0.3, 0.0001, 0.000001, op, null_mut()), 0);
-                        let want = law_variants::darcy_weisbach_loss_cw::<$t>(
-                            q, 500.0, 0.3, 0.0001, 0.000001,
-                        )
-                        .unwrap();
+                        let want =
+                            lv::darcy_weisbach_loss_cw::<$t>(q, 500.0, 0.3, 0.0001, 0.000001)
+                                .unwrap();
                         near(o[0], want[0]);
                         near(o[1], want[1]);
                     }
@@ -104,11 +101,9 @@ macro_rules! agree {
                 let val: [$t; 7] = [4.0, 1.0, 1.0, 3.0, 1.0, 1.0, 2.0];
                 let b: [$t; 3] = [1.0, 2.0, 3.0];
                 let (mut x, mut w) = ([z; 3], [z; 12]);
-                let mut it;
+                let mut it = 99;
                 // SAFETY: every pointer is valid, aligned and sized as each call states; null is allowed for detail.
                 unsafe {
-                    // Short work, null input and no convergence.
-                    it = 99;
                     assert_eq!(
                         c::$pcg(
                             rp.as_ptr(),
