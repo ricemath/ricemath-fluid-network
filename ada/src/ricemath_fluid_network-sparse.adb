@@ -100,7 +100,7 @@ is
          end loop;
       end Spmv;
 
-      Rz, Rz_New, Pap, Alpha, Limit, Bb : Real := Zero;
+      Rz, Rz_New, Pap, Alpha, Bb : Real := Zero;
    begin
       Iterations := 0;
       Status := (Kind => Errors.Success);
@@ -125,9 +125,8 @@ is
          Bb := Bb + B (I) * B (I);
       end loop;
       Rz := Dot (R, Z);
-      Limit := Tol * Sqrt (Bb);
       for It in 0 .. Max_Iter loop
-         if Sqrt (Dot (R, R)) <= Limit then
+         if Sqrt (Dot (R, R)) <= Tol * Sqrt (Bb) then
             Iterations := It;
             return;
          end if;
