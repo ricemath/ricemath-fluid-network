@@ -28,6 +28,7 @@ export type FlowSlope = Readonly<{ flow: number; slope: number }>;
 export type LossSlope = Readonly<{ loss: number; slope: number }>;
 /** `time` is 0 and `found` is 0 when the target is not reached; else `found` is 1. */
 export type EventTime = Readonly<{ time: number; found: number }>;
+export type InpTimes = Readonly<{ duration: number; hydraulicStep: number; patternStep: number }>;
 export type FactorDerivative = Readonly<{ factor: number; derivative: number }>;
 export type PumpCurve = Readonly<{ h0: number; r: number; c: number }>;
 export type PumpGain = Readonly<{ gain: number; slope: number }>;
