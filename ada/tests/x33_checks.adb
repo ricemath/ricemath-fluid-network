@@ -14,7 +14,8 @@ is
    use AUnit.Assertions;
    package Variants is new Support.Model.Law_Variants;
    package Pcg is new Support.Model.Sparse;
-   Tol : constant Real := (if Real'Machine_Mantissa = 24 then 1.0E-4 else 1.0E-10);
+   Tol : constant Real :=
+     (if Real'Machine_Mantissa = 24 then 1.0E-4 else 1.0E-10);
 
    procedure Run is
       Hw    : constant Pair_Result :=
@@ -34,7 +35,7 @@ is
       Stat  : Errors.Error_Status;
       R, N  : Real;
    begin
-      --  Given q, L, d, C, when RHW runs, then h = r |q|^n and dh/dq = n h / q.
+      --  Given q, L, d, C, when RHW runs, then dh/dq = n h / q.
       Assert (Hw.Kind = Success, "rhw success");
       N := Real (Long_Float'(1.852));
       R := Hw.Value (0) / Powf (0.1, N);
@@ -42,8 +43,9 @@ is
         (abs (Hw.Value (1) - N * Hw.Value (0) / 0.1) <= Tol * Hw.Value (1),
          "rhw slope");
       Assert (R > 0.0, "rhw factor");
-      Assert (Neg.Kind = Success and then Neg.Value (0) = -Hw.Value (0),
-              "rhw sign");
+      Assert
+        (Neg.Kind = Success and then Neg.Value (0) = -Hw.Value (0),
+         "rhw sign");
       Assert (Bad.Kind = Invalid_Input, "rhw rejects length 0");
       --  Given a 2 x 2 SPD system, when PCG runs, then A x = b.
       Pcg.Sparse_Pcg_Solve (Rp, Col, Val, B, X, W, Tol, 10, It, Stat);
@@ -56,7 +58,7 @@ is
       Assert (Stat.Kind = Invalid_Input, "pcg short work");
       Pcg.Sparse_Pcg_Solve (Rp, Col, Val, B, X, W, Tol, 0, It, Stat);
       Assert (Stat.Kind = Invalid_Input, "pcg max_iter 0");
-      --  Given one iteration only, when PCG runs, then it reports no convergence.
+      --  Given one iteration only, when PCG runs, then no convergence.
       Pcg.Sparse_Pcg_Solve (Rp, Col, Val, B, X, W, 1.0E-30, 1, It, Stat);
       Assert (Stat.Kind = No_Convergence, "pcg no convergence");
    end Run;

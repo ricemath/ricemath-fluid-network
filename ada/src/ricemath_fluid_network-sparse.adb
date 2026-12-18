@@ -43,12 +43,11 @@ is
      (Row_Ptr, Col : Index_Array; Val : Real_Array; N : Natural)
       return Boolean;
    function Valid_Values
-     (Row_Ptr, Col : Index_Array; Val : Real_Array; N : Natural)
-      return Boolean
+     (Row_Ptr, Col : Index_Array; Val : Real_Array; N : Natural) return Boolean
    is (Val'Length = Col'Length
        and then (for all V of Val => Is_Finite (V))
-       and then (for all I in 0 .. N - 1
-                 => Diagonal (Row_Ptr, Col, Val, I) > Zero));
+       and then (for all I in 0 .. N - 1 =>
+                   Diagonal (Row_Ptr, Col, Val, I) > Zero));
 
    function Valid_Rest
      (B, X, Work : Real_Array; Tol : Real; Max_Iter : Natural) return Boolean;
@@ -95,16 +94,16 @@ is
             S := Zero;
             for K in Row_Ptr (I) .. Row_Ptr (I + 1) - 1 loop
                S :=
-              S
-              + Val (K)
-                * (if Use_X then X (Col (K)) else Work (V + Col (K)));
+                 S
+                 + Val (K)
+                   * (if Use_X then X (Col (K)) else Work (V + Col (K)));
             end loop;
             Work (A + I) := S;
          end loop;
       end Spmv;
 
       Rz, Rz_New, Pap, Alpha, Limit : Real;
-      Bb : Real := Zero;
+      Bb                            : Real := Zero;
    begin
       Iterations := 0;
       Status := (Kind => Errors.Success);

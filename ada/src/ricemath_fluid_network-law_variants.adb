@@ -11,7 +11,7 @@ is
    function Hazen_Williams_Loss_Rhw
      (Q, Length, Diameter, C : Real) return Pair_Result
    is
-      N : constant Real := From_F64 (1.852);
+      N       : constant Real := From_F64 (1.852);
       R, H, G : Real;
    begin
       if not Is_Finite (Q) then
@@ -23,7 +23,9 @@ is
       elsif not Check.Positive (C) then
          return Check.Invalid (C_Name'Access, Positive_Reason'Access);
       end if;
-      R := From_F64 (10.67) * Length
+      R :=
+        From_F64 (10.67)
+        * Length
         / (Powf (C, N) * Powf (Diameter, From_F64 (4.87)));
       H := R * Powf (abs Q, N);
       G := N * R * Powf (abs Q, N - One);

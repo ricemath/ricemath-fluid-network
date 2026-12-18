@@ -117,16 +117,16 @@ is
      "length differs from concs";
    Exceeds_Reason      : aliased constant String := "exceeds the tank volume";
    --  Error strings of the sparse solver.
-   Row_Ptr_Name   : aliased constant String := "row_ptr";
-   Col_Name       : aliased constant String := "col";
-   Val_Name       : aliased constant String := "val";
-   X_Name         : aliased constant String := "x";
-   Row_Ptr_Reason : aliased constant String :=
+   Row_Ptr_Name        : aliased constant String := "row_ptr";
+   Col_Name            : aliased constant String := "col";
+   Val_Name            : aliased constant String := "val";
+   X_Name              : aliased constant String := "x";
+   Row_Ptr_Reason      : aliased constant String :=
      "n + 1 values, from 0, not decreasing";
-   Col_Reason     : aliased constant String :=
+   Col_Reason          : aliased constant String :=
      "row_ptr[n] columns, each below n";
-   Val_Reason     : aliased constant String :=
+   Val_Reason          : aliased constant String :=
      "row_ptr[n] finite values, positive diagonals";
-   X_Reason       : aliased constant String :=
+   X_Reason            : aliased constant String :=
      "n finite values; work 4 n; tol > 0; max_iter >= 1";
 end Ricemath_Fluid_Network_Texts;
