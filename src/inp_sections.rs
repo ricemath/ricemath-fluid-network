@@ -47,6 +47,10 @@ fn rows<'a>(
     Ok(())
 }
 
+fn word<'a>(w: &mut dyn Iterator<Item = &'a str>, line: usize) -> Result<&'a str, Error> {
+    w.next().ok_or(parse_error(line, "too few fields"))
+}
+
 fn number<T: Float>(word: Option<&str>, line: usize) -> Result<T, Error> {
     let value = word
         .ok_or(parse_error(line, "too few fields"))?
@@ -168,19 +172,16 @@ pub fn inp_pump_read<T: Float>(text: &str, index: usize) -> Result<Option<InpPum
         if seen != index + 1 {
             return Ok(());
         }
-        let mut next = |w: &mut dyn Iterator<Item = &'_ str>| {
-            w.next().ok_or(parse_error(line, "too few fields"))
-        };
         let mut pump = InpPump {
-            id: next(words)?,
-            node1: next(words)?,
-            node2: next(words)?,
+            id: word(words, line)?,
+            node1: word(words, line)?,
+            node2: word(words, line)?,
             curve: None,
             power: None,
             speed: T::from_f64(1.0),
         };
         while let Some(key) = words.next() {
-            let value = next(words)?;
+            let value = word(words, line)?;
             if key.eq_ignore_ascii_case("HEAD") {
                 pump.curve = Some(value);
             } else if key.eq_ignore_ascii_case("POWER") {
@@ -259,12 +260,9 @@ pub fn inp_valve_read<T: Float>(
         if seen != index + 1 {
             return Ok(());
         }
-        let mut next = |w: &mut dyn Iterator<Item = &'_ str>| {
-            w.next().ok_or(parse_error(line, "too few fields"))
-        };
-        let (id, node1, node2) = (next(words)?, next(words)?, next(words)?);
-        let diameter = number(Some(next(words)?), line)?;
-        let word = next(words)?;
+        let (id, node1, node2) = (word(words, line)?, word(words, line)?, word(words, line)?);
+        let diameter = number(Some(word(words, line)?), line)?;
+        let word = word(words, line)?;
         let kinds = [
             ("PRV", ValveKind::Prv),
             ("PSV", ValveKind::Psv),
@@ -278,7 +276,7 @@ pub fn inp_valve_read<T: Float>(
             .find(|(code, _)| word.eq_ignore_ascii_case(code))
             .map(|(_, kind)| kind)
             .ok_or(parse_error(line, "unknown valve type"))?;
-        let setting = number(Some(next(words)?), line)?;
+        let setting = number(Some(word(words, line)?), line)?;
         let minor_loss = match words.next() {
             Some(w) => number(Some(w), line)?,
             None => T::from_f64(0.0),
@@ -452,7 +450,9 @@ pub fn inp_convert_si<T: Float>(
         inp_diameter_factor::<T>(units),
         flow_unit_factor::<T>(units),
     );
-    let check = |v: T| v.is_finite().then_some(v).ok_or(Error::NoValue);
+    let check = |v: T| v.is_finite().then_some(v).ok_or(Error::NoValue {
+        reason: "a result is not a finite value of the type",
+    });
     for j in tables.junctions.iter_mut() {
         j.elevation = check(j.elevation * len)?;
         j.demand = check(j.demand * flow)?;
