@@ -262,7 +262,7 @@ pub fn inp_valve_read<T: Float>(
         }
         let (id, node1, node2) = (word(words, line)?, word(words, line)?, word(words, line)?);
         let diameter = number(Some(word(words, line)?), line)?;
-        let word = word(words, line)?;
+        let code = word(words, line)?;
         let kinds = [
             ("PRV", ValveKind::Prv),
             ("PSV", ValveKind::Psv),
@@ -273,7 +273,7 @@ pub fn inp_valve_read<T: Float>(
         ];
         let kind = kinds
             .into_iter()
-            .find(|(code, _)| word.eq_ignore_ascii_case(code))
+            .find(|(name, _)| code.eq_ignore_ascii_case(name))
             .map(|(_, kind)| kind)
             .ok_or(parse_error(line, "unknown valve type"))?;
         let setting = number(Some(word(words, line)?), line)?;
