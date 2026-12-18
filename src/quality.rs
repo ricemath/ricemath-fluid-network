@@ -2,9 +2,7 @@
 //! plug-flow (Lagrangian) transport in a pipe, and tank mixing (CMIX, FIFO, LIFO).
 //! Units: concentration in any one unit (mg/L), time in s, rate in 1/s, volume in m^3,
 //! flow in m^3/s, length in m.
-//! Source: the public-domain EPANET 2 Users Manual (Rossman 2000), chapter on water quality
-//! and the mass balance; no solver code was read. The exact CMIX solution follows from
-//! `V dC/dt = Qin (Cin - C)`.
+//! Source: EPANET 2 Users Manual (Rossman 2000), public domain; no solver code was read.
 
 use crate::error::{Error, check_finite, check_non_negative, check_positive, invalid, values};
 use crate::float::Float;
