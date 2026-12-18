@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// The tests use closed forms: for a cylinder or a linear curve, time = volume gap / inflow.
 func TestTankEventTimeLin(t *testing.T) {
 	tank := Tank[float64]{InitLevel: 1, MaxLevel: 4, Diameter: 2}
 	a, _ := TankArea(&tank)

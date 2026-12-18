@@ -31,7 +31,7 @@ func TestEpsRunCurveMatchesCylinder(t *testing.T) {
 		m := epsModel(r.args)
 		seen++
 		want, err := runEps(&m)
-		epsRequire(t, err == nil, err)
+		epsRequire(t, err == nil, "cylinder run")
 		curves := linearCurves(&m)
 		b, got := curveRunStorage(&m, 0)
 		epsRequire(t, EpsRunCurveEuler(&m, curves, &o, b, got) == nil, "euler run")
