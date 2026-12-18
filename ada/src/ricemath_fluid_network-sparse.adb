@@ -22,24 +22,18 @@ is
       return S;
    end Diagonal;
 
-   function Valid_Pointers (Rp : Index_Array; N : Natural) return Boolean;
    function Valid_Pointers (Rp : Index_Array; N : Natural) return Boolean
    is (Rp'Length = N + 1 and then Rp (0) = 0
        and then (for all I in 0 .. N - 1 => Rp (I) <= Rp (I + 1)));
 
-   function Valid_Columns (Rp, Cl : Index_Array; N : Natural) return Boolean;
    function Valid_Columns (Rp, Cl : Index_Array; N : Natural) return Boolean
    is (Cl'Length = Rp (N) and then (for all C of Cl => C < N));
 
-   function Valid_Values
-     (Rp, Cl : Index_Array; V : Real_Array; N : Natural) return Boolean;
    function Valid_Values
      (Rp, Cl : Index_Array; V : Real_Array; N : Natural) return Boolean
    is (V'Length = Cl'Length and then (for all E of V => Is_Finite (E))
        and then (for all I in 0 .. N - 1 => Diagonal (Rp, Cl, V, I) > Zero));
 
-   function Valid_Rest
-     (B, X, Work : Real_Array; Tol : Real; Max_Iter : Natural) return Boolean;
    function Valid_Rest
      (B, X, Work : Real_Array; Tol : Real; Max_Iter : Natural) return Boolean
    is (X'Length = B'Length and then Work'Length >= 4 * B'Length

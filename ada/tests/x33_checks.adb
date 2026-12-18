@@ -28,7 +28,6 @@ is
       B     : constant Real_Array := [1.0, 2.0];
       X     : Real_Array := [0.0, 0.0];
       W     : Real_Array (0 .. 7) := [others => 0.0];
-      W_Bad : Real_Array (0 .. 6) := [others => 0.0];
       It    : Natural;
       Stat  : Errors.Error_Status;
       N     : constant Real := Real (Long_Float'(1.852));
@@ -50,7 +49,7 @@ is
       Assert (abs (X (0) + 3.0 * X (1) - 2.0) <= 10.0 * Tol, "pcg row 1");
       --  Given short work or max_iter 0, when PCG runs, then Invalid_Input.
       X := [0.0, 0.0];
-      Pcg.Sparse_Pcg_Solve (Rp, Col, Val, B, X, W_Bad, Tol, 10, It, Stat);
+      Pcg.Sparse_Pcg_Solve (Rp, Col, Val, B, X, W (0 .. 6), Tol, 10, It, Stat);
       Assert (Stat.Kind = Invalid_Input, "pcg short work");
       Pcg.Sparse_Pcg_Solve (Rp, Col, Val, B, X, W, Tol, 0, It, Stat);
       Assert (Stat.Kind = Invalid_Input, "pcg max_iter 0");
