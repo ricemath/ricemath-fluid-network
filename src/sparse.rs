@@ -52,25 +52,19 @@ fn diagonal<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T], i: usize) -> 
 
 fn check_csr<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T]) -> Result<(), Error> {
     let n = row_ptr.len().saturating_sub(1);
-    let ordered = row_ptr
-        .iter()
-        .zip(row_ptr.iter().skip(1))
-        .all(|(a, b)| a <= b);
-    if row_ptr.is_empty() || idx(row_ptr, 0) != 0 || !ordered {
+    let ordered = row_ptr.windows(2).all(|w| w.first() <= w.get(1));
+    if idx(row_ptr, 0) != 0 || !ordered {
         return Err(invalid("row_ptr", "n + 1 values, from 0, not decreasing"));
     }
-    let nnz = idx(row_ptr, n);
-    if col.len() != nnz || col.iter().any(|&c| c >= n) {
+    if col.len() != idx(row_ptr, n) || col.iter().any(|&c| c >= n) {
         return Err(invalid("col", "row_ptr[n] columns, each below n"));
     }
-    if val.len() != nnz || val.iter().any(|v| !v.is_finite()) {
-        return Err(invalid("val", "row_ptr[n] finite values"));
-    }
-    for i in 0..n {
-        let d = diagonal(row_ptr, col, val, i);
-        if d <= T::ZERO || !d.is_finite() {
-            return Err(invalid("val", "every row needs a positive diagonal entry"));
-        }
+    let positive = (0..n).all(|i| diagonal(row_ptr, col, val, i) > T::ZERO);
+    if val.len() != col.len() || val.iter().any(|v| !v.is_finite()) || !positive {
+        return Err(invalid(
+            "val",
+            "row_ptr[n] finite values, positive diagonals",
+        ));
     }
     Ok(())
 }
@@ -97,8 +91,8 @@ pub struct PcgStop<T> {
 /// # Errors
 ///
 /// [`Error::InvalidInput`] names the bad argument (`row_ptr`, `col`, `val`, `x`, `work`, `tol`,
-/// `max_iter`). [`Error::NoConvergence`] when the rule is not met in `max_iter` steps;
-/// [`Error::Singular`] when `p^T A p` is not positive; [`Error::NoValue`] for a non-finite value.
+/// `max_iter`; `tol` covers both). [`Error::NoConvergence`] when the rule is not met in
+/// `max_iter` steps or `p^T A p` is not positive.
 ///
 /// # Examples
 ///
@@ -131,17 +125,17 @@ pub fn sparse_pcg_solve<T: Float>(
         return Err(invalid("row_ptr", "n + 1 values, from 0, not decreasing"));
     }
     check_csr(row_ptr, col, val)?;
-    if x.len() != n || x.iter().any(|v| !v.is_finite()) || b.iter().any(|v| !v.is_finite()) {
+    if x.len() != n || x.iter().chain(b).any(|v| !v.is_finite()) {
         return Err(invalid("x", "n finite values"));
     }
     if work.len() < 4 * n {
         return Err(invalid("work", "at least 4 n values"));
     }
-    if !(tol.is_finite() && tol > T::ZERO) {
-        return Err(invalid("tol", "must be finite and positive"));
-    }
-    if max_iter == 0 {
-        return Err(invalid("max_iter", "must be at least 1"));
+    if !(tol.is_finite() && tol > T::ZERO) || max_iter == 0 {
+        return Err(invalid(
+            "tol",
+            "finite and positive, with max_iter at least 1",
+        ));
     }
     let diag = |i: usize| diagonal(row_ptr, col, val, i);
     let (r, rest) = work.split_at_mut(n);
@@ -149,24 +143,22 @@ pub fn sparse_pcg_solve<T: Float>(
     let (p, rest) = rest.split_at_mut(n);
     let ap = rest.get_mut(..n).unwrap_or(&mut []);
     spmv(row_ptr, col, val, x, ap);
-    for i in 0..n {
-        set(r, i, get(b, i) - get(ap, i));
-    }
-    let stop = tol * dot(b, b).sqrt();
     let mut rz = T::ZERO;
     for i in 0..n {
+        set(r, i, get(b, i) - get(ap, i));
         set(z, i, get(r, i) / diag(i));
         set(p, i, get(z, i));
         rz = rz + get(r, i) * get(z, i);
     }
-    for it in 0..max_iter {
+    let stop = tol * dot(b, b).sqrt();
+    for it in 0..=max_iter {
         if dot(r, r).sqrt() <= stop {
             return Ok(it);
         }
         spmv(row_ptr, col, val, p, ap);
         let pap = dot(p, ap);
-        if pap <= T::ZERO || !pap.is_finite() {
-            return Err(Error::Singular { junction: 0 });
+        if it == max_iter || pap <= T::ZERO || !pap.is_finite() {
+            break;
         }
         let alpha = rz / pap;
         let mut rz_new = T::ZERO;
@@ -176,22 +168,12 @@ pub fn sparse_pcg_solve<T: Float>(
             set(z, i, get(r, i) / diag(i));
             rz_new = rz_new + get(r, i) * get(z, i);
         }
-        if !rz_new.is_finite() {
-            return Err(Error::NoValue {
-                reason: "iteration left the finite range",
-            });
-        }
-        let beta = rz_new / rz;
-        rz = rz_new;
         for i in 0..n {
-            set(p, i, get(z, i) + beta * get(p, i));
+            set(p, i, get(z, i) + rz_new / rz * get(p, i));
         }
+        rz = rz_new;
     }
-    if dot(r, r).sqrt() <= stop {
-        Ok(max_iter)
-    } else {
-        Err(Error::NoConvergence {
-            iterations: max_iter,
-        })
-    }
+    Err(Error::NoConvergence {
+        iterations: max_iter,
+    })
 }
