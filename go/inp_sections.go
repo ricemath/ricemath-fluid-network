@@ -268,30 +268,39 @@ func InpConvertSI[T Float](units FlowUnits, t *InpTables[T]) error {
 	return err
 }
 
-// InpWrite writes the six core sections into out and returns the byte count; values use the shortest decimal that
-// reads back equal. Errors: InvalidInputError named tables (unequal slices, bad node index, bad id), options, or out (too short).
-func InpWrite[T Float](o InpOptions, t *InpTables[T], out []byte) (int, error) {
+// inpWriteCheck validates the slices, ids, pipe nodes and options; it returns the node ids.
+func inpWriteCheck[T Float](o InpOptions, t *InpTables[T]) ([]string, error) {
 	bad := &InvalidInputError{"tables", "incorrect slice"}
 	if len(t.JunctionIDs) != len(t.Junctions) || len(t.ReservoirIDs) != len(t.Reservoirs) ||
 		len(t.TankIDs) != len(t.Tanks) || len(t.PipeIDs) != len(t.Pipes) {
-		return 0, bad
+		return nil, bad
 	}
 	nodes := slices.Concat(t.JunctionIDs, t.ReservoirIDs, t.TankIDs)
 	for _, id := range slices.Concat(nodes, t.PipeIDs) {
 		if id == "" || strings.ContainsAny(id, " \t;[\r\n") {
-			return 0, bad
+			return nil, bad
 		}
 	}
 	for _, p := range t.Pipes {
 		if p.Start < 0 || p.Start >= len(nodes) || p.End < 0 || p.End >= len(nodes) {
-			return 0, bad
+			return nil, bad
 		}
+	}
+	if o.Units < 0 || o.Units > CMD || o.Headloss < 0 || o.Headloss > HeadlossChezyManning {
+		return nil, &InvalidInputError{"options", "unknown value"}
+	}
+	return nodes, nil
+}
+
+// InpWrite writes the six core sections into out and returns the byte count; values use the shortest decimal that
+// reads back equal. Errors: InvalidInputError named tables (unequal slices, bad node index, bad id), options, or out (too short).
+func InpWrite[T Float](o InpOptions, t *InpTables[T], out []byte) (int, error) {
+	nodes, err := inpWriteCheck(o, t)
+	if err != nil {
+		return 0, err
 	}
 	units := []string{"CFS", "GPM", "MGD", "IMGD", "AFD", "LPS", "LPM", "MLD", "CMH", "CMD"}
 	formulas := []string{"H-W", "D-W", "C-M"}
-	if o.Units < 0 || int(o.Units) >= len(units) || o.Headloss < 0 || int(o.Headloss) >= len(formulas) {
-		return 0, &InvalidInputError{"options", "unknown value"}
-	}
 	var b strings.Builder
 	sec := func(name string, n int, row func(int) []string) {
 		b.WriteString("[" + name + "]\n")

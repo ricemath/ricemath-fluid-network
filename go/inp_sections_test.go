@@ -30,6 +30,10 @@ func TestInpPatternCurvePumpValve(t *testing.T) {
 	if _, err := InpCurveRead("[CURVES]\nC1 5", "C1", pts); !errors.As(err, &pe) {
 		t.Fatalf("curve err %v", err)
 	}
+}
+
+func TestInpPumpValve(t *testing.T) {
+	var pe *ParseError
 	pt := "[PUMPS]\nA N1 N2 head C1\nB N2 N3 power 7.5 speed 0.8\nC N1 N2 bogus 1"
 	if a, err := InpPumpRead[float64](pt, 0); err != nil || a.ID != "A" || a.Curve != "C1" || !a.HasCurve || a.HasPower || a.Speed != 1 {
 		t.Fatalf("pump a %+v %v", a, err)
@@ -82,11 +86,11 @@ func TestInpUnitConversion(t *testing.T) {
 	if err := InpConvertSI(GPM, &tb); err != nil {
 		t.Fatal(err)
 	}
-	close := func(a, b float64) bool { return math.Abs(a-b) <= 1e-12*math.Abs(b) }
+	near := func(a, b float64) bool { return math.Abs(a-b) <= 1e-12*math.Abs(b) }
 	p := tb.Pipes[0]
-	if !close(tb.Junctions[0].Elevation, 3.048) || !close(tb.Junctions[0].Demand, 0.003785411784) ||
-		!close(tb.Reservoirs[0].Head, 30.48) || !close(tb.Tanks[0].Diameter, 3.048) ||
-		!close(p.Length, 304.8) || !close(p.Diameter, 0.3048) || p.Roughness != 100 {
+	if !near(tb.Junctions[0].Elevation, 3.048) || !near(tb.Junctions[0].Demand, 0.003785411784) ||
+		!near(tb.Reservoirs[0].Head, 30.48) || !near(tb.Tanks[0].Diameter, 3.048) ||
+		!near(p.Length, 304.8) || !near(p.Diameter, 0.3048) || p.Roughness != 100 {
 		t.Fatalf("converted %+v", tb)
 	}
 	over := InpTables[float64]{Junctions: []Junction[float64]{{1, 1}}}
