@@ -164,10 +164,14 @@ is
    is (Real (if Is_Us (Units) then 0.0254 else 0.001));
    --  Words and numbers of the section readers.
    procedure Next_Word
-     (Text : String; Data : Text_Slice; Pos : in out Natural;
+     (Text : String;
+      Data : Text_Slice;
+      Pos  : in out Natural;
       Word : out Text_Slice);
    procedure Next_Word
-     (Text : String; Data : Text_Slice; Pos : in out Natural;
+     (Text : String;
+      Data : Text_Slice;
+      Pos  : in out Natural;
       Word : out Text_Slice)
    is
       function Space (C : Character) return Boolean
@@ -191,11 +195,11 @@ is
    procedure Parse_F64
      (S : String; Value : out Long_Float; Valid : out Boolean)
    is
-      I           : Natural := S'First;
-      Buffer      : String (1 .. 2 * S'Length + 4);
-      N           : Natural := 0;
-      Int_Seen    : Natural := 0;
-      Frac_Seen   : Natural := 0;
+      I         : Natural := S'First;
+      Buffer    : String (1 .. 2 * S'Length + 4);
+      N         : Natural := 0;
+      Int_Seen  : Natural := 0;
+      Frac_Seen : Natural := 0;
       procedure Put (C : Character);
       procedure Put (C : Character) is
       begin
@@ -262,11 +266,17 @@ is
    is ((Parse, Few_Reason'Access, Line));
    --  Rounds to Real; a value that is not finite in Real is a bad number.
    procedure To_Real
-     (Text  : String; Word : Text_Slice; Value : out Real;
-      Fault : out Error_Status; Line : Positive);
+     (Text  : String;
+      Word  : Text_Slice;
+      Value : out Real;
+      Fault : out Error_Status;
+      Line  : Positive);
    procedure To_Real
-     (Text  : String; Word : Text_Slice; Value : out Real;
-      Fault : out Error_Status; Line : Positive)
+     (Text  : String;
+      Word  : Text_Slice;
+      Value : out Real;
+      Fault : out Error_Status;
+      Line  : Positive)
    is
       Wide  : Long_Float;
       Valid : Boolean := False;
@@ -390,11 +400,19 @@ is
    end Curve_Read;
    --  Seconds of a clock value or of a number with a unit word.
    procedure Clock_Seconds
-     (Text    : String; Data : Text_Slice; Pos : in out Natural;
-      Line    : Positive; Seconds : out Long_Float; Fault : out Error_Status);
+     (Text    : String;
+      Data    : Text_Slice;
+      Pos     : in out Natural;
+      Line    : Positive;
+      Seconds : out Long_Float;
+      Fault   : out Error_Status);
    procedure Clock_Seconds
-     (Text    : String; Data : Text_Slice; Pos : in out Natural;
-      Line    : Positive; Seconds : out Long_Float; Fault : out Error_Status)
+     (Text    : String;
+      Data    : Text_Slice;
+      Pos     : in out Natural;
+      Line    : Positive;
+      Seconds : out Long_Float;
+      Fault   : out Error_Status)
    is
       First, Unit : Text_Slice;
       Part        : Natural;
@@ -448,7 +466,9 @@ is
             Seconds := Value * Factor;
          end if;
       end;
-      if not Valid or else not Seconds'Valid or else Seconds < 0.0
+      if not Valid
+        or else not Seconds'Valid
+        or else Seconds < 0.0
         or else abs Seconds > Long_Float'Last
       then
          Fault := Bad_Number (Line);
@@ -485,10 +505,15 @@ is
                Next_Word (Text, Data, Pos, Second);
                if Second.Last >= Second.First
                  and then Ada.Characters.Handling.To_Upper
-                            (Text (Second.First .. Second.Last)) = "TIMESTEP"
+                            (Text (Second.First .. Second.Last))
+                          = "TIMESTEP"
                then
-                  Slot := (if Key = "HYDRAULIC" then 1
-                           elsif Key = "PATTERN" then 2 else -1);
+                  Slot :=
+                    (if Key = "HYDRAULIC"
+                     then 1
+                     elsif Key = "PATTERN"
+                     then 2
+                     else -1);
                end if;
             end if;
          end;
@@ -501,7 +526,7 @@ is
          end if;
          return Fault;
       end Row;
-      Fault : constant Error_Status := Visit (Text, Row'Access);
+      Fault      : constant Error_Status := Visit (Text, Row'Access);
    begin
       if Fault.Kind /= Success then
          return
