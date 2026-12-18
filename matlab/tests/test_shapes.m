@@ -88,7 +88,7 @@
 %!            'inp_write'};
 %! assert(sort(strsplit(strtrim(text))), sort(unbound));
 %!test
-%! % Given each flow unit code, when the length and diameter factors run, then they equal the exact unit definitions of the Rust part.
+%! % Given each unit code, when the two inp factors run, then they equal the Rust values.
 %! for code = 0:9
 %!     us = code <= 4;
 %!     length_want = 1 + (0.3048 - 1) * us;
