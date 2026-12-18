@@ -236,12 +236,6 @@ is
       Item  : Rule;
       Heads : Real_Array;
       Time  : Real;
-      Links : Link_State_Array) return Boolean;
-   function Chosen
-     (Set   : Controls_Set;
-      Item  : Rule;
-      Heads : Real_Array;
-      Time  : Real;
       Links : Link_State_Array) return Boolean
    is
       All_Hold, Group, Value : Boolean := True;
