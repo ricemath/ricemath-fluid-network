@@ -104,6 +104,15 @@ const TABLE = [
   ['tankEventTimeLin', 'tank_event_time_lin', 'tank level target inflow', 'time found'],
   ['curveTankEventTimeLin', 'curve_tank_event_time_lin', 'curve level target inflow', 'time found'],
   ['eventStep', 'event_step', 'dt event hasEvent', 'time'],
+  ['inpPatternRead', 'inp_pattern_read', 'text id capacity', null],
+  ['inpCurveRead', 'inp_curve_read', 'text id capacity', null],
+  ['inpPumpRead', 'inp_pump_read', 'text index', null],
+  ['inpValveRead', 'inp_valve_read', 'text index', null],
+  ['inpTimesRead', 'inp_times_read', 'text', 'duration hydraulicStep patternStep'],
+  ['inpLengthFactor', 'inp_length_factor', 'units', 'factor'],
+  ['inpDiameterFactor', 'inp_diameter_factor', 'units', 'factor'],
+  ['inpConvertSi', 'inp_convert_si', 'units text', null],
+  ['inpWrite', 'inp_write', 'text', null],
 ];
 
 // Names of the results that are one number: a single name, not a list of fields.
