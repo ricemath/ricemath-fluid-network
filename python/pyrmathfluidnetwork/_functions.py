@@ -37,6 +37,9 @@ churchill_friction_factor re rel_roughness
 haaland_friction_factor re rel_roughness
 hazen_williams_resistance length diameter c
 hazen_williams_loss q length diameter c
+hazen_williams_loss_rhw q length diameter c
+darcy_weisbach_loss_cw q length diameter roughness viscosity
+sparse_pcg_solve row_ptr col val b x work tol max_iter
 work_len junctions pipes
 check_slices net work heads flows
 ldlt_solve a b
@@ -136,6 +139,20 @@ def _argument(parameter: str, value: Dynamic, state: tuple[Any, ...]) -> None:
         values.append(value)
 
 
+def _pcg_arguments(bound: Dynamic, suffix: str, values: list[Any], buffers: list[Any]) -> None:
+    """Lay out the C order of the sparse solve: index and value arrays with their lengths."""
+    number: Any = ctype("d", suffix)
+    row_ptr = (ct.c_size_t * len(bound["row_ptr"]))(*bound["row_ptr"])
+    col = (ct.c_size_t * len(bound["col"]))(*bound["col"])
+    val = (number * len(bound["val"]))(*bound["val"])
+    rhs = (number * len(bound["b"]))(*bound["b"])
+    x = (number * len(bound["x"]))(*bound["x"])
+    work = (number * len(bound["work"]))(*bound["work"])
+    buffers.extend(((bound["x"], x), (bound["work"], work)))
+    values.extend((row_ptr, len(row_ptr), col, val, len(col), rhs, len(rhs), x, work, len(work)))
+    values.extend((bound["tol"], bound["max_iter"]))
+
+
 def _result(name: str, output: Dynamic) -> Dynamic:
     if not isinstance(output, ct.Structure):
         return (
@@ -152,6 +169,15 @@ def _result(name: str, output: Dynamic) -> Dynamic:
     return RESULTS[result_name](*fields)
 
 
+def _collect(name: str, bound: Dynamic, state: Dynamic) -> None:
+    suffix, values, buffers, failures = state
+    if name == "sparse_pcg_solve":
+        _pcg_arguments(bound, suffix, values, buffers)
+        return
+    for parameter, value in bound.items():
+        _argument(parameter, value, (suffix, values, buffers, failures, name))
+
+
 def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., Any]:
     """Build one typed native call with the corresponding Rust signature."""
     kind = inspect.Parameter.POSITIONAL_OR_KEYWORD
@@ -163,8 +189,7 @@ def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., 
     def function(*args: Dynamic, **kwargs: Dynamic) -> Dynamic:
         bound = signature.bind(*args, **kwargs).arguments
         values, buffers, failures = [], [], []
-        for parameter, value in bound.items():
-            _argument(parameter, value, (suffix, values, buffers, failures, name))
+        _collect(name, bound, (suffix, values, buffers, failures))
         if name == "ldlt_solve":
             scratch = (ct.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
             values.append(TYPES["Slice_u8"](scratch, len(scratch)))

@@ -104,6 +104,9 @@ churchill_friction_factor i d d *d *FluidnetworkErrorDetail
 haaland_friction_factor i d d *d *FluidnetworkErrorDetail
 hazen_williams_resistance i d d d *d *FluidnetworkErrorDetail
 hazen_williams_loss i d d d d *2:d *FluidnetworkErrorDetail
+hazen_williams_loss_rhw i d d d d *2:d *FluidnetworkErrorDetail
+darcy_weisbach_loss_cw i d d d d d *2:d *FluidnetworkErrorDetail
+sparse_pcg_solve i *z z *z *d z *d z *d *d z d z *z *FluidnetworkErrorDetail
 work_len i z z *z *FluidnetworkErrorDetail
 check_slices i Network *d z *d z *d z *FluidnetworkErrorDetail
 ldlt_solve i *d z *d z Slice_u8 *FluidnetworkErrorDetail
