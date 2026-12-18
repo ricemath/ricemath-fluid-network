@@ -37,6 +37,17 @@
     c_controls_apply_time => rm_fluidnetwork_controls_apply_time_f32, &
     c_controls_apply_pressure => rm_fluidnetwork_controls_apply_pressure_f32, &
     c_controls_apply_rules => rm_fluidnetwork_controls_apply_rules_f32, &
+    c_bulk_decay => rm_fluidnetwork_bulk_decay_f32, &
+    c_wall_rate_first_order => rm_fluidnetwork_wall_rate_first_order_f32, &
+    c_node_mix => rm_fluidnetwork_node_mix_f32, &
+    c_pipe_travel_time => rm_fluidnetwork_pipe_travel_time_f32, &
+    c_pipe_step_outlet_lag => rm_fluidnetwork_pipe_step_outlet_lag_f32, &
+    c_tank_cmix_step => rm_fluidnetwork_tank_cmix_step_f32, &
+    c_tank_fifo_outflow => rm_fluidnetwork_tank_fifo_outflow_f32, &
+    c_tank_lifo_outflow => rm_fluidnetwork_tank_lifo_outflow_f32, &
+    c_tank_event_time_lin => rm_fluidnetwork_tank_event_time_lin_f32, &
+    c_curve_tank_event_time_lin => rm_fluidnetwork_curve_tank_event_time_lin_f32, &
+    c_event_step => rm_fluidnetwork_event_step_f32, &
     TSlice => RmSlice_f32, &
     TJunction => RmJunction_f32, &
     TFixedHead => RmFixedHead_f32, &

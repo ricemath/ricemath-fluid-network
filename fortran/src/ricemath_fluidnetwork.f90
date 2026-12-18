@@ -1552,6 +1552,376 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_controls_apply_rules_f32
+    function rm_fluidnetwork_bulk_decay( &
+        c0, &
+        k, &
+        time, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_bulk_decay')
+      import
+      real(c_double), value :: c0
+      real(c_double), value :: k
+      real(c_double), value :: time
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_bulk_decay
+    function rm_fluidnetwork_bulk_decay_f32( &
+        c0, &
+        k, &
+        time, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_bulk_decay_f32')
+      import
+      real(c_float), value :: c0
+      real(c_float), value :: k
+      real(c_float), value :: time
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_bulk_decay_f32
+    function rm_fluidnetwork_wall_rate_first_order( &
+        kw, &
+        kf, &
+        radius, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order')
+      import
+      real(c_double), value :: kw
+      real(c_double), value :: kf
+      real(c_double), value :: radius
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_wall_rate_first_order
+    function rm_fluidnetwork_wall_rate_first_order_f32( &
+        kw, &
+        kf, &
+        radius, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order_f32')
+      import
+      real(c_float), value :: kw
+      real(c_float), value :: kf
+      real(c_float), value :: radius
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_wall_rate_first_order_f32
+    function rm_fluidnetwork_node_mix( &
+        flows, &
+        concs, &
+        len, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_node_mix')
+      import
+      real(c_double), intent(in) :: flows(*)
+      real(c_double), intent(in) :: concs
+      integer(c_size_t), value :: len
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_node_mix
+    function rm_fluidnetwork_node_mix_f32( &
+        flows, &
+        concs, &
+        len, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_node_mix_f32')
+      import
+      real(c_float), intent(in) :: flows(*)
+      real(c_float), intent(in) :: concs
+      integer(c_size_t), value :: len
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_node_mix_f32
+    function rm_fluidnetwork_pipe_travel_time( &
+        length, &
+        diameter, &
+        flow, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time')
+      import
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: flow
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pipe_travel_time
+    function rm_fluidnetwork_pipe_travel_time_f32( &
+        length, &
+        diameter, &
+        flow, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time_f32')
+      import
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: flow
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pipe_travel_time_f32
+    function rm_fluidnetwork_pipe_step_outlet_lag( &
+        c_old, &
+        c_new, &
+        k, &
+        travel_time, &
+        time, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag')
+      import
+      real(c_double), value :: c_old
+      real(c_double), value :: c_new
+      real(c_double), value :: k
+      real(c_double), value :: travel_time
+      real(c_double), value :: time
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pipe_step_outlet_lag
+    function rm_fluidnetwork_pipe_step_outlet_lag_f32( &
+        c_old, &
+        c_new, &
+        k, &
+        travel_time, &
+        time, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag_f32')
+      import
+      real(c_float), value :: c_old
+      real(c_float), value :: c_new
+      real(c_float), value :: k
+      real(c_float), value :: travel_time
+      real(c_float), value :: time
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pipe_step_outlet_lag_f32
+    function rm_fluidnetwork_tank_cmix_step( &
+        volume, &
+        conc, &
+        c_in, &
+        inflow, &
+        outflow, &
+        dt, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step')
+      import
+      real(c_double), value :: volume
+      real(c_double), value :: conc
+      real(c_double), value :: c_in
+      real(c_double), value :: inflow
+      real(c_double), value :: outflow
+      real(c_double), value :: dt
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_cmix_step
+    function rm_fluidnetwork_tank_cmix_step_f32( &
+        volume, &
+        conc, &
+        c_in, &
+        inflow, &
+        outflow, &
+        dt, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step_f32')
+      import
+      real(c_float), value :: volume
+      real(c_float), value :: conc
+      real(c_float), value :: c_in
+      real(c_float), value :: inflow
+      real(c_float), value :: outflow
+      real(c_float), value :: dt
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_cmix_step_f32
+    function rm_fluidnetwork_tank_fifo_outflow( &
+        volumes, &
+        concs, &
+        len, &
+        out_volume, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_fifo_outflow')
+      import
+      real(c_double), intent(in) :: volumes
+      real(c_double), intent(in) :: concs
+      integer(c_size_t), value :: len
+      real(c_double), value :: out_volume
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_fifo_outflow
+    function rm_fluidnetwork_tank_fifo_outflow_f32( &
+        volumes, &
+        concs, &
+        len, &
+        out_volume, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_fifo_outflow_f32')
+      import
+      real(c_float), intent(in) :: volumes
+      real(c_float), intent(in) :: concs
+      integer(c_size_t), value :: len
+      real(c_float), value :: out_volume
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_fifo_outflow_f32
+    function rm_fluidnetwork_tank_lifo_outflow( &
+        volumes, &
+        concs, &
+        len, &
+        out_volume, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_lifo_outflow')
+      import
+      real(c_double), intent(in) :: volumes
+      real(c_double), intent(in) :: concs
+      integer(c_size_t), value :: len
+      real(c_double), value :: out_volume
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_lifo_outflow
+    function rm_fluidnetwork_tank_lifo_outflow_f32( &
+        volumes, &
+        concs, &
+        len, &
+        out_volume, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_lifo_outflow_f32')
+      import
+      real(c_float), intent(in) :: volumes
+      real(c_float), intent(in) :: concs
+      integer(c_size_t), value :: len
+      real(c_float), value :: out_volume
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_lifo_outflow_f32
+    function rm_fluidnetwork_tank_event_time_lin( &
+        tank, &
+        level, &
+        target, &
+        inflow, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_event_time_lin')
+      import
+      type(RmTank), intent(in) :: tank
+      real(c_double), value :: level
+      real(c_double), value :: target
+      real(c_double), value :: inflow
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_event_time_lin
+    function rm_fluidnetwork_tank_event_time_lin_f32( &
+        tank, &
+        level, &
+        target, &
+        inflow, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_event_time_lin_f32')
+      import
+      type(RmTank_f32), intent(in) :: tank
+      real(c_float), value :: level
+      real(c_float), value :: target
+      real(c_float), value :: inflow
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_event_time_lin_f32
+    function rm_fluidnetwork_curve_tank_event_time_lin( &
+        curve, &
+        curve_len, &
+        level, &
+        target, &
+        inflow, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_curve_tank_event_time_lin')
+      import
+      real(c_double), intent(in) :: curve(2, *)
+      integer(c_size_t), value :: curve_len
+      real(c_double), value :: level
+      real(c_double), value :: target
+      real(c_double), value :: inflow
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_curve_tank_event_time_lin
+    function rm_fluidnetwork_curve_tank_event_time_lin_f32( &
+        curve, &
+        curve_len, &
+        level, &
+        target, &
+        inflow, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_curve_tank_event_time_lin_f32')
+      import
+      real(c_float), intent(in) :: curve(2, *)
+      integer(c_size_t), value :: curve_len
+      real(c_float), value :: level
+      real(c_float), value :: target
+      real(c_float), value :: inflow
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_curve_tank_event_time_lin_f32
+    function rm_fluidnetwork_event_step( &
+        dt, &
+        event, &
+        has_event, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_event_step')
+      import
+      real(c_double), value :: dt
+      real(c_double), value :: event
+      integer(c_int32_t), value :: has_event
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_event_step
+    function rm_fluidnetwork_event_step_f32( &
+        dt, &
+        event, &
+        has_event, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_event_step_f32')
+      import
+      real(c_float), value :: dt
+      real(c_float), value :: event
+      integer(c_int32_t), value :: has_event
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_event_step_f32
     function rm_fluidnetwork_error_kind( &
         code &
         ) result(status) bind(c, name='rm_fluidnetwork_error_kind')
