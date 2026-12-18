@@ -1,2 +1,3 @@
 Fixed the 22 listed sites in go/ and python/ by hand (no signature change). Baselines hold no lines for these files, so none lowered.
 Go: gofmt clean, go vet and go test pass. Ruff passes on both Python files; check_lints.py ok. Next: tools/gate.sh.
+- 2026-12-18T08:20:58Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/commit-msg.txt, docs/worker-notes/demand-f267d34256b24cdb9ed0bfebbd3eca92.md, go/controls.go, go/controls_test.go, go/eps.go, go/eps_curve_test.go, go/inp_sections.go, go/inp_sections_test.go, go/licence_test.go, go/readme_test.go, go/sparse.go, go/tank_event.go.
