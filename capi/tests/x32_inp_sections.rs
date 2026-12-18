@@ -14,26 +14,25 @@ fn text(p: c::RmText) -> Option<&'static str> {
 }
 
 macro_rules! agree {
-    ($name:ident, $t:ty, $pat:ident, $curve:ident, $pump:ident, $valve:ident, $times:ident, $lenf:ident, $diaf:ident, $conv:ident, $write:ident) => {
+    ($name:ident, $t:ty, $pat:ident, $curve:ident, $pump:ident, $valve:ident, $times:ident, $lenf:ident, $diaf:ident, $conv:ident, $write:ident, $read:ident) => {
         #[test]
         fn $name() {
-            let k = |x: f64| -> $t { <$t as fluid::Float>::from_f64(x) };
             let (t, s) = (SECTIONS.as_ptr(), SECTIONS.len());
             let mut count = 0usize;
             // SAFETY: every pointer is valid, aligned and sized as each call states; null is allowed for detail.
             unsafe {
-                let mut out = [0.0 as $t; 4];
+                let mut out = [<$t as fluid::Float>::ZERO; 4];
                 assert_eq!(c::$pat(t, s, b"P1".as_ptr(), 2, out.as_mut_ptr(), 4, &raw mut count, null_mut()), 0);
-                let mut want = [0.0 as $t; 4];
+                let mut want = [<$t as fluid::Float>::ZERO; 4];
                 assert_eq!(sec::inp_pattern_read(SECTIONS, "P1", &mut want), Ok(count));
                 assert_eq!((count, out), (3, want));
                 // Too small a capacity is an input error and leaves the count unchanged.
                 count = 99;
                 assert_eq!(c::$pat(t, s, b"P1".as_ptr(), 2, out.as_mut_ptr(), 2, &raw mut count, null_mut()) & 255, 1);
                 assert_eq!(count, 99);
-                let mut pts = [[0.0 as $t; 2]; 4];
+                let mut pts = [[<$t as fluid::Float>::ZERO; 2]; 4];
                 assert_eq!(c::$curve(t, s, b"C1".as_ptr(), 2, pts.as_mut_ptr(), 4, &raw mut count, null_mut()), 0);
-                let mut want = [[0.0 as $t; 2]; 4];
+                let mut want = [[<$t as fluid::Float>::ZERO; 2]; 4];
                 assert_eq!(sec::inp_curve_read(SECTIONS, "C1", &mut want), Ok(count));
                 assert_eq!((count, pts), (2, want));
                 let mut pump = core::mem::zeroed::<c::RmInpPump<$t>>();
@@ -68,7 +67,7 @@ macro_rules! agree {
                 assert_eq!(c::$pump(bad.as_ptr(), bad.len(), 0, &raw mut pump, null_mut()) & 255, 5);
                 assert_eq!(c::$pump(core::ptr::null(), 0, 0, &raw mut pump, null_mut()) & 255, 6);
                 // Unit factors, all ten flow unit codes and a bad code.
-                let mut o: $t = 0.0;
+                let mut o = <$t as fluid::Float>::ZERO;
                 for (code, u) in [FlowUnits::Cfs, FlowUnits::Gpm, FlowUnits::Mgd, FlowUnits::Imgd, FlowUnits::Afd, FlowUnits::Lps, FlowUnits::Lpm, FlowUnits::Mld, FlowUnits::Cmh, FlowUnits::Cmd].into_iter().enumerate() {
                     let code = i32::try_from(code).unwrap();
                     assert_eq!(c::$lenf(code, &raw mut o, null_mut()), 0);
@@ -77,7 +76,6 @@ macro_rules! agree {
                     assert_eq!(o, sec::inp_diameter_factor::<$t>(u));
                 }
                 assert_eq!(c::$lenf(10, &raw mut o, null_mut()) & 255, 1);
-                let _ = k(0.0);
             }
             // Conversion and writer on tables parsed through the C reader.
             let mut jid = [c::RmText { data: core::ptr::null(), len: 0 }; 2];
@@ -90,18 +88,18 @@ macro_rules! agree {
             let mut ts = [c::RmTank { elevation: z, init_level: z, min_level: z, max_level: z, diameter: z }; 2];
             let mut ps = [c::RmPipe { start: 0, end: 0, length: z, diameter: z, roughness: z, minor_loss: z, open: 0 }; 3];
             let mut scratch = [0u8; 4096];
-            let slice = |d, n| c::RmSlice { data: d, len: n };
+            macro_rules! sl { ($d:expr, $n:expr) => { c::RmSlice { data: $d, len: $n } }; }
             let tables = c::RmInpTables {
-                junction_ids: slice(jid.as_mut_ptr(), 2), junctions: slice(js.as_mut_ptr(), 2),
-                reservoir_ids: slice(rid.as_mut_ptr(), 1), reservoirs: slice(rs.as_mut_ptr(), 1),
-                tank_ids: slice(tid.as_mut_ptr(), 1), tanks: slice(ts.as_mut_ptr(), 1),
-                pipe_ids: slice(pid.as_mut_ptr(), 3), pipes: slice(ps.as_mut_ptr(), 3),
-                scratch: slice(scratch.as_mut_ptr(), scratch.len()),
+                junction_ids: sl!(jid.as_mut_ptr(), 2), junctions: sl!(js.as_mut_ptr(), 2),
+                reservoir_ids: sl!(rid.as_mut_ptr(), 1), reservoirs: sl!(rs.as_mut_ptr(), 1),
+                tank_ids: sl!(tid.as_mut_ptr(), 1), tanks: sl!(ts.as_mut_ptr(), 1),
+                pipe_ids: sl!(pid.as_mut_ptr(), 3), pipes: sl!(ps.as_mut_ptr(), 3),
+                scratch: sl!(scratch.as_mut_ptr(), scratch.len()),
             };
             let mut opts = c::RmInpOptions { units: 0, headloss: 0 };
             // SAFETY: all arrays are valid, aligned, disjoint and sized as the tables state.
             unsafe {
-                assert_eq!(c::rm_fluidnetwork_inp_read_for_x32::<$t>(NET, tables, &mut opts), 0);
+                assert_eq!(c::$read(NET.as_ptr(), NET.len(), tables, &raw mut opts, null_mut()), 0);
             }
             let mut rust_j = [fluid::Junction { elevation: z, demand: z }; 2];
             let mut rust_r = [fluid::FixedHead { head: z }; 1];
@@ -132,4 +130,5 @@ macro_rules! agree {
         }
     };
 }
-agree!(x32_f64, f64, rm_fluidnetwork_inp_pattern_read, rm_fluidnetwork_inp_curve_read, rm_fluidnetwork_inp_pump_read, rm_fluidnetwork_inp_valve_read, rm_fluidnetwork_inp_times_read, rm_fluidnetwork_inp_length_factor, rm_fluidnetwork_inp_diameter_factor, rm_fluidnetwork_inp_convert_si, rm_fluidnetwork_inp_write);
+agree!(x32_f64, f64, rm_fluidnetwork_inp_pattern_read, rm_fluidnetwork_inp_curve_read, rm_fluidnetwork_inp_pump_read, rm_fluidnetwork_inp_valve_read, rm_fluidnetwork_inp_times_read, rm_fluidnetwork_inp_length_factor, rm_fluidnetwork_inp_diameter_factor, rm_fluidnetwork_inp_convert_si, rm_fluidnetwork_inp_write, rm_fluidnetwork_inp_read);
+agree!(x32_f32, f32, rm_fluidnetwork_inp_pattern_read_f32, rm_fluidnetwork_inp_curve_read_f32, rm_fluidnetwork_inp_pump_read_f32, rm_fluidnetwork_inp_valve_read_f32, rm_fluidnetwork_inp_times_read_f32, rm_fluidnetwork_inp_length_factor_f32, rm_fluidnetwork_inp_diameter_factor_f32, rm_fluidnetwork_inp_convert_si_f32, rm_fluidnetwork_inp_write_f32, rm_fluidnetwork_inp_read_f32);
