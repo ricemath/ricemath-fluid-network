@@ -163,6 +163,9 @@ is
    --  Draw Take from the segments, oldest first or newest first.
    function Draw
      (Volumes, Concs : Real_Array; Take : Real; Newest_First : Boolean)
+      return Scalar_Result;
+   function Draw
+     (Volumes, Concs : Real_Array; Take : Real; Newest_First : Boolean)
       return Scalar_Result
    is
       Left : Real := Take;
