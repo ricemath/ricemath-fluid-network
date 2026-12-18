@@ -108,7 +108,8 @@ def _plain(row: Any) -> dict[str, Any]:
             if hasattr(value, "len")
             else value
         )
-    out["curve"] = out.get("curve") or None
+    if "curve" in out:
+        out["curve"] = out["curve"] or None
     if not out.pop("has_power", 1):
         out["power"] = None
     if "kind" in out:
