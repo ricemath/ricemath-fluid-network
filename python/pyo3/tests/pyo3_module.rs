@@ -268,7 +268,8 @@ assert not extra, extra
 done = {"emitter_flow", "pressure_demand", "reynolds", "darcy_friction_factor",
         "darcy_weisbach_loss", "colebrook_friction_factor", "churchill_friction_factor",
         "haaland_friction_factor", "hazen_williams_resistance", "hazen_williams_loss",
-        "manning_loss", "minor_loss", "work_len"}
+        "manning_loss", "minor_loss", "work_len",
+        "hazen_williams_loss_rhw", "darcy_weisbach_loss_cw"}
 assert BOUND == sorted(n + s for n in done for s in ("", "_f32")), BOUND
 complete = len(BOUND) == len(FUNCTIONS)
 assert (r.emitter_flow is p.emitter_flow) == (r.InvalidInputError is p.InvalidInputError) == complete
@@ -277,7 +278,7 @@ print("ok", len(BOUND))
 
 #[test]
 fn bound_ctypes_public_names_exist_in_pyo3() -> Outcome {
-    expect("names", &(COMMON.to_owned() + NAMES), "ok 26")
+    expect("names", &(COMMON.to_owned() + NAMES), "ok 30")
 }
 
 const SIGNATURES: &str = r#"
@@ -292,7 +293,7 @@ print("ok", len(BOUND))
 
 #[test]
 fn signatures_are_equal() -> Outcome {
-    expect("signatures", &(COMMON.to_owned() + SIGNATURES), "ok 26")
+    expect("signatures", &(COMMON.to_owned() + SIGNATURES), "ok 30")
 }
 
 /// Calls both layers with the same inputs: each parameter in turn set to NaN, a negative, zero and

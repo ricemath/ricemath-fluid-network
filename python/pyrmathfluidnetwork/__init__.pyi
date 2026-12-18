@@ -65,6 +65,22 @@ curve_tank_fill_time_f32 = curve_tank_fill_time
 curve_tank_step_f32 = curve_tank_step
 eps_run_f32 = eps_run
 
+def hazen_williams_loss_rhw(
+    q: float, length: float, diameter: float, c: float
+) -> tuple[float, float]: ...
+def darcy_weisbach_loss_cw(
+    q: float, length: float, diameter: float, roughness: float, viscosity: float
+) -> tuple[float, float]: ...
+def sparse_pcg_solve(
+    row_ptr: Sequence[int],
+    col: Sequence[int],
+    val: Sequence[float],
+    b: Sequence[float],
+    x: list[float],
+    work: list[float],
+    tol: float,
+    max_iter: int,
+) -> int: ...
 def bulk_decay(c0: float, k: float, time: float) -> float: ...
 def wall_rate_first_order(kw: float, kf: float, radius: float) -> float: ...
 def node_mix(flows: Sequence[float], concs: Sequence[float]) -> float: ...
@@ -90,6 +106,9 @@ def curve_tank_event_time_lin(
 def event_step(dt: float, event: float, has_event: int) -> float: ...
 
 bulk_decay_f32 = bulk_decay
+hazen_williams_loss_rhw_f32 = hazen_williams_loss_rhw
+darcy_weisbach_loss_cw_f32 = darcy_weisbach_loss_cw
+sparse_pcg_solve_f32 = sparse_pcg_solve
 wall_rate_first_order_f32 = wall_rate_first_order
 node_mix_f32 = node_mix
 pipe_travel_time_f32 = pipe_travel_time
