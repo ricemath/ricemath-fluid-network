@@ -266,6 +266,24 @@ fn controls_call<T: Float>(
     Ok(())
 }
 
+#[rustfmt::skip]
+fn inp_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64>) -> Result<(), Fault> {
+            let text = a.text(name == b"inp_read")?; if name == b"inp_counts" { let c = fluid::inp_counts(&text)?; result.extend([c.junctions,c.reservoirs,c.tanks,c.pipes].map(integer)); }
+            else {
+                let (nj,nr,nt,np) = (a.size()?,a.size()?,a.size()?,a.size()?); bounded(nj + nr + nt + np)?;
+                let (mut ji,mut ri,mut ti,mut pi) = (vec!["";nj],vec!["";nr],vec!["";nt],vec!["";np]);
+                let mut j = vec![fluid::Junction { elevation:T::ZERO,demand:T::ZERO };nj]; let mut r = vec![fluid::FixedHead { head:T::ZERO };nr];
+                let mut t = vec![fluid::Tank { elevation:T::ZERO,init_level:T::ZERO,min_level:T::ZERO,max_level:T::ZERO,diameter:T::ZERO };nt];
+                let mut p = vec![fluid::Pipe { start:0,end:0,length:T::ZERO,diameter:T::ZERO,roughness:T::ZERO,minor_loss:T::ZERO,open:false };np];
+                let options = fluid::inp_read(&text, &mut fluid::InpTables { junction_ids:&mut ji,junctions:&mut j,reservoir_ids:&mut ri,reservoirs:&mut r,tank_ids:&mut ti,tanks:&mut t,pipe_ids:&mut pi,pipes:&mut p })?;
+                for (ids, records) in [(&ji,0),(&ri,1),(&ti,2),(&pi,3)] { for id in ids { result.extend([integer((id.as_ptr() as usize).saturating_sub(text.as_ptr() as usize)), integer(id.len())]); } match records {
+                    0 => { for v in &j { append(result,[v.elevation,v.demand]); } }, 1 => { for v in &r { append(result,[v.head]); } },
+                    2 => { for v in &t { append(result,[v.elevation,v.init_level,v.min_level,v.max_level,v.diameter]); } }, _ => { for v in &p { result.extend([integer(v.start),integer(v.end)]); append(result,[v.length,v.diameter,v.roughness,v.minor_loss]); result.push(f64::from(u8::from(v.open))); } }
+                }}
+                result.extend([f64::from(options.units as u8), f64::from(options.headloss as u8)]);
+            }
+    Ok(())
+}
 /// Calls the core with a synchronous loss callback, also on native hosts.
 /// # Errors
 /// Returns the same protocol and core errors as [`call`].
@@ -323,22 +341,7 @@ pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
                 append(&mut result, heads); append(&mut result, flows); result.push(integer(stats.iterations)); result.push(stats.change.to_f64());
             } else { fluid::check_slices(&net, &work, &heads, &flows)?; }
         }
-        b"inp_counts" | b"inp_read" => {
-            let text = a.text(name.to_bytes() == b"inp_read")?; if name.to_bytes() == b"inp_counts" { let c = fluid::inp_counts(&text)?; result.extend([c.junctions,c.reservoirs,c.tanks,c.pipes].map(integer)); }
-            else {
-                let (nj,nr,nt,np) = (a.size()?,a.size()?,a.size()?,a.size()?); bounded(nj + nr + nt + np)?;
-                let (mut ji,mut ri,mut ti,mut pi) = (vec!["";nj],vec!["";nr],vec!["";nt],vec!["";np]);
-                let mut j = vec![fluid::Junction { elevation:T::ZERO,demand:T::ZERO };nj]; let mut r = vec![fluid::FixedHead { head:T::ZERO };nr];
-                let mut t = vec![fluid::Tank { elevation:T::ZERO,init_level:T::ZERO,min_level:T::ZERO,max_level:T::ZERO,diameter:T::ZERO };nt];
-                let mut p = vec![fluid::Pipe { start:0,end:0,length:T::ZERO,diameter:T::ZERO,roughness:T::ZERO,minor_loss:T::ZERO,open:false };np];
-                let options = fluid::inp_read(&text, &mut fluid::InpTables { junction_ids:&mut ji,junctions:&mut j,reservoir_ids:&mut ri,reservoirs:&mut r,tank_ids:&mut ti,tanks:&mut t,pipe_ids:&mut pi,pipes:&mut p })?;
-                for (ids, records) in [(&ji,0),(&ri,1),(&ti,2),(&pi,3)] { for id in ids { result.extend([integer((id.as_ptr() as usize).saturating_sub(text.as_ptr() as usize)), integer(id.len())]); } match records {
-                    0 => { for v in &j { append(&mut result,[v.elevation,v.demand]); } }, 1 => { for v in &r { append(&mut result,[v.head]); } },
-                    2 => { for v in &t { append(&mut result,[v.elevation,v.init_level,v.min_level,v.max_level,v.diameter]); } }, _ => { for v in &p { result.extend([integer(v.start),integer(v.end)]); append(&mut result,[v.length,v.diameter,v.roughness,v.minor_loss]); result.push(f64::from(u8::from(v.open))); } }
-                }}
-                result.extend([f64::from(options.units as u8), f64::from(options.headloss as u8)]);
-            }
-        }
+        b"inp_counts" | b"inp_read" => inp_call::<T>(name.to_bytes(), &mut a, &mut result)?,
         b"flow_unit_factor" => { use fluid::FlowUnits::{Cfs,Gpm,Mgd,Imgd,Afd,Lps,Lpm,Mld,Cmh,Cmd}; let units = [Cfs,Gpm,Mgd,Imgd,Afd,Lps,Lpm,Mld,Cmh,Cmd]; let u = units.get(a.size()?).copied().ok_or(fluid::Error::InvalidInput { name:"units", reason:"unknown flow unit code" })?; append(&mut result,[fluid::flow_unit_factor::<T>(u)]); }
         b"eps_run" => {
             let junctions = a.records(junction)?; let reservoirs = a.records(fixed)?; let tanks = a.records(tank)?; let pipes = a.records(pipe)?;
