@@ -3,6 +3,7 @@
 
 import pyrmathfluidnetwork as api
 import pytest
+from pyrmathfluidnetwork._functions import FlowUnits
 
 TEXT = (
     "[PATTERNS]\nP1 1 2 3\nP1 4\n\n[CURVES]\nC1 1 2\nC1 3 4\n\n"
@@ -17,10 +18,10 @@ def test_pattern_and_curve(suffix: str) -> None:
     """Given a pattern and a curve, when read, then counts and values come back."""
     out = [0.0] * 8
     count = getattr(api, "inp_pattern_read" + suffix)(TEXT, "P1", out)
-    assert (count, out) == (4, [1.0, 2.0, 3.0, 4.0])
+    assert (count, out[:count]) == (4, [1.0, 2.0, 3.0, 4.0])
     points = [(0.0, 0.0)] * 4
     count = getattr(api, "inp_curve_read" + suffix)(TEXT, "C1", points)
-    assert (count, points) == (2, [(1.0, 2.0), (3.0, 4.0)])
+    assert (count, points[:count]) == (2, [(1.0, 2.0), (3.0, 4.0)])
 
 
 @pytest.mark.parametrize("suffix", SUFFIXES)
@@ -48,7 +49,7 @@ def test_factors(suffix: str) -> None:
     """Given the exact unit definitions, when factors are read, then they match."""
     length = getattr(api, "inp_length_factor" + suffix)
     diameter = getattr(api, "inp_diameter_factor" + suffix)
-    assert length(api.FlowUnits.GPM) == pytest.approx(0.3048, rel=1e-6)
-    assert length(api.FlowUnits.LPS) == 1.0
-    assert diameter(api.FlowUnits.GPM) == pytest.approx(0.0254, rel=1e-6)
-    assert diameter(api.FlowUnits.LPS) == pytest.approx(0.001, rel=1e-6)
+    assert length(FlowUnits.GPM) == pytest.approx(0.3048, rel=1e-6)
+    assert length(FlowUnits.LPS) == 1.0
+    assert diameter(FlowUnits.GPM) == pytest.approx(0.0254, rel=1e-6)
+    assert diameter(FlowUnits.LPS) == pytest.approx(0.001, rel=1e-6)
