@@ -21,7 +21,6 @@ is
        Error => (Errors.No_Value, Overflow_Reason'Access));
 
    --  Time from the volume gap and the inflow, as the Rust event_time.
-   function Event_Time (Gap, Inflow : Real) return Event_Result;
    function Event_Time (Gap, Inflow : Real) return Event_Result is
       Time : Real;
    begin
@@ -40,9 +39,6 @@ is
          return Overflow;
       end if;
       return (Kind => Errors.Success, Value => (True, Time));
-   exception
-      when Constraint_Error =>
-         return Overflow;
    end Event_Time;
 
    --  Event time between two volume results, the first failure wins.
