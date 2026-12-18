@@ -329,7 +329,10 @@ is
       Fault : constant Error_Status := Visit (Text, Row'Access);
    begin
       if Fault.Kind /= Success then
-         return (Fault.Kind, Fault);
+         return
+           (if Fault.Kind = Invalid_Input
+            then (Invalid_Input, Fault)
+            else (Parse, Fault));
       end if;
       return (Success, Count);
    end Pattern_Read;
@@ -378,7 +381,10 @@ is
       Fault : constant Error_Status := Visit (Text, Row'Access);
    begin
       if Fault.Kind /= Success then
-         return (Fault.Kind, Fault);
+         return
+           (if Fault.Kind = Invalid_Input
+            then (Invalid_Input, Fault)
+            else (Parse, Fault));
       end if;
       return (Success, Count);
    end Curve_Read;
@@ -498,7 +504,10 @@ is
       Fault : constant Error_Status := Visit (Text, Row'Access);
    begin
       if Fault.Kind /= Success then
-         return (Fault.Kind, Fault);
+         return
+           (if Fault.Kind = Invalid_Input
+            then (Invalid_Input, Fault)
+            else (Parse, Fault));
       end if;
       return
         (Success,
