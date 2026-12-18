@@ -231,6 +231,8 @@ is
       end if;
    end Apply_Pressure;
    --  True: the AND of OR groups of the premises holds (THEN is chosen).
+   function Chosen (Set : Controls_Set; Item : Rule; Heads : Real_Array;
+                    Time : Real; Links : Link_State_Array) return Boolean;
    function Chosen
      (Set   : Controls_Set;
       Item  : Rule;
@@ -273,12 +275,13 @@ is
       --  True when a rule other than I beats action A of rule I.
       function Beaten (A : Link_Action; I : Natural) return Boolean
       is (for some J in Set.Rules'Range =>
-            (for some B of Actions_Of (J) =>
-               A.Link = B.Link
-               and then (A.Kind = Set_Setting) = (B.Kind = Set_Setting)
-               and then (Rank (Set.Rules (J)) > Rank (Set.Rules (I))
-                         or else (Rank (Set.Rules (J)) = Rank (Set.Rules (I))
-                                  and then J < I))));
+            (Rank (Set.Rules (J)) > Rank (Set.Rules (I))
+             or else (Rank (Set.Rules (J)) = Rank (Set.Rules (I))
+                      and then J < I))
+            and then
+              (for some B of Actions_Of (J) =>
+                 A.Link = B.Link
+                 and then (A.Kind = Set_Setting) = (B.Kind = Set_Setting)));
    begin
       if not Heads_Ok (Set, Heads, Time) then
          Result := Bad_Flag (Heads_Name'Access, Head_Count_Reason'Access);
