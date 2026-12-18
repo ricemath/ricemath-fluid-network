@@ -15,6 +15,8 @@ BOUND = {
     "manning_loss",
     "minor_loss", "pipe_loss", "pump_curve_one_point", "pump_curve_three_points", "pump_gain",
     "pump_flow_at_head", "tank_area", "tank_volume", "tank_step", "tank_fill_time",
+    "bulk_decay", "wall_rate_first_order", "pipe_travel_time", "pipe_step_outlet_lag",
+    "tank_cmix_step", "event_step", "tank_event_time_lin",
 }
 UNITS = {
     "q": "m^3/s", "flow": "m^3/s", "inflow": "m^3/s", "required": "m^3/s",
