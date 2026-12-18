@@ -95,6 +95,12 @@ curve_tank_step = FUNCTIONS["curve_tank_step"]
 curve_tank_step_f32 = FUNCTIONS["curve_tank_step_f32"]
 eps_run = FUNCTIONS["eps_run"]
 eps_run_f32 = FUNCTIONS["eps_run_f32"]
+_X31 = (
+    "bulk_decay wall_rate_first_order node_mix pipe_travel_time pipe_step_outlet_lag "
+    "tank_cmix_step tank_fifo_outflow tank_lifo_outflow tank_event_time_lin "
+    "curve_tank_event_time_lin event_step"
+).split()
+globals().update({n + s: FUNCTIONS[n + s] for n in _X31 for s in ("", "_f32")})
 
 # Use the pyo3 module when it is present and binds every public function and error class;
 # otherwise keep the ctypes layer, so that functions and error classes come from one layer.
@@ -146,6 +152,7 @@ __all__ = [
     "emitter_flow_f32",
     "eps_run",
     "eps_run_f32",
+    *(n + s for n in _X31 for s in ("", "_f32")),
     "flow_unit_factor",
     "flow_unit_factor_f32",
     "gga_solve",
