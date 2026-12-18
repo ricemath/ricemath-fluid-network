@@ -57,6 +57,9 @@
     c_inp_diameter_factor => rm_fluidnetwork_inp_diameter_factor_f32, &
     c_inp_convert_si => rm_fluidnetwork_inp_convert_si_f32, &
     c_inp_write => rm_fluidnetwork_inp_write_f32, &
+    c_hazen_williams_loss_rhw => rm_fluidnetwork_hazen_williams_loss_rhw_f32, &
+    c_darcy_weisbach_loss_cw => rm_fluidnetwork_darcy_weisbach_loss_cw_f32, &
+    c_sparse_pcg_solve => rm_fluidnetwork_sparse_pcg_solve_f32, &
     TSlice => RmSlice_f32, &
     TJunction => RmJunction_f32, &
     TFixedHead => RmFixedHead_f32, &

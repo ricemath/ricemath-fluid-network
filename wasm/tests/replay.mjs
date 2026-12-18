@@ -61,9 +61,11 @@ for (const type of ['f64', 'f32']) {
   // The Controls functions have no fixture row; capi/tests/controls.rs compares them with Rust.
   // The X31 quality and tank event functions have no fixture row; capi/tests/x31_quality_tank_events.rs compares them with Rust.
   // The X32 .inp section functions have no fixture row; capi/tests/x32_inp_sections.rs compares them with Rust.
+  // The X33 functions have no fixture row; capi/tests/x33_solver_laws.rs and the Rust tests of wasm/src/lib.rs compare them with Rust.
+  const x33 = new Set(['hazen_williams_loss_rhw', 'darcy_weisbach_loss_cw', 'sparse_pcg_solve']);
   const x32 = new Set(['inp_pattern_read', 'inp_curve_read', 'inp_pump_read', 'inp_valve_read', 'inp_times_read', 'inp_length_factor', 'inp_diameter_factor', 'inp_convert_si', 'inp_write']);
   const x31 = new Set(['bulk_decay', 'wall_rate_first_order', 'node_mix', 'pipe_travel_time', 'pipe_step_outlet_lag', 'tank_cmix_step', 'tank_fifo_outflow', 'tank_lifo_outflow', 'tank_event_time_lin', 'curve_tank_event_time_lin', 'event_step']);
-  m.functionNames.forEach((name, i) => assert.ok(name.startsWith('controls_apply_') || x31.has(name) || x32.has(name) || seen.has(`${type}:${i}`), `missing ${type} function ${i}`));
+  m.functionNames.forEach((name, i) => assert.ok(name.startsWith('controls_apply_') || x31.has(name) || x32.has(name) || x33.has(name) || seen.has(`${type}:${i}`), `missing ${type} function ${i}`));
   const api = m[type];
   assert.equal(bits([api.reynolds(0.1, 0.2, 1e-6)]), bits(api.call('reynolds', [0.1, 0.2, 1e-6])));
   const pair = api.emitterFlow(0.1, 0.5, 20);

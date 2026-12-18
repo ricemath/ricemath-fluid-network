@@ -8,6 +8,8 @@ from ._controls import CONTROLS
 from ._errors import ERRORS
 from ._errors import FluidNetworkError as FluidNetworkError
 from ._functions import FUNCTIONS
+from ._inp_sections import FUNCTIONS as _INP
+from ._inp_sections import InpPump, InpTimes, InpValve, ValveKind
 from ._native import LIB
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 
@@ -59,6 +61,25 @@ inp_counts = FUNCTIONS["inp_counts"]
 inp_counts_f32 = FUNCTIONS["inp_counts_f32"]
 inp_read = FUNCTIONS["inp_read"]
 inp_read_f32 = FUNCTIONS["inp_read_f32"]
+
+inp_pattern_read = _INP["inp_pattern_read"]
+inp_pattern_read_f32 = _INP["inp_pattern_read_f32"]
+inp_curve_read = _INP["inp_curve_read"]
+inp_curve_read_f32 = _INP["inp_curve_read_f32"]
+inp_pump_read = _INP["inp_pump_read"]
+inp_pump_read_f32 = _INP["inp_pump_read_f32"]
+inp_valve_read = _INP["inp_valve_read"]
+inp_valve_read_f32 = _INP["inp_valve_read_f32"]
+inp_times_read = _INP["inp_times_read"]
+inp_times_read_f32 = _INP["inp_times_read_f32"]
+inp_length_factor = _INP["inp_length_factor"]
+inp_length_factor_f32 = _INP["inp_length_factor_f32"]
+inp_diameter_factor = _INP["inp_diameter_factor"]
+inp_diameter_factor_f32 = _INP["inp_diameter_factor_f32"]
+inp_convert_si = _INP["inp_convert_si"]
+inp_convert_si_f32 = _INP["inp_convert_si_f32"]
+inp_write = _INP["inp_write"]
+inp_write_f32 = _INP["inp_write_f32"]
 flow_unit_factor = FUNCTIONS["flow_unit_factor"]
 flow_unit_factor_f32 = FUNCTIONS["flow_unit_factor_f32"]
 manning_loss = FUNCTIONS["manning_loss"]
@@ -130,6 +151,9 @@ if _native_pyo3 is not None and all(hasattr(_native_pyo3, name) for name in _SWI
 
 __all__ = [
     "FluidNetworkError",
+    "InpPump",
+    "InpTimes",
+    "InpValve",
     "InvalidInputError",
     "LibraryNotFoundError",
     "NoConvergenceError",
@@ -139,6 +163,7 @@ __all__ = [
     "ParseError",
     "SingularError",
     "UnknownErrorError",
+    "ValveKind",
     "__version__",
     "bulk_decay",
     "bulk_decay_f32",
@@ -184,10 +209,28 @@ __all__ = [
     "hazen_williams_loss_f32",
     "hazen_williams_resistance",
     "hazen_williams_resistance_f32",
+    "inp_convert_si",
+    "inp_convert_si_f32",
     "inp_counts",
     "inp_counts_f32",
+    "inp_curve_read",
+    "inp_curve_read_f32",
+    "inp_diameter_factor",
+    "inp_diameter_factor_f32",
+    "inp_length_factor",
+    "inp_length_factor_f32",
+    "inp_pattern_read",
+    "inp_pattern_read_f32",
+    "inp_pump_read",
+    "inp_pump_read_f32",
     "inp_read",
     "inp_read_f32",
+    "inp_times_read",
+    "inp_times_read_f32",
+    "inp_valve_read",
+    "inp_valve_read_f32",
+    "inp_write",
+    "inp_write_f32",
     "ldlt_solve",
     "ldlt_solve_f32",
     "manning_loss",

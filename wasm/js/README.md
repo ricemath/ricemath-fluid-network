@@ -201,6 +201,9 @@ The index below links each function to its section. The examples use test number
 | `inpDiameterFactor` | Gives the number that turns a diameter in a file unit system into metres. |
 | `inpConvertSi` | Reads a network file and converts its tables to SI units. |
 | `inpWrite` | Writes the six core sections of a network as network file text. |
+| `hazenWilliamsLossRhw` | Gives the head loss and its slope for the rounded Hazen-Williams law. |
+| `darcyWeisbachLossCw` | Gives the head loss and its slope for Darcy-Weisbach with the Colebrook-White friction factor. |
+| `sparsePcgSolve` | Solves a sparse SPD system in CSR form by Jacobi-preconditioned conjugate gradients; gives the iteration count, then the solution. |
 | [`flowUnitFactor`](#flowunitfactor) | Gives the number that turns a flow in a file unit into m^3/s. |
 | [`workLen`](#worklen) | Tells you how many values the work buffer of a network solve must hold. |
 | [`checkSlices`](#checkslices) | Checks that your buffers have the right sizes for a network solve. |

@@ -41,6 +41,12 @@ is
             then 4
             elsif Name = "END"
             then 6
+            elsif Name = "PATTERNS"
+            then 7
+            elsif Name = "CURVES"
+            then 8
+            elsif Name = "TIMES"
+            then 9
             else 5);
       end;
       return (Kind => Success);
@@ -150,4 +156,152 @@ is
              when CMH  => 1.0 / 3600.0,
              when CMD  => 1.0 / 86400.0);
    end Flow_Unit_Factor;
+   function Is_Us (Units : Flow_Units) return Boolean
+   is (Units in CFS | GPM | MGD | IMGD | AFD);
+   function Length_Factor (Units : Flow_Units) return Real
+   is (Real (if Is_Us (Units) then 0.3048 else 1.0));
+   function Diameter_Factor (Units : Flow_Units) return Real
+   is (Real (if Is_Us (Units) then 0.0254 else 0.001));
+   --  Words and numbers of the section readers.
+   procedure Next_Word
+     (Text : String;
+      Data : Text_Slice;
+      Pos  : in out Natural;
+      Word : out Text_Slice);
+   procedure Next_Word
+     (Text : String;
+      Data : Text_Slice;
+      Pos  : in out Natural;
+      Word : out Text_Slice)
+   is
+      function Space (C : Character) return Boolean
+      is (C = ' ' or C = ASCII.HT);
+   begin
+      Word := (1, 0);
+      while Pos <= Data.Last and then Space (Text (Pos)) loop
+         Pos := Pos + 1;
+      end loop;
+      if Pos <= Data.Last then
+         Word.First := Pos;
+         while Pos <= Data.Last and then not Space (Text (Pos)) loop
+            Pos := Pos + 1;
+         end loop;
+         Word.Last := Pos - 1;
+      end if;
+   end Next_Word;
+   --  Decimal number as Rust parses it: sign, digits, point, exponent.
+   procedure Parse_F64
+     (S : String; Value : out Long_Float; Valid : out Boolean);
+   procedure Parse_F64
+     (S : String; Value : out Long_Float; Valid : out Boolean)
+   is
+      I         : Natural := S'First;
+      Buffer    : String (1 .. 2 * S'Length + 4);
+      N         : Natural := 0;
+      Int_Seen  : Natural := 0;
+      Frac_Seen : Natural := 0;
+      procedure Put (C : Character);
+      procedure Put (C : Character) is
+      begin
+         N := N + 1;
+         Buffer (N) := C;
+      end Put;
+      function Digit (J : Natural) return Boolean
+      is (J <= S'Last and then S (J) in '0' .. '9');
+      procedure Take_Digits (Seen : in out Natural);
+      procedure Take_Digits (Seen : in out Natural) is
+      begin
+         while Digit (I) loop
+            Put (S (I));
+            Seen := Seen + 1;
+            I := I + 1;
+         end loop;
+      end Take_Digits;
+   begin
+      Value := 0.0;
+      Valid := False;
+      if I <= S'Last and then (S (I) = '+' or S (I) = '-') then
+         Put (S (I));
+         I := I + 1;
+      end if;
+      Take_Digits (Int_Seen);
+      if Int_Seen = 0 then
+         Put ('0');
+      end if;
+      Put ('.');
+      if I <= S'Last and then S (I) = '.' then
+         I := I + 1;
+         Take_Digits (Frac_Seen);
+      end if;
+      if Int_Seen + Frac_Seen = 0 then
+         return;
+      end if;
+      if Frac_Seen = 0 then
+         Put ('0');
+      end if;
+      if I <= S'Last and then (S (I) = 'e' or S (I) = 'E') then
+         Put ('E');
+         I := I + 1;
+         if I <= S'Last and then (S (I) = '+' or S (I) = '-') then
+            Put (S (I));
+            I := I + 1;
+         end if;
+         if not Digit (I) then
+            return;
+         end if;
+         Take_Digits (Int_Seen);
+      end if;
+      if I <= S'Last then
+         return;
+      end if;
+      Value := Long_Float'Value (Buffer (1 .. N));
+      Valid := Value'Valid and then abs Value < Long_Float'Last;
+   exception
+      when Constraint_Error =>
+         Valid := False;
+   end Parse_F64;
+   function Bad_Number (Line : Positive) return Error_Status
+   is ((Parse, Number_Reason'Access, Line));
+   function Few_Fields (Line : Positive) return Error_Status
+   is ((Parse, Few_Reason'Access, Line));
+   --  Rounds to Real; a value that is not finite in Real is a bad number.
+   procedure To_Real
+     (Text  : String;
+      Word  : Text_Slice;
+      Value : out Real;
+      Fault : out Error_Status;
+      Line  : Positive);
+   procedure To_Real
+     (Text  : String;
+      Word  : Text_Slice;
+      Value : out Real;
+      Fault : out Error_Status;
+      Line  : Positive)
+   is
+      Wide  : Long_Float;
+      Valid : Boolean := False;
+   begin
+      Value := 0.0;
+      if Word.Last < Word.First then
+         Fault := Few_Fields (Line);
+         return;
+      end if;
+      Parse_F64 (Text (Word.First .. Word.Last), Wide, Valid);
+      Valid := Valid and then abs Wide <= Long_Float (Max);
+      if Valid then
+         Value := Real (Wide);
+         Fault := (Kind => Success);
+      else
+         Fault := Bad_Number (Line);
+      end if;
+   end To_Real;
+   function Pattern_Read
+     (Text : String; Id : String; Values : in out Real_Array)
+      return Natural_Result
+   is separate;
+   function Curve_Read
+     (Text : String; Id : String; Points : in out Real_Array)
+      return Natural_Result
+   is separate;
+   function Times_Read (Text : String) return Times_Result is separate;
 end Ricemath_Fluid_Network.Inp;

@@ -11,6 +11,11 @@ const bindings = functions as unknown as Record<string, Binding>;
 const refs = await references();
 // X31 water quality and tank events: wasm and C only; no Excel function or replay fixture yet.
 // X32 remaining .inp sections: wasm and C only; no Excel function or replay fixture yet.
+const x33Members = new Set([
+  "hazen_williams_loss_rhw",
+  "darcy_weisbach_loss_cw",
+  "sparse_pcg_solve",
+]);
 const x32Members = new Set([
   "inp_pattern_read",
   "inp_curve_read",
@@ -76,7 +81,7 @@ await test("Given wrapper members, when checked, then each non-callback member h
     if (member === "call" || member === "ggaSolve") continue;
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
     if (name.startsWith("controls_apply_")) continue;
-    if (x31Members.has(name) || x32Members.has(name)) continue;
+    if (x31Members.has(name) || x32Members.has(name) || x33Members.has(name)) continue;
     assert.equal(typeof bindings[name], "function", `missing custom function for ${member}`);
     assert.ok(source.includes(`@customfunction ${name.toUpperCase()}`), member);
     assert.ok(

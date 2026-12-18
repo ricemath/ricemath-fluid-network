@@ -2248,6 +2248,144 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_inp_write_f32
+    function rm_fluidnetwork_hazen_williams_loss_rhw( &
+        q, &
+        length, &
+        diameter, &
+        c, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: c
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_hazen_williams_loss_rhw
+    function rm_fluidnetwork_hazen_williams_loss_rhw_f32( &
+        q, &
+        length, &
+        diameter, &
+        c, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: c
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_hazen_williams_loss_rhw_f32
+    function rm_fluidnetwork_darcy_weisbach_loss_cw( &
+        q, &
+        length, &
+        diameter, &
+        roughness, &
+        viscosity, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: roughness
+      real(c_double), value :: viscosity
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_darcy_weisbach_loss_cw
+    function rm_fluidnetwork_darcy_weisbach_loss_cw_f32( &
+        q, &
+        length, &
+        diameter, &
+        roughness, &
+        viscosity, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: roughness
+      real(c_float), value :: viscosity
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_darcy_weisbach_loss_cw_f32
+    function rm_fluidnetwork_sparse_pcg_solve( &
+        row_ptr, &
+        row_ptr_len, &
+        col, &
+        val, &
+        nnz, &
+        b, &
+        n, &
+        x, &
+        work, &
+        work_len, &
+        tol, &
+        max_iter, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_sparse_pcg_solve')
+      import
+      integer(c_size_t), intent(in) :: row_ptr
+      integer(c_size_t), value :: row_ptr_len
+      integer(c_size_t), intent(in) :: col
+      real(c_double), intent(in) :: val
+      integer(c_size_t), value :: nnz
+      real(c_double), intent(in) :: b(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(inout) :: x
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      real(c_double), value :: tol
+      integer(c_size_t), value :: max_iter
+      integer(c_size_t), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_sparse_pcg_solve
+    function rm_fluidnetwork_sparse_pcg_solve_f32( &
+        row_ptr, &
+        row_ptr_len, &
+        col, &
+        val, &
+        nnz, &
+        b, &
+        n, &
+        x, &
+        work, &
+        work_len, &
+        tol, &
+        max_iter, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_sparse_pcg_solve_f32')
+      import
+      integer(c_size_t), intent(in) :: row_ptr
+      integer(c_size_t), value :: row_ptr_len
+      integer(c_size_t), intent(in) :: col
+      real(c_float), intent(in) :: val
+      integer(c_size_t), value :: nnz
+      real(c_float), intent(in) :: b(*)
+      integer(c_size_t), value :: n
+      real(c_float), intent(inout) :: x
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      real(c_float), value :: tol
+      integer(c_size_t), value :: max_iter
+      integer(c_size_t), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_sparse_pcg_solve_f32
     function rm_fluidnetwork_error_kind( &
         code &
         ) result(status) bind(c, name='rm_fluidnetwork_error_kind')

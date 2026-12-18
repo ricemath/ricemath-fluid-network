@@ -18,7 +18,9 @@ EQ = TestCase().assertEqual
 # Hex patterns are written by one run of Rust core functions, independently of ctypes.
 ROWS = [
     line.split("\t")
-    for line in Path(os.environ["RICEMATH_FLUID_NETWORK_RESULTS"]).read_text().splitlines()
+    for line in Path(os.environ["RICEMATH_FLUID_NETWORK_RESULTS"])
+    .read_text()
+    .splitlines()
     if line.startswith("R\t") and line.split("\t")[2] in {"0", "1"}
 ]
 
@@ -32,9 +34,14 @@ def test_demand_bits(row: list[str]) -> None:
     def decode(text: str) -> list[float]:
         return [struct.unpack(">d", bytes.fromhex(h))[0] for h in text.split(",")]
 
-    result = getattr(api, name + ("_f32" if precision == "f32" else ""))(*decode(arguments))
+    result = getattr(api, name + ("_f32" if precision == "f32" else ""))(
+        *decode(arguments)
+    )
     code = "<f" if precision == "f32" else "<d"
-    EQ([struct.pack(code, v) for v in result], [struct.pack(code, v) for v in decode(expected)])
+    EQ(
+        [struct.pack(code, v) for v in result],
+        [struct.pack(code, v) for v in decode(expected)],
+    )
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
