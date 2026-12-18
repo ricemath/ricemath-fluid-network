@@ -356,6 +356,6 @@ export const inp_diameter_factor = (units: number): number =>
  * @returns One row [duration, hydraulic step, pattern step], s. */
 export const inp_times_read = (text: string): Range =>
   call(() => {
-    const t = engine().f64.inpTimesRead(Array.from(new TextEncoder().encode(text)));
+    const t = engine().f64.inpTimesRead(list([Array.from(new TextEncoder().encode(text))]));
     return [[t.duration, t.hydraulicStep, t.patternStep]];
   });

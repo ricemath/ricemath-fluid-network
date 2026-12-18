@@ -19,7 +19,8 @@ await test("Given each unit code, when the length and diameter functions run, th
 
 await test("Given a times section, when inp_times_read runs, then the row equals the Rust wasm result", (): void => {
   const text = "[TIMES]\nDuration 24:00\nHydraulic Timestep 1:00\nPattern Timestep 2:00\n";
-  const want = loaded.f64.inpTimesRead(Array.from(new TextEncoder().encode(text)));
+  const bytes = Array.from(new TextEncoder().encode(text));
+  const want = loaded.f64.inpTimesRead([bytes.length, bytes]);
   assert.deepEqual(functions.inp_times_read(text), [
     [want.duration, want.hydraulicStep, want.patternStep],
   ]);
