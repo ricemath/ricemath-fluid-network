@@ -104,7 +104,7 @@ macro_rules! agree {
                 let val: [$t; 7] = [4.0, 1.0, 1.0, 3.0, 1.0, 1.0, 2.0];
                 let b: [$t; 3] = [1.0, 2.0, 3.0];
                 let (mut x, mut w) = ([z; 3], [z; 12]);
-                let mut it = 0usize;
+                let mut it;
                 // SAFETY: every pointer is valid, aligned and sized as each call states; null is allowed for detail.
                 unsafe {
                     // Short work, null input and no convergence.
