@@ -6,60 +6,50 @@ is
    use Ricemath_Fluid_Network_Texts;
    --  Float arithmetic keeps Rust order of the PCG loop.
    pragma Validity_Checks (Off);
-   function Invalid
-     (Name, Reason : not null Errors.Text_Access) return Errors.Error_Status;
-   function Invalid
-     (Name, Reason : not null Errors.Text_Access) return Errors.Error_Status
-   is (Errors.Invalid_Input, Reason, Name);
+   function Invalid (N, R : not null Errors.Text_Access)
+      return Errors.Error_Status;
+   function Invalid (N, R : not null Errors.Text_Access)
+      return Errors.Error_Status is (Errors.Invalid_Input, R, N);
 
-   function Diagonal
-     (Row_Ptr, Col : Index_Array; Val : Real_Array; I : Natural) return Real;
-   function Diagonal
-     (Row_Ptr, Col : Index_Array; Val : Real_Array; I : Natural) return Real
+   function Diagonal (Rp, Cl : Index_Array; V : Real_Array; I : Natural)
+      return Real;
+   function Diagonal (Rp, Cl : Index_Array; V : Real_Array; I : Natural)
+      return Real
    is
       S : Real := Zero;
    begin
-      for K in Row_Ptr (I) .. Row_Ptr (I + 1) - 1 loop
-         if Col (K) = I then
-            S := S + Val (K);
+      for K in Rp (I) .. Rp (I + 1) - 1 loop
+         if Cl (K) = I then
+            S := S + V (K);
          end if;
       end loop;
       return S;
    end Diagonal;
 
-   function Valid_Pointers (Row_Ptr : Index_Array; N : Natural) return Boolean;
-   function Valid_Pointers (Row_Ptr : Index_Array; N : Natural) return Boolean
-   is (Row_Ptr'Length = N + 1
-       and then Row_Ptr (0) = 0
-       and then (for all I in 0 .. N - 1 => Row_Ptr (I) <= Row_Ptr (I + 1)));
+   function Valid_Pointers (Rp : Index_Array; N : Natural) return Boolean;
+   function Valid_Pointers (Rp : Index_Array; N : Natural) return Boolean
+   is (Rp'Length = N + 1 and then Rp (0) = 0
+       and then (for all I in 0 .. N - 1 => Rp (I) <= Rp (I + 1)));
 
-   function Valid_Columns
-     (Row_Ptr, Col : Index_Array; N : Natural) return Boolean;
-   function Valid_Columns
-     (Row_Ptr, Col : Index_Array; N : Natural) return Boolean
-   is (Col'Length = Row_Ptr (N) and then (for all C of Col => C < N));
+   function Valid_Columns (Rp, Cl : Index_Array; N : Natural) return Boolean;
+   function Valid_Columns (Rp, Cl : Index_Array; N : Natural) return Boolean
+   is (Cl'Length = Rp (N) and then (for all C of Cl => C < N));
 
    function Valid_Values
-     (Row_Ptr, Col : Index_Array; Val : Real_Array; N : Natural)
-      return Boolean;
+     (Rp, Cl : Index_Array; V : Real_Array; N : Natural) return Boolean;
    function Valid_Values
-     (Row_Ptr, Col : Index_Array; Val : Real_Array; N : Natural) return Boolean
-   is (Val'Length = Col'Length
-       and then (for all V of Val => Is_Finite (V))
-       and then (for all I in 0 .. N - 1 =>
-                   Diagonal (Row_Ptr, Col, Val, I) > Zero));
+     (Rp, Cl : Index_Array; V : Real_Array; N : Natural) return Boolean
+   is (V'Length = Cl'Length and then (for all E of V => Is_Finite (E))
+       and then (for all I in 0 .. N - 1 => Diagonal (Rp, Cl, V, I) > Zero));
 
    function Valid_Rest
      (B, X, Work : Real_Array; Tol : Real; Max_Iter : Natural) return Boolean;
    function Valid_Rest
      (B, X, Work : Real_Array; Tol : Real; Max_Iter : Natural) return Boolean
-   is (X'Length = B'Length
+   is (X'Length = B'Length and then Work'Length >= 4 * B'Length
        and then (for all V of X => Is_Finite (V))
        and then (for all V of B => Is_Finite (V))
-       and then Work'Length >= 4 * B'Length
-       and then Is_Finite (Tol)
-       and then Tol > Zero
-       and then Max_Iter /= 0);
+       and then Is_Finite (Tol) and then Tol > Zero and then Max_Iter /= 0);
 
    procedure Sparse_Pcg_Solve
      (Row_Ptr, Col : Index_Array;
