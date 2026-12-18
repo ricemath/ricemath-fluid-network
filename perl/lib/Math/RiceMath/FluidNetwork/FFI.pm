@@ -149,9 +149,31 @@ sub complex_call {
         }
     return ( $out, \$exception );
 }
+sub controls_call {
+    my ( $name, $args, $single, @values ) = @_; my ( $api, $type, $pack ) = ( loader(), $single ? 'float' : 'double', $single ? 'f*' : 'd*' );
+    my ( @types, @call, @keep, @updates, %v ); @v{ split /[ ]/msx, $args } = @values; my $links = $name eq 'controls_apply_rules' ? $v{next} : $v{links}; my $total = 0;
+    for my $field ( split /[ ]/msx, $args ) {
+        my $value = $v{$field};
+        if ( $field eq 'has_previous' ) { push @types, 'sint32'; push @call, $value; next; }
+        if ( !ref $value ) { push @types, $type; push @call, $value; next; }
+        $total += @{$value}; push @types, 'opaque'; push @call, buffer( pack( $pack, @{$value} ), \@keep );
+        if ( $field eq 'links' || $field eq 'next' ) { push @updates, [ $value, $keep[-1] ] if $field eq ( $name eq 'controls_apply_rules' ? 'next' : 'links' ); }
+        if ( ( $field eq 'links' || $field eq 'next' ) && $name eq 'controls_apply_rules' ) { next; }
+        push @types, 'size_t'; push @call, $field eq 'links' || $field eq 'next' ? scalar( @{$value} ) / 2 : scalar @{$value};
+    }
+    if ( $name eq 'controls_apply_rules' ) { push @types, 'size_t'; push @call, scalar( @{$links} ) / 2; }
+    my $size = 1024 + 128 * ( $total + 1 ); my $out = [0];
+    push @types, 'record(' . record_class('Slice') . ')', 'size_t[1]', 'record(' . record_class('Detail') . ')*'; my $detail = record_class('Detail')->new;
+    push @call, slice( "\0" x $size, $size, \@keep ), $out, $detail;
+    my $status = $api->function( 'rm_fluidnetwork_' . $name . ( $single ? '_f32' : q{} ), \@types, 'sint32' )->call(@call);
+    Math::RiceMath::FluidNetwork::Error->throw( $status, $detail ) if $status;
+    for my $update (@updates) { @{ $update->[0] } = unpack $pack, substr ${ $update->[1] }, 0, -1; }
+    return $out->[0];
+}
 sub invoke {
     my ( $name, $args, $mode, $single, @values ) = @_;
     croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
+    return controls_call( $name, $args, $single, @values ) if $mode eq 'controls';
     my $api = loader(); my $type = $single ? 'float' : 'double'; my $pack = $single ? 'f*' : 'd*'; my ( @types, @call, @keep, @updates, $out, $exception );
     my %width = ( scalar => 1, size => 1, pair => 2, trio => 3 );
     if ( $width{$mode} ) {
