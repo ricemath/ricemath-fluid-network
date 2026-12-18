@@ -87,3 +87,12 @@
 %!            'inp_times_read', 'inp_convert_si', ...
 %!            'inp_write'};
 %! assert(sort(strsplit(strtrim(text))), sort(unbound));
+%!test
+%! % Given each flow unit code, when the length and diameter factors run, then they equal the exact unit definitions of the Rust part.
+%! for code = 0:9
+%!     us = code <= 4;
+%!     length_want = 1 + (0.3048 - 1) * us;
+%!     diameter_want = 0.001 + (0.0254 - 0.001) * us;
+%!     assert(ricemath.fluidnetwork.inp_length_factor(code), length_want);
+%!     assert(ricemath.fluidnetwork.inp_diameter_factor(code), diameter_want);
+%! end
