@@ -381,11 +381,7 @@ pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
         }
         b"bulk_decay" => scalar!(fluid::quality::bulk_decay; c0, k, time),
         b"wall_rate_first_order" => scalar!(fluid::quality::wall_rate_first_order; kw, kf, radius),
-        b"hazen_williams_loss_rhw" => pair!(fluid::law_variants::hazen_williams_loss_rhw; q, length, diameter, c),
-        b"darcy_weisbach_loss_cw" => pair!(fluid::law_variants::darcy_weisbach_loss_cw; q, length, diameter, roughness, viscosity),
-        b"sparse_pcg_solve" => { let (rp, col) = (a.sizes()?, a.sizes()?); let (val, b, mut x) = (a.list::<T>()?, a.list::<T>()?, a.list::<T>()?); let (tol, max_iter) = (a.number::<T>()?, a.size()?);
-            let mut work = vec![T::ZERO; bounded(x.len().saturating_mul(4))?];
-            let it = fluid::sparse::sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, fluid::sparse::PcgStop { tol, max_iter })?; append(&mut result, [T::from_f64(f64::from(u32::try_from(it).unwrap_or(u32::MAX)))]); append(&mut result, x); }
+        b"hazen_williams_loss_rhw" | b"darcy_weisbach_loss_cw" | b"sparse_pcg_solve" => solver_call::<T>(name.to_bytes(), &mut a, &mut result)?,
         b"pipe_travel_time" => scalar!(fluid::quality::pipe_travel_time; length, diameter, flow),
         b"pipe_step_outlet_lag" => scalar!(fluid::quality::pipe_step_outlet_lag; c_old, c_new, k, travel_time, time),
         b"tank_cmix_step" => scalar!(fluid::quality::tank_cmix_step; volume, conc, c_in, inflow, outflow, dt),
