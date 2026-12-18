@@ -139,7 +139,7 @@ await test("Given Excel globals, when ready, then wasm loads before all ids are 
     await import("../src/register.ts");
     assert.equal(ids.length, 0);
     await ready();
-    assert.equal(new Set(ids).size, 33);
+    assert.equal(new Set(ids).size, 36);
   } finally {
     globalThis.fetch = original;
   }
