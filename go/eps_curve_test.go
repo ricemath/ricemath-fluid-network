@@ -9,7 +9,10 @@ import (
 func linearCurves(m *EpsModel[float64]) [][][2]float64 {
 	curves := make([][][2]float64, len(m.Tanks))
 	for i, t := range m.Tanks {
-		a, _ := TankArea(&t)
+		a, err := TankArea(&t)
+		if err != nil {
+			panic(err)
+		}
 		curves[i] = [][2]float64{{0, 0}, {t.MaxLevel, a * t.MaxLevel}}
 	}
 	return curves
