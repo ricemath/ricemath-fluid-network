@@ -13,6 +13,7 @@ with Model_Checks;
 with Headloss_Checks;
 with Minor_Manning_Checks;
 with Inp_Checks;
+with Quality_Checks;
 with Pump_Tank_Checks;
 with Eps_Checks;
 with Example_Checks;
@@ -116,6 +117,13 @@ procedure Run_Tests with SPARK_Mode => Off is
       begin
          Minman_F32.Run;
          Minman_F64.Run;
+      end;
+      declare
+         package Quality_F32 is new Quality_Checks (Float);
+         package Quality_F64 is new Quality_Checks (Long_Float);
+      begin
+         Quality_F32.Run;
+         Quality_F64.Run;
       end;
       declare
          package Inp_F32 is new Inp_Checks (Float);

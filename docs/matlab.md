@@ -120,6 +120,17 @@ Every function is in the `ricemath.fluidnetwork` namespace. Click a name to go t
 | [`curve_tank_level`](#curve_tank_level) | Gives the water level of a tank that has a level-volume curve, at a given volume. |
 | [`curve_tank_fill_time`](#curve_tank_fill_time) | Gives the time that a tank with a level-volume curve needs to reach its limit level at a constant inflow. |
 | [`curve_tank_step`](#curve_tank_step) | Gives the new water level of a tank with a level-volume curve after one time step. |
+| [`bulk_decay`](#bulk_decay) | Gives the concentration after a first-order decay in the bulk water, in mg/L. |
+| [`wall_rate_first_order`](#wall_rate_first_order) | Gives the first-order wall reaction rate, with mass transfer, in 1/s. |
+| [`node_mix`](#node_mix) | Gives the concentration after inflows mix at a node. |
+| [`pipe_travel_time`](#pipe_travel_time) | Gives the time that water needs to travel along a pipe, in s. |
+| [`pipe_step_outlet_lag`](#pipe_step_outlet_lag) | Gives the outlet concentration of a pipe after a step change at the inlet. |
+| [`tank_cmix_step`](#tank_cmix_step) | Gives the new concentration of a completely mixed tank after one step. |
+| [`tank_fifo_outflow`](#tank_fifo_outflow) | Gives the concentration of the water that leaves a first-in first-out tank. |
+| [`tank_lifo_outflow`](#tank_lifo_outflow) | Gives the concentration of the water that leaves a last-in first-out tank. |
+| [`tank_event_time_lin`](#tank_event_time_lin) | Gives the time in a step at which a round tank reaches a level. |
+| [`curve_tank_event_time_lin`](#curve_tank_event_time_lin) | Gives the time in a step at which a tank with a level-volume curve reaches a level. |
+| [`event_step`](#event_step) | Gives the step length, shortened when an event comes first. |
 
 ### `emitter_flow`
 
@@ -937,6 +948,94 @@ fprintf('%.12g\n', result);
 - **Method:** The function returns the version text of the core library.
 
 Not in this language: eps_run inp_counts inp_read
+
+### `bulk_decay`
+
+- **In plain words:** Gives the concentration after a first-order decay in the bulk water, in mg/L.
+- **Call:** `ricemath.fluidnetwork.bulk_decay(c0, k, time)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `wall_rate_first_order`
+
+- **In plain words:** Gives the first-order wall reaction rate, with mass transfer, in 1/s.
+- **Call:** `ricemath.fluidnetwork.wall_rate_first_order(kw, kf, radius)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `node_mix`
+
+- **In plain words:** Gives the concentration after inflows mix at a node.
+- **Call:** `ricemath.fluidnetwork.node_mix(flows, concs)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `pipe_travel_time`
+
+- **In plain words:** Gives the time that water needs to travel along a pipe, in s.
+- **Call:** `ricemath.fluidnetwork.pipe_travel_time(length, diameter, flow)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `pipe_step_outlet_lag`
+
+- **In plain words:** Gives the outlet concentration of a pipe after a step change at the inlet.
+- **Call:** `ricemath.fluidnetwork.pipe_step_outlet_lag(c_old, c_new, k, travel_time, time)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `tank_cmix_step`
+
+- **In plain words:** Gives the new concentration of a completely mixed tank after one step.
+- **Call:** `ricemath.fluidnetwork.tank_cmix_step(volume, conc, c_in, inflow, outflow, dt)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `tank_fifo_outflow`
+
+- **In plain words:** Gives the concentration of the water that leaves a first-in first-out tank.
+- **Call:** `ricemath.fluidnetwork.tank_fifo_outflow(volumes, concs, out_volume)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `tank_lifo_outflow`
+
+- **In plain words:** Gives the concentration of the water that leaves a last-in first-out tank.
+- **Call:** `ricemath.fluidnetwork.tank_lifo_outflow(volumes, concs, out_volume)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `tank_event_time_lin`
+
+- **In plain words:** Gives the time in a step at which a round tank reaches a level.
+- **Call:** `ricemath.fluidnetwork.tank_event_time_lin(tank, level, target, inflow)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `curve_tank_event_time_lin`
+
+- **In plain words:** Gives the time in a step at which a tank with a level-volume curve reaches a level.
+- **Call:** `ricemath.fluidnetwork.curve_tank_event_time_lin(curve, level, target, inflow)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
+
+### `event_step`
+
+- **In plain words:** Gives the step length, shortened when an event comes first.
+- **Call:** `ricemath.fluidnetwork.event_step(dt, event, has_event)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The value as `double`, or `single` when any input is `single`. Units are mg/L, s, 1/s, m^3, m^3/s and m. A value that does not exist gives an empty result.
+- **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
 
 ## Errors
 
