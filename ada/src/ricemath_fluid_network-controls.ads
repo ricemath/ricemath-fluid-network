@@ -8,7 +8,6 @@ package Ricemath_Fluid_Network.Controls with SPARK_Mode => Off is
       Setting : Real;
    end record;
    type Link_State_Array is array (Natural range <>) of Link_State;
-   --  Value is read for Set_Setting only.
    type Link_Action is record
       Link  : Natural;
       Kind  : Command_Kind;

@@ -120,10 +120,10 @@ is
         (Junctions, Fixed, Links, Simple, Rules);
       Found : constant Error_Status := Problem (Set);
    begin
-      if Found.Kind /= Errors.Success then
-         return (Kind => Errors.Invalid_Input, Error => Found);
-      end if;
-      return (Kind => Errors.Success, Value => Set);
+      return
+        (if Found.Kind /= Errors.Success
+         then (Kind => Errors.Invalid_Input, Error => Found)
+         else (Kind => Errors.Success, Value => Set));
    end Create;
    function Beyond (Test : Condition; X : Real) return Boolean
    is (if Test.Compare = Above then X > Test.Value else X < Test.Value);
@@ -147,15 +147,10 @@ is
          when Cond_Setting              =>
            Test.Link < Links'Length
            and then Beyond (Test, Links (Links'First + Test.Link).Setting));
-   procedure Apply (Item : Link_Action; State : in out Link_State);
-   procedure Apply (Item : Link_Action; State : in out Link_State) is
-   begin
-      if Item.Kind = Set_Setting then
-         State.Setting := Item.Value;
-      else
-         State.Open := Item.Kind = Open_Link;
-      end if;
-   end Apply;
+   function Applied (Item : Link_Action; State : Link_State) return Link_State
+   is (if Item.Kind = Set_Setting
+       then (State.Open, Item.Value)
+       else (Item.Kind = Open_Link, State.Setting));
    function Heads_Ok
      (Set : Controls_Set; Heads : Real_Array; Time : Real) return Boolean
    is (Heads'Length = Set.Junctions'Length
@@ -180,7 +175,7 @@ is
          Next := Links (Links'First + K);
          for S of Set.Simple.all loop
             if S.Action.Link = K and then Active (S.Trigger) then
-               Apply (S.Action, Next);
+               Next := Applied (S.Action, Next);
             end if;
          end loop;
          Changed := Changed or else Next /= Links (Links'First + K);
@@ -282,23 +277,14 @@ is
           then Set.Rules (R).Then_Actions.all
           else Set.Rules (R).Else_Actions.all);
       --  True when a rule other than I beats action A of rule I.
-      function Beaten (A : Link_Action; I : Natural) return Boolean;
-      function Beaten (A : Link_Action; I : Natural) return Boolean is
-      begin
-         for J in Set.Rules'Range loop
-            for B of Actions_Of (J) loop
-               if A.Link = B.Link
-                 and then (A.Kind = Set_Setting) = (B.Kind = Set_Setting)
-                 and then (Rank (Set.Rules (J)) > Rank (Set.Rules (I))
-                           or else (Rank (Set.Rules (J)) = Rank (Set.Rules (I))
-                                    and then J < I))
-               then
-                  return True;
-               end if;
-            end loop;
-         end loop;
-         return False;
-      end Beaten;
+      function Beaten (A : Link_Action; I : Natural) return Boolean
+      is (for some J in Set.Rules'Range =>
+            (for some B of Actions_Of (J) =>
+               A.Link = B.Link
+               and then (A.Kind = Set_Setting) = (B.Kind = Set_Setting)
+               and then (Rank (Set.Rules (J)) > Rank (Set.Rules (I))
+                         or else (Rank (Set.Rules (J)) = Rank (Set.Rules (I))
+                                  and then J < I))));
    begin
       if not Heads_Ok (Set, Heads, Time) then
          Result := Bad_Flag (Heads_Name'Access, Head_Count_Reason'Access);
@@ -312,7 +298,7 @@ is
          for I in Set.Rules'Range loop
             for A of Actions_Of (I) loop
                if not Beaten (A, I) then
-                  Apply (A, Staged (A.Link));
+                  Staged (A.Link) := Applied (A, Staged (A.Link));
                end if;
             end loop;
          end loop;
