@@ -31,23 +31,18 @@ func TestInpPatternCurvePumpValve(t *testing.T) {
 		t.Fatalf("curve err %v", err)
 	}
 	pt := "[PUMPS]\nA N1 N2 head C1\nB N2 N3 power 7.5 speed 0.8\nC N1 N2 bogus 1"
-	a, err := InpPumpRead[float64](pt, 0)
-	if err != nil || a.ID != "A" || a.Curve != "C1" || !a.HasCurve || a.HasPower || a.Speed != 1 {
+	if a, err := InpPumpRead[float64](pt, 0); err != nil || a.ID != "A" || a.Curve != "C1" || !a.HasCurve || a.HasPower || a.Speed != 1 {
 		t.Fatalf("pump a %+v %v", a, err)
 	}
 	if b, err := InpPumpRead[float64](pt, 1); err != nil || b.Power != 7.5 || !b.HasPower || b.Speed != 0.8 {
 		t.Fatalf("pump b %+v %v", b, err)
 	}
-	if _, err = InpPumpRead[float64](pt, 2); !errors.As(err, &pe) || pe.Line != 4 {
+	if _, err := InpPumpRead[float64](pt, 2); !errors.As(err, &pe) || pe.Line != 4 {
 		t.Fatalf("pump c %v", err)
 	}
 	if p, err := InpPumpRead[float64]("[PUMPS]\nA N1 N2", 1); p != nil || err != nil {
 		t.Fatalf("none %v %v", p, err)
 	}
-}
-
-func TestInpValve(t *testing.T) {
-	var pe *ParseError
 	vt := "[VALVES]\nV1 A B 300 prv 40\nV2 B C 200 TCV 2.5 0.3\nV3 B C 1 XXX 1"
 	if v, err := InpValveRead[float64](vt, 1); err != nil || v.Kind != ValveTCV || v.Diameter != 200 || v.MinorLoss != 0.3 {
 		t.Fatalf("valve %+v %v", v, err)
@@ -75,8 +70,6 @@ func TestInpTimes(t *testing.T) {
 	}
 }
 
-func inpClose(a, b float64) bool { return math.Abs(a-b) <= 1e-12*math.Abs(b) }
-
 func TestInpUnitConversion(t *testing.T) {
 	if InpLengthFactor[float64](MGD) != 0.3048 || InpLengthFactor[float64](CMH) != 1 ||
 		InpDiameterFactor[float64](CFS) != 0.0254 || InpDiameterFactor[float64](MLD) != 0.001 {
@@ -89,10 +82,11 @@ func TestInpUnitConversion(t *testing.T) {
 	if err := InpConvertSI(GPM, &tb); err != nil {
 		t.Fatal(err)
 	}
+	close := func(a, b float64) bool { return math.Abs(a-b) <= 1e-12*math.Abs(b) }
 	p := tb.Pipes[0]
-	if !inpClose(tb.Junctions[0].Elevation, 3.048) || !inpClose(tb.Junctions[0].Demand, 0.003785411784) ||
-		!inpClose(tb.Reservoirs[0].Head, 30.48) || !inpClose(tb.Tanks[0].Diameter, 3.048) ||
-		!inpClose(p.Length, 304.8) || !inpClose(p.Diameter, 0.3048) || p.Roughness != 100 {
+	if !close(tb.Junctions[0].Elevation, 3.048) || !close(tb.Junctions[0].Demand, 0.003785411784) ||
+		!close(tb.Reservoirs[0].Head, 30.48) || !close(tb.Tanks[0].Diameter, 3.048) ||
+		!close(p.Length, 304.8) || !close(p.Diameter, 0.3048) || p.Roughness != 100 {
 		t.Fatalf("converted %+v", tb)
 	}
 	over := InpTables[float64]{Junctions: []Junction[float64]{{1, 1}}}
