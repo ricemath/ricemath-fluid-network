@@ -166,7 +166,7 @@ for my $entry (@errors) {
 # Given POD, when exports are inspected, then every public name is documented.
 open my $pod, '<', "$FindBin::Bin/../lib/Math/RiceMath/FluidNetwork.pm" or croak "POD: $!";
 my $text = do { local $/ = undef; <$pod> }; close $pod or croak "POD: $!";
-is( scalar @Math::RiceMath::FluidNetwork::EXPORT_OK, 74, '74 exports' );
+is( scalar @Math::RiceMath::FluidNetwork::EXPORT_OK, 88, '88 exports' );
 for my $name (@Math::RiceMath::FluidNetwork::EXPORT_OK) { like( $text, qr/\b\Q$name\E\b/msx, "$name POD" ); }
 #>>>
 done_testing;
