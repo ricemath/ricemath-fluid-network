@@ -6,8 +6,6 @@ import (
 	"strings"
 )
 
-// Layout rules are those of inp.go. Unit definitions: 1 inch = 25.4 mm and 1 ft = 0.3048 m, exact.
-
 // inpRows calls row(line, words) for each data line of the section name.
 func inpRows(text, name string, row func(int, []string) error) error {
 	inside := false
@@ -46,10 +44,8 @@ func inpNumAt[T Float](words []string, i, line int) (T, error) {
 
 // inpNth runs parse on the row at zero-based index of section name.
 func inpNth(text, name string, index int, parse func(int, []string) error) error {
-	seen := 0
 	return inpRows(text, name, func(line int, words []string) error {
-		seen++
-		if seen != index+1 {
+		if index--; index != -1 {
 			return nil
 		}
 		return parse(line, words)
