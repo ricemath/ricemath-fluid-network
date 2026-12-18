@@ -23,6 +23,8 @@ is
    is (Errors.Invalid_Input, Reason, Name);
 
    function Diagonal
+     (Row_Ptr, Col : Index_Array; Val : Real_Array; I : Natural) return Real;
+   function Diagonal
      (Row_Ptr, Col : Index_Array; Val : Real_Array; I : Natural) return Real
    is
       S : Real := Zero;
@@ -85,6 +87,7 @@ is
       P : constant Natural := 2 * N;
       A : constant Natural := 3 * N;
 
+      function Dot (U, V : Natural) return Real;
       function Dot (U, V : Natural) return Real is
          S : Real := Zero;
       begin
@@ -94,6 +97,7 @@ is
          return S;
       end Dot;
 
+      procedure Spmv (V : Natural; Use_X : Boolean);
       procedure Spmv (V : Natural; Use_X : Boolean) is
          S : Real;
       begin
