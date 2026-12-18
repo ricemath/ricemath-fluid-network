@@ -59,12 +59,6 @@ def _call(native: Any, args: list[Any]) -> None:
     check(native(*args, ct.byref(detail)), detail)
 
 
-def _prototype(name: str, suffix: str, argtypes: list[Any]) -> Any:
-    native = getattr(LIB, "rm_fluidnetwork_" + name + suffix)
-    native.argtypes = [*argtypes, ct.POINTER(TYPES["FluidnetworkErrorDetail"])]
-    return native
-
-
 def _record(kind: str, suffix: str, number: Any) -> type:
     text, i32 = TYPES["Text"], ct.c_int32
     ends = [("node1", text), ("node2", text)]
@@ -141,7 +135,9 @@ def _make(suffix: str) -> dict[str, Callable[..., Any]]:
         "inp_convert_si": [ct.c_int32, tables],
         "inp_write": [TYPES["InpOptions"], tables, bp, sz, ct.POINTER(sz)],
     }
-    n = {k: _prototype(k, suffix, v) for k, v in protos.items()}
+    n = {k: getattr(LIB, f"rm_fluidnetwork_{k}{suffix}") for k in protos}
+    for k, native in n.items():
+        native.argtypes = [*protos[k], ct.POINTER(TYPES["FluidnetworkErrorDetail"])]
     return {
         "inp_pattern_read": partial(_series, n["inp_pattern_read"], number),
         "inp_curve_read": partial(_series, n["inp_curve_read"], number * 2),
