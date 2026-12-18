@@ -13,8 +13,7 @@ is
    function Bad (Name, Reason : Name_Access) return Error_Status
    is (Errors.Invalid_Input, Reason, Name);
    function Bad_Flag (Name, Reason : Name_Access) return Flag_Result
-   is (Kind  => Errors.Invalid_Input,
-       Error => (Errors.Invalid_Input, Reason, Name));
+   is (Kind => Errors.Invalid_Input, Error => Bad (Name, Reason));
    function Has_Node
      (Set : Controls_Set; Node : Natural; Pressure : Boolean) return Boolean
    is (Node < Set.Junctions'Length
@@ -25,22 +24,13 @@ is
      (Set      : Controls_Set;
       Heads    : Real_Array;
       Node     : Natural;
-      Pressure : Boolean) return Real;
-   function Node_Value
-     (Set      : Controls_Set;
-      Heads    : Real_Array;
-      Node     : Natural;
-      Pressure : Boolean) return Real is
-   begin
-      if Node >= Set.Junctions'Length then
-         return Set.Fixed (Set.Fixed'First + Node - Set.Junctions'Length).Head;
-      elsif Pressure then
-         return
-           Heads (Heads'First + Node)
-           - Set.Junctions (Set.Junctions'First + Node).Elevation;
-      end if;
-      return Heads (Heads'First + Node);
-   end Node_Value;
+      Pressure : Boolean) return Real
+   is (if Node >= Set.Junctions'Length
+       then Set.Fixed (Set.Fixed'First + Node - Set.Junctions'Length).Head
+       elsif Pressure
+       then Heads (Heads'First + Node)
+            - Set.Junctions (Set.Junctions'First + Node).Elevation
+       else Heads (Heads'First + Node));
    function Action_Status
      (Set : Controls_Set; Name : Name_Access; Item : Link_Action)
       return Error_Status
@@ -54,65 +44,37 @@ is
      (Set    : Controls_Set;
       Name   : Name_Access;
       Simple : Boolean;
-      Test   : Condition) return Error_Status;
-   function Condition_Status
-     (Set    : Controls_Set;
-      Name   : Name_Access;
-      Simple : Boolean;
-      Test   : Condition) return Error_Status is
-   begin
-      if Test.Kind in Cond_Pressure | Cond_Head
-        and then not Has_Node (Set, Test.Node, Test.Kind = Cond_Pressure)
-      then
-         return Bad (Name, Node_Reason'Access);
-      elsif Test.Kind in Cond_Status | Cond_Setting
-        and then Test.Link >= Set.Links
-      then
-         return Bad (Name, Link_Reason'Access);
-      elsif Test.Kind = Cond_Status then
-         return Success;
-      elsif Test.Kind = Cond_Time and then Simple then
-         return
-           (if Check.Non_Negative (Test.Value)
-            then Success
-            else Bad (Name, Non_Negative_Reason'Access));
-      end if;
-      return
-        (if Is_Finite (Test.Value)
-         then Success
-         else Bad (Name, Finite_Reason'Access));
-   end Condition_Status;
-   function Rule_Status (Set : Controls_Set; Item : Rule) return Error_Status;
-   function Rule_Status (Set : Controls_Set; Item : Rule) return Error_Status
+      Test   : Condition) return Error_Status
+   is (if Test.Kind in Cond_Pressure | Cond_Head
+         and then not Has_Node (Set, Test.Node, Test.Kind = Cond_Pressure)
+       then Bad (Name, Node_Reason'Access)
+       elsif Test.Kind in Cond_Status | Cond_Setting
+         and then Test.Link >= Set.Links
+       then Bad (Name, Link_Reason'Access)
+       elsif Test.Kind = Cond_Status
+       then Success
+       elsif Test.Kind = Cond_Time and then Simple
+       then (if Check.Non_Negative (Test.Value) then Success
+             else Bad (Name, Non_Negative_Reason'Access))
+       elsif Is_Finite (Test.Value)
+       then Success
+       else Bad (Name, Finite_Reason'Access));
+   function Actions_Status
+     (Set : Controls_Set; Items : Link_Action_Array) return Error_Status;
+   function Actions_Status
+     (Set : Controls_Set; Items : Link_Action_Array) return Error_Status
    is
-      Found : Error_Status;
+      Found : Error_Status := Success;
    begin
-      if Item.Premises'Length = 0 then
-         return Bad (Rules_Name'Access, Premise_Reason'Access);
-      end if;
-      for P of Item.Premises.all loop
-         Found := Condition_Status (Set, Rules_Name'Access, False, P.Test);
-         if Found.Kind /= Errors.Success then
-            return Found;
-         end if;
-      end loop;
-      for A of Item.Then_Actions.all loop
+      for A of Items loop
          Found := Action_Status (Set, Rules_Name'Access, A);
-         if Found.Kind /= Errors.Success then
-            return Found;
-         end if;
+         exit when Found.Kind /= Errors.Success;
       end loop;
-      for A of Item.Else_Actions.all loop
-         Found := Action_Status (Set, Rules_Name'Access, A);
-         if Found.Kind /= Errors.Success then
-            return Found;
-         end if;
-      end loop;
-      return Success;
-   end Rule_Status;
+      return Found;
+   end Actions_Status;
    function Problem (Set : Controls_Set) return Error_Status;
    function Problem (Set : Controls_Set) return Error_Status is
-      Found : Error_Status;
+      Found : Error_Status := Success;
    begin
       for S of Set.Simple.all loop
          Found := Action_Status (Set, Simple_Name'Access, S.Action);
@@ -125,7 +87,20 @@ is
          end if;
       end loop;
       for R of Set.Rules.all loop
-         Found := Rule_Status (Set, R);
+         if R.Premises'Length = 0 then
+            return Bad (Rules_Name'Access, Premise_Reason'Access);
+         end if;
+         for P of R.Premises.all loop
+            Found :=
+              Condition_Status (Set, Rules_Name'Access, False, P.Test);
+            if Found.Kind /= Errors.Success then
+               return Found;
+            end if;
+         end loop;
+         Found := Actions_Status (Set, R.Then_Actions.all);
+         if Found.Kind = Errors.Success then
+            Found := Actions_Status (Set, R.Else_Actions.all);
+         end if;
          if Found.Kind /= Errors.Success then
             return Found;
          end if;
@@ -153,42 +128,30 @@ is
       Test  : Condition;
       Heads : Real_Array;
       Time  : Real;
-      Links : Link_State_Array) return Boolean;
-   function Holds
-     (Set   : Controls_Set;
-      Test  : Condition;
-      Heads : Real_Array;
-      Time  : Real;
       Links : Link_State_Array) return Boolean
-   is
-      Value : Real := Time;
-   begin
-      case Test.Kind is
+   is (case Test.Kind is
          when Cond_Status               =>
-            return
-              Test.Link < Links'Length
-              and then Links (Links'First + Test.Link).Open = Test.Open;
-
+           Test.Link < Links'Length
+           and then Links (Links'First + Test.Link).Open = Test.Open,
          when Cond_Pressure | Cond_Head =>
-            if not Has_Node (Set, Test.Node, Test.Kind = Cond_Pressure) then
-               return False;
-            end if;
-            Value :=
-              Node_Value (Set, Heads, Test.Node, Test.Kind = Cond_Pressure);
-
+           Has_Node (Set, Test.Node, Test.Kind = Cond_Pressure)
+           and then
+             (if Test.Compare = Above
+              then Node_Value
+                     (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)
+                   > Test.Value
+              else Node_Value
+                     (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)
+                   < Test.Value),
          when Cond_Time                 =>
-            null;
-
+           (if Test.Compare = Above then Time > Test.Value
+            else Time < Test.Value),
          when Cond_Setting              =>
-            if Test.Link >= Links'Length then
-               return False;
-            end if;
-            Value := Links (Links'First + Test.Link).Setting;
-      end case;
-      return
-        (Test.Compare = Above and then Value > Test.Value)
-        or else (Test.Compare = Below and then Value < Test.Value);
-   end Holds;
+           Test.Link < Links'Length
+           and then
+             (if Test.Compare = Above
+              then Links (Links'First + Test.Link).Setting > Test.Value
+              else Links (Links'First + Test.Link).Setting < Test.Value));
    procedure Apply (Item : Link_Action; State : in out Link_State);
    procedure Apply (Item : Link_Action; State : in out Link_State) is
    begin
@@ -198,19 +161,11 @@ is
          State.Open := Item.Kind = Open_Link;
       end if;
    end Apply;
-   function Links_Ok
-     (Set : Controls_Set; Links : Link_State_Array) return Boolean
-   is (Links'Length = Set.Links);
    function Heads_Ok
-     (Set : Controls_Set; Heads : Real_Array; Time : Real) return Boolean;
-   function Heads_Ok
-     (Set : Controls_Set; Heads : Real_Array; Time : Real) return Boolean is
-   begin
-      if Heads'Length /= Set.Junctions'Length or else not Is_Finite (Time) then
-         return False;
-      end if;
-      return (for all H of Heads => Is_Finite (H));
-   end Heads_Ok;
+     (Set : Controls_Set; Heads : Real_Array; Time : Real) return Boolean
+   is (Heads'Length = Set.Junctions'Length
+       and then Is_Finite (Time)
+       and then (for all H of Heads => Is_Finite (H)));
    --  Applies per link, in order, the actions whose trigger is active.
    generic
       with function Active (Trigger : Condition) return Boolean;
@@ -257,7 +212,7 @@ is
          Result := Bad_Flag (Previous_Name'Access, Finite_Reason'Access);
       elsif not Is_Finite (Time) then
          Result := Bad_Flag (Heads_Name'Access, Finite_Reason'Access);
-      elsif not Links_Ok (Set, Links) then
+      elsif Links'Length /= Set.Links then
          Result := Bad_Flag (Links_Name'Access, Link_Count_Reason'Access);
       else
          Run (Set, Links, Changed);
@@ -278,7 +233,7 @@ is
    begin
       if not Heads_Ok (Set, Heads, Zero) then
          Result := Bad_Flag (Heads_Name'Access, Head_Count_Reason'Access);
-      elsif not Links_Ok (Set, Links) then
+      elsif Links'Length /= Set.Links then
          Result := Bad_Flag (Links_Name'Access, Link_Count_Reason'Access);
       else
          Run (Set, Links, Changed);
@@ -352,12 +307,10 @@ is
    begin
       if not Heads_Ok (Set, Heads, Time) then
          Result := Bad_Flag (Heads_Name'Access, Head_Count_Reason'Access);
-      elsif not Links_Ok (Set, Links) or else Next'Length /= Links'Length then
+      elsif Links'Length /= Set.Links or else Next'Length /= Links'Length then
          Result := Bad_Flag (Links_Name'Access, Link_Count_Reason'Access);
       else
-         for K in Staged'Range loop
-            Staged (K) := Links (Links'First + K);
-         end loop;
+         Staged := Links;
          for I in Set.Rules'Range loop
             Picks (I) := Chosen (Set, Set.Rules (I), Heads, Time, Links);
          end loop;
