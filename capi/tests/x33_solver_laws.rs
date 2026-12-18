@@ -6,6 +6,8 @@ macro_rules! agree {
     ($name:ident, $t:ty, $tol:expr, $rhw:ident, $cw:ident, $pcg:ident) => {
         mod $name {
             use super::*;
+            const RP: [usize; 4] = [0, 2, 5, 7];
+            const COL: [usize; 7] = [0, 1, 0, 1, 2, 1, 2];
             fn near(a: $t, b: $t) {
                 let tol: $t = $tol;
                 assert!((a - b).abs() <= tol * (1.0 + b.abs()), "{a} vs {b}");
@@ -53,20 +55,16 @@ macro_rules! agree {
             }
             #[test]
             fn pcg() {
-                let z: $t = 0.0;
                 // SAFETY: every pointer is valid, aligned and sized as each call states; null is allowed for detail.
                 unsafe {
-                    // A 3 x 3 SPD system in CSR form.
-                    let rp: [usize; 4] = [0, 2, 5, 7];
-                    let col: [usize; 7] = [0, 1, 0, 1, 2, 1, 2];
                     let val: [$t; 7] = [4.0, 1.0, 1.0, 3.0, 1.0, 1.0, 2.0];
                     let b: [$t; 3] = [1.0, 2.0, 3.0];
-                    let (mut x, mut w, mut xr, mut wr) = ([z; 3], [z; 12], [z; 3], [z; 12]);
-                    let mut it = 0usize;
+                    let (mut x, mut w, mut xr, mut wr) = ([0.0; 3], [0.0; 12], [0.0; 3], [0.0; 12]);
+                    let mut it = 0;
                     let rc = c::$pcg(
-                        rp.as_ptr(),
+                        RP.as_ptr(),
                         4,
-                        col.as_ptr(),
+                        COL.as_ptr(),
                         val.as_ptr(),
                         7,
                         b.as_ptr(),
@@ -85,7 +83,7 @@ macro_rules! agree {
                         max_iter: 50,
                     };
                     let want =
-                        sparse::sparse_pcg_solve(&rp, &col, &val, &b, &mut xr, &mut wr, stop)
+                        sparse::sparse_pcg_solve(&RP, &COL, &val, &b, &mut xr, &mut wr, stop)
                             .unwrap();
                     assert_eq!(it, want);
                     for (a, e) in x.iter().zip(&xr) {
@@ -95,20 +93,17 @@ macro_rules! agree {
             }
             #[test]
             fn pcg_errors() {
-                let z: $t = 0.0;
-                let rp: [usize; 4] = [0, 2, 5, 7];
-                let col: [usize; 7] = [0, 1, 0, 1, 2, 1, 2];
                 let val: [$t; 7] = [4.0, 1.0, 1.0, 3.0, 1.0, 1.0, 2.0];
                 let b: [$t; 3] = [1.0, 2.0, 3.0];
-                let (mut x, mut w) = ([z; 3], [z; 12]);
+                let (mut x, mut w) = ([0.0; 3], [0.0; 12]);
                 let mut it = 99;
                 // SAFETY: every pointer is valid, aligned and sized as each call states; null is allowed for detail.
                 unsafe {
                     assert_eq!(
                         c::$pcg(
-                            rp.as_ptr(),
+                            RP.as_ptr(),
                             4,
-                            col.as_ptr(),
+                            COL.as_ptr(),
                             val.as_ptr(),
                             7,
                             b.as_ptr(),
@@ -127,7 +122,7 @@ macro_rules! agree {
                         c::$pcg(
                             core::ptr::null(),
                             4,
-                            col.as_ptr(),
+                            COL.as_ptr(),
                             val.as_ptr(),
                             7,
                             b.as_ptr(),
@@ -143,17 +138,16 @@ macro_rules! agree {
                         6
                     );
                     assert_eq!(it, 99);
-                    let mut x0 = [z; 3];
                     assert_eq!(
                         c::$pcg(
-                            rp.as_ptr(),
+                            RP.as_ptr(),
                             4,
-                            col.as_ptr(),
+                            COL.as_ptr(),
                             val.as_ptr(),
                             7,
                             b.as_ptr(),
                             3,
-                            x0.as_mut_ptr(),
+                            x.as_mut_ptr(),
                             w.as_mut_ptr(),
                             12,
                             1e-12,
