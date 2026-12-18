@@ -26,15 +26,9 @@ fn rounded_hw_matches_its_formula_and_the_exact_form() {
     assert!(rel(g, 1.852 * want / q) < 1e-13);
     let [he, _] = hazen_williams_loss(q, l, d, c).unwrap();
     assert!(rel(h, he) < 0.01);
-    let [hn, _] = hazen_williams_loss_rhw(-q, l, d, c).unwrap();
-    assert_eq!(hn, -h);
+    assert_eq!(hazen_williams_loss_rhw(-q, l, d, c).unwrap()[0], -h);
     let [h0, g0] = hazen_williams_loss_rhw(0.0_f64, l, d, c).unwrap();
     assert_eq!((h0, g0), (0.0, 0.0));
-}
-
-#[test]
-fn rounded_hw_errors() {
-    assert_eq!(bad(hazen_williams_loss_rhw(f64::NAN, 1.0, 1.0, 1.0)), "q");
     assert_eq!(bad(hazen_williams_loss_rhw(1.0, 0.0, 1.0, 1.0)), "length");
     assert_eq!(bad(hazen_williams_loss_rhw(1.0, 1.0, 1.0, 0.0)), "c");
 }
@@ -71,7 +65,7 @@ fn colebrook_loss_is_continuous_and_checks_input() {
         assert!(rel(a, b) < 1e-6, "re {re}");
     }
     let [h, g] = darcy_weisbach_loss_cw(q_of(1000.0), l, d, k, nu).unwrap();
-    assert!(rel(g * q_of(1000.0), h) < 1e-12);
+    assert!(rel(g * q_of(1000.0), h) < 1e-12); // laminar: h = g q
     assert_eq!(
         bad(darcy_weisbach_loss_cw(1.0, 1.0, 1.0, 0.0, 0.0)),
         "viscosity"

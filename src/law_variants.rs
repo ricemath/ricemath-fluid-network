@@ -14,19 +14,15 @@ const GRAVITY: f64 = 9.806_65;
 
 /// Hazen-Williams loss in the rounded form, `[h, dh/dq]`.
 ///
-/// `h = 10.67 L |q|^1.852 / (C^1.852 d^4.87)` with the sign of `q`, and
-/// `dh/dq = 1.852 |h| / |q|` (0 at `q = 0`). It differs from
-/// [`crate::hazen_williams_loss`] (exact exponents) by about 0.1 percent.
+/// `h = 10.67 L |q|^1.852 / (C^1.852 d^4.87)` with the sign of `q`; `dh/dq = 1.852 |h| / |q|`.
 ///
 /// # Usage
 ///
-/// When a result must match a published rounded form. `q` in m^3/s (finite); `length` and
-/// `diameter` in m, `c` the Hazen-Williams C; all three finite and greater than 0.
+/// `q` in m^3/s (finite); `length`, `diameter` in m and `c` (the C factor) greater than 0.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] names `q`, `length`, `diameter` or `c` (in that order);
-/// [`Error::NoValue`] for a result that is not finite.
+/// [`Error::InvalidInput`] names the bad argument; [`Error::NoValue`] for a non-finite result.
 ///
 /// # Examples
 ///
@@ -70,9 +66,8 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] names `q`, `length`, `diameter`, `roughness` or `viscosity`;
-/// [`Error::NoConvergence`] from the friction equation; [`Error::NoValue`] for a result that
-/// is not finite.
+/// [`Error::InvalidInput`] names the bad argument; [`Error::NoConvergence`] from the friction
+/// equation; [`Error::NoValue`] for a non-finite result.
 ///
 /// # Examples
 ///

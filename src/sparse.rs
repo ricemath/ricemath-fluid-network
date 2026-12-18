@@ -8,58 +8,50 @@
 use crate::error::{Error, invalid};
 use crate::float::Float;
 
-fn get<T: Float>(a: &[T], i: usize) -> T {
-    a.get(i).copied().unwrap_or(T::ZERO)
-}
-
 fn idx(a: &[usize], i: usize) -> usize {
     a.get(i).copied().unwrap_or(0)
 }
 
-fn set<T: Float>(a: &mut [T], i: usize, v: T) {
-    if let Some(x) = a.get_mut(i) {
-        *x = v;
-    }
+/// The entries `(column, value)` of row `i`.
+fn row<'a, T: Float>(
+    rp: &[usize],
+    col: &'a [usize],
+    val: &'a [T],
+    i: usize,
+) -> impl Iterator<Item = (usize, T)> + 'a {
+    let (lo, hi) = (idx(rp, i), idx(rp, i + 1));
+    let cs = col.get(lo..hi).unwrap_or(&[]);
+    let vs = val.get(lo..hi).unwrap_or(&[]);
+    cs.iter().copied().zip(vs.iter().copied())
 }
 
-fn spmv<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T], v: &[T], y: &mut [T]) {
-    for i in 0..y.len() {
-        let mut s = T::ZERO;
-        for k in idx(row_ptr, i)..idx(row_ptr, i + 1) {
-            s = s + get(val, k) * get(v, idx(col, k));
-        }
-        set(y, i, s);
+fn spmv<T: Float>(rp: &[usize], col: &[usize], val: &[T], v: &[T], y: &mut [T]) {
+    for (i, yi) in y.iter_mut().enumerate() {
+        *yi = row(rp, col, val, i).fold(T::ZERO, |s, (c, a)| {
+            s + a * v.get(c).copied().unwrap_or(T::ZERO)
+        });
     }
 }
 
 fn dot<T: Float>(a: &[T], b: &[T]) -> T {
-    let mut s = T::ZERO;
-    for i in 0..a.len() {
-        s = s + get(a, i) * get(b, i);
-    }
-    s
+    a.iter().zip(b).fold(T::ZERO, |s, (x, y)| s + *x * *y)
 }
 
-fn diagonal<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T], i: usize) -> T {
-    let mut d = T::ZERO;
-    for k in idx(row_ptr, i)..idx(row_ptr, i + 1) {
-        if idx(col, k) == i {
-            d = d + get(val, k);
-        }
-    }
-    d
+fn diagonal<T: Float>(rp: &[usize], col: &[usize], val: &[T], i: usize) -> T {
+    row(rp, col, val, i)
+        .filter(|e| e.0 == i)
+        .fold(T::ZERO, |s, e| s + e.1)
 }
 
-fn check_csr<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T]) -> Result<(), Error> {
-    let n = row_ptr.len().saturating_sub(1);
-    let ordered = row_ptr.windows(2).all(|w| w.first() <= w.get(1));
-    if idx(row_ptr, 0) != 0 || !ordered {
+fn check_csr<T: Float>(rp: &[usize], col: &[usize], val: &[T]) -> Result<(), Error> {
+    let n = rp.len().saturating_sub(1);
+    if idx(rp, 0) != 0 || !rp.windows(2).all(|w| w.first() <= w.get(1)) {
         return Err(invalid("row_ptr", "n + 1 values, from 0, not decreasing"));
     }
-    if col.len() != idx(row_ptr, n) || col.iter().any(|&c| c >= n) {
+    if col.len() != idx(rp, n) || col.iter().any(|&c| c >= n) {
         return Err(invalid("col", "row_ptr[n] columns, each below n"));
     }
-    let positive = (0..n).all(|i| diagonal(row_ptr, col, val, i) > T::ZERO);
+    let positive = (0..n).all(|i| diagonal(rp, col, val, i) > T::ZERO);
     if val.len() != col.len() || val.iter().any(|v| !v.is_finite()) || !positive {
         return Err(invalid(
             "val",
@@ -143,13 +135,17 @@ pub fn sparse_pcg_solve<T: Float>(
     let (p, rest) = rest.split_at_mut(n);
     let ap = rest.get_mut(..n).unwrap_or(&mut []);
     spmv(row_ptr, col, val, x, ap);
-    let mut rz = T::ZERO;
-    for i in 0..n {
-        set(r, i, get(b, i) - get(ap, i));
-        set(z, i, get(r, i) / diag(i));
-        set(p, i, get(z, i));
-        rz = rz + get(r, i) * get(z, i);
+    for (i, ((ri, zi), (pi, bi))) in r
+        .iter_mut()
+        .zip(z.iter_mut())
+        .zip(p.iter_mut().zip(b))
+        .enumerate()
+    {
+        *ri = *bi - ap.get(i).copied().unwrap_or(T::ZERO);
+        *zi = *ri / diag(i);
+        *pi = *zi;
     }
+    let mut rz = dot(r, z);
     let stop = tol * dot(b, b).sqrt();
     for it in 0..=max_iter {
         if dot(r, r).sqrt() <= stop {
@@ -161,15 +157,16 @@ pub fn sparse_pcg_solve<T: Float>(
             break;
         }
         let alpha = rz / pap;
-        let mut rz_new = T::ZERO;
-        for i in 0..n {
-            set(x, i, get(x, i) + alpha * get(p, i));
-            set(r, i, get(r, i) - alpha * get(ap, i));
-            set(z, i, get(r, i) / diag(i));
-            rz_new = rz_new + get(r, i) * get(z, i);
+        for (i, (xi, ri)) in x.iter_mut().zip(r.iter_mut()).enumerate() {
+            *xi = *xi + alpha * p.get(i).copied().unwrap_or(T::ZERO);
+            *ri = *ri - alpha * ap.get(i).copied().unwrap_or(T::ZERO);
         }
-        for i in 0..n {
-            set(p, i, get(z, i) + rz_new / rz * get(p, i));
+        for (i, zi) in z.iter_mut().enumerate() {
+            *zi = r.get(i).copied().unwrap_or(T::ZERO) / diag(i);
+        }
+        let rz_new = dot(r, z);
+        for (pi, zi) in p.iter_mut().zip(z.iter()) {
+            *pi = *zi + rz_new / rz * *pi;
         }
         rz = rz_new;
     }
