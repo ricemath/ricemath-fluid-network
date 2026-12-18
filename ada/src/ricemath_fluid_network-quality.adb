@@ -44,9 +44,6 @@ is
          return Bad_Non_Neg (Time_Name'Access);
       end if;
       return Finite (C0 * Exp (-(K * Time)));
-   exception
-      when Constraint_Error =>
-         return Overflow;
    end Bulk_Decay;
 
    function Wall_Rate_First_Order (Kw, Kf, Radius : Real) return Scalar_Result
@@ -60,9 +57,6 @@ is
          return Bad_Pos (Radius_Name'Access);
       end if;
       return Finite (Two * Kw * Kf / (Radius * (Kw + Kf)));
-   exception
-      when Constraint_Error =>
-         return Overflow;
    end Wall_Rate_First_Order;
 
    function Node_Mix (Flows, Concs : Real_Array) return Scalar_Result is
@@ -90,9 +84,6 @@ is
          return Bad_Pos (Total_Inflow_Name'Access);
       end if;
       return Finite (Mass / Total);
-   exception
-      when Constraint_Error =>
-         return Overflow;
    end Node_Mix;
 
    function Pipe_Travel_Time
@@ -109,9 +100,6 @@ is
          return Bad_Pos (Flow_Name'Access);
       end if;
       return Finite (Length * Quarter_Pi * Diameter * Diameter / Flow);
-   exception
-      when Constraint_Error =>
-         return Overflow;
    end Pipe_Travel_Time;
 
    function Pipe_Step_Outlet_Lag
@@ -155,12 +143,8 @@ is
          then Exp (-(Inflow * Dt / Volume))
          else Powf (Volume / End_V, Inflow / Net));
       return Finite (C_In + (Conc - C_In) * Ratio);
-   exception
-      when Constraint_Error =>
-         return Overflow;
    end Tank_Cmix_Step;
 
-   --  Draw Take from the segments, oldest first or newest first.
    function Draw
      (Volumes, Concs : Real_Array; Take : Real; Newest_First : Boolean)
       return Scalar_Result;
@@ -198,9 +182,6 @@ is
          end;
       end loop;
       return Invalid (Out_Volume_Name'Access, Exceeds_Reason'Access);
-   exception
-      when Constraint_Error =>
-         return Overflow;
    end Draw;
 
    function Tank_Fifo_Outflow

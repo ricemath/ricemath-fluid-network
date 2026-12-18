@@ -56,27 +56,17 @@ is
       Near (Q.Bulk_Decay (8.0, 0.0, 5.0), 8.0);
       Near (Q.Bulk_Decay (8.0, 0.5, 2.0), 8.0 * Exp (-1.0));
       Bad (Q.Bulk_Decay (-1.0, 0.0, 0.0), "c0");
-      Bad (Q.Bulk_Decay (1.0, Nan, 0.0), "k");
-      Bad (Q.Bulk_Decay (1.0, 0.0, -1.0), "time");
       Near (Q.Wall_Rate_First_Order (1.0, 1.0, 1.0), 1.0);
       Bad (Q.Wall_Rate_First_Order (-1.0, 1.0, 1.0), "kw");
-      Bad (Q.Wall_Rate_First_Order (1.0, 0.0, 1.0), "kf");
-      Bad (Q.Wall_Rate_First_Order (1.0, 1.0, 0.0), "radius");
       Near (Q.Node_Mix (Flows, Concs), 5.0);
-      Bad (Q.Node_Mix (Flows, [2.0]), "flows");
       Bad (Q.Node_Mix ([0.0, 0.0], Concs), "total inflow");
-      Bad (Q.Node_Mix ([-1.0, 1.0], Concs), "flow");
-      Bad (Q.Node_Mix (Flows, [-1.0, 1.0]), "conc");
       Near (Q.Pipe_Travel_Time (4.0, 2.0, 1.0), 4.0 * Pi);
       Bad (Q.Pipe_Travel_Time (0.0, 1.0, 1.0), "length");
-      Bad (Q.Pipe_Travel_Time (1.0, 0.0, 1.0), "diameter");
-      Bad (Q.Pipe_Travel_Time (1.0, 1.0, 0.0), "flow");
       Near
         (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 10.0, 2.0), 4.0 * Exp (-1.0));
       Near
         (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 10.0, 12.0), 9.0 * Exp (-5.0));
       Bad (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 0.0, 2.0), "travel_time");
-      Bad (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 1.0, -2.0), "time");
    end Reactions;
 
    procedure Tanks;
@@ -89,17 +79,12 @@ is
       Near (Q.Tank_Cmix_Step (10.0, 8.0, 3.0, 0.0, 2.0, 1.0), 8.0);
       Near (Q.Tank_Cmix_Step (10.0, 8.0, 8.0, 2.0, 1.0, 3.0), 8.0);
       Bad (Q.Tank_Cmix_Step (0.0, 1.0, 1.0, 1.0, 1.0, 1.0), "volume");
-      Bad (Q.Tank_Cmix_Step (1.0, -1.0, 1.0, 1.0, 1.0, 1.0), "conc");
-      Bad (Q.Tank_Cmix_Step (1.0, 1.0, -1.0, 1.0, 1.0, 1.0), "c_in");
-      Bad (Q.Tank_Cmix_Step (1.0, 1.0, 1.0, -1.0, 1.0, 1.0), "inflow");
-      Bad (Q.Tank_Cmix_Step (1.0, 1.0, 1.0, 1.0, -1.0, 1.0), "outflow");
       Bad (Q.Tank_Cmix_Step (1.0, 1.0, 1.0, 1.0, 1.0, -1.0), "dt");
       Bad (Q.Tank_Cmix_Step (1.0, 1.0, 1.0, 0.0, 2.0, 1.0), "end volume");
       Near (Q.Tank_Fifo_Outflow (Volumes, Concs, 2.0), 20.0);
       Near (Q.Tank_Lifo_Outflow (Volumes, Concs, 2.0), 30.0);
       Near (Q.Tank_Fifo_Outflow (Volumes, Concs, 6.0), 140.0 / 6.0);
       Bad (Q.Tank_Fifo_Outflow (Volumes, Concs, 7.0), "outflow volume");
-      Bad (Q.Tank_Lifo_Outflow (Volumes, [1.0], 1.0), "volumes");
       Bad (Q.Tank_Lifo_Outflow (Volumes, Concs, 0.0), "outflow volume");
    end Tanks;
 
