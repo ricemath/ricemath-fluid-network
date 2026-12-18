@@ -531,7 +531,7 @@ mod tests {
         let number = |n: &str| u32::try_from(FUNCTION_NAMES.iter().position(|x| x.to_bytes() == n.as_bytes()).unwrap()).unwrap();
         let mut out = vec![];
         assert!(matches!(call::<f64>(number("inp_length_factor"), &[10.0], &mut out), Err(Fault::Core(_))));
-        let bad = "[PUMPS]\nP A B ZZZ 1"; let mut args = vec![bad.len() as f64]; args.extend(bad.bytes().map(f64::from)); args.push(0.0);
+        let bad = "[PUMPS]\nP A B ZZZ 1"; let mut args = vec![f64::from(u32::try_from(bad.len()).unwrap())]; args.extend(bad.bytes().map(f64::from)); args.push(0.0);
         assert!(matches!(call::<f64>(number("inp_pump_read"), &args, &mut out), Err(Fault::Core(fluid::Error::Parse { .. }))));
         assert!(matches!(call::<f64>(number("inp_times_read"), &[], &mut out), Err(Fault::BadCall(_))));
     }
