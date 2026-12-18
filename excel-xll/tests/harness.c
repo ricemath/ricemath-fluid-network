@@ -221,7 +221,7 @@ int main(int argc, char **argv) {
     load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter); load(dll, "xll_pressure_demand", (void *)&pressure, sizeof pressure);
     load(dll, "xll_ldlt_solve", (void *)&solve, sizeof solve); load(dll, "xll_work_len", (void *)&work, sizeof work);
     if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
-    check(open_xll() == 1); check(registrations == 33);
+    check(open_xll() == 1); check(registrations == 35);
     for (size_t i = 0; i < sizeof seen/sizeof seen[0]; ++i) { check(seen[i] == 1); }
     double pair[2];
     check(rm_fluidnetwork_emitter_flow(0.2, 0.5, 9, &pair, NULL) == 0); bits(emitter(0.2, 0.5, 9), pair, 2);
@@ -245,10 +245,20 @@ int main(int argc, char **argv) {
     error_is(solve(&bad, &bv), xlerrNum);
     XLOPER12 negative = {.val.num = -1, .xltype = xltypeNum}; XLOPER12 singular = {.val.array = {&negative, 1, 1}, .xltype = xltypeMulti};
     error_is(solve(&singular, &singular), xlerrValue);
+    XLOPER12 * (WINAPI *rhw)(double, double, double, double) = NULL;
+    XLOPER12 * (WINAPI *cw)(double, double, double, double, double) = NULL;
+    load(dll, "xll_hazen_williams_loss_rhw", (void *)&rhw, sizeof rhw); load(dll, "xll_darcy_weisbach_loss_cw", (void *)&cw, sizeof cw);
+    check(rhw != NULL && cw != NULL);
+    if (rhw != NULL && cw != NULL) {
+        check(rm_fluidnetwork_hazen_williams_loss_rhw(0.05, 100, 0.2, 120, &pair, NULL) == 0); bits(rhw(0.05, 100, 0.2, 120), pair, 2);
+        error_is(rhw(0.05, 100, 0.2, -1), xlerrNum);
+        check(rm_fluidnetwork_darcy_weisbach_loss_cw(0.05, 100, 0.2, 0.0001, 1e-6, &pair, NULL) == 0); bits(cw(0.05, 100, 0.2, 0.0001, 1e-6), pair, 2);
+        error_is(cw(0.05, 100, 0.2, 0.0001, -1), xlerrNum);
+    }
     new_edges(dll);
     check(docs_check(dll));
     check(argc >= 3); if (argc >= 3) { check(replay(dll,argv[2]) == 0); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 33 registrations and 33 UDFs, %d failures\n", failures);
+    (void)printf("XLL: 35 registrations and 35 UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
 }
