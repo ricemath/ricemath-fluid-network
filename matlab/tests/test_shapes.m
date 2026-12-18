@@ -90,9 +90,10 @@
 %!test
 %! % Given each unit code, when the two inp factors run, then they equal the Rust values.
 %! for code = 0:9
-%!     us = code <= 4;
-%!     length_want = 1 + (0.3048 - 1) * us;
-%!     diameter_want = 0.001 + (0.0254 - 0.001) * us;
+%!     length_set = [1, 0.3048];
+%!     diameter_set = [0.001, 0.0254];
+%!     length_want = length_set(1 + (code <= 4));
+%!     diameter_want = diameter_set(1 + (code <= 4));
 %!     assert(ricemath.fluidnetwork.inp_length_factor(code), length_want);
 %!     assert(ricemath.fluidnetwork.inp_diameter_factor(code), diameter_want);
 %! end
