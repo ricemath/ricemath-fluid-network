@@ -20,7 +20,7 @@ is
    is (Kind  => Errors.No_Value,
        Error => (Errors.No_Value, Overflow_Reason'Access));
 
-   --  Time from the volume gap and the inflow, as the Rust event_time.
+   function Event_Time (Gap, Inflow : Real) return Event_Result;
    function Event_Time (Gap, Inflow : Real) return Event_Result is
       Time : Real;
    begin
