@@ -133,6 +133,8 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 | `FLUIDNETWORK.HAALAND_FRICTION_FACTOR` | re, rel_roughness | [HAALAND_FRICTION_FACTOR](#haaland_friction_factor) |
 | `FLUIDNETWORK.HAZEN_WILLIAMS_RESISTANCE` | length, diameter, c | [HAZEN_WILLIAMS_RESISTANCE](#hazen_williams_resistance) |
 | `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS` | q, length, diameter, c | [HAZEN_WILLIAMS_LOSS](#hazen_williams_loss) |
+| `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS_RHW` | q, length, diameter, c | [HAZEN_WILLIAMS_LOSS_RHW](#hazen_williams_loss_rhw) |
+| `FLUIDNETWORK.DARCY_WEISBACH_LOSS_CW` | q, length, diameter, roughness, viscosity | [DARCY_WEISBACH_LOSS_CW](#darcy_weisbach_loss_cw) |
 | `FLUIDNETWORK.INP_COUNTS` | text | [INP_COUNTS](#inp_counts) |
 | `FLUIDNETWORK.INP_READ` | text, tables | [INP_READ](#inp_read) |
 | `FLUIDNETWORK.INP_LENGTH_FACTOR` | units | [INP_LENGTH_FACTOR](#inp_length_factor) |
@@ -451,6 +453,26 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 ```
 
 - **Method:** The Hazen-Williams power law of the flow, with its exact slope.
+
+### `HAZEN_WILLIAMS_LOSS_RHW`
+
+- **In plain words:** Tells you how much head the water loses in a pipe at a given flow, with the rounded form of the Hazen-Williams law. The rounded form has a smooth slope near zero flow.
+
+- **Call:** `=FLUIDNETWORK.HAZEN_WILLIAMS_LOSS_RHW(q, length, diameter, c)`
+- **Inputs:** The same as `HAZEN_WILLIAMS_LOSS`: `q` (m^3/s, finite), `length` (m, more than 0), `diameter` (m, more than 0), `c` (no unit, more than 0).
+- **Result:** A pair `[h, dh/dq]`: the head loss in m and its slope. A row of values spills into the cells to the right.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Method:** The rounded Hazen-Williams law of the flow, with its slope. The result is the same as the Rust function `hazen_williams_loss_rhw`.
+
+### `DARCY_WEISBACH_LOSS_CW`
+
+- **In plain words:** Tells you how much head the water loses in a pipe at a given flow, with the Colebrook-White friction law. It uses a laminar law at low flow and blends to Colebrook-White at high flow.
+
+- **Call:** `=FLUIDNETWORK.DARCY_WEISBACH_LOSS_CW(q, length, diameter, roughness, viscosity)`
+- **Inputs:** The same as `DARCY_WEISBACH_LOSS`: `q` (m^3/s), `length` (m), `diameter` (m), `roughness` (m), `viscosity` (m^2/s).
+- **Result:** A pair `[h, dh/dq]`: the head loss in m and its slope. A row of values spills into the cells to the right.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Method:** Laminar below Reynolds number 2000, a linear blend to 4000, Colebrook-White above. The result is the same as the Rust function `darcy_weisbach_loss_cw`.
 
 ### `INP_COUNTS`
 

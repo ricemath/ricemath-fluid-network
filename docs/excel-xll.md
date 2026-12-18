@@ -33,6 +33,8 @@ C names below omit `rm_fluidnetwork_`.
 | `FLUIDNETWORK.HAALAND_FRICTION_FACTOR` | Reynolds number, relative roughness (both dimensionless) | `haaland_friction_factor` |
 | `FLUIDNETWORK.HAZEN_WILLIAMS_RESISTANCE` | length, diameter (m), C (dimensionless) | `hazen_williams_resistance` |
 | `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS` | q (m^3/s), length, diameter (m), C (dimensionless) | `hazen_williams_loss` |
+| `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS_RHW` | q (m^3/s), length, diameter (m), C (dimensionless) | `hazen_williams_loss_rhw` |
+| `FLUIDNETWORK.DARCY_WEISBACH_LOSS_CW` | q (m^3/s), length, diameter, absolute roughness (all m), viscosity (m^2/s) | `darcy_weisbach_loss_cw` |
 | `FLUIDNETWORK.INP_COUNTS` | input text, or range of UTF-8 bytes (integers 0..255) | `inp_counts` |
 | `FLUIDNETWORK.INP_READ` | input text or UTF-8 byte range, capacities [junctions,reservoirs,tanks,pipes] (integer counts) | `inp_read` |
 | `FLUIDNETWORK.FLOW_UNIT_FACTOR` | flow unit code (integer 0..9 below) | `flow_unit_factor` |
