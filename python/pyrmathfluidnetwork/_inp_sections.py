@@ -136,17 +136,17 @@ def _make(suffix: str) -> dict[str, Callable[..., Any]]:
         "inp_write", suffix, [TYPES["InpOptions"], tables_t, byte_ptr, sz, ct.POINTER(sz)]
     )
 
-    def inp_pattern_read(text: str, id: str, out: list[float]) -> int:  # noqa: A002
+    def inp_pattern_read(text: str, pattern_id: str, out: list[float]) -> int:
         buffer = (number * max(len(out), 1))(*out)
         count = sz()
-        _call(pattern, [*_bytes(text), *_bytes(id), buffer, len(out), ct.byref(count)])
+        _call(pattern, [*_bytes(text), *_bytes(pattern_id), buffer, len(out), ct.byref(count)])
         out[: count.value] = buffer[: count.value]
         return count.value
 
-    def inp_curve_read(text: str, id: str, out: list[Any]) -> int:  # noqa: A002
+    def inp_curve_read(text: str, curve_id: str, out: list[Any]) -> int:
         buffer = ((number * 2) * max(len(out), 1))(*[(p[0], p[1]) for p in out])
         count = sz()
-        _call(curve, [*_bytes(text), *_bytes(id), buffer, len(out), ct.byref(count)])
+        _call(curve, [*_bytes(text), *_bytes(curve_id), buffer, len(out), ct.byref(count)])
         out[: count.value] = [tuple(buffer[i]) for i in range(count.value)]
         return count.value
 
