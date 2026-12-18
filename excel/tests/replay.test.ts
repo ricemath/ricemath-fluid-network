@@ -12,9 +12,7 @@ const refs = await references();
 // X33: sparse_pcg_solve has no Excel function; the XLL harness covers the first 34 functions only.
 // X31 water quality and tank events: wasm and C only; no Excel function or replay fixture yet.
 // X32 remaining .inp sections: wasm and C only; no Excel function or replay fixture yet.
-const x33Members = new Set([
-  "sparse_pcg_solve",
-]);
+const x33Members = new Set(["sparse_pcg_solve"]);
 const x32Members = new Set([
   "inp_pattern_read",
   "inp_curve_read",
