@@ -1,9 +1,5 @@
-//! A sparse symmetric positive definite solver: Jacobi-preconditioned conjugate gradients
-//! (PCG) on compressed sparse row (CSR) storage, in caller slices (no allocation).
-//!
-//! Method: Hestenes and Stiefel (1952), with the Jacobi preconditioner (citation locator:
-//! missing). One iteration costs O(nnz). Row `i` holds the entries `row_ptr[i]..row_ptr[i + 1]`
-//! of `col` and `val`; both triangles are stored, and each row has its diagonal entry.
+//! Jacobi-preconditioned conjugate gradients (PCG) on compressed sparse row (CSR) storage, in
+//! caller slices. Method: Hestenes and Stiefel (1952) (citation locator: missing).
 
 use crate::error::{Error, invalid};
 use crate::float::Float;
@@ -43,9 +39,8 @@ fn diagonal<T: Float>(rp: &[usize], col: &[usize], val: &[T], i: usize) -> T {
         .fold(T::ZERO, |s, e| s + e.1)
 }
 
-fn check_csr<T: Float>(rp: &[usize], col: &[usize], val: &[T]) -> Result<(), Error> {
-    let n = rp.len().saturating_sub(1);
-    if idx(rp, 0) != 0 || !rp.windows(2).all(|w| w.first() <= w.get(1)) {
+fn check_csr<T: Float>(rp: &[usize], col: &[usize], val: &[T], n: usize) -> Result<(), Error> {
+    if rp.len() != n + 1 || idx(rp, 0) != 0 || !rp.windows(2).all(|w| w.first() <= w.get(1)) {
         return Err(invalid("row_ptr", "n + 1 values, from 0, not decreasing"));
     }
     if col.len() != idx(rp, n) || col.iter().any(|&c| c >= n) {
@@ -61,12 +56,12 @@ fn check_csr<T: Float>(rp: &[usize], col: &[usize], val: &[T]) -> Result<(), Err
     Ok(())
 }
 
-/// The stop rule of [`sparse_pcg_solve`].
+/// Stop rule: `|r| <= tol |b|` (tol finite, positive), at most `max_iter >= 1` iterations.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PcgStop<T> {
-    /// Relative residual limit: stop when `|r| <= tol |b|`; finite and positive.
+    /// Relative residual limit.
     pub tol: T,
-    /// The most iterations; at least 1.
+    /// Most iterations.
     pub max_iter: usize,
 }
 
@@ -75,15 +70,14 @@ pub struct PcgStop<T> {
 ///
 /// # Usage
 ///
-/// `n = b.len()`; `row_ptr` has `n + 1` values from 0, not decreasing; `col` and `val` have
-/// `row_ptr[n]` values, each column below `n`; every row has a positive diagonal entry. `work`
-/// has at least `4 n` values. Stop when `|r| <= tol |b|` (2-norm). No units. The symmetry is
+/// `n = b.len()`; row `i` holds entries `row_ptr[i]..row_ptr[i + 1]` of `col` and `val` (both
+/// triangles, positive diagonal); `work` has at least `4 n` values. No units. Symmetry is
 /// not checked.
 ///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] names the bad argument (`row_ptr`, `col`, `val`, `x`, `work`, `tol`,
-/// `max_iter`; `tol` covers both). [`Error::NoConvergence`] when the rule is not met in
+/// `max_iter`; `x` covers `work`, `tol` and `max_iter`). [`Error::NoConvergence`] when the rule is not met in
 /// `max_iter` steps or `p^T A p` is not positive.
 ///
 /// # Examples
@@ -91,11 +85,10 @@ pub struct PcgStop<T> {
 /// ```
 /// use ricemath_fluid_network::sparse::{PcgStop, sparse_pcg_solve};
 /// // Test numbers: a 2 x 2 system in CSR form.
-/// let (rp, col, val) = ([0usize, 2, 4], [0usize, 1, 0, 1], [4.0_f64, 1.0, 1.0, 3.0]);
-/// let mut x = [0.0_f64; 2];
-/// let mut work = [0.0_f64; 8];
+/// let (mut x, mut w) = ([0.0_f64; 2], [0.0_f64; 8]);
 /// let stop = PcgStop { tol: 1e-12, max_iter: 10 };
-/// sparse_pcg_solve(&rp, &col, &val, &[1.0, 2.0], &mut x, &mut work, stop).unwrap();
+/// let (rp, col, val) = ([0, 2, 4], [0, 1, 0, 1], [4.0, 1.0, 1.0, 3.0]);
+/// sparse_pcg_solve(&rp, &col, &val, &[1.0, 2.0], &mut x, &mut w, stop).unwrap();
 /// assert!((4.0 * x[0] + x[1] - 1.0).abs() < 1e-10);
 /// ```
 ///
@@ -113,20 +106,12 @@ pub fn sparse_pcg_solve<T: Float>(
 ) -> Result<usize, Error> {
     let PcgStop { tol, max_iter } = stop_rule;
     let n = b.len();
-    if row_ptr.len() != n + 1 {
-        return Err(invalid("row_ptr", "n + 1 values, from 0, not decreasing"));
-    }
-    check_csr(row_ptr, col, val)?;
-    if x.len() != n || x.iter().chain(b).any(|v| !v.is_finite()) {
-        return Err(invalid("x", "n finite values"));
-    }
-    if work.len() < 4 * n {
-        return Err(invalid("work", "at least 4 n values"));
-    }
-    if !(tol.is_finite() && tol > T::ZERO) || max_iter == 0 {
+    check_csr(row_ptr, col, val, n)?;
+    let ok = x.len() == n && x.iter().chain(b).all(|v| v.is_finite());
+    if !ok || work.len() < 4 * n || !(tol.is_finite() && tol > T::ZERO) || max_iter == 0 {
         return Err(invalid(
-            "tol",
-            "finite and positive, with max_iter at least 1",
+            "x",
+            "n finite values; work 4 n; tol > 0; max_iter >= 1",
         ));
     }
     let diag = |i: usize| diagonal(row_ptr, col, val, i);
@@ -135,14 +120,11 @@ pub fn sparse_pcg_solve<T: Float>(
     let (p, rest) = rest.split_at_mut(n);
     let ap = rest.get_mut(..n).unwrap_or(&mut []);
     spmv(row_ptr, col, val, x, ap);
-    for (i, ((ri, zi), (pi, bi))) in r
-        .iter_mut()
-        .zip(z.iter_mut())
-        .zip(p.iter_mut().zip(b))
-        .enumerate()
-    {
-        *ri = *bi - ap.get(i).copied().unwrap_or(T::ZERO);
-        *zi = *ri / diag(i);
+    for ((ri, bi), ai) in r.iter_mut().zip(b).zip(ap.iter()) {
+        *ri = *bi - *ai;
+    }
+    for (i, (zi, pi)) in z.iter_mut().zip(p.iter_mut()).enumerate() {
+        *zi = r.get(i).copied().unwrap_or(T::ZERO) / diag(i);
         *pi = *zi;
     }
     let mut rz = dot(r, z);

@@ -129,6 +129,6 @@ fn pcg_matches_the_dense_solver_and_rejects_bad_input() {
     };
     assert_eq!(run(&rp[1..], &val, 4 * n, stop), "row_ptr");
     assert_eq!(run(&rp, &neg, 4 * n, stop), "val");
-    assert_eq!(run(&rp, &val, 4 * n - 1, stop), "work");
+    assert_eq!(run(&rp, &val, 4 * n - 1, stop), "x");
     assert_eq!(run(&rp, &val, 4 * n, one), "noconv");
 }

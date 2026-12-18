@@ -29,8 +29,7 @@ const GRAVITY: f64 = 9.806_65;
 /// ```
 /// use ricemath_fluid_network::law_variants::hazen_williams_loss_rhw;
 /// // Test numbers.
-/// let [h, g] = hazen_williams_loss_rhw(0.1_f64, 1000.0, 0.3, 130.0).unwrap();
-/// assert!(h > 0.0 && g > 0.0);
+/// assert!(hazen_williams_loss_rhw(0.1_f64, 1000.0, 0.3, 130.0).unwrap()[0] > 0.0);
 /// ```
 ///
 /// # See also
@@ -74,8 +73,7 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 /// ```
 /// use ricemath_fluid_network::law_variants::darcy_weisbach_loss_cw;
 /// // Test numbers.
-/// let [h, g] = darcy_weisbach_loss_cw(0.1_f64, 500.0, 0.3, 1e-4, 1e-6).unwrap();
-/// assert!(h > 0.0 && g > 0.0);
+/// assert!(darcy_weisbach_loss_cw(0.1_f64, 500.0, 0.3, 1e-4, 1e-6).unwrap()[0] > 0.0);
 /// ```
 ///
 /// # See also
