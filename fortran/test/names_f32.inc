@@ -48,6 +48,15 @@
     c_tank_event_time_lin => rm_fluidnetwork_tank_event_time_lin_f32, &
     c_curve_tank_event_time_lin => rm_fluidnetwork_curve_tank_event_time_lin_f32, &
     c_event_step => rm_fluidnetwork_event_step_f32, &
+    c_inp_pattern_read => rm_fluidnetwork_inp_pattern_read_f32, &
+    c_inp_curve_read => rm_fluidnetwork_inp_curve_read_f32, &
+    c_inp_pump_read => rm_fluidnetwork_inp_pump_read_f32, &
+    c_inp_valve_read => rm_fluidnetwork_inp_valve_read_f32, &
+    c_inp_times_read => rm_fluidnetwork_inp_times_read_f32, &
+    c_inp_length_factor => rm_fluidnetwork_inp_length_factor_f32, &
+    c_inp_diameter_factor => rm_fluidnetwork_inp_diameter_factor_f32, &
+    c_inp_convert_si => rm_fluidnetwork_inp_convert_si_f32, &
+    c_inp_write => rm_fluidnetwork_inp_write_f32, &
     TSlice => RmSlice_f32, &
     TJunction => RmJunction_f32, &
     TFixedHead => RmFixedHead_f32, &
@@ -55,6 +64,9 @@
     TPipe => RmPipe_f32, &
     TOptions => RmOptions_f32, &
     TStats => RmStats_f32, &
+    TInpPump => RmInpPump_f32, &
+    TInpValve => RmInpValve_f32, &
+    TInpTimes => RmInpTimes_f32, &
     TLaw => RmLaw_f32, &
     TSlice_RmJunction => RmSlice_RmJunction_f32, &
     TSlice_RmFixedHead => RmSlice_RmFixedHead_f32, &
