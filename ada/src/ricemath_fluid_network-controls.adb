@@ -28,8 +28,9 @@ is
    is (if Node >= Set.Junctions'Length
        then Set.Fixed (Set.Fixed'First + Node - Set.Junctions'Length).Head
        elsif Pressure
-       then Heads (Heads'First + Node)
-            - Set.Junctions (Set.Junctions'First + Node).Elevation
+       then
+         Heads (Heads'First + Node)
+         - Set.Junctions (Set.Junctions'First + Node).Elevation
        else Heads (Heads'First + Node));
    function Action_Status
      (Set : Controls_Set; Name : Name_Access; Item : Link_Action)
@@ -54,8 +55,10 @@ is
        elsif Test.Kind = Cond_Status
        then Success
        elsif Test.Kind = Cond_Time and then Simple
-       then (if Check.Non_Negative (Test.Value) then Success
-             else Bad (Name, Non_Negative_Reason'Access))
+       then
+         (if Check.Non_Negative (Test.Value)
+          then Success
+          else Bad (Name, Non_Negative_Reason'Access))
        elsif Is_Finite (Test.Value)
        then Success
        else Bad (Name, Finite_Reason'Access));
@@ -91,8 +94,7 @@ is
             return Bad (Rules_Name'Access, Premise_Reason'Access);
          end if;
          for P of R.Premises.all loop
-            Found :=
-              Condition_Status (Set, Rules_Name'Access, False, P.Test);
+            Found := Condition_Status (Set, Rules_Name'Access, False, P.Test);
             if Found.Kind /= Errors.Success then
                return Found;
             end if;
@@ -135,23 +137,25 @@ is
            and then Links (Links'First + Test.Link).Open = Test.Open,
          when Cond_Pressure | Cond_Head =>
            Has_Node (Set, Test.Node, Test.Kind = Cond_Pressure)
-           and then
-             (if Test.Compare = Above
-              then Node_Value
-                     (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)
-                   > Test.Value
-              else Node_Value
-                     (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)
-                   < Test.Value),
+           and then (if Test.Compare = Above
+                     then
+                       Node_Value
+                         (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)
+                       > Test.Value
+                     else
+                       Node_Value
+                         (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)
+                       < Test.Value),
          when Cond_Time                 =>
-           (if Test.Compare = Above then Time > Test.Value
+           (if Test.Compare = Above
+            then Time > Test.Value
             else Time < Test.Value),
          when Cond_Setting              =>
            Test.Link < Links'Length
-           and then
-             (if Test.Compare = Above
-              then Links (Links'First + Test.Link).Setting > Test.Value
-              else Links (Links'First + Test.Link).Setting < Test.Value));
+           and then (if Test.Compare = Above
+                     then Links (Links'First + Test.Link).Setting > Test.Value
+                     else
+                       Links (Links'First + Test.Link).Setting < Test.Value));
    procedure Apply (Item : Link_Action; State : in out Link_State);
    procedure Apply (Item : Link_Action; State : in out Link_State) is
    begin
