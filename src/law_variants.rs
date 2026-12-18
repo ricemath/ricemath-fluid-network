@@ -1,12 +1,8 @@
 //! Two more head loss laws for a solve: the rounded Hazen-Williams form (method `RHW`) and the
 //! Darcy-Weisbach loss with the Colebrook-White friction factor (method `CW`).
 //!
-//! Citations (read value `none` for both; locators: missing): Hazen and Williams (1905) for
-//! the empirical law; Colebrook (1939) and White for the implicit friction equation. The code
-//! follows the formulas as recalled; the exact-exponent form is in [`crate::headloss`].
-//!
-//! Both functions return `[h, dh/dq]` like [`crate::hazen_williams_loss`], in SI units
-//! (m^3/s, m), and carry no design rule.
+//! Citations (locators: missing): Hazen and Williams (1905); Colebrook (1939) and White.
+//! Both return `[h, dh/dq]` like [`crate::hazen_williams_loss`], in SI units (m^3/s, m).
 
 use crate::darcy::{colebrook_friction_factor, reynolds};
 use crate::error::{Error, check_finite, check_non_negative, check_positive, values};
@@ -65,8 +61,7 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 ///
 /// `h = f (L / d) v |v| / (2 g)`, `v = q / A`, `Re = |v| d / nu`. For `Re <= 2000`,
 /// `f = 64 / Re`; for `Re >= 4000`, `f` is the Colebrook-White root
-/// ([`colebrook_friction_factor`]); between them `f` is the cubic Hermite blend of the two
-/// ends (value and slope in `Re`).
+/// ([`colebrook_friction_factor`]); between them `f` is the linear blend of the two ends.
 ///
 /// # Usage
 ///
@@ -118,24 +113,10 @@ pub fn darcy_weisbach_loss_cw<T: Float>(
         let [f, s] = colebrook_friction_factor(re, rel)?;
         (f, s)
     } else {
-        let [f1, s1] = colebrook_friction_factor(hi, rel)?;
+        let [f1, _] = colebrook_friction_factor(hi, rel)?;
         let f0 = T::from_f64(64.0) / lo;
-        let s0 = -(f0 / lo);
-        let width = hi - lo;
-        let t = (re - lo) / width;
-        let t2 = t * t;
-        let t3 = t2 * t;
-        let h00 = T::TWO * t3 - T::from_f64(3.0) * t2 + T::ONE;
-        let h10 = t3 - T::TWO * t2 + t;
-        let h01 = T::from_f64(3.0) * t2 - T::TWO * t3;
-        let h11 = t3 - t2;
-        let f = h00 * f0 + h10 * width * s0 + h01 * f1 + h11 * width * s1;
-        let d00 = T::from_f64(6.0) * (t2 - t);
-        let d10 = T::from_f64(3.0) * t2 - T::from_f64(4.0) * t + T::ONE;
-        let d01 = -d00;
-        let d11 = T::from_f64(3.0) * t2 - T::TWO * t;
-        let s = (d00 * f0 + d01 * f1) / width + d10 * s0 + d11 * s1;
-        (f, s)
+        let s = (f1 - f0) / (hi - lo);
+        (f0 + s * (re - lo), s)
     };
     let v = q / a;
     let h = f * w * (v * v.abs()) / (T::TWO * gravity);

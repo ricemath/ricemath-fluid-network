@@ -1,13 +1,9 @@
 //! A sparse symmetric positive definite solver: Jacobi-preconditioned conjugate gradients
 //! (PCG) on compressed sparse row (CSR) storage, in caller slices (no allocation).
 //!
-//! Method: Hestenes and Stiefel (1952), conjugate gradients; the Jacobi (diagonal)
-//! preconditioner. Citation read value: `none` (the method is written from the mathematics as
-//! recalled; locator: missing). The dense solver [`crate::linalg::ldlt_solve`] is O(n^3); one
-//! iteration here costs O(nnz).
-//!
-//! CSR layout: row `i` holds the entries `row_ptr[i]..row_ptr[i + 1]` of `col` and `val`. Both
-//! triangles are stored (the full symmetric matrix). Each row has its diagonal entry.
+//! Method: Hestenes and Stiefel (1952), with the Jacobi preconditioner (citation locator:
+//! missing). One iteration costs O(nnz). Row `i` holds the entries `row_ptr[i]..row_ptr[i + 1]`
+//! of `col` and `val`; both triangles are stored, and each row has its diagonal entry.
 
 use crate::error::{Error, invalid};
 use crate::float::Float;
@@ -26,7 +22,6 @@ fn set<T: Float>(a: &mut [T], i: usize, v: T) {
     }
 }
 
-/// Matrix-vector product `y = A v` for CSR data already checked.
 fn spmv<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T], v: &[T], y: &mut [T]) {
     for i in 0..y.len() {
         let mut s = T::ZERO;
@@ -45,7 +40,6 @@ fn dot<T: Float>(a: &[T], b: &[T]) -> T {
     s
 }
 
-/// The diagonal entry of row `i`.
 fn diagonal<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T], i: usize) -> T {
     let mut d = T::ZERO;
     for k in idx(row_ptr, i)..idx(row_ptr, i + 1) {
@@ -56,7 +50,6 @@ fn diagonal<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T], i: usize) -> 
     d
 }
 
-/// Checks the CSR arrays; `n + 1 = row_ptr.len()`.
 fn check_csr<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T]) -> Result<(), Error> {
     let n = row_ptr.len().saturating_sub(1);
     let ordered = row_ptr
@@ -92,24 +85,20 @@ pub struct PcgStop<T> {
 }
 
 /// Solves `A x = b` for a symmetric positive definite sparse `A` by PCG (method `PCG`).
-/// Returns the number of iterations done. `x` is the start guess on entry and the solution on
-/// return.
+/// Returns the iterations done. `x` is the start guess on entry and the solution on return.
 ///
 /// # Usage
 ///
-/// For a large network system where [`crate::linalg::ldlt_solve`] is too slow. `n = b.len()`;
-/// `row_ptr` has `n + 1` values, not decreasing, starting at 0; `col` and `val` have
-/// `row_ptr[n]` values; every column is below `n`; every row has a positive diagonal entry.
-/// `work` has at least `4 n` values. `stop_rule` is a [`PcgStop`]: `|r| <= tol |b|` (2-norm). No units. Valid for symmetric positive definite `A` only (the
-/// symmetry is not checked).
+/// `n = b.len()`; `row_ptr` has `n + 1` values from 0, not decreasing; `col` and `val` have
+/// `row_ptr[n]` values, each column below `n`; every row has a positive diagonal entry. `work`
+/// has at least `4 n` values. Stop when `|r| <= tol |b|` (2-norm). No units. The symmetry is
+/// not checked.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] names `row_ptr`, `col`, `val`, `x`, `work`, `tol` or `max_iter`
-/// (`max_iter` is 0) for a bad argument; `val` for a diagonal entry that is missing or not
-/// positive. [`Error::NoConvergence`] when the stop rule is not met in `max_iter` steps;
-/// [`Error::Singular`] with the iteration row 0 when `p^T A p` is not positive.
-/// [`Error::NoValue`] for a result that is not finite.
+/// [`Error::InvalidInput`] names the bad argument (`row_ptr`, `col`, `val`, `x`, `work`, `tol`,
+/// `max_iter`). [`Error::NoConvergence`] when the rule is not met in `max_iter` steps;
+/// [`Error::Singular`] when `p^T A p` is not positive; [`Error::NoValue`] for a non-finite value.
 ///
 /// # Examples
 ///
@@ -117,10 +106,10 @@ pub struct PcgStop<T> {
 /// use ricemath_fluid_network::sparse::{PcgStop, sparse_pcg_solve};
 /// // Test numbers: a 2 x 2 system in CSR form.
 /// let (rp, col, val) = ([0usize, 2, 4], [0usize, 1, 0, 1], [4.0_f64, 1.0, 1.0, 3.0]);
-/// let b = [1.0_f64, 2.0];
 /// let mut x = [0.0_f64; 2];
 /// let mut work = [0.0_f64; 8];
-/// sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, PcgStop { tol: 1e-12, max_iter: 10 }).unwrap();
+/// let stop = PcgStop { tol: 1e-12, max_iter: 10 };
+/// sparse_pcg_solve(&rp, &col, &val, &[1.0, 2.0], &mut x, &mut work, stop).unwrap();
 /// assert!((4.0 * x[0] + x[1] - 1.0).abs() < 1e-10);
 /// ```
 ///
