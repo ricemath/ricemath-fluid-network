@@ -102,8 +102,17 @@ not last starts with its count of values. `Controls::new` runs on the decoded in
 
 The native Go port (`go/`) holds `pump.go`, `minor.go`, `demand.go` (pump, `minor_loss`, `emitter_flow`, `pressure_demand`) and `controls.go` (`NewControls`, `ApplyTime`, `ApplyPressure`, `ApplyRules`, `Solve`), with tests in `go/controls_test.go` that mirror `tests/controls.rs`. Items marked "left out" above are not ported.
 
+## Python (ctypes)
+
+`python/pyrmathfluidnetwork` exports every function that the sections above list as built through the C ABI: the pump, `minor_loss`, `emitter_flow` and `pressure_demand` calls, and `controls_apply_time`, `controls_apply_pressure`, `controls_apply_rules` (with `_f32` twins; they take number lists in the flat encoding above and return `(changed, link_states)`). Tests: `python/tests/test_controls.py`. The pyo3 module binds only the calls that it binds already; the controls calls and the pump calls have no pyo3 binding yet.
+
 ## Continuation
 
 1. Oracle row: generators and fixtures for pump, check, PRV, PSV, FCV, TCV and shutoff, with independent
    reference values.
 2. Code row: the new module, its `src/lib.rs` line, tests and spec, which read these fixtures.
+
+## MATLAB/Octave and Excel (Office.js, XLL)
+
+- **bound already** (`matlab/generated/`, `excel/src/functions.ts`, `excel-xll/src/udf_list.h`): `pump_curve_one_point`, `pump_curve_three_points`, `pump_gain`, `pump_flow_at_head`, `minor_loss`, `emitter_flow`, `pressure_demand`. The replay tests (`matlab/tests/test_replay.m`, `excel/tests/replay.test.ts`, `excel-xll/tests/replay.c`) compare them with the Rust fixtures.
+- **controls and rules** (`controls_apply_time`, `controls_apply_pressure`, `controls_apply_rules`): left out of MATLAB and Excel. They take buffer and scratch arguments that the generators (`tools/matlab/gen_mex.py`) do not bind, and the replay tests list them as unbound on purpose. A binding needs a generator change and a new row.

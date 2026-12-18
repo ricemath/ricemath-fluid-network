@@ -114,6 +114,9 @@ tank_fill_time i *Tank d d *d *FluidnetworkErrorDetail
 curve_tank_fill_time i *2:d z d d *d *FluidnetworkErrorDetail
 curve_tank_step i *2:d z d d d *d *FluidnetworkErrorDetail
 eps_run i EpsModel Options EpsBuffers EpsResults *FluidnetworkErrorDetail
+controls_apply_time i *d z *d z *d z *d z d i d *d z Slice_u8 *z *FluidnetworkErrorDetail
+controls_apply_pressure i *d z *d z *d z *d z *d z *d z Slice_u8 *z *FluidnetworkErrorDetail
+controls_apply_rules i *d z *d z *d z *d z *d z d *d *d z Slice_u8 *z *FluidnetworkErrorDetail
 error_kind i i
 error_kind_name s i
 version s
