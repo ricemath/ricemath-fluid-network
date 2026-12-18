@@ -125,6 +125,8 @@ is
       end if;
       return (Kind => Errors.Success, Value => Set);
    end Create;
+   function Beyond (Test : Condition; X : Real) return Boolean
+   is (if Test.Compare = Above then X > Test.Value else X < Test.Value);
    function Holds
      (Set   : Controls_Set;
       Test  : Condition;
@@ -137,25 +139,14 @@ is
            and then Links (Links'First + Test.Link).Open = Test.Open,
          when Cond_Pressure | Cond_Head =>
            Has_Node (Set, Test.Node, Test.Kind = Cond_Pressure)
-           and then (if Test.Compare = Above
-                     then
+           and then Beyond
+                      (Test,
                        Node_Value
-                         (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)
-                       > Test.Value
-                     else
-                       Node_Value
-                         (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)
-                       < Test.Value),
-         when Cond_Time                 =>
-           (if Test.Compare = Above
-            then Time > Test.Value
-            else Time < Test.Value),
+                         (Set, Heads, Test.Node, Test.Kind = Cond_Pressure)),
+         when Cond_Time                 => Beyond (Test, Time),
          when Cond_Setting              =>
            Test.Link < Links'Length
-           and then (if Test.Compare = Above
-                     then Links (Links'First + Test.Link).Setting > Test.Value
-                     else
-                       Links (Links'First + Test.Link).Setting < Test.Value));
+           and then Beyond (Test, Links (Links'First + Test.Link).Setting));
    procedure Apply (Item : Link_Action; State : in out Link_State);
    procedure Apply (Item : Link_Action; State : in out Link_State) is
    begin
