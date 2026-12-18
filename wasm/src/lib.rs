@@ -178,11 +178,11 @@ fn host(slot: u32, x: f64) -> f64 {
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     call_with_host::<T>(function, args, out, host)
 }
+#[rustfmt::skip]
+fn event_pair<T: Float>(v: Option<T>) -> [T; 2] { v.map_or([T::ZERO, T::ZERO], |t| [t, T::ONE]) }
 /// Runs one of the three Controls methods on the flat tagged-record arguments.
 /// # Errors
 /// Returns protocol and core errors.
-#[rustfmt::skip]
-fn event_pair<T: Float>(v: Option<T>) -> [T; 2] { v.map_or([T::ZERO, T::ZERO], |t| [t, T::ONE]) }
 #[rustfmt::skip]
 fn controls_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64>) -> Result<(), Fault> {
             let (elevations, fixed_heads, simple_raw, rules_raw) = (a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec());
