@@ -140,6 +140,8 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 | `FLUIDNETWORK.INP_TIMES_READ` | text | [INP_TIMES_READ](#inp_times_read) |
 | `FLUIDNETWORK.FLOW_UNIT_FACTOR` | units | [FLOW_UNIT_FACTOR](#flow_unit_factor) |
 | `FLUIDNETWORK.MANNING_LOSS` | q, length, diameter, n | [MANNING_LOSS](#manning_loss) |
+| `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS_RHW` | q, length, diameter, c | [HAZEN_WILLIAMS_LOSS_RHW](#hazen_williams_loss_rhw) |
+| `FLUIDNETWORK.DARCY_WEISBACH_LOSS_CW` | q, length, diameter, roughness, viscosity | [DARCY_WEISBACH_LOSS_CW](#darcy_weisbach_loss_cw) |
 | `FLUIDNETWORK.MINOR_LOSS` | q, diameter, k | [MINOR_LOSS](#minor_loss) |
 | `FLUIDNETWORK.PIPE_LOSS` | law, pipe, q | [PIPE_LOSS](#pipe_loss) |
 | `FLUIDNETWORK.PUMP_CURVE_ONE_POINT` | flow, head | [PUMP_CURVE_ONE_POINT](#pump_curve_one_point) |
@@ -564,6 +566,49 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 ```
 
 - **Method:** The Manning formula for a pipe that is full.
+
+### `HAZEN_WILLIAMS_LOSS_RHW`
+
+- **In plain words:** Tells you how much head the water loses in a full pipe, with the Hazen-Williams C, in a rounded form that stays smooth near zero flow.
+
+- **Call:** `=FLUIDNETWORK.HAZEN_WILLIAMS_LOSS_RHW(q, length, diameter, c)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `q` | number (cell or constant) | m^3/s | flow in m^3/s | Finite. |
+| `length` | number (cell or constant) | m | pipe length in m | Finite and more than 0. |
+| `diameter` | number (cell or constant) | m | inside diameter in m | Finite and more than 0. |
+| `c` | number (cell or constant) | none | Hazen-Williams coefficient | Finite and more than 0. |
+
+- **Result:** A pair `[h, dh/dq]`: the head loss in m and its slope. A row of values spills into the cells to the right.
+- **Errors:** `q` is not finite. It also fails when `length`, `diameter` or `c` is not finite or is not more than 0, or when a result is not finite. The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The Hazen-Williams power law, rounded near zero flow so that the slope stays finite.
+
+### `DARCY_WEISBACH_LOSS_CW`
+
+- **In plain words:** Tells you how much head the water loses in a full pipe, with the Colebrook-White friction law.
+
+- **Call:** `=FLUIDNETWORK.DARCY_WEISBACH_LOSS_CW(q, length, diameter, roughness, viscosity)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `q` | number (cell or constant) | m^3/s | flow in m^3/s | Finite. |
+| `length` | number (cell or constant) | m | pipe length in m | Finite and more than 0. |
+| `diameter` | number (cell or constant) | m | inside diameter in m | Finite and more than 0. |
+| `roughness` | number (cell or constant) | m | absolute wall roughness in m | Finite and 0 or more. |
+| `viscosity` | number (cell or constant) | m^2/s | kinematic viscosity in m^2/s | Finite and more than 0. |
+
+- **Result:** A pair `[h, dh/dq]`: the head loss in m and its slope. A row of values spills into the cells to the right.
+- **Errors:** `q` is not finite. It also fails when `length`, `diameter` or `viscosity` is not finite or is not more than 0, when `roughness` is not finite or is less than 0, or when a result is not finite. The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** Laminar flow below Reynolds number 2000, a linear blend up to 4000, and Colebrook-White above.
 
 ### `MINOR_LOSS`
 

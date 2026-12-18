@@ -82,7 +82,7 @@ await test("Given metadata, when registering, then the map contains exactly ever
   const ids = [...source.matchAll(/^  ([A-Z_]+): functions\./gm)].map(
     (match): string => match[1] ?? "",
   );
-  assert.equal(metadata.functions.length, 36);
+  assert.equal(metadata.functions.length, 38);
   assert.deepEqual(ids.sort(), metadata.functions.map((fn): string => fn.id).sort());
 });
 await test("Given tsc, when built without wasm, then layout and resources exist", (): void => {
