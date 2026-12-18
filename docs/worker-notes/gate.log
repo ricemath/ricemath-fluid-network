@@ -2281,3 +2281,65 @@ ok  	ricemath.com/fluid-network	0.009s
 ?   	ricemath.com/fluid-network/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/fluid-network	2.257s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+
+== Ada: gprbuild
+Setup
+   [mkdir]        object directory for project Ricemath_Fluid_Network
+   [mkdir]        library directory for project Ricemath_Fluid_Network
+Compile
+   [Ada]          ricemath_fluid_network-linalg.adb
+   [Ada]          ricemath_fluid_network.ads
+   [Ada]          ricemath_fluid_network-inp.adb
+   [Ada]          ricemath_fluid_network-controls.adb
+   [Ada]          ricemath_fluid_network-tank_event.adb
+   [Ada]          ricemath_fluid_network_texts.ads
+   [Ada]          ricemath_fluid_network-model.adb
+   [Ada]          ricemath_fluid_network_errors.ads
+   [Ada]          ricemath_fluid_network-headloss.adb
+   [Ada]          ricemath_fluid_network-pump.adb
+   [Ada]          ricemath_fluid_network-eps.adb
+   [Ada]          ricemath_fluid_network-demand.adb
+   [Ada]          ricemath_fluid_network-quality.adb
+   [Ada]          ricemath_fluid_network-minor.adb
+   [Ada]          ricemath_fluid_network-manning.adb
+   [Ada]          ricemath_fluid_network-tank_ops.adb
+   [Ada]          ricemath_fluid_network-checks.ads
+Build Libraries
+   [gprlib]       ricemath_fluid_network.lexch
+   [archive]      libricemath_fluid_network.a
+   [index]        libricemath_fluid_network.a
+
+== Ada: gnatformat
+
+== Ada: gnatcheck
+SKIPPED: gnatcheck
+
+== Ada: gnatprove
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+Success: all checks proved (31 checks).
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/ada/obj/gnatprove/gnatprove.out
+
+== Ada: AUnit tests for Float and Long_Float
+SKIPPED: AUnit
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+1183 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== R: C lint of the .Call wrappers (r/src)
