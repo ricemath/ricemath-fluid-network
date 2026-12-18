@@ -268,7 +268,8 @@ assert not extra, extra
 done = {"emitter_flow", "pressure_demand", "reynolds", "darcy_friction_factor",
         "darcy_weisbach_loss", "colebrook_friction_factor", "churchill_friction_factor",
         "haaland_friction_factor", "hazen_williams_resistance", "hazen_williams_loss",
-        "manning_loss", "minor_loss", "work_len"}
+        "manning_loss", "minor_loss", "work_len",
+        "hazen_williams_loss_rhw", "darcy_weisbach_loss_cw"}
 assert BOUND == sorted(n + s for n in done for s in ("", "_f32")), BOUND
 complete = len(BOUND) == len(FUNCTIONS)
 assert (r.emitter_flow is p.emitter_flow) == (r.InvalidInputError is p.InvalidInputError) == complete
@@ -277,7 +278,7 @@ print("ok", len(BOUND))
 
 #[test]
 fn bound_ctypes_public_names_exist_in_pyo3() -> Outcome {
-    expect("names", &(COMMON.to_owned() + NAMES), "ok 26")
+    expect("names", &(COMMON.to_owned() + NAMES), "ok 30")
 }
 
 const SIGNATURES: &str = r#"
@@ -292,7 +293,7 @@ print("ok", len(BOUND))
 
 #[test]
 fn signatures_are_equal() -> Outcome {
-    expect("signatures", &(COMMON.to_owned() + SIGNATURES), "ok 26")
+    expect("signatures", &(COMMON.to_owned() + SIGNATURES), "ok 30")
 }
 
 /// Calls both layers with the same inputs: each parameter in turn set to NaN, a negative, zero and
@@ -400,4 +401,31 @@ fn no_numpy_crate_and_no_unsafe() -> Outcome {
         }
     }
     Ok(())
+}
+
+/// The ctypes sparse PCG solve returns the iteration count and a solution whose residual is small,
+/// in both precisions, and rejects a work slice that is too short.
+const PCG: &str = r#"
+import pyrmathfluidnetwork as r
+rp, col = [0, 2, 5, 7], [0, 1, 0, 1, 2, 1, 2]
+val, b = [4.0, 1.0, 1.0, 3.0, 1.0, 1.0, 2.0], [1.0, 2.0, 3.0]
+for f, tol in ((r.sparse_pcg_solve, 1e-10), (r.sparse_pcg_solve_f32, 1e-4)):
+    x, w = [0.0] * 3, [0.0] * 12
+    it = f(rp, col, val, b, x, w, 1e-6, 50)
+    assert 0 < it <= 50, it
+    for i in range(3):
+        row = sum(val[k] * x[col[k]] for k in range(rp[i], rp[i + 1]))
+        assert abs(row - b[i]) < 1e-3, (row, b[i])
+    try:
+        f(rp, col, val, b, [0.0] * 3, [0.0] * 3, 1e-6, 50)
+    except r.InvalidInputError:
+        pass
+    else:
+        raise AssertionError("short work accepted")
+print("ok")
+"#;
+
+#[test]
+fn sparse_pcg_solve_runs_through_ctypes() -> Outcome {
+    expect("pcg", PCG, "ok")
 }

@@ -2,8 +2,8 @@ package fluidnetwork
 
 // eventTime returns the time from a volume gap and a net inflow; ok is false when no event is ahead.
 func eventTime[T Float](gap, inflow T) (t T, ok bool, err error) {
-	if err = checkFinite("inflow", inflow); err != nil {
-		return 0, false, err
+	if finiteErr := checkFinite("inflow", inflow); finiteErr != nil {
+		return 0, false, finiteErr
 	}
 	if inflow == 0 || T(gap*inflow) < 0 {
 		return 0, false, nil

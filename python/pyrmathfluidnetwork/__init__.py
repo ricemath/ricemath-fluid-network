@@ -138,6 +138,12 @@ curve_tank_event_time_lin = FUNCTIONS["curve_tank_event_time_lin"]
 curve_tank_event_time_lin_f32 = FUNCTIONS["curve_tank_event_time_lin_f32"]
 event_step = FUNCTIONS["event_step"]
 event_step_f32 = FUNCTIONS["event_step_f32"]
+hazen_williams_loss_rhw = FUNCTIONS["hazen_williams_loss_rhw"]
+hazen_williams_loss_rhw_f32 = FUNCTIONS["hazen_williams_loss_rhw_f32"]
+darcy_weisbach_loss_cw = FUNCTIONS["darcy_weisbach_loss_cw"]
+darcy_weisbach_loss_cw_f32 = FUNCTIONS["darcy_weisbach_loss_cw_f32"]
+sparse_pcg_solve = FUNCTIONS["sparse_pcg_solve"]
+sparse_pcg_solve_f32 = FUNCTIONS["sparse_pcg_solve_f32"]
 
 # Use the pyo3 module when it is present and binds every public function and error class;
 # otherwise keep the ctypes layer, so that functions and error classes come from one layer.
@@ -192,6 +198,8 @@ __all__ = [
     "darcy_friction_factor",
     "darcy_friction_factor_f32",
     "darcy_weisbach_loss",
+    "darcy_weisbach_loss_cw",
+    "darcy_weisbach_loss_cw_f32",
     "darcy_weisbach_loss_f32",
     "emitter_flow",
     "emitter_flow_f32",
@@ -207,6 +215,8 @@ __all__ = [
     "haaland_friction_factor_f32",
     "hazen_williams_loss",
     "hazen_williams_loss_f32",
+    "hazen_williams_loss_rhw",
+    "hazen_williams_loss_rhw_f32",
     "hazen_williams_resistance",
     "hazen_williams_resistance_f32",
     "inp_convert_si",
@@ -259,6 +269,8 @@ __all__ = [
     "pump_gain_f32",
     "reynolds",
     "reynolds_f32",
+    "sparse_pcg_solve",
+    "sparse_pcg_solve_f32",
     "tank_area",
     "tank_area_f32",
     "tank_cmix_step",

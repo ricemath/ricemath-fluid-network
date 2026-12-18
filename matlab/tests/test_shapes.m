@@ -85,6 +85,16 @@
 %!            'eps_run', 'inp_counts', 'inp_read', ...
 %!            'inp_pattern_read', 'inp_curve_read', 'inp_pump_read', 'inp_valve_read', ...
 %!            'inp_times_read', 'inp_length_factor', 'inp_diameter_factor', 'inp_convert_si', ...
-%!            'sparse_pcg_solve', ...
+%!            'hazen_williams_loss_rhw', 'darcy_weisbach_loss_cw', 'sparse_pcg_solve', ...
 %!            'inp_write'};
 %! assert(sort(strsplit(strtrim(text))), sort(unbound));
+%!test
+%! % Given each unit code, when the two inp factors run, then they equal the Rust values.
+%! for code = 0:9
+%!     length_set = [1, 0.3048];
+%!     diameter_set = [0.001, 0.0254];
+%!     length_want = length_set(1 + (code <= 4));
+%!     diameter_want = diameter_set(1 + (code <= 4));
+%!     assert(ricemath.fluidnetwork.inp_length_factor(code), length_want);
+%!     assert(ricemath.fluidnetwork.inp_diameter_factor(code), diameter_want);
+%! end

@@ -140,9 +140,9 @@ func advanceEpsTanks[T Float](m *EpsModel[T], curves [][][2]T, old, next, flows,
 			return err
 		}
 		if endFlows != nil {
-			end, err := epsNetInflow(m, endFlows, i)
-			if err != nil {
-				return err
+			end, endErr := epsNetInflow(m, endFlows, i)
+			if endErr != nil {
+				return endErr
 			}
 			inflow = T(0.5*inflow) + T(0.5*end)
 		}

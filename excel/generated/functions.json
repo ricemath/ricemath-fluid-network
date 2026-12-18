@@ -978,6 +978,57 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "INP_LENGTH_FACTOR",
+      "name": "INP_LENGTH_FACTOR",
+      "description": "Convert an input length unit to SI.",
+      "parameters": [
+        {
+          "name": "units",
+          "description": "Integer 0..9: CFS,GPM,MGD,IMGD,AFD,LPS,LPM,MLD,CMH,CMD, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "INP_DIAMETER_FACTOR",
+      "name": "INP_DIAMETER_FACTOR",
+      "description": "Convert an input pipe diameter unit to SI.",
+      "parameters": [
+        {
+          "name": "units",
+          "description": "Integer 0..9: CFS,GPM,MGD,IMGD,AFD,LPS,LPM,MLD,CMH,CMD, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "INP_TIMES_READ",
+      "name": "INP_TIMES_READ",
+      "description": "Read the times section of input text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; the times section.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

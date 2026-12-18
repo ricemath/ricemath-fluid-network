@@ -45,7 +45,8 @@ func inpNumAt[T Float](words []string, i, line int) (T, error) {
 // inpNth runs parse on the row at zero-based index of section name.
 func inpNth(text, name string, index int, parse func(int, []string) error) error {
 	return inpRows(text, name, func(line int, words []string) error {
-		if index--; index != -1 {
+		index--
+		if index != -1 {
 			return nil
 		}
 		return parse(line, words)
@@ -221,7 +222,7 @@ func InpTimesRead[T Float](text string) (InpTimes[T], error) {
 	return InpTimes[T]{T(out[0]), T(out[1]), T(out[2])}, err
 }
 
-// InpLengthFactor returns metres per file length unit: ft for the US flow units, m otherwise.
+// InpLengthFactor returns meters per file length unit: ft for the US flow units, m otherwise.
 func InpLengthFactor[T Float](units FlowUnits) T {
 	if units >= CFS && units <= AFD {
 		return T(0.3048)
@@ -229,7 +230,7 @@ func InpLengthFactor[T Float](units FlowUnits) T {
 	return 1
 }
 
-// InpDiameterFactor returns metres per file pipe diameter unit: inch for the US flow units, mm otherwise.
+// InpDiameterFactor returns meters per file pipe diameter unit: inch for the US flow units, mm otherwise.
 func InpDiameterFactor[T Float](units FlowUnits) T {
 	if units >= CFS && units <= AFD {
 		return T(0.0254)

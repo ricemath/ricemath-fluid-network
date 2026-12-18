@@ -1100,6 +1100,22 @@ Not in this language: eps_run inp_counts inp_read
 - **Errors:** An input is not finite or is out of range. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
 - **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md`.
 
+### `inp_length_factor`
+
+- **In plain words:** Gives the factor that converts the lengths of an `.inp` file to metres.
+- **Call:** `ricemath.fluidnetwork.inp_length_factor(units)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The factor as `double`, or `single` when the input is `single`.
+- **Errors:** The unit code is not valid. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `inp_diameter_factor`
+
+- **In plain words:** Gives the factor that converts the pipe diameters of an `.inp` file to metres.
+- **Call:** `ricemath.fluidnetwork.inp_diameter_factor(units)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** The factor as `double`, or `single` when the input is `single`.
+- **Errors:** The unit code is not valid. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
 ## Errors
 
 - With one output, a failed call throws an error. Its identifier is `ricemath:fluidnetwork:<kind>`. The kinds are `invalid_input`, `singular`, `no_convergence`, `no_value`, `parse`, `null_pointer`, `panic` and `unknown_error`. A bad shape or class also throws `invalid_input`. A bad result of a callback throws `ricemath:fluidnetwork:callback`.

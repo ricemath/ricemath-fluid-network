@@ -3,7 +3,7 @@
 
 import ctypes as ct
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, cast
 
 from ._errors import check
 from ._native import LIB, TYPES, ctype
@@ -11,7 +11,7 @@ from ._native import LIB, TYPES, ctype
 SCRATCH_BYTES = 4096
 
 
-def _array(values: Sequence[float], suffix: str) -> Any:
+def _array(values: Sequence[float], suffix: str) -> ct.Array[Any]:
     element: Any = ctype("d", suffix)
     return (element * len(values))(*values)
 
@@ -31,11 +31,12 @@ def _build(name: str, suffix: str) -> Callable[..., Any]:
         fixed: Sequence[float],
         simple: Sequence[float],
         rules: Sequence[float],
-        *extra: Any,
+        *extra: float | Sequence[float],
     ) -> tuple[bool, list[float]]:
         """Apply the controls; return (changed, new link states). Input lists are not changed."""
         values = _records(suffix, (elevations, fixed, simple, rules))
-        *lead, links = extra
+        lead: list[Any] = list(extra[:-1])
+        links = cast("Sequence[float]", extra[-1])
         if name == "apply_time":
             previous, has_previous, time = lead
             values.extend((previous, int(has_previous), time))

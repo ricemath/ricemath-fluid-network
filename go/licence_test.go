@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// TestLicenceFilesPresent fails when a licence file is missing from the
+// TestLicenceFilesPresent fails when a license file is missing from the
 // module directory, or differs from the repository root copy when the
 // root copy is reachable.
 func TestLicenceFilesPresent(t *testing.T) {

@@ -137,6 +137,13 @@ Words to know:
 | [`inp_counts`](#inp_counts) | Counts the nodes and pipes in the text of a network file. |
 | [`inp_read`](#inp_read) | Reads a network from the text of a network file into your buffers. |
 | [`flow_unit_factor`](#flow_unit_factor) | Gives the number that turns a flow in a file unit into m^3/s. |
+| [`inp_length_factor`](#inp_length_factor) | Gives the number that turns a length in a file unit into metres. |
+| [`inp_diameter_factor`](#inp_diameter_factor) | Gives the number that turns a pipe diameter in a file unit into metres. |
+| [`inp_times_read`](#inp_times_read) | Reads the TIMES section of a network file, in seconds. |
+| [`inp_pattern_read`](#inp_pattern_read) | Reads the multipliers of one pattern from the text of a network file. |
+| [`inp_curve_read`](#inp_curve_read) | Reads the points of one curve from the text of a network file. |
+| [`inp_pump_read`](#inp_pump_read) | Reads one pump of the PUMPS section by position. |
+| [`inp_valve_read`](#inp_valve_read) | Reads one valve of the VALVES section by position. |
 | [`work_len`](#work_len) | Tells you how many values the work buffer of a network solve must hold. |
 | [`check_slices`](#check_slices) | Checks that your buffers have the right sizes for a network solve. |
 
@@ -866,6 +873,174 @@ printf "junctions=%d reservoirs=%d tanks=%d pipes=%d\n", @{$c}{qw(junctions rese
 
 ```text
 junctions=1 reservoirs=1 tanks=0 pipes=1
+```
+
+### `inp_length_factor`
+
+- **In plain words:** Gives the number that turns a length in a file unit into metres.
+
+- **Call:** `Math::RiceMath::FluidNetwork::inp_length_factor($units)`, or `inp_length_factor` after `use Math::RiceMath::FluidNetwork qw(inp_length_factor);`. For single precision, call `inp_length_factor_f32` with the same arguments.
+- **Inputs:** the flow unit code of the file.
+- **Result:** the value that the example prints.
+- **Errors:**
+  - `Math::RiceMath::FluidNetwork::Error::Parse` (`kind_name` is `parse`). Cause: A line or number is bad. To correct: Correct the line that the error names.
+- **Method:** It reads the lines of the named section.
+- **Example:** a short call and its printed result.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(inp_length_factor);
+
+printf "%.4f\n", inp_length_factor(1);
+```
+
+```text
+0.3048
+```
+
+### `inp_diameter_factor`
+
+- **In plain words:** Gives the number that turns a pipe diameter in a file unit into metres.
+
+- **Call:** `Math::RiceMath::FluidNetwork::inp_diameter_factor($units)`, or `inp_diameter_factor` after `use Math::RiceMath::FluidNetwork qw(inp_diameter_factor);`. For single precision, call `inp_diameter_factor_f32` with the same arguments.
+- **Inputs:** the flow unit code of the file.
+- **Result:** the value that the example prints.
+- **Errors:**
+  - `Math::RiceMath::FluidNetwork::Error::Parse` (`kind_name` is `parse`). Cause: A line or number is bad. To correct: Correct the line that the error names.
+- **Method:** It reads the lines of the named section.
+- **Example:** a short call and its printed result.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(inp_diameter_factor);
+
+printf "%.4f\n", inp_diameter_factor(1);
+```
+
+```text
+0.0254
+```
+
+### `inp_times_read`
+
+- **In plain words:** Reads the TIMES section of a network file, in seconds.
+
+- **Call:** `Math::RiceMath::FluidNetwork::inp_times_read($text)`, or `inp_times_read` after `use Math::RiceMath::FluidNetwork qw(inp_times_read);`. For single precision, call `inp_times_read_f32` with the same arguments.
+- **Inputs:** the file content as UTF-8 text.
+- **Result:** the value that the example prints.
+- **Errors:**
+  - `Math::RiceMath::FluidNetwork::Error::Parse` (`kind_name` is `parse`). Cause: A line or number is bad. To correct: Correct the line that the error names.
+- **Method:** It reads the lines of the named section.
+- **Example:** a short call and its printed result.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(inp_times_read);
+
+printf "%d\n", inp_times_read(q{})->{hydraulic_step};
+```
+
+```text
+3600
+```
+
+### `inp_pattern_read`
+
+- **In plain words:** Reads the multipliers of one pattern from the text of a network file.
+
+- **Call:** `Math::RiceMath::FluidNetwork::inp_pattern_read($text, $id, $max)`, or `inp_pattern_read` after `use Math::RiceMath::FluidNetwork qw(inp_pattern_read);`. For single precision, call `inp_pattern_read_f32` with the same arguments.
+- **Inputs:** the file content as UTF-8 text; id is the pattern name; max is the most values to read.
+- **Result:** the value that the example prints.
+- **Errors:**
+  - `Math::RiceMath::FluidNetwork::Error::Parse` (`kind_name` is `parse`). Cause: A line or number is bad. To correct: Correct the line that the error names.
+- **Method:** It reads the lines of the named section.
+- **Example:** a short call and its printed result.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(inp_pattern_read);
+
+printf "%d\n", scalar @{ inp_pattern_read("[PATTERNS]\nP1 1 2 3\n", q{P1}, 8) };
+```
+
+```text
+3
+```
+
+### `inp_curve_read`
+
+- **In plain words:** Reads the points of one curve from the text of a network file.
+
+- **Call:** `Math::RiceMath::FluidNetwork::inp_curve_read($text, $id, $max)`, or `inp_curve_read` after `use Math::RiceMath::FluidNetwork qw(inp_curve_read);`. For single precision, call `inp_curve_read_f32` with the same arguments.
+- **Inputs:** the file content as UTF-8 text; id is the curve name; max is the most points to read.
+- **Result:** the value that the example prints.
+- **Errors:**
+  - `Math::RiceMath::FluidNetwork::Error::Parse` (`kind_name` is `parse`). Cause: A line or number is bad. To correct: Correct the line that the error names.
+- **Method:** It reads the lines of the named section.
+- **Example:** a short call and its printed result.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(inp_curve_read);
+
+printf "%d\n", inp_curve_read("[CURVES]\nC1 1 2\nC1 3 4\n", q{C1}, 8)->[1][1];
+```
+
+```text
+4
+```
+
+### `inp_pump_read`
+
+- **In plain words:** Reads one pump of the PUMPS section by position.
+
+- **Call:** `Math::RiceMath::FluidNetwork::inp_pump_read($text, $index)`, or `inp_pump_read` after `use Math::RiceMath::FluidNetwork qw(inp_pump_read);`. For single precision, call `inp_pump_read_f32` with the same arguments.
+- **Inputs:** the file content as UTF-8 text; index is the position from 0.
+- **Result:** the value that the example prints.
+- **Errors:**
+  - `Math::RiceMath::FluidNetwork::Error::Parse` (`kind_name` is `parse`). Cause: A line or number is bad. To correct: Correct the line that the error names.
+- **Method:** It reads the lines of the named section.
+- **Example:** a short call and its printed result.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(inp_pump_read);
+
+printf "%s\n", inp_pump_read("[PUMPS]\nPU1 A B HEAD C1\n", 0)->{id};
+```
+
+```text
+PU1
+```
+
+### `inp_valve_read`
+
+- **In plain words:** Reads one valve of the VALVES section by position.
+
+- **Call:** `Math::RiceMath::FluidNetwork::inp_valve_read($text, $index)`, or `inp_valve_read` after `use Math::RiceMath::FluidNetwork qw(inp_valve_read);`. For single precision, call `inp_valve_read_f32` with the same arguments.
+- **Inputs:** the file content as UTF-8 text; index is the position from 0.
+- **Result:** the value that the example prints.
+- **Errors:**
+  - `Math::RiceMath::FluidNetwork::Error::Parse` (`kind_name` is `parse`). Cause: A line or number is bad. To correct: Correct the line that the error names.
+- **Method:** It reads the lines of the named section.
+- **Example:** a short call and its printed result.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(inp_valve_read);
+
+printf "%s\n", inp_valve_read("[VALVES]\nV1 A B 300 PRV 20 0\n", 0)->{id};
+```
+
+```text
+V1
 ```
 
 ### `inp_read`
