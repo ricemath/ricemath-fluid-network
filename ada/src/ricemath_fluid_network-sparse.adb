@@ -44,7 +44,8 @@ is
       return Boolean;
    function Valid_Values
      (Row_Ptr, Col : Index_Array; Val : Real_Array; N : Natural) return Boolean
-   is (Val'Length = Col'Length and then (for all V of Val => Is_Finite (V))
+   is (Val'Length = Col'Length
+       and then (for all V of Val => Is_Finite (V))
        and then (for all I in 0 .. N - 1 =>
                    Diagonal (Row_Ptr, Col, Val, I) > Zero));
 
@@ -56,7 +57,8 @@ is
        and then (for all V of X => Is_Finite (V))
        and then (for all V of B => Is_Finite (V))
        and then Work'Length >= 4 * B'Length
-       and then Is_Finite (Tol) and then Tol > Zero
+       and then Is_Finite (Tol)
+       and then Tol > Zero
        and then Max_Iter /= 0);
 
    procedure Sparse_Pcg_Solve
@@ -74,7 +76,6 @@ is
       P : constant Natural := 2 * N;
       A : constant Natural := 3 * N;
 
-      function Dot (U, V : Natural) return Real;
       function Dot (U, V : Natural) return Real is
          S : Real := Zero;
       begin
@@ -84,7 +85,6 @@ is
          return S;
       end Dot;
 
-      procedure Spmv (V : Natural; Use_X : Boolean);
       procedure Spmv (V : Natural; Use_X : Boolean) is
          S : Real;
       begin
