@@ -111,12 +111,12 @@ fn fifo_and_lifo_draw_oldest_and_newest() {
     assert!(close(tank_fifo_outflow(&v, &c, 0.5).unwrap(), 2.0));
     assert!(close(
         tank_fifo_outflow(&v, &c, 2.0).unwrap(),
-        (2.0 + 4.0) / 2.0
+        f64::midpoint(2.0, 4.0)
     ));
     assert!(close(tank_lifo_outflow(&v, &c, 0.5).unwrap(), 8.0));
     assert!(close(
         tank_lifo_outflow(&v, &c, 2.0).unwrap(),
-        (8.0 + 4.0) / 2.0
+        f64::midpoint(8.0, 4.0)
     ));
     assert!(close(tank_fifo_outflow(&v, &c, 4.0).unwrap(), 18.0 / 4.0));
     assert!(close(tank_lifo_outflow(&v, &c, 4.0).unwrap(), 18.0 / 4.0));
