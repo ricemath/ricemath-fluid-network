@@ -1,0 +1,3 @@
+FNET-X31 part 3: water quality module (bulk/wall reaction, node mix, plug-flow step, CMIX/FIFO/LIFO)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
