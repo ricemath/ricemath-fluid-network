@@ -11,8 +11,8 @@ fn rel(a: f64, b: f64) -> f64 {
     (a - b).abs() / b.abs()
 }
 
-fn bad<T>(r: Result<T, Error>) -> &'static str {
-    match r {
+fn bad<T>(r: &Result<T, Error>) -> &'static str {
+    match *r {
         Err(Error::InvalidInput { name, .. }) => name,
         Err(Error::NoConvergence { .. }) => "noconv",
         _ => "none",
@@ -28,8 +28,8 @@ fn rounded_hw_matches_its_formula_and_the_exact_form() {
     assert!(rel(h, hazen_williams_loss(q, l, d, c).unwrap()[0]) < 0.01);
     assert_eq!(hazen_williams_loss_rhw(-q, l, d, c).unwrap()[0], -h);
     assert_eq!(hazen_williams_loss_rhw(0.0_f64, l, d, c), Ok([0.0, 0.0]));
-    assert_eq!(bad(hazen_williams_loss_rhw(1.0, 0.0, 1.0, 1.0)), "length");
-    assert_eq!(bad(hazen_williams_loss_rhw(1.0, 1.0, 1.0, 0.0)), "c");
+    assert_eq!(bad(&hazen_williams_loss_rhw(1.0, 0.0, 1.0, 1.0)), "length");
+    assert_eq!(bad(&hazen_williams_loss_rhw(1.0, 1.0, 1.0, 0.0)), "c");
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn colebrook_loss_satisfies_the_equation_slope_and_continuity() {
         );
     }
     assert_eq!(
-        bad(darcy_weisbach_loss_cw(1.0, 1.0, 1.0, 0.0, 0.0)),
+        bad(&darcy_weisbach_loss_cw(1.0, 1.0, 1.0, 0.0, 0.0)),
         "viscosity"
     );
 }
@@ -72,7 +72,8 @@ fn system(n: usize) -> (Vec<usize>, Vec<usize>, Vec<f64>, Vec<f64>) {
                 (7, 0) => -0.5,
                 _ => continue,
             };
-            (col.push(j), val.push(v));
+            col.push(j);
+            val.push(v);
         }
         rp.push(col.len());
     }
@@ -116,7 +117,7 @@ fn pcg_matches_the_dense_solver_and_rejects_bad_input() {
     };
     let mut x = vec![0.0_f64; n];
     let mut run = |rp: &[usize], v: &[f64], w: usize, st| {
-        bad(sparse_pcg_solve(
+        bad(&sparse_pcg_solve(
             rp,
             &col,
             v,
