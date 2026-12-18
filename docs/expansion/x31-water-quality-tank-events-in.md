@@ -62,4 +62,5 @@ Source: the EPANET 2 Users Manual (Rossman 2000) mass balance; no solver code wa
 - **two-compartment tank mixing (2COMP)**: left out, continuation task.
 - **FIFO and LIFO segment updates after inflow**: left out, continuation task (only the outflow concentration is built).
 - **reaction inside a tank step, limiting-concentration and nth-order kinetics**: left out; combine `bulk_decay` with the tank functions meanwhile.
+- **Go port**: built in `go/` (`quality.go`, `tank_event.go`, `eps_curve.go`; `EpsRun` shares `epsRunCore`). Tests use closed forms and curve-equals-cylinder agreement with `EpsRun`.
 - **independent mpmath fixtures, other language ports, spec files**: left out; `AGENTS.md` forbids a row to change `tools/` or `tests/fixtures/`. The tests use closed-form values.
