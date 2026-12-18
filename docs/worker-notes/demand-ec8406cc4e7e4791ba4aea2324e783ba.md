@@ -1,0 +1,3 @@
+- No merge conflict markers remain in matlab/tests; nothing to resolve there.
+- Finding: ada/src/ricemath_fluid_network-inp.adb is 543 lines, budget 400.
+- Plan: move Pattern_Read, Curve_Read, Times_Read (with Clock_Seconds) into Ada subunits (`is separate`); behaviour unchanged.
