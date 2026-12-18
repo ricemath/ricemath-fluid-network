@@ -77,6 +77,8 @@ pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Err
 /// assert_eq!(node_mix(&[1.0_f64, 3.0], &[10.0, 20.0]), Ok(17.5));
 /// assert!(node_mix(&[0.0_f64], &[10.0]).is_err());
 /// ```
+/// # See also
+/// [`tank_cmix_step`].
 pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
     if flows.len() != concs.len() || flows.is_empty() {
         return Err(invalid("flows", "length differs from concs or is zero"));
@@ -112,6 +114,8 @@ pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
 /// assert_eq!(pipe_step_outlet_lag(0.0_f64, 1.0, 0.0, 100.0, 100.0), Ok(1.0));
 /// assert_eq!(pipe_step_outlet_lag(0.0_f64, 1.0, 0.0, 100.0, 99.0), Ok(0.0));
 /// ```
+/// # See also
+/// [`pipe_travel_time`].
 pub fn pipe_step_outlet_lag<T: Float>(
     c_old: T,
     c_new: T,
@@ -142,6 +146,8 @@ pub fn pipe_step_outlet_lag<T: Float>(
 /// let t = pipe_travel_time(100.0_f64, 2.0, 1.0).unwrap();
 /// assert!((t - 100.0 * core::f64::consts::PI).abs() < 1e-9);
 /// ```
+/// # See also
+/// [`pipe_step_outlet_lag`].
 pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, Error> {
     check_positive("length", length)?;
     check_positive("diameter", diameter)?;
@@ -169,6 +175,8 @@ pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, 
 /// let c = tank_cmix_step(100.0_f64, 0.0, 1.0, 1.0, 1.0, 100.0).unwrap();
 /// assert!((c - (1.0 - (-1.0_f64).exp())).abs() < 1e-12);
 /// ```
+/// # See also
+/// [`tank_fifo_outflow`].
 pub fn tank_cmix_step<T: Float>(
     volume: T,
     conc: T,
@@ -233,6 +241,8 @@ fn draw<'a, T: Float + 'a>(
 /// use ricemath_fluid_network::quality::tank_fifo_outflow;
 /// assert_eq!(tank_fifo_outflow(&[1.0_f64, 1.0], &[2.0, 4.0], 1.5), Ok(8.0 / 3.0));
 /// ```
+/// # See also
+/// [`tank_lifo_outflow`].
 pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {
         return Err(invalid("volumes", "length differs from concs"));
@@ -254,6 +264,8 @@ pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
 /// use ricemath_fluid_network::quality::tank_lifo_outflow;
 /// assert_eq!(tank_lifo_outflow(&[1.0_f64, 1.0], &[2.0, 4.0], 1.5), Ok(10.0 / 3.0));
 /// ```
+/// # See also
+/// [`tank_fifo_outflow`].
 pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {
         return Err(invalid("volumes", "length differs from concs"));
