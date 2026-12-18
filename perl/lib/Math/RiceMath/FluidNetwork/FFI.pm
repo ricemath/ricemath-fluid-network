@@ -27,8 +27,8 @@ sub loader {
         record_class( "Tank$type", map { ( $type => $_ ) } qw(elevation init_level min_level max_level diameter) ); record_class( "Pipe$type", size_t => 'start', size_t => 'end',
             ( map { ( $type => $_ ) } qw(length diameter roughness minor_loss) ), sint32 => 'open', ( $ffi->sizeof('size_t') == 8 ? ( uint32 => '_pad' ) : () ) );
         record_class( "InpTimes$type", map { ( $type => $_ ) } qw(duration hydraulic_step pattern_step) );
-        record_class( "InpPump$type", sint32 => 'found', ( map { ( 'record(' . record_class('Text') . ')' => $_ ) } qw(id node1 node2 curve) ), sint32 => 'has_power', $type => 'power', $type => 'speed', ( $type eq 'float' ? ( uint32 => '_pad' ) : () ) );
-        record_class( "InpValve$type", sint32 => 'found', ( map { ( 'record(' . record_class('Text') . ')' => $_ ) } qw(id node1 node2) ), $type => 'diameter', sint32 => 'kind', $type => 'setting', $type => 'minor_loss' );
+        record_class( "InpPump$type", sint32 => 'found', ( map { ( opaque => "${_}_data", size_t => "${_}_len" ) } qw(id node1 node2 curve) ), sint32 => 'has_power', $type => 'power', $type => 'speed', ( $type eq 'float' ? ( uint32 => '_pad' ) : () ) );
+        record_class( "InpValve$type", sint32 => 'found', ( map { ( opaque => "${_}_data", size_t => "${_}_len" ) } qw(id node1 node2) ), $type => 'diameter', sint32 => 'kind', $type => 'setting', $type => 'minor_loss' );
         record_class( "Options$type", $type => 'tolerance', size_t => 'max_iterations' ); record_class( "Law$type", sint32 => 'kind', $type => 'viscosity' );
         record_class( "EpsModel$type", ( map { ( opaque => $_, size_t => "${_}_len" ) } qw(junctions reservoirs tanks pipes) ), sint32 => 'law_kind', $type => 'law_viscosity',
             opaque => 'pattern', size_t => 'pattern_len', $type => 'pattern_step', $type => 'hydraulic_step', size_t => 'steps' );
@@ -199,8 +199,11 @@ sub section_call {
     }
     return hash_record( 'InpTimes' . $type, $out ) if $name eq 'inp_times_read';
     return if !$out->found;
-    my %result = map { $_ => $out->$_ } grep { $_ !~ m{\A_pad\z}msx } @{ $layout{ ( $name eq 'inp_pump_read' ? 'InpPump' : 'InpValve' ) . $type } };
-    $result{$_} = text_of( $out->$_ ) for grep { ref $result{$_} } keys %result;
+    my @fields = @{ $layout{ ( $name eq 'inp_pump_read' ? 'InpPump' : 'InpValve' ) . $type } }; my %result;
+    for my $field ( grep { $_ !~ m{\A_pad\z|_len\z}msx } @fields ) {
+        if ( $field =~ m{\A(.+)_data\z}msx ) { my ( $text, $length ) = ( $1, $1 . '_len' ); $result{$text} = FFI::Platypus::Buffer::buffer_to_scalar( $out->$field, $out->$length ); }
+        else { $result{$field} = $out->$field; }
+    }
     return \%result;
 }
 sub invoke {
