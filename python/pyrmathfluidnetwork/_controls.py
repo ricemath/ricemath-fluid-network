@@ -3,7 +3,7 @@
 
 import ctypes as ct
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, cast
 
 from ._errors import check
 from ._native import LIB, TYPES, ctype
@@ -35,7 +35,8 @@ def _build(name: str, suffix: str) -> Callable[..., Any]:
     ) -> tuple[bool, list[float]]:
         """Apply the controls; return (changed, new link states). Input lists are not changed."""
         values = _records(suffix, (elevations, fixed, simple, rules))
-        *lead, links = extra
+        lead: list[Any] = list(extra[:-1])
+        links = cast("Sequence[float]", extra[-1])
         if name == "apply_time":
             previous, has_previous, time = lead
             values.extend((previous, int(has_previous), time))
