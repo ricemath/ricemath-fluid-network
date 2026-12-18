@@ -132,6 +132,17 @@ The package exports `load`, `STATUS` and `FluidNetworkError`.
 | `controlsApplyTime(elevations, fixed, simple, rules, previous, hasPrevious, time, links)` | `{ values }`: the changed flag, then the open, setting pairs of every link, after the time controls. |
 | `controlsApplyPressure(elevations, fixed, simple, rules, heads, links)` | `{ values }`: the changed flag, then the open, setting pairs of every link, after the pressure controls. |
 | `controlsApplyRules(elevations, fixed, simple, rules, heads, time, links)` | `{ values }`: the changed flag, then the new open, setting pairs of every link, after the rules. |
+| `bulkDecay(c0, k, time)` | Concentration after first-order bulk decay. |
+| `wallRateFirstOrder(kw, kf, radius)` | First-order wall rate with mass transfer. |
+| `nodeMix(flows, concs)` | Concentration after mixing at a node. |
+| `pipeTravelTime(length, diameter, flow)` | Travel time through a pipe. |
+| `pipeStepOutletLag(cOld, cNew, k, travelTime, time)` | Outlet concentration of a pipe after a step change, with decay. |
+| `tankCmixStep(volume, conc, cIn, inflow, outflow, dt)` | Concentration of a complete-mix tank after one step. |
+| `tankFifoOutflow(volumes, concs, outVolume)` | Outflow concentration of a first-in first-out tank. |
+| `tankLifoOutflow(volumes, concs, outVolume)` | Outflow concentration of a last-in first-out tank. |
+| `tankEventTimeLin(tank, level, target, inflow)` | Time inside a step at which a cylindrical tank reaches a level. |
+| `curveTankEventTimeLin(curve, level, target, inflow)` | Time inside a step at which a curve tank reaches a level. |
+| `eventStep(dt, event, hasEvent)` | Step length shortened by a tank event. |
 
 An argument is a number, a `BigInt` for a wide integer, or a nested list of them.
 Give a record as a list in this order:

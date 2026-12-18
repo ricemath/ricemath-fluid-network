@@ -729,6 +729,31 @@ export!("Controls `apply_rules`; links are read, next receives the new open, set
 });
 }
 pub use part_four::*;
+/// Water quality and tank events, see docs/expansion/x31-water-quality-tank-events-in.md.
+#[rustfmt::skip]
+mod part_five {
+use super::{fluid, Float, RmFluidnetworkErrorDetail, run, put, finish, RmTank, slice};
+fn tank_of<T: Copy>(t: RmTank<T>) -> fluid::Tank<T> {
+    fluid::Tank { elevation: t.elevation, init_level: t.init_level, min_level: t.min_level, max_level: t.max_level, diameter: t.diameter }
+}
+macro_rules! get { ($p:ident) => {{
+    // SAFETY: export checked null; caller provides aligned initialized storage.
+    unsafe { $p.read() }
+}}; }
+fn event_pair<T: Float>(v: Option<T>) -> [T; 2] { v.map_or([T::ZERO, T::ZERO], |t| [t, T::ONE]) }
+export!("Water quality: first-order bulk decay, mg/L.", rm_fluidnetwork_bulk_decay, rm_fluidnetwork_bulk_decay_f32, (c0: scalar, k: scalar, time: scalar, out: out), fluid::quality::bulk_decay(c0, k, time));
+export!("Water quality: first-order wall rate with mass transfer, 1/s.", rm_fluidnetwork_wall_rate_first_order, rm_fluidnetwork_wall_rate_first_order_f32, (kw: scalar, kf: scalar, radius: scalar, out: out), fluid::quality::wall_rate_first_order(kw, kf, radius));
+export!("Water quality: flow-weighted concentration at a node; flows and concs share one length.", rm_fluidnetwork_node_mix, rm_fluidnetwork_node_mix_f32, (flows: input, concs: input, len: size, out: out), fluid::quality::node_mix(borrow!(flows, len), borrow!(concs, len)));
+export!("Water quality: pipe travel time in s.", rm_fluidnetwork_pipe_travel_time, rm_fluidnetwork_pipe_travel_time_f32, (length: scalar, diameter: scalar, flow: scalar, out: out), fluid::quality::pipe_travel_time(length, diameter, flow));
+export!("Water quality: pipe outlet concentration after a step change, LAG.", rm_fluidnetwork_pipe_step_outlet_lag, rm_fluidnetwork_pipe_step_outlet_lag_f32, (c_old: scalar, c_new: scalar, k: scalar, travel_time: scalar, time: scalar, out: out), fluid::quality::pipe_step_outlet_lag(c_old, c_new, k, travel_time, time));
+export!("Water quality: complete-mix tank step, exact.", rm_fluidnetwork_tank_cmix_step, rm_fluidnetwork_tank_cmix_step_f32, (volume: scalar, conc: scalar, c_in: scalar, inflow: scalar, outflow: scalar, dt: scalar, out: out), fluid::quality::tank_cmix_step(volume, conc, c_in, inflow, outflow, dt));
+export!("Water quality: FIFO tank outflow concentration; volumes and concs share one length.", rm_fluidnetwork_tank_fifo_outflow, rm_fluidnetwork_tank_fifo_outflow_f32, (volumes: input, concs: input, len: size, out_volume: scalar, out: out), fluid::quality::tank_fifo_outflow(borrow!(volumes, len), borrow!(concs, len), out_volume));
+export!("Water quality: LIFO tank outflow concentration; volumes and concs share one length.", rm_fluidnetwork_tank_lifo_outflow, rm_fluidnetwork_tank_lifo_outflow_f32, (volumes: input, concs: input, len: size, out_volume: scalar, out: out), fluid::quality::tank_lifo_outflow(borrow!(volumes, len), borrow!(concs, len), out_volume));
+export!("Time to a level in a tank, LIN. `out[0]` is the time, `out[1]` is 1 when an event exists, else 0 and `out[0]` is 0.", rm_fluidnetwork_tank_event_time_lin, rm_fluidnetwork_tank_event_time_lin_f32, (tank: tank, level: scalar, target: scalar, inflow: scalar, out: out2), fluid::tank_event::tank_event_time_lin(&tank_of(get!(tank)), level, target, inflow).map(event_pair));
+export!("Time to a level in a curve tank, LIN. `out[0]` is the time, `out[1]` is 1 when an event exists, else 0 and `out[0]` is 0.", rm_fluidnetwork_curve_tank_event_time_lin, rm_fluidnetwork_curve_tank_event_time_lin_f32, (curve: pairs, curve_len: size, level: scalar, target: scalar, inflow: scalar, out: out2), fluid::tank_event::curve_tank_event_time_lin(borrow!(curve, curve_len), level, target, inflow).map(event_pair));
+export!("Shortened step; `has_event` is 0 or 1 and event is ignored when 0.", rm_fluidnetwork_event_step, rm_fluidnetwork_event_step_f32, (dt: scalar, event: scalar, has_event: code, out: out), fluid::tank_event::event_step(dt, (has_event != 0).then_some(event)));
+}
+pub use part_five::*;
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {

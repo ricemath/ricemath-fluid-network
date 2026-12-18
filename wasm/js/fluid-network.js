@@ -93,6 +93,17 @@ const TABLE = [
   ['controlsApplyTime', 'controls_apply_time', 'elevations fixed simple rules previous hasPrevious time links', null],
   ['controlsApplyPressure', 'controls_apply_pressure', 'elevations fixed simple rules heads links', null],
   ['controlsApplyRules', 'controls_apply_rules', 'elevations fixed simple rules heads time links', null],
+  ['bulkDecay', 'bulk_decay', 'c0 k time', 'value'],
+  ['wallRateFirstOrder', 'wall_rate_first_order', 'kw kf radius', 'value'],
+  ['nodeMix', 'node_mix', 'flows concs', 'value'],
+  ['pipeTravelTime', 'pipe_travel_time', 'length diameter flow', 'time'],
+  ['pipeStepOutletLag', 'pipe_step_outlet_lag', 'cOld cNew k travelTime time', 'value'],
+  ['tankCmixStep', 'tank_cmix_step', 'volume conc cIn inflow outflow dt', 'value'],
+  ['tankFifoOutflow', 'tank_fifo_outflow', 'volumes concs outVolume', 'value'],
+  ['tankLifoOutflow', 'tank_lifo_outflow', 'volumes concs outVolume', 'value'],
+  ['tankEventTimeLin', 'tank_event_time_lin', 'tank level target inflow', 'time found'],
+  ['curveTankEventTimeLin', 'curve_tank_event_time_lin', 'curve level target inflow', 'time found'],
+  ['eventStep', 'event_step', 'dt event hasEvent', 'time'],
 ];
 
 // Names of the results that are one number: a single name, not a list of fields.

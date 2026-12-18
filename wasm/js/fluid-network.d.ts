@@ -26,6 +26,8 @@ export type Arg = number | bigint | readonly Arg[];
 
 export type FlowSlope = Readonly<{ flow: number; slope: number }>;
 export type LossSlope = Readonly<{ loss: number; slope: number }>;
+/** `time` is 0 and `found` is 0 when the target is not reached; else `found` is 1. */
+export type EventTime = Readonly<{ time: number; found: number }>;
 export type FactorDerivative = Readonly<{ factor: number; derivative: number }>;
 export type PumpCurve = Readonly<{ h0: number; r: number; c: number }>;
 export type PumpGain = Readonly<{ gain: number; slope: number }>;
@@ -75,6 +77,17 @@ export interface Functions {
   controlsApplyPressure(elevations: Arg, fixed: Arg, simple: Arg, rules: Arg, heads: Arg, links: Arg): Values;
   /** Result `values`: the changed flag 0 or 1, then the new open, setting pairs of every link. */
   controlsApplyRules(elevations: Arg, fixed: Arg, simple: Arg, rules: Arg, heads: Arg, time: Arg, links: Arg): Values;
+  bulkDecay(c0: Arg, k: Arg, time: Arg): number;
+  wallRateFirstOrder(kw: Arg, kf: Arg, radius: Arg): number;
+  nodeMix(flows: Arg, concs: Arg): number;
+  pipeTravelTime(length: Arg, diameter: Arg, flow: Arg): number;
+  pipeStepOutletLag(cOld: Arg, cNew: Arg, k: Arg, travelTime: Arg, time: Arg): number;
+  tankCmixStep(volume: Arg, conc: Arg, cIn: Arg, inflow: Arg, outflow: Arg, dt: Arg): number;
+  tankFifoOutflow(volumes: Arg, concs: Arg, outVolume: Arg): number;
+  tankLifoOutflow(volumes: Arg, concs: Arg, outVolume: Arg): number;
+  tankEventTimeLin(tank: Arg, level: Arg, target: Arg, inflow: Arg): EventTime;
+  curveTankEventTimeLin(curve: Arg, level: Arg, target: Arg, inflow: Arg): EventTime;
+  eventStep(dt: Arg, event: Arg, hasEvent: Arg): number;
 }
 
 /** A precision object: `call` by function name, plus one member per function. */

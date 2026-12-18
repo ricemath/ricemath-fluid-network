@@ -59,7 +59,9 @@ for (const line of (await readFile(process.argv[2] ?? 'target/wasm/fixture_resul
 assert.ok(ended, 'missing END');
 for (const type of ['f64', 'f32']) {
   // The Controls functions have no fixture row; capi/tests/controls.rs compares them with Rust.
-  m.functionNames.forEach((name, i) => assert.ok(name.startsWith('controls_apply_') || seen.has(`${type}:${i}`), `missing ${type} function ${i}`));
+  // The X31 quality and tank event functions have no fixture row; capi/tests/x31_quality_tank_events.rs compares them with Rust.
+  const x31 = new Set(['bulk_decay', 'wall_rate_first_order', 'node_mix', 'pipe_travel_time', 'pipe_step_outlet_lag', 'tank_cmix_step', 'tank_fifo_outflow', 'tank_lifo_outflow', 'tank_event_time_lin', 'curve_tank_event_time_lin', 'event_step']);
+  m.functionNames.forEach((name, i) => assert.ok(name.startsWith('controls_apply_') || x31.has(name) || seen.has(`${type}:${i}`), `missing ${type} function ${i}`));
   const api = m[type];
   assert.equal(bits([api.reynolds(0.1, 0.2, 1e-6)]), bits(api.call('reynolds', [0.1, 0.2, 1e-6])));
   const pair = api.emitterFlow(0.1, 0.5, 20);
