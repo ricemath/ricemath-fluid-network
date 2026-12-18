@@ -23,10 +23,6 @@ func TestInpPatternCurvePumpValve(t *testing.T) {
 	if _, err := InpPatternRead("[PATTERNS]\nP1 x", "P1", out); !errors.As(err, &pe) || pe.Line != 2 {
 		t.Fatalf("bad %v", err)
 	}
-}
-
-func TestInpCurvePump(t *testing.T) {
-	var pe *ParseError
 	pts := make([][2]float32, 2)
 	if n, err := InpCurveRead("[CURVES]\nC1\t0 30\nC2 1 1\nC1 10 20.5", "C1", pts); err != nil || n != 2 || pts[1] != [2]float32{10, 20.5} {
 		t.Fatalf("curve %v %v %v", n, pts, err)
