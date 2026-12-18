@@ -102,6 +102,8 @@ Every function is in the `ricemath.fluidnetwork` namespace. Click a name to go t
 | [`work_len`](#work_len) | Tells you how many values the work buffer of a network solve must hold. |
 | [`flow_unit_factor`](#flow_unit_factor) | Gives the number that turns a flow in a file unit into m^3/s. |
 | [`manning_loss`](#manning_loss) | Tells you how much head the water loses in a full pipe, when you know the Manning roughness number n of the pipe wall. |
+| [`hazen_williams_loss_rhw`](#hazen_williams_loss_rhw) | Tells you how much head the water loses in a pipe, with the Hazen-Williams law rounded near zero flow so the slope stays above 0. |
+| [`darcy_weisbach_loss_cw`](#darcy_weisbach_loss_cw) | Tells you how much head the water loses in a pipe, with a law that fits slow flow, fast flow and the range between them. |
 | [`minor_loss`](#minor_loss) | Tells you how much head the water loses in a fitting, such as a bend or a valve. |
 | [`pipe_loss`](#pipe_loss) | Tells you the total head loss of one pipe, with its fittings, by the law that you choose. |
 | [`pump_curve_one_point`](#pump_curve_one_point) | Builds a pump curve from one design point. |
@@ -417,6 +419,67 @@ fprintf('%.12g\n', result);
 ```
 
 - **Method:** The Hazen-Williams power law of the flow, with its exact slope.
+
+### `hazen_williams_loss_rhw`
+
+- **In plain words:** Tells you how much head the water loses in a pipe at a given flow, when you know the roughness number C of the pipe. Use it in a solver that needs a slope above 0 at zero flow.
+
+- **Call:** `ricemath.fluidnetwork.hazen_williams_loss_rhw(q, length, diameter, c)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `q` | real numeric scalar (double or single) | m^3/s | flow in m^3/s | Finite. A negative value means the water flows the other way. |
+| `length` | real numeric scalar (double or single) | m | pipe length in m | Finite and more than 0. |
+| `diameter` | real numeric scalar (double or single) | m | inside diameter in m | Finite and more than 0. Do not give mm. |
+| `c` | real numeric scalar (double or single) | none | Hazen-Williams roughness number, no unit | Finite and more than 0. |
+
+- **Result:** A pair `[h, dh/dq]`: the head loss in m (it has the sign of the flow) and its slope. Class: `double`, or `single` when any input is `single`.
+- **Errors:** `q` is not finite. It also fails when `length`, `diameter` or `c` is not finite or is not more than 0, or when a result is not finite in the number type. The call throws `ricemath:fluidnetwork:invalid_input` (or another `ricemath:fluidnetwork:<kind>` identifier). Correct the input and call again.
+- **Example:**
+
+```matlab
+result = ricemath.fluidnetwork.hazen_williams_loss_rhw(0.1, 100, 0.2, 130);
+fprintf('%.12g\n', result);
+```
+
+```text
+4.62514392957
+85.6576655756
+```
+
+- **Method:** The Hazen-Williams power law of the flow, rounded near zero flow, with its exact slope.
+
+### `darcy_weisbach_loss_cw`
+
+- **In plain words:** Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. It uses the laminar law for slow flow, a blend in the middle range and the Colebrook-White law for fast flow.
+
+- **Call:** `ricemath.fluidnetwork.darcy_weisbach_loss_cw(q, length, diameter, roughness, viscosity)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `q` | real numeric scalar (double or single) | m^3/s | flow in m^3/s | Finite. |
+| `length` | real numeric scalar (double or single) | m | pipe length in m | Finite and more than 0. |
+| `diameter` | real numeric scalar (double or single) | m | inside diameter in m | Finite and more than 0. |
+| `roughness` | real numeric scalar (double or single) | m | wall roughness in m | Finite and 0 or more. Do not give mm or a relative value. |
+| `viscosity` | real numeric scalar (double or single) | m^2/s | kinematic viscosity of the water in m^2/s | Finite and more than 0. |
+
+- **Result:** A pair `[h, dh/dq]`: the head loss in m (it has the sign of the flow) and its slope. Class: `double`, or `single` when any input is `single`.
+- **Errors:** `q` is not finite. It also fails when `length`, `diameter` or `viscosity` is not finite or is not more than 0, when `roughness` is not finite or is below 0, or when a result is not finite in the number type. The call throws `ricemath:fluidnetwork:invalid_input` (or another `ricemath:fluidnetwork:<kind>` identifier). Correct the input and call again.
+- **Example:**
+
+```matlab
+result = ricemath.fluidnetwork.darcy_weisbach_loss_cw(0.05, 100, 0.2, 0.0001, 0.000001);
+fprintf('%.12g\n', result);
+```
+
+```text
+1.17104879182
+45.2421254157
+```
+
+- **Method:** The Darcy-Weisbach loss with a friction factor from the Reynolds number: laminar below 2000, a linear blend to 4000, then Colebrook-White.
 
 ### `work_len`
 

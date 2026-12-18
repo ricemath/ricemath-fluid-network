@@ -59,3 +59,5 @@ UDF(tank_fill_time, TANK_FILL_TIME, QBB, "Tank [elevation,initial,min,max,diamet
 UDF(curve_tank_fill_time, CURVE_TANK_FILL_TIME, QBB, "Level (m), volume (m^3) pairs, level (m), inflow (m^3/s); time (s).")
 UDF(curve_tank_step, CURVE_TANK_STEP, QBBB, "Level (m), volume (m^3) pairs, level (m), inflow (m^3/s), dt (s); level (m).")
 UDF(eps_run, EPS_RUN, Q4, "Packed model (SI), options [tolerance,iterations], work buffers, result buffers; heads (m), flows (m^3/s), levels (m).")
+UDF(hazen_williams_loss_rhw, HAZEN_WILLIAMS_LOSS_RHW, P4, "Loss (m), derivative, rounded form; flow (m^3/s), length, diameter (m), coefficient.")
+UDF(darcy_weisbach_loss_cw, DARCY_WEISBACH_LOSS_CW, PAIR5, "Loss (m), derivative, Colebrook-White; flow (m^3/s), length, diameter, roughness (m), viscosity (m^2/s).")

@@ -21,6 +21,8 @@ const registrations = {
   HAALAND_FRICTION_FACTOR: functions.haaland_friction_factor,
   HAZEN_WILLIAMS_RESISTANCE: functions.hazen_williams_resistance,
   HAZEN_WILLIAMS_LOSS: functions.hazen_williams_loss,
+  HAZEN_WILLIAMS_LOSS_RHW: functions.hazen_williams_loss_rhw,
+  DARCY_WEISBACH_LOSS_CW: functions.darcy_weisbach_loss_cw,
   INP_COUNTS: functions.inp_counts,
   INP_READ: functions.inp_read,
   INP_LENGTH_FACTOR: functions.inp_length_factor,

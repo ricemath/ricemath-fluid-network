@@ -497,6 +497,38 @@ static int32_t call_inp_diameter_factor_f32(const mxArray **args, size_t item,
     result[0] = (double)out;
     return status;
 }
+static int32_t call_hazen_williams_loss_rhw(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out[2] = {0};
+    const int32_t status = rm_fluidnetwork_hazen_williams_loss_rhw(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
+    return status;
+}
+static int32_t call_hazen_williams_loss_rhw_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out[2] = {0};
+    const int32_t status = rm_fluidnetwork_hazen_williams_loss_rhw_f32((float)(read_number(args[0], item)), (float)(read_number(args[1], item)), (float)(read_number(args[2], item)), (float)(read_number(args[3], item)), &out, detail);
+    result[0] = (double)out[0];
+    result[1] = (double)out[1];
+    return status;
+}
+static int32_t call_darcy_weisbach_loss_cw(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out[2] = {0};
+    const int32_t status = rm_fluidnetwork_darcy_weisbach_loss_cw(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
+    return status;
+}
+static int32_t call_darcy_weisbach_loss_cw_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out[2] = {0};
+    const int32_t status = rm_fluidnetwork_darcy_weisbach_loss_cw_f32((float)(read_number(args[0], item)), (float)(read_number(args[1], item)), (float)(read_number(args[2], item)), (float)(read_number(args[3], item)), (float)(read_number(args[4], item)), &out, detail);
+    result[0] = (double)out[0];
+    result[1] = (double)out[1];
+    return status;
+}
 static int32_t slice_ldlt_solve(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     size_t n0 = vector_count(args[0], 1);
@@ -1123,4 +1155,6 @@ static const Entry entries[] = {
     {"event_step", 3, 1, call_event_step, call_event_step_f32},
     {"inp_length_factor", 1, 1, call_inp_length_factor, call_inp_length_factor_f32},
     {"inp_diameter_factor", 1, 1, call_inp_diameter_factor, call_inp_diameter_factor_f32},
+    {"hazen_williams_loss_rhw", 4, 2, call_hazen_williams_loss_rhw, call_hazen_williams_loss_rhw_f32},
+    {"darcy_weisbach_loss_cw", 5, 2, call_darcy_weisbach_loss_cw, call_darcy_weisbach_loss_cw_f32},
 };
