@@ -15,9 +15,8 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-import yaml
-
 import pyrmathfluidnetwork as api
+import yaml
 from pyrmathfluidnetwork import _errors, _functions
 
 # The compiled extension has a stub but no Python source, so load it by name.

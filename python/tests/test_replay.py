@@ -10,9 +10,8 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
-import pytest
-
 import pyrmathfluidnetwork as api
+import pytest
 from pyrmathfluidnetwork._native import TYPES
 
 # The compiled extension has a stub but no Python source, so load it by name.

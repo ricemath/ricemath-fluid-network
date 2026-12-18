@@ -61,7 +61,6 @@ def _call(native: Any, args: list[Any]) -> None:
 
 def _prototype(name: str, suffix: str, argtypes: list[Any]) -> Any:
     native = getattr(LIB, "rm_fluidnetwork_" + name + suffix)
-    native.restype = ct.c_int32
     native.argtypes = [*argtypes, ct.POINTER(TYPES["FluidnetworkErrorDetail"])]
     return native
 

@@ -7,9 +7,8 @@ from collections import defaultdict
 from pathlib import Path
 from unittest import TestCase
 
-import pytest
-
 import pyrmathfluidnetwork as api
+import pytest
 from pyrmathfluidnetwork._native import TYPES
 
 # Catalogue order of the native reference writer, from the function manning_loss on.

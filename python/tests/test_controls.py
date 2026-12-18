@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Controls through ctypes agree with the Rust results of capi/tests/controls.rs."""
 
-import pytest
-
 import pyrmathfluidnetwork as api
+import pytest
 
 SIMPLE = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 30.0, 1.0, 2.0, 5.0, 2.0, 0.0, 0.0, 10.0]
 RULES = [1.0, 3.0, 1.0, 1.0, 0.0, 0.0, 3.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0]
