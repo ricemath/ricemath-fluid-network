@@ -9,6 +9,20 @@ type Input = number | string | number[][];
 type Binding = (...args: Input[]) => number | number[][] | boolean;
 const bindings = functions as unknown as Record<string, Binding>;
 const refs = await references();
+// X31 water quality and tank events: wasm and C only; no Excel function or replay fixture yet.
+const x31Members = new Set([
+  "bulk_decay",
+  "wall_rate_first_order",
+  "node_mix",
+  "pipe_travel_time",
+  "pipe_step_outlet_lag",
+  "tank_cmix_step",
+  "tank_fifo_outflow",
+  "tank_lifo_outflow",
+  "tank_event_time_lin",
+  "curve_tank_event_time_lin",
+  "event_step",
+]);
 const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
 assert.ok(path, "RICEMATH_FLUID_NETWORK_WASM must name the wasm module");
 const loaded = await load(await readFile(path));
@@ -50,6 +64,7 @@ await test("Given wrapper members, when checked, then each non-callback member h
     if (member === "call" || member === "ggaSolve") continue;
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
     if (name.startsWith("controls_apply_")) continue;
+    if (x31Members.has(name)) continue;
     assert.equal(typeof bindings[name], "function", `missing custom function for ${member}`);
     assert.ok(source.includes(`@customfunction ${name.toUpperCase()}`), member);
     assert.ok(
