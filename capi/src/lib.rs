@@ -21,6 +21,9 @@ mirror!(RmOptions<T> { tolerance: T, max_iterations: usize });
 mirror!(RmStats<T> { iterations: usize, change: T });
 mirror!(RmInpCounts { junctions: usize, reservoirs: usize, tanks: usize, pipes: usize });
 mirror!(RmInpOptions { units: i32, headloss: i32 });
+mirror!(RmInpPump<T> { found: i32, id: RmText, node1: RmText, node2: RmText, curve: RmText, has_power: i32, power: T, speed: T });
+mirror!(RmInpValve<T> { found: i32, id: RmText, node1: RmText, node2: RmText, diameter: T, kind: i32, setting: T, minor_loss: T });
+mirror!(RmInpTimes<T> { duration: T, hydraulic_step: T, pattern_step: T });
 /// Network arrays and byte scratch; scratch must fit core models and staged solve results.
 /// For f32/f64, reserve `128 * (junctions.len + fixed.len + pipes.len + 1)` bytes.
 /// This includes model conversion, alignment padding and staged solve outputs.
@@ -376,6 +379,12 @@ macro_rules! abi {
     (count, $t:ty) => { *mut usize };
     (counts, $t:ty) => { *mut RmInpCounts };
     (parsed, $t:ty) => { *mut RmInpOptions };
+    (pairs_out, $t:ty) => { *mut [$t; 2] };
+    (bytes_out, $t:ty) => { *mut u8 };
+    (inp_options, $t:ty) => { RmInpOptions };
+    (pump_out, $t:ty) => { *mut RmInpPump<$t> };
+    (valve_out, $t:ty) => { *mut RmInpValve<$t> };
+    (times_out, $t:ty) => { *mut RmInpTimes<$t> };
     (stats, $t:ty) => { *mut RmStats<$t> };
     (put, out2, $result:ident, $p:ident) => { abi!(write, $result, $p) };
     (write, $result:ident, $p:ident) => {{
@@ -387,6 +396,9 @@ macro_rules! abi {
     (put, count, $result:ident, $p:ident) => { abi!(write, $result, $p) };
     (put, counts, $result:ident, $p:ident) => { abi!(write, $result, $p) };
     (put, parsed, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, pump_out, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, valve_out, $result:ident, $p:ident) => { abi!(write, $result, $p) };
+    (put, times_out, $result:ident, $p:ident) => { abi!(write, $result, $p) };
     (put, stats, $result:ident, $p:ident) => { abi!(write, $result, $p) };
     (put, $kind:ident, $result:ident, $p:ident) => { $result };
 }
@@ -397,7 +409,7 @@ macro_rules! null {
     (scratch, $v:ident) => { $v.data.is_null() };
     (callback, $v:ident) => { $v.is_none() };
     (scalar, $v:ident) => { false }; (size, $v:ident) => { false }; (code, $v:ident) => { false };
-    (options, $v:ident) => { false }; (context, $v:ident) => { false }; (law, $v:ident) => { false };
+    (options, $v:ident) => { false }; (inp_options, $v:ident) => { false }; (context, $v:ident) => { false }; (law, $v:ident) => { false };
     (model, $v:ident) => { $v.junctions.data.is_null() || $v.reservoirs.data.is_null() || $v.tanks.data.is_null() || $v.pipes.data.is_null() || $v.pattern.data.is_null() };
     (buffers, $v:ident) => { $v.work.data.is_null() || $v.scratch.data.is_null() };
     (results, $v:ident) => { $v.heads.data.is_null() || $v.flows.data.is_null() || $v.levels.data.is_null() };
@@ -754,6 +766,104 @@ export!("Time to a level in a curve tank, LIN. `out[0]` is the time, `out[1]` is
 export!("Shortened step; `has_event` is 0 or 1 and event is ignored when 0.", rm_fluidnetwork_event_step, rm_fluidnetwork_event_step_f32, (dt: scalar, event: scalar, has_event: code, out: out), fluid::tank_event::event_step(dt, (has_event != 0).then_some(event)));
 }
 pub use part_five::*;
+/// Remaining `.inp` sections, unit factors, conversion and writer; see docs/expansion/x32-remaining-inp-sections-pumps.md.
+#[rustfmt::skip]
+mod part_six {
+use super::{fluid, Float, Error, input_error, Arena, mutable, slice, unit, RmFluidnetworkErrorDetail, run, put, finish, RmText, RmSlice, RmInpTables, RmInpOptions, RmInpPump, RmInpValve, RmInpTimes, RmJunction, RmFixedHead, RmTank, RmPipe, empty_pipe};
+use fluid::inp_sections as sec;
+fn utf8<'a>(bytes: &'a [u8], name: &'static str) -> Result<&'a str, Error> { core::str::from_utf8(bytes).map_err(|_| input_error(name, "must be UTF-8")) }
+fn rt(s: &str) -> RmText { RmText { data: s.as_ptr(), len: s.len() } }
+fn none() -> RmText { RmText { data: core::ptr::null(), len: 0 } }
+fn pump_of<T: Float>(p: Option<sec::InpPump<'_, T>>) -> RmInpPump<T> {
+    p.map_or(RmInpPump { found: 0, id: none(), node1: none(), node2: none(), curve: none(), has_power: 0, power: T::ZERO, speed: T::ZERO },
+        |p| RmInpPump { found: 1, id: rt(p.id), node1: rt(p.node1), node2: rt(p.node2), curve: p.curve.map_or_else(none, rt), has_power: i32::from(p.power.is_some()), power: p.power.unwrap_or(T::ZERO), speed: p.speed })
+}
+fn valve_of<T: Float>(v: Option<sec::InpValve<'_, T>>) -> RmInpValve<T> {
+    use sec::ValveKind::{Prv, Psv, Pbv, Fcv, Tcv, Gpv};
+    v.map_or(RmInpValve { found: 0, id: none(), node1: none(), node2: none(), diameter: T::ZERO, kind: 0, setting: T::ZERO, minor_loss: T::ZERO },
+        |v| RmInpValve { found: 1, id: rt(v.id), node1: rt(v.node1), node2: rt(v.node2), diameter: v.diameter,
+            kind: match v.kind { Prv => 0, Psv => 1, Pbv => 2, Fcv => 3, Tcv => 4, Gpv => 5 }, setting: v.setting, minor_loss: v.minor_loss })
+}
+unsafe fn ids<'a>(src: RmSlice<RmText>, arena: &mut Arena<'a>) -> Result<&'a mut [&'a str], Error> {
+    let dst = arena.take(src.len, "")?;
+    // SAFETY: the export checked the pointer; the caller provides valid text records.
+    let from = unsafe { slice(src.data.cast_const(), src.len) }?;
+    for (a, b) in dst.iter_mut().zip(from) {
+        // SAFETY: each record points to valid bytes of its length.
+        *a = utf8(unsafe { slice(b.data, b.len) }?, "ids")?;
+    }
+    Ok(dst)
+}
+unsafe fn load<'a, T: Float>(t: RmInpTables<T>, arena: &mut Arena<'a>) -> Result<fluid::InpTables<'a, 'a, T>, Error> {
+    macro_rules! copy { ($f:ident, $zero:expr, $conv:expr) => {{
+        let dst = arena.take(t.$f.len, $zero)?;
+        // SAFETY: the export checked the pointer; the caller provides valid arrays.
+        let from = unsafe { slice(t.$f.data.cast_const(), t.$f.len) }?;
+        for (a, b) in dst.iter_mut().zip(from) { *a = $conv(b)?; }
+        dst
+    }}; }
+    // SAFETY: nested id arrays are valid for their lengths.
+    let (ji, ri, ti, pi) = unsafe { (ids(t.junction_ids, arena)?, ids(t.reservoir_ids, arena)?, ids(t.tank_ids, arena)?, ids(t.pipe_ids, arena)?) };
+    Ok(fluid::InpTables {
+        junction_ids: ji, junctions: copy!(junctions, fluid::Junction { elevation: T::ZERO, demand: T::ZERO }, |b: &RmJunction<T>| Ok::<_, Error>(fluid::Junction { elevation: b.elevation, demand: b.demand })),
+        reservoir_ids: ri, reservoirs: copy!(reservoirs, fluid::FixedHead { head: T::ZERO }, |b: &RmFixedHead<T>| Ok::<_, Error>(fluid::FixedHead { head: b.head })),
+        tank_ids: ti, tanks: copy!(tanks, fluid::Tank { elevation: T::ZERO, init_level: T::ZERO, min_level: T::ZERO, max_level: T::ZERO, diameter: T::ZERO }, |b: &RmTank<T>| Ok::<_, Error>(fluid::Tank { elevation: b.elevation, init_level: b.init_level, min_level: b.min_level, max_level: b.max_level, diameter: b.diameter })),
+        pipe_ids: pi, pipes: copy!(pipes, empty_pipe(), |b: &RmPipe<T>| if b.open != 0 && b.open != 1 { Err(input_error("pipes", "open must be 0 or 1")) } else {
+            Ok(fluid::Pipe { start: b.start, end: b.end, length: b.length, diameter: b.diameter, roughness: b.roughness, minor_loss: b.minor_loss, open: b.open == 1 }) }),
+    })
+}
+unsafe fn convert<T: Float>(units: i32, tables: RmInpTables<T>) -> Result<(), Error> {
+    let units = unit(units)?;
+    // SAFETY: the export checked the scratch pointer; the caller gives exclusive bytes.
+    let mut arena = Arena { rest: unsafe { mutable(tables.scratch.data, tables.scratch.len) }? };
+    // SAFETY: the export checked every nested pointer.
+    let mut t = unsafe { load(tables, &mut arena) }?;
+    sec::inp_convert_si(units, &mut t)?;
+    macro_rules! back { ($f:ident, $conv:expr) => {{
+        // SAFETY: output pointer checked by the export and valid for its length.
+        let dst = unsafe { mutable(tables.$f.data, tables.$f.len) }?;
+        for (a, b) in dst.iter_mut().zip(t.$f.iter().copied()) { *a = $conv(b); }
+    }}; }
+    back!(junctions, RmJunction::from); back!(reservoirs, RmFixedHead::from); back!(tanks, RmTank::from); back!(pipes, RmPipe::from);
+    Ok(())
+}
+unsafe fn write<T: Float>(options: RmInpOptions, tables: RmInpTables<T>, out: &mut [u8]) -> Result<usize, Error> {
+    let units = unit(options.units)?;
+    let headloss = match options.headloss { 0 => fluid::HeadlossFormula::HazenWilliams, 1 => fluid::HeadlossFormula::DarcyWeisbach, 2 => fluid::HeadlossFormula::ChezyManning, _ => return Err(input_error("headloss", "unknown headloss code")) };
+    // SAFETY: the export checked the scratch pointer; the caller gives exclusive bytes.
+    let mut arena = Arena { rest: unsafe { mutable(tables.scratch.data, tables.scratch.len) }? };
+    // SAFETY: the export checked every nested pointer.
+    let t = unsafe { load(tables, &mut arena) }?;
+    sec::inp_write(fluid::InpOptions { units, headloss }, &t, out)
+}
+export!("Read pattern `id` into `out` (capacity `out_len`); `count` gets the number of multipliers.", rm_fluidnetwork_inp_pattern_read, rm_fluidnetwork_inp_pattern_read_f32, (text: bytes, text_len: size, id: bytes, id_len: size, out: buffer, out_len: size, count: count), {
+    sec::inp_pattern_read(utf8(borrow!(text, text_len), "text")?, utf8(borrow!(id, id_len), "id")?, borrow!(mut out, out_len))
+});
+export!("Read curve `id` into `out` pairs (capacity `out_len`); `count` gets the number of points.", rm_fluidnetwork_inp_curve_read, rm_fluidnetwork_inp_curve_read_f32, (text: bytes, text_len: size, id: bytes, id_len: size, out: pairs_out, out_len: size, count: count), {
+    sec::inp_curve_read(utf8(borrow!(text, text_len), "text")?, utf8(borrow!(id, id_len), "id")?, borrow!(mut out, out_len))
+});
+export!("Read pump `index` of PUMPS; `out.found` is 0 when absent. Text fields point into the input.", rm_fluidnetwork_inp_pump_read, rm_fluidnetwork_inp_pump_read_f32, (text: bytes, text_len: size, index: size, out: pump_out), {
+    sec::inp_pump_read(utf8(borrow!(text, text_len), "text")?, index).map(pump_of)
+});
+export!("Read valve `index` of VALVES; kind codes 0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV, 5 GPV.", rm_fluidnetwork_inp_valve_read, rm_fluidnetwork_inp_valve_read_f32, (text: bytes, text_len: size, index: size, out: valve_out), {
+    sec::inp_valve_read(utf8(borrow!(text, text_len), "text")?, index).map(valve_of)
+});
+export!("Read TIMES in seconds.", rm_fluidnetwork_inp_times_read, rm_fluidnetwork_inp_times_read_f32, (text: bytes, text_len: size, out: times_out), {
+    sec::inp_times_read(utf8(borrow!(text, text_len), "text")?).map(|t| RmInpTimes { duration: t.duration, hydraulic_step: t.hydraulic_step, pattern_step: t.pattern_step })
+});
+export!("Length factor in m per file length unit; flow unit codes 0 through 9.", rm_fluidnetwork_inp_length_factor, rm_fluidnetwork_inp_length_factor_f32, (units: code, out: out), Ok(sec::inp_length_factor(unit(units)?)));
+export!("Pipe diameter factor in m per file diameter unit; flow unit codes 0 through 9.", rm_fluidnetwork_inp_diameter_factor, rm_fluidnetwork_inp_diameter_factor_f32, (units: code, out: out), Ok(sec::inp_diameter_factor(unit(units)?)));
+export!("Convert whole tables to SI in place; scratch is as for inp_read.", rm_fluidnetwork_inp_convert_si, rm_fluidnetwork_inp_convert_si_f32, (units: code, tables: tables), {
+    // SAFETY: all nested pointers checked; caller arrays and scratch are valid and disjoint.
+    unsafe { convert(units, tables) }
+});
+export!("Write the six core sections as text; `written` gets the byte count.", rm_fluidnetwork_inp_write, rm_fluidnetwork_inp_write_f32, (options: inp_options, tables: tables, out: bytes_out, out_len: size, written: count), {
+    // SAFETY: all nested pointers checked; caller arrays and scratch are valid and disjoint.
+    let buf = borrow!(mut out, out_len);
+    unsafe { write(options, tables, buf) }
+});
+}
+pub use part_six::*;
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
