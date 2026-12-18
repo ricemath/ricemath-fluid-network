@@ -367,6 +367,108 @@ static int32_t call_tank_fill_time_f32(const mxArray **args, size_t item,
     result[0] = (double)out;
     return status;
 }
+static int32_t call_bulk_decay(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out = {0};
+    const int32_t status = rm_fluidnetwork_bulk_decay(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), &out, detail);
+    result[0] = out;
+    return status;
+}
+static int32_t call_bulk_decay_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out = {0};
+    const int32_t status = rm_fluidnetwork_bulk_decay_f32((float)(read_number(args[0], item)), (float)(read_number(args[1], item)), (float)(read_number(args[2], item)), &out, detail);
+    result[0] = (double)out;
+    return status;
+}
+static int32_t call_wall_rate_first_order(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out = {0};
+    const int32_t status = rm_fluidnetwork_wall_rate_first_order(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), &out, detail);
+    result[0] = out;
+    return status;
+}
+static int32_t call_wall_rate_first_order_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out = {0};
+    const int32_t status = rm_fluidnetwork_wall_rate_first_order_f32((float)(read_number(args[0], item)), (float)(read_number(args[1], item)), (float)(read_number(args[2], item)), &out, detail);
+    result[0] = (double)out;
+    return status;
+}
+static int32_t call_pipe_travel_time(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out = {0};
+    const int32_t status = rm_fluidnetwork_pipe_travel_time(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), &out, detail);
+    result[0] = out;
+    return status;
+}
+static int32_t call_pipe_travel_time_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out = {0};
+    const int32_t status = rm_fluidnetwork_pipe_travel_time_f32((float)(read_number(args[0], item)), (float)(read_number(args[1], item)), (float)(read_number(args[2], item)), &out, detail);
+    result[0] = (double)out;
+    return status;
+}
+static int32_t call_pipe_step_outlet_lag(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out = {0};
+    const int32_t status = rm_fluidnetwork_pipe_step_outlet_lag(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item), &out, detail);
+    result[0] = out;
+    return status;
+}
+static int32_t call_pipe_step_outlet_lag_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out = {0};
+    const int32_t status = rm_fluidnetwork_pipe_step_outlet_lag_f32((float)(read_number(args[0], item)), (float)(read_number(args[1], item)), (float)(read_number(args[2], item)), (float)(read_number(args[3], item)), (float)(read_number(args[4], item)), &out, detail);
+    result[0] = (double)out;
+    return status;
+}
+static int32_t call_tank_cmix_step(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out = {0};
+    const int32_t status = rm_fluidnetwork_tank_cmix_step(read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item), read_number(args[5], item), &out, detail);
+    result[0] = out;
+    return status;
+}
+static int32_t call_tank_cmix_step_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out = {0};
+    const int32_t status = rm_fluidnetwork_tank_cmix_step_f32((float)(read_number(args[0], item)), (float)(read_number(args[1], item)), (float)(read_number(args[2], item)), (float)(read_number(args[3], item)), (float)(read_number(args[4], item)), (float)(read_number(args[5], item)), &out, detail);
+    result[0] = (double)out;
+    return status;
+}
+static int32_t call_tank_event_time_lin(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    RmTank tank = {read_number(args[0], item), read_number(args[1], item), read_number(args[2], item), read_number(args[3], item), read_number(args[4], item)};
+    double out[2] = {0};
+    const int32_t status = rm_fluidnetwork_tank_event_time_lin(&tank, read_number(args[5], item), read_number(args[6], item), read_number(args[7], item), &out, detail);
+    result[0] = out[0];
+    result[1] = out[1];
+    return status;
+}
+static int32_t call_tank_event_time_lin_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    RmTank_f32 tank = {(float)(read_number(args[0], item)), (float)(read_number(args[1], item)), (float)(read_number(args[2], item)), (float)(read_number(args[3], item)), (float)(read_number(args[4], item))};
+    float out[2] = {0};
+    const int32_t status = rm_fluidnetwork_tank_event_time_lin_f32(&tank, (float)(read_number(args[5], item)), (float)(read_number(args[6], item)), (float)(read_number(args[7], item)), &out, detail);
+    result[0] = (double)out[0];
+    result[1] = (double)out[1];
+    return status;
+}
+static int32_t call_event_step(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    double out = {0};
+    const int32_t status = rm_fluidnetwork_event_step(read_number(args[0], item), read_number(args[1], item), read_int32_t(read_number(args[2], item)), &out, detail);
+    result[0] = out;
+    return status;
+}
+static int32_t call_event_step_f32(const mxArray **args, size_t item,
+    double *result, RmFluidnetworkErrorDetail *detail) {
+    float out = {0};
+    const int32_t status = rm_fluidnetwork_event_step_f32((float)(read_number(args[0], item)), (float)(read_number(args[1], item)), read_int32_t(read_number(args[2], item)), &out, detail);
+    result[0] = (double)out;
+    return status;
+}
 static int32_t slice_ldlt_solve(const mxArray **args,
     mxArray **result, RmFluidnetworkErrorDetail *detail) {
     size_t n0 = vector_count(args[0], 1);
@@ -795,6 +897,156 @@ static int32_t slice_curve_tank_step_f32(const mxArray **args,
     mxFree(v0);
     return status;
 }
+static int32_t slice_curve_tank_event_time_lin(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 2);
+    double *v0 = mxCalloc(n0 * 2 + 1, sizeof(double));
+    for (size_t k = 0; k < n0 * 2; ++k) {
+        v0[k] = read_number(args[0], k / 2 + (k % 2) * n0);
+    }
+    double out[2] = {0};
+    int32_t status = rm_fluidnetwork_curve_tank_event_time_lin((const double (*)[2])v0, n0, scalar_number(args[1]), scalar_number(args[2]), scalar_number(args[3]), &out, detail);
+    *result = mxCreateDoubleMatrix(1, 2, mxREAL);
+    ((double *)mxGetData(*result))[0] = out[0];
+    ((double *)mxGetData(*result))[1] = out[1];
+    mxFree(v0);
+    return status;
+}
+static int32_t slice_curve_tank_event_time_lin_f32(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 2);
+    float *v0 = mxCalloc(n0 * 2 + 1, sizeof(float));
+    for (size_t k = 0; k < n0 * 2; ++k) {
+        v0[k] = (float)read_number(args[0], k / 2 + (k % 2) * n0);
+    }
+    float out[2] = {0};
+    int32_t status = rm_fluidnetwork_curve_tank_event_time_lin_f32((const float (*)[2])v0, n0, (float)scalar_number(args[1]), (float)scalar_number(args[2]), (float)scalar_number(args[3]), &out, detail);
+    *result = mxCreateDoubleMatrix(1, 2, mxREAL);
+    ((double *)mxGetData(*result))[0] = (double)out[0];
+    ((double *)mxGetData(*result))[1] = (double)out[1];
+    mxFree(v0);
+    return status;
+}
+static int32_t slice_node_mix(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 1);
+    double *v0 = mxCalloc(n0 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n0 * 1; ++k) {
+        v0[k] = read_number(args[0], k);
+    }
+    size_t n1 = vector_count(args[1], 1);
+    double *v1 = mxCalloc(n1 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n1 * 1; ++k) {
+        v1[k] = read_number(args[1], k);
+    }
+    if (n1 != n0) { bad_input(); }
+    double out = 0;
+    int32_t status = rm_fluidnetwork_node_mix(v0, v1, n0, &out, detail);
+    *result = mxCreateDoubleScalar(out);
+    mxFree(v0);
+    mxFree(v1);
+    return status;
+}
+static int32_t slice_node_mix_f32(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 1);
+    float *v0 = mxCalloc(n0 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n0 * 1; ++k) {
+        v0[k] = (float)read_number(args[0], k);
+    }
+    size_t n1 = vector_count(args[1], 1);
+    float *v1 = mxCalloc(n1 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n1 * 1; ++k) {
+        v1[k] = (float)read_number(args[1], k);
+    }
+    if (n1 != n0) { bad_input(); }
+    float out = 0;
+    int32_t status = rm_fluidnetwork_node_mix_f32(v0, v1, n0, &out, detail);
+    *result = mxCreateDoubleScalar((double)out);
+    mxFree(v0);
+    mxFree(v1);
+    return status;
+}
+static int32_t slice_tank_fifo_outflow(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 1);
+    double *v0 = mxCalloc(n0 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n0 * 1; ++k) {
+        v0[k] = read_number(args[0], k);
+    }
+    size_t n1 = vector_count(args[1], 1);
+    double *v1 = mxCalloc(n1 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n1 * 1; ++k) {
+        v1[k] = read_number(args[1], k);
+    }
+    if (n1 != n0) { bad_input(); }
+    double out = 0;
+    int32_t status = rm_fluidnetwork_tank_fifo_outflow(v0, v1, n0, scalar_number(args[2]), &out, detail);
+    *result = mxCreateDoubleScalar(out);
+    mxFree(v0);
+    mxFree(v1);
+    return status;
+}
+static int32_t slice_tank_fifo_outflow_f32(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 1);
+    float *v0 = mxCalloc(n0 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n0 * 1; ++k) {
+        v0[k] = (float)read_number(args[0], k);
+    }
+    size_t n1 = vector_count(args[1], 1);
+    float *v1 = mxCalloc(n1 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n1 * 1; ++k) {
+        v1[k] = (float)read_number(args[1], k);
+    }
+    if (n1 != n0) { bad_input(); }
+    float out = 0;
+    int32_t status = rm_fluidnetwork_tank_fifo_outflow_f32(v0, v1, n0, (float)scalar_number(args[2]), &out, detail);
+    *result = mxCreateDoubleScalar((double)out);
+    mxFree(v0);
+    mxFree(v1);
+    return status;
+}
+static int32_t slice_tank_lifo_outflow(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 1);
+    double *v0 = mxCalloc(n0 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n0 * 1; ++k) {
+        v0[k] = read_number(args[0], k);
+    }
+    size_t n1 = vector_count(args[1], 1);
+    double *v1 = mxCalloc(n1 * 1 + 1, sizeof(double));
+    for (size_t k = 0; k < n1 * 1; ++k) {
+        v1[k] = read_number(args[1], k);
+    }
+    if (n1 != n0) { bad_input(); }
+    double out = 0;
+    int32_t status = rm_fluidnetwork_tank_lifo_outflow(v0, v1, n0, scalar_number(args[2]), &out, detail);
+    *result = mxCreateDoubleScalar(out);
+    mxFree(v0);
+    mxFree(v1);
+    return status;
+}
+static int32_t slice_tank_lifo_outflow_f32(const mxArray **args,
+    mxArray **result, RmFluidnetworkErrorDetail *detail) {
+    size_t n0 = vector_count(args[0], 1);
+    float *v0 = mxCalloc(n0 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n0 * 1; ++k) {
+        v0[k] = (float)read_number(args[0], k);
+    }
+    size_t n1 = vector_count(args[1], 1);
+    float *v1 = mxCalloc(n1 * 1 + 1, sizeof(float));
+    for (size_t k = 0; k < n1 * 1; ++k) {
+        v1[k] = (float)read_number(args[1], k);
+    }
+    if (n1 != n0) { bad_input(); }
+    float out = 0;
+    int32_t status = rm_fluidnetwork_tank_lifo_outflow_f32(v0, v1, n0, (float)scalar_number(args[2]), &out, detail);
+    *result = mxCreateDoubleScalar((double)out);
+    mxFree(v0);
+    mxFree(v1);
+    return status;
+}
 static const SliceEntry slice_entries[] = {
     {"ldlt_solve", 2, slice_ldlt_solve, slice_ldlt_solve_f32},
     {"pattern_factor", 3, slice_pattern_factor, slice_pattern_factor_f32},
@@ -804,6 +1056,10 @@ static const SliceEntry slice_entries[] = {
     {"curve_tank_level", 2, slice_curve_tank_level, slice_curve_tank_level_f32},
     {"curve_tank_fill_time", 3, slice_curve_tank_fill_time, slice_curve_tank_fill_time_f32},
     {"curve_tank_step", 4, slice_curve_tank_step, slice_curve_tank_step_f32},
+    {"curve_tank_event_time_lin", 4, slice_curve_tank_event_time_lin, slice_curve_tank_event_time_lin_f32},
+    {"node_mix", 2, slice_node_mix, slice_node_mix_f32},
+    {"tank_fifo_outflow", 3, slice_tank_fifo_outflow, slice_tank_fifo_outflow_f32},
+    {"tank_lifo_outflow", 3, slice_tank_lifo_outflow, slice_tank_lifo_outflow_f32},
 };
 
 static const Entry entries[] = {
@@ -830,4 +1086,11 @@ static const Entry entries[] = {
     {"tank_volume", 6, 1, call_tank_volume, call_tank_volume_f32},
     {"tank_step", 8, 1, call_tank_step, call_tank_step_f32},
     {"tank_fill_time", 7, 1, call_tank_fill_time, call_tank_fill_time_f32},
+    {"bulk_decay", 3, 1, call_bulk_decay, call_bulk_decay_f32},
+    {"wall_rate_first_order", 3, 1, call_wall_rate_first_order, call_wall_rate_first_order_f32},
+    {"pipe_travel_time", 3, 1, call_pipe_travel_time, call_pipe_travel_time_f32},
+    {"pipe_step_outlet_lag", 5, 1, call_pipe_step_outlet_lag, call_pipe_step_outlet_lag_f32},
+    {"tank_cmix_step", 6, 1, call_tank_cmix_step, call_tank_cmix_step_f32},
+    {"tank_event_time_lin", 8, 2, call_tank_event_time_lin, call_tank_event_time_lin_f32},
+    {"event_step", 3, 1, call_event_step, call_event_step_f32},
 };

@@ -15,6 +15,8 @@ BOUND = {
     "manning_loss",
     "minor_loss", "pipe_loss", "pump_curve_one_point", "pump_curve_three_points", "pump_gain",
     "pump_flow_at_head", "tank_area", "tank_volume", "tank_step", "tank_fill_time",
+    "bulk_decay", "wall_rate_first_order", "pipe_travel_time", "pipe_step_outlet_lag",
+    "tank_cmix_step", "event_step", "tank_event_time_lin",
 }
 UNITS = {
     "q": "m^3/s", "flow": "m^3/s", "inflow": "m^3/s", "required": "m^3/s",
@@ -27,7 +29,12 @@ SPECIAL = {
     "curve_tank_volume": ["curve", "level"], "curve_tank_level": ["curve", "volume"],
     "curve_tank_fill_time": ["curve", "level", "inflow"],
     "curve_tank_step": ["curve", "level", "inflow", "dt"],
+    "curve_tank_event_time_lin": ["curve", "level", "target", "inflow"],
+    "node_mix": ["flows", "concs"],
+    "tank_fifo_outflow": ["volumes", "concs", "out_volume"],
+    "tank_lifo_outflow": ["volumes", "concs", "out_volume"],
 }
+PAIRED = {"node_mix", "tank_fifo_outflow", "tank_lifo_outflow"}
 
 
 def network_adapter(fields: dict, suffix: str, scalar: str) -> tuple[list, list]:
@@ -57,6 +64,10 @@ def slice_result(name: str) -> list[str]:
     """Return buffer columns or the scalar output."""
     if name == "check_slices":
         return ["    *result = mxCreateDoubleMatrix(0, 1, mxREAL);"]
+    if name == "curve_tank_event_time_lin":
+        return ["    *result = mxCreateDoubleMatrix(1, 2, mxREAL);",
+                "    ((double *)mxGetData(*result))[0] = (double)out[0];",
+                "    ((double *)mxGetData(*result))[1] = (double)out[1];"]
     if name not in {"ldlt_solve", "gga_solve"}:
         return ["    *result = mxCreateDoubleScalar((double)out);"]
     buffers = {"a": ("v0", "n0"), "b": ("v1", "n1")} if name == "ldlt_solve" else {
@@ -86,13 +97,19 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
         net_lines, cleanup = network_adapter(fields, suffix, scalar)
         lines += net_lines
         calls = ["net"]
-    for i in {"check_slices": range(1, 4), "gga_solve": [], "ldlt_solve": [0, 1]}.get(name, [0]):
+    for i in {"check_slices": range(1, 4), "gga_solve": [], "ldlt_solve": [0, 1],
+              "node_mix": [0, 1], "tank_fifo_outflow": [0, 1],
+              "tank_lifo_outflow": [0, 1]}.get(name, [0]):
         lines += [f"    size_t n{i} = vector_count(args[{i}], {width});",
                   f"    {scalar} *v{i} = mxCalloc(n{i} * {width} + 1, sizeof({scalar}));",
                   f"    for (size_t k = 0; k < n{i} * {width}; ++k) {{",
                   f"        v{i}[k] = ({scalar})read_number(args[{i}], "
                   + (f"k / 2 + (k % 2) * n{i}" if width == 2 else "k") + ");", "    }"]
         cleanup.append(f"    mxFree(v{i});")
+        if name in PAIRED and i == 1:
+            lines.append("    if (n1 != n0) { bad_input(); }")
+            calls.insert(len(calls) - 2 + 1, f"v{i}")
+            continue
         calls += [f"(const {scalar} (*)[2])v{i}" if width == 2 else f"v{i}", f"n{i}"]
     if name == "ldlt_solve":
         lines += ["    size_t bytes = scratch_bytes(n0 + n1);",
@@ -115,8 +132,10 @@ def special_adapter(name: str, fields: dict, *, single: bool) -> str:
                   "heads", "n_junctions", "flows", "n_pipes", "&stats"]
         cleanup += ["    mxFree(work); mxFree(heads); mxFree(flows); mxDestroyArray(guard);"]
     elif name != "check_slices":
-        calls += [f"({scalar})scalar_number(args[{i}])" for i in range(1, len(SPECIAL[name]))]
-        lines.append(f"    {scalar} out = 0;")
+        first = 2 if name in PAIRED else 1
+        calls += [f"({scalar})scalar_number(args[{i}])" for i in range(first, len(SPECIAL[name]))]
+        lines.append(f"    {scalar} out{'[2]' if name == 'curve_tank_event_time_lin' else ''} = "
+                     + ("{0};" if name == "curve_tank_event_time_lin" else "0;"))
         calls.append("&out")
     calls.append("detail")
     lines.append(f"    int32_t status = rm_fluidnetwork_{name}{suffix}({', '.join(calls)});")
