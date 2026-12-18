@@ -68,12 +68,12 @@ error: diameter: must be finite and greater than 0
 
 Each function has an `_f32` form (for example `reynolds_f32`). It takes the same arguments and uses single precision. A function without the suffix uses double precision. Both forms return Python `float` values. Click a name to go to its section.
 
-- Head loss of a pipe: [`hazen_williams_resistance`](#hazen_williams_resistance), [`hazen_williams_loss`](#hazen_williams_loss), [`darcy_weisbach_loss`](#darcy_weisbach_loss), [`manning_loss`](#manning_loss), [`minor_loss`](#minor_loss), [`pipe_loss`](#pipe_loss).
+- Head loss of a pipe: [`hazen_williams_resistance`](#hazen_williams_resistance), [`hazen_williams_loss`](#hazen_williams_loss), [`hazen_williams_loss_rhw`](#hazen_williams_loss_rhw), [`darcy_weisbach_loss`](#darcy_weisbach_loss), [`darcy_weisbach_loss_cw`](#darcy_weisbach_loss_cw), [`manning_loss`](#manning_loss), [`minor_loss`](#minor_loss), [`pipe_loss`](#pipe_loss).
 - Friction factor and flow regime: [`reynolds`](#reynolds), [`darcy_friction_factor`](#darcy_friction_factor), [`colebrook_friction_factor`](#colebrook_friction_factor), [`churchill_friction_factor`](#churchill_friction_factor), [`haaland_friction_factor`](#haaland_friction_factor).
 - Demand at a node: [`emitter_flow`](#emitter_flow), [`pressure_demand`](#pressure_demand).
 - Pumps: [`pump_curve_one_point`](#pump_curve_one_point), [`pump_curve_three_points`](#pump_curve_three_points), [`pump_gain`](#pump_gain), [`pump_flow_at_head`](#pump_flow_at_head).
 - Tanks and patterns: [`tank_area`](#tank_area), [`tank_volume`](#tank_volume), [`tank_step`](#tank_step), [`tank_fill_time`](#tank_fill_time), [`curve_tank_volume`](#curve_tank_volume), [`curve_tank_level`](#curve_tank_level), [`curve_tank_fill_time`](#curve_tank_fill_time), [`curve_tank_step`](#curve_tank_step), [`pattern_factor`](#pattern_factor).
-- Network solves: [`work_len`](#work_len), [`check_slices`](#check_slices), [`ldlt_solve`](#ldlt_solve), [`gga_solve`](#gga_solve), [`eps_run`](#eps_run).
+- Network solves: [`work_len`](#work_len), [`check_slices`](#check_slices), [`ldlt_solve`](#ldlt_solve), [`sparse_pcg_solve`](#sparse_pcg_solve), [`gga_solve`](#gga_solve), [`eps_run`](#eps_run).
 - Network files: [`inp_counts`](#inp_counts), [`inp_read`](#inp_read), [`flow_unit_factor`](#flow_unit_factor).
 - Version: `__version__` is a `str`. It gives the version of the native library.
 
@@ -147,6 +147,40 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
   ```
 - **Method:** The Hazen-Williams power law of the flow, with its exact slope.
 
+### `hazen_williams_loss_rhw`
+
+- **In plain words:** Tells you how much head the water loses in a pipe, like `hazen_williams_loss`, with rounded exponents of the Hazen-Williams law.
+
+- **Call:** `def hazen_williams_loss_rhw(q: float, length: float, diameter: float, c: float) -> tuple[float, float]`. The form `hazen_williams_loss_rhw_f32` uses single precision.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `q` | float | m^3/s | flow; a negative value means reverse flow | finite |
+  | `length` | float | m | pipe length | finite, more than 0 |
+  | `diameter` | float | m | inside diameter; not mm | finite, more than 0 |
+  | `c` | float | none | Hazen-Williams roughness number | finite, more than 0 |
+
+- **Result:** `tuple[float, float]`: `(h, dh/dq)`, the head loss in m and its slope in m per m^3/s.
+- **Errors:**
+  - `InvalidInputError` (also `ValueError`): an argument is not finite, or `length`, `diameter` or `c` is not more than 0. Correct the argument that `error.name` names.
+  - `NoValueError` (also `ArithmeticError`): a result is not finite. Use values in a normal range.
+- **Example:**
+
+  ```python
+  import pyrmathfluidnetwork as fn
+
+  loss, slope = fn.hazen_williams_loss_rhw(0.05, 100.0, 0.2, 130.0)
+  print(f"{loss:.6f} {slope:.3f}")
+  ```
+
+  Output:
+
+  ```text
+  1.281202 47.456
+  ```
+- **Method:** The Hazen-Williams law with rounded exponents, and its slope.
+
 ### `darcy_weisbach_loss`
 
 - **In plain words:** Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. Use it when the water is not cold clean water, or when the flow is very slow.
@@ -181,6 +215,41 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
   1.178715 45.548
   ```
 - **Method:** The Darcy-Weisbach formula with the friction factor of `darcy_friction_factor`.
+
+### `darcy_weisbach_loss_cw`
+
+- **In plain words:** Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity. It uses the Colebrook-White law above Reynolds number 4000 and a smooth blend from the laminar law between 2000 and 4000.
+
+- **Call:** `def darcy_weisbach_loss_cw(q: float, length: float, diameter: float, roughness: float, viscosity: float) -> tuple[float, float]`. The form `darcy_weisbach_loss_cw_f32` uses single precision.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `q` | float | m^3/s | flow; a negative value means reverse flow | finite |
+  | `length` | float | m | pipe length | finite, more than 0 |
+  | `diameter` | float | m | inside diameter; not mm | finite, more than 0 |
+  | `roughness` | float | m | wall roughness; not mm | finite, 0 or more |
+  | `viscosity` | float | m^2/s | kinematic viscosity | finite, more than 0 |
+
+- **Result:** `tuple[float, float]`: `(h, dh/dq)`, the head loss in m and its slope.
+- **Errors:**
+  - `InvalidInputError` (also `ValueError`): `q` is not finite, `length`, `diameter` or `viscosity` is not more than 0, or `roughness` is below 0. Correct the argument that `error.name` names.
+  - `NoValueError` (also `ArithmeticError`): a result is not finite. Use values in a normal range.
+- **Example:**
+
+  ```python
+  import pyrmathfluidnetwork as fn
+
+  loss, slope = fn.darcy_weisbach_loss_cw(0.05, 100.0, 0.2, 0.0001, 1e-6)
+  print(f"{loss:.6f} {slope:.3f}")
+  ```
+
+  Output:
+
+  ```text
+  1.171049 45.242
+  ```
+- **Method:** Laminar law, a linear blend, and the Colebrook-White friction factor, with the slope.
 
 ### `manning_loss`
 
@@ -854,6 +923,49 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
   - `SingularError` (also `ArithmeticError`): the solve or the file fails for this function. Read `error.reason`, then correct the data.
 - **Example:** This function takes arrays of C doubles, which the package does not export, so the page shows no call. [The Python guide](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/python.md) tells where the tests build them.
 - **Method:** An LDL^T factorisation.
+
+### `sparse_pcg_solve`
+
+- **In plain words:** Solves a sparse system A x = b, where A is symmetric positive definite and stored by rows (CSR). The answer goes into the list `x`; `work` is scratch space.
+
+- **Call:** `def sparse_pcg_solve(row_ptr: Sequence[int], col: Sequence[int], val: Sequence[float], b: Sequence[float], x: list[float], work: list[float], tol: float, max_iter: int) -> int`. The form `sparse_pcg_solve_f32` uses single precision.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `row_ptr` | list[int] | none | start of each row in `col` and `val`, plus the end | length n + 1 |
+  | `col` | list[int] | none | column of each value | same length as `val` |
+  | `val` | list[float] | none | values of A | finite |
+  | `b` | list[float] | none | right side | length n |
+  | `x` | list[float] | none | start guess; replaced by the solution | length n |
+  | `work` | list[float] | none | scratch space | length 4 n or more |
+  | `tol` | float | none | stop tolerance | finite, more than 0 |
+  | `max_iter` | int | none | largest number of steps | 1 or more |
+
+- **Result:** `int`: the number of steps taken.
+- **Errors:**
+  - `InvalidInputError` (also `ValueError`): a list has a wrong length or an argument is out of range. Correct the argument that `error.name` names.
+  - `NoConvergenceError` (also `ArithmeticError`): the tolerance was not reached in `max_iter` steps. `x` and `work` may have changed.
+- **Example:**
+
+  ```python
+  import pyrmathfluidnetwork as fn
+
+  x, work = [0.0] * 3, [0.0] * 12
+  steps = fn.sparse_pcg_solve(
+      [0, 2, 5, 7], [0, 1, 0, 1, 2, 1, 2],
+      [4.0, 1.0, 1.0, 3.0, 1.0, 1.0, 2.0], [1.0, 2.0, 3.0],
+      x, work, 1e-10, 50,
+  )
+  print(steps, " ".join(f"{v:.6f}" for v in x))
+  ```
+
+  Output:
+
+  ```text
+  3 0.222222 0.111111 1.444444
+  ```
+- **Method:** Conjugate gradient with a Jacobi (diagonal) preconditioner.
 
 ### `gga_solve`
 
