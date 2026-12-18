@@ -357,6 +357,7 @@ macro_rules! abi {
     (size, $t:ty) => { usize };
     (code, $t:ty) => { i32 };
     (input, $t:ty) => { *const $t };
+    (indices, $t:ty) => { *const usize };
     (buffer, $t:ty) => { *mut $t };
     (bytes, $t:ty) => { *const u8 };
     (context, $t:ty) => { *mut c_void };
@@ -870,6 +871,18 @@ export!("Write the six core sections as text; `written` gets the byte count.", r
 });
 }
 pub use part_six::*;
+/// Sparse solver, rounded Hazen-Williams and Colebrook-White loss; see docs/expansion/x33-sparse-solver-rounded-hazen.md.
+#[rustfmt::skip]
+mod part_seven {
+use super::{fluid, Float, RmFluidnetworkErrorDetail, run, put, finish, mutable, slice};
+export!("Hazen-Williams loss in the rounded form and derivative.", rm_fluidnetwork_hazen_williams_loss_rhw, rm_fluidnetwork_hazen_williams_loss_rhw_f32, (q: scalar, length: scalar, diameter: scalar, c: scalar, out: out2), fluid::law_variants::hazen_williams_loss_rhw(q, length, diameter, c));
+export!("Darcy-Weisbach loss with Colebrook-White and derivative.", rm_fluidnetwork_darcy_weisbach_loss_cw, rm_fluidnetwork_darcy_weisbach_loss_cw_f32, (q: scalar, length: scalar, diameter: scalar, roughness: scalar, viscosity: scalar, out: out2), fluid::law_variants::darcy_weisbach_loss_cw(q, length, diameter, roughness, viscosity));
+export!("Sparse PCG solve of A x = b (CSR, SPD, Jacobi); n is the length of b and x; work holds 4 n values at least; x and work may change on failure; out gets the iterations.", rm_fluidnetwork_sparse_pcg_solve, rm_fluidnetwork_sparse_pcg_solve_f32, (row_ptr: indices, row_ptr_len: size, col: indices, val: input, nnz: size, b: input, n: size, x: buffer, work: buffer, work_len: size, tol: scalar, max_iter: size, out: count), {
+    let stop = fluid::sparse::PcgStop { tol, max_iter };
+    fluid::sparse::sparse_pcg_solve(borrow!(row_ptr, row_ptr_len), borrow!(col, nnz), borrow!(val, nnz), borrow!(b, n), borrow!(mut x, n), borrow!(mut work, work_len), stop)
+});
+}
+pub use part_seven::*;
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
