@@ -42,3 +42,24 @@ Method LIN: time = volume gap in the flow direction / net inflow. Works for cyli
 - **use inside `eps_run`**: left out; it needs changes to `src/eps.rs`, outside this row.
 
 Source: the tank mass balance; no source text was read.
+
+# X31, part 3 of 3: water quality
+
+No water quality code was in `src/`, and no licence forbids it. Module `src/quality.rs`. Units: mg/L, s, 1/s, m^3, m^3/s, m.
+Source: the EPANET 2 Users Manual (Rossman 2000) mass balance; no solver code was read. Tests: `tests/quality.rs` (closed forms, one RK4 check).
+
+## Water quality
+
+- **first-order bulk reaction**: built, `bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error>`.
+- **first-order wall rate with mass transfer**: built, `wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Error>`.
+- **mixing at a node**: built, `node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error>`. Zero total inflow gives `Error::InvalidInput`.
+- **pipe travel time**: built, `pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, Error>`.
+- **plug-flow transport, step change, LAG**: built, `pipe_step_outlet_lag<T: Float>(c_old: T, c_new: T, k: T, travel_time: T, time: T) -> Result<T, Error>`.
+- **tank complete mix, CMIX (exact)**: built, `tank_cmix_step<T: Float>(volume: T, conc: T, c_in: T, inflow: T, outflow: T, dt: T) -> Result<T, Error>`.
+- **tank FIFO outflow**: built, `tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error>`.
+- **tank LIFO outflow**: built, `tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error>`.
+- **segment-queue transport in a network, time-driven (LTD) and event-driven (ETD)**: left out; it needs a segment buffer design and a quality state in the solve. Continuation task.
+- **two-compartment tank mixing (2COMP)**: left out, continuation task.
+- **FIFO and LIFO segment updates after inflow**: left out, continuation task (only the outflow concentration is built).
+- **reaction inside a tank step, limiting-concentration and nth-order kinetics**: left out; combine `bulk_decay` with the tank functions meanwhile.
+- **independent mpmath fixtures, other language ports, spec files**: left out; `AGENTS.md` forbids a row to change `tools/` or `tests/fixtures/`. The tests use closed-form values.

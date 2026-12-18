@@ -64,6 +64,7 @@ pub mod manning;
 pub mod minor;
 pub mod model;
 pub mod pump;
+pub mod quality;
 pub mod tank;
 pub mod tank_event;
 
