@@ -1,3 +1,0 @@
-FNET-REFACTORY-13-TEST-CONTROLS-INP-SECTIONS: clear 22 lint v1 findings
-
-All listed sites fixed in code; none left. Behaviour unchanged, no public signature change.
