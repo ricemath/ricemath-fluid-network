@@ -403,7 +403,7 @@ exports! {
     rm_fluidnetwork_wasm_result_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.result.as_ptr()))) }
     rm_fluidnetwork_wasm_result_len() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.result.len()).unwrap_or(0))) }
     rm_fluidnetwork_wasm_error_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(core::ptr::from_ref(&s.detail)))) }
-    rm_fluidnetwork_wasm_function_count() -> u32 { 37 }
+    rm_fluidnetwork_wasm_function_count() -> u32 { 48 }
     rm_fluidnetwork_wasm_function_name(function:u32) -> u32 { FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).map_or(0,|n| address(n.as_ptr())) }
     rm_fluidnetwork_wasm_status_name(status:i32) -> u32 { if status == 100 { address(c"bad_call".as_ptr()) } else { address(capi::rm_fluidnetwork_error_kind_name(status)) } }
     rm_fluidnetwork_wasm_version() -> u32 { address(capi::rm_fluidnetwork_version()) }
@@ -494,6 +494,6 @@ mod tests {
         for (name,args,code,field) in cases { let number=u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes()==name.as_bytes()).unwrap()).unwrap(); for single in [false,true] { STATE.with(|s| s.borrow_mut().args=args.clone()); let got=if single { rm_fluidnetwork_wasm_call_f32(number) } else { rm_fluidnetwork_wasm_call(number) }; assert_eq!(got,code,"{name}"); STATE.with(|s| { let s=s.borrow(); assert_eq!(s.detail.code,code); assert_eq!(s.detail.field.iter().take_while(|c| **c!=0).map(|c| c.to_ne_bytes()[0]).collect::<Vec<_>>(),field.as_bytes(),"{name}"); assert_eq!(s.result.len(), 0); if name=="inp_counts" { assert_eq!(s.detail.index,1); assert_eq!(s.detail.set,capi::RM_FLUIDNETWORK_DETAIL_INDEX); } }); } }
     }
     #[test] fn given_catalogue_when_checked_then_matches_c_exports() {
-        let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),37); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }
+        let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),48); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }
     }
 }
