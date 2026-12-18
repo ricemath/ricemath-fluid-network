@@ -23,6 +23,10 @@ func TestInpPatternCurvePumpValve(t *testing.T) {
 	if _, err := InpPatternRead("[PATTERNS]\nP1 x", "P1", out); !errors.As(err, &pe) || pe.Line != 2 {
 		t.Fatalf("bad %v", err)
 	}
+}
+
+func TestInpCurvePump(t *testing.T) {
+	var pe *ParseError
 	pts := make([][2]float32, 2)
 	if n, err := InpCurveRead("[CURVES]\nC1\t0 30\nC2 1 1\nC1 10 20.5", "C1", pts); err != nil || n != 2 || pts[1] != [2]float32{10, 20.5} {
 		t.Fatalf("curve %v %v %v", n, pts, err)
@@ -44,6 +48,10 @@ func TestInpPatternCurvePumpValve(t *testing.T) {
 	if p, err := InpPumpRead[float64]("[PUMPS]\nA N1 N2", 1); p != nil || err != nil {
 		t.Fatalf("none %v %v", p, err)
 	}
+}
+
+func TestInpValve(t *testing.T) {
+	var pe *ParseError
 	vt := "[VALVES]\nV1 A B 300 prv 40\nV2 B C 200 TCV 2.5 0.3\nV3 B C 1 XXX 1"
 	if v, err := InpValveRead[float64](vt, 1); err != nil || v.Kind != ValveTCV || v.Diameter != 200 || v.MinorLoss != 0.3 {
 		t.Fatalf("valve %+v %v", v, err)
@@ -51,7 +59,7 @@ func TestInpPatternCurvePumpValve(t *testing.T) {
 	if v, err := InpValveRead[float64](vt, 0); err != nil || v.Kind != ValvePRV || v.MinorLoss != 0 {
 		t.Fatalf("valve0 %+v %v", v, err)
 	}
-	if _, err = InpValveRead[float64](vt, 2); !errors.As(err, &pe) || pe.Line != 4 {
+	if _, err := InpValveRead[float64](vt, 2); !errors.As(err, &pe) || pe.Line != 4 {
 		t.Fatalf("valve2 %v", err)
 	}
 }

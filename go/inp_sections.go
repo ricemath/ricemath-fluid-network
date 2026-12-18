@@ -328,6 +328,8 @@ func InpConvertSI[T Float](units FlowUnits, t *InpTables[T]) error {
 	return err
 }
 
+func inpIn(i, n int) bool { return i >= 0 && i < n }
+
 func inpFormat[T Float](v T) string {
 	s := strconv.FormatFloat(float64(v), 'g', -1, 64)
 	if !strings.ContainsAny(s, ".eIN") {
@@ -355,7 +357,7 @@ func InpWrite[T Float](o InpOptions, t *InpTables[T], out []byte) (int, error) {
 	}
 	units := []string{"CFS", "GPM", "MGD", "IMGD", "AFD", "LPS", "LPM", "MLD", "CMH", "CMD"}
 	formulas := []string{"H-W", "D-W", "C-M"}
-	if o.Units < 0 || int(o.Units) >= len(units) || o.Headloss < 0 || int(o.Headloss) >= len(formulas) {
+	if !inpIn(int(o.Units), len(units)) || !inpIn(int(o.Headloss), len(formulas)) {
 		return 0, &InvalidInputError{"options", "unknown value"}
 	}
 	var b strings.Builder
@@ -374,7 +376,7 @@ func InpWrite[T Float](o InpOptions, t *InpTables[T], out []byte) (int, error) {
 	}
 	line("[PIPES]")
 	for i, p := range t.Pipes {
-		if p.Start < 0 || p.Start >= len(nodes) || p.End < 0 || p.End >= len(nodes) {
+		if !inpIn(p.Start, len(nodes)) || !inpIn(p.End, len(nodes)) {
 			return 0, bad
 		}
 		status := map[bool]string{true: "OPEN", false: "CLOSED"}[p.Open]
