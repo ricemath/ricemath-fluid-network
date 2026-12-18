@@ -402,3 +402,30 @@ fn no_numpy_crate_and_no_unsafe() -> Outcome {
     }
     Ok(())
 }
+
+/// The ctypes sparse PCG solve returns the iteration count and a solution whose residual is small,
+/// in both precisions, and rejects a work slice that is too short.
+const PCG: &str = r#"
+import pyrmathfluidnetwork as r
+rp, col = [0, 2, 5, 7], [0, 1, 0, 1, 2, 1, 2]
+val, b = [4.0, 1.0, 1.0, 3.0, 1.0, 1.0, 2.0], [1.0, 2.0, 3.0]
+for f, tol in ((r.sparse_pcg_solve, 1e-10), (r.sparse_pcg_solve_f32, 1e-4)):
+    x, w = [0.0] * 3, [0.0] * 12
+    it = f(rp, col, val, b, x, w, 1e-6, 50)
+    assert 0 < it <= 50, it
+    for i in range(3):
+        row = sum(val[k] * x[col[k]] for k in range(rp[i], rp[i + 1]))
+        assert abs(row - b[i]) < 1e-3, (row, b[i])
+    try:
+        f(rp, col, val, b, [0.0] * 3, [0.0] * 3, 1e-6, 50)
+    except r.InvalidInputError:
+        pass
+    else:
+        raise AssertionError("short work accepted")
+print("ok")
+"#;
+
+#[test]
+fn sparse_pcg_solve_runs_through_ctypes() -> Outcome {
+    expect("pcg", PCG, "ok")
+}
