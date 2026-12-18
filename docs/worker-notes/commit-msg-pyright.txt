@@ -1,6 +1,0 @@
-FNET-REFACTORY-13: fix pyright reportArgumentType in _controls.py
-
-Take lead as list[Any] and links through cast, so the union of extra
-is not passed to int(), len() or _array(). Behaviour unchanged.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
