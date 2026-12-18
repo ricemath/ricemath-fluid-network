@@ -98,6 +98,10 @@ export interface Functions {
   inpDiameterFactor(units: Arg): number;
   inpConvertSi(units: Arg, text: Arg): Values;
   inpWrite(text: Arg): Values;
+  hazenWilliamsLossRhw(q: Arg, length: Arg, diameter: Arg, c: Arg): LossSlope;
+  darcyWeisbachLossCw(q: Arg, length: Arg, diameter: Arg, roughness: Arg, viscosity: Arg): LossSlope;
+  /** The `values` are the iteration count, then the solution. */
+  sparsePcgSolve(rowPtr: Arg, col: Arg, val: Arg, b: Arg, x: Arg, tol: Arg, maxIter: Arg): Values;
 }
 
 /** A precision object: `call` by function name, plus one member per function. */
