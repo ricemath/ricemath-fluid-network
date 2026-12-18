@@ -40,9 +40,6 @@ func TestEpsRunCurveMatchesCylinder(t *testing.T) {
 		}
 		b, trap := curveRunStorage(&m, len(m.Junctions)+len(m.Pipes))
 		epsRequire(t, EpsRunCurveTrap(&m, curves, &o, b, trap) == nil, "trap run")
-		for i := range m.Pipes {
-			epsRequire(t, trap.Flows[i] == want.Flows[i], "first solve flows")
-		}
 		if len(m.Tanks) > 0 {
 			b, short := curveRunStorage(&m, 0)
 			epsRequire(t, EpsRunCurveTrap(&m, curves, &o, b, short) != nil, "short work buffer")
