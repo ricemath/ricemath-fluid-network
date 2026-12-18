@@ -193,26 +193,41 @@ func epsSolveAt[T Float](m *EpsModel[T], o *Options[T], b EpsBuffers[T], level, 
 // NoValueError reports nonfinite time, scaled demand, tank head or inflow.
 // Buffers and results can hold partial values after an error.
 func EpsRun[T Float](model *EpsModel[T], options *Options[T], buffers EpsBuffers[T], results EpsResults[T]) error {
+	return epsRunCore(model, nil, options, buffers, results, false)
+}
+
+func epsRunCore[T Float](model *EpsModel[T], curves [][][2]T, options *Options[T], buffers EpsBuffers[T], results EpsResults[T], trap bool) error {
 	if err := firstError(checkEpsModel(model, options), checkEpsLengths(model, buffers, results)); err != nil {
 		return err
 	}
 	nj, nt, np := len(model.Junctions), len(model.Tanks), len(model.Pipes)
+	split := WorkLen(nj, np)
+	if trap && len(buffers.Work) < split+nj+np {
+		return &InvalidInputError{"work", "wrong length"}
+	}
+	work, spare := buffers.Work[:split], buffers.Work[split:]
 	for i, tank := range model.Tanks {
 		results.Levels[i] = tank.InitLevel
 	}
 	counter := T(0)
 	for s := 0; s < model.Steps; s++ {
 		level, next := results.Levels[s*nt:(s+1)*nt], results.Levels[(s+1)*nt:(s+2)*nt]
-		if err := prepareEpsStep(model, buffers, level, counter); err != nil {
-			return err
-		}
-		net := Network[T]{buffers.Junctions, buffers.Fixed, model.Pipes}
 		heads, flows := results.Heads[s*nj:(s+1)*nj], results.Flows[s*np:(s+1)*np]
-		loss := func(k int, q T) ([2]T, error) { return PipeLoss(model.Law, &model.Pipes[k], q) }
-		if _, err := GgaSolve(&net, loss, options, buffers.Work, heads, flows); err != nil {
+		if err := epsSolveAt(model, options, buffers, level, work, heads, flows, counter); err != nil {
 			return err
 		}
-		if err := advanceEpsTanks(model, level, next, flows); err != nil {
+		var endFlows []T
+		if trap {
+			endFlows = spare[nj : nj+np]
+			// next holds the predicted levels until the final step overwrites it.
+			if err := advanceEpsTanks(model, curves, level, next, flows, nil); err != nil {
+				return err
+			}
+			if err := epsSolveAt(model, options, buffers, next, work, spare[:nj], endFlows, counter); err != nil {
+				return err
+			}
+		}
+		if err := advanceEpsTanks(model, curves, level, next, flows, endFlows); err != nil {
 			return err
 		}
 		counter++
