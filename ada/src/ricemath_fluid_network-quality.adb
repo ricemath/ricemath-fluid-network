@@ -49,8 +49,8 @@ is
          return Overflow;
    end Bulk_Decay;
 
-   function Wall_Rate_First_Order
-     (Kw, Kf, Radius : Real) return Scalar_Result is
+   function Wall_Rate_First_Order (Kw, Kf, Radius : Real) return Scalar_Result
+   is
    begin
       if not Non_Neg (Kw) then
          return Bad_Non_Neg (Kw_Name'Access);

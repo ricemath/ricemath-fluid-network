@@ -89,11 +89,9 @@ is
       Bad (Q.Pipe_Travel_Time (1.0, 1.0, 0.0), "flow");
       --  Given a step change, then the outlet holds old water until t.
       Near
-        (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 10.0, 2.0),
-         4.0 * Exp (-1.0));
+        (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 10.0, 2.0), 4.0 * Exp (-1.0));
       Near
-        (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 10.0, 12.0),
-         9.0 * Exp (-5.0));
+        (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 10.0, 12.0), 9.0 * Exp (-5.0));
       Bad (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 0.0, 2.0), "travel_time");
       Bad (Q.Pipe_Step_Outlet_Lag (4.0, 9.0, 0.5, 1.0, -2.0), "time");
    end Reactions;
