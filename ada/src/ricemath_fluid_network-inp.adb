@@ -297,9 +297,11 @@ is
    end To_Real;
    function Pattern_Read
      (Text : String; Id : String; Values : in out Real_Array)
-      return Natural_Result is separate;
+      return Natural_Result
+   is separate;
    function Curve_Read
      (Text : String; Id : String; Points : in out Real_Array)
-      return Natural_Result is separate;
+      return Natural_Result
+   is separate;
    function Times_Read (Text : String) return Times_Result is separate;
 end Ricemath_Fluid_Network.Inp;

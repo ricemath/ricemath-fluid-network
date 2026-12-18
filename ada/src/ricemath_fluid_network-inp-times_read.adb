@@ -124,7 +124,7 @@ function Times_Read (Text : String) return Times_Result is
       end if;
       return Fault;
    end Row;
-   Fault : constant Error_Status := Visit (Text, Row'Access);
+   Fault      : constant Error_Status := Visit (Text, Row'Access);
 begin
    if Fault.Kind /= Success then
       return
