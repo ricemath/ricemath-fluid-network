@@ -732,7 +732,14 @@ pub use part_four::*;
 /// Water quality and tank events, see docs/expansion/x31-water-quality-tank-events-in.md.
 #[rustfmt::skip]
 mod part_five {
-use super::{fluid, Error, Float, RmFluidnetworkErrorDetail, run, put, finish, RmTank, value, tank_of, slice, mutable};
+use super::{fluid, Float, RmFluidnetworkErrorDetail, run, put, finish, RmTank, slice};
+fn tank_of<T: Copy>(t: RmTank<T>) -> fluid::Tank<T> {
+    fluid::Tank { elevation: t.elevation, init_level: t.init_level, min_level: t.min_level, max_level: t.max_level, diameter: t.diameter }
+}
+macro_rules! get { ($p:ident) => {{
+    // SAFETY: export checked null; caller provides aligned initialized storage.
+    unsafe { $p.read() }
+}}; }
 fn event_pair<T: Float>(v: Option<T>) -> [T; 2] { v.map_or([T::ZERO, T::ZERO], |t| [t, T::ONE]) }
 export!("Water quality: first-order bulk decay, mg/L.", rm_fluidnetwork_bulk_decay, rm_fluidnetwork_bulk_decay_f32, (c0: scalar, k: scalar, time: scalar, out: out), fluid::quality::bulk_decay(c0, k, time));
 export!("Water quality: first-order wall rate with mass transfer, 1/s.", rm_fluidnetwork_wall_rate_first_order, rm_fluidnetwork_wall_rate_first_order_f32, (kw: scalar, kf: scalar, radius: scalar, out: out), fluid::quality::wall_rate_first_order(kw, kf, radius));
