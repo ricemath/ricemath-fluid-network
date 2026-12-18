@@ -24,6 +24,8 @@ use crate::float::Float;
 /// let c = bulk_decay(1.0_f64, core::f64::consts::LN_2 / 10.0, 10.0).unwrap();
 /// assert!((c - 0.5).abs() < 1e-12);
 /// ```
+/// # See also
+/// [`wall_rate_first_order`].
 pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
     check_non_negative("c0", c0)?;
     check_finite("k", k)?;
@@ -48,6 +50,8 @@ pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
 /// // kw = kf gives k = kf / r.
 /// assert!((wall_rate_first_order(1e-6_f64, 1e-6, 0.1).unwrap() - 1e-5).abs() < 1e-17);
 /// ```
+/// # See also
+/// [`bulk_decay`].
 pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Error> {
     check_non_negative("kw", kw)?;
     check_positive("kf", kf)?;
