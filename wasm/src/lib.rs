@@ -183,86 +183,22 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
 /// Returns protocol and core errors.
 #[rustfmt::skip]
 fn event_pair<T: Float>(v: Option<T>) -> [T; 2] { v.map_or([T::ZERO, T::ZERO], |t| [t, T::ONE]) }
-fn controls_call<T: Float>(
-    name: &[u8],
-    a: &mut Reader<'_>,
-    result: &mut Vec<f64>,
-) -> Result<(), Fault> {
-    let (elevations, fixed_heads, simple_raw, rules_raw) = (
-        a.size().and_then(|n| a.take(n))?.to_vec(),
-        a.size().and_then(|n| a.take(n))?.to_vec(),
-        a.size().and_then(|n| a.take(n))?.to_vec(),
-        a.size().and_then(|n| a.take(n))?.to_vec(),
-    );
-    let junctions: Vec<fluid::Junction<T>> = elevations
-        .iter()
-        .map(|e| fluid::Junction {
-            elevation: T::from_f64(*e),
-            demand: T::ZERO,
-        })
-        .collect();
-    let fixed: Vec<fluid::FixedHead<T>> = fixed_heads
-        .iter()
-        .map(|h| fluid::FixedHead {
-            head: T::from_f64(*h),
-        })
-        .collect();
-    let simple = controls_codec::simple::<T>(&simple_raw)?;
-    let parts = controls_codec::rules::<T>(&rules_raw)?;
-    let rule_list: Vec<fluid::Rule<'_, T>> = parts
-        .iter()
-        .map(
-            |(priority, premises, then_actions, else_actions)| fluid::Rule {
-                premises,
-                then_actions,
-                else_actions,
-                priority: *priority,
-            },
-        )
-        .collect();
-    let build = |links: usize| fluid::Controls::new(&junctions, &fixed, links, &simple, &rule_list);
-    let heads_of = |a: &mut Reader<'_>| -> Result<Vec<T>, Fault> {
-        let n = a.size()?;
-        Ok(a.take(n)?.iter().copied().map(T::from_f64).collect())
-    };
-    let (changed, states) = match name {
-        b"controls_apply_time" => {
-            let previous = a.number::<T>()?;
-            let has = a.size()?;
-            let time = a.number::<T>()?;
-            if has > 1 {
-                return Err(Fault::BadCall("invalid bool"));
-            }
-            let mut states = controls_codec::states::<T>(core::mem::take(&mut a.0))?;
-            (
-                build(states.len())?.apply_time(
-                    (has == 1).then_some(previous),
-                    time,
-                    &mut states,
-                )?,
-                states,
-            )
-        }
-        b"controls_apply_pressure" => {
-            let heads = heads_of(a)?;
-            let mut states = controls_codec::states::<T>(core::mem::take(&mut a.0))?;
-            (
-                build(states.len())?.apply_pressure(&heads, &mut states)?,
-                states,
-            )
-        }
-        _ => {
-            let heads = heads_of(a)?;
-            let time = a.number::<T>()?;
-            let current = controls_codec::states::<T>(core::mem::take(&mut a.0))?;
-            let mut next = current.clone();
-            (
-                build(current.len())?.apply_rules(&heads, time, &current, &mut next)?,
-                next,
-            )
-        }
-    };
-    controls_codec::write(result, changed, &states);
+#[rustfmt::skip]
+fn controls_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64>) -> Result<(), Fault> {
+            let (elevations, fixed_heads, simple_raw, rules_raw) = (a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec());
+            let junctions: Vec<fluid::Junction<T>> = elevations.iter().map(|e| fluid::Junction { elevation: T::from_f64(*e), demand: T::ZERO }).collect();
+            let fixed: Vec<fluid::FixedHead<T>> = fixed_heads.iter().map(|h| fluid::FixedHead { head: T::from_f64(*h) }).collect();
+            let simple = controls_codec::simple::<T>(&simple_raw)?; let parts = controls_codec::rules::<T>(&rules_raw)?;
+            let rule_list: Vec<fluid::Rule<'_, T>> = parts.iter().map(|(priority, premises, then_actions, else_actions)| fluid::Rule { premises, then_actions, else_actions, priority: *priority }).collect();
+            let build = |links: usize| fluid::Controls::new(&junctions, &fixed, links, &simple, &rule_list);
+            let heads_of = |a: &mut Reader<'_>| -> Result<Vec<T>, Fault> { let n = a.size()?; Ok(a.take(n)?.iter().copied().map(T::from_f64).collect()) };
+            let (changed, states) = match name {
+                b"controls_apply_time" => { let previous = a.number::<T>()?; let has = a.size()?; let time = a.number::<T>()?; if has > 1 { return Err(Fault::BadCall("invalid bool")); }
+                    let mut states = controls_codec::states::<T>(core::mem::take(&mut a.0))?; (build(states.len())?.apply_time((has == 1).then_some(previous), time, &mut states)?, states) }
+                b"controls_apply_pressure" => { let heads = heads_of(a)?; let mut states = controls_codec::states::<T>(core::mem::take(&mut a.0))?; (build(states.len())?.apply_pressure(&heads, &mut states)?, states) }
+                _ => { let heads = heads_of(a)?; let time = a.number::<T>()?; let current = controls_codec::states::<T>(core::mem::take(&mut a.0))?; let mut next = current.clone(); (build(current.len())?.apply_rules(&heads, time, &current, &mut next)?, next) }
+            };
+            controls_codec::write(result, changed, &states);
     Ok(())
 }
 
