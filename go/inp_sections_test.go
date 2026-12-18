@@ -47,6 +47,10 @@ func TestInpPumpValve(t *testing.T) {
 	if p, err := InpPumpRead[float64]("[PUMPS]\nA N1 N2", 1); p != nil || err != nil {
 		t.Fatalf("none %v %v", p, err)
 	}
+}
+
+func TestInpValve(t *testing.T) {
+	var pe *ParseError
 	vt := "[VALVES]\nV1 A B 300 prv 40\nV2 B C 200 TCV 2.5 0.3\nV3 B C 1 XXX 1"
 	if v, err := InpValveRead[float64](vt, 1); err != nil || v.Kind != ValveTCV || v.Diameter != 200 || v.MinorLoss != 0.3 {
 		t.Fatalf("valve %+v %v", v, err)
