@@ -100,7 +100,7 @@ func SparsePcgSolve[T Float](rowPtr, col []int, val, b, x, work []T, stop PcgSto
 		}
 		csrMul(rowPtr, col, val, p, ap)
 		pap := dot(p, ap)
-		if it == stop.MaxIter || !(pap > 0) || !isFinite(pap) {
+		if it == stop.MaxIter || pap <= 0 || !isFinite(pap) {
 			break
 		}
 		alpha := rz / pap
