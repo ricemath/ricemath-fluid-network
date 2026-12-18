@@ -2343,3 +2343,73 @@ SKIPPED: AUnit
 == C library: example of docs/c-api.md, static and shared library, output as in the document
 
 == R: C lint of the .Call wrappers (r/src)
+
+== R: install the package, replay the fixtures, run the example of r/README.md
+* installing *source* package ‘ricemathfluidnetwork’ ...
+** this is package ‘ricemathfluidnetwork’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+gcc -I"/usr/share/R/include" -DNDEBUG -I"/home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/capi/include"      -fpic  -g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -fdebug-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=/usr/src/r-base-4.5.2-1ubuntu2 -Wdate-time -D_FORTIFY_SOURCE=3  -c wrap.c -o wrap.o
+gcc -shared -L/usr/lib/R/lib -Wl,-Bsymbolic-functions -Wl,--package-metadata=%7B%22type%22:%22deb%22%2C%22os%22:%22ubuntu%22%2C%22name%22:%22r-base%22%2C%22version%22:%224.5.2-1ubuntu2%22%2C%22architecture%22:%22amd64%22%7D -flto=auto -ffat-lto-objects -Wl,-z,relro -o ricemathfluidnetwork.so wrap.o /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -L/usr/lib/R/lib -lR
+installing to /tmp/skybuild-worker-demand-1519a0aadc7141468b4aa089ebf29fe7/tmp.eFbea7Zl6Y/lib/00LOCK-src/00new/ricemathfluidnetwork/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathfluidnetwork)
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 28 ]
+
+== Fortran: the module is generated from the C header
+
+== Fortran: build the package, replay the fixtures, run the example of fortran/README.md
+ + mkdir -p build/dependencies
+[  0%]      ricemath_fluidnetwork.f90
+[ 16%]      ricemath_fluidnetwork.f90  done.
+[ 16%]     libricemath_fluidnetwork.a
+[ 33%]     libricemath_fluidnetwork.a  done.
+[ 33%]                     readme.f90
+[ 50%]                     readme.f90  done.
+[ 50%]                     replay.f90
+[ 66%]                     replay.f90  done.
+[ 66%]                         readme
+[ 83%]                         readme  done.
+[ 83%]                         replay
+[100%]                         replay  done.
+[100%] Project compiled successfully.
+ replay: ok
+Project is up to date
+
+== Python: wheel build, install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libm v0.2.16
+   Compiling heck v0.5.0
+   Compiling once_cell v1.21.4
+   Compiling pyo3-build-config v0.30.1
+   Compiling syn v3.0.10
+   Compiling ricemath-fluid-network v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work)
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling pyo3-macros v0.30.1
+   Compiling pyrmathfluidnetwork-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 12.34s
+📦 Including files matching "pyrmathfluidnetwork/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathfluidnetwork-0.1.1-cp311-abi3-linux_x86_64.whl
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-139722-3661299442f24dbd9d49fc56c66243c5/demand-1519a0aadc7141468b4aa089ebf29fe7-20261218-011232/work/target/wheel-replay/../wheel-venv
