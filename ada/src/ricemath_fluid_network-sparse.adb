@@ -7,12 +7,8 @@ is
    --  Float arithmetic keeps Rust order of the PCG loop.
    pragma Validity_Checks (Off);
    function Invalid (N, R : not null Errors.Text_Access)
-      return Errors.Error_Status;
-   function Invalid (N, R : not null Errors.Text_Access)
       return Errors.Error_Status is (Errors.Invalid_Input, R, N);
 
-   function Diagonal (Rp, Cl : Index_Array; V : Real_Array; I : Natural)
-      return Real;
    function Diagonal (Rp, Cl : Index_Array; V : Real_Array; I : Natural)
       return Real
    is

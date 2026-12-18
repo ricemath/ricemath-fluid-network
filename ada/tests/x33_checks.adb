@@ -22,8 +22,6 @@ is
         Variants.Hazen_Williams_Loss_Rhw (0.1, 1000.0, 0.3, 130.0);
       Neg   : constant Pair_Result :=
         Variants.Hazen_Williams_Loss_Rhw (-0.1, 1000.0, 0.3, 130.0);
-      Bad   : constant Pair_Result :=
-        Variants.Hazen_Williams_Loss_Rhw (0.1, 0.0, 0.3, 130.0);
       Rp    : constant Pcg.Index_Array := [0, 2, 4];
       Col   : constant Pcg.Index_Array := [0, 1, 0, 1];
       Val   : constant Real_Array := [4.0, 1.0, 1.0, 3.0];
@@ -41,7 +39,10 @@ is
         (abs (Hw.Value (1) - N * Hw.Value (0) / 0.1) <= Tol * Hw.Value (1)
          and then Neg.Value (0) = -Hw.Value (0),
          "rhw slope and sign");
-      Assert (Bad.Kind = Invalid_Input, "rhw rejects length 0");
+      Assert
+        (Variants.Hazen_Williams_Loss_Rhw (0.1, 0.0, 0.3, 130.0).Kind
+         = Invalid_Input,
+         "rhw rejects length 0");
       --  Given a 2 x 2 SPD system, when PCG runs, then A x = b.
       Pcg.Sparse_Pcg_Solve (Rp, Col, Val, B, X, W, Tol, 10, It, Stat);
       Assert (Stat.Kind = Success and then It >= 1, "pcg success");
