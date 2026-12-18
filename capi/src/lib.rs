@@ -874,7 +874,7 @@ pub use part_six::*;
 /// Sparse solver, rounded Hazen-Williams and Colebrook-White loss; see docs/expansion/x33-sparse-solver-rounded-hazen.md.
 #[rustfmt::skip]
 mod part_seven {
-use super::{fluid, Float, RmFluidnetworkErrorDetail, run, put, finish, mutable, slice};
+use super::{fluid, RmFluidnetworkErrorDetail, run, put, finish, mutable, slice};
 export!("Hazen-Williams loss in the rounded form and derivative.", rm_fluidnetwork_hazen_williams_loss_rhw, rm_fluidnetwork_hazen_williams_loss_rhw_f32, (q: scalar, length: scalar, diameter: scalar, c: scalar, out: out2), fluid::law_variants::hazen_williams_loss_rhw(q, length, diameter, c));
 export!("Darcy-Weisbach loss with Colebrook-White and derivative.", rm_fluidnetwork_darcy_weisbach_loss_cw, rm_fluidnetwork_darcy_weisbach_loss_cw_f32, (q: scalar, length: scalar, diameter: scalar, roughness: scalar, viscosity: scalar, out: out2), fluid::law_variants::darcy_weisbach_loss_cw(q, length, diameter, roughness, viscosity));
 export!("Sparse PCG solve of A x = b (CSR, SPD, Jacobi); n is the length of b and x; work holds 4 n values at least; x and work may change on failure; out gets the iterations.", rm_fluidnetwork_sparse_pcg_solve, rm_fluidnetwork_sparse_pcg_solve_f32, (row_ptr: indices, row_ptr_len: size, col: indices, val: input, nnz: size, b: input, n: size, x: buffer, work: buffer, work_len: size, tol: scalar, max_iter: size, out: count), {
