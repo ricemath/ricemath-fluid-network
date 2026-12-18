@@ -58,13 +58,16 @@ pub mod eps_curve;
 pub mod gga;
 pub mod headloss;
 pub mod inp;
+pub mod inp_sections;
 pub mod law;
+pub mod law_variants;
 pub mod linalg;
 pub mod manning;
 pub mod minor;
 pub mod model;
 pub mod pump;
 pub mod quality;
+pub mod sparse;
 pub mod tank;
 pub mod tank_event;
 
