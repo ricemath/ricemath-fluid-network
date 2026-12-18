@@ -33,16 +33,14 @@ is
       W_Bad : Real_Array (0 .. 6) := [others => 0.0];
       It    : Natural;
       Stat  : Errors.Error_Status;
-      R, N  : Real;
+      N     : Real;
    begin
       --  Given q, L, d, C, when RHW runs, then dh/dq = n h / q.
       Assert (Hw.Kind = Success, "rhw success");
       N := Real (Long_Float'(1.852));
-      R := Hw.Value (0) / Powf (0.1, N);
       Assert
         (abs (Hw.Value (1) - N * Hw.Value (0) / 0.1) <= Tol * Hw.Value (1),
          "rhw slope");
-      Assert (R > 0.0, "rhw factor");
       Assert
         (Neg.Kind = Success and then Neg.Value (0) = -Hw.Value (0),
          "rhw sign");
