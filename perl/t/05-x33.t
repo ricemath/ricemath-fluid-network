@@ -41,3 +41,4 @@ for my $suffix ( q{}, '_f32' ) {
     ok( dies { $f->( [ 0, 2, 4 ], [ 0, 1, 0, 1 ], [ 4, 1, 1, 3 ], [ 1, 2 ], [ 0, 0 ], 1e-5, 0 ) }, "pcg$suffix rejects max_iter 0" );
 }
 done_testing;
+1;
