@@ -1,7 +1,7 @@
 generic
 package Ricemath_Fluid_Network.Quality with SPARK_Mode => Off is
    --  Rust quality module. Units: mg/L, s, 1/s, m^3, m^3/s, m. Argument
-   --  checks, in order, give Invalid_Input; a result not finite gives No_Value.
+   --  checks, in order, give Invalid_Input; a result not finite, No_Value.
    function Bulk_Decay (C0, K, Time : Real) return Scalar_Result;
    function Wall_Rate_First_Order (Kw, Kf, Radius : Real) return Scalar_Result;
    function Node_Mix (Flows, Concs : Real_Array) return Scalar_Result;
