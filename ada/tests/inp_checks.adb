@@ -132,6 +132,74 @@ is
         (Input.Counts ("[TITLE]" & LF & "title").Value = (0, 0, 0, 0),
          "title is ignored");
    end Syntax_Checks;
+   procedure Section_Checks;
+   procedure Section_Checks is
+      LF     : constant String := [ASCII.LF];
+      Values : Real_Array (0 .. 3) := [others => 0.0];
+      Short  : Real_Array (0 .. 1) := [others => 0.0];
+      Count  : Input.Natural_Result;
+      Times  : Input.Times_Result;
+   begin
+      --  Given a pattern on two lines, when read, then values join in order.
+      Count :=
+        Input.Pattern_Read
+          ("[PATTERNS]" & LF & "P1 1.0 0.5" & LF & "P1 2.0", "P1", Values);
+      Assert
+        (Count.Kind = Success
+         and then Count.Value = 3
+         and then Values (0) = 1.0
+         and then Values (2) = 2.0,
+         "pattern joins lines");
+      Count :=
+        Input.Pattern_Read ("[PATTERNS]" & LF & "P1 1 2 3", "Q", Values);
+      Assert (Count.Kind = Success and then Count.Value = 0, "absent id");
+      Count :=
+        Input.Pattern_Read ("[PATTERNS]" & LF & "P1 1 2 3", "P1", Short);
+      Assert (Count.Kind = Invalid_Input, "pattern out too short");
+      Count := Input.Pattern_Read ("[PATTERNS]" & LF & "P1 x", "P1", Values);
+      Assert
+        (Count.Kind = Parse and then Count.Error.Line = 2,
+         "pattern bad number");
+      --  Given a curve, when read, then points are x, y pairs.
+      Count :=
+        Input.Curve_Read
+          ("[CURVES]" & LF & "C1 0 30" & LF & "C1 10 20", "C1", Values);
+      Assert
+        (Count.Kind = Success
+         and then Count.Value = 2
+         and then Values (2) = 10.0
+         and then Values (3) = 20.0,
+         "curve points");
+      Count := Input.Curve_Read ("[CURVES]" & LF & "C1 0", "C1", Values);
+      Assert (Count.Kind = Parse, "curve too few fields");
+      --  Given times, when read, then seconds follow the clock rules.
+      Times :=
+        Input.Times_Read
+          ("[TIMES]"
+           & LF
+           & "Duration 24:00"
+           & LF
+           & "Hydraulic Timestep 15 min");
+      Assert
+        (Times.Kind = Success
+         and then Times.Value.Duration = 86400.0
+         and then Times.Value.Hydraulic_Step = 900.0
+         and then Times.Value.Pattern_Step = 3600.0,
+         "times");
+      Times := Input.Times_Read ("[TIMES]" & LF & "Duration 5 years");
+      Assert (Times.Kind = Parse, "unknown time unit");
+      --  Given each flow unit, when factors are read, then they are exact.
+      for U in Flow_Units loop
+         Assert
+           (Input.Length_Factor (U)
+            = (if U <= AFD then Real (0.3048) else 1.0),
+            "length factor");
+         Assert
+           (Input.Diameter_Factor (U)
+            = (if U <= AFD then Real (0.0254) else Real (0.001)),
+            "diameter factor");
+      end loop;
+   end Section_Checks;
    procedure Run is
    begin
       --  Given generated rows, when replayed, then bounds and errors match.
@@ -141,5 +209,6 @@ is
         (Replay (Table, "flow_unit_factor", Evaluate'Access) = 11,
          "unit rows");
       Syntax_Checks;
+      Section_Checks;
    end Run;
 end Inp_Checks;
