@@ -11,6 +11,9 @@ is
       return Errors.Error_Status is (Errors.Invalid_Input, R, N);
 
    function Diagonal (Rp, Cl : Index_Array; V : Real_Array; I : Natural)
+      return Real;
+
+   function Diagonal (Rp, Cl : Index_Array; V : Real_Array; I : Natural)
       return Real
    is
       S : Real := Zero;
