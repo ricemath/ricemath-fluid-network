@@ -60,14 +60,10 @@ fn colebrook_loss_satisfies_the_equation_slope_and_continuity() {
     );
 }
 
-/// A small index as `f64`.
-fn fl(i: usize) -> f64 {
-    f64::from(u32::try_from(i).unwrap())
-}
-
 /// A symmetric positive definite system: a path with a diagonal shift and a few long links.
 fn system(n: usize) -> (Vec<usize>, Vec<usize>, Vec<f64>, Vec<f64>) {
     let (mut rp, mut col, mut val) = (vec![0usize], vec![], vec![]);
+    let fl = |i: usize| f64::from(u8::try_from(i).unwrap());
     for i in 0..n {
         for j in i.saturating_sub(7)..n.min(i + 8) {
             let v = match (i.abs_diff(j), i.min(j) % 3) {
@@ -108,8 +104,11 @@ fn pcg_matches_the_dense_solver_and_rejects_bad_input() {
     let it = sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, stop).unwrap();
     assert!(it > 0 && it <= n + 5);
     assert!(x.iter().zip(&want).all(|(a, w)| (a - w).abs() < 1e-10));
-    let again = sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, stop);
-    assert_eq!(again, Ok(0)); // a solved start needs no iteration
+    // A solved start needs no iteration.
+    assert_eq!(
+        sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, stop),
+        Ok(0)
+    );
     let neg: Vec<f64> = val.iter().map(|v| -v).collect();
     let one = PcgStop {
         tol: 1e-30,

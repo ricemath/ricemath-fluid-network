@@ -1,16 +1,11 @@
-//! Two more head loss laws for a solve: the rounded Hazen-Williams form (method `RHW`) and the
-//! Darcy-Weisbach loss with the Colebrook-White friction factor (method `CW`).
-//!
-//! Citations (locators: missing): Hazen and Williams (1905); Colebrook (1939) and White.
-//! Both return `[h, dh/dq]` like [`crate::hazen_williams_loss`], in SI units (m^3/s, m).
+//! Rounded Hazen-Williams (`RHW`) and Darcy-Weisbach with Colebrook-White (`CW`) head loss.
+//! Citations (locators: missing): Hazen and Williams (1905); Colebrook (1939). Both return
+//! `[h, dh/dq]`, in SI units (m^3/s, m).
 
 use crate::darcy::{colebrook_friction_factor, reynolds};
 use crate::error::{Error, check_finite, check_non_negative, check_positive, values};
 use crate::float::Float;
 use crate::model::area;
-
-/// Standard gravity in m/s^2 (exact definition).
-const GRAVITY: f64 = 9.806_65;
 
 /// Hazen-Williams loss in the rounded form, `[h, dh/dq]`.
 ///
@@ -33,7 +28,6 @@ const GRAVITY: f64 = 9.806_65;
 /// ```
 ///
 /// # See also
-///
 /// - [`crate::hazen_williams_loss`]: exact exponents.
 pub fn hazen_williams_loss_rhw<T: Float>(
     q: T,
@@ -60,8 +54,7 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 ///
 /// # Usage
 ///
-/// `q` in m^3/s (finite); `length`, `diameter` in m and `viscosity` in m^2/s greater than 0;
-/// `roughness` in m, finite, not less than 0, with `roughness / diameter` not above 1.
+/// `q` in m^3/s; `length`, `diameter` in m, `viscosity` in m^2/s above 0; `roughness` in m, at least 0.
 ///
 /// # Errors
 ///
@@ -77,8 +70,7 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 /// ```
 ///
 /// # See also
-///
-/// - [`crate::darcy_weisbach_loss`]: the Swamee-Jain form used by the solver.
+/// - [`crate::darcy_weisbach_loss`]: the Swamee-Jain form.
 pub fn darcy_weisbach_loss_cw<T: Float>(
     q: T,
     length: T,
@@ -94,9 +86,8 @@ pub fn darcy_weisbach_loss_cw<T: Float>(
     let re = reynolds(q, diameter, viscosity)?;
     let w = length / diameter;
     let a = area(diameter);
-    let gravity = T::from_f64(GRAVITY);
-    let lo = T::from_f64(2000.0);
-    let hi = T::from_f64(4000.0);
+    let gravity = T::from_f64(9.806_65) /* standard gravity, m/s^2 */;
+    let (lo, hi) = (T::from_f64(2000.0), T::from_f64(4000.0));
     if re <= lo {
         let g = T::from_f64(32.0) * viscosity * w / (gravity * diameter * a);
         return values([g * q, g]);

@@ -16,9 +16,13 @@ fn row<'a, T: Float>(
     i: usize,
 ) -> impl Iterator<Item = (usize, T)> + 'a {
     let (lo, hi) = (idx(rp, i), idx(rp, i + 1));
-    let cs = col.get(lo..hi).unwrap_or(&[]);
-    let vs = val.get(lo..hi).unwrap_or(&[]);
-    cs.iter().copied().zip(vs.iter().copied())
+    let (cs, vs) = (col.get(lo..hi), val.get(lo..hi));
+    let both = cs
+        .unwrap_or(&[])
+        .iter()
+        .copied()
+        .zip(vs.unwrap_or(&[]).iter().copied());
+    both
 }
 
 fn spmv<T: Float>(rp: &[usize], col: &[usize], val: &[T], v: &[T], y: &mut [T]) {
@@ -93,7 +97,6 @@ pub struct PcgStop<T> {
 /// ```
 ///
 /// # See also
-///
 /// - [`crate::linalg::ldlt_solve`]: dense direct solver.
 pub fn sparse_pcg_solve<T: Float>(
     row_ptr: &[usize],
