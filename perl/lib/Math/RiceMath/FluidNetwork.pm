@@ -294,6 +294,62 @@ Reads a network from the text of a network file into your buffers. Use it to loa
 
 Single precision form of L</inp_read>. B<Call:> C<inp_read_f32($text, $tables)>. B<Inputs:> See L</inp_read>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_read>. B<Example:> C<< my $tables = { junction_ids => [undef], junctions => [{}], reservoir_ids => [], reservoirs => [], tank_ids => [], tanks => [], pipe_ids => [], pipes => [] }; my $opts = inp_read_f32("[JUNCTIONS]\nJ1 10 0.5\n", $tables); >>
 
+=head2 inp_pattern_read
+
+Reads the multipliers of one pattern from the text of a network file. B<Call:> C<inp_pattern_read($text, $id, $capacity)>. B<Inputs:> C<text>: the file content as UTF-8 text. C<id>: the pattern id. C<capacity>: the largest number of multipliers you accept. B<Returns:> An array reference of the multipliers. An id that is not in the file gives an empty array. B<Errors:> InvalidInput reports a capacity that is too small. Parse reports a bad number. B<Example:> C<< my $m = inp_pattern_read("[PATTERNS]\nP1 1 2 3\n", 'P1', 8); >>
+
+=head2 inp_pattern_read_f32
+
+Single precision form of L</inp_pattern_read>. B<Call:> C<inp_pattern_read_f32(...)>. B<Inputs:> See L</inp_pattern_read>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_pattern_read>. B<Example:> C<< my $m = inp_pattern_read_f32("[PATTERNS]\nP1 1 2 3\n", 'P1', 8); >>
+
+=head2 inp_curve_read
+
+Reads the points of one curve from the text of a network file. B<Call:> C<inp_curve_read($text, $id, $capacity)>. B<Inputs:> C<text>: the file content as UTF-8 text. C<id>: the curve id. C<capacity>: the largest number of points you accept. B<Returns:> An array reference of [x, y] pairs. An id that is not in the file gives an empty array. B<Errors:> InvalidInput reports a capacity that is too small. Parse reports a bad number. B<Example:> C<< my $c = inp_curve_read("[CURVES]\nC1 1 2\n", 'C1', 8); >>
+
+=head2 inp_curve_read_f32
+
+Single precision form of L</inp_curve_read>. B<Call:> C<inp_curve_read_f32(...)>. B<Inputs:> See L</inp_curve_read>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_curve_read>. B<Example:> C<< my $c = inp_curve_read_f32("[CURVES]\nC1 1 2\n", 'C1', 8); >>
+
+=head2 inp_pump_read
+
+Reads one pump of the PUMPS section by position. B<Call:> C<inp_pump_read($text, $index)>. B<Inputs:> C<text>: the file content as UTF-8 text. C<index>: the position from 0. B<Returns:> A hash reference with id, node1, node2, curve, has_power, power and speed, or undef when no pump has that position. B<Errors:> Parse reports a bad line or number. B<Example:> C<< my $p = inp_pump_read("[PUMPS]\nPU1 A B HEAD C1\n", 0); >>
+
+=head2 inp_pump_read_f32
+
+Single precision form of L</inp_pump_read>. B<Call:> C<inp_pump_read_f32(...)>. B<Inputs:> See L</inp_pump_read>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_pump_read>. B<Example:> C<< my $p = inp_pump_read_f32("[PUMPS]\nPU1 A B HEAD C1\n", 0); >>
+
+=head2 inp_valve_read
+
+Reads one valve of the VALVES section by position. B<Call:> C<inp_valve_read($text, $index)>. B<Inputs:> C<text>: the file content as UTF-8 text. C<index>: the position from 0. B<Returns:> A hash reference with id, node1, node2, diameter, kind, setting and minor_loss, or undef when no valve has that position. Kind codes 0 to 5 mean PRV, PSV, PBV, FCV, TCV and GPV. B<Errors:> Parse reports a bad line, kind or number. B<Example:> C<< my $v = inp_valve_read("[VALVES]\nV1 A B 300 PRV 20 0\n", 0); >>
+
+=head2 inp_valve_read_f32
+
+Single precision form of L</inp_valve_read>. B<Call:> C<inp_valve_read_f32(...)>. B<Inputs:> See L</inp_valve_read>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_valve_read>. B<Example:> C<< my $v = inp_valve_read_f32("[VALVES]\nV1 A B 300 PRV 20 0\n", 0); >>
+
+=head2 inp_times_read
+
+Reads the TIMES section in seconds. B<Call:> C<inp_times_read($text)>. B<Inputs:> C<text>: the file content as UTF-8 text. B<Returns:> A hash reference with duration, hydraulic_step and pattern_step. The defaults are 0, 3600 and 3600. B<Errors:> Parse reports a bad time. B<Example:> C<< my $t = inp_times_read("[TIMES]\nDURATION 2:00\n"); >>
+
+=head2 inp_times_read_f32
+
+Single precision form of L</inp_times_read>. B<Call:> C<inp_times_read_f32(...)>. B<Inputs:> See L</inp_times_read>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_times_read>. B<Example:> C<< my $t = inp_times_read_f32("[TIMES]\nDURATION 2:00\n"); >>
+
+=head2 inp_length_factor
+
+Gives the number of metres in one length unit of a file. B<Call:> C<inp_length_factor($units)>. B<Inputs:> C<units>: the flow unit code 0 through 9, as for C<flow_unit_factor>. B<Returns:> The factor: 0.3048 for US units, else 1. B<Errors:> A unit code outside 0 through 9 returns NaN. B<Example:> C<< printf "%.4f\n", inp_length_factor(1); >>
+
+=head2 inp_length_factor_f32
+
+Single precision form of L</inp_length_factor>. B<Call:> C<inp_length_factor_f32(...)>. B<Inputs:> See L</inp_length_factor>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_length_factor>. B<Example:> C<< printf "%.4f\n", inp_length_factor_f32(1); >>
+
+=head2 inp_diameter_factor
+
+Gives the number of metres in one pipe diameter unit of a file. B<Call:> C<inp_diameter_factor($units)>. B<Inputs:> C<units>: the flow unit code 0 through 9, as for C<flow_unit_factor>. B<Returns:> The factor: 0.0254 for US units, else 0.001. B<Errors:> A unit code outside 0 through 9 returns NaN. B<Example:> C<< printf "%.4f\n", inp_diameter_factor(1); >>
+
+=head2 inp_diameter_factor_f32
+
+Single precision form of L</inp_diameter_factor>. B<Call:> C<inp_diameter_factor_f32(...)>. B<Inputs:> See L</inp_diameter_factor>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</inp_diameter_factor>. B<Example:> C<< printf "%.4f\n", inp_diameter_factor_f32(1); >>
+
 =head2 flow_unit_factor
 
 Gives the number that turns a flow in a file unit into m^3/s. You need it because files often use gallons or litres, not m^3/s. B<Call:> C<flow_unit_factor($units)>. B<Inputs:> C<units> is an integer. Codes 0 through 9 mean CFS, GPM, MGD, IMGD, AFD, LPS, LPM, MLD, CMH and CMD. C<units>: the flow unit that C<inp_read> returned (for example gallons per minute or litres per second). B<Returns:> The factor. Multiply a file flow by it to get m^3/s. B<Errors:> No native domain error. A unit code outside 0 through 9 returns NaN. B<Example:> C<< printf "factor=%.6f\n", flow_unit_factor(5); >>
