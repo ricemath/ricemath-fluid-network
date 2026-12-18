@@ -104,7 +104,8 @@ def _argument(parameter: str, value: Dynamic, state: tuple[Any, ...]) -> None:
     suffix, values, buffers, failures = state[:4]
     if state[4] in PAIRED and parameter in {"flows", "concs", "volumes"}:
         # Two read-only lists of one length; the length follows the second list.
-        values.append((ctype("d", suffix) * len(value))(*value))
+        paired: Any = ctype("d", suffix)
+        values.append((paired * len(value))(*value))
         if parameter == "concs":
             values.append(len(value))
         return
