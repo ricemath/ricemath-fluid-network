@@ -82,6 +82,9 @@ our @EXPORT_OK; use Math::RiceMath::FluidNetwork::FFI (); my @functions = (
     [ gga_solve => 'net loss options work heads flows', 'gga' ],
     [ hazen_williams_resistance => 'length diameter c', 'scalar' ],
     [ hazen_williams_loss => 'q length diameter c', 'pair' ],
+    [ hazen_williams_loss_rhw => 'q length diameter c', 'pair' ],
+    [ darcy_weisbach_loss_cw => 'q length diameter roughness viscosity', 'pair' ],
+    [ sparse_pcg_solve => 'row_ptr col val b x tol max_iter', 'pcg' ],
     [ inp_counts => 'text', 'counts' ], [ inp_read => 'text tables', 'read' ],
     [ flow_unit_factor => 'units', 'scalar' ],
     [ inp_length_factor => 'units', 'scalar' ], [ inp_diameter_factor => 'units', 'scalar' ],
@@ -277,6 +280,30 @@ Tells you how much head the water loses in a pipe at a given flow, when you know
 =head2 hazen_williams_loss_f32
 
 Single precision form of L</hazen_williams_loss>. B<Call:> C<hazen_williams_loss_f32($q, $length, $diameter, $c)>. B<Inputs:> See L</hazen_williams_loss>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</hazen_williams_loss>. B<Example:> C<< my $r = hazen_williams_loss_f32(0.05, 100, 0.3, 130); >>
+
+=head2 hazen_williams_loss_rhw
+
+Tells you the head loss of a pipe with the rounded Hazen-Williams form, h = 10.67 L |q|^1.852 / (C^1.852 d^4.87). B<Call:> C<hazen_williams_loss_rhw($q, $length, $diameter, $c)>. B<Inputs:> C<q>: flow in m^3/s. Finite. C<length>: pipe length in m. Finite and more than 0. C<diameter>: inside diameter in m. Finite and more than 0. C<c>: Hazen-Williams roughness number, no unit. Finite and more than 0. B<Returns:> A pair [h, dh/dq]: the head loss in m (it has the sign of the flow) and its slope. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = hazen_williams_loss_rhw(0.1, 1000, 0.3, 130); >>
+
+=head2 hazen_williams_loss_rhw_f32
+
+Single precision form of L</hazen_williams_loss_rhw>. B<Call:> C<hazen_williams_loss_rhw_f32($q, $length, $diameter, $c)>. B<Inputs:> See L</hazen_williams_loss_rhw>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</hazen_williams_loss_rhw>. B<Example:> C<< my $r = hazen_williams_loss_rhw_f32(0.1, 1000, 0.3, 130); >>
+
+=head2 darcy_weisbach_loss_cw
+
+Tells you the head loss of a pipe with the Darcy-Weisbach law and the Colebrook-White friction factor. The flow is laminar below Reynolds number 2000, blended up to 4000, and Colebrook-White above. B<Call:> C<darcy_weisbach_loss_cw($q, $length, $diameter, $roughness, $viscosity)>. B<Inputs:> C<q>: flow in m^3/s. Finite. C<length>: pipe length in m. Finite and more than 0. C<diameter>: inside diameter in m. Finite and more than 0. C<roughness>: wall roughness in m. Finite and 0 or more. C<viscosity>: kinematic viscosity in m^2/s. Finite and more than 0. B<Returns:> A pair [h, dh/dq]: the head loss in m and its slope. B<Errors:> InvalidInput, NoConvergence, NoValue. InvalidInput reports inputs outside the domains above. NoConvergence reports a friction equation that does not converge. NoValue reports a nonfinite result. B<Example:> C<< my $r = darcy_weisbach_loss_cw(0.1, 500, 0.3, 1e-4, 1e-6); >>
+
+=head2 darcy_weisbach_loss_cw_f32
+
+Single precision form of L</darcy_weisbach_loss_cw>. B<Call:> C<darcy_weisbach_loss_cw_f32($q, $length, $diameter, $roughness, $viscosity)>. B<Inputs:> See L</darcy_weisbach_loss_cw>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</darcy_weisbach_loss_cw>. B<Example:> C<< my $r = darcy_weisbach_loss_cw_f32(0.1, 500, 0.3, 1e-4, 1e-6); >>
+
+=head2 sparse_pcg_solve
+
+Solves A x = b for a symmetric positive definite sparse matrix with Jacobi-preconditioned conjugate gradients. B<Call:> C<sparse_pcg_solve($row_ptr, $col, $val, $b, $x, $tol, $max_iter)>. B<Inputs:> C<row_ptr>: array reference of n + 1 row starts in CSR form, from 0, not decreasing. C<col>: array reference of column indices, each below n. C<val>: array reference of finite values with positive diagonals. C<b>: array reference of n finite values. C<x>: array reference of n finite start values; it holds the solution after a successful call. C<tol>: relative residual limit, finite and more than 0. C<max_iter>: most iterations, 1 or more. B<Returns:> The number of iterations done. B<Errors:> InvalidInput, NoConvergence. InvalidInput reports inputs outside the domains above. NoConvergence reports that the stop rule is not met. B<Example:> C<< my $it = sparse_pcg_solve([0,2,4],[0,1,0,1],[4,1,1,3],[1,2],my $x=[0,0],1e-12,10); >>
+
+=head2 sparse_pcg_solve_f32
+
+Single precision form of L</sparse_pcg_solve>. B<Call:> C<sparse_pcg_solve_f32($row_ptr, $col, $val, $b, $x, $tol, $max_iter)>. B<Inputs:> See L</sparse_pcg_solve>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</sparse_pcg_solve>. B<Example:> C<< my $it = sparse_pcg_solve_f32([0,2,4],[0,1,0,1],[4,1,1,3],[1,2],my $x=[0,0],1e-5,10); >>
 
 =head2 inp_counts
 
