@@ -1,3 +1,0 @@
-FNET-X31-WATER-QUALITY-TANK-EVENTS-IN-RS-3: cut quality module and tests to the line budget
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
