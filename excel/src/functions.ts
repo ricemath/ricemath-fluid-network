@@ -178,6 +178,35 @@ export const hazen_williams_loss = (
   diameter: number,
   c: number,
 ): Range => call(() => row(engine().f64.hazenWilliamsLoss(q, length, diameter, c)));
+/** Calculate rounded Hazen-Williams head loss and slope.
+ * @customfunction HAZEN_WILLIAMS_LOSS_RHW
+ * @param q Finite flow, m^3/s, either sign.
+ * @param length Finite length > 0, m.
+ * @param diameter Finite diameter > 0, m.
+ * @param c Finite coefficient > 0, dimensionless.
+ * @returns One row [loss m, slope s/m^2]. */
+export const hazen_williams_loss_rhw = (
+  q: number,
+  length: number,
+  diameter: number,
+  c: number,
+): Range => call(() => row(engine().f64.hazenWilliamsLossRhw(q, length, diameter, c)));
+/** Calculate Darcy-Weisbach head loss and slope with the Colebrook-White law.
+ * @customfunction DARCY_WEISBACH_LOSS_CW
+ * @param q Finite flow, m^3/s, either sign.
+ * @param length Finite length > 0, m.
+ * @param diameter Finite diameter > 0, m.
+ * @param roughness Finite absolute roughness >= 0, m.
+ * @param viscosity Finite kinematic viscosity > 0, m^2/s.
+ * @returns One row [loss m, slope s/m^2]. */
+export const darcy_weisbach_loss_cw = (
+  q: number,
+  length: number,
+  diameter: number,
+  roughness: number,
+  viscosity: number,
+): Range =>
+  call(() => row(engine().f64.darcyWeisbachLossCw(q, length, diameter, roughness, viscosity)));
 /** Count input-file records.
  * @customfunction INP_COUNTS
  * @param text Input text in file units; supported junction, reservoir, tank, pipe and options sections.

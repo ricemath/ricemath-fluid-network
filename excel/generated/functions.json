@@ -378,6 +378,82 @@
       }
     },
     {
+      "id": "HAZEN_WILLIAMS_LOSS_RHW",
+      "name": "HAZEN_WILLIAMS_LOSS_RHW",
+      "description": "Calculate rounded Hazen-Williams head loss and slope.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Finite coefficient > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DARCY_WEISBACH_LOSS_CW",
+      "name": "DARCY_WEISBACH_LOSS_CW",
+      "description": "Calculate Darcy-Weisbach head loss and slope with the Colebrook-White law.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "roughness",
+          "description": "Finite absolute roughness >= 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "viscosity",
+          "description": "Finite kinematic viscosity > 0, m^2/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "INP_COUNTS",
       "name": "INP_COUNTS",
       "description": "Count input-file records.",
