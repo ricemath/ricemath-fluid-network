@@ -66,7 +66,6 @@ is
       P : constant Natural := 2 * N;
       A : constant Natural := 3 * N;
 
-      function Dot (U, V : Natural) return Real;
       function Dot (U, V : Natural) return Real is
          S : Real := Zero;
       begin
@@ -76,7 +75,6 @@ is
          return S;
       end Dot;
 
-      procedure Spmv (V : Natural; Use_X : Boolean);
       procedure Spmv (V : Natural; Use_X : Boolean) is
          S : Real;
       begin
