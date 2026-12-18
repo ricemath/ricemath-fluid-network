@@ -65,9 +65,9 @@ pub mod linalg;
 pub mod manning;
 pub mod minor;
 pub mod model;
-pub mod sparse;
 pub mod pump;
 pub mod quality;
+pub mod sparse;
 pub mod tank;
 pub mod tank_event;
 

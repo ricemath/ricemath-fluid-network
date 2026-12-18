@@ -33,7 +33,10 @@ fn rounded_hw_errors() {
     };
     assert_eq!(name(hazen_williams_loss_rhw(f64::NAN, 1.0, 1.0, 1.0)), "q");
     assert_eq!(name(hazen_williams_loss_rhw(1.0, 0.0, 1.0, 1.0)), "length");
-    assert_eq!(name(hazen_williams_loss_rhw(1.0, 1.0, -1.0, 1.0)), "diameter");
+    assert_eq!(
+        name(hazen_williams_loss_rhw(1.0, 1.0, -1.0, 1.0)),
+        "diameter"
+    );
     assert_eq!(name(hazen_williams_loss_rhw(1.0, 1.0, 1.0, 0.0)), "c");
 }
 
@@ -74,7 +77,10 @@ fn colebrook_loss_is_continuous_and_checks_input() {
     assert!(rel(g * q_of(1000.0), h) < 1e-12);
     assert!(matches!(
         darcy_weisbach_loss_cw(1.0_f64, 1.0, 1.0, 0.0, 0.0),
-        Err(Error::InvalidInput { name: "viscosity", .. })
+        Err(Error::InvalidInput {
+            name: "viscosity",
+            ..
+        })
     ));
 }
 
@@ -120,17 +126,26 @@ fn pcg_matches_the_dense_solver() {
     ldlt_solve(&mut dense, &mut want).unwrap();
     let mut x = vec![0.0_f64; n];
     let mut work = vec![0.0_f64; 4 * n];
-    let stop = PcgStop { tol: 1e-13, max_iter: 200 };
+    let stop = PcgStop {
+        tol: 1e-13,
+        max_iter: 200,
+    };
     let it = sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, stop).unwrap();
     assert!(it > 0 && it <= n + 5);
     for i in 0..n {
         assert!((x[i] - want[i]).abs() < 1e-10, "row {i}");
     }
     // A solved start needs no iteration; a zero right side gives zero.
-    assert_eq!(sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, stop).unwrap(), 0);
+    assert_eq!(
+        sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, stop).unwrap(),
+        0
+    );
     let zero = vec![0.0_f64; n];
     let mut x0 = vec![0.0_f64; n];
-    assert_eq!(sparse_pcg_solve(&rp, &col, &val, &zero, &mut x0, &mut work, stop).unwrap(), 0);
+    assert_eq!(
+        sparse_pcg_solve(&rp, &col, &val, &zero, &mut x0, &mut work, stop).unwrap(),
+        0
+    );
 }
 
 #[test]
@@ -138,23 +153,78 @@ fn pcg_errors() {
     let (rp, col, val, b) = system(10);
     let mut x = vec![0.0_f64; 10];
     let mut work = vec![0.0_f64; 40];
-    let stop = PcgStop { tol: 1e-12, max_iter: 100 };
+    let stop = PcgStop {
+        tol: 1e-12,
+        max_iter: 100,
+    };
     let name = |r: Result<usize, Error>| match r {
         Err(Error::InvalidInput { name, .. }) => name,
         _ => "none",
     };
-    assert_eq!(name(sparse_pcg_solve(&rp[1..], &col, &val, &b, &mut x, &mut work, stop)), "row_ptr");
-    assert_eq!(name(sparse_pcg_solve(&rp, &col[1..], &val, &b, &mut x, &mut work, stop)), "col");
-    assert_eq!(name(sparse_pcg_solve(&rp, &col, &val[1..], &b, &mut x, &mut work, stop)), "val");
+    assert_eq!(
+        name(sparse_pcg_solve(
+            &rp[1..],
+            &col,
+            &val,
+            &b,
+            &mut x,
+            &mut work,
+            stop
+        )),
+        "row_ptr"
+    );
+    assert_eq!(
+        name(sparse_pcg_solve(
+            &rp,
+            &col[1..],
+            &val,
+            &b,
+            &mut x,
+            &mut work,
+            stop
+        )),
+        "col"
+    );
+    assert_eq!(
+        name(sparse_pcg_solve(
+            &rp,
+            &col,
+            &val[1..],
+            &b,
+            &mut x,
+            &mut work,
+            stop
+        )),
+        "val"
+    );
     let short = &mut work[..39];
-    assert_eq!(name(sparse_pcg_solve(&rp, &col, &val, &b, &mut x, short, stop)), "work");
-    let bad = PcgStop { tol: 0.0, max_iter: 100 };
-    assert_eq!(name(sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, bad)), "tol");
-    let one = PcgStop { tol: 1e-30, max_iter: 1 };
+    assert_eq!(
+        name(sparse_pcg_solve(&rp, &col, &val, &b, &mut x, short, stop)),
+        "work"
+    );
+    let bad = PcgStop {
+        tol: 0.0,
+        max_iter: 100,
+    };
+    assert_eq!(
+        name(sparse_pcg_solve(
+            &rp, &col, &val, &b, &mut x, &mut work, bad
+        )),
+        "tol"
+    );
+    let one = PcgStop {
+        tol: 1e-30,
+        max_iter: 1,
+    };
     assert_eq!(
         sparse_pcg_solve(&rp, &col, &val, &b, &mut x, &mut work, one),
         Err(Error::NoConvergence { iterations: 1 })
     );
     let neg: Vec<f64> = val.iter().map(|v| -v).collect();
-    assert_eq!(name(sparse_pcg_solve(&rp, &col, &neg, &b, &mut x, &mut work, stop)), "val");
+    assert_eq!(
+        name(sparse_pcg_solve(
+            &rp, &col, &neg, &b, &mut x, &mut work, stop
+        )),
+        "val"
+    );
 }
