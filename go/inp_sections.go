@@ -361,6 +361,19 @@ func inpFormat[T Float](v T) string {
 	return s
 }
 
+func inpWritable[T Float](t *InpTables[T]) bool {
+	if len(t.JunctionIDs) != len(t.Junctions) || len(t.ReservoirIDs) != len(t.Reservoirs) ||
+		len(t.TankIDs) != len(t.Tanks) || len(t.PipeIDs) != len(t.Pipes) {
+		return false
+	}
+	for _, id := range slices.Concat(t.JunctionIDs, t.ReservoirIDs, t.TankIDs, t.PipeIDs) {
+		if id == "" || strings.ContainsAny(id, " \t;[\r\n") {
+			return false
+		}
+	}
+	return true
+}
+
 // InpWrite writes the six core sections as text into out and returns the byte count. Values keep their
 // units and use the shortest decimal that reads back to the same value, so InpRead of the output gives
 // the same tables and options. Tank curves, patterns, pump and valve rows are not written. Ids must not
@@ -368,16 +381,10 @@ func inpFormat[T Float](v T) string {
 // pipe node index out of range or an unreadable id; named options for unknown options; named out when out is too short.
 func InpWrite[T Float](o InpOptions, t *InpTables[T], out []byte) (int, error) {
 	bad := &InvalidInputError{"tables", "incorrect slice"}
-	if len(t.JunctionIDs) != len(t.Junctions) || len(t.ReservoirIDs) != len(t.Reservoirs) ||
-		len(t.TankIDs) != len(t.Tanks) || len(t.PipeIDs) != len(t.Pipes) {
+	if !inpWritable(t) {
 		return 0, bad
 	}
 	nodes := slices.Concat(t.JunctionIDs, t.ReservoirIDs, t.TankIDs)
-	for _, id := range slices.Concat(nodes, t.PipeIDs) {
-		if id == "" || strings.ContainsAny(id, " \t;[\r\n") {
-			return 0, bad
-		}
-	}
 	units := []string{"CFS", "GPM", "MGD", "IMGD", "AFD", "LPS", "LPM", "MLD", "CMH", "CMD"}
 	formulas := []string{"H-W", "D-W", "C-M"}
 	if o.Units < 0 || int(o.Units) >= len(units) || o.Headloss < 0 || int(o.Headloss) >= len(formulas) {
