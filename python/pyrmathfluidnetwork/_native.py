@@ -15,7 +15,17 @@ TYPES = {
     code: getattr(ct, "c_" + name)
     for code, name in zip(
         "dfziuqbcs",
-        ["double", "float", "size_t", "int32", "uint32", "uint64", "uint8", "char", "char_p"],
+        [
+            "double",
+            "float",
+            "size_t",
+            "int32",
+            "uint32",
+            "uint64",
+            "uint8",
+            "char",
+            "char_p",
+        ],
         strict=True,
     )
 }
@@ -30,7 +40,8 @@ def ctype(code: str, suffix: str = "") -> object:
         count, item = code.split(":", 1)
         return ctype(item, suffix) * int(count)
     return TYPES[
-        ("f" if code == "d" and suffix else code) + (suffix if code not in "dfziuqbcvs" else "")
+        ("f" if code == "d" and suffix else code)
+        + (suffix if code not in "dfziuqbcvs" else "")
     ]
 
 
@@ -70,7 +81,10 @@ for _suffix in ("", "_f32"):
         # Reuse precision-independent records and their pointer types.
         TYPES[_name + _suffix] = (
             TYPES[_name]
-            if _suffix and (_name == "FluidnetworkErrorDetail" or _members == TYPES[_name]._fields_)
+            if _suffix
+            and (
+                _name == "FluidnetworkErrorDetail" or _members == TYPES[_name]._fields_
+            )
             else type(_name + _suffix, (ct.Structure,), {"_fields_": _members})
         )
     _number = ctype("d", _suffix)
@@ -138,8 +152,13 @@ version s
 PROTOTYPES = {}
 for _row in _DECLARATIONS.strip().splitlines():
     _name, _result, *_args = _row.split()
-    for _suffix in ("",) if _name in {"error_kind", "error_kind_name", "version"} else ("", "_f32"):
-        PROTOTYPES[_name + _suffix] = (ctype(_result), [ctype(a, _suffix) for a in _args])
+    for _suffix in (
+        ("",) if _name in {"error_kind", "error_kind_name", "version"} else ("", "_f32")
+    ):
+        PROTOTYPES[_name + _suffix] = (
+            ctype(_result),
+            [ctype(a, _suffix) for a in _args],
+        )
 
 
 def load() -> ct.CDLL:

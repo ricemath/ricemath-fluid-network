@@ -1032,7 +1032,11 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
   ```python
   import pyrmathfluidnetwork as fn
 
-  print(fn.inp_counts("[JUNCTIONS]\nJ1 10\n[RESERVOIRS]\nR1 50\n[PIPES]\nP1 R1 J1 100 200 130 0 Open\n"))
+  print(
+      fn.inp_counts(
+          "[JUNCTIONS]\nJ1 10\n[RESERVOIRS]\nR1 50\n[PIPES]\nP1 R1 J1 100 200 130 0 Open\n"
+      )
+  )
   ```
 
   Output:

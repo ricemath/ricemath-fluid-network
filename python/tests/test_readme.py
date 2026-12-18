@@ -66,10 +66,19 @@ def test_readme_sections_and_links() -> None:
     """Given the readme, when read, then the sections are in order and every link is absolute."""
     document = README.read_text(encoding="utf-8")
     assert document.splitlines()[0] == "# pyrmathfluidnetwork"
-    assert "pip install pyrmathfluidnetwork" in document.split("## Install\n")[1].split("\n## ")[0]
+    assert (
+        "pip install pyrmathfluidnetwork"
+        in document.split("## Install\n")[1].split("\n## ")[0]
+    )
     order = [
-        "Install", "Quick start", "Functions", "Errors", "Number types", "Accuracy",
-        "Release notes", "Help",
+        "Install",
+        "Quick start",
+        "Functions",
+        "Errors",
+        "Number types",
+        "Accuracy",
+        "Release notes",
+        "Help",
     ]
     positions = [document.index(f"\n## {section}\n") for section in order]
     assert positions == sorted(positions)
@@ -90,8 +99,18 @@ def test_each_public_function_has_a_section() -> None:
     for name in functions:
         assert f"\n### `{name}`\n" in document, name
         assert f"{name}_f32" in api.FUNCTIONS
-        section = document.split(f"\n### `{name}`\n")[1].split("\n### ")[0].split("\n## ")[0]
-        for label in ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"):
+        section = (
+            document.split(f"\n### `{name}`\n")[1].split("\n### ")[0].split("\n## ")[0]
+        )
+        for label in (
+            "In plain words",
+            "Call",
+            "Inputs",
+            "Result",
+            "Errors",
+            "Example",
+            "Method",
+        ):
             assert f"**{label}:**" in section, (name, label)
 
 
