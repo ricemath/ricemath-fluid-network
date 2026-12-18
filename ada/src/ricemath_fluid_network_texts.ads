@@ -97,4 +97,23 @@ is
      "one head per junction is needed";
    Link_Count_Reason   : aliased constant String :=
      "one state per link is needed";
+   C0_Name             : aliased constant String := "c0";
+   Kw_Name             : aliased constant String := "kw";
+   Kf_Name             : aliased constant String := "kf";
+   Radius_Name         : aliased constant String := "radius";
+   Conc_Name           : aliased constant String := "conc";
+   C_In_Name           : aliased constant String := "c_in";
+   Outflow_Name        : aliased constant String := "outflow";
+   Travel_Time_Name    : aliased constant String := "travel_time";
+   Total_Inflow_Name   : aliased constant String := "total inflow";
+   End_Volume_Name     : aliased constant String := "end volume";
+   Segment_Volume_Name : aliased constant String := "segment volume";
+   Segment_Conc_Name   : aliased constant String := "segment conc";
+   Out_Volume_Name     : aliased constant String := "outflow volume";
+   Volumes_Name        : aliased constant String := "volumes";
+   Mix_Length_Reason   : aliased constant String :=
+     "length differs from concs or is zero";
+   Seg_Length_Reason   : aliased constant String :=
+     "length differs from concs";
+   Exceeds_Reason      : aliased constant String := "exceeds the tank volume";
 end Ricemath_Fluid_Network_Texts;
