@@ -2,7 +2,8 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use Math::RiceMath::FluidNetwork qw(inp_times_read inp_pattern_read inp_curve_read inp_length_factor inp_diameter_factor);
+use Math::RiceMath::FluidNetwork
+    qw(inp_times_read inp_pattern_read inp_curve_read inp_length_factor inp_diameter_factor);
 
 plan skip_all => 'native library not found'
     if !eval { Math::RiceMath::FluidNetwork::library_path(); 1 };
@@ -18,6 +19,9 @@ is( inp_pattern_read( "[PATTERNS]\nP1 1 2 3\n", 'Q',  8 ), [],          'absent 
 is( inp_curve_read( "[CURVES]\nC1 1 2\nC1 3 4\n", 'C1', 8 ), [ [ 1, 2 ], [ 3, 4 ] ], 'curve' );
 
 # Given an empty TIMES section, when it is read, then the defaults apply.
-is( inp_times_read(q{}), { duration => 0, hydraulic_step => 3600, pattern_step => 3600 }, 'times defaults' );
+is( inp_times_read(q{}),
+    { duration => 0, hydraulic_step => 3600, pattern_step => 3600 },
+    'times defaults'
+);
 done_testing;
 1;
