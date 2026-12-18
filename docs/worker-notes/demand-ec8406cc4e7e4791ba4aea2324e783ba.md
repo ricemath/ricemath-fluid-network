@@ -1,4 +1,0 @@
-- Merge conflicts in matlab/tests were already resolved in the tree (no markers left).
-- Bloat finding: emptied the stray, unreferenced `ada/src/eps_head.tmp` (180 lines of a partial copy of the EPS body).
-- Did not run gprbuild or tools/gate.sh: the env variable and chained command needed a permission prompt, which is not allowed.
-- Remaining over-budget: `ada/src/ricemath_fluid_network-inp.adb` (543 lines). A split needs a child generic package and a compile check.
