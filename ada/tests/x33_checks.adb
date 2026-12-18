@@ -18,19 +18,19 @@ is
      (if Real'Machine_Mantissa = 24 then 1.0E-4 else 1.0E-10);
 
    procedure Run is
-      Hw    : constant Pair_Result :=
+      Hw   : constant Pair_Result :=
         Variants.Hazen_Williams_Loss_Rhw (0.1, 1000.0, 0.3, 130.0);
-      Neg   : constant Pair_Result :=
+      Neg  : constant Pair_Result :=
         Variants.Hazen_Williams_Loss_Rhw (-0.1, 1000.0, 0.3, 130.0);
-      Rp    : constant Pcg.Index_Array := [0, 2, 4];
-      Col   : constant Pcg.Index_Array := [0, 1, 0, 1];
-      Val   : constant Real_Array := [4.0, 1.0, 1.0, 3.0];
-      B     : constant Real_Array := [1.0, 2.0];
-      X     : Real_Array := [0.0, 0.0];
-      W     : Real_Array (0 .. 7) := [others => 0.0];
-      It    : Natural;
-      Stat  : Errors.Error_Status;
-      N     : constant Real := Real (Long_Float'(1.852));
+      Rp   : constant Pcg.Index_Array := [0, 2, 4];
+      Col  : constant Pcg.Index_Array := [0, 1, 0, 1];
+      Val  : constant Real_Array := [4.0, 1.0, 1.0, 3.0];
+      B    : constant Real_Array := [1.0, 2.0];
+      X    : Real_Array := [0.0, 0.0];
+      W    : Real_Array (0 .. 7) := [others => 0.0];
+      It   : Natural;
+      Stat : Errors.Error_Status;
+      N    : constant Real := Real (Long_Float'(1.852));
    begin
       --  Given q, L, d, C, when RHW runs, then dh/dq = n h / q.
       Assert (Hw.Kind = Success and then Neg.Kind = Success, "rhw success");

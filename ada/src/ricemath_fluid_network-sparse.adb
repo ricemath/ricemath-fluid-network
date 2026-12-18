@@ -7,14 +7,15 @@ is
    use type Errors.Status_Kind;
    --  Float arithmetic keeps Rust order of the PCG loop.
    pragma Validity_Checks (Off);
-   function Invalid (N, R : not null Errors.Text_Access)
-      return Errors.Error_Status is (Errors.Invalid_Input, R, N);
+   function Invalid
+     (N, R : not null Errors.Text_Access) return Errors.Error_Status
+   is (Errors.Invalid_Input, R, N);
 
-   function Diagonal (Rp, Cl : Index_Array; V : Real_Array; I : Natural)
-      return Real;
+   function Diagonal
+     (Rp, Cl : Index_Array; V : Real_Array; I : Natural) return Real;
 
-   function Diagonal (Rp, Cl : Index_Array; V : Real_Array; I : Natural)
-      return Real
+   function Diagonal
+     (Rp, Cl : Index_Array; V : Real_Array; I : Natural) return Real
    is
       S : Real := Zero;
    begin
@@ -27,7 +28,8 @@ is
    end Diagonal;
 
    function Valid_Pointers (Rp : Index_Array; N : Natural) return Boolean
-   is (Rp'Length = N + 1 and then Rp (0) = 0
+   is (Rp'Length = N + 1
+       and then Rp (0) = 0
        and then (for all I in 0 .. N - 1 => Rp (I) <= Rp (I + 1)));
 
    function Valid_Columns (Rp, Cl : Index_Array; N : Natural) return Boolean
@@ -35,15 +37,19 @@ is
 
    function Valid_Values
      (Rp, Cl : Index_Array; V : Real_Array; N : Natural) return Boolean
-   is (V'Length = Cl'Length and then (for all E of V => Is_Finite (E))
+   is (V'Length = Cl'Length
+       and then (for all E of V => Is_Finite (E))
        and then (for all I in 0 .. N - 1 => Diagonal (Rp, Cl, V, I) > Zero));
 
    function Valid_Rest
      (B, X, Work : Real_Array; Tol : Real; Max_Iter : Natural) return Boolean
-   is (X'Length = B'Length and then Work'Length >= 4 * B'Length
+   is (X'Length = B'Length
+       and then Work'Length >= 4 * B'Length
        and then (for all V of X => Is_Finite (V))
        and then (for all V of B => Is_Finite (V))
-       and then Is_Finite (Tol) and then Tol > Zero and then Max_Iter /= 0);
+       and then Is_Finite (Tol)
+       and then Tol > Zero
+       and then Max_Iter /= 0);
 
    procedure Sparse_Pcg_Solve
      (Row_Ptr, Col : Index_Array;
