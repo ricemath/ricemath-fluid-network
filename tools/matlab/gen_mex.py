@@ -12,7 +12,7 @@ BOUND = {
     "emitter_flow", "pressure_demand", "reynolds", "darcy_friction_factor", "darcy_weisbach_loss",
     "colebrook_friction_factor", "churchill_friction_factor", "haaland_friction_factor",
     "hazen_williams_resistance", "hazen_williams_loss", "work_len", "flow_unit_factor",
-    "manning_loss",
+    "manning_loss", "hazen_williams_loss_rhw", "darcy_weisbach_loss_cw",
     "minor_loss", "pipe_loss", "pump_curve_one_point", "pump_curve_three_points", "pump_gain",
     "pump_flow_at_head", "tank_area", "tank_volume", "tank_step", "tank_fill_time",
     "bulk_decay", "wall_rate_first_order", "pipe_travel_time", "pipe_step_outlet_lag",
