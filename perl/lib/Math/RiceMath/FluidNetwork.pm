@@ -457,7 +457,7 @@ Checks the simple controls and the rules of a set of links and changes their ope
 
 =head2 controls_apply_rules_f32
 
-Single precision form of L</controls_apply_rules>. B<Call:> C<controls_apply_rules_f32(...)>. B<Inputs:> See L</controls_apply_rules>; floating inputs round to float32. B<Returns:> The same type. B<Errors:> See L</controls_apply_rules>. B<Example:> See L</controls_apply_rules>.
+Single precision form of L</controls_apply_rules>. B<Call:> C<controls_apply_rules_f32(...)>. B<Inputs:> See L</controls_apply_rules>; floating inputs round to float32. B<Returns:> The same type. B<Errors:> See L</controls_apply_rules>. B<Example:> C<< my $changed = controls_apply_rules_f32($elevations, $fixed, $simple, $rules, $heads, $time, $links, $next); >>
 
 =head1 ERRORS
 

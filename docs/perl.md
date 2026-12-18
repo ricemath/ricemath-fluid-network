@@ -125,6 +125,9 @@ Words to know:
 | [`pump_gain`](#pump_gain) | Tells you how much head a pump adds at a given flow and speed. |
 | [`emitter_flow`](#emitter_flow) | Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given pressure. |
 | [`pressure_demand`](#pressure_demand) | Tells you how much water a node can give when the pressure is low. |
+| `controls_apply_time` | Checks the simple controls and the rules at a time and changes the open state and settings of links. See docs/expansion/x30-pumps-and-valves-in-the-solv.md. |
+| `controls_apply_pressure` | Checks the simple controls and the rules against junction heads and changes links. |
+| `controls_apply_rules` | Checks the rules against heads and time and changes links. |
 | [`tank_area`](#tank_area) | Tells you the floor area of a round tank. |
 | [`tank_volume`](#tank_volume) | Tells you how much water a round tank holds at a given level. |
 | [`tank_step`](#tank_step) | Tells you the new water level of a tank after some time at a given inflow. |
