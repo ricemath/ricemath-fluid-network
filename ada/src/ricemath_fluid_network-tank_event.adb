@@ -45,43 +45,32 @@ is
          return Overflow;
    end Event_Time;
 
+   --  Event time between two volume results, the first failure wins.
+   function Between
+     (Now, Fin : Scalar_Result; Inflow : Real) return Event_Result
+   is (if Now.Kind /= Errors.Success
+       then Failure (Now)
+       elsif Fin.Kind /= Errors.Success
+       then Failure (Fin)
+       else Event_Time (Fin.Value - Now.Value, Inflow));
+
    function Tank_Event_Time_Lin
      (Item : Tank; Level, Target, Inflow : Real) return Event_Result
-   is
-      Now : constant Scalar_Result := Ops.Tank_Volume (Item, Level);
-      Fin : Scalar_Result;
-   begin
-      if Now.Kind /= Errors.Success then
-         return Failure (Now);
-      end if;
-      Fin := Ops.Tank_Volume (Item, Target);
-      if Fin.Kind /= Errors.Success then
-         return Failure (Fin);
-      end if;
-      return Event_Time (Fin.Value - Now.Value, Inflow);
-   exception
-      when Constraint_Error =>
-         return Overflow;
-   end Tank_Event_Time_Lin;
+   is (Between
+         (Ops.Tank_Volume (Item, Level),
+          Ops.Tank_Volume (Item, Target),
+          Inflow));
 
    function Curve_Tank_Event_Time_Lin
      (Item : Curve; Level, Target, Inflow : Real) return Event_Result
    is
       Shape : constant Ops.Curve (Item'Range) := Ops.Curve (Item);
-      Now   : constant Scalar_Result := Ops.Curve_Tank_Volume (Shape, Level);
-      Fin   : Scalar_Result;
    begin
-      if Now.Kind /= Errors.Success then
-         return Failure (Now);
-      end if;
-      Fin := Ops.Curve_Tank_Volume (Shape, Target);
-      if Fin.Kind /= Errors.Success then
-         return Failure (Fin);
-      end if;
-      return Event_Time (Fin.Value - Now.Value, Inflow);
-   exception
-      when Constraint_Error =>
-         return Overflow;
+      return
+        Between
+          (Ops.Curve_Tank_Volume (Shape, Level),
+           Ops.Curve_Tank_Volume (Shape, Target),
+           Inflow);
    end Curve_Tank_Event_Time_Lin;
 
    function Event_Step (Dt : Real; Item : Event) return Scalar_Result is
