@@ -27,7 +27,10 @@ fn bulk_decay_halves_at_half_life() {
 #[test]
 fn wall_rate_limits() {
     // Equal rates give kf / r; a very fast transfer gives 2 kw / r.
-    assert!(close(wall_rate_first_order(2e-6, 2e-6, 0.05).unwrap(), 4e-5));
+    assert!(close(
+        wall_rate_first_order(2e-6, 2e-6, 0.05).unwrap(),
+        4e-5
+    ));
     assert!(close(
         wall_rate_first_order(1.0, 1e12, 0.5).unwrap(),
         4.0 * (1.0 / (1.0 + 1e-12)),
@@ -39,9 +42,15 @@ fn wall_rate_limits() {
 #[test]
 fn node_mix_is_flow_weighted_mean() {
     assert!(close(node_mix(&[1.0, 3.0], &[10.0, 20.0]).unwrap(), 17.5));
-    assert!(close(node_mix(&[0.2, 0.3, 0.5], &[1.0, 2.0, 3.0]).unwrap(), 2.3));
+    assert!(close(
+        node_mix(&[0.2, 0.3, 0.5], &[1.0, 2.0, 3.0]).unwrap(),
+        2.3
+    ));
     assert_eq!(node_mix(&[0.0, 2.0], &[99.0, 4.0]), Ok(4.0));
-    assert!(matches!(node_mix(&[0.0, 0.0], &[1.0, 2.0]), Err(Error::InvalidInput { .. })));
+    assert!(matches!(
+        node_mix(&[0.0, 0.0], &[1.0, 2.0]),
+        Err(Error::InvalidInput { .. })
+    ));
     assert!(node_mix(&[1.0], &[1.0, 2.0]).is_err());
     assert!(node_mix::<f64>(&[], &[]).is_err());
     assert!(node_mix(&[-1.0, 2.0], &[1.0, 2.0]).is_err());
@@ -55,8 +64,14 @@ fn pipe_step_arrives_at_travel_time() {
     // At the travel time the front is at the outlet: C_new exp(-k T) = C_new / 2.
     assert!(close(pipe_step_outlet_lag(0.0, 4.0, k, t, t).unwrap(), 2.0));
     assert_eq!(pipe_step_outlet_lag(0.0, 4.0, k, t, t * 0.999), Ok(0.0));
-    assert!(close(pipe_step_outlet_lag(3.0, 4.0, k, t, t / 2.0).unwrap(), 3.0 * 0.5_f64.sqrt()));
-    assert!(close(pipe_step_outlet_lag(0.0, 4.0, k, t, 5.0 * t).unwrap(), 2.0));
+    assert!(close(
+        pipe_step_outlet_lag(3.0, 4.0, k, t, t / 2.0).unwrap(),
+        3.0 * 0.5_f64.sqrt()
+    ));
+    assert!(close(
+        pipe_step_outlet_lag(0.0, 4.0, k, t, 5.0 * t).unwrap(),
+        2.0
+    ));
     assert!(pipe_step_outlet_lag(0.0, 1.0, 0.0, 0.0, 1.0).is_err());
     assert!(pipe_travel_time(1.0, 1.0, 0.0).is_err());
 }
@@ -94,9 +109,15 @@ fn fifo_and_lifo_draw_oldest_and_newest() {
     let v = [1.0, 2.0, 1.0];
     let c = [2.0, 4.0, 8.0];
     assert!(close(tank_fifo_outflow(&v, &c, 0.5).unwrap(), 2.0));
-    assert!(close(tank_fifo_outflow(&v, &c, 2.0).unwrap(), (2.0 + 4.0) / 2.0));
+    assert!(close(
+        tank_fifo_outflow(&v, &c, 2.0).unwrap(),
+        (2.0 + 4.0) / 2.0
+    ));
     assert!(close(tank_lifo_outflow(&v, &c, 0.5).unwrap(), 8.0));
-    assert!(close(tank_lifo_outflow(&v, &c, 2.0).unwrap(), (8.0 + 4.0) / 2.0));
+    assert!(close(
+        tank_lifo_outflow(&v, &c, 2.0).unwrap(),
+        (8.0 + 4.0) / 2.0
+    ));
     assert!(close(tank_fifo_outflow(&v, &c, 4.0).unwrap(), 18.0 / 4.0));
     assert!(close(tank_lifo_outflow(&v, &c, 4.0).unwrap(), 18.0 / 4.0));
     assert!(tank_fifo_outflow(&v, &c, 4.5).is_err());

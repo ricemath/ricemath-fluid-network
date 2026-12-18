@@ -210,7 +210,7 @@ pub fn tank_cmix_step<T: Float>(
 }
 
 /// Mean concentration of `take` m^3 drawn from segments in the given order.
-fn draw<'a, T: Float>(
+fn draw<'a, T: Float + 'a>(
     segs: impl Iterator<Item = (&'a T, &'a T)>,
     take: T,
 ) -> Result<T, Error> {
@@ -250,11 +250,7 @@ fn draw<'a, T: Float>(
 ///
 /// # See also
 /// [`tank_lifo_outflow`], [`tank_cmix_step`].
-pub fn tank_fifo_outflow<T: Float>(
-    volumes: &[T],
-    concs: &[T],
-    out_volume: T,
-) -> Result<T, Error> {
+pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {
         return Err(invalid("volumes", "length differs from concs"));
     }
@@ -273,16 +269,12 @@ pub fn tank_fifo_outflow<T: Float>(
 /// # Examples
 /// ```
 /// use ricemath_fluid_network::quality::tank_lifo_outflow;
-/// assert_eq!(tank_lifo_outflow(&[1.0_f64, 1.0], &[2.0, 4.0], 1.5), Ok(14.0 / 3.0));
+/// assert_eq!(tank_lifo_outflow(&[1.0_f64, 1.0], &[2.0, 4.0], 1.5), Ok(10.0 / 3.0));
 /// ```
 ///
 /// # See also
 /// [`tank_fifo_outflow`], [`tank_cmix_step`].
-pub fn tank_lifo_outflow<T: Float>(
-    volumes: &[T],
-    concs: &[T],
-    out_volume: T,
-) -> Result<T, Error> {
+pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {
         return Err(invalid("volumes", "length differs from concs"));
     }
