@@ -135,6 +135,9 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 | `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS` | q, length, diameter, c | [HAZEN_WILLIAMS_LOSS](#hazen_williams_loss) |
 | `FLUIDNETWORK.INP_COUNTS` | text | [INP_COUNTS](#inp_counts) |
 | `FLUIDNETWORK.INP_READ` | text, tables | [INP_READ](#inp_read) |
+| `FLUIDNETWORK.INP_LENGTH_FACTOR` | units | [INP_LENGTH_FACTOR](#inp_length_factor) |
+| `FLUIDNETWORK.INP_DIAMETER_FACTOR` | units | [INP_DIAMETER_FACTOR](#inp_diameter_factor) |
+| `FLUIDNETWORK.INP_TIMES_READ` | text | [INP_TIMES_READ](#inp_times_read) |
 | `FLUIDNETWORK.FLOW_UNIT_FACTOR` | units | [FLOW_UNIT_FACTOR](#flow_unit_factor) |
 | `FLUIDNETWORK.MANNING_LOSS` | q, length, diameter, n | [MANNING_LOSS](#manning_loss) |
 | `FLUIDNETWORK.MINOR_LOSS` | q, diameter, k | [MINOR_LOSS](#minor_loss) |
@@ -464,6 +467,42 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
   This page shows no printed result for this function. The formula above is the one to type.
 
 - **Method:** It scans the lines of the core sections and counts the data lines.
+
+### `INP_LENGTH_FACTOR`
+
+- **In plain words:** Gives the factor that converts the lengths of an `.inp` file to metres.
+
+- **Call:** `=FLUIDNETWORK.INP_LENGTH_FACTOR(units)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `INP_DIAMETER_FACTOR`
+
+- **In plain words:** Gives the factor that converts the pipe diameters of an `.inp` file to metres.
+
+- **Call:** `=FLUIDNETWORK.INP_DIAMETER_FACTOR(units)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `INP_TIMES_READ`
+
+- **In plain words:** Reads the times section of a network file: duration, hydraulic step and pattern step, in seconds.
+
+- **Call:** `=FLUIDNETWORK.INP_TIMES_READ(text)`
+- **Result:** A row of three values that spills into the cells to the right.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
 
 ### `INP_READ`
 
