@@ -144,6 +144,9 @@ Words to know:
 | [`inp_curve_read`](#inp_curve_read) | Reads the points of one curve from the text of a network file. |
 | [`inp_pump_read`](#inp_pump_read) | Reads one pump of the PUMPS section by position. |
 | [`inp_valve_read`](#inp_valve_read) | Reads one valve of the VALVES section by position. |
+| [`hazen_williams_loss_rhw`](#hazen_williams_loss_rhw) | Tells you the head loss of a pipe with the rounded Hazen-Williams form. |
+| [`darcy_weisbach_loss_cw`](#darcy_weisbach_loss_cw) | Tells you the head loss of a pipe with Darcy-Weisbach and Colebrook-White. |
+| [`sparse_pcg_solve`](#sparse_pcg_solve) | Solves a sparse symmetric positive definite system with conjugate gradients. |
 | [`work_len`](#work_len) | Tells you how many values the work buffer of a network solve must hold. |
 | [`check_slices`](#check_slices) | Checks that your buffers have the right sizes for a network solve. |
 
@@ -1042,6 +1045,27 @@ printf "%s\n", inp_valve_read("[VALVES]\nV1 A B 300 PRV 20 0\n", 0)->{id};
 ```text
 V1
 ```
+
+### `hazen_williams_loss_rhw`
+
+- **In plain words:** Tells you the head loss of a pipe with the rounded Hazen-Williams form, h = 10.67 L |q|^1.852 / (C^1.852 d^4.87).
+- **Call:** `hazen_williams_loss_rhw($q, $length, $diameter, $c)`. For single precision, call `hazen_williams_loss_rhw_f32` with the same arguments.
+- **Result:** a pair [h, dh/dq]: the head loss in m (it has the sign of the flow) and its slope.
+- **Errors:** InvalidInput for inputs outside the domains (length, diameter and c more than 0); NoValue for a nonfinite result.
+
+### `darcy_weisbach_loss_cw`
+
+- **In plain words:** Tells you the head loss of a pipe with the Darcy-Weisbach law and the Colebrook-White friction factor.
+- **Call:** `darcy_weisbach_loss_cw($q, $length, $diameter, $roughness, $viscosity)`. For single precision, call `darcy_weisbach_loss_cw_f32` with the same arguments.
+- **Result:** a pair [h, dh/dq]: the head loss in m and its slope. The flow is laminar below Reynolds number 2000, blended up to 4000, and Colebrook-White above.
+- **Errors:** InvalidInput, NoConvergence, NoValue.
+
+### `sparse_pcg_solve`
+
+- **In plain words:** Solves A x = b for a symmetric positive definite sparse matrix with Jacobi-preconditioned conjugate gradients.
+- **Call:** `sparse_pcg_solve($row_ptr, $col, $val, $b, $x, $tol, $max_iter)`. For single precision, call `sparse_pcg_solve_f32` with the same arguments. The array reference `x` holds the start values and, after a successful call, the solution.
+- **Result:** the number of iterations done.
+- **Errors:** InvalidInput, NoConvergence.
 
 ### `inp_read`
 
