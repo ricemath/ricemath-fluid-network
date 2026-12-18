@@ -8,3 +8,4 @@
 - 2026-12-18T06:43:21Z launcher: no commit for 60 s; 483 s elapsed. Files changed so far: docs/worker-notes/demand-a77f6a9de446429ebd52de7b0a40db4f.md, python/pyrmathfluidnetwork/__init__.py, python/pyrmathfluidnetwork/_inp_sections.py, python/tests/test_inp_sections.py.
 - 2026-12-18T06:44:21Z launcher: no commit for 60 s; 543 s elapsed. Files changed so far: docs/worker-notes/demand-a77f6a9de446429ebd52de7b0a40db4f.md, python/pyrmathfluidnetwork/__init__.py, python/pyrmathfluidnetwork/_inp_sections.py, python/tests/test_inp_sections.py.
 - 2026-12-18T06:45:21Z launcher: no commit for 60 s; 603 s elapsed. Files changed so far: docs/worker-notes/demand-a77f6a9de446429ebd52de7b0a40db4f.md, python/pyrmathfluidnetwork/__init__.py, python/pyrmathfluidnetwork/_inp_sections.py, python/tests/test_inp_sections.py.
+Done: ctypes wrappers + tests, gate GREEN. pyo3 module wraps only scalar-float functions (no inp_read, flow_unit_factor), so none added.
