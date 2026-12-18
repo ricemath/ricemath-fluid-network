@@ -6,19 +6,13 @@ import (
 	"strings"
 )
 
-// Layout rules are those of inp.go: ';' starts a comment, fields split at spaces and tabs,
-// section names are not case sensitive and [END] ends the file. Unit definitions: 1 inch =
-// 25.4 mm and 1 ft = 0.3048 m, both exact.
-
-func inpWords(data string) []string {
-	return strings.FieldsFunc(data, func(r rune) bool { return r == ' ' || r == '\t' })
-}
+// Layout rules are those of inp.go. Unit definitions: 1 inch = 25.4 mm and 1 ft = 0.3048 m, exact.
 
 // inpRows calls row(line, words) for each data line of the section name.
 func inpRows(text, name string, row func(int, []string) error) error {
 	inside := false
 	for i, raw := range strings.Split(text, "\n") {
-		data, _, _ := strings.Cut(strings.TrimSuffix(raw, "\r"), ";")
+		data, _, _ := strings.Cut(raw, ";")
 		data = strings.Trim(data, " \t\r")
 		if data == "" {
 			continue
@@ -33,7 +27,8 @@ func inpRows(text, name string, row func(int, []string) error) error {
 			}
 			inside = inpEqual(head, name)
 		} else if inside {
-			if err := row(i+1, inpWords(data)); err != nil {
+			words := strings.FieldsFunc(data, func(r rune) bool { return r == ' ' || r == '\t' })
+			if err := row(i+1, words); err != nil {
 				return err
 			}
 		}
@@ -58,23 +53,34 @@ func inpNumAt[T Float](words []string, i, line int) (T, error) {
 	return inpNumber[T](w, line)
 }
 
-// InpPatternRead reads the multipliers of the pattern id from [PATTERNS] into out and returns their
-// count. A pattern may span several lines; values join in file order. An absent id gives 0.
-// Errors: ParseError for a bad number or a line with only an id; InvalidInputError named out when out is too short.
+// inpNth runs parse on the row at zero-based index of section name.
+func inpNth(text, name string, index int, parse func(int, []string) error) error {
+	seen := 0
+	return inpRows(text, name, func(line int, words []string) error {
+		seen++
+		if seen != index+1 {
+			return nil
+		}
+		return parse(line, words)
+	})
+}
+
+// InpPatternRead reads the multipliers of pattern id from [PATTERNS] into out and returns their count
+// (0 when absent). Lines of one pattern join in file order. Errors: ParseError; InvalidInputError named out when too short.
 func InpPatternRead[T Float](text, id string, out []T) (int, error) {
 	count := 0
 	err := inpRows(text, "PATTERNS", func(line int, words []string) error {
-		if len(words) == 0 || words[0] != id {
+		if words[0] != id {
 			return nil
 		}
 		if len(words) == 1 {
 			return inpParse(line, "too few fields")
 		}
-		for i := range words[1:] {
+		for i := 1; i < len(words); i++ {
 			if count >= len(out) {
 				return &InvalidInputError{"out", "too short"}
 			}
-			v, err := inpNumAt[T](words, i+1, line)
+			v, err := inpNumAt[T](words, i, line)
 			if err != nil {
 				return err
 			}
@@ -86,13 +92,12 @@ func InpPatternRead[T Float](text, id string, out []T) (int, error) {
 	return count, err
 }
 
-// InpCurveRead reads the (x, y) points of the curve id from [CURVES] into out and returns their
-// count. Units stay those of the file. An absent id gives 0.
-// Errors: ParseError for a bad number or too few fields; InvalidInputError named out when out is too short.
+// InpCurveRead reads the (x, y) points of curve id from [CURVES] into out and returns their count
+// (0 when absent). Errors: ParseError; InvalidInputError named out when too short.
 func InpCurveRead[T Float](text, id string, out [][2]T) (int, error) {
 	count := 0
 	err := inpRows(text, "CURVES", func(line int, words []string) error {
-		if len(words) == 0 || words[0] != id {
+		if words[0] != id {
 			return nil
 		}
 		x, err := inpNumAt[T](words, 1, line)
@@ -113,8 +118,7 @@ func InpCurveRead[T Float](text, id string, out [][2]T) (int, error) {
 	return count, err
 }
 
-// InpPump is one row of [PUMPS]: id node1 node2 [HEAD curve] [POWER p] [SPEED s].
-// Speed is 1 when missing; HasCurve and HasPower tell whether Curve and Power were given.
+// InpPump is one row of [PUMPS]: id node1 node2 [HEAD curve] [POWER p] [SPEED s]. Speed is 1 when missing.
 type InpPump[T Float] struct {
 	ID, Node1, Node2 string
 	Curve            string
@@ -124,27 +128,19 @@ type InpPump[T Float] struct {
 	Speed            T
 }
 
-// InpPumpRead reads the pump at zero-based index of [PUMPS]; it returns nil when there are fewer pumps.
-// Keywords are not case sensitive. Errors: ParseError for too few fields, a keyword without a value,
-// an unknown keyword or a bad number.
+// InpPumpRead reads the pump at zero-based index; nil when there are fewer pumps. Keywords are not case
+// sensitive. Errors: ParseError for too few fields, an unknown keyword or a bad number.
 func InpPumpRead[T Float](text string, index int) (*InpPump[T], error) {
-	seen := 0
 	var found *InpPump[T]
-	err := inpRows(text, "PUMPS", func(line int, words []string) error {
-		seen++
-		if seen != index+1 {
-			return nil
-		}
+	err := inpNth(text, "PUMPS", index, func(line int, words []string) error {
 		if len(words) < 3 {
 			return inpParse(line, "too few fields")
 		}
 		p := InpPump[T]{ID: words[0], Node1: words[1], Node2: words[2], Speed: 1}
 		for i := 3; i < len(words); i += 2 {
 			value, err := inpWordAt(words, i+1, line)
-			if err != nil {
-				return err
-			}
 			switch {
+			case err != nil:
 			case inpEqual(words[i], "HEAD"):
 				p.Curve, p.HasCurve = value, true
 			case inpEqual(words[i], "POWER"):
@@ -165,10 +161,10 @@ func InpPumpRead[T Float](text string, index int) (*InpPump[T], error) {
 	return found, err
 }
 
-// ValveKind is the type of a valve in [VALVES].
+// ValveKind is the type of a valve in [VALVES], in the order of the Rust variants.
 type ValveKind int
 
-// Valve types in the same order as the Rust variants.
+// Valve types.
 const (
 	ValvePRV ValveKind = iota
 	ValvePSV
@@ -187,17 +183,11 @@ type InpValve[T Float] struct {
 	MinorLoss        T
 }
 
-// InpValveRead reads the valve at zero-based index of [VALVES]; it returns nil when there are fewer
-// valves. The type is PRV, PSV, PBV, FCV, TCV or GPV (not case sensitive); a GPV setting is a number.
+// InpValveRead reads the valve at zero-based index; nil when there are fewer valves.
 // Errors: ParseError for too few fields, a bad number or an unknown type.
 func InpValveRead[T Float](text string, index int) (*InpValve[T], error) {
-	seen := 0
 	var found *InpValve[T]
-	err := inpRows(text, "VALVES", func(line int, words []string) error {
-		seen++
-		if seen != index+1 {
-			return nil
-		}
+	err := inpNth(text, "VALVES", index, func(line int, words []string) error {
 		if len(words) < 3 {
 			return inpParse(line, "too few fields")
 		}
@@ -237,56 +227,43 @@ func inpClockSeconds(words []string, line int) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	bad := inpParse(line, "bad number")
-	parse := func(s string) (float64, error) {
-		v, e := strconv.ParseFloat(s, 64)
-		if e != nil || strings.Trim(s, "0123456789+-.eE") != "" {
-			return 0, bad
-		}
-		return v, nil
-	}
-	total := 0.0
-	if strings.Contains(first, ":") {
-		scale := 3600.0
-		for _, part := range strings.Split(first, ":") {
-			v, e := parse(part)
-			if e != nil {
-				return 0, e
-			}
-			total += v * scale
-			scale /= 60
-		}
-	} else {
+	total, scale := 0.0, 3600.0
+	parts := strings.Split(first, ":")
+	if len(parts) == 1 {
 		unit := "HOURS"
 		if len(words) > 1 {
 			unit = words[1]
 		}
-		codes := []string{"SEC", "SECONDS", "MIN", "MINUTES", "HOURS", "DAYS"}
-		i := slices.IndexFunc(codes, func(s string) bool { return inpEqual(unit, s) })
+		units := []string{"SEC", "SECONDS", "MIN", "MINUTES", "HOURS", "DAYS"}
+		i := slices.IndexFunc(units, func(s string) bool { return inpEqual(unit, s) })
 		if i < 0 {
 			return 0, inpParse(line, "unknown time unit")
 		}
-		v, e := parse(first)
-		if e != nil {
-			return 0, e
+		scale = []float64{1, 1, 60, 60, 3600, 86400}[i]
+	}
+	for _, part := range parts {
+		v, e := strconv.ParseFloat(part, 64)
+		if e != nil || strings.Trim(part, "0123456789+-.eE") != "" {
+			return 0, inpParse(line, "bad number")
 		}
-		total = v * []float64{1, 1, 60, 60, 3600, 86400}[i]
+		total += v * scale
+		scale /= 60
 	}
 	if !isFinite(total) || total < 0 {
-		return 0, bad
+		return 0, inpParse(line, "bad number")
 	}
 	return total, nil
 }
 
 // InpTimesRead reads Duration, Hydraulic Timestep and Pattern Timestep of [TIMES] in seconds
-// (defaults 0, 3600, 3600). A value is H:MM, H:MM:SS, or a number with a unit (SEC, MIN, HOURS,
-// DAYS; hours when no unit). Errors: ParseError for a bad number, an unknown unit or a missing value.
+// (defaults 0, 3600, 3600). A value is H:MM, H:MM:SS, or a number with a unit (SEC, MIN, HOURS, DAYS;
+// hours when none). Errors: ParseError for a bad number, an unknown unit or a missing value.
 func InpTimesRead[T Float](text string) (InpTimes[T], error) {
 	out := [3]float64{0, 3600, 3600}
 	err := inpRows(text, "TIMES", func(line int, words []string) error {
 		slot, rest := 0, 1
 		switch {
-		case len(words) > 0 && inpEqual(words[0], "DURATION"):
+		case inpEqual(words[0], "DURATION"):
 		case len(words) > 1 && inpEqual(words[1], "TIMESTEP") && inpEqual(words[0], "HYDRAULIC"):
 			slot, rest = 1, 2
 		case len(words) > 1 && inpEqual(words[1], "TIMESTEP") && inpEqual(words[0], "PATTERN"):
@@ -303,11 +280,9 @@ func InpTimesRead[T Float](text string) (InpTimes[T], error) {
 	return InpTimes[T]{T(out[0]), T(out[1]), T(out[2])}, err
 }
 
-func inpIsUS(units FlowUnits) bool { return units >= CFS && units <= AFD }
-
-// InpLengthFactor returns metres per file length unit: ft for CFS, GPM, MGD, IMGD, AFD; m otherwise.
+// InpLengthFactor returns metres per file length unit: ft for the US flow units, m otherwise.
 func InpLengthFactor[T Float](units FlowUnits) T {
-	if inpIsUS(units) {
+	if units >= CFS && units <= AFD {
 		return T(0.3048)
 	}
 	return 1
@@ -315,15 +290,15 @@ func InpLengthFactor[T Float](units FlowUnits) T {
 
 // InpDiameterFactor returns metres per file pipe diameter unit: inch for the US flow units, mm otherwise.
 func InpDiameterFactor[T Float](units FlowUnits) T {
-	if inpIsUS(units) {
+	if units >= CFS && units <= AFD {
 		return T(0.0254)
 	}
 	return T(0.001)
 }
 
 // InpConvertSI converts a read network to SI in place: lengths and heads to m, pipe diameters to m,
-// junction demands to m³/s. Roughness and minor loss stay as written. A second call converts again.
-// Errors: NoValueError when a converted value is not finite in T; the tables may be partly converted.
+// junction demands to m³/s. Roughness and minor loss stay. Errors: NoValueError when a converted
+// value is not finite in T; the tables may be partly converted.
 func InpConvertSI[T Float](units FlowUnits, t *InpTables[T]) error {
 	length, dia, flow := InpLengthFactor[T](units), InpDiameterFactor[T](units), FlowUnitFactor[T](units)
 	var err error
@@ -361,30 +336,23 @@ func inpFormat[T Float](v T) string {
 	return s
 }
 
-func inpWritable[T Float](t *InpTables[T]) bool {
-	if len(t.JunctionIDs) != len(t.Junctions) || len(t.ReservoirIDs) != len(t.Reservoirs) ||
-		len(t.TankIDs) != len(t.Tanks) || len(t.PipeIDs) != len(t.Pipes) {
-		return false
-	}
-	for _, id := range slices.Concat(t.JunctionIDs, t.ReservoirIDs, t.TankIDs, t.PipeIDs) {
-		if id == "" || strings.ContainsAny(id, " \t;[\r\n") {
-			return false
-		}
-	}
-	return true
-}
-
-// InpWrite writes the six core sections as text into out and returns the byte count. Values keep their
-// units and use the shortest decimal that reads back to the same value, so InpRead of the output gives
-// the same tables and options. Tank curves, patterns, pump and valve rows are not written. Ids must not
-// contain spaces, tabs, ';' or '['. Errors: InvalidInputError named tables for unequal slice lengths, a
-// pipe node index out of range or an unreadable id; named options for unknown options; named out when out is too short.
+// InpWrite writes the six core sections into out and returns the byte count. Values use the shortest
+// decimal that reads back to the same value, so InpRead of the output gives the same tables and options.
+// Patterns, curves, pump and valve rows are not written. Errors: InvalidInputError named tables for
+// unequal slice lengths, a pipe node index out of range or an id with space, tab, ';' or '[';
+// named options for unknown options; named out when out is too short.
 func InpWrite[T Float](o InpOptions, t *InpTables[T], out []byte) (int, error) {
 	bad := &InvalidInputError{"tables", "incorrect slice"}
-	if !inpWritable(t) {
+	if len(t.JunctionIDs) != len(t.Junctions) || len(t.ReservoirIDs) != len(t.Reservoirs) ||
+		len(t.TankIDs) != len(t.Tanks) || len(t.PipeIDs) != len(t.Pipes) {
 		return 0, bad
 	}
 	nodes := slices.Concat(t.JunctionIDs, t.ReservoirIDs, t.TankIDs)
+	for _, id := range slices.Concat(nodes, t.PipeIDs) {
+		if id == "" || strings.ContainsAny(id, " \t;[\r\n") {
+			return 0, bad
+		}
+	}
 	units := []string{"CFS", "GPM", "MGD", "IMGD", "AFD", "LPS", "LPM", "MLD", "CMH", "CMD"}
 	formulas := []string{"H-W", "D-W", "C-M"}
 	if o.Units < 0 || int(o.Units) >= len(units) || o.Headloss < 0 || int(o.Headloss) >= len(formulas) {
@@ -409,10 +377,7 @@ func InpWrite[T Float](o InpOptions, t *InpTables[T], out []byte) (int, error) {
 		if p.Start < 0 || p.Start >= len(nodes) || p.End < 0 || p.End >= len(nodes) {
 			return 0, bad
 		}
-		status := "CLOSED"
-		if p.Open {
-			status = "OPEN"
-		}
+		status := map[bool]string{true: "OPEN", false: "CLOSED"}[p.Open]
 		line(t.PipeIDs[i], nodes[p.Start], nodes[p.End], inpFormat(p.Length), inpFormat(p.Diameter), inpFormat(p.Roughness), inpFormat(p.MinorLoss), status)
 	}
 	line("[OPTIONS]")
