@@ -183,7 +183,7 @@ int32_t rm_fluidnetwork_inp_times_read_f32(const uint8_t *text, size_t text_len,
 int32_t rm_fluidnetwork_inp_length_factor_f32(int32_t units, float *out, RmFluidnetworkErrorDetail *detail);
 /* Pipe diameter factor in m per file diameter unit; flow unit codes 0 through 9. */ int32_t rm_fluidnetwork_inp_diameter_factor(int32_t units, double *out, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_inp_diameter_factor_f32(int32_t units, float *out, RmFluidnetworkErrorDetail *detail);
-/* Convert whole tables to SI in place; scratch is as for inp_read. */ int32_t rm_fluidnetwork_inp_convert_si(int32_t units, RmInpTables tables, RmFluidnetworkErrorDetail *detail);
+/* Convert whole tables to SI in place; scratch is as for `inp_read`. */ int32_t rm_fluidnetwork_inp_convert_si(int32_t units, RmInpTables tables, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_inp_convert_si_f32(int32_t units, RmInpTables_f32 tables, RmFluidnetworkErrorDetail *detail);
 /* Write the six core sections as text; `written` gets the byte count. */ int32_t rm_fluidnetwork_inp_write(RmInpOptions options, RmInpTables tables, uint8_t *out, size_t out_len, size_t *written, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_inp_write_f32(RmInpOptions options, RmInpTables_f32 tables, uint8_t *out, size_t out_len, size_t *written, RmFluidnetworkErrorDetail *detail);
