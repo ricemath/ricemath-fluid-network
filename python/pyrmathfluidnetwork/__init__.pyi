@@ -67,6 +67,42 @@ curve_tank_fill_time_f32 = curve_tank_fill_time
 curve_tank_step_f32 = curve_tank_step
 eps_run_f32 = eps_run
 
+def bulk_decay(c0: float, k: float, time: float) -> float: ...
+def wall_rate_first_order(kw: float, kf: float, radius: float) -> float: ...
+def node_mix(flows: Sequence[float], concs: Sequence[float]) -> float: ...
+def pipe_travel_time(length: float, diameter: float, flow: float) -> float: ...
+def pipe_step_outlet_lag(
+    c_old: float, c_new: float, k: float, travel_time: float, time: float
+) -> float: ...
+def tank_cmix_step(
+    volume: float, conc: float, c_in: float, inflow: float, outflow: float, dt: float
+) -> float: ...
+def tank_fifo_outflow(
+    volumes: Sequence[float], concs: Sequence[float], out_volume: float
+) -> float: ...
+def tank_lifo_outflow(
+    volumes: Sequence[float], concs: Sequence[float], out_volume: float
+) -> float: ...
+def tank_event_time_lin(
+    tank: object, level: float, target: float, inflow: float
+) -> tuple[float, float]: ...
+def curve_tank_event_time_lin(
+    curve: Curve, level: float, target: float, inflow: float
+) -> tuple[float, float]: ...
+def event_step(dt: float, event: float, has_event: int) -> float: ...
+
+bulk_decay_f32 = bulk_decay
+wall_rate_first_order_f32 = wall_rate_first_order
+node_mix_f32 = node_mix
+pipe_travel_time_f32 = pipe_travel_time
+pipe_step_outlet_lag_f32 = pipe_step_outlet_lag
+tank_cmix_step_f32 = tank_cmix_step
+tank_fifo_outflow_f32 = tank_fifo_outflow
+tank_lifo_outflow_f32 = tank_lifo_outflow
+tank_event_time_lin_f32 = tank_event_time_lin
+curve_tank_event_time_lin_f32 = curve_tank_event_time_lin
+event_step_f32 = event_step
+
 def controls_apply_time(
     elevations: Sequence[float],
     fixed: Sequence[float],

@@ -131,6 +131,17 @@ eps_run i EpsModel Options EpsBuffers EpsResults *FluidnetworkErrorDetail
 controls_apply_time i *d z *d z *d z *d z d i d *d z Slice_u8 *z *FluidnetworkErrorDetail
 controls_apply_pressure i *d z *d z *d z *d z *d z *d z Slice_u8 *z *FluidnetworkErrorDetail
 controls_apply_rules i *d z *d z *d z *d z *d z d *d *d z Slice_u8 *z *FluidnetworkErrorDetail
+bulk_decay i d d d *d *FluidnetworkErrorDetail
+wall_rate_first_order i d d d *d *FluidnetworkErrorDetail
+node_mix i *d *d z *d *FluidnetworkErrorDetail
+pipe_travel_time i d d d *d *FluidnetworkErrorDetail
+pipe_step_outlet_lag i d d d d d *d *FluidnetworkErrorDetail
+tank_cmix_step i d d d d d d *d *FluidnetworkErrorDetail
+tank_fifo_outflow i *d *d z d *d *FluidnetworkErrorDetail
+tank_lifo_outflow i *d *d z d *d *FluidnetworkErrorDetail
+tank_event_time_lin i *Tank d d d *2:d *FluidnetworkErrorDetail
+curve_tank_event_time_lin i *2:d z d d d *2:d *FluidnetworkErrorDetail
+event_step i d d i *d *FluidnetworkErrorDetail
 error_kind i i
 error_kind_name s i
 version s
