@@ -11,7 +11,7 @@ from ._native import LIB, TYPES, ctype
 SCRATCH_BYTES = 4096
 
 
-def _array(values: Sequence[float], suffix: str) -> Any:
+def _array(values: Sequence[float], suffix: str) -> ct.Array[Any]:
     element: Any = ctype("d", suffix)
     return (element * len(values))(*values)
 
@@ -31,7 +31,7 @@ def _build(name: str, suffix: str) -> Callable[..., Any]:
         fixed: Sequence[float],
         simple: Sequence[float],
         rules: Sequence[float],
-        *extra: Any,
+        *extra: float | Sequence[float],
     ) -> tuple[bool, list[float]]:
         """Apply the controls; return (changed, new link states). Input lists are not changed."""
         values = _records(suffix, (elevations, fixed, simple, rules))
