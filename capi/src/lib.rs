@@ -803,7 +803,13 @@ unsafe fn load<'a, T: Float>(t: RmInpTables<T>, arena: &mut Arena<'a>) -> Result
         dst
     }}; }
     // SAFETY: nested id arrays are valid for their lengths.
-    let (ji, ri, ti, pi) = unsafe { (ids(t.junction_ids, arena)?, ids(t.reservoir_ids, arena)?, ids(t.tank_ids, arena)?, ids(t.pipe_ids, arena)?) };
+    let ji = unsafe { ids(t.junction_ids, arena) }?;
+    // SAFETY: nested id arrays are valid for their lengths.
+    let ri = unsafe { ids(t.reservoir_ids, arena) }?;
+    // SAFETY: nested id arrays are valid for their lengths.
+    let ti = unsafe { ids(t.tank_ids, arena) }?;
+    // SAFETY: nested id arrays are valid for their lengths.
+    let pi = unsafe { ids(t.pipe_ids, arena) }?;
     Ok(fluid::InpTables {
         junction_ids: ji, junctions: copy!(junctions, fluid::Junction { elevation: T::ZERO, demand: T::ZERO }, |b: &RmJunction<T>| Ok::<_, Error>(fluid::Junction { elevation: b.elevation, demand: b.demand })),
         reservoir_ids: ri, reservoirs: copy!(reservoirs, fluid::FixedHead { head: T::ZERO }, |b: &RmFixedHead<T>| Ok::<_, Error>(fluid::FixedHead { head: b.head })),
@@ -853,13 +859,13 @@ export!("Read TIMES in seconds.", rm_fluidnetwork_inp_times_read, rm_fluidnetwor
 });
 export!("Length factor in m per file length unit; flow unit codes 0 through 9.", rm_fluidnetwork_inp_length_factor, rm_fluidnetwork_inp_length_factor_f32, (units: code, out: out), Ok(sec::inp_length_factor(unit(units)?)));
 export!("Pipe diameter factor in m per file diameter unit; flow unit codes 0 through 9.", rm_fluidnetwork_inp_diameter_factor, rm_fluidnetwork_inp_diameter_factor_f32, (units: code, out: out), Ok(sec::inp_diameter_factor(unit(units)?)));
-export!("Convert whole tables to SI in place; scratch is as for inp_read.", rm_fluidnetwork_inp_convert_si, rm_fluidnetwork_inp_convert_si_f32, (units: code, tables: tables), {
+export!("Convert whole tables to SI in place; scratch is as for `inp_read`.", rm_fluidnetwork_inp_convert_si, rm_fluidnetwork_inp_convert_si_f32, (units: code, tables: tables), {
     // SAFETY: all nested pointers checked; caller arrays and scratch are valid and disjoint.
     unsafe { convert(units, tables) }
 });
 export!("Write the six core sections as text; `written` gets the byte count.", rm_fluidnetwork_inp_write, rm_fluidnetwork_inp_write_f32, (options: inp_options, tables: tables, out: bytes_out, out_len: size, written: count), {
-    // SAFETY: all nested pointers checked; caller arrays and scratch are valid and disjoint.
     let buf = borrow!(mut out, out_len);
+    // SAFETY: all nested pointers checked; caller arrays and scratch are valid and disjoint.
     unsafe { write(options, tables, buf) }
 });
 }
