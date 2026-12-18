@@ -31,7 +31,7 @@ is
       W     : Real_Array (0 .. 7) := [others => 0.0];
       W_Bad : Real_Array (0 .. 6) := [others => 0.0];
       It    : Natural;
-      Stat    : Error_Status;
+      Stat  : Errors.Error_Status;
       R, N  : Real;
    begin
       --  Given q, L, d, C, when RHW runs, then h = r |q|^n and dh/dq = n h / q.

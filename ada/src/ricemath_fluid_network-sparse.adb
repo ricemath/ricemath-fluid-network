@@ -1,21 +1,11 @@
+with Ricemath_Fluid_Network_Texts;
+
 package body Ricemath_Fluid_Network.Sparse
   with SPARK_Mode => Off
 is
+   use Ricemath_Fluid_Network_Texts;
    --  Float arithmetic keeps Rust order of the PCG loop.
    pragma Validity_Checks (Off);
-   Row_Ptr_Name   : aliased constant String := "row_ptr";
-   Col_Name       : aliased constant String := "col";
-   Val_Name       : aliased constant String := "val";
-   X_Name         : aliased constant String := "x";
-   Row_Ptr_Reason : aliased constant String :=
-     "n + 1 values, from 0, not decreasing";
-   Col_Reason     : aliased constant String :=
-     "row_ptr[n] columns, each below n";
-   Val_Reason     : aliased constant String :=
-     "row_ptr[n] finite values, positive diagonals";
-   X_Reason       : aliased constant String :=
-     "n finite values; work 4 n; tol > 0; max_iter >= 1";
-
    function Invalid
      (Name, Reason : not null Errors.Text_Access) return Errors.Error_Status;
    function Invalid
