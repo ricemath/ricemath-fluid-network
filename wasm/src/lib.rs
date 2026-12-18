@@ -19,7 +19,7 @@ const LIMIT: usize = 16_777_216;
 #[rustfmt::skip]
 macro_rules! catalogue { ($($name:ident => [$($params:expr),*];)*) => {
     /// Function numbers follow the existing C export declarations.
-    pub const FUNCTION_NAMES: [&CStr; 37] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
+    pub const FUNCTION_NAMES: [&CStr; 48] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
     const PARAMS: &[&[&[&str]]] = &[$(&[$($params),*],)*];
 }; }
 catalogue! {
@@ -60,6 +60,17 @@ catalogue! {
     controls_apply_time => [&["elevations"],&["fixed"],&["simple"],&["rules"],&["previous"],&["has_previous"],&["time"],&["links"]];
     controls_apply_pressure => [&["elevations"],&["fixed"],&["simple"],&["rules"],&["heads"],&["links"]];
     controls_apply_rules => [&["elevations"],&["fixed"],&["simple"],&["rules"],&["heads"],&["time"],&["links"]];
+    bulk_decay => [&["c0"],&["k"],&["time"],&["out"]];
+    wall_rate_first_order => [&["kw"],&["kf"],&["radius"],&["out"]];
+    node_mix => [&["flows"],&["concs"],&["out"]];
+    pipe_travel_time => [&["length"],&["diameter"],&["flow"],&["out"]];
+    pipe_step_outlet_lag => [&["c_old"],&["c_new"],&["k"],&["travel_time"],&["time"],&["out"]];
+    tank_cmix_step => [&["volume"],&["conc"],&["c_in"],&["inflow"],&["outflow"],&["dt"],&["out"]];
+    tank_fifo_outflow => [&["volumes"],&["concs"],&["out_volume"],&["out"]];
+    tank_lifo_outflow => [&["volumes"],&["concs"],&["out_volume"],&["out"]];
+    tank_event_time_lin => [&["tank","elevation","init_level","min_level","max_level","diameter"],&["level"],&["target"],&["inflow"],&["out"]];
+    curve_tank_event_time_lin => [&["curve"],&["curve_len"],&["level"],&["target"],&["inflow"],&["out"]];
+    event_step => [&["dt"],&["event"],&["has_event"],&["out"]];
 }
 #[rustfmt::skip]
 mod codec {
@@ -171,6 +182,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
 /// # Errors
 /// Returns protocol and core errors.
 #[rustfmt::skip]
+fn event_pair<T: Float>(v: Option<T>) -> [T; 2] { v.map_or([T::ZERO, T::ZERO], |t| [t, T::ONE]) }
 fn controls_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64>) -> Result<(), Fault> {
             let (elevations, fixed_heads, simple_raw, rules_raw) = (a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec(), a.size().and_then(|n| a.take(n))?.to_vec());
             let junctions: Vec<fluid::Junction<T>> = elevations.iter().map(|e| fluid::Junction { elevation: T::from_f64(*e), demand: T::ZERO }).collect();
@@ -270,6 +282,17 @@ pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
             fluid::eps_run(&model,&options,fluid::EpsBuffers { work:&mut work,junctions:&mut js,fixed:&mut fixed },fluid::EpsResults { heads:&mut heads,flows:&mut flows,levels:&mut levels })?;
             append(&mut result,heads); append(&mut result,flows); append(&mut result,levels);
         }
+        b"bulk_decay" => scalar!(fluid::quality::bulk_decay; c0, k, time),
+        b"wall_rate_first_order" => scalar!(fluid::quality::wall_rate_first_order; kw, kf, radius),
+        b"pipe_travel_time" => scalar!(fluid::quality::pipe_travel_time; length, diameter, flow),
+        b"pipe_step_outlet_lag" => scalar!(fluid::quality::pipe_step_outlet_lag; c_old, c_new, k, travel_time, time),
+        b"tank_cmix_step" => scalar!(fluid::quality::tank_cmix_step; volume, conc, c_in, inflow, outflow, dt),
+        b"node_mix" => { let flows = a.list::<T>()?; let concs = a.list::<T>()?; append(&mut result, [fluid::quality::node_mix(&flows, &concs)?]); }
+        b"tank_fifo_outflow" | b"tank_lifo_outflow" => { let volumes = a.list::<T>()?; let concs = a.list::<T>()?; let out = a.number::<T>()?;
+            append(&mut result, [if name.to_bytes() == b"tank_fifo_outflow" { fluid::quality::tank_fifo_outflow(&volumes, &concs, out)? } else { fluid::quality::tank_lifo_outflow(&volumes, &concs, out)? }]); }
+        b"tank_event_time_lin" => { let tank = tank(&mut a)?; let (level, target, inflow) = (a.number::<T>()?, a.number::<T>()?, a.number::<T>()?); append(&mut result, event_pair(fluid::tank_event::tank_event_time_lin(&tank, level, target, inflow)?)); }
+        b"curve_tank_event_time_lin" => { let curve = a.records(Reader::array::<T, 2>)?; let (level, target, inflow) = (a.number::<T>()?, a.number::<T>()?, a.number::<T>()?); append(&mut result, event_pair(fluid::tank_event::curve_tank_event_time_lin(&curve, level, target, inflow)?)); }
+        b"event_step" => { let (dt, event, has) = (a.number::<T>()?, a.number::<T>()?, a.size()?); if has > 1 { return Err(Fault::BadCall("invalid bool")); } append(&mut result, [fluid::tank_event::event_step(dt, (has == 1).then_some(event))?]); }
         b"controls_apply_time" | b"controls_apply_pressure" | b"controls_apply_rules" => controls_call::<T>(name.to_bytes(), &mut a, &mut result)?,
         _ => return Err(Fault::BadCall("unknown function")),
     } Ok(()) })();
@@ -341,7 +364,16 @@ mod tests {
         let tank=fluid::Tank { elevation:T::ZERO,init_level:T::ONE,min_level:T::ZERO,max_level:f(5.0),diameter:T::TWO }; let tv=[0.0,1.0,0.0,5.0,2.0];
         check::<T>("tank_area",&tv,vec![fluid::tank_area(&tank).unwrap().to_f64()]); check::<T>("tank_volume",&[tv.to_vec(),vec![2.0]].concat(),vec![fluid::tank_volume(&tank,T::TWO).unwrap().to_f64()]); check::<T>("tank_step",&[tv.to_vec(),vec![2.0,0.1,10.0]].concat(),vec![fluid::tank_step(&tank,T::TWO,f(0.1),f(10.0)).unwrap().to_f64()]); check::<T>("tank_fill_time",&[tv.to_vec(),vec![2.0,0.1]].concat(),vec![fluid::tank::tank_fill_time(&tank,T::TWO,f(0.1)).unwrap().to_f64()]);
         let pairs=[[T::ZERO,T::ZERO],[f(5.0),f(10.0)]]; let cv=vec![2.0,0.0,0.0,5.0,10.0];
-        check::<T>("curve_tank_volume",&[cv.clone(),vec![2.0]].concat(),vec![fluid::tank::curve_tank_volume(&pairs,T::TWO).unwrap().to_f64()]); check::<T>("curve_tank_level",&[cv.clone(),vec![2.0]].concat(),vec![fluid::tank::curve_tank_level(&pairs,T::TWO).unwrap().to_f64()]); check::<T>("curve_tank_fill_time",&[cv.clone(),vec![2.0,0.1]].concat(),vec![fluid::tank::curve_tank_fill_time(&pairs,T::TWO,f(0.1)).unwrap().to_f64()]); check::<T>("curve_tank_step",&[cv,vec![2.0,0.1,10.0]].concat(),vec![fluid::tank::curve_tank_step(&pairs,T::TWO,f(0.1),f(10.0)).unwrap().to_f64()]);
+        check::<T>("curve_tank_volume",&[cv.clone(),vec![2.0]].concat(),vec![fluid::tank::curve_tank_volume(&pairs,T::TWO).unwrap().to_f64()]); check::<T>("curve_tank_level",&[cv.clone(),vec![2.0]].concat(),vec![fluid::tank::curve_tank_level(&pairs,T::TWO).unwrap().to_f64()]); check::<T>("curve_tank_fill_time",&[cv.clone(),vec![2.0,0.1]].concat(),vec![fluid::tank::curve_tank_fill_time(&pairs,T::TWO,f(0.1)).unwrap().to_f64()]); check::<T>("curve_tank_step",&[cv.clone(),vec![2.0,0.1,10.0]].concat(),vec![fluid::tank::curve_tank_step(&pairs,T::TWO,f(0.1),f(10.0)).unwrap().to_f64()]);
+        let q=|x:f64|f(x); let (fl,cn)=([T::ONE,T::TWO,f(3.0)],[f(4.0),T::ONE,T::TWO]); let l=[3.0,1.0,2.0,3.0,3.0,4.0,1.0,2.0];
+        check::<T>("bulk_decay",&[8.0,0.1,3.0],vec![fluid::quality::bulk_decay(q(8.0),q(0.1),q(3.0)).unwrap().to_f64()]); check::<T>("wall_rate_first_order",&[0.2,0.5,0.1],vec![fluid::quality::wall_rate_first_order(q(0.2),q(0.5),q(0.1)).unwrap().to_f64()]);
+        check::<T>("pipe_travel_time",&[100.0,0.3,0.05],vec![fluid::quality::pipe_travel_time(q(100.0),q(0.3),q(0.05)).unwrap().to_f64()]); check::<T>("pipe_step_outlet_lag",&[1.0,3.0,0.01,50.0,80.0],vec![fluid::quality::pipe_step_outlet_lag(q(1.0),q(3.0),q(0.01),q(50.0),q(80.0)).unwrap().to_f64()]);
+        check::<T>("tank_cmix_step",&[100.0,1.0,3.0,0.5,0.2,60.0],vec![fluid::quality::tank_cmix_step(q(100.0),q(1.0),q(3.0),q(0.5),q(0.2),q(60.0)).unwrap().to_f64()]); check::<T>("node_mix",&l,vec![fluid::quality::node_mix(&fl,&cn).unwrap().to_f64()]);
+        check::<T>("tank_fifo_outflow",&[l.to_vec(),vec![2.5]].concat(),vec![fluid::quality::tank_fifo_outflow(&fl,&cn,q(2.5)).unwrap().to_f64()]); check::<T>("tank_lifo_outflow",&[l.to_vec(),vec![2.5]].concat(),vec![fluid::quality::tank_lifo_outflow(&fl,&cn,q(2.5)).unwrap().to_f64()]);
+        let ev=|v:Option<T>|v.map_or(vec![0.0,0.0],|t|vec![t.to_f64(),1.0]);
+        check::<T>("tank_event_time_lin",&[tv.to_vec(),vec![1.0,3.0,0.5]].concat(),ev(fluid::tank_event::tank_event_time_lin(&tank,T::ONE,f(3.0),f(0.5)).unwrap())); check::<T>("tank_event_time_lin",&[tv.to_vec(),vec![1.0,3.0,-0.5]].concat(),ev(None));
+        check::<T>("curve_tank_event_time_lin",&[cv.clone(),vec![1.0,3.0,0.5]].concat(),ev(fluid::tank_event::curve_tank_event_time_lin(&pairs,T::ONE,f(3.0),f(0.5)).unwrap()));
+        check::<T>("event_step",&[60.0,20.0,1.0],vec![fluid::tank_event::event_step(f(60.0),Some(f(20.0))).unwrap().to_f64()]); check::<T>("event_step",&[60.0,20.0,0.0],vec![60.0]);
         check::<T>("pattern_factor",&[2.0,1.0,2.0,10.0,15.0],vec![fluid::pattern_factor(&[T::ONE,T::TWO],f(10.0),f(15.0)).unwrap().to_f64()]); check::<T>("work_len",&[1.0,1.0],vec![integer(fluid::work_len(1,1))]); check::<T>("flow_unit_factor",&[5.0],vec![fluid::flow_unit_factor::<T>(fluid::FlowUnits::Lps).to_f64()]);
         let mut matrix=[f(4.0),T::TWO,T::TWO,f(3.0)]; let mut rhs=[f(6.0),f(5.0)]; fluid::linalg::ldlt_solve(&mut matrix,&mut rhs).unwrap(); check::<T>("ldlt_solve",&[4.0,4.0,2.0,2.0,3.0,6.0,5.0],matrix.into_iter().chain(rhs).map(Float::to_f64).collect());
         let j=[fluid::Junction { elevation:T::ZERO,demand:f(0.01) }]; let fixed=[fluid::FixedHead { head:f(50.0) }]; let pipes=[fluid::Pipe { start:1,end:0,length:f(100.0),diameter:f(0.2),roughness:f(100.0),minor_loss:T::ZERO,open:true }]; let net=fluid::Network { junctions:&j,fixed:&fixed,pipes:&pipes }; let nv=vec![1.0,0.0,0.01,1.0,50.0,1.0,1.0,0.0,100.0,0.2,100.0,0.0,1.0];
