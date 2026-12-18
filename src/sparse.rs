@@ -31,7 +31,7 @@ fn spmv<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T], v: &[T], y: &mut 
     for i in 0..y.len() {
         let mut s = T::ZERO;
         for k in idx(row_ptr, i)..idx(row_ptr, i + 1) {
-            s += get(val, k) * get(v, idx(col, k));
+            s = s + get(val, k) * get(v, idx(col, k));
         }
         set(y, i, s);
     }
@@ -40,7 +40,7 @@ fn spmv<T: Float>(row_ptr: &[usize], col: &[usize], val: &[T], v: &[T], y: &mut 
 fn dot<T: Float>(a: &[T], b: &[T]) -> T {
     let mut s = T::ZERO;
     for i in 0..a.len() {
-        s += get(a, i) * get(b, i);
+        s = s + get(a, i) * get(b, i);
     }
     s
 }
@@ -127,7 +127,7 @@ pub fn sparse_pcg_solve<T: Float>(
         let mut d = T::ZERO;
         for k in idx(row_ptr, i)..idx(row_ptr, i + 1) {
             if idx(col, k) == i {
-                d += get(val, k);
+                d = d + get(val, k);
             }
         }
         if d <= T::ZERO || !d.is_finite() {
@@ -138,7 +138,7 @@ pub fn sparse_pcg_solve<T: Float>(
         let mut d = T::ZERO;
         for k in idx(row_ptr, i)..idx(row_ptr, i + 1) {
             if idx(col, k) == i {
-                d += get(val, k);
+                d = d + get(val, k);
             }
         }
         d
@@ -156,7 +156,7 @@ pub fn sparse_pcg_solve<T: Float>(
     for i in 0..n {
         set(z, i, get(r, i) / diag(i));
         set(p, i, get(z, i));
-        rz += get(r, i) * get(z, i);
+        rz = rz + get(r, i) * get(z, i);
     }
     for it in 0..max_iter {
         if dot(r, r).sqrt() <= stop {
@@ -173,7 +173,7 @@ pub fn sparse_pcg_solve<T: Float>(
             set(x, i, get(x, i) + alpha * get(p, i));
             set(r, i, get(r, i) - alpha * get(ap, i));
             set(z, i, get(r, i) / diag(i));
-            rz_new += get(r, i) * get(z, i);
+            rz_new = rz_new + get(r, i) * get(z, i);
         }
         if !rz_new.is_finite() {
             return Err(Error::NoValue { reason: "iteration left the finite range" });
