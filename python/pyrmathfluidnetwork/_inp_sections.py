@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Typed calls for the remaining .inp sections, unit factors, whole-network SI conversion, writer."""
+"""Typed calls for the remaining .inp sections, unit factors, SI conversion, writer."""
 
 import ctypes as ct
 import enum
@@ -50,12 +50,12 @@ def _bytes(value: str) -> tuple[Any, int]:
     return (ct.c_uint8 * max(len(raw), 1)).from_buffer_copy(raw or b"\0"), len(raw)
 
 
-def _call(native: Any, args: list[Any]) -> None:
+def _call(native: Dynamic, args: list[Any]) -> None:
     detail = TYPES["FluidnetworkErrorDetail"]()
     check(native(*args, ct.byref(detail)), detail)
 
 
-def _record(kind: str, suffix: str, number: Any) -> type:
+def _record(kind: str, suffix: str, number: Dynamic) -> type:
     text, i32 = TYPES["Text"], ct.c_int32
     ends = [("node1", text), ("node2", text)]
     fields = {
@@ -68,7 +68,7 @@ def _record(kind: str, suffix: str, number: Any) -> type:
     return type("Inp" + kind + suffix, (ct.Structure,), {"_fields_": fields})
 
 
-def _plain(row: Any) -> dict[str, Any]:
+def _plain(row: Dynamic) -> dict[str, Any]:
     """Row fields as plain values; empty text is None for curve, absent power is None."""
     out = {n: getattr(row, n) for n, _ in row._fields_ if n != "found"}
     for name, value in out.items():
@@ -83,7 +83,7 @@ def _plain(row: Any) -> dict[str, Any]:
     return out
 
 
-def _series(native: Any, element: Any, text: str, name: str, out: list[Any]) -> int:
+def _series(native: Dynamic, element: Dynamic, text: str, name: str, out: list[Any]) -> int:
     buffer = (element * max(len(out), 1))(*out)
     count = ct.c_size_t()
     _call(native, [*_bytes(text), *_bytes(name), buffer, len(out), ct.byref(count)])
@@ -93,7 +93,7 @@ def _series(native: Any, element: Any, text: str, name: str, out: list[Any]) -> 
     return count.value
 
 
-def _row(native: Any, record: type, build: Any, text: str, *index: int) -> Any:
+def _row(native: Dynamic, record: type, build: Dynamic, text: str, *index: int) -> Dynamic | None:
     row = record()
     _call(native, [*_bytes(text), *index, ct.byref(row)])
     if not getattr(row, "found", 1):
@@ -101,13 +101,13 @@ def _row(native: Any, record: type, build: Any, text: str, *index: int) -> Any:
     return build(**_plain(row))
 
 
-def _factor(native: Any, number: Any, units: int) -> float:
+def _factor(native: Dynamic, number: Dynamic, units: int) -> float:
     out = number()
     _call(native, [int(FlowUnits(units)), ct.byref(out)])
     return out.value
 
 
-def _write(native: Any, options: Dynamic, tables: Dynamic, out: bytearray) -> int:
+def _write(native: Dynamic, options: Dynamic, tables: Dynamic, out: bytearray) -> int:
     buffer = (ct.c_uint8 * max(len(out), 1)).from_buffer(out)
     written = ct.c_size_t()
     _call(native, [options, tables, buffer, len(out), ct.byref(written)])

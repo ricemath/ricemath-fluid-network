@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the X31 quality and tank event calls, when called, then they match the closed forms of Rust."""
+"""Given the X31 quality and tank event calls, when called, then they match Rust closed forms."""
 
 import math
 
