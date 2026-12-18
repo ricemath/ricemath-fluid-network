@@ -49,7 +49,7 @@ fn cw_residual(f: f64, re: f64, rel: f64) -> f64 {
 #[test]
 fn colebrook_loss_satisfies_the_equation_and_its_slope() {
     let (l, d, k, nu) = (500.0_f64, 0.3, 1e-4, 1e-6);
-    let area = std::f64::consts::PI * d * d / 4.0;
+    let area = core::f64::consts::PI * d * d / 4.0;
     for q in [0.05_f64, 0.1, 0.4] {
         let [h, g] = darcy_weisbach_loss_cw(q, l, d, k, nu).unwrap();
         let v = q / area;
@@ -66,7 +66,7 @@ fn colebrook_loss_satisfies_the_equation_and_its_slope() {
 #[test]
 fn colebrook_loss_is_continuous_and_checks_input() {
     let (l, d, k, nu) = (100.0_f64, 0.1, 1e-4, 1e-6);
-    let area = std::f64::consts::PI * d * d / 4.0;
+    let area = core::f64::consts::PI * d * d / 4.0;
     let q_of = |re: f64| re * nu * area / d;
     for re in [2000.0_f64, 4000.0] {
         let [a, _] = darcy_weisbach_loss_cw(q_of(re * (1.0 - 1e-9)), l, d, k, nu).unwrap();
@@ -88,7 +88,7 @@ fn colebrook_loss_is_continuous_and_checks_input() {
 fn system(n: usize) -> (Vec<usize>, Vec<usize>, Vec<f64>, Vec<f64>) {
     let mut dense = vec![0.0_f64; n * n];
     for i in 0..n {
-        dense[i * n + i] = 3.0 + (i % 5) as f64;
+        dense[i * n + i] = 3.0 + fl(i % 5);
         if i + 1 < n {
             dense[i * n + i + 1] = -1.0;
             dense[(i + 1) * n + i] = -1.0;
@@ -108,7 +108,7 @@ fn system(n: usize) -> (Vec<usize>, Vec<usize>, Vec<f64>, Vec<f64>) {
         }
         rp.push(col.len());
     }
-    let b = (0..n).map(|i| 1.0 + (i as f64 * 0.37).sin()).collect();
+    let b = (0..n).map(|i| 1.0 + (fl(i) * 0.37).sin()).collect();
     (rp, col, val, b)
 }
 
@@ -227,4 +227,9 @@ fn pcg_errors() {
         )),
         "val"
     );
+}
+
+/// A small index as `f64`.
+fn fl(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
 }
