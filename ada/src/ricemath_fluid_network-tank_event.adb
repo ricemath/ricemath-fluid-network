@@ -21,6 +21,7 @@ is
        Error => (Errors.No_Value, Overflow_Reason'Access));
 
    --  Time from the volume gap and the inflow, as the Rust event_time.
+   function Event_Time (Gap, Inflow : Real) return Event_Result;
    function Event_Time (Gap, Inflow : Real) return Event_Result is
       Time : Real;
    begin
@@ -28,7 +29,9 @@ is
          return
            (Kind  => Errors.Invalid_Input,
             Error =>
-              (Errors.Invalid_Input, Finite_Reason'Access, Inflow_Name'Access));
+              (Errors.Invalid_Input,
+               Finite_Reason'Access,
+               Inflow_Name'Access));
       elsif Inflow = Zero or else Gap * Inflow < Zero then
          return (Kind => Errors.Success, Value => (False, Zero));
       end if;
@@ -91,6 +94,7 @@ is
       end if;
       return
         (Kind  => Errors.Success,
-         Value => (if Item.Found and then Item.Time < Dt then Item.Time else Dt));
+         Value =>
+           (if Item.Found and then Item.Time < Dt then Item.Time else Dt));
    end Event_Step;
 end Ricemath_Fluid_Network.Tank_Event;
