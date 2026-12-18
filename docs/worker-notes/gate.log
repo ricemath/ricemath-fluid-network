@@ -2511,3 +2511,110 @@ perl/t/03-part3.t source OK
 perl/t/04-controls.t source OK
 perl/t/10-replay.t source OK
 perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.01s
+perl/t/00-dist.t ...... ok
+perl/t/01-smoke.t ..... ok
+perl/t/02-part2.t ..... ok
+perl/t/03-part3.t ..... ok
+perl/t/04-controls.t .. ok
+perl/t/10-replay.t .... ok
+perl/t/20-docs.t ...... ok
+perl/t/21-dist.t ...... ok
+perl/t/22-pod.t ....... ok
+All tests successful.
+Files=9, Tests=5013,  7 wallclock secs ( 0.42 usr  0.03 sys +  6.46 cusr  0.96 csys =  7.87 CPU)
+Result: PASS
+
+== Perl: standalone CPAN tarball outside the repository
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::FluidNetwork
+Writing MYMETA.yml and MYMETA.json
+"/usr/bin/perl" "-MExtUtils::Manifest=fullcheck" -e fullcheck
+rm -rf Math-RiceMath-FluidNetwork-v0.1.1
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-FluidNetwork-v0.1.1', 'best');"
+mkdir Math-RiceMath-FluidNetwork-v0.1.1
+mkdir Math-RiceMath-FluidNetwork-v0.1.1/examples
+mkdir Math-RiceMath-FluidNetwork-v0.1.1/t
+mkdir Math-RiceMath-FluidNetwork-v0.1.1/lib
+mkdir Math-RiceMath-FluidNetwork-v0.1.1/lib/Math
+mkdir Math-RiceMath-FluidNetwork-v0.1.1/lib/Math/RiceMath
+mkdir Math-RiceMath-FluidNetwork-v0.1.1/t/lib
+mkdir Math-RiceMath-FluidNetwork-v0.1.1/lib/Math/RiceMath/FluidNetwork
+Generating META.yml
+Generating META.json
+tar cvf Math-RiceMath-FluidNetwork-v0.1.1.tar Math-RiceMath-FluidNetwork-v0.1.1
+Math-RiceMath-FluidNetwork-v0.1.1/
+Math-RiceMath-FluidNetwork-v0.1.1/META.json
+Math-RiceMath-FluidNetwork-v0.1.1/META.yml
+Math-RiceMath-FluidNetwork-v0.1.1/Makefile.PL
+Math-RiceMath-FluidNetwork-v0.1.1/.perlcriticrc
+Math-RiceMath-FluidNetwork-v0.1.1/Changes
+Math-RiceMath-FluidNetwork-v0.1.1/.perltidyrc
+Math-RiceMath-FluidNetwork-v0.1.1/LICENSE
+Math-RiceMath-FluidNetwork-v0.1.1/MANIFEST
+Math-RiceMath-FluidNetwork-v0.1.1/lib/
+Math-RiceMath-FluidNetwork-v0.1.1/lib/Math/
+Math-RiceMath-FluidNetwork-v0.1.1/lib/Math/RiceMath/
+Math-RiceMath-FluidNetwork-v0.1.1/lib/Math/RiceMath/FluidNetwork/
+Math-RiceMath-FluidNetwork-v0.1.1/lib/Math/RiceMath/FluidNetwork/FFI.pm
+Math-RiceMath-FluidNetwork-v0.1.1/lib/Math/RiceMath/FluidNetwork/Error.pm
+Math-RiceMath-FluidNetwork-v0.1.1/lib/Math/RiceMath/FluidNetwork.pm
+Math-RiceMath-FluidNetwork-v0.1.1/README.md
+Math-RiceMath-FluidNetwork-v0.1.1/t/
+Math-RiceMath-FluidNetwork-v0.1.1/t/03-part3.t
+Math-RiceMath-FluidNetwork-v0.1.1/t/00-dist.t
+Math-RiceMath-FluidNetwork-v0.1.1/t/10-replay.t
+Math-RiceMath-FluidNetwork-v0.1.1/t/20-docs.t
+Math-RiceMath-FluidNetwork-v0.1.1/t/01-smoke.t
+Math-RiceMath-FluidNetwork-v0.1.1/t/lib/
+Math-RiceMath-FluidNetwork-v0.1.1/t/lib/Replay.pm
+Math-RiceMath-FluidNetwork-v0.1.1/t/22-pod.t
+Math-RiceMath-FluidNetwork-v0.1.1/t/04-controls.t
+Math-RiceMath-FluidNetwork-v0.1.1/t/02-part2.t
+Math-RiceMath-FluidNetwork-v0.1.1/t/21-dist.t
+Math-RiceMath-FluidNetwork-v0.1.1/examples/
+Math-RiceMath-FluidNetwork-v0.1.1/examples/example.pl
+rm -rf Math-RiceMath-FluidNetwork-v0.1.1
+gzip --best Math-RiceMath-FluidNetwork-v0.1.1.tar
+Created Math-RiceMath-FluidNetwork-v0.1.1.tar.gz
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::FluidNetwork
+Writing MYMETA.yml and MYMETA.json
+cp lib/Math/RiceMath/FluidNetwork.pm blib/lib/Math/RiceMath/FluidNetwork.pm
+cp lib/Math/RiceMath/FluidNetwork/Error.pm blib/lib/Math/RiceMath/FluidNetwork/Error.pm
+cp lib/Math/RiceMath/FluidNetwork/FFI.pm blib/lib/Math/RiceMath/FluidNetwork/FFI.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t ...... ok
+t/01-smoke.t ..... ok
+t/02-part2.t ..... skipped: repository checkout required
+t/03-part3.t ..... ok
+t/04-controls.t .. ok
+t/10-replay.t .... skipped: repository checkout required
+t/20-docs.t ...... skipped: repository checkout required
+t/21-dist.t ...... skipped: repository checkout required
+t/22-pod.t ....... ok
+All tests successful.
+Files=9, Tests=893,  2 wallclock secs ( 0.13 usr  0.03 sys +  1.73 cusr  0.25 csys =  2.14 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 12 file(s) analysed, everything seems fine, 3 justified message(s); 43 file(s) excluded from analysis
+MISS_HIT Lint Summary: 12 file(s) analysed, everything seems fine; 43 file(s) excluded from analysis
+MISS_HIT Metric Summary: 12 file(s) analysed, everything seems fine; 43 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4459 warnings generated.
