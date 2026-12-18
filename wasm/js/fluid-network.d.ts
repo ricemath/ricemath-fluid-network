@@ -88,6 +88,15 @@ export interface Functions {
   tankEventTimeLin(tank: Arg, level: Arg, target: Arg, inflow: Arg): EventTime;
   curveTankEventTimeLin(curve: Arg, level: Arg, target: Arg, inflow: Arg): EventTime;
   eventStep(dt: Arg, event: Arg, hasEvent: Arg): number;
+  inpPatternRead(text: Arg, id: Arg, capacity: Arg): Values;
+  inpCurveRead(text: Arg, id: Arg, capacity: Arg): Values;
+  inpPumpRead(text: Arg, index: Arg): Values;
+  inpValveRead(text: Arg, index: Arg): Values;
+  inpTimesRead(text: Arg): InpTimes;
+  inpLengthFactor(units: Arg): number;
+  inpDiameterFactor(units: Arg): number;
+  inpConvertSi(units: Arg, text: Arg): Values;
+  inpWrite(text: Arg): Values;
 }
 
 /** A precision object: `call` by function name, plus one member per function. */
