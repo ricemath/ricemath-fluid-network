@@ -12,21 +12,17 @@ use crate::model::area;
 /// `h = 10.67 L |q|^1.852 / (C^1.852 d^4.87)` with the sign of `q`; `dh/dq = 1.852 |h| / |q|`.
 ///
 /// # Usage
-///
 /// `q` in m^3/s (finite); `length`, `diameter` in m and `c` (the C factor) greater than 0.
 ///
 /// # Errors
-///
 /// [`Error::InvalidInput`] names the bad argument; [`Error::NoValue`] for a non-finite result.
 ///
 /// # Examples
-///
 /// ```
 /// use ricemath_fluid_network::law_variants::hazen_williams_loss_rhw;
 /// // Test numbers.
 /// assert!(hazen_williams_loss_rhw(0.1_f64, 1000.0, 0.3, 130.0).unwrap()[0] > 0.0);
 /// ```
-///
 /// # See also
 /// - [`crate::hazen_williams_loss`]: exact exponents.
 pub fn hazen_williams_loss_rhw<T: Float>(
@@ -53,24 +49,20 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 /// ([`colebrook_friction_factor`]); between them `f` is the linear blend of the two ends.
 ///
 /// # Usage
-///
 /// `q` in m^3/s; `length`, `diameter` in m, `viscosity` in m^2/s above 0; `roughness` in m, at least 0.
 ///
 /// # Errors
-///
 /// [`Error::InvalidInput`] names the bad argument; [`Error::NoConvergence`] from the friction
 /// equation; [`Error::NoValue`] for a non-finite result.
 ///
 /// # Examples
-///
 /// ```
 /// use ricemath_fluid_network::law_variants::darcy_weisbach_loss_cw;
 /// // Test numbers.
 /// assert!(darcy_weisbach_loss_cw(0.1_f64, 500.0, 0.3, 1e-4, 1e-6).unwrap()[0] > 0.0);
 /// ```
-///
 /// # See also
-/// - [`crate::darcy_weisbach_loss`]: the Swamee-Jain form.
+/// - [`crate::darcy::colebrook_friction_factor`]: the friction factor.
 pub fn darcy_weisbach_loss_cw<T: Float>(
     q: T,
     length: T,

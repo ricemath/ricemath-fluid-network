@@ -69,19 +69,16 @@ pub struct PcgStop<T> {
 /// Returns the iterations done. `x` is the start guess on entry and the solution on return.
 ///
 /// # Usage
-///
 /// `n = b.len()`; row `i` holds entries `row_ptr[i]..row_ptr[i + 1]` of `col` and `val` (both
 /// triangles, positive diagonal); `work` has at least `4 n` values. No units. Symmetry is
 /// not checked.
 ///
 /// # Errors
-///
 /// [`Error::InvalidInput`] names the bad argument (`row_ptr`, `col`, `val`, `x`, `work`, `tol`,
 /// `max_iter`; `x` covers `work`, `tol` and `max_iter`). [`Error::NoConvergence`] when the rule is not met in
 /// `max_iter` steps or `p^T A p` is not positive.
 ///
 /// # Examples
-///
 /// ```
 /// use ricemath_fluid_network::sparse::{PcgStop, sparse_pcg_solve};
 /// // Test numbers: a 2 x 2 system in CSR form.
@@ -91,7 +88,6 @@ pub struct PcgStop<T> {
 /// sparse_pcg_solve(&rp, &col, &val, &[1.0, 2.0], &mut x, &mut w, stop).unwrap();
 /// assert!((4.0 * x[0] + x[1] - 1.0).abs() < 1e-10);
 /// ```
-///
 /// # See also
 /// - [`crate::linalg::ldlt_solve`]: dense direct solver.
 pub fn sparse_pcg_solve<T: Float>(
