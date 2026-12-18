@@ -19,7 +19,7 @@ const LIMIT: usize = 16_777_216;
 #[rustfmt::skip]
 macro_rules! catalogue { ($($name:ident => [$($params:expr),*];)*) => {
     /// Function numbers follow the existing C export declarations.
-    pub const FUNCTION_NAMES: [&CStr; 48] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
+    pub const FUNCTION_NAMES: [&CStr; 57] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
     const PARAMS: &[&[&[&str]]] = &[$(&[$($params),*],)*];
 }; }
 catalogue! {
@@ -71,6 +71,15 @@ catalogue! {
     tank_event_time_lin => [&["tank","elevation","init_level","min_level","max_level","diameter"],&["level"],&["target"],&["inflow"],&["out"]];
     curve_tank_event_time_lin => [&["curve"],&["curve_len"],&["level"],&["target"],&["inflow"],&["out"]];
     event_step => [&["dt"],&["event"],&["has_event"],&["out"]];
+    inp_pattern_read => [&["text"],&["id"],&["out"],&["count"]];
+    inp_curve_read => [&["text"],&["id"],&["out"],&["count"]];
+    inp_pump_read => [&["text"],&["index"],&["out"]];
+    inp_valve_read => [&["text"],&["index"],&["out"]];
+    inp_times_read => [&["text"],&["out"]];
+    inp_length_factor => [&["units"],&["out"]];
+    inp_diameter_factor => [&["units"],&["out"]];
+    inp_convert_si => [&["units"],&["text"],&["tables"]];
+    inp_write => [&["options"],&["tables"],&["out"],&["out_len"],&["written"]];
 }
 #[rustfmt::skip]
 mod codec {
@@ -202,6 +211,66 @@ fn controls_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64
     Ok(())
 }
 
+/// Unit code of a flow unit slot.
+#[rustfmt::skip]
+fn unit_of(code: usize) -> Result<fluid::FlowUnits, Fault> {
+    use fluid::FlowUnits::{Cfs,Gpm,Mgd,Imgd,Afd,Lps,Lpm,Mld,Cmh,Cmd};
+    [Cfs,Gpm,Mgd,Imgd,Afd,Lps,Lpm,Mld,Cmh,Cmd].get(code).copied().ok_or(Fault::Core(fluid::Error::InvalidInput { name: "units", reason: "unknown flow unit code" }))
+}
+/// Reads every core table of `text`, then calls `f` with the options and tables.
+#[rustfmt::skip]
+fn with_tables<T: Float>(text: &str, f: impl FnOnce(fluid::InpOptions, &mut fluid::InpTables<'_, '_, T>) -> Result<(), Fault>) -> Result<(), Fault> {
+    let c = fluid::inp_counts(text)?; bounded(c.junctions + c.reservoirs + c.tanks + c.pipes)?;
+    let (mut ji, mut ri, mut ti, mut pi) = (vec![""; c.junctions], vec![""; c.reservoirs], vec![""; c.tanks], vec![""; c.pipes]);
+    let mut j = vec![fluid::Junction { elevation: T::ZERO, demand: T::ZERO }; c.junctions]; let mut r = vec![fluid::FixedHead { head: T::ZERO }; c.reservoirs];
+    let mut t = vec![fluid::Tank { elevation: T::ZERO, init_level: T::ZERO, min_level: T::ZERO, max_level: T::ZERO, diameter: T::ZERO }; c.tanks];
+    let mut p = vec![fluid::Pipe { start: 0, end: 0, length: T::ZERO, diameter: T::ZERO, roughness: T::ZERO, minor_loss: T::ZERO, open: false }; c.pipes];
+    let mut tables = fluid::InpTables { junction_ids: &mut ji, junctions: &mut j, reservoir_ids: &mut ri, reservoirs: &mut r, tank_ids: &mut ti, tanks: &mut t, pipe_ids: &mut pi, pipes: &mut p };
+    let options = fluid::inp_read(text, &mut tables)?;
+    f(options, &mut tables)
+}
+/// Runs the functions of docs/expansion/x32-remaining-inp-sections-pumps.md on flat slots.
+/// Text is a count and bytes; ids and records of a result are offsets and lengths into the text.
+/// # Errors
+/// Returns protocol and core errors.
+#[rustfmt::skip]
+fn sections_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64>) -> Result<(), Fault> {
+    use fluid::inp_sections as sec;
+    let off = |text: &str, s: &str| [integer((s.as_ptr() as usize).saturating_sub(text.as_ptr() as usize)), integer(s.len())];
+    match name {
+        b"inp_length_factor" => append(result, [sec::inp_length_factor::<T>(unit_of(a.size()?)?)]),
+        b"inp_diameter_factor" => append(result, [sec::inp_diameter_factor::<T>(unit_of(a.size()?)?)]),
+        b"inp_pattern_read" => { let (text, id) = (a.text(true)?, a.text(true)?); let cap = bounded(a.size()?)?; let mut out = vec![T::ZERO; cap];
+            let n = sec::inp_pattern_read(&text, &id, &mut out)?; result.push(integer(n)); append(result, out.into_iter().take(n)); }
+        b"inp_curve_read" => { let (text, id) = (a.text(true)?, a.text(true)?); let cap = bounded(a.size()?)?; let mut out = vec![[T::ZERO; 2]; cap];
+            let n = sec::inp_curve_read(&text, &id, &mut out)?; result.push(integer(n)); for pair in out.into_iter().take(n) { append(result, pair); } }
+        b"inp_pump_read" => { let (text, index) = (a.text(true)?, a.size()?);
+            match sec::inp_pump_read::<T>(&text, index)? { None => result.push(0.0), Some(p) => {
+                result.push(1.0); for id in [p.id, p.node1, p.node2] { result.extend(off(&text, id)); } result.extend(p.curve.map_or([0.0, 0.0], |c| off(&text, c)));
+                result.push(f64::from(u8::from(p.power.is_some()))); append(result, [p.power.unwrap_or(T::ZERO), p.speed]); } } }
+        b"inp_valve_read" => { use sec::ValveKind::{Prv, Psv, Pbv, Fcv, Tcv, Gpv}; let (text, index) = (a.text(true)?, a.size()?);
+            match sec::inp_valve_read::<T>(&text, index)? { None => result.push(0.0), Some(v) => {
+                result.push(1.0); for id in [v.id, v.node1, v.node2] { result.extend(off(&text, id)); }
+                result.push(match v.kind { Prv => 0.0, Psv => 1.0, Pbv => 2.0, Fcv => 3.0, Tcv => 4.0, Gpv => 5.0 }); append(result, [v.diameter, v.setting, v.minor_loss]); } } }
+        b"inp_times_read" => { let t = sec::inp_times_read::<T>(&a.text(true)?)?; append(result, [t.duration, t.hydraulic_step, t.pattern_step]); }
+        b"inp_convert_si" => { let units = unit_of(a.size()?)?; let text = a.text(true)?;
+            with_tables::<T>(&text, |_, t| { sec::inp_convert_si(units, t)?;
+                for v in t.junctions.iter() { append(result, [v.elevation, v.demand]); } for v in t.reservoirs.iter() { append(result, [v.head]); }
+                for v in t.tanks.iter() { append(result, [v.elevation, v.init_level, v.min_level, v.max_level, v.diameter]); }
+                for v in t.pipes.iter() { result.extend([integer(v.start), integer(v.end)]); append(result, [v.length, v.diameter, v.roughness, v.minor_loss]); result.push(f64::from(u8::from(v.open))); }
+                Ok(()) })?; }
+        _ => { let text = a.text(true)?;
+            with_tables::<T>(&text, |options, t| { let mut capacity = 256 + text.len() * 4;
+                loop { let mut buf = vec![0u8; bounded(capacity)?];
+                    match sec::inp_write(options, t, &mut buf) {
+                        Ok(n) => { result.extend(buf.iter().take(n).map(|b| f64::from(*b))); return Ok(()); }
+                        Err(fluid::Error::InvalidInput { name: "out", .. }) => capacity *= 2,
+                        Err(e) => return Err(e.into()),
+                    } } })?; }
+    }
+    Ok(())
+}
+
 #[rustfmt::skip]
 fn inp_call<T: Float>(name: &[u8], a: &mut Reader<'_>, result: &mut Vec<f64>) -> Result<(), Fault> {
             let text = a.text(name == b"inp_read")?; if name == b"inp_counts" { let c = fluid::inp_counts(&text)?; result.extend([c.junctions,c.reservoirs,c.tanks,c.pipes].map(integer)); }
@@ -297,6 +366,7 @@ pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
         b"tank_event_time_lin" => { let tank = tank(&mut a)?; let (level, target, inflow) = (a.number::<T>()?, a.number::<T>()?, a.number::<T>()?); append(&mut result, event_pair(fluid::tank_event::tank_event_time_lin(&tank, level, target, inflow)?)); }
         b"curve_tank_event_time_lin" => { let curve = a.records(Reader::array::<T, 2>)?; let (level, target, inflow) = (a.number::<T>()?, a.number::<T>()?, a.number::<T>()?); append(&mut result, event_pair(fluid::tank_event::curve_tank_event_time_lin(&curve, level, target, inflow)?)); }
         b"event_step" => { let (dt, event, has) = (a.number::<T>()?, a.number::<T>()?, a.size()?); if has > 1 { return Err(Fault::BadCall("invalid bool")); } append(&mut result, [fluid::tank_event::event_step(dt, (has == 1).then_some(event))?]); }
+        b"inp_pattern_read" | b"inp_curve_read" | b"inp_pump_read" | b"inp_valve_read" | b"inp_times_read" | b"inp_length_factor" | b"inp_diameter_factor" | b"inp_convert_si" | b"inp_write" => sections_call::<T>(name.to_bytes(), &mut a, &mut result)?,
         b"controls_apply_time" | b"controls_apply_pressure" | b"controls_apply_rules" => controls_call::<T>(name.to_bytes(), &mut a, &mut result)?,
         _ => return Err(Fault::BadCall("unknown function")),
     } Ok(()) })();
@@ -339,7 +409,7 @@ exports! {
     rm_fluidnetwork_wasm_result_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.result.as_ptr()))) }
     rm_fluidnetwork_wasm_result_len() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.result.len()).unwrap_or(0))) }
     rm_fluidnetwork_wasm_error_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(core::ptr::from_ref(&s.detail)))) }
-    rm_fluidnetwork_wasm_function_count() -> u32 { 48 }
+    rm_fluidnetwork_wasm_function_count() -> u32 { 57 }
     rm_fluidnetwork_wasm_function_name(function:u32) -> u32 { FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).map_or(0,|n| address(n.as_ptr())) }
     rm_fluidnetwork_wasm_status_name(status:i32) -> u32 { if status == 100 { address(c"bad_call".as_ptr()) } else { address(capi::rm_fluidnetwork_error_kind_name(status)) } }
     rm_fluidnetwork_wasm_version() -> u32 { address(capi::rm_fluidnetwork_version()) }
@@ -417,6 +487,54 @@ mod tests {
         STATE.with(|s| s.borrow_mut().args = vec![0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0]); assert_eq!(rm_fluidnetwork_wasm_call(number), 100);
         STATE.with(|s| s.borrow_mut().args = vec![0.0,0.0,0.0,0.0,0.0,1.0]); assert_eq!(rm_fluidnetwork_wasm_call(number), 100);
     }
+
+    fn sections_cases<T: Float>() {
+        use fluid::inp_sections as sec;
+        let f = T::from_f64;
+        let enc = |s: &str| { let mut v = vec![integer(s.len())]; v.extend(s.bytes().map(f64::from)); v };
+        let text = "[PATTERNS]\nP1 1 2\nP1 3\n[CURVES]\nC1 0 30\nC1 10 20.5\n[PUMPS]\nPU1 A B HEAD C1 POWER 5 SPEED 0.9\n[VALVES]\nV1 A B 300 PRV 40 1.5\n[TIMES]\nDURATION 24:00\nHYDRAULIC TIMESTEP 30 min\n[JUNCTIONS]\nJ1 10.5 3\n[RESERVOIRS]\nR1 50\n[TANKS]\nT1 12 3 1 6 20\n[PIPES]\nP1 R1 J1 1000 12 100 0.25 OPEN\n[OPTIONS]\nUNITS GPM\nHEADLOSS D-W\n";
+        let off = |s: &str| [integer(s.as_ptr() as usize - text.as_ptr() as usize), integer(s.len())];
+        for (code, u) in [fluid::FlowUnits::Cfs, fluid::FlowUnits::Gpm, fluid::FlowUnits::Lps, fluid::FlowUnits::Cmd].into_iter().zip([0.0, 1.0, 5.0, 9.0]).map(|(u, c)| (c, u)) {
+            check::<T>("inp_length_factor", &[code], vec![sec::inp_length_factor::<T>(u).to_f64()]); check::<T>("inp_diameter_factor", &[code], vec![sec::inp_diameter_factor::<T>(u).to_f64()]);
+        }
+        let mut pat = [T::ZERO; 4]; let n = sec::inp_pattern_read(text, "P1", &mut pat).unwrap();
+        check::<T>("inp_pattern_read", &[enc(text), enc("P1"), vec![4.0]].concat(), [vec![integer(n)], pat.iter().take(n).map(|v| v.to_f64()).collect()].concat());
+        let mut cv = [[T::ZERO; 2]; 4]; let n = sec::inp_curve_read(text, "C1", &mut cv).unwrap();
+        check::<T>("inp_curve_read", &[enc(text), enc("C1"), vec![4.0]].concat(), [vec![integer(n)], cv.iter().take(n).flatten().map(|v| v.to_f64()).collect()].concat());
+        let p = sec::inp_pump_read::<T>(text, 0).unwrap().unwrap();
+        check::<T>("inp_pump_read", &[enc(text), vec![0.0]].concat(), [vec![1.0], off(p.id).to_vec(), off(p.node1).to_vec(), off(p.node2).to_vec(), off(p.curve.unwrap()).to_vec(), vec![1.0, p.power.unwrap().to_f64(), p.speed.to_f64()]].concat());
+        check::<T>("inp_pump_read", &[enc(text), vec![1.0]].concat(), vec![0.0]);
+        let v = sec::inp_valve_read::<T>(text, 0).unwrap().unwrap();
+        check::<T>("inp_valve_read", &[enc(text), vec![0.0]].concat(), [vec![1.0], off(v.id).to_vec(), off(v.node1).to_vec(), off(v.node2).to_vec(), vec![0.0, v.diameter.to_f64(), v.setting.to_f64(), v.minor_loss.to_f64()]].concat());
+        let t = sec::inp_times_read::<T>(text).unwrap();
+        check::<T>("inp_times_read", &enc(text), vec![t.duration.to_f64(), t.hydraulic_step.to_f64(), t.pattern_step.to_f64()]);
+        // Conversion and writer, against the Rust calls on tables read from the same text.
+        let (mut ji, mut ri, mut ti, mut pi) = ([""], [""], [""], [""]);
+        let mut jt = [fluid::Junction { elevation: T::ZERO, demand: T::ZERO }]; let mut rt = [fluid::FixedHead { head: T::ZERO }];
+        let mut tt = [fluid::Tank { elevation: T::ZERO, init_level: T::ZERO, min_level: T::ZERO, max_level: T::ZERO, diameter: T::ZERO }];
+        let mut pt = [fluid::Pipe { start: 0, end: 0, length: T::ZERO, diameter: T::ZERO, roughness: T::ZERO, minor_loss: T::ZERO, open: false }];
+        let mut tables = fluid::InpTables { junction_ids: &mut ji, junctions: &mut jt, reservoir_ids: &mut ri, reservoirs: &mut rt, tank_ids: &mut ti, tanks: &mut tt, pipe_ids: &mut pi, pipes: &mut pt };
+        let options = fluid::inp_read(text, &mut tables).unwrap();
+        let mut buf = vec![0u8; 4096]; let n = sec::inp_write(options, &tables, &mut buf).unwrap();
+        check::<T>("inp_write", &enc(text), buf.iter().take(n).map(|b| f64::from(*b)).collect());
+        sec::inp_convert_si(fluid::FlowUnits::Gpm, &mut tables).unwrap();
+        let mut want = vec![tables.junctions[0].elevation.to_f64(), tables.junctions[0].demand.to_f64(), tables.reservoirs[0].head.to_f64()];
+        let tk = tables.tanks[0]; let pp = tables.pipes[0];
+        want.extend([tk.elevation, tk.init_level, tk.min_level, tk.max_level, tk.diameter].map(Float::to_f64));
+        want.extend([integer(pp.start), integer(pp.end), pp.length.to_f64(), pp.diameter.to_f64(), pp.roughness.to_f64(), pp.minor_loss.to_f64(), 1.0]);
+        check::<T>("inp_convert_si", &[vec![1.0], enc(text)].concat(), want);
+        let _ = f(0.0);
+    }
+    #[test] fn given_inp_sections_when_called_then_agree_with_rust_f64() { sections_cases::<f64>(); }
+    #[test] fn given_inp_sections_when_called_then_agree_with_rust_f32() { sections_cases::<f32>(); }
+    #[test] fn given_bad_inp_section_calls_when_run_then_error_statuses() {
+        let number = |n: &str| u32::try_from(FUNCTION_NAMES.iter().position(|x| x.to_bytes() == n.as_bytes()).unwrap()).unwrap();
+        let mut out = vec![];
+        assert!(matches!(call::<f64>(number("inp_length_factor"), &[10.0], &mut out), Err(Fault::Core(_))));
+        let bad = "[PUMPS]\nP A B ZZZ 1"; let mut args = vec![f64::from(u32::try_from(bad.len()).unwrap())]; args.extend(bad.bytes().map(f64::from)); args.push(0.0);
+        assert!(matches!(call::<f64>(number("inp_pump_read"), &args, &mut out), Err(Fault::Core(fluid::Error::Parse { .. }))));
+        assert!(matches!(call::<f64>(number("inp_times_read"), &[], &mut out), Err(Fault::BadCall(_))));
+    }
     #[test] fn given_all_functions_when_called_then_core_bits_f64() { cases::<f64>(); }
     #[test] fn given_all_functions_when_called_then_core_bits_f32() { cases::<f32>(); }
     #[test] fn given_bad_calls_when_run_then_empty_results_and_status_100() {
@@ -430,6 +548,6 @@ mod tests {
         for (name,args,code,field) in cases { let number=u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes()==name.as_bytes()).unwrap()).unwrap(); for single in [false,true] { STATE.with(|s| s.borrow_mut().args=args.clone()); let got=if single { rm_fluidnetwork_wasm_call_f32(number) } else { rm_fluidnetwork_wasm_call(number) }; assert_eq!(got,code,"{name}"); STATE.with(|s| { let s=s.borrow(); assert_eq!(s.detail.code,code); assert_eq!(s.detail.field.iter().take_while(|c| **c!=0).map(|c| c.to_ne_bytes()[0]).collect::<Vec<_>>(),field.as_bytes(),"{name}"); assert_eq!(s.result.len(), 0); if name=="inp_counts" { assert_eq!(s.detail.index,1); assert_eq!(s.detail.set,capi::RM_FLUIDNETWORK_DETAIL_INDEX); } }); } }
     }
     #[test] fn given_catalogue_when_checked_then_matches_c_exports() {
-        let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),48); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }
+        let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),57); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }
     }
 }

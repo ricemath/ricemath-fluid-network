@@ -80,7 +80,7 @@ end
 
 function ok = unbound_ok(name)
     ok = any(strcmp(name, {'eps_run', 'inp_counts', 'inp_read'})) || ...
-         strncmp(name, 'controls_apply_', 15);
+         strncmp(name, 'controls_apply_', 15) || strncmp(name, 'inp_', 4);
 end
 
 function names = no_fixture()

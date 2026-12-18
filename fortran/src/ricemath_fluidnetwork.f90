@@ -121,6 +121,62 @@ module ricemath_fluidnetwork
     integer(c_size_t) :: len
   end type RmText
 
+  type, bind(c) :: RmInpPump
+    integer(c_int32_t) :: found
+    type(RmText) :: id
+    type(RmText) :: node1
+    type(RmText) :: node2
+    type(RmText) :: curve
+    integer(c_int32_t) :: has_power
+    real(c_double) :: power
+    real(c_double) :: speed
+  end type RmInpPump
+
+  type, bind(c) :: RmInpPump_f32
+    integer(c_int32_t) :: found
+    type(RmText) :: id
+    type(RmText) :: node1
+    type(RmText) :: node2
+    type(RmText) :: curve
+    integer(c_int32_t) :: has_power
+    real(c_float) :: power
+    real(c_float) :: speed
+  end type RmInpPump_f32
+
+  type, bind(c) :: RmInpValve
+    integer(c_int32_t) :: found
+    type(RmText) :: id
+    type(RmText) :: node1
+    type(RmText) :: node2
+    real(c_double) :: diameter
+    integer(c_int32_t) :: kind
+    real(c_double) :: setting
+    real(c_double) :: minor_loss
+  end type RmInpValve
+
+  type, bind(c) :: RmInpValve_f32
+    integer(c_int32_t) :: found
+    type(RmText) :: id
+    type(RmText) :: node1
+    type(RmText) :: node2
+    real(c_float) :: diameter
+    integer(c_int32_t) :: kind
+    real(c_float) :: setting
+    real(c_float) :: minor_loss
+  end type RmInpValve_f32
+
+  type, bind(c) :: RmInpTimes
+    real(c_double) :: duration
+    real(c_double) :: hydraulic_step
+    real(c_double) :: pattern_step
+  end type RmInpTimes
+
+  type, bind(c) :: RmInpTimes_f32
+    real(c_float) :: duration
+    real(c_float) :: hydraulic_step
+    real(c_float) :: pattern_step
+  end type RmInpTimes_f32
+
   type, bind(c) :: RmLaw
     integer(c_int32_t) :: kind
     real(c_double) :: viscosity
@@ -1922,6 +1978,276 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_event_step_f32
+    function rm_fluidnetwork_inp_pattern_read( &
+        text, &
+        text_len, &
+        id, &
+        id_len, &
+        out, &
+        out_len, &
+        count, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_pattern_read')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      integer(c_int8_t), intent(in) :: id
+      integer(c_size_t), value :: id_len
+      real(c_double), intent(inout) :: out
+      integer(c_size_t), value :: out_len
+      integer(c_size_t), intent(inout) :: count
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_pattern_read
+    function rm_fluidnetwork_inp_pattern_read_f32( &
+        text, &
+        text_len, &
+        id, &
+        id_len, &
+        out, &
+        out_len, &
+        count, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_pattern_read_f32')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      integer(c_int8_t), intent(in) :: id
+      integer(c_size_t), value :: id_len
+      real(c_float), intent(inout) :: out
+      integer(c_size_t), value :: out_len
+      integer(c_size_t), intent(inout) :: count
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_pattern_read_f32
+    function rm_fluidnetwork_inp_curve_read( &
+        text, &
+        text_len, &
+        id, &
+        id_len, &
+        out, &
+        out_len, &
+        count, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_curve_read')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      integer(c_int8_t), intent(in) :: id
+      integer(c_size_t), value :: id_len
+      real(c_double), intent(inout) :: out(2)
+      integer(c_size_t), value :: out_len
+      integer(c_size_t), intent(inout) :: count
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_curve_read
+    function rm_fluidnetwork_inp_curve_read_f32( &
+        text, &
+        text_len, &
+        id, &
+        id_len, &
+        out, &
+        out_len, &
+        count, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_curve_read_f32')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      integer(c_int8_t), intent(in) :: id
+      integer(c_size_t), value :: id_len
+      real(c_float), intent(inout) :: out(2)
+      integer(c_size_t), value :: out_len
+      integer(c_size_t), intent(inout) :: count
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_curve_read_f32
+    function rm_fluidnetwork_inp_pump_read( &
+        text, &
+        text_len, &
+        index, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_pump_read')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      integer(c_size_t), value :: index
+      type(RmInpPump), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_pump_read
+    function rm_fluidnetwork_inp_pump_read_f32( &
+        text, &
+        text_len, &
+        index, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_pump_read_f32')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      integer(c_size_t), value :: index
+      type(RmInpPump_f32), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_pump_read_f32
+    function rm_fluidnetwork_inp_valve_read( &
+        text, &
+        text_len, &
+        index, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_valve_read')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      integer(c_size_t), value :: index
+      type(RmInpValve), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_valve_read
+    function rm_fluidnetwork_inp_valve_read_f32( &
+        text, &
+        text_len, &
+        index, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_valve_read_f32')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      integer(c_size_t), value :: index
+      type(RmInpValve_f32), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_valve_read_f32
+    function rm_fluidnetwork_inp_times_read( &
+        text, &
+        text_len, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_times_read')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      type(RmInpTimes), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_times_read
+    function rm_fluidnetwork_inp_times_read_f32( &
+        text, &
+        text_len, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_times_read_f32')
+      import
+      character(kind=c_char), intent(in) :: text(*)
+      integer(c_size_t), value :: text_len
+      type(RmInpTimes_f32), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_times_read_f32
+    function rm_fluidnetwork_inp_length_factor( &
+        units, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_length_factor')
+      import
+      integer(c_int32_t), value :: units
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_length_factor
+    function rm_fluidnetwork_inp_length_factor_f32( &
+        units, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_length_factor_f32')
+      import
+      integer(c_int32_t), value :: units
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_length_factor_f32
+    function rm_fluidnetwork_inp_diameter_factor( &
+        units, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_diameter_factor')
+      import
+      integer(c_int32_t), value :: units
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_diameter_factor
+    function rm_fluidnetwork_inp_diameter_factor_f32( &
+        units, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_diameter_factor_f32')
+      import
+      integer(c_int32_t), value :: units
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_diameter_factor_f32
+    function rm_fluidnetwork_inp_convert_si( &
+        units, &
+        tables, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_convert_si')
+      import
+      integer(c_int32_t), value :: units
+      type(RmInpTables), value :: tables
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_convert_si
+    function rm_fluidnetwork_inp_convert_si_f32( &
+        units, &
+        tables, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_convert_si_f32')
+      import
+      integer(c_int32_t), value :: units
+      type(RmInpTables_f32), value :: tables
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_convert_si_f32
+    function rm_fluidnetwork_inp_write( &
+        options, &
+        tables, &
+        out, &
+        out_len, &
+        written, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_write')
+      import
+      type(RmInpOptions), value :: options
+      type(RmInpTables), value :: tables
+      integer(c_int8_t), intent(inout) :: out
+      integer(c_size_t), value :: out_len
+      integer(c_size_t), intent(inout) :: written
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_write
+    function rm_fluidnetwork_inp_write_f32( &
+        options, &
+        tables, &
+        out, &
+        out_len, &
+        written, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_inp_write_f32')
+      import
+      type(RmInpOptions), value :: options
+      type(RmInpTables_f32), value :: tables
+      integer(c_int8_t), intent(inout) :: out
+      integer(c_size_t), value :: out_len
+      integer(c_size_t), intent(inout) :: written
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_inp_write_f32
     function rm_fluidnetwork_error_kind( &
         code &
         ) result(status) bind(c, name='rm_fluidnetwork_error_kind')

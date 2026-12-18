@@ -28,6 +28,7 @@ export type FlowSlope = Readonly<{ flow: number; slope: number }>;
 export type LossSlope = Readonly<{ loss: number; slope: number }>;
 /** `time` is 0 and `found` is 0 when the target is not reached; else `found` is 1. */
 export type EventTime = Readonly<{ time: number; found: number }>;
+export type InpTimes = Readonly<{ duration: number; hydraulicStep: number; patternStep: number }>;
 export type FactorDerivative = Readonly<{ factor: number; derivative: number }>;
 export type PumpCurve = Readonly<{ h0: number; r: number; c: number }>;
 export type PumpGain = Readonly<{ gain: number; slope: number }>;
@@ -88,6 +89,15 @@ export interface Functions {
   tankEventTimeLin(tank: Arg, level: Arg, target: Arg, inflow: Arg): EventTime;
   curveTankEventTimeLin(curve: Arg, level: Arg, target: Arg, inflow: Arg): EventTime;
   eventStep(dt: Arg, event: Arg, hasEvent: Arg): number;
+  inpPatternRead(text: Arg, id: Arg, capacity: Arg): Values;
+  inpCurveRead(text: Arg, id: Arg, capacity: Arg): Values;
+  inpPumpRead(text: Arg, index: Arg): Values;
+  inpValveRead(text: Arg, index: Arg): Values;
+  inpTimesRead(text: Arg): InpTimes;
+  inpLengthFactor(units: Arg): number;
+  inpDiameterFactor(units: Arg): number;
+  inpConvertSi(units: Arg, text: Arg): Values;
+  inpWrite(text: Arg): Values;
 }
 
 /** A precision object: `call` by function name, plus one member per function. */

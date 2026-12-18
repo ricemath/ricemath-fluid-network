@@ -192,6 +192,15 @@ The index below links each function to its section. The examples use test number
 | [`epsRun`](#epsrun) | Runs a network through time and gives the heads, flows and tank levels at each step. |
 | [`inpCounts`](#inpcounts) | Counts the nodes and pipes in the text of a network file. |
 | [`inpRead`](#inpread) | Reads a network from the text of a network file into your buffers. |
+| `inpPatternRead` | Reads the multipliers of one pattern from the text of a network file. |
+| `inpCurveRead` | Reads the points of one curve from the text of a network file. |
+| `inpPumpRead` | Reads one pump of a network file: its curve and speed data. |
+| `inpValveRead` | Reads one valve of a network file: its kind and setting. |
+| `inpTimesRead` | Reads the duration, hydraulic step and pattern step of a network file. |
+| `inpLengthFactor` | Gives the number that turns a length in a file unit system into metres. |
+| `inpDiameterFactor` | Gives the number that turns a diameter in a file unit system into metres. |
+| `inpConvertSi` | Reads a network file and converts its tables to SI units. |
+| `inpWrite` | Writes the six core sections of a network as network file text. |
 | [`flowUnitFactor`](#flowunitfactor) | Gives the number that turns a flow in a file unit into m^3/s. |
 | [`workLen`](#worklen) | Tells you how many values the work buffer of a network solve must hold. |
 | [`checkSlices`](#checkslices) | Checks that your buffers have the right sizes for a network solve. |
