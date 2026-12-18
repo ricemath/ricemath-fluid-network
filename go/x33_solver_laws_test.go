@@ -81,7 +81,7 @@ func TestColebrookLossSatisfiesEquationSlopeAndContinuity(t *testing.T) {
 }
 
 func pcgSystem(n int) (rp, col []int, val, b []float64) {
-	rp = []int{0}
+	rp = make([]int, 1, n+1)
 	for i := range n {
 		for j := max(i-7, 0); j < min(n, i+8); j++ {
 			var v float64
