@@ -46,7 +46,7 @@ fn shortened_step_ends_at_event_level() {
     let curve = [[0.0, 0.0], [4.0, 8.0]];
     let event = curve_tank_event_time_lin(&curve, 1.0, 3.0, 0.5).unwrap();
     let dt = event_step(100.0, event).unwrap();
-    assert!(close(dt, 4.0));
+    assert!(close(dt, 8.0));
     assert!(close(curve_tank_step(&curve, 1.0, 0.5, dt).unwrap(), 3.0));
     let t = tank();
     let event = tank_event_time_lin(&t, 1.0, 3.0, 0.02).unwrap();
