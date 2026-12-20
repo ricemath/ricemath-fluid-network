@@ -1,7 +1,7 @@
 package Math::RiceMath::FluidNetwork;
 #<<<
 use strict; use warnings; use Exporter 'import';
-our $VERSION   = 'v0.1.1';
+our $VERSION   = 'v0.1.2';
 use File::Basename qw(dirname);
 use File::Spec ();
 use Carp qw(croak);

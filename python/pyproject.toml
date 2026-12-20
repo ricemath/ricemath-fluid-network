@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathfluidnetwork"
-version = "0.1.1"
+version = "0.1.2"
 description = "Calculate how water flows in pipe networks: head loss, pumps, tanks and the pressure at each node."
 keywords = ["hydraulics", "water", "pipe network", "head loss", "pump", "tank", "Hazen-Williams", "Darcy-Weisbach", "EPANET input files"]
 readme = "README.md"

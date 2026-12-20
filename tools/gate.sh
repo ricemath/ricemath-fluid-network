@@ -499,8 +499,8 @@ find target/wheels -name 'pyrmathfluidnetwork-*.whl' -delete
 cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_lib/
 (cd python && CARGO_TARGET_DIR="$PWD/../target/pyo3" \
   maturin build --release --offline --locked --compatibility linux --interpreter python3 -o ../target/wheels)
-wheels=(target/wheels/pyrmathfluidnetwork-0.1.1-cp311-abi3-*.whl)
-[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.1-cp311-abi3-*.whl"
+wheels=(target/wheels/pyrmathfluidnetwork-0.1.2-cp311-abi3-*.whl)
+[ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.2-cp311-abi3-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
 # A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
@@ -570,8 +570,8 @@ perl_dist_tmp=$(mktemp -d)
 perl_unpack_tmp=$(mktemp -d)
 cp -R perl/. "$perl_dist_tmp/"
 (cd "$perl_dist_tmp" && perl Makefile.PL && make -j 2 distcheck && make -j 2 dist)
-tar -xzf "$perl_dist_tmp/Math-RiceMath-FluidNetwork-v0.1.1.tar.gz" -C "$perl_unpack_tmp"
-(cd "$perl_unpack_tmp/Math-RiceMath-FluidNetwork-v0.1.1" &&
+tar -xzf "$perl_dist_tmp/Math-RiceMath-FluidNetwork-v0.1.2.tar.gz" -C "$perl_unpack_tmp"
+(cd "$perl_unpack_tmp/Math-RiceMath-FluidNetwork-v0.1.2" &&
   unset RICEMATH_FLUID_NETWORK_RESULTS &&
   export RICEMATH_FLUIDNETWORK_LIB="$perl_native" &&
   perl Makefile.PL && make -j 2 test)

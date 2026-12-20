@@ -11,10 +11,10 @@
 go get ricemath.com/fluid-network@latest
 ```
 
-To use a fixed version, write `@v0.1.1`:
+To use a fixed version, write `@v0.1.2`:
 
 ```text
-go get ricemath.com/fluid-network@v0.1.1
+go get ricemath.com/fluid-network@v0.1.2
 ```
 
 Import the package:

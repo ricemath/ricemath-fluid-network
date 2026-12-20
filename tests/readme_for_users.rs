@@ -64,6 +64,7 @@ fn given_readme_when_reading_footer_then_it_ends_with_the_page_mark() {
     assert!(README.contains("[justanyone.com](https://justanyone.com)"));
     assert!(README.contains("Copyright (c) 2026 Kevin J. Rice"));
     assert!(README.trim_end().ends_with("<!-- user-page -->"));
+    assert!(README.contains("### Rust 0.1.2 (2026-12-14)"));
     assert!(README.contains("### Rust 0.1.1 (2026-12-08)"));
 }
 

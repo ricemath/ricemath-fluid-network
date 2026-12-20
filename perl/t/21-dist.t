@@ -49,8 +49,8 @@ is( system( $make, 'dist' ),             0,  'make dist succeeds' );
 
 # Given generated metadata, when validated, then meta-spec 2 and release fields agree.
 is( system( $make, 'distmeta' ), 0, 'make distmeta succeeds' );
-my $archive   = 'Math-RiceMath-FluidNetwork-v0.1.1.tar.gz';
-my $metadata  = CPAN::Meta->load_file('Math-RiceMath-FluidNetwork-v0.1.1/META.json');
+my $archive   = 'Math-RiceMath-FluidNetwork-v0.1.2.tar.gz';
+my $metadata  = CPAN::Meta->load_file('Math-RiceMath-FluidNetwork-v0.1.2/META.json');
 my $data      = $metadata->as_struct;
 my $validator = CPAN::Meta::Validator->new($data);
 ok( $validator->is_valid, 'META.json validates' );
