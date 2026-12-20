@@ -33,7 +33,7 @@ use ricemath_fluid_network::hazen_williams_loss;
 
 Supported versions and platforms:
 
-- Latest release: 0.1.1 on crates.io. The declared minimum Rust version is `1.85`. This is not a claim of a tested build on that toolchain.
+- Latest release: 0.1.2 on crates.io. The declared minimum Rust version is `1.85`. This is not a claim of a tested build on that toolchain.
 - The crate is plain Rust. It runs on every platform that Rust supports.
 - `no_std` support: the default feature is `std`. For `no_std`, set `default-features = false` on the dependency.
 - No allocation: all work and result buffers are slices that you own.
@@ -1520,6 +1520,13 @@ Both batch functions are in the Rust library only. All slices must have the same
 ## Release notes
 
 Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md) has the full list.
+### Rust 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- New batch functions `reynolds_batch` and `minor_loss_batch` take slices and write a slice of results. Each lane has the same bits, or the same error, as the plain function. `batch_kernel` gives the name of the kernel. Slices of different lengths give the error `BatchError::Length`.
+- New feature `simd`, off by default. With it, the batch functions use AVX2 or NEON when the processor has it. The results are the same.
+- No change to the other functions or their results.
+
 
 ### Rust 0.1.1 (2026-12-08)
 

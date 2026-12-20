@@ -1152,7 +1152,7 @@ Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_l
 
 The newest release is first. [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md) has the full list.
 
-- **Unreleased:** Plain-language page with a section for every function.
+- **0.1.2 (2026-12-14):** New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
 - **0.1.1 (2026-12-11):** First release of `pyrmathfluidnetwork` on PyPI. It has the same functions as the Rust library, is safe to use from threads, and has a checked example.
 
 ## Help

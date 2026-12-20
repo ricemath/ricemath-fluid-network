@@ -9,8 +9,8 @@ use Carp                         qw(croak);
 use version                      ();
 use Math::RiceMath::FluidNetwork ();
 
-# Given the distribution version, when parsed, then it is strict CPAN v0.1.1.
-is( $Math::RiceMath::FluidNetwork::VERSION, 'v0.1.1', 'release version' );
+# Given the distribution version, when parsed, then it is strict CPAN v0.1.2.
+is( $Math::RiceMath::FluidNetwork::VERSION, 'v0.1.2', 'release version' );
 ok( version::is_strict($Math::RiceMath::FluidNetwork::VERSION), 'strict version' );
 
 # Given each platform, when filenames are selected, then native suffixes agree.
