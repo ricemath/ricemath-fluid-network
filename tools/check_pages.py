@@ -26,6 +26,10 @@ def _link(item: str) -> str:
 
 
 LANGUAGES = "**Languages:** " + " | ".join(_link(i) for i in _LANGS.split("|"))
+# Existing pages keep their navigation until their own document row updates it.
+LEGACY_LANGUAGES = LANGUAGES.replace(
+    _link("Java java/README.md"), _link("Java java")
+)
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
     "who makes this library.\n\nCopyright (c) 2026 Kevin J. Rice. Licensed under the "
@@ -102,7 +106,7 @@ def check_page(label: str, text: str, canon: dict, funcs: list[str]) -> list[str
         return []
     faults = []
     base = Path(label).name
-    if LANGUAGES not in text:
+    if LANGUAGES not in text and LEGACY_LANGUAGES not in text:
         faults.append("the Languages line is missing or changed")
     if FOOTER not in text:
         faults.append("the footer is missing or changed")
@@ -165,6 +169,8 @@ def self_test() -> None:
         f"**In plain words:** Two.\n\n## Release notes\n\nx\n\n{FOOTER}\n"
     )
     assert check_page("p.md", good, canon, funcs) == []
+    legacy = good.replace(LANGUAGES, LEGACY_LANGUAGES)
+    assert check_page("p.md", legacy, canon, funcs) == []
     assert check_page("p.md", "no marker, nothing checked", canon, funcs) == []
     def bad(text: str, word: str) -> None:
         out = check_page("p.md", text, canon, funcs)
