@@ -36,13 +36,12 @@ public final class Example {
 }
 ```
 
-The first line of the output is:
+Output:
 
 ```text
 loss 49.197497 m, slope 303.688255
+rejected: INVALID_INPUT
 ```
-
-The second line starts with `rejected:` and then names the error kind.
 
 ## Errors
 

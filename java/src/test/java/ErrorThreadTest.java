@@ -17,6 +17,15 @@ public final class ErrorThreadTest {
                 throw new AssertionError("the error does not name its kind: " + error);
             }
         }
+        try {
+            FluidNetwork.hazenWilliamsResistance(1000, 0.3, -1);
+            throw new AssertionError("a negative coefficient was accepted");
+        } catch (FluidNetworkException error) {
+            if (error.kind() != ErrorKind.INVALID_INPUT || !error.field().equals("c")
+                    || error.reason().isEmpty() || !error.getMessage().contains("INVALID_INPUT in c")) {
+                throw new AssertionError("native error fields were lost: " + error);
+            }
+        }
         double[] first = FluidNetwork.hazenWilliamsLoss(0.3, 1000, 0.3, 130);
         if (first[0] <= 0) {
             throw new AssertionError("the process went on, but the result is wrong");
