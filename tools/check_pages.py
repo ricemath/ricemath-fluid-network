@@ -11,7 +11,7 @@ UC = "docs/pages/under-construction.md#"
 _LANGS = (
     "Rust README.md|Go go/README.md|Python python/README.md|"
     "JavaScript and TypeScript wasm/js/README.md|C docs/c-api.md|R r/README.md|Perl docs/perl.md|"
-    "Java java|Ada docs/ada.md|Kotlin kotlin|Fortran fortran/README.md|"
+    "Java java/README.md|Ada docs/ada.md|Kotlin kotlin|Fortran fortran/README.md|"
     "MATLAB and Octave docs/matlab.md|"
     "C# and .NET csharp|Excel docs/excel.md|PHP php|Swift swift|Visual Basic vb"
 )
@@ -40,7 +40,7 @@ BANNED = _BAN.split("|")
 NOTES = "\n## Technical notes"
 _PG = (
     "README.md r/README.md python/README.md wasm/js/README.md go/README.md "
-    "fortran/README.md "
+    "fortran/README.md java/README.md "
     "docs/*.md docs/pages/*.md"
 )
 PAGES = _PG.split()
