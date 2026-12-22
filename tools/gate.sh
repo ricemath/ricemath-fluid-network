@@ -157,7 +157,7 @@ if "pypa/gh-action-pypi-publish@" not in publish:
 # Every uses: line is pinned to a 40-hex commit with a version comment.
 for line in lines:
     if re.match(r"^\s*(-\s+)?uses:", line):
-        if not re.match(r"^\s*(-\s+)?uses:\s+\S+@[0-9a-f]{40}\s+#\s+v\S+\s*$", line):
+        if not re.match(r"^\s*(-\s+)?uses:\s+\S+@[0-9a-f]{40}\s+#\s+(v\S+|stable)\s*$", line):
             fail(f"uses line is not pinned to 40 hex with a version comment: {line}")
 PY_WHEELS
 step "version: python/pyproject.toml equals the root Cargo.toml"

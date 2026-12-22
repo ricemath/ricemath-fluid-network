@@ -5,7 +5,7 @@ name: wheels
 
 on:
   push:
-    tags: ["py-v*"]
+    tags: ['py-v*']
   workflow_dispatch:
 
 permissions:
@@ -136,23 +136,22 @@ jobs:
       - name: Check the version against the tag
         shell: bash
         run: |
-          version=$(python3 -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
           tag="${GITHUB_REF_NAME#py-v}"
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' python/pyproject.toml | head -n 1)
           if [ "$version" != "$tag" ]; then
-            echo "ERROR: python/pyproject.toml version $version does not match tag py-v$tag" >&2
+            echo "python/pyproject.toml version '$version' does not equal tag '$GITHUB_REF_NAME'" >&2
             exit 1
           fi
-      - name: Check the file names
+      - name: Check the file names in dist
         shell: bash
         run: |
-          count=0
+          test -n "$(ls -A dist)" || { echo "dist is empty" >&2; exit 1; }
           for f in dist/*; do
             case "$(basename "$f")" in
-              pyrmathfluidnetwork-*) count=$((count + 1)) ;;
-              *) echo "ERROR: unexpected file in dist: $f" >&2; exit 1 ;;
+              pyrmathfluidnetwork-*) ;;
+              *) echo "unexpected file in dist: $f" >&2; exit 1 ;;
             esac
           done
-          [ "$count" -gt 0 ] || { echo "ERROR: no wheels in dist" >&2; exit 1; }
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist
