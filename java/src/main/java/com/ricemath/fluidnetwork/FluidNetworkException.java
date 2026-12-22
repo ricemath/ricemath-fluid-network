@@ -12,15 +12,25 @@ public final class FluidNetworkException extends RuntimeException {
     private static final int HAS_EXPECTED_VALUE = 8;
     private static final int HAS_FOUND_VALUE = 16;
 
+    /** The classified native error. */
     private final ErrorKind kind;
+    /** One-based argument position, or zero. */
     private final int argument;
+    /** Bits that indicate which numeric fields are present. */
     private final int set;
+    /** Expected count when present. */
     private final long expected;
+    /** Observed count when present. */
     private final long found;
+    /** Faulty item index when present. */
     private final long index;
+    /** Expected real value when present. */
     private final double expectedValue;
+    /** Observed real value when present. */
     private final double foundValue;
+    /** Name of the faulty field. */
     private final String field;
+    /** Native reason text. */
     private final String reason;
 
     FluidNetworkException(ErrorKind kind, int argument, int set, long[] counts, double[] values,
