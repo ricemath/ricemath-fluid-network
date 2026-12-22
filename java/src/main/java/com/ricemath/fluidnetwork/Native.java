@@ -40,6 +40,7 @@ final class Native {
         return lookup;
     }
 
+    @SuppressWarnings("restricted") // Native access is required for the checked C ABI.
     private static SymbolLookup load() {
         List<String> faults = new ArrayList<>();
         String property = System.getProperty(PROPERTY);
@@ -70,6 +71,7 @@ final class Native {
                 + String.join("; ", faults) + ")");
     }
 
+    @SuppressWarnings("restricted") // Native access is required for the checked C ABI.
     private static SymbolLookup tryPath(Path path, List<String> faults) {
         try {
             return SymbolLookup.libraryLookup(path, Arena.global());
@@ -94,6 +96,7 @@ final class Native {
         }
     }
 
+    @SuppressWarnings("restricted") // Native access is required for the checked C ABI.
     static MethodHandle handle(String name, FunctionDescriptor descriptor) {
         return HANDLES.computeIfAbsent(name, key -> {
             MemorySegment address = lookup().find(key).orElseThrow(

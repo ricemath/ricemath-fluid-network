@@ -110,6 +110,7 @@ public final class FluidNetwork {
      *
      * @return the version
      */
+    @SuppressWarnings("restricted") // The C function returns a static NUL-terminated string.
     public static String version() {
         try {
             var handle = Native.handle("rm_fluidnetwork_version",
@@ -254,11 +255,11 @@ public final class FluidNetwork {
         return (float) haalandFrictionFactorImpl(true, re, relRoughness);
     }
 
-    private static double hazenWilliamsResistanceImpl(boolean f32, double length, double diameter, double c) {
+    private static double hazenWilliamsResistanceImpl(boolean f32, double length, double diameter, double coefficient) {
         try (Call c = new Call("hazen_williams_resistance", f32)) {
             c.real(length);
             c.real(diameter);
-            c.real(c);
+            c.real(coefficient);
             MemorySegment o = c.out(1);
             c.run();
             return c.get(o, 0);
@@ -628,12 +629,12 @@ public final class FluidNetwork {
         return narrow(colebrookFrictionFactorImpl(true, re, relRoughness));
     }
 
-    private static double[] hazenWilliamsLossImpl(boolean f32, double q, double length, double diameter, double c) {
+    private static double[] hazenWilliamsLossImpl(boolean f32, double q, double length, double diameter, double coefficient) {
         try (Call c = new Call("hazen_williams_loss", f32)) {
             c.real(q);
             c.real(length);
             c.real(diameter);
-            c.real(c);
+            c.real(coefficient);
             MemorySegment o = c.out(2);
             c.run();
             return c.read(o, 2);
@@ -739,12 +740,12 @@ public final class FluidNetwork {
         return narrow(minorLossImpl(true, q, diameter, k));
     }
 
-    private static double[] hazenWilliamsLossRhwImpl(boolean f32, double q, double length, double diameter, double c) {
+    private static double[] hazenWilliamsLossRhwImpl(boolean f32, double q, double length, double diameter, double coefficient) {
         try (Call c = new Call("hazen_williams_loss_rhw", f32)) {
             c.real(q);
             c.real(length);
             c.real(diameter);
-            c.real(c);
+            c.real(coefficient);
             MemorySegment o = c.out(2);
             c.run();
             return c.read(o, 2);
