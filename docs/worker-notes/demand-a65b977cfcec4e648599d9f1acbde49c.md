@@ -1,1 +1,2 @@
 Plan: copy template workflows from pinned sources, set env, keep old publish + replay step in wheels.yml, drop macos-13/14 and native flags, run gate.
+- 2026-12-22T17:36:36Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: .github/workflows/c-release.yml, .github/workflows/release-ci.yml, .github/workflows/wheels.yml, docs/sources/ci-template/c-release.yml, docs/sources/ci-template/release-ci.yml, docs/sources/ci-template/wheels.yml, docs/worker-notes/demand-a65b977cfcec4e648599d9f1acbde49c.md, tools/gate.sh.
