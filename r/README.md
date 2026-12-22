@@ -1,6 +1,6 @@
 # ricemath-fluid-network for R
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-fluid-network/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-fluid-network/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-fluid-network/bl <<cut 1539 chars by kit>>
+**Languages:** [Rust](https://github.com/ricemath/ricemath-fluid-network/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-fluid-network/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-fluid-network/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-fluid-network/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-fluid-network/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-fluid-network/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/under-construction.md#vb)
 
 ## What the library does
 
@@ -293,5 +293,121 @@ R call: `pattern_factor(factors, step, time)`
 
 R call: `gga_solve(junctions, fixed, pipes, law = "hazen_williams", viscosity = 1e-6, loss = NULL, tolerance = 1e-8, max_iterations = 100)`
 
+**In plain words:** Finds the head at each junction and the flow in each pipe of a network, for one moment in time. Use it to see how water spreads in a network when the demands are known.
 
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 8075 bytes)
+**Inputs:**
+- `net`: the network: junctions (elevation in m, demand in m^3/s), fixed-head nodes (head in m) and pipes. All values are finite and the pipe data are valid.
+- `loss`: a function that gives `[h, dh/dq]` for a pipe and a flow, for example one that calls `pipe_loss`.
+- `options`: the stop rule. `tolerance` is finite and more than 0. `max_iterations` is 1 or more.
+- `work`, `heads`, `flows`: buffers that you own. `work` holds at least `work_len` values. `heads` holds one value for each junction. `flows` holds one value for each pipe.
+
+**Result:** The heads in m and the flows in m^3/s in your buffers, with the number of rounds and the last change.
+
+### eps_run
+
+R call: `eps_run(junctions, reservoirs, tanks, pipes, pattern, pattern_step, hydraulic_step, steps, law = "hazen_williams", viscosity = 1e-6, tolerance = 1e-8, max_iterations = 100)`
+
+**In plain words:** Runs a network through time and gives the heads, flows and tank levels at each step. Use it to see a day of changing demand and of tank filling.
+
+**Inputs:**
+- `model`: the network, the tanks, the demand pattern and the steps. Times in s, levels and heads in m, flows in m^3/s.
+- `hydraulic_step` (in the model): length of one step in s. Finite and more than 0.
+- `pattern_step` (in the model): length of one pattern value in s. Finite and more than 0.
+- `steps` (in the model): number of steps. 1 or more. The pattern is not empty and has values of 0 or more.
+- `options`: as for `gga_solve`.
+- Buffers and result arrays that you own, with the sizes that the types `EpsBuffers` and `EpsResults` say.
+
+**Result:** The heads, flows and tank levels for every step, in your arrays.
+
+### inp_counts
+
+R call: `inp_counts(text)`
+
+**In plain words:** Counts the nodes and pipes in the text of a network file. You need it to know how big your buffers must be before you read the file.
+
+**Inputs:**
+- `text`: the file content as UTF-8 text. It is not a path.
+
+**Result:** The number of junctions, reservoirs, tanks and pipes.
+
+### inp_read
+
+R call: `inp_read(text)`
+
+**In plain words:** Reads a network from the text of a network file into your buffers. Use it to load a network that you made in another tool.
+
+**Inputs:**
+- `text`: the file content as UTF-8 text.
+- `tables`: buffers that you own, with the lengths that `inp_counts` gave. Every number in the file must be finite in the number type.
+
+**Result:** The ids, junctions, reservoirs, tanks and pipes in your buffers, with the flow unit and the loss formula of the file. The numbers are not converted. The default flow unit is gallons per minute.
+
+### flow_unit_factor
+
+R call: `flow_unit_factor(units)`
+
+**In plain words:** Gives the number that turns a flow in a file unit into m^3/s. You need it because files often use gallons or litres, not m^3/s.
+
+**Inputs:**
+- `units`: the flow unit that `inp_read` returned (for example gallons per minute or litres per second).
+
+**Result:** The factor. Multiply a file flow by it to get m^3/s.
+
+### work_len
+
+R call: `work_len(junctions, pipes)`
+
+**In plain words:** Tells you how many values the work buffer of a network solve must hold. Use it before you call `gga_solve`.
+
+**Inputs:**
+- `junctions`: the number of junctions. A count, 0 or more.
+- `pipes`: the number of pipes. A count, 0 or more. Keep both counts small enough that the result fits in the integer type.
+
+**Result:** The length of the work buffer, as a count of values.
+
+### check_slices
+
+R call: `check_slices(junctions, fixed, pipes, work_len, heads_len, flows_len)`
+
+**In plain words:** Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+
+**Inputs:**
+- `net`: the network. Only the counts of junctions and pipes are used.
+- `work`: the work buffer. It holds at least `work_len` values. A longer buffer is fine.
+- `heads`: one value for each junction. Fixed-head nodes are not counted.
+- `flows`: one value for each pipe. Closed pipes are counted.
+
+**Result:** Nothing, when all sizes are right.
+
+### Other calls
+
+- `colebrook_friction_factor(re, rel_roughness)`. Inputs: `re` (Reynolds number, no unit), `rel_roughness` (roughness divided by diameter, no unit). Result: the Colebrook friction factor and its slope `df/dRe`.
+- `churchill_friction_factor(re, rel_roughness)`. Inputs: `re`, `rel_roughness` (no unit). Result: the Churchill friction factor, no unit.
+- `haaland_friction_factor(re, rel_roughness)`. Inputs: `re`, `rel_roughness` (no unit). Result: the Haaland friction factor, no unit.
+- `version()`. No inputs. Result: the version of the C library.
+- `pump_flow_at_head(curve, speed, head)`. Inputs: `curve` (`c(h0, r, c)` of a pump curve), `speed` (relative speed, no unit), `head` (m). Result: the flow in m^3/s and its slope.
+- `tank_fill_time(tank, level, inflow)`. Inputs: `tank`, `level` (m), `inflow` (m^3/s, negative when the tank drains). Result: the time in s until the tank is full or empty.
+- `curve_tank_volume(curve, level)`. Inputs: `curve` (table of `level` in m and `volume` in m^3), `level` (m). Result: the volume in m^3.
+- `curve_tank_level(curve, volume)`. Inputs: `curve`, `volume` (m^3). Result: the level in m.
+- `curve_tank_fill_time(curve, level, inflow)`. Inputs: `curve`, `level` (m), `inflow` (m^3/s). Result: the time in s until the tank is full or empty.
+- `curve_tank_step(curve, level, inflow, dt)`. Inputs: `curve`, `level` (m), `inflow` (m^3/s), `dt` (s). Result: the new level in m.
+- `ldlt_solve(a, b)`. Inputs: `a` (a symmetric matrix), `b` (the right side). Result: the solution `x` of `a x = b`.
+
+Not in this language: batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
+
+## Release notes
+
+The newest entry is first. Only changes that an R user can see are listed.
+
+- **Unreleased:** The first R package is in the `r/` folder. It is not on CRAN. Install it from the source.
+
+## Source
+
+The [source folder](https://github.com/ricemath/ricemath-fluid-network/tree/main/r) holds the package.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
