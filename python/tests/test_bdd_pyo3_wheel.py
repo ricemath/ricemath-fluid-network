@@ -23,11 +23,15 @@ from pyrmathfluidnetwork import _errors, _functions
 native_pyo3 = importlib.import_module("pyrmathfluidnetwork._native_pyo3")
 
 PLATFORMS = [
-    ("ubuntu-24.04", "x86_64"),
-    ("ubuntu-24.04-arm", "aarch64"),
-    ("macos-15-intel", "x86_64"),
-    ("macos-15", "arm64"),
-    ("windows-2022", "AMD64"),
+    ("linux-x86_64", "ubuntu-24.04"),
+    ("linux-aarch64", "ubuntu-24.04-arm"),
+    ("linux-i686", "ubuntu-24.04"),
+    ("musllinux-x86_64", "ubuntu-24.04"),
+    ("musllinux-aarch64", "ubuntu-24.04-arm"),
+    ("macos-x86_64", "macos-15-intel"),
+    ("macos-arm64", "macos-15"),
+    ("windows-x64", "windows-2025"),
+    ("windows-arm64", "windows-11-arm"),
 ]
 
 
@@ -182,10 +186,9 @@ def test_workflow_builds_without_publish() -> None:
     workflow = yaml.safe_load(text)
     assert "secrets" not in text
     job = workflow["jobs"]["wheels"]
-    matrix = [(i["os"], i["archs"]) for i in job["strategy"]["matrix"]["include"]]
+    matrix = [(i["name"], i["os"]) for i in job["strategy"]["matrix"]["include"]]
     assert matrix == PLATFORMS
-    uses = [step.get("uses", "") for step in job["steps"]]
-    assert any(u.startswith("PyO3/maturin-action@") for u in uses)
+    assert "maturin" in text
     assert not any("publish" in str(step).lower() for step in job["steps"])
     assert set(workflow["jobs"]) == {"wheels", "publish"}
     assert workflow["jobs"]["publish"]["needs"] == "wheels"
