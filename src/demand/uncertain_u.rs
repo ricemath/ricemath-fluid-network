@@ -3,7 +3,7 @@
 use super::{Float, emitter_flow, pressure_demand};
 
 use crate::uncertain::{Measured, NO_LIMIT, Output, Propagated, Uncertain, UncertainError};
-use crate::uncertain::{at, combine, corr_f64, diff_sd, mul, pair, pair_u, put, specs};
+use crate::uncertain::{at, at2, combine, corr_f64, mul, pair, pair_u, put, specs};
 
 const EMITTER_NAMES: [&str; 3] = ["coefficient", "exponent", "pressure"];
 const DEMAND_NAMES: [&str; 5] = ["required", "p_min", "p_required", "pressure", "exponent"];
@@ -197,9 +197,18 @@ fn demand_core<T: Float>(
     let r = corr_f64(corr)?;
     let v = |i: usize| at(&s, i).x;
     let (req, pmin, pre, p, g) = (v(0), v(1), v(2), v(3), v(4));
-    let sdm = diff_sd(&s, &r, 3, 1);
+    let diff_sd = |a: usize, b: usize| {
+        let (ua, ub) = (at(&s, a).u, at(&s, b).u);
+        let var = ua * ua + ub * ub - 2.0 * at2(&r, a, b) * ua * ub;
+        if var > 0.0 {
+            <f64 as Float>::sqrt(var)
+        } else {
+            0.0
+        }
+    };
+    let sdm = diff_sd(3, 1);
     let near_min = sdm > 0.0 && (p - pmin).abs() <= 2.0 * sdm;
-    let sdx = diff_sd(&s, &r, 3, 2);
+    let sdx = diff_sd(3, 2);
     let near_max = sdx > 0.0 && (p - pre).abs() <= 2.0 * sdx;
     let low = ([0.0; 2], [[0.0; 5]; 2]);
     let mut high_g = [[0.0; 5]; 2];

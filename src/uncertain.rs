@@ -413,17 +413,6 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
     Ok(r)
 }
 
-/// The standard deviation of a difference `a - b` of two inputs.
-pub(crate) fn diff_sd<const N: usize>(s: &[Spec; N], r: &[[f64; N]; N], a: usize, b: usize) -> f64 {
-    let (ua, ub) = (at(s, a).u, at(s, b).u);
-    let v = ua * ua + ub * ub - 2.0 * at2(r, a, b) * ua * ub;
-    if v > 0.0 {
-        <f64 as Float>::sqrt(v)
-    } else {
-        0.0
-    }
-}
-
 pub(crate) fn variance<const N: usize>(g: &[f64; N], s: &[Spec; N], r: &[[f64; N]; N]) -> f64 {
     let mut v = 0.0;
     for (i, (gi, si)) in g.iter().zip(s).enumerate() {
