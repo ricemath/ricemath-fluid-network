@@ -397,6 +397,9 @@ fn explicit_inputs<T: Float>(re: T, rel: T) -> Result<(), Error> {
     Ok(())
 }
 
+mod uncertain_u;
+pub use self::uncertain_u::*;
+
 #[cfg(test)]
 mod mutation_tests {
     #[test]

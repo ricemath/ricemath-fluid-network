@@ -202,18 +202,61 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"curve_tank_step": CurveTankStep[float64],
 	}
 	epsRequire(t, len(ports) == 34, "Go function count")
+	goHas := map[string]bool{}
+	for name := range ports {
+		goHas[name] = true
+	}
+	seenPending := map[string]bool{}
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z_]+)`)
 	for _, module := range []string{"darcy", "demand", "eps", "gga", "headloss", "inp", "law", "linalg", "manning", "minor", "model", "pump", "tank"} {
 		data := repoFile(t, "src/"+module+".rs")
 		source, _, _ := strings.Cut(string(data), "#[cfg(test)]")
+		if strings.Contains(source, "\nmod uncertain_u;") {
+			source += "\n" + string(repoFile(t, "src/"+module+"/uncertain_u.rs"))
+		}
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
 			name := match[1]
+			if pendingGo[name] {
+				seenPending[name] = true
+				continue
+			}
 			port, ok := ports[name]
 			epsRequire(t, ok && port != nil, "missing Go function: "+name)
 			delete(ports, name)
 		}
 	}
 	epsRequire(t, len(ports) == 0, "Go function map contains names absent from Rust")
+	for name := range pendingGo {
+		epsRequire(t, !goHas[name], "pendingGo name has a Go function: "+name)
+		epsRequire(t, seenPending[name], "pendingGo name is not in Rust: "+name)
+	}
+}
+
+// pendingGo lists the Rust functions for uncertain numbers (the _u and _propagate forms) that Go
+// does not have yet. The Go row for uncertain numbers empties this list.
+var pendingGo = map[string]bool{
+	"emitter_flow_u":                      true,
+	"emitter_flow_propagate":              true,
+	"pressure_demand_u":                   true,
+	"pressure_demand_propagate":           true,
+	"hazen_williams_resistance_u":         true,
+	"hazen_williams_resistance_propagate": true,
+	"hazen_williams_loss_u":               true,
+	"hazen_williams_loss_propagate":       true,
+	"manning_loss_u":                      true,
+	"manning_loss_propagate":              true,
+	"reynolds_u":                          true,
+	"reynolds_propagate":                  true,
+	"darcy_friction_factor_u":             true,
+	"darcy_friction_factor_propagate":     true,
+	"darcy_weisbach_loss_u":               true,
+	"darcy_weisbach_loss_propagate":       true,
+	"colebrook_friction_factor_u":         true,
+	"colebrook_friction_factor_propagate": true,
+	"churchill_friction_factor_u":         true,
+	"churchill_friction_factor_propagate": true,
+	"haaland_friction_factor_u":           true,
+	"haaland_friction_factor_propagate":   true,
 }
 
 func epsRequire(t *testing.T, ok bool, message any) {

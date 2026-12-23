@@ -72,7 +72,9 @@ def fixture_inputs() -> set:
     """Return all (function, args) pairs of the fixture files."""
     seen = set()
     paths = sorted((ROOT / "tests" / "fixtures").glob("values*.tsv"))
-    paths += sorted((ROOT / "tests" / "data").glob("*.tsv"))
+    # tests/uncertain.rs replays tests/data/uncertain_reference.tsv: it holds no plain results.
+    paths += sorted(p for p in (ROOT / "tests" / "data").glob("*.tsv")
+                    if p.name != "uncertain_reference.tsv")
     vectors = {"hazen_williams_loss", "darcy_weisbach_loss", "manning_loss", "minor_loss",
                "pump_curve_one_point", "pump_curve_three_points", "pump_gain",
                "pump_flow_at_head", "emitter_flow", "pressure_demand", "pipe_loss",

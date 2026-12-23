@@ -161,3 +161,5 @@ pub fn pressure_demand<T: Float>(
     let t = x.powf(exponent - T::ONE);
     values([required * (t * x), exponent * required * t / w])
 }
+mod uncertain_u;
+pub use self::uncertain_u::*;

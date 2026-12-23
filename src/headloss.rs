@@ -151,6 +151,9 @@ pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Resu
     values([if q < T::ZERO { -h } else { h }, g])
 }
 
+mod uncertain_u;
+pub use self::uncertain_u::*;
+
 #[cfg(test)]
 mod tests {
     use super::{HW_EXPONENT, hazen_williams_loss, hazen_williams_resistance};

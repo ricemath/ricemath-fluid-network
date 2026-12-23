@@ -90,3 +90,5 @@ pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 
     let g = T::TWO * length * v.abs() * n / s;
     values([h, g])
 }
+mod uncertain_u;
+pub use self::uncertain_u::*;

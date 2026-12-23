@@ -45,6 +45,7 @@
 
 mod error;
 mod float;
+mod uncertain_friction;
 
 #[cfg(feature = "simd")]
 mod simd;
@@ -70,12 +71,14 @@ pub mod quality;
 pub mod sparse;
 pub mod tank;
 pub mod tank_event;
+pub mod uncertain;
 
 pub use error::Error;
 pub use float::Float;
 pub use model::{
     FixedHead, GRAVITY, Junction, Network, Options, Pipe, Stats, Tank, check_slices, work_len,
 };
+pub use uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, Warning};
 
 // Root-level re-exports of the functions and types of the function modules.
 pub use batch::{BatchError, batch_kernel, minor_loss_batch, reynolds_batch};
@@ -84,16 +87,22 @@ pub use controls::{
     Rule, SimpleControl, Trigger,
 };
 pub use darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
-pub use demand::{emitter_flow, pressure_demand};
+pub use demand::{
+    emitter_flow, emitter_flow_propagate, emitter_flow_u, pressure_demand,
+    pressure_demand_propagate, pressure_demand_u,
+};
 pub use eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
 pub use gga::gga_solve;
-pub use headloss::{hazen_williams_loss, hazen_williams_resistance};
+pub use headloss::{
+    hazen_williams_loss, hazen_williams_loss_propagate, hazen_williams_loss_u,
+    hazen_williams_resistance, hazen_williams_resistance_propagate, hazen_williams_resistance_u,
+};
 pub use inp::{
     FlowUnits, HeadlossFormula, InpCounts, InpOptions, InpTables, flow_unit_factor, inp_counts,
     inp_read,
 };
 pub use law::{Law, pipe_loss};
-pub use manning::manning_loss;
+pub use manning::{manning_loss, manning_loss_propagate, manning_loss_u};
 pub use minor::minor_loss;
 pub use pump::{pump_curve_one_point, pump_curve_three_points, pump_gain};
 #[cfg(feature = "simd")]
