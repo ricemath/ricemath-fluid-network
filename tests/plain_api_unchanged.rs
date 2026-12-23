@@ -20,6 +20,7 @@ use ricemath_fluid_network::{
     Error, Float, darcy_friction_factor, darcy_weisbach_loss, emitter_flow, hazen_williams_loss,
     hazen_williams_resistance, manning_loss, minor_loss, pressure_demand, pump_gain, reynolds,
 };
+use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
@@ -74,172 +75,195 @@ struct Pt<T> {
 
 fn part_one<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
     let f = T::from_f64;
-    let Pt { q, d, nu, len, c, mn, rel, rough, k, curve, speed, head, pr, re, re_t, pt } = *p;
-        row(w, "reynolds", tag, pt, &one(reynolds(q, d, nu)));
-        row(
-            w,
-            "darcy_friction_factor",
-            tag,
-            pt,
-            &one(darcy_friction_factor(re, rel)),
-        );
-        row(
-            w,
-            "darcy_weisbach_loss",
-            tag,
-            pt,
-            &show(darcy_weisbach_loss(q, len, d, rough, nu)),
-        );
-        row(
-            w,
-            "darcy_weisbach_loss_cw",
-            tag,
-            pt,
-            &show(darcy_weisbach_loss_cw(q, len, d, rough, nu)),
-        );
-        row(
-            w,
-            "colebrook_friction_factor",
-            tag,
-            pt,
-            &show(colebrook_friction_factor(re_t, rel)),
-        );
-        row(
-            w,
-            "churchill_friction_factor",
-            tag,
-            pt,
-            &one(churchill_friction_factor(re_t, rel)),
-        );
-        row(
-            w,
-            "haaland_friction_factor",
-            tag,
-            pt,
-            &one(haaland_friction_factor(re_t, rel)),
-        );
-        row(
-            w,
-            "emitter_flow",
-            tag,
-            pt,
-            &show(emitter_flow(f(0.01), f(0.5), pr)),
-        );
-        row(
-            w,
-            "pressure_demand",
-            tag,
-            pt,
-            &show(pressure_demand(
-                f(0.01),
-                f(0.0),
-                f(20.0),
-                pr / f(2.5),
-                f(0.5),
-            )),
+    let Pt {
+        q,
+        d,
+        nu,
+        len,
+        rel,
+        rough,
+        pr,
+        re,
+        re_t,
+        pt,
+    } = *p;
+    row(w, "reynolds", tag, pt, &one(reynolds(q, d, nu)));
+    row(
+        w,
+        "darcy_friction_factor",
+        tag,
+        pt,
+        &one(darcy_friction_factor(re, rel)),
+    );
+    row(
+        w,
+        "darcy_weisbach_loss",
+        tag,
+        pt,
+        &show(darcy_weisbach_loss(q, len, d, rough, nu)),
+    );
+    row(
+        w,
+        "darcy_weisbach_loss_cw",
+        tag,
+        pt,
+        &show(darcy_weisbach_loss_cw(q, len, d, rough, nu)),
+    );
+    row(
+        w,
+        "colebrook_friction_factor",
+        tag,
+        pt,
+        &show(colebrook_friction_factor(re_t, rel)),
+    );
+    row(
+        w,
+        "churchill_friction_factor",
+        tag,
+        pt,
+        &one(churchill_friction_factor(re_t, rel)),
+    );
+    row(
+        w,
+        "haaland_friction_factor",
+        tag,
+        pt,
+        &one(haaland_friction_factor(re_t, rel)),
+    );
+    row(
+        w,
+        "emitter_flow",
+        tag,
+        pt,
+        &show(emitter_flow(f(0.01), f(0.5), pr)),
+    );
+    row(
+        w,
+        "pressure_demand",
+        tag,
+        pt,
+        &show(pressure_demand(
+            f(0.01),
+            f(0.0),
+            f(20.0),
+            pr / f(2.5),
+            f(0.5),
+        )),
+    );
 }
 
 fn part_two<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
     let f = T::from_f64;
-    let Pt { q, d, nu, len, c, mn, rel, rough, k, curve, speed, head, pr, re, re_t, pt } = *p;
-        );
-        row(
-            w,
-            "hazen_williams_resistance",
-            tag,
-            pt,
-            &one(hazen_williams_resistance(len, d, c)),
-        );
-        row(
-            w,
-            "hazen_williams_loss",
-            tag,
-            pt,
-            &show(hazen_williams_loss(q, len, d, c)),
-        );
-        row(
-            w,
-            "hazen_williams_loss_rhw",
-            tag,
-            pt,
-            &show(hazen_williams_loss_rhw(q, len, d, c)),
-        );
-        row(
-            w,
-            "manning_loss",
-            tag,
-            pt,
-            &show(manning_loss(q, len, d, mn)),
-        );
-        row(w, "minor_loss", tag, pt, &show(minor_loss(q, d, k)));
-        row(
-            w,
-            "pump_curve_one_point",
-            tag,
-            pt,
-            &show(pump_curve_one_point(f(0.05) * speed, head)),
-        );
-        row(
-            w,
-            "pump_gain",
-            tag,
-            pt,
-            &show(pump_gain(curve, speed, f(0.01) * speed)),
-        );
-        row(
-            w,
-            "pump_flow_at_head",
-            tag,
-            pt,
-            &show(pump_flow_at_head(curve, speed, head)),
-        );
-        row(
-            w,
-            "bulk_decay",
-            tag,
-            pt,
-            &one(bulk_decay(f(1.0), f(1.0e-5), len * f(10.0))),
-        );
-        row(
-            w,
-            "wall_rate_first_order",
-            tag,
-            pt,
-            &one(wall_rate_first_order(f(1.0e-6), f(1.0e-5), d)),
-        );
-        row(
-            w,
-            "pipe_travel_time",
-            tag,
-            pt,
-            &one(pipe_travel_time(len, d, q)),
-        );
-        row(
-            w,
-            "pipe_step_outlet_lag",
-            tag,
-            pt,
-            &one(pipe_step_outlet_lag(
-                f(1.0),
-                f(0.5),
-                f(1.0e-5),
-                f(100.0),
-                f(60.0 * pt as f64),
-            )),
-        );
-        row(
-            w,
-            "tank_cmix_step",
-            tag,
-            pt,
-            &one(tank_cmix_step(
-                f(100.0),
-                f(0.5),
-                f(1.0),
-                q,
-                q / f(2.0),
-                f(60.0),
-            )),
+    let Pt {
+        q,
+        d,
+        len,
+        c,
+        mn,
+        k,
+        curve,
+        speed,
+        head,
+        pt,
+    } = *p;
+    row(
+        w,
+        "hazen_williams_resistance",
+        tag,
+        pt,
+        &one(hazen_williams_resistance(len, d, c)),
+    );
+    row(
+        w,
+        "hazen_williams_loss",
+        tag,
+        pt,
+        &show(hazen_williams_loss(q, len, d, c)),
+    );
+    row(
+        w,
+        "hazen_williams_loss_rhw",
+        tag,
+        pt,
+        &show(hazen_williams_loss_rhw(q, len, d, c)),
+    );
+    row(
+        w,
+        "manning_loss",
+        tag,
+        pt,
+        &show(manning_loss(q, len, d, mn)),
+    );
+    row(w, "minor_loss", tag, pt, &show(minor_loss(q, d, k)));
+    row(
+        w,
+        "pump_curve_one_point",
+        tag,
+        pt,
+        &show(pump_curve_one_point(f(0.05) * speed, head)),
+    );
+    row(
+        w,
+        "pump_gain",
+        tag,
+        pt,
+        &show(pump_gain(curve, speed, f(0.01) * speed)),
+    );
+    row(
+        w,
+        "pump_flow_at_head",
+        tag,
+        pt,
+        &show(pump_flow_at_head(curve, speed, head)),
+    );
+    row(
+        w,
+        "bulk_decay",
+        tag,
+        pt,
+        &one(bulk_decay(f(1.0), f(1.0e-5), len * f(10.0))),
+    );
+    row(
+        w,
+        "wall_rate_first_order",
+        tag,
+        pt,
+        &one(wall_rate_first_order(f(1.0e-6), f(1.0e-5), d)),
+    );
+    row(
+        w,
+        "pipe_travel_time",
+        tag,
+        pt,
+        &one(pipe_travel_time(len, d, q)),
+    );
+    row(
+        w,
+        "pipe_step_outlet_lag",
+        tag,
+        pt,
+        &one(pipe_step_outlet_lag(
+            f(1.0),
+            f(0.5),
+            f(1.0e-5),
+            f(100.0),
+            f(60.0) * f(f64::from(u32::try_from(pt).unwrap_or(1))),
+        )),
+    );
+    row(
+        w,
+        "tank_cmix_step",
+        tag,
+        pt,
+        &one(tank_cmix_step(
+            f(100.0),
+            f(0.5),
+            f(1.0),
+            q,
+            q / f(2.0),
+            f(60.0),
+        )),
+    );
 }
 
 /// Test numbers. They are plain inputs of the calls, not fixture data.
@@ -266,7 +290,24 @@ fn results<T: Float + Bits + Copy>(out: &mut String, tag: &str) {
         let re = [f(1500.0), f(30000.0), f(1.0e6)][i];
         let re_t = [f(5000.0), f(1.0e5), f(1.0e6)][i];
         let pt = i + 1;
-        let p = Pt { q, d, nu, len, c, mn, rel, rough, k, curve, speed, head, pr, re, re_t, pt: i + 1 };
+        let p = Pt {
+            q,
+            d,
+            nu,
+            len,
+            c,
+            mn,
+            rel,
+            rough,
+            k,
+            curve,
+            speed,
+            head,
+            pr,
+            re,
+            re_t,
+            pt: i + 1,
+        };
         part_one(out, tag, &p);
         part_two(out, tag, &p);
     }
@@ -401,7 +442,7 @@ fn a_changed_pin_is_found_and_named() {
         .lines()
         .find(|l| l.starts_with("bits minor_loss f64 1 "))
         .unwrap_or("");
-    assert!(!line.is_empty());
+    assert_ne!(line, "");
     let altered = format!("{line}0");
     let current: std::collections::HashSet<&str> = now.lines().collect();
     assert!(!current.contains(altered.as_str()));
