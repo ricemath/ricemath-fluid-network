@@ -1,11 +1,11 @@
 """Enforce lint standard v1 and its explicit exception baselines."""
 
 import argparse
+import asyncio
 import json
 import os
 import re
 import shutil
-import subprocess
 import tempfile
 import tomllib
 from collections.abc import Iterator
@@ -130,25 +130,43 @@ def significant(text: str) -> list[str]:
     ]
 
 
-def rust_attributes(text: str) -> Iterator[str]:
-    """Extract complete attributes, ignoring comments and ordinary string literals."""
-    token = re.compile(r'//[^\n]*|/\*.*?\*/|r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|#\s*!?\s*\[', re.DOTALL)
+def rust_code(text: str) -> str:
+    """Mask comments and literal contents while preserving attribute delimiters."""
+    token = re.compile(r'//[^\n]*|/\*|r(\#*)".*?"\1|"(?:\\.|[^"\\])*"', re.DOTALL)
+    parts = []
     position = 0
     while match := token.search(text, position):
+        parts.append(text[position : match.start()])
         position = match.end()
-        if not match.group().startswith("#"):
-            continue
+        value = match.group()
+        if value == "/*":
+            depth = 1
+            while depth and (end := re.search(r"/\*|\*/", text[position:])):
+                depth += 1 if end.group() == "/*" else -1
+                position += end.end()
+            if depth:
+                position = len(text)
+        if value.startswith('"'):
+            parts.append('"' + " " * (len(value) - 2) + '"')
+        else:
+            parts.append(" " * (position - match.start()))
+    parts.append(text[position:])
+    return "".join(parts)
+
+
+def rust_attributes(text: str) -> Iterator[str]:
+    """Extract attributes with comments and literal contents masked out."""
+    code = rust_code(text)
+    token = re.compile(r"#\s*!?\s*\[")
+    position = 0
+    while match := token.search(code, position):
+        position = match.end()
         depth = 1
         start = position
-        while position < len(text) and depth:
-            if text[position] == '"':
-                string = re.match(r'"(?:\\.|[^"\\])*"', text[position:], re.DOTALL)
-                if string:
-                    position += string.end()
-                    continue
-            depth += (text[position] == "[") - (text[position] == "]")
+        while position < len(code) and depth:
+            depth += (code[position] == "[") - (code[position] == "]")
             position += 1
-        yield text[start : position - 1]
+        yield code[start : position - 1]
 
 
 def ruff_pairs(root: Path) -> set[tuple[str, str]]:
@@ -161,29 +179,35 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     executable = shutil.which("ruff")
     if executable is None:
         return set()
-    # Execute the resolved Ruff binary with source paths as arguments, without a shell.
-    result = subprocess.run(
-        [
-            executable,
-            "check",
-            "--config",
-            "tools/lint/ruff.toml",
-            "--output-format",
-            "json",
-            *paths,
-        ],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode not in {0, 1}:
-        message = f"ruff failed: {result.stderr.strip()}"
+    arguments = [
+        "check",
+        "--config",
+        "tools/lint/ruff.toml",
+        "--output-format",
+        "json",
+        *paths,
+    ]
+    returncode, stdout, stderr = asyncio.run(run_tool(executable, arguments, root))
+    if returncode not in {0, 1}:
+        message = f"ruff failed: {stderr.strip()}"
         raise ValueError(message)
     return {
         (Path(item["filename"]).relative_to(root).as_posix(), item["code"])
-        for item in json.loads(result.stdout)
+        for item in json.loads(stdout)
     }
+
+
+async def run_tool(executable: str, arguments: list[str], cwd: Path) -> tuple[int, str, str]:
+    """Run the resolved binary with its arguments, without a shell; return code, stdout, stderr."""
+    process = await asyncio.create_subprocess_exec(
+        executable,
+        *arguments,
+        cwd=cwd,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    out, err = await process.communicate()
+    return process.returncode or 0, out.decode(), err.decode()
 
 
 def check_cargo(root: Path) -> list[str]:
@@ -204,7 +228,8 @@ def check_cargo(root: Path) -> list[str]:
                 name = path.relative_to(root).as_posix()
                 faults.append(f"check_lints: {name}: expected only [lints] workspace = true")
     lib = (root / "src/lib.rs").read_text(encoding="utf-8")
-    if not re.search(r"^#!\[forbid\(unsafe_code\)\]$", lib, re.MULTILINE):
+    forbid = r'(forbid\(unsafe_code\)|cfg_attr\(not\(feature = "simd"\), forbid\(unsafe_code\)\))'
+    if not re.search(rf"^#!\[{forbid}\]$", lib, re.MULTILINE):
         faults.append("check_lints: src/lib.rs: missing forbid(unsafe_code)")
     return faults
 
@@ -347,7 +372,10 @@ def self_test() -> list[str]:
                     "src/lint_probe.rs",
                     lambda text: text + '#[expect(dead_code, unused_imports, reason = "x")]\n',
                 ),
-                ("src/lib.rs", lambda text: text.replace("#![forbid(unsafe_code)]", "")),
+                ("src/lib.rs", lambda text: text.replace(
+                        '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]', ""
+                    ),
+                ),
                 (
                     "tools/lint/clippy.toml",
                     lambda text: text.replace("threshold = 20", "threshold = 21"),

@@ -191,11 +191,13 @@ def main() -> None:
             "# Uncertain numbers: scope and seams of the public functions",
             "",
             (
-                "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 digits). Do "
+                "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 "
+                "digits). Do "
                 "not edit it by hand."
             ),
             (
-                "In scope: a function that takes real numbers (f64 or f32) and returns a number or a "
+                "In scope: a function that takes real numbers (f64 or f32) and returns a number "
+                "or a "
                 "small record of numbers."
             ),
             (
@@ -228,7 +230,8 @@ def main() -> None:
                 "result is corner when the step is at most"
             ),
             (
-                "1 % of the std_dev that a caller can expect, and jump when it is larger. A typical "
+                "1 % of the std_dev that a caller can expect, and jump when it is larger. A "
+                "typical "
                 "std_dev is taken as 1 % of the result,"
             ),
             (
@@ -248,7 +251,8 @@ def main() -> None:
         (
             "",
             (
-                "Other places read in `src/` with no value step: the argument order of the terms in "
+                "Other places read in `src/` with no value step: the argument order of the terms "
+                "in "
                 "`churchill_friction_factor` (rounding only),"
             ),
             (
@@ -256,11 +260,13 @@ def main() -> None:
                 "different formula), and the edge of the input"
             ),
             (
-                "domain, where the function returns an error and no value: `haaland_friction_factor` "
+                "domain, where the function returns an error and no value: "
+                "`haaland_friction_factor` "
                 "(inverse square root not positive) and"
             ),
             (
-                "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends "
+                "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow "
+                "tends "
                 "to 0, so the value has no step there."
             ),
         )
