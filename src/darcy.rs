@@ -51,6 +51,8 @@ use crate::error::{Error, check_finite, check_non_negative, check_positive, inva
 use crate::float::Float;
 use crate::model::{GRAVITY, area};
 
+/// In plain words: Tells you if the flow in a full pipe is smooth or turbulent. A small value means smooth flow. A large value means turbulent flow.
+///
 /// The Reynolds number `Re = (|q| / A) d / viscosity`, with `A = pi d^2 / 4`.
 ///
 /// SI units: `q` in m^3/s, `diameter` in m, `viscosity` in m^2/s.
@@ -74,6 +76,13 @@ use crate::model::{GRAVITY, area};
 /// let re = reynolds(0.01 * core::f64::consts::PI, 0.2, 1e-6).unwrap();
 /// assert!((re - 200_000.0).abs() < 1e-6);
 /// ```
+///
+/// # How it fits
+///
+/// Call it before [`darcy_friction_factor`](crate::darcy_friction_factor) to get the number
+/// that the friction factor needs. [`darcy_weisbach_loss`](crate::darcy_weisbach_loss)
+/// calls the same formula inside. Background: [Reynolds
+/// number](https://en.wikipedia.org/wiki/Reynolds_number).
 ///
 /// # See also
 ///
@@ -130,6 +139,8 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
     (f, s)
 }
 
+/// In plain words: Tells you how much the pipe wall resists the flow. You need it when you want the friction factor alone, before you compute a loss.
+///
 /// The Darcy friction factor: `64/Re` through 2000, Swamee-Jain from 4000,
 /// and the cubic Hermite transition defined in the module documentation between them.
 /// Swamee-Jain is `0.25 / log10(rel_roughness / 3.7 + 5.74 / Re^0.9)^2`.
@@ -154,6 +165,13 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
 /// assert!((f - 0.064).abs() < 1e-15);
 /// ```
 ///
+/// # How it fits
+///
+/// Get `re` from [`reynolds`](crate::reynolds), then use the factor in a loss.
+/// [`darcy_weisbach_loss`](crate::darcy_weisbach_loss) does this whole job for you, and it
+/// also gives the slope. Background: [Swamee–Jain
+/// equation](https://en.wikipedia.org/wiki/Swamee%E2%80%93Jain_equation).
+///
 /// # See also
 ///
 /// - [`reynolds`]: gives `re` from a flow.
@@ -166,6 +184,8 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
     Ok(f)
 }
 
+/// In plain words: Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. Use it when the water is not cold clean water, or when the flow is very slow.
+///
 /// The Darcy-Weisbach head loss and derivative `[h, dh/dq]` in SI units.
 ///
 /// Through Re 2000, `h = 128 viscosity length q / (g pi diameter^4)`.
@@ -193,6 +213,15 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 /// let [h, g] = darcy_weisbach_loss(1e-5_f64, 80.0, 0.2, 1e-4, 1e-6).unwrap();
 /// assert!(h > 0.0 && (h - g * 1e-5).abs() <= 1e-12 * h);
 /// ```
+///
+/// # How it fits
+///
+/// It is the Darcy-Weisbach choice of [`pipe_loss`](crate::pipe_loss). For a simple rule
+/// with a C number, use [`hazen_williams_loss`](crate::hazen_williams_loss).
+/// [`reynolds`](crate::reynolds) and
+/// [`darcy_friction_factor`](crate::darcy_friction_factor) show the steps inside.
+/// Background: [Darcy–Weisbach
+/// equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation).
 ///
 /// # See also
 ///

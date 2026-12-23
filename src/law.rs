@@ -61,6 +61,8 @@ pub enum Law<T> {
     ChezyManning,
 }
 
+/// In plain words: Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
+///
 /// The pipe's major and minor head losses and their derivative: `[h, dh/dq]`.
 ///
 /// The selected law gives `[h_major, g_major]`. For `K = pipe.minor_loss > 0`,
@@ -94,6 +96,14 @@ pub enum Law<T> {
 /// let [major, _] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0).unwrap();
 /// assert_eq!(h.to_bits(), major.to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// Pass it to [`gga_solve`](crate::gga_solve) or [`eps_run`](crate::eps_run) as the loss
+/// rule. It calls [`hazen_williams_loss`](crate::hazen_williams_loss),
+/// [`darcy_weisbach_loss`](crate::darcy_weisbach_loss),
+/// [`manning_loss`](crate::manning_loss) and [`minor_loss`](crate::minor_loss). Background:
+/// [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method).
 ///
 /// # See also
 ///

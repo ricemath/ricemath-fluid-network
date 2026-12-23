@@ -182,6 +182,8 @@ fn check_lengths<T: Float>(
     }
 }
 
+/// In plain words: Runs a network through time and gives the heads, flows and tank levels at each step. Use it to see a day of changing demand and of tank filling.
+///
 /// Runs the network over `model.steps` fixed hydraulic steps of length `dt`.
 ///
 /// At step `s` each demand is the base demand times
@@ -230,6 +232,13 @@ fn check_lengths<T: Float>(
 ///     EpsResults { heads: &mut heads, flows: &mut flows, levels: &mut levels }).unwrap();
 /// assert!((levels[1] - 2.9).abs() < 1e-12);
 /// ```
+///
+/// # How it fits
+///
+/// It calls [`pattern_factor`](crate::pattern_factor), [`gga_solve`](crate::gga_solve) and
+/// [`tank_step`](crate::tank_step). Read the network with [`inp_read`](crate::inp_read)
+/// first if it comes from a file. Background: [Euler
+/// method](https://en.wikipedia.org/wiki/Euler_method).
 ///
 /// # See also
 ///

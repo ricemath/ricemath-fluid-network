@@ -92,6 +92,8 @@ pub(crate) fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
     }
 }
 
+/// In plain words: Tells you the floor area of a round tank. You need it to turn a flow into a change of level.
+///
 /// The horizontal area of a cylindrical tank, `pi d^2 / 4` (m^2).
 ///
 /// # Usage
@@ -120,6 +122,11 @@ pub(crate) fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 /// assert_eq!(area.to_bits(), core::f64::consts::PI.to_bits());
 /// ```
 ///
+/// # How it fits
+///
+/// Use it with [`tank_volume`](crate::tank_volume) and [`tank_step`](crate::tank_step).
+/// Both use the same area. Background: [cylinder](https://en.wikipedia.org/wiki/Cylinder).
+///
 /// # See also
 ///
 /// [`tank_volume`]: stored volume; [`tank_step`]: advance the water level.
@@ -129,6 +136,8 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
     Ok(a)
 }
 
+/// In plain words: Tells you how much water a round tank holds at a given level.
+///
 /// The water volume of a cylindrical tank, `A * level` (m^3), with `A = pi d^2 / 4`.
 ///
 /// # Usage
@@ -159,6 +168,11 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 /// assert_eq!(volume.to_bits(), (2.0 * core::f64::consts::PI).to_bits());
 /// ```
 ///
+/// # How it fits
+///
+/// It uses [`tank_area`](crate::tank_area). To move a tank forward in time, use
+/// [`tank_step`](crate::tank_step).
+///
 /// # See also
 ///
 /// [`tank_area`]: horizontal area; [`tank_step`]: advance the water level.
@@ -169,6 +183,8 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
     Ok(volume)
 }
 
+/// In plain words: Tells you the new water level of a tank after some time at a given inflow. Use it to move a tank forward in time.
+///
 /// One explicit step of the tank level: `level + inflow * dt / A`, then clamped to
 /// `[min_level, max_level]`.
 ///
@@ -205,6 +221,12 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 /// assert_eq!(full.to_bits(), 4.0_f64.to_bits());
 /// ```
 ///
+/// # How it fits
+///
+/// [`eps_run`](crate::eps_run) calls this rule at each time step. The inflow usually comes
+/// from the flows of [`gga_solve`](crate::gga_solve). Background: [Euler
+/// method](https://en.wikipedia.org/wiki/Euler_method).
+///
 /// # See also
 ///
 /// [`tank_volume`]: stored volume at a level; [`crate::eps_run`]: repeated network steps.
@@ -218,6 +240,8 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
     Ok(clamped)
 }
 
+/// In plain words: Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can give a high value in the morning and a low value at night.
+///
 /// The demand multiplier at `time`: `factors[floor(time / step) mod len]`.
 ///
 /// # Usage
@@ -247,6 +271,11 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
 /// let again = pattern_factor(&factors, 10.0, 55.0).unwrap();
 /// assert_eq!(again.to_bits(), factor.to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// [`eps_run`](crate::eps_run) uses it to set the demand at each time step. Use the result
+/// with [`pressure_demand`](crate::pressure_demand) or as a plain demand scale.
 ///
 /// # See also
 ///

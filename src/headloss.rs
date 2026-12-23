@@ -46,6 +46,8 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
     Ok(T::from_f64(HW_K_SI) * c * area(diameter) * r)
 }
 
+/// In plain words: Gives one number that describes how much a pipe resists the flow. You need it when you want to write the loss as a simple power of the flow.
+///
 /// The Hazen-Williams resistance `r` of a pipe: `h = r |Q|^n` with `n = 1 / 0.54`.
 ///
 /// `r = L / B^n` with `B = K C (pi d^2 / 4) (d / 4)^0.63`, `K = 0.849` (SI units: `length`
@@ -71,6 +73,13 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
 /// assert!((r - 457.338).abs() < 1e-3);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it once for a pipe, then reuse `r` at many flows. For the loss and slope at one
+/// flow, use [`hazen_williams_loss`](crate::hazen_williams_loss) instead. Background:
+/// [Hazen–Williams
+/// equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation).
+///
 /// # See also
 ///
 /// - [`hazen_williams_loss`]: loss and slope at a flow.
@@ -80,6 +89,8 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
     Ok(r)
 }
 
+/// In plain words: Tells you how much head the water loses in a pipe at a given flow, when you know the roughness number C of the pipe. Use it for clean water in pipes with a known C value.
+///
 /// The Hazen-Williams head loss `h` of a flow `q` and its derivative: `[h, dh/dq]`.
 ///
 /// `h = L (|q| / B)^n sign(q)`, `dh/dq = n L (|q| / B)^(n - 1) / B`, with `B` and `n` of
@@ -111,6 +122,14 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 /// let [hn, gn] = hazen_williams_loss(-0.1_f64, 1000.0, 0.3, 130.0).unwrap();
 /// assert_eq!((hn.to_bits(), gn.to_bits()), ((-h).to_bits(), g.to_bits()));
 /// ```
+///
+/// # How it fits
+///
+/// It is the Hazen-Williams choice of [`pipe_loss`](crate::pipe_loss), which a network
+/// solve such as [`gga_solve`](crate::gga_solve) calls. For pipes with a known wall
+/// roughness in m, use [`darcy_weisbach_loss`](crate::darcy_weisbach_loss); for a Manning
+/// number, use [`manning_loss`](crate::manning_loss). Background: [Hazen–Williams
+/// equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation).
 ///
 /// # See also
 ///

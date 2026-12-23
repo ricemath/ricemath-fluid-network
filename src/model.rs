@@ -313,6 +313,8 @@ pub struct Stats<T> {
     pub change: T,
 }
 
+/// In plain words: Tells you how many values the work buffer of a network solve must hold. Use it before you call `gga_solve`.
+///
 /// The length of the `work` slice that a solve of a network with `junctions` junctions and
 /// `pipes` pipes needs: `junctions * (junctions + 1) + 2 * pipes`.
 ///
@@ -330,6 +332,11 @@ pub struct Stats<T> {
 /// assert_eq!(work_len(1, 1), 4);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it before [`gga_solve`](crate::gga_solve). [`check_slices`](crate::check_slices)
+/// then checks that your buffers are big enough.
+///
 /// # See also
 ///
 /// [`check_slices`]: validate buffer sizes; [`crate::gga_solve`]: consume scratch storage.
@@ -338,6 +345,8 @@ pub fn work_len(junctions: usize, pipes: usize) -> usize {
     junctions * (junctions + 1) + 2 * pipes
 }
 
+/// In plain words: Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+///
 /// Checks the caller slices of a solve: `work.len() >= work_len(..)` (name `work`),
 /// `heads.len() == junctions` (`heads`), `flows.len() == pipes` (`flows`).
 ///
@@ -369,6 +378,11 @@ pub fn work_len(junctions: usize, pipes: usize) -> usize {
 /// let net = Network { junctions: &junctions, fixed: &fixed, pipes: &pipes };
 /// assert_eq!(check_slices(&net, &[0.0; 4], &[0.0], &[0.0]), Ok(()));
 /// ```
+///
+/// # How it fits
+///
+/// Use [`work_len`](crate::work_len) to get the size of `work`. Call this check before
+/// [`gga_solve`](crate::gga_solve) or [`eps_run`](crate::eps_run).
 ///
 /// # See also
 ///
