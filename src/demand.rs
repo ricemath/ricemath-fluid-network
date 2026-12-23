@@ -197,19 +197,12 @@ fn emitter_core<T: Float>(
     let r = corr_f64(corr)?;
     let p = s[2].x;
     let near = s[2].u > 0.0 && p.abs() <= 2.0 * s[2].u;
-    let (nominal, _) = if p > 0.0 {
-        emitter_right(s[0].x, s[1].x, p)
+    let right_grads = if p > 0.0 {
+        emitter_right(s[0].x, s[1].x, p).1
     } else {
-        ([0.0; 2], [[0.0; 3]; 2])
-    };
-    let _ = nominal;
-    let (right_vals, right_grads) = if p > 0.0 {
-        emitter_right(s[0].x, s[1].x, p)
-    } else {
-        ([0.0; 2], [[0.0; 3]; 2])
+        [[0.0; 3]; 2]
     };
     let (seam_vals, seam_grads) = emitter_right(s[0].x, s[1].x, 0.0);
-    let _ = right_vals;
     let mut out = [None, None];
     for k in 0..2 {
         let nominal_grad = right_grads[k];

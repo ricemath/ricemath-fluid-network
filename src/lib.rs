@@ -86,7 +86,10 @@ pub use controls::{
     Rule, SimpleControl, Trigger,
 };
 pub use darcy::{darcy_friction_factor, darcy_weisbach_loss, reynolds};
-pub use demand::{emitter_flow, pressure_demand};
+pub use demand::{
+    emitter_flow, emitter_flow_propagate, emitter_flow_u, pressure_demand,
+    pressure_demand_propagate, pressure_demand_u,
+};
 pub use eps::{EpsBuffers, EpsModel, EpsResults, eps_run};
 pub use gga::gga_solve;
 pub use headloss::{
