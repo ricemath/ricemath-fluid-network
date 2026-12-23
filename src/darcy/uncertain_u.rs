@@ -15,7 +15,7 @@ use crate::uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, 
 /// # Usage
 ///
 /// Pass `Measured::exact(v)` for an input that has no uncertainty. Near a place where the
-/// formula changes, the result has the near_limit warning, or an output is unavailable when
+/// formula changes, the result has the `near_limit` warning, or an output is unavailable when
 /// its value jumps there.
 ///
 /// # Errors
@@ -103,7 +103,7 @@ pub fn reynolds_propagate<T: Float>(
 /// # Usage
 ///
 /// Pass `Measured::exact(v)` for an input that has no uncertainty. Near a place where the
-/// formula changes, the result has the near_limit warning, or an output is unavailable when
+/// formula changes, the result has the `near_limit` warning, or an output is unavailable when
 /// its value jumps there.
 ///
 /// # Errors
@@ -190,7 +190,7 @@ pub fn darcy_friction_factor_propagate<T: Float>(
 /// # Usage
 ///
 /// Pass `Measured::exact(v)` for an input that has no uncertainty. Near a place where the
-/// formula changes, the result has the near_limit warning, or an output is unavailable when
+/// formula changes, the result has the `near_limit` warning, or an output is unavailable when
 /// its value jumps there.
 ///
 /// # Errors
@@ -274,7 +274,7 @@ pub fn colebrook_friction_factor_propagate<T: Float>(
 /// # Usage
 ///
 /// Pass `Measured::exact(v)` for an input that has no uncertainty. Near a place where the
-/// formula changes, the result has the near_limit warning, or an output is unavailable when
+/// formula changes, the result has the `near_limit` warning, or an output is unavailable when
 /// its value jumps there.
 ///
 /// # Errors
@@ -361,7 +361,7 @@ pub fn churchill_friction_factor_propagate<T: Float>(
 /// # Usage
 ///
 /// Pass `Measured::exact(v)` for an input that has no uncertainty. Near a place where the
-/// formula changes, the result has the near_limit warning, or an output is unavailable when
+/// formula changes, the result has the `near_limit` warning, or an output is unavailable when
 /// its value jumps there.
 ///
 /// # Errors
@@ -448,7 +448,7 @@ pub fn haaland_friction_factor_propagate<T: Float>(
 /// # Usage
 ///
 /// Pass `Measured::exact(v)` for an input that has no uncertainty. Near a place where the
-/// formula changes, the result has the near_limit warning, or an output is unavailable when
+/// formula changes, the result has the `near_limit` warning, or an output is unavailable when
 /// its value jumps there.
 ///
 /// # Errors

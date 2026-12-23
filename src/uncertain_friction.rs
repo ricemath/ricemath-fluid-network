@@ -294,6 +294,31 @@ pub(crate) fn reynolds<T: Float>(
 
 const LOSS_NAMES: [&str; 5] = ["q", "length", "diameter", "roughness", "viscosity"];
 
+/// The inputs of the zero-flow case of `loss`.
+struct Zero<'a, T: Float> {
+    plain: [T; 2],
+    s: &'a [Spec; 5],
+    r: &'a [[f64; 5]; 5],
+    near_knot: bool,
+    dims: [f64; 3],
+    full: bool,
+}
+
+/// The result of `loss` at `q` = 0, where the loss follows the linear law.
+fn zero_flow<T: Float>(z: &Zero<'_, T>) -> Result<[Output<Propagated<T, 5>>; 2], UncertainError> {
+    if z.near_knot {
+        let u = unavailable("q");
+        return pair(u, u);
+    }
+    let [len, d, nu] = z.dims;
+    let g0 = z.plain[1].to_f64();
+    let hg = [g0, 0.0, 0.0, 0.0, 0.0];
+    let gg = [0.0, g0 / len, -4.0 * g0 / d, 0.0, g0 / nu];
+    let a = combine(z.plain[0], z.s, z.r, &[hg], 0.0, "q", z.full);
+    let b = combine(z.plain[1], z.s, z.r, &[gg], 0.0, "q", z.full);
+    pair(a, b)
+}
+
 /// The Darcy-Weisbach loss `[h, dh/dq]` of a pipe, for the scheme `cw`.
 pub(crate) fn loss<T: Float>(
     plain: [T; 2],
@@ -324,9 +349,9 @@ pub(crate) fn loss<T: Float>(
     } else {
         0.0
     };
-    let re_x = [sg * c4, 0.0, -re / d, 0.0, -re / nu];
-    let rel_x = [0.0, 0.0, -rel / d, 1.0 / d, 0.0];
-    let ure = root(variance(&re_x, &s, &r));
+    let dre_x = [sg * c4, 0.0, -re / d, 0.0, -re / nu];
+    let drel_x = [0.0, 0.0, -rel / d, 1.0 / d, 0.0];
+    let ure = root(variance(&dre_x, &s, &r));
     let (uq, w) = (
         at(&s, 0).u,
         8.0 / (gravity * core::f64::consts::PI.powi(2)) * len / pw(d, 5.0),
@@ -334,16 +359,15 @@ pub(crate) fn loss<T: Float>(
     let lo_re = (re - 2.0 * ure).max(0.0);
     let hi_re = re + 2.0 * ure;
     if q == 0.0 {
-        if uq > 0.0 && hi_re >= KNOTS[0] {
-            let u = unavailable("q");
-            return pair(u, u);
-        }
-        let g0 = pg.to_f64();
-        let hg = [g0, 0.0, 0.0, 0.0, 0.0];
-        let gg = [0.0, g0 / len, -4.0 * g0 / d, 0.0, g0 / nu];
-        let a = combine(ph, &s, &r, &[hg], 0.0, "q", full);
-        let b = combine(pg, &s, &r, &[gg], 0.0, "q", full);
-        return pair(a, b);
+        let z = Zero {
+            plain,
+            s: &s,
+            r: &r,
+            near_knot: uq > 0.0 && hi_re >= KNOTS[0],
+            dims: [len, d, nu],
+            full,
+        };
+        return zero_flow(&z);
     }
     let Some(sd) = sides(cw, re, rel, lo_re, hi_re) else {
         let u = unavailable("q");
@@ -352,7 +376,8 @@ pub(crate) fn loss<T: Float>(
     let mut hg = [[0.0; 5]; 3];
     let mut gg = [[0.0; 5]; 3];
     for ((ho, go), fd) in hg.iter_mut().zip(gg.iter_mut()).zip(sd.fds.iter()) {
-        let fx: [f64; 5] = core::array::from_fn(|i| fd.re * at(&re_x, i) + fd.rel * at(&rel_x, i));
+        let fx: [f64; 5] =
+            core::array::from_fn(|i| fd.re * at(&dre_x, i) + fd.rel * at(&drel_x, i));
         let big = 2.0 * fd.f + re * fd.re;
         let h = w * sg * fd.f * q * q;
         let h1 = w * aq * big;
@@ -363,12 +388,12 @@ pub(crate) fn loss<T: Float>(
             _ => w * sg * q * q * at(&fx, i),
         });
         *go = core::array::from_fn(|i| match i {
-            0 => w * sg * big + w * aq * at(&re_x, 0) * (3.0 * fd.re + re * fd.rere),
+            0 => w * sg * big + w * aq * at(&dre_x, 0) * (3.0 * fd.re + re * fd.rere),
             1 => h1 / len,
             _ => {
                 let dg = 2.0 * at(&fx, i)
-                    + at(&re_x, i) * fd.re
-                    + re * (fd.rere * at(&re_x, i) + fd.rerel * at(&rel_x, i));
+                    + at(&dre_x, i) * fd.re
+                    + re * (fd.rere * at(&dre_x, i) + fd.rerel * at(&drel_x, i));
                 w * aq * dg - if i == 2 { 5.0 * h1 / d } else { 0.0 }
             }
         });
@@ -451,7 +476,7 @@ pub(crate) fn explicit<T: Float>(
     Ok(out)
 }
 
-/// Adds the near_limit warning when input `i` plus 2 standard deviations passes `hi`.
+/// Adds the `near_limit` warning when input `i` plus 2 standard deviations passes `hi`.
 pub(crate) fn upper_limit(
     warning: &mut Option<crate::uncertain::Warning>,
     s: &[Spec],

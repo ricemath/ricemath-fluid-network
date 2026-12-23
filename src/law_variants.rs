@@ -232,7 +232,7 @@ pub fn hazen_williams_loss_rhw_propagate<T: Float>(
 /// # Usage
 ///
 /// Pass `Measured::exact(v)` for an input that has no uncertainty. Near a place where the
-/// formula changes, the result has the near_limit warning, or an output is unavailable when
+/// formula changes, the result has the `near_limit` warning, or an output is unavailable when
 /// its value jumps there.
 ///
 /// # Errors
