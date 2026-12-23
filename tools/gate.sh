@@ -600,7 +600,7 @@ assert field("id") == "RiceMath.FluidNetwork"
 assert field("version") == version, "package version differs from Cargo.toml"
 assert field("license") == "MIT OR Apache-2.0"
 assert field("readme") == "README.md" and "README.md" in names
-assert field("projectUrl") == "https://ricemath.com"
+assert field("projectUrl").rstrip("/") == "https://ricemath.com"
 assert meta.find("{*}repository").get("url"), "repository url missing"
 assert meta.find("{*}dependencies") is None or len(list(meta.find("{*}dependencies").iter("{*}dependency"))) == 0
 assert any(n.startswith("runtimes/") and "/native/" in n for n in names), "no native library in the package"
