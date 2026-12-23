@@ -8,7 +8,10 @@
     <UseAppHost>false</UseAppHost>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(ReplayPackageVersion)' == ''">
     <ProjectReference Include="../src/RiceMath.FluidNetwork.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ReplayPackageVersion)' != ''">
+    <PackageReference Include="RiceMath.FluidNetwork" Version="$(ReplayPackageVersion)" />
   </ItemGroup>
 </Project>

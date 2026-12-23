@@ -18,10 +18,10 @@ internal static class Program
     // Functions that have no method on purpose; the README gives the reason.
     private static readonly string[] Excluded = ["error_kind", "error_kind_name", "version"];
 
-    private static int Main()
+    private static int Main(string[] args)
     {
         string built = Path.GetFullPath("target/release/libricemath_fluid_network_capi.so");
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_FLUID_NETWORK_LIB")) && File.Exists(built))
+        if (!args.Contains("package") && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_FLUID_NETWORK_LIB")) && File.Exists(built))
         {
             Environment.SetEnvironmentVariable("RICEMATH_FLUID_NETWORK_LIB", built);
         }
