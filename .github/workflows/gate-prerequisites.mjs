@@ -420,3 +420,59 @@ test('Given every Cargo.lock of the gate, when the setup is read, then each is f
     assert.ok(setup.includes(`cargo fetch --locked --manifest-path ${manifest}`), manifest);
   }
 });
+
+function checkMavenWorkflow(source) {
+  assert.match(source, /tags: \['v\*'\]/);
+  assert.match(source, /^  workflow_dispatch:/m);
+  const publish = source.slice(source.indexOf('\n  publish:\n'));
+  assert.match(publish, /needs: \[package, replay\]/);
+  assert.match(publish, /if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith\(github.ref, 'refs\/tags\/v'\)/);
+  assert.match(publish, /environment: maven-central/);
+  assert.match(publish, /if error.code != 404:/);
+  assert.match(publish, /already exists on Maven Central; nothing to publish/);
+  assert.match(publish, /::error::Maven Central publish requires/);
+  assert.match(publish, /for file in verified-jars\/\*\.jar; do cmp/);
+  for (const name of ['MAVEN_CENTRAL_USERNAME', 'MAVEN_CENTRAL_PASSWORD',
+    'MAVEN_GPG_PRIVATE_KEY', 'MAVEN_GPG_PASSPHRASE']) {
+    assert.ok(publish.includes(`secrets.${name}`), name);
+  }
+  for (const line of source.split('\n').filter((line) => /^\s*(-\s*)?uses:/.test(line))) {
+    assert.match(line, /uses: (?:actions\/[a-z-]+|dtolnay\/rust-toolchain)@[a-f0-9]{40} # .+/);
+    assert.doesNotMatch(line, /uses: ricemath\//);
+  }
+  const cSource = readFileSync(join(repository, '.github/workflows/c-release.yml'), 'utf8');
+  assert.deepEqual([...source.matchAll(/- target: (\S+)/g)].map((match) => match[1]),
+    [...cSource.matchAll(/- target: (\S+)/g)].map((match) => match[1]));
+  assert.deepEqual([...source.matchAll(/^            os: (\S+)/gm)].map((match) => match[1]),
+    [...cSource.matchAll(/^            os: (\S+)/gm)].map((match) => match[1]));
+  const replay = source.slice(source.indexOf('\n  replay:\n'), source.indexOf('\n  publish:\n'));
+  for (const runner of [...cSource.matchAll(/^            os: (\S+)/gm)].map((match) => match[1])) {
+    assert.ok(replay.includes(runner), runner);
+  }
+  assert.match(replay, /unset RICEMATH_FLUID_NETWORK_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH/);
+  assert.match(replay, /-Djava.library.path= -cp/);
+  assert.match(replay, /CoverageTest ReplayTest ErrorThreadTest/);
+  assert.match(replay, /ErrorThreadTest missing-platform/);
+  assert.equal((source.match(/mvn .* deploy/g) ?? []).length, 1);
+  assert.ok(publish.includes("if: steps.version.outputs.exists == 'false'"));
+}
+
+const mavenWorkflow = readFileSync(join(repository, '.github/workflows/maven.yml'), 'utf8');
+test('Given the Maven workflow, when inspected, then only verified v tags publish and actions are pinned', () => {
+  checkMavenWorkflow(mavenWorkflow);
+});
+for (const [label, before, after] of [
+  ['manual publishing', "github.event_name == 'push'", "github.event_name == 'workflow_dispatch'"],
+  ['missing replay dependency', 'needs: [package, replay]', 'needs: [package]'],
+  ['wrong environment', 'environment: maven-central', 'environment: other'],
+  ['floating action', 'checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', 'checkout@v7'],
+  ['foreign workflow', 'actions/checkout@', 'ricemath/other/.github/workflows/build.yml@'],
+  ['missing platform', '- target: aarch64-unknown-linux-gnu', '- target: unsupported'],
+  ['unsafe retry', 'if error.code != 404:', 'if error.code != 500:'],
+]) {
+  test(`Given ${label}, when the Maven workflow is checked, then it fails`, () => {
+    const changed = mavenWorkflow.replace(before, after);
+    assert.notEqual(changed, mavenWorkflow);
+    assert.throws(() => checkMavenWorkflow(changed), assert.AssertionError);
+  });
+}
