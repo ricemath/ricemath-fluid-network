@@ -245,6 +245,18 @@ var pendingGo = map[string]bool{
 	"hazen_williams_loss_propagate":       true,
 	"manning_loss_u":                      true,
 	"manning_loss_propagate":              true,
+	"reynolds_u":                          true,
+	"reynolds_propagate":                  true,
+	"darcy_friction_factor_u":             true,
+	"darcy_friction_factor_propagate":     true,
+	"darcy_weisbach_loss_u":               true,
+	"darcy_weisbach_loss_propagate":       true,
+	"colebrook_friction_factor_u":         true,
+	"colebrook_friction_factor_propagate": true,
+	"churchill_friction_factor_u":         true,
+	"churchill_friction_factor_propagate": true,
+	"haaland_friction_factor_u":           true,
+	"haaland_friction_factor_propagate":   true,
 }
 
 func epsRequire(t *testing.T, ok bool, message any) {
