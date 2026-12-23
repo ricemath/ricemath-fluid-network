@@ -1,0 +1,328 @@
+# Pinned plain API. Written by: cargo bench -q --bench plain_api_pin
+sig batch.rs [impl core::error::Error for BatchError {}] pub fn batch_kernel() -> &'static str
+sig batch.rs [] pub fn reynolds_batch<T: Float>( q: &[T], diameter: &[T], viscosity: &[T], output: &mut [Result<T, Error>], ) -> Result<(), BatchError>
+sig batch.rs [] pub fn minor_loss_batch<T: Float>( q: &[T], diameter: &[T], k: &[T], output: &mut [Result<[T; 2], Error>], ) -> Result<(), BatchError>
+sig controls.rs [impl<'a, T: Float> Controls<'a, T>] pub fn new( junctions: &'a [Junction<T>], fixed: &'a [FixedHead<T>], links: usize, simple: &'a [SimpleControl<T>], rules: &'a [Rule<'a, T>], ) -> Result<Self, Error>
+sig controls.rs [impl<'a, T: Float> Controls<'a, T>] pub fn apply_time( &self, previous: Option<T>, time: T, links: &mut [LinkState<T>], ) -> Result<bool, Error>
+sig controls.rs [impl<'a, T: Float> Controls<'a, T>] pub fn apply_pressure(&self, heads: &[T], links: &mut [LinkState<T>]) -> Result<bool, Error>
+sig controls.rs [impl<'a, T: Float> Controls<'a, T>] pub fn apply_rules( &self, heads: &[T], time: T, links: &[LinkState<T>], next: &mut [LinkState<T>], ) -> Result<bool, Error>
+sig controls.rs [impl<'a, T: Float> Controls<'a, T>] pub fn solve<F: FnMut(usize, T) -> Result<[T; 2], Error>>( &self, pipes: &mut [Pipe<T>], mut loss: F, options: &Options<T>, buffers: ControlBuffers<'_, T>, ) -> Result<Stats<T>, Error>
+sig darcy.rs [] pub fn reynolds<T: Float>(q: T, diameter: T, viscosity: T) -> Result<T, Error>
+sig darcy.rs [] pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error>
+sig darcy.rs [] pub fn darcy_weisbach_loss<T: Float>( q: T, length: T, diameter: T, roughness: T, viscosity: T, ) -> Result<[T; 2], Error>
+sig darcy.rs [] pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T; 2], Error>
+sig darcy.rs [] pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error>
+sig darcy.rs [] pub fn haaland_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error>
+sig demand.rs [] pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Result<[T; 2], Error>
+sig demand.rs [] pub fn pressure_demand<T: Float>( required: T, p_min: T, p_required: T, pressure: T, exponent: T, ) -> Result<[T; 2], Error>
+sig eps.rs [] pub fn eps_run<T: Float>( model: &EpsModel<'_, T>, options: &Options<T>, buffers: EpsBuffers<'_, T>, results: EpsResults<'_, T>, ) -> Result<(), Error>
+sig eps_curve.rs [] pub fn eps_run_curve_euler<T: Float>( model: &EpsModel<'_, T>, curves: &[&[[T; 2]]], options: &Options<T>, buffers: EpsBuffers<'_, T>, results: EpsResults<'_, T>, ) -> Result<(), Error>
+sig eps_curve.rs [] pub fn eps_run_curve_trap<T: Float>( model: &EpsModel<'_, T>, curves: &[&[[T; 2]]], options: &Options<T>, buffers: EpsBuffers<'_, T>, results: EpsResults<'_, T>, ) -> Result<(), Error>
+sig gga.rs [] pub fn gga_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>( net: &Network<'_, T>, mut loss: F, options: &Options<T>, work: &mut [T], heads: &mut [T], flows: &mut [T], ) -> Result<Stats<T>, Error>
+sig headloss.rs [] pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error>
+sig headloss.rs [] pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Result<[T; 2], Error>
+sig inp.rs [] pub fn inp_counts(text: &str) -> Result<InpCounts, Error>
+sig inp.rs [] pub fn inp_read<'a, T: Float>( text: &'a str, tables: &mut InpTables<'_, 'a, T>, ) -> Result<InpOptions, Error>
+sig inp.rs [] pub fn flow_unit_factor<T: Float>(units: FlowUnits) -> T
+sig inp_sections.rs [] pub fn inp_pattern_read<T: Float>(text: &str, id: &str, out: &mut [T]) -> Result<usize, Error>
+sig inp_sections.rs [] pub fn inp_curve_read<T: Float>(text: &str, id: &str, out: &mut [[T; 2]]) -> Result<usize, Error>
+sig inp_sections.rs [] pub fn inp_pump_read<T: Float>(text: &str, index: usize) -> Result<Option<InpPump<'_, T>>, Error>
+sig inp_sections.rs [] pub fn inp_valve_read<T: Float>( text: &str, index: usize, ) -> Result<Option<InpValve<'_, T>>, Error>
+sig inp_sections.rs [] pub fn inp_times_read<T: Float>(text: &str) -> Result<InpTimes<T>, Error>
+sig inp_sections.rs [] pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T
+sig inp_sections.rs [] pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T
+sig inp_sections.rs [] pub fn inp_convert_si<T: Float>( units: FlowUnits, tables: &mut InpTables<'_, '_, T>, ) -> Result<(), Error>
+sig inp_sections.rs [] pub fn inp_write<T: Float>( options: InpOptions, tables: &InpTables<'_, '_, T>, out: &mut [u8], ) -> Result<usize, Error>
+sig law.rs [] pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], Error>
+sig law_variants.rs [] pub fn hazen_williams_loss_rhw<T: Float>( q: T, length: T, diameter: T, c: T, ) -> Result<[T; 2], Error>
+sig law_variants.rs [] pub fn darcy_weisbach_loss_cw<T: Float>( q: T, length: T, diameter: T, roughness: T, viscosity: T, ) -> Result<[T; 2], Error>
+sig linalg.rs [] pub fn ldlt_solve<T: Float>(a: &mut [T], b: &mut [T]) -> Result<(), Error>
+sig manning.rs [] pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 2], Error>
+sig minor.rs [] pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error>
+sig model.rs [impl<T: Float> Tank<T>] pub fn check(&self) -> Result<(), Error>
+sig model.rs [impl<T: Float> Network<'_, T>] pub fn nodes(&self) -> usize
+sig model.rs [impl<T: Float> Network<'_, T>] pub fn check(&self) -> Result<(), Error>
+sig model.rs [impl<T: Float> Options<T>] pub fn standard() -> Self
+sig model.rs [impl<T: Float> Options<T>] pub fn check(&self) -> Result<(), Error>
+sig model.rs [] pub fn work_len(junctions: usize, pipes: usize) -> usize
+sig model.rs [] pub fn check_slices<T: Float>( net: &Network<'_, T>, work: &[T], heads: &[T], flows: &[T], ) -> Result<(), Error>
+sig pump.rs [] pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
+sig pump.rs [] pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error>
+sig pump.rs [] pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error>
+sig pump.rs [] pub fn pump_flow_at_head<T: Float>(curve: [T; 3], speed: T, head: T) -> Result<[T; 2], Error>
+sig quality.rs [] pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error>
+sig quality.rs [] pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Error>
+sig quality.rs [] pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error>
+sig quality.rs [] pub fn pipe_step_outlet_lag<T: Float>( c_old: T, c_new: T, k: T, travel_time: T, time: T, ) -> Result<T, Error>
+sig quality.rs [] pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, Error>
+sig quality.rs [] pub fn tank_cmix_step<T: Float>( volume: T, conc: T, c_in: T, inflow: T, outflow: T, dt: T, ) -> Result<T, Error>
+sig quality.rs [] pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error>
+sig quality.rs [] pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error>
+sig sparse.rs [] pub fn sparse_pcg_solve<T: Float>( row_ptr: &[usize], col: &[usize], val: &[T], b: &[T], x: &mut [T], work: &mut [T], stop_rule: PcgStop<T>, ) -> Result<usize, Error>
+sig tank.rs [] pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error>
+sig tank.rs [] pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error>
+sig tank.rs [] pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result<T, Error>
+sig tank.rs [] pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Error>
+sig tank.rs [] pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Error>
+sig tank.rs [] pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Error>
+sig tank.rs [] pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T, Error>
+sig tank.rs [] pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> Result<T, Error>
+sig tank.rs [] pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -> Result<T, Error>
+sig tank_event.rs [] pub fn tank_event_time_lin<T: Float>( tank: &Tank<T>, level: T, target: T, inflow: T, ) -> Result<Option<T>, Error>
+sig tank_event.rs [] pub fn curve_tank_event_time_lin<T: Float>( curve: &[[T; 2]], level: T, target: T, inflow: T, ) -> Result<Option<T>, Error>
+sig tank_event.rs [] pub fn event_step<T: Float>(dt: T, event: Option<T>) -> Result<T, Error>
+capi int32_t rm_fluidnetwork_emitter_flow(double coefficient, double exponent, double pressure, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_emitter_flow_f32(float coefficient, float exponent, float pressure, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pressure_demand(double required, double p_min, double p_required, double pressure, double exponent, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pressure_demand_f32(float required, float p_min, float p_required, float pressure, float exponent, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_reynolds(double q, double diameter, double viscosity, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_reynolds_f32(float q, float diameter, float viscosity, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_darcy_friction_factor(double re, double rel_roughness, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_darcy_friction_factor_f32(float re, float rel_roughness, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_darcy_weisbach_loss(double q, double length, double diameter, double roughness, double viscosity, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_darcy_weisbach_loss_f32(float q, float length, float diameter, float roughness, float viscosity, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_colebrook_friction_factor(double re, double rel_roughness, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_colebrook_friction_factor_f32(float re, float rel_roughness, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_churchill_friction_factor(double re, double rel_roughness, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_churchill_friction_factor_f32(float re, float rel_roughness, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_haaland_friction_factor(double re, double rel_roughness, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_haaland_friction_factor_f32(float re, float rel_roughness, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_hazen_williams_resistance(double length, double diameter, double c, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_hazen_williams_resistance_f32(float length, float diameter, float c, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_hazen_williams_loss(double q, double length, double diameter, double c, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_hazen_williams_loss_f32(float q, float length, float diameter, float c, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_work_len(size_t junctions, size_t pipes, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_work_len_f32(size_t junctions, size_t pipes, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_check_slices(RmNetwork net, const double *work, size_t work_len, const double *heads, size_t heads_len, const double *flows, size_t flows_len, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_check_slices_f32(RmNetwork_f32 net, const float *work, size_t work_len, const float *heads, size_t heads_len, const float *flows, size_t flows_len, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_ldlt_solve(double *a, size_t a_len, double *b, size_t b_len, RmSlice_u8 scratch, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_ldlt_solve_f32(float *a, size_t a_len, float *b, size_t b_len, RmSlice_u8 scratch, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_gga_solve(RmNetwork net, void (*loss)(size_t, double, double *, void *), void *ctx, RmOptions options, double *work, size_t work_len, double *heads, size_t heads_len, double *flows, size_t flows_len, RmStats *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_gga_solve_f32(RmNetwork_f32 net, void (*loss)(size_t, float, float *, void *), void *ctx, RmOptions_f32 options, float *work, size_t work_len, float *heads, size_t heads_len, float *flows, size_t flows_len, RmStats_f32 *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_counts(const uint8_t *text, size_t text_len, RmInpCounts *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_counts_f32(const uint8_t *text, size_t text_len, RmInpCounts *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_read(const uint8_t *text, size_t text_len, RmInpTables tables, RmInpOptions *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_read_f32(const uint8_t *text, size_t text_len, RmInpTables_f32 tables, RmInpOptions *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_flow_unit_factor(int32_t units, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_flow_unit_factor_f32(int32_t units, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_manning_loss(double q, double length, double diameter, double n, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_manning_loss_f32(float q, float length, float diameter, float n, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_minor_loss(double q, double diameter, double k, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_minor_loss_f32(float q, float diameter, float k, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pipe_loss(RmLaw law, const RmPipe *pipe, double q, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pipe_loss_f32(RmLaw_f32 law, const RmPipe_f32 *pipe, float q, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pump_curve_one_point(double flow, double head, double (*out)[3], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pump_curve_one_point_f32(float flow, float head, float (*out)[3], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pump_curve_three_points(const double (*points)[3][2], double (*out)[3], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pump_curve_three_points_f32(const float (*points)[3][2], float (*out)[3], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pump_gain(const double (*curve)[3], double speed, double q, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pump_gain_f32(const float (*curve)[3], float speed, float q, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pump_flow_at_head(const double (*curve)[3], double speed, double head, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pump_flow_at_head_f32(const float (*curve)[3], float speed, float head, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_area(const RmTank *tank, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_area_f32(const RmTank_f32 *tank, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_volume(const RmTank *tank, double level, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_volume_f32(const RmTank_f32 *tank, float level, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_step(const RmTank *tank, double level, double inflow, double dt, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_step_f32(const RmTank_f32 *tank, float level, float inflow, float dt, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pattern_factor(const double *factors, size_t factors_len, double step, double time, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pattern_factor_f32(const float *factors, size_t factors_len, float step, float time, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_volume(const double (*curve)[2], size_t curve_len, double level, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_volume_f32(const float (*curve)[2], size_t curve_len, float level, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_level(const double (*curve)[2], size_t curve_len, double volume, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_level_f32(const float (*curve)[2], size_t curve_len, float volume, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_fill_time(const RmTank *tank, double level, double inflow, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_fill_time_f32(const RmTank_f32 *tank, float level, float inflow, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_fill_time(const double (*curve)[2], size_t curve_len, double level, double inflow, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_fill_time_f32(const float (*curve)[2], size_t curve_len, float level, float inflow, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_step(const double (*curve)[2], size_t curve_len, double level, double inflow, double dt, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_step_f32(const float (*curve)[2], size_t curve_len, float level, float inflow, float dt, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_eps_run(RmEpsModel model, RmOptions options, RmEpsBuffers buffers, RmEpsResults results, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_eps_run_f32(RmEpsModel_f32 model, RmOptions_f32 options, RmEpsBuffers_f32 buffers, RmEpsResults_f32 results, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_controls_apply_time(const double *elevations, size_t elevations_len, const double *fixed, size_t fixed_len, const double *simple, size_t simple_len, const double *rules, size_t rules_len, double previous, int32_t has_previous, double time, double *links, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_controls_apply_time_f32(const float *elevations, size_t elevations_len, const float *fixed, size_t fixed_len, const float *simple, size_t simple_len, const float *rules, size_t rules_len, float previous, int32_t has_previous, float time, float *links, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_controls_apply_pressure(const double *elevations, size_t elevations_len, const double *fixed, size_t fixed_len, const double *simple, size_t simple_len, const double *rules, size_t rules_len, const double *heads, size_t heads_len, double *links, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_controls_apply_pressure_f32(const float *elevations, size_t elevations_len, const float *fixed, size_t fixed_len, const float *simple, size_t simple_len, const float *rules, size_t rules_len, const float *heads, size_t heads_len, float *links, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_controls_apply_rules(const double *elevations, size_t elevations_len, const double *fixed, size_t fixed_len, const double *simple, size_t simple_len, const double *rules, size_t rules_len, const double *heads, size_t heads_len, double time, const double *links, double *next, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_controls_apply_rules_f32(const float *elevations, size_t elevations_len, const float *fixed, size_t fixed_len, const float *simple, size_t simple_len, const float *rules, size_t rules_len, const float *heads, size_t heads_len, float time, const float *links, float *next, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_bulk_decay(double c0, double k, double time, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_bulk_decay_f32(float c0, float k, float time, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_wall_rate_first_order(double kw, double kf, double radius, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_wall_rate_first_order_f32(float kw, float kf, float radius, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_node_mix(const double *flows, const double *concs, size_t len, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_node_mix_f32(const float *flows, const float *concs, size_t len, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pipe_travel_time(double length, double diameter, double flow, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pipe_travel_time_f32(float length, float diameter, float flow, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pipe_step_outlet_lag(double c_old, double c_new, double k, double travel_time, double time, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_pipe_step_outlet_lag_f32(float c_old, float c_new, float k, float travel_time, float time, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_cmix_step(double volume, double conc, double c_in, double inflow, double outflow, double dt, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_cmix_step_f32(float volume, float conc, float c_in, float inflow, float outflow, float dt, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_fifo_outflow(const double *volumes, const double *concs, size_t len, double out_volume, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_fifo_outflow_f32(const float *volumes, const float *concs, size_t len, float out_volume, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_lifo_outflow(const double *volumes, const double *concs, size_t len, double out_volume, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_lifo_outflow_f32(const float *volumes, const float *concs, size_t len, float out_volume, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_event_time_lin(const RmTank *tank, double level, double target, double inflow, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_tank_event_time_lin_f32(const RmTank_f32 *tank, float level, float target, float inflow, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_event_time_lin(const double (*curve)[2], size_t curve_len, double level, double target, double inflow, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_curve_tank_event_time_lin_f32(const float (*curve)[2], size_t curve_len, float level, float target, float inflow, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_event_step(double dt, double event, int32_t has_event, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_event_step_f32(float dt, float event, int32_t has_event, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_pattern_read(const uint8_t *text, size_t text_len, const uint8_t *id, size_t id_len, double *out, size_t out_len, size_t *count, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_pattern_read_f32(const uint8_t *text, size_t text_len, const uint8_t *id, size_t id_len, float *out, size_t out_len, size_t *count, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_curve_read(const uint8_t *text, size_t text_len, const uint8_t *id, size_t id_len, double (*out)[2], size_t out_len, size_t *count, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_curve_read_f32(const uint8_t *text, size_t text_len, const uint8_t *id, size_t id_len, float (*out)[2], size_t out_len, size_t *count, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_pump_read(const uint8_t *text, size_t text_len, size_t index, RmInpPump *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_pump_read_f32(const uint8_t *text, size_t text_len, size_t index, RmInpPump_f32 *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_valve_read(const uint8_t *text, size_t text_len, size_t index, RmInpValve *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_valve_read_f32(const uint8_t *text, size_t text_len, size_t index, RmInpValve_f32 *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_times_read(const uint8_t *text, size_t text_len, RmInpTimes *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_times_read_f32(const uint8_t *text, size_t text_len, RmInpTimes_f32 *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_length_factor(int32_t units, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_length_factor_f32(int32_t units, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_diameter_factor(int32_t units, double *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_diameter_factor_f32(int32_t units, float *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_convert_si(int32_t units, RmInpTables tables, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_convert_si_f32(int32_t units, RmInpTables_f32 tables, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_write(RmInpOptions options, RmInpTables tables, uint8_t *out, size_t out_len, size_t *written, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_inp_write_f32(RmInpOptions options, RmInpTables_f32 tables, uint8_t *out, size_t out_len, size_t *written, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_hazen_williams_loss_rhw(double q, double length, double diameter, double c, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_hazen_williams_loss_rhw_f32(float q, float length, float diameter, float c, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_darcy_weisbach_loss_cw(double q, double length, double diameter, double roughness, double viscosity, double (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_darcy_weisbach_loss_cw_f32(float q, float length, float diameter, float roughness, float viscosity, float (*out)[2], RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_sparse_pcg_solve(const size_t *row_ptr, size_t row_ptr_len, const size_t *col, const double *val, size_t nnz, const double *b, size_t n, double *x, double *work, size_t work_len, double tol, size_t max_iter, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_sparse_pcg_solve_f32(const size_t *row_ptr, size_t row_ptr_len, const size_t *col, const float *val, size_t nnz, const float *b, size_t n, float *x, float *work, size_t work_len, float tol, size_t max_iter, size_t *out, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_error_kind(int32_t code)
+capi * rm_fluidnetwork_error_kind_name(int32_t code)
+capi * rm_fluidnetwork_version(void)
+bits reynolds f64 1 40f4b92a2e59590e
+bits darcy_friction_factor f64 1 3fa5d867c3ece2a5
+bits darcy_weisbach_loss f64 1 3f9c1360648d7a60,40043adba81812bb
+bits darcy_weisbach_loss_cw f64 1 3f9c082980c209ad,40042a46c89cf787
+bits colebrook_friction_factor f64 1 3fa3b5a9e7e90276,bec140323a6bbf10
+bits churchill_friction_factor f64 1 3fa409e886a47d3b
+bits haaland_friction_factor f64 1 3fa3c602cce166ff
+bits emitter_flow f64 1 3fa999999999999a,3f50624dd2f1a9fc
+bits pressure_demand f64 1 3f7cf68d4fff04dc,3f372ba43fff3716
+bits hazen_williams_resistance f64 1 404a853db02b749b
+bits hazen_williams_loss f64 1 3fa3648e62f50034,400c0e8484801637
+bits hazen_williams_loss_rhw f64 1 3fa35a0503c77718,400bffd8db1166b9
+bits manning_loss f64 1 3fa5e6bc93c9065b,40111c4353750cf7
+bits minor_loss f64 1 3f60b801b8f50c70,3fca1f82b0fee36f
+bits pump_curve_one_point f64 1 402aaaaaaaaaaaab,4094d55555555555,4000000000000000
+bits pump_gain f64 1 403df33333333333,c024000000000000
+bits pump_flow_at_head f64 1 3fc999999999999a,bf747ae147ae147b
+bits bulk_decay f64 1 3fefae7cfd2b9cfe
+bits wall_rate_first_order f64 1 3ed96b86b570bd43
+bits pipe_travel_time f64 1 407616dde50feba2
+bits pipe_step_outlet_lag f64 1 3feffb161611fb3b
+bits tank_cmix_step f64 1 3fe030b690a4daa5
+bits reynolds f64 2 412d6fbed34a8d0a
+bits darcy_friction_factor f64 2 3f9d10a3d1e25ded
+bits darcy_weisbach_loss f64 2 3ff114d51b863b04,4010badd25a244dd
+bits darcy_weisbach_loss_cw f64 2 3ff0fb0c2207bc43,4010a40ce51b78f7
+bits colebrook_friction_factor f64 2 3f99b58e7c031521,be504f0bf2273ba7
+bits churchill_friction_factor f64 2 3f99efe2006f2740
+bits haaland_friction_factor f64 2 3f999372d15aa5e0
+bits emitter_flow f64 2 3fa030dc4ea03a73,3f59e7c6e43390b7
+bits pressure_demand f64 2 3f72515fdab8464e,3f42515fdab8464e
+bits hazen_williams_resistance f64 2 40196a9f42963109
+bits hazen_williams_loss f64 2 3ffc2a49c4185957,401a143156c13646
+bits hazen_williams_loss_rhw f64 2 3ffc2075ba8204ca,401a0ba037755348
+bits manning_loss f64 2 3ff2fdabc1d9f3ea,4012fdabc1d9f3ea
+bits minor_loss f64 2 3fc87d8a85eef538,3fe87d8a85eef538
+bits pump_curve_one_point f64 2 403aaaaaaaaaaaab,40a9b85cb5339f13,4000000000000000
+bits pump_gain f64 2 404224c3f1db2ed7,c04046eb0cc36819
+bits pump_flow_at_head f64 2 3fbdeebd416da9f2,bf702c9f53db768b
+bits bulk_decay f64 2 3fef35bd21f40adc
+bits wall_rate_first_order f64 2 3ec96b86b570bd43
+bits pipe_travel_time f64 2 4061abe4b73fefb4
+bits pipe_step_outlet_lag f64 2 3fdff7cfe56f1a9e
+bits tank_cmix_step f64 2 3fe3e6d5e5de1ff0
+bits reynolds f64 3 40dcb19cddb6ca12
+bits darcy_friction_factor f64 3 3f91b7359cbe219b
+bits darcy_weisbach_loss f64 3 3fb2fe776ec55506,404648b89999686c
+bits darcy_weisbach_loss_cw f64 3 3fb2f49e579e2c23,40463e20e694dc0c
+bits colebrook_friction_factor f64 3 3f919ea417ce3682,be007a3aed0c570e
+bits churchill_friction_factor f64 3 3f91b5f1f3e78b4c
+bits haaland_friction_factor f64 3 3f9195b165960cc6
+bits emitter_flow f64 3 3fb030dc4ea03a73,3f49e7c6e43390b7
+bits pressure_demand f64 3 3f82515fdab8464e,3f32515fdab8464e
+bits hazen_williams_resistance f64 3 40aa41c242a9b0d4
+bits hazen_williams_loss f64 3 3fb24f6f28157abf,40461352f3c8837c
+bits hazen_williams_loss_rhw f64 3 3fb2422988d3aeed,404603c6144f3b95
+bits manning_loss f64 3 3fc6fe33c5e88817,405df05369b17134
+bits minor_loss f64 3 3fb30b31f647202b,4048cbe90e01f1e3
+bits pump_curve_one_point f64 3 401aaaaaaaaaaaab,408137b6a7d881c2,4000000000000000
+bits pump_gain f64 3 40382f801ec803c8,c0071f3f9de86335
+bits pump_flow_at_head f64 3 3fd2815f1b8ca81e,bf7c09d5ebae540d
+bits bulk_decay f64 3 3fefdf4c2599306a
+bits wall_rate_first_order f64 3 3ef310a508148df1
+bits pipe_travel_time f64 3 405a2e1077c7044e
+bits pipe_step_outlet_lag f64 3 3fdff7cfe56f1a9e
+bits tank_cmix_step f64 3 3fe0075ce44df508
+bits reynolds f32 1 47a5c951
+bits darcy_friction_factor f32 1 3d2ec33e
+bits darcy_weisbach_loss f32 1 3ce09b00,4021d6db
+bits darcy_weisbach_loss_cw f32 1 3ce04148,40215234
+bits colebrook_friction_factor f32 1 3d1dad50,b60a0191
+bits churchill_friction_factor f32 1 3d204f47
+bits haaland_friction_factor f32 1 3d1e3017
+bits emitter_flow f32 1 3d4ccccc,3a83126f
+bits pressure_demand f32 1 3be7b46a,39b95d22
+bits hazen_williams_resistance f32 1 425429eb
+bits hazen_williams_loss f32 1 3d1b2472,40607423
+bits hazen_williams_loss_rhw f32 1 3d1ad025,405ffec4
+bits manning_loss f32 1 3d2f35e5,4088e21b
+bits minor_loss f32 1 3b05c00c,3e50fc13
+bits pump_curve_one_point f32 1 41555555,44a6aaab,40000000
+bits pump_gain f32 1 41ef999a,c1200000
+bits pump_flow_at_head f32 1 3e4ccccd,bba3d70a
+bits bulk_decay f32 1 3f7d73e8
+bits wall_rate_first_order f32 1 36cb5c35
+bits pipe_travel_time f32 1 43b0b6f1
+bits pipe_step_outlet_lag f32 1 3f7fd8b1
+bits tank_cmix_step f32 1 3f0185b4
+bits reynolds f32 2 496b7df6
+bits darcy_friction_factor f32 2 3ce8851e
+bits darcy_weisbach_loss f32 2 3f88a6a8,4085d6e8
+bits darcy_weisbach_loss_cw f32 2 3f87d85f,40852066
+bits colebrook_friction_factor f32 2 3ccdac76,b2827861
+bits churchill_friction_factor f32 2 3ccf7f0e
+bits haaland_friction_factor f32 2 3ccc9b97
+bits emitter_flow f32 2 3d0186e2,3acf3e37
+bits pressure_demand f32 2 3b928aff,3a128afe
+bits hazen_williams_resistance f32 2 40cb54f9
+bits hazen_williams_loss f32 2 3fe1524c,40d0a188
+bits hazen_williams_loss_rhw f32 2 3fe103ab,40d05cff
+bits manning_loss f32 2 3f97ed5a,4097ed5c
+bits minor_loss f32 2 3e43ec52,3f43ec53
+bits pump_curve_one_point f32 2 41d55555,454dc2e7,40000000
+bits pump_gain f32 2 4211261f,c202375a
+bits pump_flow_at_head f32 2 3def75e7,bb8164fb
+bits bulk_decay f32 2 3f79ade9
+bits wall_rate_first_order f32 2 364b5c35
+bits pipe_travel_time f32 2 430d5f27
+bits pipe_step_outlet_lag f32 2 3effbe7f
+bits tank_cmix_step f32 2 3f1f36b0
+bits reynolds f32 3 46e58ce7
+bits darcy_friction_factor f32 3 3c8db9ad
+bits darcy_weisbach_loss f32 3 3d97f3bb,423245c4
+bits darcy_weisbach_loss_cw f32 3 3d97a4f2,4231f105
+bits colebrook_friction_factor f32 3 3c8cf520,b003d1d7
+bits churchill_friction_factor f32 3 3c8daf90
+bits haaland_friction_factor f32 3 3c8cad8c
+bits emitter_flow f32 3 3d8186e2,3a4f3e37
+bits pressure_demand f32 3 3c128aff,39928afe
+bits hazen_williams_resistance f32 3 45520e0f
+bits hazen_williams_loss f32 3 3d927b79,42309a97
+bits hazen_williams_loss_rhw f32 3 3d921149,42301e2d
+bits manning_loss f32 3 3e37f1a0,42ef829c
+bits minor_loss f32 3 3d98598f,42465f46
+bits pump_curve_one_point f32 3 40d55555,4409bdb5,40000000
+bits pump_gain f32 3 41c17c01,c038f9fa
+bits pump_flow_at_head f32 3 3e940af9,bbe04eaf
+bits bulk_decay f32 3 3f7efa61
+bits wall_rate_first_order f32 3 37988528
+bits pipe_travel_time f32 3 42d17084
+bits pipe_step_outlet_lag f32 3 3effbe7f
+bits tank_cmix_step f32 3 3f003ae6
