@@ -840,14 +840,12 @@ fn public_item_inventory_matches_report() {
         let count = |p: &str| {
             let (mut n, mut block) = (0_usize, 0_usize);
             for l in src.lines() {
+                n += usize::from(l.starts_with(p));
                 if l.starts_with("///") {
                     block += usize::from(l.starts_with(p));
                 } else if l.starts_with("pub fn ") {
                     let name = l.trim_start_matches("pub fn ").split(['<', '(']).next();
-                    let extra =
-                        name.is_some_and(|x| x.ends_with("_u") || x.ends_with("_propagate"));
-                    n += usize::from(l.starts_with(p));
-                    if extra {
+                    if name.is_some_and(|x| x.ends_with("_u") || x.ends_with("_propagate")) {
                         n -= block + usize::from(l.starts_with(p));
                     }
                     block = 0;
