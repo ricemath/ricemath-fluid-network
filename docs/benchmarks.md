@@ -75,3 +75,13 @@ Batch kernels use slices and at most 64 stack lanes. The scalar function defines
 | `work_len`, `check_slices`, `Network::nodes`, `Network::check`, `Tank::check`, `Options::standard`, `Options::check` | Left out. Sizing, setup or validation helpers; no repeated hydraulic arithmetic kernel. |
 
 `tests/batch.rs` compares scalar bits and errors for both types and replays independent references. No fixture or generator changes are needed.
+
+## Plain calls (time per call)
+
+`benches/plain_calls.rs` times the three most used scalar functions with `std::time::Instant` and no dependency. Method: release profile, f64, `cargo bench -q --bench plain_calls`. Each of five samples runs 2,000,000 calls with inputs that change per call; the table gives the median sample in nanoseconds per call. The numbers come from one run of the head that added the bench. They are a reference for a later check that the plain call stays as fast.
+
+| Function | ns per call |
+|---|---|
+| `hazen_williams_loss` | 188.4 |
+| `minor_loss` | 7.1 |
+| `reynolds` | 3.6 |

@@ -210,3 +210,33 @@ fn a_changed_pin_is_found_and_named() {
     assert!(!current.contains(altered.as_str()));
     assert_eq!(altered.split_whitespace().nth(1), Some("minor_loss"));
 }
+
+#[test]
+fn every_public_function_is_in_the_scope_table() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let doc = fs::read_to_string(root.join("docs/uncertainty-scope.md")).unwrap_or_default();
+    let rows: Vec<Vec<&str>> = doc
+        .lines()
+        .filter(|l| l.starts_with("| `"))
+        .map(|l| l.split('|').map(str::trim).collect())
+        .collect();
+    let mut missing = Vec::new();
+    let mut count = 0;
+    for sig in signatures(root) {
+        let Some(after) = sig.split(" pub ").nth(1) else { continue };
+        let after = after.trim_start_matches("const ").trim_start_matches("fn ");
+        let name: String = after.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+        count += 1;
+        let has = rows.iter().any(|r| {
+            let cell = r.get(1).copied().unwrap_or("").trim_matches('`');
+            (cell == name || cell.ends_with(&format!("::{name}")))
+                && r.get(2).is_some_and(|s| *s == "in scope" || *s == "not in scope")
+                && r.get(3).is_some_and(|s| !s.is_empty())
+        });
+        if !has {
+            missing.push(name);
+        }
+    }
+    assert!(count >= 60, "no public functions found");
+    assert!(missing.is_empty(), "not in docs/uncertainty-scope.md: {missing:?}");
+}
