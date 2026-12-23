@@ -615,6 +615,7 @@ The functions of the demand, head loss and Manning pages (`emitter_flow`, `press
 | `hazen_williams_resistance(length, d, c)` | `hazen_williams_resistance_u(...)` |
 | `emitter_flow(coefficient, exponent, pressure)` | `emitter_flow_u(...)` |
 | `pressure_demand(required, p_min, p_required, pressure, exponent)` | `pressure_demand_u(...)` |
+| `reynolds`, `darcy_friction_factor`, `darcy_weisbach_loss`, `colebrook_friction_factor`, `churchill_friction_factor`, `haaland_friction_factor` | the same name with `_u` |
 
 The ending `_propagate` is the lower form. It takes arrays of values and standard deviations and an optional correlation matrix, and it also gives the partial derivatives of each input.
 
