@@ -438,3 +438,34 @@ fn monte_carlo_agrees_for_five_functions_one_with_linked_inputs() {
         assert!(*u >= 0.99 * m && *u <= 1.05 * m, "case {i}: {u} vs {m}");
     }
 }
+
+#[test]
+fn minor_loss_u_bits_exact_and_gradient() {
+    use ricemath_fluid_network::{minor_loss, minor_loss_propagate, minor_loss_u};
+    let x = [0.05_f64, 0.2, 1.5];
+    let plain = minor_loss(x[0], x[1], x[2]).unwrap();
+    let out = minor_loss_u(
+        Measured::exact(x[0]),
+        Measured::exact(x[1]),
+        Measured::exact(x[2]),
+    )
+    .unwrap();
+    for (o, p) in out.iter().zip(plain) {
+        let r = o.available().unwrap();
+        assert_eq!(r.value.to_bits(), p.to_bits());
+        assert_eq!(r.std_dev, 0.0);
+    }
+    let f = |v: &[f64; 3]| minor_loss(v[0], v[1], v[2]).unwrap();
+    let prop = |v: &[f64; 3], s: &[f64; 3]| minor_loss_propagate(*v, *s, None).unwrap();
+    check_grads(&f, &prop, x);
+    check_grads(&f, &prop, [-0.05, 0.2, 1.5]);
+    // q near 0 with a spread: head corner with warning, slope unavailable.
+    let near = minor_loss_u(
+        Measured::new(0.0, 0.001).unwrap(),
+        Measured::exact(0.2),
+        Measured::exact(1.5),
+    )
+    .unwrap();
+    assert!(near[0].available().is_some());
+    assert!(near[1].available().is_none());
+}
