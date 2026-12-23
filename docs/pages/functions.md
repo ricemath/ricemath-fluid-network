@@ -603,3 +603,25 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **How it fits:** It does the work of [minor_loss](#minor_loss) for many fittings. [batch_kernel](#batch_kernel) names the code that runs it.
 
 Both batch functions are in the Rust library only. All slices must have the same length; empty slices are valid. Each output has the exact scalar value or error. A `BatchError::Length` leaves all output entries unchanged.
+
+## Numbers with an uncertainty
+
+The functions of the demand, head loss and Manning pages (`emitter_flow`, `pressure_demand`, `hazen_williams_resistance`, `hazen_williams_loss`, `manning_loss`) have a second form for a caller who knows the standard deviation of each input. The plain call stays the same. To change a call, pass one `Measured::new(value, std_dev)` for each input, in the same order, to the function with the ending `_u`. The value of the result has the same bits as the plain result.
+
+| Plain call | Uncertain call |
+|---|---|
+| `manning_loss(q, length, d, n)` | `manning_loss_u(Measured::new(q, sq)?, Measured::new(length, sl)?, Measured::new(d, sd)?, Measured::new(n, sn)?)` |
+| `hazen_williams_loss(q, length, d, c)` | `hazen_williams_loss_u(...)`, the same order of inputs |
+| `hazen_williams_resistance(length, d, c)` | `hazen_williams_resistance_u(...)` |
+| `emitter_flow(coefficient, exponent, pressure)` | `emitter_flow_u(...)` |
+| `pressure_demand(required, p_min, p_required, pressure, exponent)` | `pressure_demand_u(...)` |
+
+The ending `_propagate` is the lower form. It takes arrays of values and standard deviations and an optional correlation matrix, and it also gives the partial derivatives of each input.
+
+**Warning near a limit:** When the nominal value plus or minus 2 standard deviations of an input leaves its range, you get the full result with a `near_limit` warning that names the input.
+
+**Corners:** At zero flow the loss functions have a corner (the slope of the slope changes). The result has the `near_limit` warning and a standard deviation that covers both sides.
+
+**Jumps:** Near zero pressure, the slope of `emitter_flow` jumps, so that output is unavailable with a reason; the flow is still given. A function with one output gives an error when that output is unavailable.
+
+The full table of limits and seams is in `docs/uncertainty-scope.md`.
