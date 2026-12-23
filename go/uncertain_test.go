@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-func testLaw(x, sd []float64, corr [][]float64) law[float64] {
+func testLaw(x, sd []float64) law[float64] {
 	return law[float64]{
-		x: x, sd: sd, corr: corr, names: []string{"q", "k"},
+		x: x, sd: sd, names: []string{"q", "k"},
 		lo: []float64{noLimit, 0}, exps: []float64{2, 1},
 	}
 }
@@ -22,7 +22,7 @@ func TestUncertainCorrelatedPropagation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := math.Pow(0.1, 2) + math.Pow(0.4, 2)
+	want := 0.1*0.1 + 0.4*0.4
 	if got := variance(g, s, id); math.Abs(got-want) > 1e-15 {
 		t.Fatalf("identity variance %v want %v", got, want)
 	}
@@ -68,7 +68,7 @@ func TestUncertainInvalidStdDev(t *testing.T) {
 
 // Scenario Range boundaries.
 func TestUncertainRangeBoundaries(t *testing.T) {
-	p, err := powerSingle(4.0, testLaw([]float64{1, 0.1}, []float64{0, 0.06}, nil))
+	p, err := powerSingle(4.0, testLaw([]float64{1, 0.1}, []float64{0, 0.06}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestUncertainRangeBoundaries(t *testing.T) {
 	if !strings.Contains(p.String(), "near_limit: k") {
 		t.Fatalf("string %q", p.String())
 	}
-	_, err = powerSingle(4.0, testLaw([]float64{1, -0.1}, []float64{0, 0.06}, nil))
+	_, err = powerSingle(4.0, testLaw([]float64{1, -0.1}, []float64{0, 0.06}))
 	var ie *InvalidInputError
 	if !errors.As(err, &ie) || !errors.Is(err, ErrInvalidInput) || ie.Name != "k" {
 		t.Fatalf("want plain range error, got %v", err)
@@ -135,7 +135,7 @@ func TestUncertainJumpAvailability(t *testing.T) {
 		t.Fatalf("single: %v", err)
 	}
 	// Near q = 0 the power law gives h with a corner and no slope output.
-	pp, err := powerPair([2]float64{1, 2}, testLaw([]float64{0.5, 1}, []float64{1, 0.1}, nil))
+	pp, err := powerPair([2]float64{1, 2}, testLaw([]float64{0.5, 1}, []float64{1, 0.1}))
 	if err != nil || !pp[0].Available() || pp[1].Available() {
 		t.Fatalf("power pair %v %v", pp, err)
 	}
@@ -143,7 +143,7 @@ func TestUncertainJumpAvailability(t *testing.T) {
 
 // Scenario Propagation gate: the exact input contributes zero and the plain path is unchanged.
 func TestUncertainExactInputsAndPlainPath(t *testing.T) {
-	p, err := powerSingle(8.0, testLaw([]float64{2, 2}, []float64{0, 0}, nil))
+	p, err := powerSingle(8.0, testLaw([]float64{2, 2}, []float64{0, 0}))
 	if err != nil || p.StdDev != 0 || len(p.Gradient) != 2 || p.Gradient[0] != 8 {
 		t.Fatalf("exact %v %v", p, err)
 	}

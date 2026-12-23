@@ -170,18 +170,32 @@ func makeCorr[T Float](corr [][]T, n int) ([][]float64, error) {
 			}
 		}
 	}
-	for i := 0; i < n; i++ {
+	if reason := checkSymmetry(r); reason != "" {
+		return bad(reason)
+	}
+	if !isPSD(r) {
+		return bad("the matrix is not positive semidefinite")
+	}
+	return r, nil
+}
+
+func checkSymmetry(r [][]float64) string {
+	for i := range r {
 		if r[i][i] != 1 {
-			return bad("the diagonal is not 1")
+			return "the diagonal is not 1"
 		}
 		for j := 0; j < i; j++ {
 			if r[i][j] != r[j][i] {
-				return bad("the matrix is not symmetric")
+				return "the matrix is not symmetric"
 			}
 		}
 	}
-	// Cholesky with a tolerance: a pivot below -1e-12 is not positive semidefinite.
-	const notPSD = "the matrix is not positive semidefinite"
+	return ""
+}
+
+// isPSD is a Cholesky test with a tolerance: a pivot below -1e-12 fails.
+func isPSD(r [][]float64) bool {
+	n := len(r)
 	l := make([][]float64, n)
 	for i := range l {
 		l[i] = make([]float64, n)
@@ -192,7 +206,7 @@ func makeCorr[T Float](corr [][]T, n int) ([][]float64, error) {
 			d -= l[j][k] * l[j][k]
 		}
 		if d < -1e-12 {
-			return bad(notPSD)
+			return false
 		}
 		piv := 0.0
 		if d > 1e-12 {
@@ -207,11 +221,11 @@ func makeCorr[T Float](corr [][]T, n int) ([][]float64, error) {
 			if piv > 0 {
 				l[i][j] = s / piv
 			} else if math.Abs(s) > 1e-9 {
-				return bad(notPSD)
+				return false
 			}
 		}
 	}
-	return r, nil
+	return true
 }
 
 // variance is the full correlated gradient sum; exact inputs contribute zero.
@@ -235,6 +249,22 @@ func unavailable[T Float](reason, input string) Propagated[T] {
 	return Propagated[T]{Value: nan, StdDev: nan, Err: &UnavailableError{Reason: reason, Input: input}}
 }
 
+// rangeWarning gives the near_limit warning of the first input whose 2 sigma
+// interval leaves its range, and whether any input is uncertain.
+func rangeWarning(s []spec) (*Warning, bool) {
+	var warning *Warning
+	anyU := false
+	for _, sp := range s {
+		if sp.u > 0 {
+			anyU = true
+			if warning == nil && sp.x-2*sp.u < sp.lo {
+				warning = nearLimit(sp.name)
+			}
+		}
+	}
+	return warning, anyU
+}
+
 // combine joins the gradients of the sides near the point into one result.
 // sides[0] is the side of the nominal point. step is the largest step of this
 // output across the near seams. A corner (step at most 0.01 u) gives u+step
@@ -255,16 +285,7 @@ func combine[T Float](value T, s []spec, r [][]float64, sides [][]float64, step 
 			u, best = sd, k
 		}
 	}
-	var warning *Warning
-	anyU := false
-	for _, sp := range s {
-		if sp.u > 0 {
-			anyU = true
-			if warning == nil && sp.x-2*sp.u < sp.lo {
-				warning = nearLimit(sp.name)
-			}
-		}
-	}
+	warning, anyU := rangeWarning(s)
 	std := u
 	grad := make([]float64, len(s))
 	if best < len(sides) {
