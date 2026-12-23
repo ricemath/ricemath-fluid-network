@@ -1688,3 +1688,26 @@ test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
 
 == aarch64 NEON kernels: clippy, and batch tests under qemu-aarch64
     Checking ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.64s
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.66s
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-fluid-network/74d6536422dd247f/out/batch-74d6536422dd247f)
+
+running 4 tests
+test reynolds::f64_bits_errors_lengths_and_routes ... ok
+test reynolds::f32_bits_errors_lengths_and_routes ... ok
+test minor::f32_bits_errors_lengths_and_routes ... ok
+test minor::f64_bits_errors_lengths_and_routes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.76s
+
+     Running tests/batch_simd.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-fluid-network/868dfb80487f1fbe/out/batch_simd-868dfb80487f1fbe)
+
+running 1 test
+test vector_and_forced_scalar_kernels_have_scalar_bits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
