@@ -3,23 +3,29 @@
 use super::{Float, emitter_flow, pressure_demand};
 
 use crate::uncertain::{Measured, NO_LIMIT, Output, Propagated, Uncertain, UncertainError};
-use crate::uncertain::{
-    add, at, combine, corr_f64, diff_sd, lg, mul, pair, pair_u, put, pw, specs,
-};
+use crate::uncertain::{add, at, combine, corr_f64, diff_sd, mul, pair, pair_u, put, specs};
 
 const EMITTER_NAMES: [&str; 3] = ["coefficient", "exponent", "pressure"];
 const DEMAND_NAMES: [&str; 5] = ["required", "p_min", "p_required", "pressure", "exponent"];
 
 /// Values and gradients of the emitter above the seam (pressure >= 0), in `f64`.
 fn emitter_right(c: f64, g: f64, p: f64) -> ([f64; 2], [[f64; 3]; 2]) {
-    let t = pw(p, g - 1.0);
+    let t = <f64 as Float>::powf(p, g - 1.0);
     let s = mul(mul(g, c), t);
     let q = if p == 0.0 { 0.0 } else { c * (t * p) };
-    let dq = [if p == 0.0 { 0.0 } else { pw(p, g) }, mul(q, lg(p)), s];
+    let dq = [
+        if p == 0.0 {
+            0.0
+        } else {
+            <f64 as Float>::powf(p, g)
+        },
+        mul(q, <f64 as Float>::ln(p)),
+        s,
+    ];
     let ds = [
         mul(g, t),
-        mul(mul(c, t), 1.0 + g * lg(p)),
-        mul(mul(g * (g - 1.0), c), pw(p, g - 2.0)),
+        mul(mul(c, t), 1.0 + g * <f64 as Float>::ln(p)),
+        mul(mul(g * (g - 1.0), c), <f64 as Float>::powf(p, g - 2.0)),
     ];
     ([q, s], [dq, ds])
 }
@@ -148,13 +154,13 @@ pub fn emitter_flow_propagate<T: Float>(
 fn demand_mid(r: f64, g: f64, pmin: f64, pre: f64, p: f64) -> ([f64; 2], [[f64; 5]; 2]) {
     let w = pre - pmin;
     let x = (p - pmin) / w;
-    let t = pw(x, g - 1.0);
+    let t = <f64 as Float>::powf(x, g - 1.0);
     let q = mul(r, mul(t, x));
     let s = mul(mul(g, r), t) / w;
     let dx = [0.0, (x - 1.0) / w, -x / w, 1.0 / w, 0.0];
     let dw = [0.0, 1.0 / (w * w), -1.0 / (w * w), 0.0, 0.0];
-    let lx = lg(x);
-    let t2 = pw(x, g - 2.0);
+    let lx = <f64 as Float>::ln(x);
+    let t2 = <f64 as Float>::powf(x, g - 2.0);
     let mut gq = [0.0; 5];
     let mut gs = [0.0; 5];
     let cols = gq
@@ -165,7 +171,7 @@ fn demand_mid(r: f64, g: f64, pmin: f64, pre: f64, p: f64) -> ([f64; 2], [[f64; 
         *a = mul(mul(g, r), mul(t, *dxz));
         *b = mul(mul(g * (g - 1.0), r), mul(t2, *dxz)) / w + mul(mul(g, r), mul(t, *dwz));
     }
-    add(&mut gq, 0, pw(x, g));
+    add(&mut gq, 0, <f64 as Float>::powf(x, g));
     add(&mut gq, 4, mul(q, lx));
     add(&mut gs, 0, mul(g, t) / w);
     add(&mut gs, 4, mul(mul(r, t) / w, 1.0 + g * lx));

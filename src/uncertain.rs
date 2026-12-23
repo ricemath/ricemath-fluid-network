@@ -319,18 +319,6 @@ pub(crate) fn at2<const N: usize>(m: &[[f64; N]; N], i: usize, j: usize) -> f64 
 
 pub(crate) const NO_LIMIT: f64 = f64::NEG_INFINITY;
 
-pub(crate) fn pw(x: f64, y: f64) -> f64 {
-    <f64 as Float>::powf(x, y)
-}
-
-pub(crate) fn lg(x: f64) -> f64 {
-    <f64 as Float>::ln(x)
-}
-
-pub(crate) fn root(x: f64) -> f64 {
-    <f64 as Float>::sqrt(x)
-}
-
 /// The product, with 0 when a factor is 0 (the limit of a vanishing factor times a growing one).
 pub(crate) fn mul(a: f64, b: f64) -> f64 {
     if a == 0.0 || b == 0.0 { 0.0 } else { a * b }
@@ -405,7 +393,11 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
                 reason: "the matrix is not positive semidefinite",
             });
         }
-        let piv = if d > 1e-12 { root(d) } else { 0.0 };
+        let piv = if d > 1e-12 {
+            <f64 as Float>::sqrt(d)
+        } else {
+            0.0
+        };
         if let Some(e) = l.get_mut(j).and_then(|row| row.get_mut(j)) {
             *e = piv;
         }
@@ -432,7 +424,11 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
 pub(crate) fn diff_sd<const N: usize>(s: &[Spec; N], r: &[[f64; N]; N], a: usize, b: usize) -> f64 {
     let (ua, ub) = (at(s, a).u, at(s, b).u);
     let v = ua * ua + ub * ub - 2.0 * at2(r, a, b) * ua * ub;
-    if v > 0.0 { root(v) } else { 0.0 }
+    if v > 0.0 {
+        <f64 as Float>::sqrt(v)
+    } else {
+        0.0
+    }
 }
 
 pub(crate) fn variance<const N: usize>(g: &[f64; N], s: &[Spec; N], r: &[[f64; N]; N]) -> f64 {
@@ -475,7 +471,7 @@ pub(crate) fn combine<T: Float, const N: usize>(
     let mut best = 0;
     let mut u = 0.0_f64;
     for (k, g) in sides.iter().enumerate() {
-        let sd = root(variance(g, s, r));
+        let sd = <f64 as Float>::sqrt(variance(g, s, r));
         if sd > u {
             u = sd;
             best = k;

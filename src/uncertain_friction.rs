@@ -7,16 +7,11 @@
 
 use crate::float::Float;
 use crate::uncertain::{
-    Output, Propagated, Spec, UncertainError, at, combine, corr_f64, lg, pair, put, pw, root,
-    specs, variance,
+    Output, Propagated, Spec, UncertainError, at, combine, corr_f64, pair, put, specs, variance,
 };
 
 const LN10: f64 = core::f64::consts::LN_10;
 const KNOTS: [f64; 2] = [2000.0, 4000.0];
-
-fn ex(x: f64) -> f64 {
-    <f64 as Float>::exp(x)
-}
 
 /// A friction factor with its derivatives by `re` and by `rel`.
 #[derive(Clone, Copy)]
@@ -46,9 +41,9 @@ fn laminar(re: f64) -> Fd {
 }
 
 fn swamee(re: f64, rel: f64) -> Fd {
-    let n1 = 2.583 * pw(re, -1.9);
-    let y = rel / 3.7 + 5.74 * pw(re, -0.9);
-    let lg10 = lg(y) / LN10;
+    let n1 = 2.583 * <f64 as Float>::powf(re, -1.9);
+    let y = rel / 3.7 + 5.74 * <f64 as Float>::powf(re, -0.9);
+    let lg10 = <f64 as Float>::ln(y) / LN10;
     let q = lg10 * lg10 * lg10 * y * LN10;
     let qy = 3.0 * lg10 * lg10 + lg10 * lg10 * lg10 * LN10;
     let (y_re, y_rel) = (-2.0 * n1, 1.0 / 3.7);
@@ -92,13 +87,13 @@ fn hermite(re: f64, rel: f64) -> Fd {
 /// with `f = 1 / y^2`. The root is found again here, in `f64`.
 fn cole(re: f64, rel: f64) -> Option<Fd> {
     let (a, c, k) = (2.0 / LN10, 2.51, 1.0 / 3.7);
-    let mut y = 1.0 / root(swamee(re, rel).f);
+    let mut y = 1.0 / <f64 as Float>::sqrt(swamee(re, rel).f);
     for _ in 0..80 {
         let w = rel * k + c * y / re;
         if w.partial_cmp(&0.0) != Some(core::cmp::Ordering::Greater) {
             return None;
         }
-        let step = (y + a * lg(w)) / (1.0 + a * c / (re * w));
+        let step = (y + a * <f64 as Float>::ln(w)) / (1.0 + a * c / (re * w));
         y -= step;
         if step.abs() <= 1e-15 * y.abs() {
             break;
@@ -406,10 +401,11 @@ pub(crate) fn loss<T: Float>(
     };
     let dre_x = [sg * c4, 0.0, -re / d, 0.0, -re / nu];
     let dk_x = [0.0, 0.0, -rel / d, 1.0 / d, 0.0];
-    let ure = root(variance(&dre_x, &s, &r));
+    let ure = <f64 as Float>::sqrt(variance(&dre_x, &s, &r));
     let (uq, w) = (
         at(&s, 0).u,
-        8.0 / (gravity * core::f64::consts::PI * core::f64::consts::PI) * len / pw(d, 5.0),
+        8.0 / (gravity * core::f64::consts::PI * core::f64::consts::PI) * len
+            / <f64 as Float>::powf(d, 5.0),
     );
     let lo_re = (re - 2.0 * ure).max(0.0);
     let hi_re = re + 2.0 * ure;
@@ -464,20 +460,22 @@ pub(crate) fn loss<T: Float>(
 
 /// The derivatives `[d/dre, d/drel]` of the Churchill factor `f` (the plain value).
 pub(crate) fn churchill_grad(f: f64, re: f64, rel: f64) -> [f64; 2] {
-    let w = pw(7.0 / re, 0.9) + 0.27 * rel;
-    let w_x = [-0.9 * pw(7.0 / re, 0.9) / re, 0.27];
-    let ll = -lg(w);
+    let w = <f64 as Float>::powf(7.0 / re, 0.9) + 0.27 * rel;
+    let w_x = [-0.9 * <f64 as Float>::powf(7.0 / re, 0.9) / re, 0.27];
+    let ll = -<f64 as Float>::ln(w);
     let sgn = if ll < 0.0 { -1.0 } else { 1.0 };
     let a = 2.457 * ll.abs();
     let b = 37530.0 / re;
     let b_x = [-b / re, 0.0];
-    let p = pw(a, 16.0) + pw(b, 16.0);
-    let u = 12.0 * lg(8.0 / re);
-    let v = -1.5 * lg(p);
-    let wu = 1.0 / (1.0 + ex(v - u));
+    let p = <f64 as Float>::powf(a, 16.0) + <f64 as Float>::powf(b, 16.0);
+    let u = 12.0 * <f64 as Float>::ln(8.0 / re);
+    let v = -1.5 * <f64 as Float>::ln(p);
+    let wu = 1.0 / (1.0 + <f64 as Float>::exp(v - u));
     core::array::from_fn(|i| {
         let a_x = 2.457 * sgn * (-at(&w_x, i) / w);
-        let p_x = 16.0 * (pw(a, 15.0) * a_x + pw(b, 15.0) * at(&b_x, i)) / p;
+        let p_x = 16.0
+            * (<f64 as Float>::powf(a, 15.0) * a_x + <f64 as Float>::powf(b, 15.0) * at(&b_x, i))
+            / p;
         let u_x = if i == 0 { -12.0 / re } else { 0.0 };
         f / 12.0 * (wu * u_x - (1.0 - wu) * 1.5 * p_x)
     })
@@ -486,10 +484,10 @@ pub(crate) fn churchill_grad(f: f64, re: f64, rel: f64) -> [f64; 2] {
 /// The derivatives `[d/dre, d/drel]` of the Haaland factor.
 pub(crate) fn haaland_grad(re: f64, rel: f64) -> [f64; 2] {
     let r = rel / 3.7;
-    let zz = pw(r, 1.11) + 6.9 / re;
-    let t = -1.8 * lg(zz) / LN10;
+    let zz = <f64 as Float>::powf(r, 1.11) + 6.9 / re;
+    let t = -1.8 * <f64 as Float>::ln(zz) / LN10;
     let z_rel = if r > 0.0 {
-        1.11 * pw(r, 0.11) / 3.7
+        1.11 * <f64 as Float>::powf(r, 0.11) / 3.7
     } else {
         0.0
     };
