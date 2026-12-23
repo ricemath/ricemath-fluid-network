@@ -471,6 +471,15 @@ pub extern "C" fn rm_fluidnetwork_error_kind_name(code: i32) -> *const c_char {
         4 => c"no_value", 5 => c"parse", 6 => c"null_pointer", 7 => c"panic", _ => c"unknown",
     }.as_ptr()
 }
+/// Returns a static null-terminated text for an uncertainty note (0 is no report).
+#[unsafe(no_mangle)]
+#[rustfmt::skip]
+pub extern "C" fn rm_fluid_network_note_text(note: i32) -> *const c_char {
+    if note < 0 { return c"unknown".as_ptr(); }
+    match note & 255 {
+        0 if note == 0 => c"none", 1 => c"near_limit", 2 => c"unavailable", _ => c"unknown",
+    }.as_ptr()
+}
 static VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
 /// Returns the static null-terminated crate version.
 #[unsafe(no_mangle)]
