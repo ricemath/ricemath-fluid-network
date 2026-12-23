@@ -11,7 +11,7 @@
  *   note 0: nothing to report.
  *   else  : kind + 256 * (input position + 1); kind alone is a seam with no named input.
  *   kind 1: near_limit; kind 2: unavailable (value and std_dev are NaN).
- * rm_fluid_network_note_text(note) returns a static null-terminated text. */
+ * The note text function returns a static null-terminated text. */
 #ifndef RICEMATH_FLUID_NETWORK_UNCERTAIN_H
 #define RICEMATH_FLUID_NETWORK_UNCERTAIN_H
 #include "ricemath_fluidnetwork.h"
