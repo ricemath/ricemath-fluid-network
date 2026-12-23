@@ -314,12 +314,6 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "rm_fluidnetwork_darcy_weisbach_loss_cw_f32")]
     internal static unsafe partial int N_darcy_weisbach_loss_cw_f32(float q, float length, float diameter, float roughness, float viscosity, float* @out, ErrorDetail* detail);
 
-    [LibraryImport(Lib, EntryPoint = "rm_fluidnetwork_sparse_pcg_solve")]
-    internal static unsafe partial int N_sparse_pcg_solve(nuint* rowPtr, nuint rowPtrLen, nuint* col, double* val, nuint nnz, double* b, nuint n, double* x, double* work, nuint workLen, double tol, nuint maxIter, nuint* @out, ErrorDetail* detail);
-
-    [LibraryImport(Lib, EntryPoint = "rm_fluidnetwork_sparse_pcg_solve_f32")]
-    internal static unsafe partial int N_sparse_pcg_solve_f32(nuint* rowPtr, nuint rowPtrLen, nuint* col, float* val, nuint nnz, float* b, nuint n, float* x, float* work, nuint workLen, float tol, nuint maxIter, nuint* @out, ErrorDetail* detail);
-
     [LibraryImport(Lib, EntryPoint = "rm_fluidnetwork_error_kind")]
     internal static unsafe partial int N_error_kind(int code, ErrorDetail* detail);
 }

@@ -404,10 +404,10 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_ldlt_solve</c>.</summary>
     public static void LdltSolve(Span<double> a, Span<double> b, Span<byte> scratch)
     {
-        if (a.Length != len_a_len) throw new ArgumentException("a has a different length", nameof(a));
-        if (b.Length != len_b_len) throw new ArgumentException("b has a different length", nameof(b));
         int len_a_len = a.Length;
         int len_b_len = b.Length;
+        if (a.Length != len_a_len) throw new ArgumentException("a has a different length", nameof(a));
+        if (b.Length != len_b_len) throw new ArgumentException("b has a different length", nameof(b));
         unsafe
         {
             ErrorDetail d = default;
@@ -428,10 +428,10 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_ldlt_solve_f32</c>.</summary>
     public static void LdltSolve(Span<float> a, Span<float> b, Span<byte> scratch)
     {
-        if (a.Length != len_a_len) throw new ArgumentException("a has a different length", nameof(a));
-        if (b.Length != len_b_len) throw new ArgumentException("b has a different length", nameof(b));
         int len_a_len = a.Length;
         int len_b_len = b.Length;
+        if (a.Length != len_a_len) throw new ArgumentException("a has a different length", nameof(a));
+        if (b.Length != len_b_len) throw new ArgumentException("b has a different length", nameof(b));
         unsafe
         {
             ErrorDetail d = default;
@@ -452,8 +452,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_inp_counts</c>.</summary>
     public static InpCounts InpCounts(ReadOnlySpan<byte> text)
     {
-        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
         int len_text_len = text.Length;
+        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
         unsafe
         {
             ErrorDetail d = default;
@@ -474,8 +474,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_inp_counts_f32</c>.</summary>
     public static InpCounts InpCountsF32(ReadOnlySpan<byte> text)
     {
-        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
         int len_text_len = text.Length;
+        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
         unsafe
         {
             ErrorDetail d = default;
@@ -912,8 +912,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_pattern_factor</c>.</summary>
     public static double PatternFactor(ReadOnlySpan<double> factors, double step, double time)
     {
-        if (factors.Length != len_factors_len) throw new ArgumentException("factors has a different length", nameof(factors));
         int len_factors_len = factors.Length;
+        if (factors.Length != len_factors_len) throw new ArgumentException("factors has a different length", nameof(factors));
         unsafe
         {
             ErrorDetail d = default;
@@ -934,8 +934,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_pattern_factor_f32</c>.</summary>
     public static float PatternFactor(ReadOnlySpan<float> factors, float step, float time)
     {
-        if (factors.Length != len_factors_len) throw new ArgumentException("factors has a different length", nameof(factors));
         int len_factors_len = factors.Length;
+        if (factors.Length != len_factors_len) throw new ArgumentException("factors has a different length", nameof(factors));
         unsafe
         {
             ErrorDetail d = default;
@@ -956,8 +956,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_volume</c>.</summary>
     public static double CurveTankVolume(ReadOnlySpan<double> curve, double level)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -978,8 +978,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_volume_f32</c>.</summary>
     public static float CurveTankVolume(ReadOnlySpan<float> curve, float level)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1000,8 +1000,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_level</c>.</summary>
     public static double CurveTankLevel(ReadOnlySpan<double> curve, double volume)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1022,8 +1022,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_level_f32</c>.</summary>
     public static float CurveTankLevel(ReadOnlySpan<float> curve, float volume)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1082,8 +1082,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_fill_time</c>.</summary>
     public static double CurveTankFillTime(ReadOnlySpan<double> curve, double level, double inflow)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1104,8 +1104,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_fill_time_f32</c>.</summary>
     public static float CurveTankFillTime(ReadOnlySpan<float> curve, float level, float inflow)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1126,8 +1126,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_step</c>.</summary>
     public static double CurveTankStep(ReadOnlySpan<double> curve, double level, double inflow, double dt)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1148,8 +1148,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_step_f32</c>.</summary>
     public static float CurveTankStep(ReadOnlySpan<float> curve, float level, float inflow, float dt)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1170,16 +1170,16 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_controls_apply_time</c>.</summary>
     public static bool ControlsApplyTime(ReadOnlySpan<double> elevations, ReadOnlySpan<double> @fixed, ReadOnlySpan<double> simple, ReadOnlySpan<double> rules, double previous, int hasPrevious, double time, Span<double> links, Span<byte> scratch)
     {
-        if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
-        if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
-        if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
-        if (rules.Length != len_rules_len) throw new ArgumentException("rules has a different length", nameof(rules));
-        if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         int len_elevations_len = elevations.Length;
         int len_fixed_len = @fixed.Length;
         int len_simple_len = simple.Length;
         int len_rules_len = rules.Length;
         int len_links_len = links.Length;
+        if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
+        if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
+        if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
+        if (rules.Length != len_rules_len) throw new ArgumentException("rules has a different length", nameof(rules));
+        if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         unsafe
         {
             ErrorDetail d = default;
@@ -1205,16 +1205,16 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_controls_apply_time_f32</c>.</summary>
     public static bool ControlsApplyTime(ReadOnlySpan<float> elevations, ReadOnlySpan<float> @fixed, ReadOnlySpan<float> simple, ReadOnlySpan<float> rules, float previous, int hasPrevious, float time, Span<float> links, Span<byte> scratch)
     {
-        if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
-        if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
-        if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
-        if (rules.Length != len_rules_len) throw new ArgumentException("rules has a different length", nameof(rules));
-        if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         int len_elevations_len = elevations.Length;
         int len_fixed_len = @fixed.Length;
         int len_simple_len = simple.Length;
         int len_rules_len = rules.Length;
         int len_links_len = links.Length;
+        if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
+        if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
+        if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
+        if (rules.Length != len_rules_len) throw new ArgumentException("rules has a different length", nameof(rules));
+        if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         unsafe
         {
             ErrorDetail d = default;
@@ -1240,18 +1240,18 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_controls_apply_pressure</c>.</summary>
     public static bool ControlsApplyPressure(ReadOnlySpan<double> elevations, ReadOnlySpan<double> @fixed, ReadOnlySpan<double> simple, ReadOnlySpan<double> rules, ReadOnlySpan<double> heads, Span<double> links, Span<byte> scratch)
     {
-        if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
-        if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
-        if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
-        if (rules.Length != len_rules_len) throw new ArgumentException("rules has a different length", nameof(rules));
-        if (heads.Length != len_heads_len) throw new ArgumentException("heads has a different length", nameof(heads));
-        if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         int len_elevations_len = elevations.Length;
         int len_fixed_len = @fixed.Length;
         int len_simple_len = simple.Length;
         int len_rules_len = rules.Length;
         int len_heads_len = heads.Length;
         int len_links_len = links.Length;
+        if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
+        if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
+        if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
+        if (rules.Length != len_rules_len) throw new ArgumentException("rules has a different length", nameof(rules));
+        if (heads.Length != len_heads_len) throw new ArgumentException("heads has a different length", nameof(heads));
+        if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         unsafe
         {
             ErrorDetail d = default;
@@ -1278,18 +1278,18 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_controls_apply_pressure_f32</c>.</summary>
     public static bool ControlsApplyPressure(ReadOnlySpan<float> elevations, ReadOnlySpan<float> @fixed, ReadOnlySpan<float> simple, ReadOnlySpan<float> rules, ReadOnlySpan<float> heads, Span<float> links, Span<byte> scratch)
     {
-        if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
-        if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
-        if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
-        if (rules.Length != len_rules_len) throw new ArgumentException("rules has a different length", nameof(rules));
-        if (heads.Length != len_heads_len) throw new ArgumentException("heads has a different length", nameof(heads));
-        if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         int len_elevations_len = elevations.Length;
         int len_fixed_len = @fixed.Length;
         int len_simple_len = simple.Length;
         int len_rules_len = rules.Length;
         int len_heads_len = heads.Length;
         int len_links_len = links.Length;
+        if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
+        if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
+        if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
+        if (rules.Length != len_rules_len) throw new ArgumentException("rules has a different length", nameof(rules));
+        if (heads.Length != len_heads_len) throw new ArgumentException("heads has a different length", nameof(heads));
+        if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         unsafe
         {
             ErrorDetail d = default;
@@ -1316,6 +1316,12 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_controls_apply_rules</c>.</summary>
     public static bool ControlsApplyRules(ReadOnlySpan<double> elevations, ReadOnlySpan<double> @fixed, ReadOnlySpan<double> simple, ReadOnlySpan<double> rules, ReadOnlySpan<double> heads, double time, ReadOnlySpan<double> links, Span<double> next, Span<byte> scratch)
     {
+        int len_elevations_len = elevations.Length;
+        int len_fixed_len = @fixed.Length;
+        int len_simple_len = simple.Length;
+        int len_rules_len = rules.Length;
+        int len_heads_len = heads.Length;
+        int len_links_len = links.Length;
         if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
         if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
         if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
@@ -1323,12 +1329,6 @@ public static partial class FluidNetwork
         if (heads.Length != len_heads_len) throw new ArgumentException("heads has a different length", nameof(heads));
         if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         if (next.Length != len_links_len) throw new ArgumentException("next has a different length", nameof(next));
-        int len_elevations_len = elevations.Length;
-        int len_fixed_len = @fixed.Length;
-        int len_simple_len = simple.Length;
-        int len_rules_len = rules.Length;
-        int len_heads_len = heads.Length;
-        int len_links_len = links.Length;
         unsafe
         {
             ErrorDetail d = default;
@@ -1356,6 +1356,12 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_controls_apply_rules_f32</c>.</summary>
     public static bool ControlsApplyRules(ReadOnlySpan<float> elevations, ReadOnlySpan<float> @fixed, ReadOnlySpan<float> simple, ReadOnlySpan<float> rules, ReadOnlySpan<float> heads, float time, ReadOnlySpan<float> links, Span<float> next, Span<byte> scratch)
     {
+        int len_elevations_len = elevations.Length;
+        int len_fixed_len = @fixed.Length;
+        int len_simple_len = simple.Length;
+        int len_rules_len = rules.Length;
+        int len_heads_len = heads.Length;
+        int len_links_len = links.Length;
         if (elevations.Length != len_elevations_len) throw new ArgumentException("elevations has a different length", nameof(elevations));
         if (@fixed.Length != len_fixed_len) throw new ArgumentException("@fixed has a different length", nameof(@fixed));
         if (simple.Length != len_simple_len) throw new ArgumentException("simple has a different length", nameof(simple));
@@ -1363,12 +1369,6 @@ public static partial class FluidNetwork
         if (heads.Length != len_heads_len) throw new ArgumentException("heads has a different length", nameof(heads));
         if (links.Length != len_links_len) throw new ArgumentException("links has a different length", nameof(links));
         if (next.Length != len_links_len) throw new ArgumentException("next has a different length", nameof(next));
-        int len_elevations_len = elevations.Length;
-        int len_fixed_len = @fixed.Length;
-        int len_simple_len = simple.Length;
-        int len_rules_len = rules.Length;
-        int len_heads_len = heads.Length;
-        int len_links_len = links.Length;
         unsafe
         {
             ErrorDetail d = default;
@@ -1468,9 +1468,9 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_node_mix</c>.</summary>
     public static double NodeMix(ReadOnlySpan<double> flows, ReadOnlySpan<double> concs)
     {
+        int len_len = flows.Length;
         if (flows.Length != len_len) throw new ArgumentException("flows has a different length", nameof(flows));
         if (concs.Length != len_len) throw new ArgumentException("concs has a different length", nameof(concs));
-        int len_len = flows.Length;
         unsafe
         {
             ErrorDetail d = default;
@@ -1492,9 +1492,9 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_node_mix_f32</c>.</summary>
     public static float NodeMix(ReadOnlySpan<float> flows, ReadOnlySpan<float> concs)
     {
+        int len_len = flows.Length;
         if (flows.Length != len_len) throw new ArgumentException("flows has a different length", nameof(flows));
         if (concs.Length != len_len) throw new ArgumentException("concs has a different length", nameof(concs));
-        int len_len = flows.Length;
         unsafe
         {
             ErrorDetail d = default;
@@ -1624,9 +1624,9 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_tank_fifo_outflow</c>.</summary>
     public static double TankFifoOutflow(ReadOnlySpan<double> volumes, ReadOnlySpan<double> concs, double outVolume)
     {
+        int len_len = volumes.Length;
         if (volumes.Length != len_len) throw new ArgumentException("volumes has a different length", nameof(volumes));
         if (concs.Length != len_len) throw new ArgumentException("concs has a different length", nameof(concs));
-        int len_len = volumes.Length;
         unsafe
         {
             ErrorDetail d = default;
@@ -1648,9 +1648,9 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_tank_fifo_outflow_f32</c>.</summary>
     public static float TankFifoOutflow(ReadOnlySpan<float> volumes, ReadOnlySpan<float> concs, float outVolume)
     {
+        int len_len = volumes.Length;
         if (volumes.Length != len_len) throw new ArgumentException("volumes has a different length", nameof(volumes));
         if (concs.Length != len_len) throw new ArgumentException("concs has a different length", nameof(concs));
-        int len_len = volumes.Length;
         unsafe
         {
             ErrorDetail d = default;
@@ -1672,9 +1672,9 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_tank_lifo_outflow</c>.</summary>
     public static double TankLifoOutflow(ReadOnlySpan<double> volumes, ReadOnlySpan<double> concs, double outVolume)
     {
+        int len_len = volumes.Length;
         if (volumes.Length != len_len) throw new ArgumentException("volumes has a different length", nameof(volumes));
         if (concs.Length != len_len) throw new ArgumentException("concs has a different length", nameof(concs));
-        int len_len = volumes.Length;
         unsafe
         {
             ErrorDetail d = default;
@@ -1696,9 +1696,9 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_tank_lifo_outflow_f32</c>.</summary>
     public static float TankLifoOutflow(ReadOnlySpan<float> volumes, ReadOnlySpan<float> concs, float outVolume)
     {
+        int len_len = volumes.Length;
         if (volumes.Length != len_len) throw new ArgumentException("volumes has a different length", nameof(volumes));
         if (concs.Length != len_len) throw new ArgumentException("concs has a different length", nameof(concs));
-        int len_len = volumes.Length;
         unsafe
         {
             ErrorDetail d = default;
@@ -1758,8 +1758,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_event_time_lin</c>.</summary>
     public static Pair CurveTankEventTimeLin(ReadOnlySpan<double> curve, double level, double target, double inflow)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1780,8 +1780,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_curve_tank_event_time_lin_f32</c>.</summary>
     public static PairF32 CurveTankEventTimeLin(ReadOnlySpan<float> curve, float level, float target, float inflow)
     {
-        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         int len_curve_len = curve.Length / 2;
+        if (curve.Length % 2 != 0 || curve.Length / 2 != len_curve_len) throw new ArgumentException("curve must hold pairs of equal count", nameof(curve));
         unsafe
         {
             ErrorDetail d = default;
@@ -1838,12 +1838,12 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_inp_pattern_read</c>.</summary>
     public static nuint InpPatternRead(ReadOnlySpan<byte> text, ReadOnlySpan<byte> id, Span<double> @out)
     {
-        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
-        if (id.Length != len_id_len) throw new ArgumentException("id has a different length", nameof(id));
-        if (@out.Length != len_out_len) throw new ArgumentException("@out has a different length", nameof(@out));
         int len_text_len = text.Length;
         int len_id_len = id.Length;
         int len_out_len = @out.Length;
+        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
+        if (id.Length != len_id_len) throw new ArgumentException("id has a different length", nameof(id));
+        if (@out.Length != len_out_len) throw new ArgumentException("@out has a different length", nameof(@out));
         unsafe
         {
             ErrorDetail d = default;
@@ -1866,12 +1866,12 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_inp_pattern_read_f32</c>.</summary>
     public static nuint InpPatternRead(ReadOnlySpan<byte> text, ReadOnlySpan<byte> id, Span<float> @out)
     {
-        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
-        if (id.Length != len_id_len) throw new ArgumentException("id has a different length", nameof(id));
-        if (@out.Length != len_out_len) throw new ArgumentException("@out has a different length", nameof(@out));
         int len_text_len = text.Length;
         int len_id_len = id.Length;
         int len_out_len = @out.Length;
+        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
+        if (id.Length != len_id_len) throw new ArgumentException("id has a different length", nameof(id));
+        if (@out.Length != len_out_len) throw new ArgumentException("@out has a different length", nameof(@out));
         unsafe
         {
             ErrorDetail d = default;
@@ -1894,12 +1894,12 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_inp_curve_read</c>.</summary>
     public static nuint InpCurveRead(ReadOnlySpan<byte> text, ReadOnlySpan<byte> id, Span<double> @out)
     {
-        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
-        if (id.Length != len_id_len) throw new ArgumentException("id has a different length", nameof(id));
-        if (@out.Length % 2 != 0 || @out.Length / 2 != len_out_len) throw new ArgumentException("@out must hold pairs of equal count", nameof(@out));
         int len_text_len = text.Length;
         int len_id_len = id.Length;
         int len_out_len = @out.Length / 2;
+        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
+        if (id.Length != len_id_len) throw new ArgumentException("id has a different length", nameof(id));
+        if (@out.Length % 2 != 0 || @out.Length / 2 != len_out_len) throw new ArgumentException("@out must hold pairs of equal count", nameof(@out));
         unsafe
         {
             ErrorDetail d = default;
@@ -1922,12 +1922,12 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_inp_curve_read_f32</c>.</summary>
     public static nuint InpCurveRead(ReadOnlySpan<byte> text, ReadOnlySpan<byte> id, Span<float> @out)
     {
-        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
-        if (id.Length != len_id_len) throw new ArgumentException("id has a different length", nameof(id));
-        if (@out.Length % 2 != 0 || @out.Length / 2 != len_out_len) throw new ArgumentException("@out must hold pairs of equal count", nameof(@out));
         int len_text_len = text.Length;
         int len_id_len = id.Length;
         int len_out_len = @out.Length / 2;
+        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
+        if (id.Length != len_id_len) throw new ArgumentException("id has a different length", nameof(id));
+        if (@out.Length % 2 != 0 || @out.Length / 2 != len_out_len) throw new ArgumentException("@out must hold pairs of equal count", nameof(@out));
         unsafe
         {
             ErrorDetail d = default;
@@ -1950,8 +1950,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_inp_times_read</c>.</summary>
     public static InpTimes InpTimesRead(ReadOnlySpan<byte> text)
     {
-        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
         int len_text_len = text.Length;
+        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
         unsafe
         {
             ErrorDetail d = default;
@@ -1972,8 +1972,8 @@ public static partial class FluidNetwork
     /// <summary>Calls <c>rm_fluidnetwork_inp_times_read_f32</c>.</summary>
     public static InpTimesF32 InpTimesReadF32(ReadOnlySpan<byte> text)
     {
-        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
         int len_text_len = text.Length;
+        if (text.Length != len_text_len) throw new ArgumentException("text has a different length", nameof(text));
         unsafe
         {
             ErrorDetail d = default;
@@ -2132,72 +2132,6 @@ public static partial class FluidNetwork
                 }
                 return o_out;
             }
-        }
-    }
-
-    /// <summary>Calls <c>rm_fluidnetwork_sparse_pcg_solve</c>.</summary>
-    public static nuint SparsePcgSolve(ReadOnlySpan<nuint> rowPtr, ReadOnlySpan<nuint> col, ReadOnlySpan<double> val, nuint nnz, ReadOnlySpan<double> b, nuint n, Span<double> x, Span<double> work, double tol, nuint maxIter)
-    {
-        if (rowPtr.Length != len_row_ptr_len) throw new ArgumentException("rowPtr has a different length", nameof(rowPtr));
-        if (col.Length != len_work_len) throw new ArgumentException("col has a different length", nameof(col));
-        if (val.Length != len_work_len) throw new ArgumentException("val has a different length", nameof(val));
-        if (b.Length != len_work_len) throw new ArgumentException("b has a different length", nameof(b));
-        if (x.Length != len_work_len) throw new ArgumentException("x has a different length", nameof(x));
-        if (work.Length != len_work_len) throw new ArgumentException("work has a different length", nameof(work));
-        int len_row_ptr_len = rowPtr.Length;
-        int len_work_len = col.Length;
-        unsafe
-        {
-            ErrorDetail d = default;
-            long* z = stackalloc long[2];
-            nuint o_out = default;
-            fixed (nuint* p_row_ptr = rowPtr)
-                fixed (nuint* p_col = col)
-                    fixed (double* p_val = val)
-                        fixed (double* p_b = b)
-                            fixed (double* p_x = x)
-                                fixed (double* p_work = work)
-                                    {
-                                        int rc = Native.N_sparse_pcg_solve((p_row_ptr == null ? (nuint*)z : p_row_ptr), (nuint)len_row_ptr_len, (p_col == null ? (nuint*)z : p_col), (p_val == null ? (double*)z : p_val), nnz, (p_b == null ? (double*)z : p_b), n, (p_x == null ? (double*)z : p_x), (p_work == null ? (double*)z : p_work), (nuint)len_work_len, tol, maxIter, &o_out, &d);
-                                        if (rc != 0)
-                                        {
-                                            throw FluidNetworkException.Create(rc, in d);
-                                        }
-                                        return o_out;
-                                    }
-        }
-    }
-
-    /// <summary>Calls <c>rm_fluidnetwork_sparse_pcg_solve_f32</c>.</summary>
-    public static nuint SparsePcgSolve(ReadOnlySpan<nuint> rowPtr, ReadOnlySpan<nuint> col, ReadOnlySpan<float> val, nuint nnz, ReadOnlySpan<float> b, nuint n, Span<float> x, Span<float> work, float tol, nuint maxIter)
-    {
-        if (rowPtr.Length != len_row_ptr_len) throw new ArgumentException("rowPtr has a different length", nameof(rowPtr));
-        if (col.Length != len_work_len) throw new ArgumentException("col has a different length", nameof(col));
-        if (val.Length != len_work_len) throw new ArgumentException("val has a different length", nameof(val));
-        if (b.Length != len_work_len) throw new ArgumentException("b has a different length", nameof(b));
-        if (x.Length != len_work_len) throw new ArgumentException("x has a different length", nameof(x));
-        if (work.Length != len_work_len) throw new ArgumentException("work has a different length", nameof(work));
-        int len_row_ptr_len = rowPtr.Length;
-        int len_work_len = col.Length;
-        unsafe
-        {
-            ErrorDetail d = default;
-            long* z = stackalloc long[2];
-            nuint o_out = default;
-            fixed (nuint* p_row_ptr = rowPtr)
-                fixed (nuint* p_col = col)
-                    fixed (float* p_val = val)
-                        fixed (float* p_b = b)
-                            fixed (float* p_x = x)
-                                fixed (float* p_work = work)
-                                    {
-                                        int rc = Native.N_sparse_pcg_solve_f32((p_row_ptr == null ? (nuint*)z : p_row_ptr), (nuint)len_row_ptr_len, (p_col == null ? (nuint*)z : p_col), (p_val == null ? (float*)z : p_val), nnz, (p_b == null ? (float*)z : p_b), n, (p_x == null ? (float*)z : p_x), (p_work == null ? (float*)z : p_work), (nuint)len_work_len, tol, maxIter, &o_out, &d);
-                                        if (rc != 0)
-                                        {
-                                            throw FluidNetworkException.Create(rc, in d);
-                                        }
-                                        return o_out;
-                                    }
         }
     }
 
