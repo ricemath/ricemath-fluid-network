@@ -31,6 +31,7 @@
       <resource><directory>..</directory><includes><include>LICENSE-MIT</include><include>LICENSE-APACHE</include><include>NOTICE</include></includes><targetPath>META-INF</targetPath></resource>
     </resources>
     <plugins>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.2</version></plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-source-plugin</artifactId><version>3.3.1</version>
         <executions><execution><id>sources</id><goals><goal>jar-no-fork</goal></goals></execution></executions>
