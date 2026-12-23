@@ -435,7 +435,7 @@ pub(crate) fn diff_sd<const N: usize>(s: &[Spec; N], r: &[[f64; N]; N], a: usize
     if v > 0.0 { root(v) } else { 0.0 }
 }
 
-fn variance<const N: usize>(g: &[f64; N], s: &[Spec; N], r: &[[f64; N]; N]) -> f64 {
+pub(crate) fn variance<const N: usize>(g: &[f64; N], s: &[Spec; N], r: &[[f64; N]; N]) -> f64 {
     let mut v = 0.0;
     for (i, (gi, si)) in g.iter().zip(s).enumerate() {
         for (j, (gj, sj)) in g.iter().zip(s).enumerate() {

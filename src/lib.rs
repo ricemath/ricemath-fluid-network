@@ -44,6 +44,7 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod error;
+mod uncertain_friction;
 mod float;
 
 #[cfg(feature = "simd")]
