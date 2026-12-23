@@ -90,6 +90,8 @@ A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs
 | `hazen_williams_loss_propagate` | not in scope | the lower-level form of `hazen_williams_loss_u`: it is the function in scope, so it has no uncertain form of its own |
 | `hazen_williams_loss_rhw_u` | not in scope | the uncertain form of `hazen_williams_loss_rhw`: it is the function in scope, so it has no uncertain form of its own |
 | `hazen_williams_loss_rhw_propagate` | not in scope | the lower-level form of `hazen_williams_loss_rhw_u`: it is the function in scope, so it has no uncertain form of its own |
+| `darcy_weisbach_loss_cw_u` | not in scope | the uncertain form of `darcy_weisbach_loss_cw`: it is the function in scope, so it has no uncertain form of its own |
+| `darcy_weisbach_loss_cw_propagate` | not in scope | the lower-level form of `darcy_weisbach_loss_cw_u`: it is the function in scope, so it has no uncertain form of its own |
 | `manning_loss_u` | not in scope | the uncertain form of `manning_loss`: it is the function in scope, so it has no uncertain form of its own |
 | `manning_loss_propagate` | not in scope | the lower-level form of `manning_loss_u`: it is the function in scope, so it has no uncertain form of its own |
 | `exact` | not in scope | helper (a constructor of the type `Measured`, not a calculation of a network quantity) |
