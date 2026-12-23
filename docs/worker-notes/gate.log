@@ -2697,3 +2697,46 @@ ok coverage
 ok replay
   InvalidInput in diameter: must be finite and greater than 0
 ok errors
+ok threads
+ok slices
+C# TESTS OK
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/FluidNetwork/Error.pm syntax OK
+perl/lib/Math/RiceMath/FluidNetwork/FFI.pm syntax OK
+perl/lib/Math/RiceMath/FluidNetwork.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/04-controls.t syntax OK
+perl/t/05-inp-sections.t syntax OK
+perl/t/05-x33.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/FluidNetwork/Error.pm source OK
+perl/lib/Math/RiceMath/FluidNetwork/FFI.pm source OK
+perl/lib/Math/RiceMath/FluidNetwork.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/04-controls.t source OK
+perl/t/05-inp-sections.t source OK
+perl/t/05-x33.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
