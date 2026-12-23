@@ -8,7 +8,13 @@ This library calculates how water moves in a network of pipes. Think of the wate
 
 You need .NET 10 or later. The assembly `RiceMath.FluidNetwork` calls the C library `ricemath_fluid_network_capi` through source-generated P/Invoke. It has no third-party package.
 
-Reference the project or the built assembly from your program. Put the C library next to your program, or give its path in the environment variable `RICEMATH_FLUID_NETWORK_LIB`.
+Add the package. It holds the C library for each platform, so you install no other file.
+
+```
+dotnet add package RiceMath.FluidNetwork
+```
+
+The package holds the C library in `runtimes/<rid>/native/` for these platforms: linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The package has no file for win-arm64, because the release workflows do not build the C library for Windows on Arm. On that platform, put the C library next to your program, or give its path in the environment variable `RICEMATH_FLUID_NETWORK_LIB`.
 
 The loader uses the file that `RICEMATH_FLUID_NETWORK_LIB` names, then the library of the package, then the system search path. The expected file is `libricemath_fluid_network_capi.so` on Linux, `libricemath_fluid_network_capi.dylib` on macOS and `ricemath_fluid_network_capi.dll` on Windows. If none works, the error message names the variable and the file.
 
