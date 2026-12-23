@@ -78,33 +78,166 @@ fn results<T: Float + Bits + Copy>(out: &mut String, tag: &str) {
         let pt = i + 1;
         let w = &mut *out;
         row(w, "reynolds", tag, pt, &one(reynolds(q, d, nu)));
-        row(w, "darcy_friction_factor", tag, pt, &one(darcy_friction_factor(re, rel)));
-        row(w, "darcy_weisbach_loss", tag, pt, &show(darcy_weisbach_loss(q, len, d, rough, nu)));
-        row(w, "darcy_weisbach_loss_cw", tag, pt, &show(darcy_weisbach_loss_cw(q, len, d, rough, nu)));
-        row(w, "colebrook_friction_factor", tag, pt, &show(colebrook_friction_factor(re_t, rel)));
-        row(w, "churchill_friction_factor", tag, pt, &one(churchill_friction_factor(re_t, rel)));
-        row(w, "haaland_friction_factor", tag, pt, &one(haaland_friction_factor(re_t, rel)));
-        row(w, "emitter_flow", tag, pt, &show(emitter_flow(f(0.01), f(0.5), pr)));
-        row(w, "pressure_demand", tag, pt, &show(pressure_demand(f(0.01), f(0.0), f(20.0), pr / f(2.5), f(0.5))));
-        row(w, "hazen_williams_resistance", tag, pt, &one(hazen_williams_resistance(len, d, c)));
-        row(w, "hazen_williams_loss", tag, pt, &show(hazen_williams_loss(q, len, d, c)));
-        row(w, "hazen_williams_loss_rhw", tag, pt, &show(hazen_williams_loss_rhw(q, len, d, c)));
-        row(w, "manning_loss", tag, pt, &show(manning_loss(q, len, d, mn)));
+        row(
+            w,
+            "darcy_friction_factor",
+            tag,
+            pt,
+            &one(darcy_friction_factor(re, rel)),
+        );
+        row(
+            w,
+            "darcy_weisbach_loss",
+            tag,
+            pt,
+            &show(darcy_weisbach_loss(q, len, d, rough, nu)),
+        );
+        row(
+            w,
+            "darcy_weisbach_loss_cw",
+            tag,
+            pt,
+            &show(darcy_weisbach_loss_cw(q, len, d, rough, nu)),
+        );
+        row(
+            w,
+            "colebrook_friction_factor",
+            tag,
+            pt,
+            &show(colebrook_friction_factor(re_t, rel)),
+        );
+        row(
+            w,
+            "churchill_friction_factor",
+            tag,
+            pt,
+            &one(churchill_friction_factor(re_t, rel)),
+        );
+        row(
+            w,
+            "haaland_friction_factor",
+            tag,
+            pt,
+            &one(haaland_friction_factor(re_t, rel)),
+        );
+        row(
+            w,
+            "emitter_flow",
+            tag,
+            pt,
+            &show(emitter_flow(f(0.01), f(0.5), pr)),
+        );
+        row(
+            w,
+            "pressure_demand",
+            tag,
+            pt,
+            &show(pressure_demand(
+                f(0.01),
+                f(0.0),
+                f(20.0),
+                pr / f(2.5),
+                f(0.5),
+            )),
+        );
+        row(
+            w,
+            "hazen_williams_resistance",
+            tag,
+            pt,
+            &one(hazen_williams_resistance(len, d, c)),
+        );
+        row(
+            w,
+            "hazen_williams_loss",
+            tag,
+            pt,
+            &show(hazen_williams_loss(q, len, d, c)),
+        );
+        row(
+            w,
+            "hazen_williams_loss_rhw",
+            tag,
+            pt,
+            &show(hazen_williams_loss_rhw(q, len, d, c)),
+        );
+        row(
+            w,
+            "manning_loss",
+            tag,
+            pt,
+            &show(manning_loss(q, len, d, mn)),
+        );
         row(w, "minor_loss", tag, pt, &show(minor_loss(q, d, k)));
-        row(w, "pump_curve_one_point", tag, pt, &show(pump_curve_one_point(f(0.05) * speed, head)));
-        row(w, "pump_gain", tag, pt, &show(pump_gain(curve, speed, f(0.01) * speed)));
-        row(w, "pump_flow_at_head", tag, pt, &show(pump_flow_at_head(curve, speed, head)));
-        row(w, "bulk_decay", tag, pt, &one(bulk_decay(f(1.0), f(1.0e-5), len * f(10.0))));
-        row(w, "wall_rate_first_order", tag, pt, &one(wall_rate_first_order(f(1.0e-6), f(1.0e-5), d)));
-        row(w, "pipe_travel_time", tag, pt, &one(pipe_travel_time(len, d, q)));
+        row(
+            w,
+            "pump_curve_one_point",
+            tag,
+            pt,
+            &show(pump_curve_one_point(f(0.05) * speed, head)),
+        );
+        row(
+            w,
+            "pump_gain",
+            tag,
+            pt,
+            &show(pump_gain(curve, speed, f(0.01) * speed)),
+        );
+        row(
+            w,
+            "pump_flow_at_head",
+            tag,
+            pt,
+            &show(pump_flow_at_head(curve, speed, head)),
+        );
+        row(
+            w,
+            "bulk_decay",
+            tag,
+            pt,
+            &one(bulk_decay(f(1.0), f(1.0e-5), len * f(10.0))),
+        );
+        row(
+            w,
+            "wall_rate_first_order",
+            tag,
+            pt,
+            &one(wall_rate_first_order(f(1.0e-6), f(1.0e-5), d)),
+        );
+        row(
+            w,
+            "pipe_travel_time",
+            tag,
+            pt,
+            &one(pipe_travel_time(len, d, q)),
+        );
         row(
             w,
             "pipe_step_outlet_lag",
             tag,
             pt,
-            &one(pipe_step_outlet_lag(f(1.0), f(0.5), f(1.0e-5), f(100.0), f(60.0 * pt as f64))),
+            &one(pipe_step_outlet_lag(
+                f(1.0),
+                f(0.5),
+                f(1.0e-5),
+                f(100.0),
+                f(60.0 * pt as f64),
+            )),
         );
-        row(w, "tank_cmix_step", tag, pt, &one(tank_cmix_step(f(100.0), f(0.5), f(1.0), q, q / f(2.0), f(60.0))));
+        row(
+            w,
+            "tank_cmix_step",
+            tag,
+            pt,
+            &one(tank_cmix_step(
+                f(100.0),
+                f(0.5),
+                f(1.0),
+                q,
+                q / f(2.0),
+                f(60.0),
+            )),
+        );
     }
 }
 
@@ -116,8 +249,13 @@ fn signatures(root: &Path) -> Vec<String> {
     files.sort();
     let mut out = Vec::new();
     for path in files {
-        let Ok(text) = fs::read_to_string(&path) else { continue };
-        let file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let file = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         let lines: Vec<&str> = text.lines().collect();
         let mut context = String::new();
         let mut i = 0;
@@ -139,7 +277,13 @@ fn signatures(root: &Path) -> Vec<String> {
                     }
                     i += 1;
                 }
-                let sig = sig.split('{').next().unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ");
+                let sig = sig
+                    .split('{')
+                    .next()
+                    .unwrap_or("")
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ");
                 out.push(format!("sig {file} [{context}] {sig}"));
             }
             i += 1;
@@ -150,18 +294,24 @@ fn signatures(root: &Path) -> Vec<String> {
 
 /// Normalized declarations of the C header, one per line.
 fn declarations(root: &Path) -> Vec<String> {
-    let text = fs::read_to_string(root.join("capi/include/ricemath_fluidnetwork.h")).unwrap_or_default();
+    let text =
+        fs::read_to_string(root.join("capi/include/ricemath_fluidnetwork.h")).unwrap_or_default();
     let mut out = Vec::new();
     let mut rest = text.as_str();
     while let Some(at) = rest.find("rm_fluidnetwork_") {
         let tail = &rest[at..];
-        let name_end = tail.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(tail.len());
+        let name_end = tail
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(tail.len());
         if tail[name_end..].starts_with('(') {
             let head = rest[..at].trim_end();
             let start = head.rfind(char::is_whitespace).map_or(0, |p| p + 1);
             let end = tail.find(';').unwrap_or(tail.len());
             let decl = format!("{} {}", &head[start..], &tail[..end]);
-            out.push(format!("capi {}", decl.split_whitespace().collect::<Vec<_>>().join(" ")));
+            out.push(format!(
+                "capi {}",
+                decl.split_whitespace().collect::<Vec<_>>().join(" ")
+            ));
         }
         rest = &tail[name_end..];
     }
@@ -171,7 +321,8 @@ fn declarations(root: &Path) -> Vec<String> {
 /// The full text of the pin data, built from the sources and the library.
 pub(crate) fn render() -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut out = String::from("# Pinned plain API. Written by: cargo bench -q --bench plain_api_pin\n");
+    let mut out =
+        String::from("# Pinned plain API. Written by: cargo bench -q --bench plain_api_pin\n");
     for s in signatures(root).into_iter().chain(declarations(root)) {
         out.push_str(&s);
         out.push('\n');
@@ -188,22 +339,37 @@ fn pinned_lines_are_all_present_and_unchanged() {
     let now = render();
     let current: std::collections::HashSet<&str> = now.lines().collect();
     let mut failures = Vec::new();
-    for line in pinned.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+    for line in pinned
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+    {
         if !current.contains(line) {
             let name = line.split_whitespace().nth(1).unwrap_or(line);
             failures.push(format!("changed or missing: {name}: {line}"));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert!(pinned.lines().filter(|l| l.starts_with("sig ")).count() >= 60, "no pinned signatures");
-    assert!(pinned.lines().filter(|l| l.starts_with("capi ")).count() >= 100, "no pinned C functions");
-    assert!(pinned.lines().filter(|l| l.starts_with("bits ")).count() >= 100, "no pinned results");
+    assert!(
+        pinned.lines().filter(|l| l.starts_with("sig ")).count() >= 60,
+        "no pinned signatures"
+    );
+    assert!(
+        pinned.lines().filter(|l| l.starts_with("capi ")).count() >= 100,
+        "no pinned C functions"
+    );
+    assert!(
+        pinned.lines().filter(|l| l.starts_with("bits ")).count() >= 100,
+        "no pinned results"
+    );
 }
 
 #[test]
 fn a_changed_pin_is_found_and_named() {
     let now = render();
-    let line = now.lines().find(|l| l.starts_with("bits minor_loss f64 1 ")).unwrap_or("");
+    let line = now
+        .lines()
+        .find(|l| l.starts_with("bits minor_loss f64 1 "))
+        .unwrap_or("");
     assert!(!line.is_empty());
     let altered = format!("{line}0");
     let current: std::collections::HashSet<&str> = now.lines().collect();
@@ -223,14 +389,20 @@ fn every_public_function_is_in_the_scope_table() {
     let mut missing = Vec::new();
     let mut count = 0;
     for sig in signatures(root) {
-        let Some(after) = sig.split(" pub ").nth(1) else { continue };
+        let Some(after) = sig.split(" pub ").nth(1) else {
+            continue;
+        };
         let after = after.trim_start_matches("const ").trim_start_matches("fn ");
-        let name: String = after.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+        let name: String = after
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .collect();
         count += 1;
         let has = rows.iter().any(|r| {
             let cell = r.get(1).copied().unwrap_or("").trim_matches('`');
             (cell == name || cell.ends_with(&format!("::{name}")))
-                && r.get(2).is_some_and(|s| *s == "in scope" || *s == "not in scope")
+                && r.get(2)
+                    .is_some_and(|s| *s == "in scope" || *s == "not in scope")
                 && r.get(3).is_some_and(|s| !s.is_empty())
         });
         if !has {
@@ -238,5 +410,8 @@ fn every_public_function_is_in_the_scope_table() {
         }
     }
     assert!(count >= 60, "no public functions found");
-    assert!(missing.is_empty(), "not in docs/uncertainty-scope.md: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "not in docs/uncertainty-scope.md: {missing:?}"
+    );
 }

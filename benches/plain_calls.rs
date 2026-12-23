@@ -3,6 +3,7 @@
 
 use core::hint::black_box;
 use ricemath_fluid_network::{hazen_williams_loss, minor_loss, reynolds};
+use std::io::Write;
 use std::time::Instant;
 
 const CALLS: u32 = 2_000_000;
@@ -27,7 +28,14 @@ fn main() {
     let hw = time(|q| hazen_williams_loss(q, 100.0, 0.2, 120.0).map_or(0.0, |r| r[0]));
     let minor = time(|q| minor_loss(q, 0.2, 1.5).map_or(0.0, |r| r[0]));
     let re = time(|q| reynolds(q, 0.2, 1.0e-6).unwrap_or(0.0));
-    println!("hazen_williams_loss f64 {hw:.1} ns/call");
-    println!("minor_loss f64 {minor:.1} ns/call");
-    println!("reynolds f64 {re:.1} ns/call");
+    let mut out = std::io::stdout().lock();
+    for (name, ns) in [
+        ("hazen_williams_loss", hw),
+        ("minor_loss", minor),
+        ("reynolds", re),
+    ] {
+        if writeln!(out, "{name} f64 {ns:.1} ns/call").is_err() {
+            break;
+        }
+    }
 }
