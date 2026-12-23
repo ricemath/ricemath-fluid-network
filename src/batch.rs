@@ -40,8 +40,9 @@ impl fmt::Display for BatchError {
 
 impl core::error::Error for BatchError {}
 
-/// Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd`
-/// feature is on and the processor has AVX2.
+/// Report the Rust batch implementation. Returns `"scalar"` without the `simd` feature. With
+/// the `simd` feature on, returns `"avx2"` on x86-64 with AVX2, `"neon"` on ARM64, and
+/// `"scalar"` otherwise.
 ///
 /// The active batch kernel name: `"scalar"`, `"avx2"` or `"neon"`.
 /// # Usage

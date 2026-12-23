@@ -572,7 +572,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ### batch_kernel
 
-**In plain words:** Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd` feature is on and the processor has AVX2.
+**In plain words:** Report the Rust batch implementation. Returns `"scalar"` without the `simd` feature. With the `simd` feature on, it returns `"avx2"` on an x86-64 processor that has AVX2, `"neon"` on an ARM64 processor, and `"scalar"` on any other processor.
 
 **More detail:** The batch functions can use vector instructions ([SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data)) when the `simd` feature is on and the processor supports them. This function names the code that is in use: `"scalar"`, `"avx2"` or `"neon"`. The result of every kernel is the same as the result of the scalar function.
 
