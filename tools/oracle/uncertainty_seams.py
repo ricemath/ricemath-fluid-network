@@ -26,7 +26,10 @@ METHODS = {
     "solve": "Controls::solve",
 }
 # Methods whose name is shared: file decides the owner.
-OWNER = {("model.rs", "nodes"): "Network::nodes", ("model.rs", "standard"): "Options::standard"}
+OWNER = {
+    ("model.rs", "nodes"): "Network::nodes",
+    ("model.rs", "standard"): "Options::standard",
+}
 
 NOT_IN_SCOPE = {
     "exact": "exact or integer result (string, count, size or constant selection)",
@@ -119,7 +122,9 @@ def public_functions():
 
 
 def colebrook(re_, rel):
-    y = findroot(lambda y: y + 2 * log10(rel / mpf("3.7") + mpf("2.51") * y / re_), mpf(7))
+    y = findroot(
+        lambda y: y + 2 * log10(rel / mpf("3.7") + mpf("2.51") * y / re_), mpf(7)
+    )
     return 1 / (y * y)
 
 
@@ -131,7 +136,7 @@ def swamee(re_, rel):
 def hermite(re_, rel):
     knot = mpf(2000)
     f1 = swamee(mpf(4000), rel)
-    s1 = diff(lambda r: swamee(r, rel), mpf(4000))
+    s1 = diff(lambda t: swamee(t, rel), mpf(4000))
     f0 = mpf("0.032")
     x = (re_ - knot) / knot
     return (
@@ -153,7 +158,9 @@ def seam(name, left, right, x0, size):
     step = right(x0) - left(x0)
     sl = diff(left, x0)
     sr = diff(right, x0)
-    result = "corner" if fabs(step) <= mpf("0.01") * mpf("0.01") * fabs(size) else "jump"
+    result = (
+        "corner" if fabs(step) <= mpf("0.01") * mpf("0.01") * fabs(size) else "jump"
+    )
     return (name, step, sl, sr, result)
 
 
@@ -204,10 +211,14 @@ def main() -> None:
         "so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope step is a corner."
     )
     out.append("")
-    out.append("| Function | Seam (input) | Value step | Slope left | Slope right | Result |")
+    out.append(
+        "| Function | Seam (input) | Value step | Slope left | Slope right | Result |"
+    )
     out.append("|---|---|---|---|---|---|")
     for fn, where, (_name, step, sl, sr, res) in seams():
-        out.append(f"| `{fn}` | {where} | {fmt(step)} | {fmt(sl)} | {fmt(sr)} | {res} |")
+        out.append(
+            f"| `{fn}` | {where} | {fmt(step)} | {fmt(sl)} | {fmt(sr)} | {res} |"
+        )
     out.append("")
     out.append(
         "Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),"
@@ -251,12 +262,18 @@ IN_SCOPE = {
 
 
 def seams():
+    return _friction_rows() + _loss_rows() + _misc_rows()
+
+
+def _friction_rows():
     rows = []
     rel = mpf("0.001")
     # darcy_friction_factor: both ends of the transition
     for re_ in (mpf(2000), mpf(4000)):
-        left = (lambda r: 64 / r) if re_ == 2000 else (lambda r: hermite(r, rel))
-        right = (lambda r: hermite(r, rel)) if re_ == 2000 else (lambda r: swamee(r, rel))
+        left = (lambda t: 64 / r) if re_ == 2000 else (lambda t: hermite(t, rel))
+        right = (
+            (lambda t: hermite(t, rel)) if re_ == 2000 else (lambda t: swamee(t, rel))
+        )
         rows.append(
             (
                 "darcy_friction_factor",
@@ -264,6 +281,11 @@ def seams():
                 seam("f", left, right, re_, friction(re_, rel)),
             )
         )
+    return rows
+
+
+def _loss_rows():
+    rows = []
     # loss laws as functions of q, pipe 100 m, 0.2 m, nu 1e-6 (test numbers)
     L, d, nu, rough = mpf(100), mpf("0.2"), mpf("1e-6"), mpf("1e-4")
     area = pi * d * d / 4
@@ -277,19 +299,19 @@ def seams():
     w = L / d
 
     def h_with(fr):
-        return lambda q: fr(re_of(q)) * w * (q / area) ** 2 / (2 * G)
+        return lambda t: fr(re_of(t)) * w * (t / area) ** 2 / (2 * G)
 
     for r0 in (mpf(2000), mpf(4000)):
         q0 = q_of(r0)
         left = (
-            (lambda q: 32 * nu * w / (G * d * area) * q)
+            (lambda t: 32 * nu * w / (G * d * area) * t)
             if r0 == 2000
-            else h_with(lambda r: hermite(r, rough / d))
+            else h_with(lambda t: hermite(t, rough / d))
         )
         right = (
-            h_with(lambda r: hermite(r, rough / d))
+            h_with(lambda t: hermite(t, rough / d))
             if r0 == 2000
-            else h_with(lambda r: swamee(r, rough / d))
+            else h_with(lambda t: swamee(t, rough / d))
         )
         rows.append(
             (
@@ -301,23 +323,29 @@ def seams():
     f0 = 64 / mpf(2000)
     f1 = colebrook(mpf(4000), rough / d)
     sl = (f1 - f0) / 2000
-    lin = h_with(lambda r: f0 + sl * (r - 2000))
+    lin = h_with(lambda t: f0 + sl * (t - 2000))
     q2 = q_of(mpf(2000))
     q4 = q_of(mpf(4000))
     rows.append(
         (
             "darcy_weisbach_loss_cw",
             f"re = 2000 (q = {fmt(q2)} m3/s)",
-            seam("h", lambda q: 32 * nu * w / (G * d * area) * q, lin, q2, lin(q2)),
+            seam("h", lambda t: 32 * nu * w / (G * d * area) * q, lin, q2, lin(q2)),
         )
     )
     rows.append(
         (
             "darcy_weisbach_loss_cw",
             f"re = 4000 (q = {fmt(q4)} m3/s)",
-            seam("h", lin, h_with(lambda r: colebrook(r, rough / d)), q4, lin(q4)),
+            seam("h", lin, h_with(lambda t: colebrook(t, rough / d)), q4, lin(q4)),
         )
     )
+    return rows
+
+
+def _misc_rows():
+    rows = []
+    d, nu = mpf("0.2"), mpf("1e-6")
     # emitter_flow at pressure 0 (the right-side slope for exponent < 1 grows without limit near 0)
     C = mpf("0.01")
     for n in (mpf("0.5"), mpf(1), mpf("1.5")):
@@ -351,9 +379,15 @@ def seams():
     # q = 0 seams of the loss laws (sign of |q|); values 0 on both sides
     n = mpf(1) / mpf("0.54")
     for name in ("hazen_williams_loss", "hazen_williams_loss_rhw"):
-        rows.append((name, "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner")))
-    rows.append(("manning_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner")))
-    rows.append(("minor_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner")))
+        rows.append(
+            (name, "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
+        )
+    rows.append(
+        ("manning_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
+    )
+    rows.append(
+        ("minor_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
+    )
     rows.append(
         (
             "reynolds",
