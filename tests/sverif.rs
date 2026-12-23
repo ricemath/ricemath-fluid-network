@@ -836,7 +836,27 @@ fn public_item_inventory_matches_report() {
     {
         let src = fs::read_to_string(format!("{}/src/{module}.rs", env!("CARGO_MANIFEST_DIR")))
             .expect("source");
-        let count = |p: &str| src.lines().filter(|l| l.starts_with(p)).count();
+        // the uncertain forms (`_u`, `_propagate`) are covered by the row of the plain function
+        let count = |p: &str| {
+            let (mut n, mut block) = (0_usize, 0_usize);
+            for l in src.lines() {
+                if l.starts_with("///") {
+                    block += usize::from(l.starts_with(p));
+                } else if l.starts_with("pub fn ") {
+                    let name = l.trim_start_matches("pub fn ").split(['<', '(']).next();
+                    let extra =
+                        name.is_some_and(|x| x.ends_with("_u") || x.ends_with("_propagate"));
+                    n += usize::from(l.starts_with(p));
+                    if extra {
+                        n -= block + usize::from(l.starts_with(p));
+                    }
+                    block = 0;
+                } else if !l.trim_start().starts_with("#[") {
+                    block = 0;
+                }
+            }
+            n
+        };
         let row = format!(
             "| {module} | {} | {} | {} |",
             count("pub fn"),
@@ -992,7 +1012,9 @@ fn public_items() -> Vec<Item> {
                 owner = impl_owner(t);
             } else if let Some(rest) = t.strip_prefix("pub fn ") {
                 let name = ident(rest);
-                if top {
+                if name.ends_with("_u") || name.ends_with("_propagate") {
+                    // the uncertain forms are covered by the row of the plain function
+                } else if top {
                     push(format!("{module}::{name}"), "fn");
                 } else {
                     push(format!("{module}::{owner}::{name}"), "method");
