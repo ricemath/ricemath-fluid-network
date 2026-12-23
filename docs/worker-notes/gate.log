@@ -2588,3 +2588,77 @@ wasm replay: 3196 fixture rows with equal bits
 TAP version 13
 #     Finished `release` profile [optimized] target(s) in 0.02s
 # npm package files ready in wasm/js/
+# Subtest: the sections are in order
+ok 1 - the sections are in order
+  ---
+  duration_ms: 2.646341
+  type: 'test'
+  ...
+# Subtest: every link starts with https:// or is a \# link
+ok 2 - every link starts with https:// or is a \# link
+  ---
+  duration_ms: 1.247283
+  type: 'test'
+  ...
+# Subtest: the link check finds relative and http links
+ok 3 - the link check finds relative and http links
+  ---
+  duration_ms: 0.232011
+  type: 'test'
+  ...
+# Subtest: no line names ricemath-fluid-network-rust
+ok 4 - no line names ricemath-fluid-network-rust
+  ---
+  duration_ms: 2.159282
+  type: 'test'
+  ...
+# Subtest: a line with the old repository name fails and is named
+ok 5 - a line with the old repository name fails and is named
+  ---
+  duration_ms: 2.581924
+  type: 'test'
+  ...
+# Subtest: the Functions table names every export and member of the .d.ts file
+ok 6 - the Functions table names every export and member of the .d.ts file
+  ---
+  duration_ms: 3.295064
+  type: 'test'
+  ...
+# Subtest: the first Node example prints the output of its comments on the built package
+ok 7 - the first Node example prints the output of its comments on the built package
+  ---
+  duration_ms: 4719.469811
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4858.183416
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Java: javac -Xlint:all -Werror, tests over the C library, javadoc -Xdoclint:all
+MavenMetadataTest ok
+CoverageTest ok: 123 functions
+ReplayTest ok: 764 rows
+ErrorThreadTest ok
+
+== Java jar: bundled platform replay, missing platform, and process cleanup
+MavenMetadataTest ok
+CoverageTest ok: 123 functions
+ReplayTest ok: 764 rows
+ErrorThreadTest ok
+PackedDirectoryTest ok
+ErrorThreadTest ok
+MissingPlatformTest ok
+
+== C#: dotnet build (no package source), dotnet format, tests over the C library
+  Determining projects to restore...
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/csharp/tests/RiceMath.FluidNetwork.Tests.csproj (in 294 ms).
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/csharp/src/RiceMath.FluidNetwork.csproj (in 250 ms).
+  RiceMath.FluidNetwork -> /home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/target/csharp/RiceMath.FluidNetwork/bin/Release/net10.0/RiceMath.FluidNetwork.dll
