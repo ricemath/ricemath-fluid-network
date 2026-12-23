@@ -9,6 +9,19 @@ public final class ErrorThreadTest {
     }
 
     public static void main(String[] args) throws InterruptedException {
+        if (args.length == 1 && args[0].equals("missing-platform")) {
+            try {
+                FluidNetwork.version();
+                throw new AssertionError("an absent platform was loaded");
+            } catch (UnsatisfiedLinkError error) {
+                if (!error.getMessage().contains("missing-os-missing-arch")
+                        || !error.getMessage().contains("ricemath.fluid-network.lib")) {
+                    throw new AssertionError("platform or property missing: " + error);
+                }
+            }
+            System.out.println("MissingPlatformTest ok");
+            return;
+        }
         try {
             FluidNetwork.workLen(Long.MAX_VALUE, Long.MAX_VALUE);
             throw new AssertionError("an overflowing count was accepted");
