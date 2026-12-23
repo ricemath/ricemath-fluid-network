@@ -49,34 +49,32 @@ fn one<T: Bits>(r: Result<T, Error>) -> String {
 }
 
 fn row(out: &mut String, name: &str, tag: &str, point: usize, text: &str) {
-    out.push_str(&format!("bits {name} {tag} {point} {text}\n"));
+    let _ = writeln!(out, "bits {name} {tag} {point} {text}");
 }
 
-/// Test numbers. They are plain inputs of the calls, not fixture data.
-fn results<T: Float + Bits + Copy>(out: &mut String, tag: &str) {
+/// Inputs of one test point.
+struct Pt<T> {
+    q: T,
+    d: T,
+    nu: T,
+    len: T,
+    c: T,
+    mn: T,
+    rel: T,
+    rough: T,
+    k: T,
+    curve: [T; 3],
+    speed: T,
+    head: T,
+    pr: T,
+    re: T,
+    re_t: T,
+    pt: usize,
+}
+
+fn part_one<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
     let f = T::from_f64;
-    let pts: [[f64; 6]; 3] = [
-        [0.02, 0.3, 1.0e-6, 100.0, 120.0, 0.013],
-        [0.5, 0.6, 1.1e-6, 250.0, 100.0, 0.011],
-        [0.003, 0.1, 1.3e-6, 40.0, 140.0, 0.015],
-    ];
-    for i in 0..3 {
-        let [q, d, nu, len, c, mn] = pts[i].map(f);
-        let rel = [f(0.001), f(0.002), f(0.0005)][i];
-        let rough = [f(1.0e-4), f(2.0e-4), f(5.0e-5)][i];
-        let k = [f(0.5), f(1.2), f(10.0)][i];
-        let curve = [
-            [f(30.0), f(500.0), f(2.0)],
-            [f(45.0), f(800.0), f(1.8)],
-            [f(20.0), f(300.0), f(2.2)],
-        ][i];
-        let speed = [f(1.0), f(0.9), f(1.1)][i];
-        let head = [f(10.0), f(20.0), f(5.0)][i];
-        let pr = [f(25.0), f(10.0), f(40.0)][i];
-        let re = [f(1500.0), f(30000.0), f(1.0e6)][i];
-        let re_t = [f(5000.0), f(1.0e5), f(1.0e6)][i];
-        let pt = i + 1;
-        let w = &mut *out;
+    let Pt { q, d, nu, len, c, mn, rel, rough, k, curve, speed, head, pr, re, re_t, pt } = *p;
         row(w, "reynolds", tag, pt, &one(reynolds(q, d, nu)));
         row(
             w,
@@ -139,6 +137,11 @@ fn results<T: Float + Bits + Copy>(out: &mut String, tag: &str) {
                 pr / f(2.5),
                 f(0.5),
             )),
+}
+
+fn part_two<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
+    let f = T::from_f64;
+    let Pt { q, d, nu, len, c, mn, rel, rough, k, curve, speed, head, pr, re, re_t, pt } = *p;
         );
         row(
             w,
@@ -237,7 +240,35 @@ fn results<T: Float + Bits + Copy>(out: &mut String, tag: &str) {
                 q / f(2.0),
                 f(60.0),
             )),
-        );
+}
+
+/// Test numbers. They are plain inputs of the calls, not fixture data.
+fn results<T: Float + Bits + Copy>(out: &mut String, tag: &str) {
+    let f = T::from_f64;
+    let pts: [[f64; 6]; 3] = [
+        [0.02, 0.3, 1.0e-6, 100.0, 120.0, 0.013],
+        [0.5, 0.6, 1.1e-6, 250.0, 100.0, 0.011],
+        [0.003, 0.1, 1.3e-6, 40.0, 140.0, 0.015],
+    ];
+    for i in 0..3 {
+        let [q, d, nu, len, c, mn] = pts[i].map(f);
+        let rel = [f(0.001), f(0.002), f(0.0005)][i];
+        let rough = [f(1.0e-4), f(2.0e-4), f(5.0e-5)][i];
+        let k = [f(0.5), f(1.2), f(10.0)][i];
+        let curve = [
+            [f(30.0), f(500.0), f(2.0)],
+            [f(45.0), f(800.0), f(1.8)],
+            [f(20.0), f(300.0), f(2.2)],
+        ][i];
+        let speed = [f(1.0), f(0.9), f(1.1)][i];
+        let head = [f(10.0), f(20.0), f(5.0)][i];
+        let pr = [f(25.0), f(10.0), f(40.0)][i];
+        let re = [f(1500.0), f(30000.0), f(1.0e6)][i];
+        let re_t = [f(5000.0), f(1.0e5), f(1.0e6)][i];
+        let pt = i + 1;
+        let p = Pt { q, d, nu, len, c, mn, rel, rough, k, curve, speed, head, pr, re, re_t, pt: i + 1 };
+        part_one(out, tag, &p);
+        part_two(out, tag, &p);
     }
 }
 
