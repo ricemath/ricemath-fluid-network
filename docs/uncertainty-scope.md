@@ -80,6 +80,22 @@ A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs
 | `tank_volume` | not in scope | takes arrays, a record of network data or a callback |
 | `wall_rate_first_order` | in scope | kw >= 0; kf > 0; radius > 0 |
 | `work_len` | not in scope | exact or integer result (string, count, size or constant selection) |
+| `emitter_flow_u` | not in scope | the uncertain form of `emitter_flow`: it is the function in scope, so it has no uncertain form of its own |
+| `emitter_flow_propagate` | not in scope | the lower-level form of `emitter_flow_u`: it is the function in scope, so it has no uncertain form of its own |
+| `pressure_demand_u` | not in scope | the uncertain form of `pressure_demand`: it is the function in scope, so it has no uncertain form of its own |
+| `pressure_demand_propagate` | not in scope | the lower-level form of `pressure_demand_u`: it is the function in scope, so it has no uncertain form of its own |
+| `hazen_williams_resistance_u` | not in scope | the uncertain form of `hazen_williams_resistance`: it is the function in scope, so it has no uncertain form of its own |
+| `hazen_williams_resistance_propagate` | not in scope | the lower-level form of `hazen_williams_resistance_u`: it is the function in scope, so it has no uncertain form of its own |
+| `hazen_williams_loss_u` | not in scope | the uncertain form of `hazen_williams_loss`: it is the function in scope, so it has no uncertain form of its own |
+| `hazen_williams_loss_propagate` | not in scope | the lower-level form of `hazen_williams_loss_u`: it is the function in scope, so it has no uncertain form of its own |
+| `hazen_williams_loss_rhw_u` | not in scope | the uncertain form of `hazen_williams_loss_rhw`: it is the function in scope, so it has no uncertain form of its own |
+| `hazen_williams_loss_rhw_propagate` | not in scope | the lower-level form of `hazen_williams_loss_rhw_u`: it is the function in scope, so it has no uncertain form of its own |
+| `manning_loss_u` | not in scope | the uncertain form of `manning_loss`: it is the function in scope, so it has no uncertain form of its own |
+| `manning_loss_propagate` | not in scope | the lower-level form of `manning_loss_u`: it is the function in scope, so it has no uncertain form of its own |
+| `exact` | not in scope | helper (a constructor of the type `Measured`, not a calculation of a network quantity) |
+| `available` | not in scope | helper (an accessor of the type `Output`, not a calculation of a network quantity) |
+| `is_available` | not in scope | helper (an accessor of the type `Output`, not a calculation of a network quantity) |
+| `into_uncertain` | not in scope | helper (a conversion of the type `Output`, not a calculation of a network quantity) |
 
 ## Seams of the functions in scope
 
