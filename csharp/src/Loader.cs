@@ -14,6 +14,11 @@ internal static class Loader
         RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "libricemath_fluid_network_capi.dylib" :
         "libricemath_fluid_network_capi.so";
 
+    private static string PortableRid =>
+        (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "win" :
+         RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "osx" : "linux") +
+        (RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "-arm64" : "-x64");
+
     private static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? path)
     {
         if (name != Native.Lib)
@@ -32,11 +37,13 @@ internal static class Loader
             throw new DllNotFoundException($"The file named by {Variable} ({env}) cannot be loaded; expected file name {FileName}.");
         }
 
-        string rid = RuntimeInformation.RuntimeIdentifier;
-        string packaged = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", FileName);
-        if (File.Exists(packaged) && NativeLibrary.TryLoad(packaged, out IntPtr p))
+        foreach (string rid in new[] { RuntimeInformation.RuntimeIdentifier, PortableRid })
         {
-            return p;
+            string packaged = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", FileName);
+            if (File.Exists(packaged) && NativeLibrary.TryLoad(packaged, out IntPtr p))
+            {
+                return p;
+            }
         }
 
         if (NativeLibrary.TryLoad(name, assembly, path, out IntPtr s))

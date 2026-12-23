@@ -7,6 +7,8 @@ This file lists what is new for a user of `ricemath-fluid-network`. The newest r
 
 ## Unreleased
 
+- C# and .NET: the NuGet package `RiceMath.FluidNetwork` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64, so no other file is needed. A workflow builds and tests the package on each platform and publishes it from a `v*` tag.
+
 - A test pins the plain public calls (signatures, C header functions and result bits), and [docs/uncertainty-scope.md](docs/uncertainty-scope.md) lists which functions can take uncertain numbers, with their seams. No library code changes.
 
 - Go package in `go/`. It has no release yet, so `go get` does not work. Build it from a checkout, as [docs/go.md](docs/go.md) shows.
