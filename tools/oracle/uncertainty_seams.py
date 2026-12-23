@@ -174,63 +174,51 @@ def main() -> None:
     if missing:
         sys.exit("unclassified public functions: {}".format(", ".join(missing)))
     out = []
-    out.append("# Uncertain numbers: scope and seams of the public functions")
-    out.append("")
-    out.append(
-        "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 digits). Do not edit it by hand."
+    out.extend(
+        (
+            "# Uncertain numbers: scope and seams of the public functions",
+            "",
+            "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 digits). Do not edit it by hand.",
+            "In scope: a function that takes real numbers (f64 or f32) and returns a number or a small record of numbers.",
+            "A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs` pins the plain calls.",
+            "",
+            "## Scope table",
+            "",
+            "| Function | Scope | Input limits (from `src/`) |",
+            "|---|---|---|",
+        )
     )
-    out.append(
-        "In scope: a function that takes real numbers (f64 or f32) and returns a number or a small record of numbers."
-    )
-    out.append(
-        "A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs` pins the plain calls."
-    )
-    out.append("")
-    out.append("## Scope table")
-    out.append("")
-    out.append("| Function | Scope | Input limits (from `src/`) |")
-    out.append("|---|---|---|")
     for n in sorted(set(names)):
         if n in IN_SCOPE:
             out.append(f"| `{n}` | in scope | {IN_SCOPE[n]} |")
         else:
             out.append(f"| `{n}` | not in scope | {NOT_IN_SCOPE[CLASS[n]]} |")
-    out.append("")
-    out.append("## Seams of the functions in scope")
-    out.append("")
-    out.append(
-        "A seam is a place where a formula, a clamp or a regime changes. The step is the value of the right side minus the value of"
+    out.extend(
+        (
+            "",
+            "## Seams of the functions in scope",
+            "",
+            "A seam is a place where a formula, a clamp or a regime changes. The step is the value of the right side minus the value of",
+            "the left side at the seam. The slopes are the derivatives on each side. Rule: the result is corner when the step is at most",
+            "1 % of the std_dev that a caller can expect, and jump when it is larger. A typical std_dev is taken as 1 % of the result,",
+            "so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope step is a corner.",
+            "",
+            "| Function | Seam (input) | Value step | Slope left | Slope right | Result |",
+            "|---|---|---|---|---|---|",
+        )
     )
-    out.append(
-        "the left side at the seam. The slopes are the derivatives on each side. Rule: the result is corner when the step is at most"
-    )
-    out.append(
-        "1 % of the std_dev that a caller can expect, and jump when it is larger. A typical std_dev is taken as 1 % of the result,"
-    )
-    out.append(
-        "so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope step is a corner."
-    )
-    out.append("")
-    out.append(
-        "| Function | Seam (input) | Value step | Slope left | Slope right | Result |"
-    )
-    out.append("|---|---|---|---|---|---|")
     for fn, where, (_name, step, sl, sr, res) in seams():
         out.append(
             f"| `{fn}` | {where} | {fmt(step)} | {fmt(sl)} | {fmt(sr)} | {res} |"
         )
-    out.append("")
-    out.append(
-        "Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),"
-    )
-    out.append(
-        "the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input"
-    )
-    out.append(
-        "domain, where the function returns an error and no value: `haaland_friction_factor` (inverse square root not positive) and"
-    )
-    out.append(
-        "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends to 0, so the value has no step there."
+    out.extend(
+        (
+            "",
+            "Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),",
+            "the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input",
+            "domain, where the function returns an error and no value: `haaland_friction_factor` (inverse square root not positive) and",
+            "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends to 0, so the value has no step there.",
+        )
     )
     print("\n".join(out))
 
@@ -270,14 +258,14 @@ def _friction_rows():
     rel = mpf("0.001")
     # darcy_friction_factor: both ends of the transition
     for re_ in (mpf(2000), mpf(4000)):
-        left = (lambda t: 64 / r) if re_ == 2000 else (lambda t: hermite(t, rel))
+        left = (lambda t: 64 / t) if re_ == 2000 else (lambda t: hermite(t, rel))
         right = (
             (lambda t: hermite(t, rel)) if re_ == 2000 else (lambda t: swamee(t, rel))
         )
         rows.append(
             (
                 "darcy_friction_factor",
-                "re = %d, rel_roughness 0.001" % re_,
+                f"re = {int(re_)}, rel_roughness 0.001",
                 seam("f", left, right, re_, friction(re_, rel)),
             )
         )
@@ -316,7 +304,7 @@ def _loss_rows():
         rows.append(
             (
                 "darcy_weisbach_loss",
-                "re = %d (q = %s m3/s)" % (r0, fmt(q0)),
+                f"re = {int(r0)} (q = {fmt(q0)} m3/s)",
                 seam("h", left, right, q0, left(q0)),
             )
         )
@@ -330,7 +318,7 @@ def _loss_rows():
         (
             "darcy_weisbach_loss_cw",
             f"re = 2000 (q = {fmt(q2)} m3/s)",
-            seam("h", lambda t: 32 * nu * w / (G * d * area) * q, lin, q2, lin(q2)),
+            seam("h", lambda t: 32 * nu * w / (G * d * area) * t, lin, q2, lin(q2)),
         )
     )
     rows.append(
