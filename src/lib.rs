@@ -104,7 +104,10 @@ pub use inp::{
 pub use law::{Law, pipe_loss};
 pub use manning::{manning_loss, manning_loss_propagate, manning_loss_u};
 pub use minor::{minor_loss, minor_loss_propagate, minor_loss_u};
-pub use pump::{pump_curve_one_point, pump_curve_three_points, pump_gain};
+pub use pump::{
+    pump_curve_one_point, pump_curve_one_point_propagate, pump_curve_one_point_u,
+    pump_curve_three_points, pump_gain,
+};
 #[cfg(feature = "simd")]
 #[doc(hidden)]
 pub use simd::force_scalar_kernel;

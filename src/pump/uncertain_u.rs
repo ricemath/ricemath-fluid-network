@@ -65,7 +65,12 @@ pub fn pump_curve_one_point_u<T: Float>(
     flow: Measured<T>,
     head: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 3], UncertainError> {
-    let [a, b, c] = core([flow.value, head.value], [flow.std_dev, head.std_dev], None, false)?;
+    let [a, b, c] = core(
+        [flow.value, head.value],
+        [flow.std_dev, head.std_dev],
+        None,
+        false,
+    )?;
     Ok([a.into_uncertain(), b.into_uncertain(), c.into_uncertain()])
 }
 
