@@ -108,7 +108,7 @@ jobs:
           root=$(pwd)
           unset RICEMATH_FLUID_NETWORK_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
           dotnet build csharp/tests/RiceMath.FluidNetwork.Tests.csproj -c Release -warnaserror \
-            -p:PackageVersion="$version" -p:RestoreSources="$root/target/nupkg" -p:RestorePackagesPath="$root/target/nuget-packages"
+            -p:ReplayPackageVersion="$version" -p:RestoreSources="$root/target/nupkg" -p:RestorePackagesPath="$root/target/nuget-packages"
           dotnet target/csharp/RiceMath.FluidNetwork.Tests/bin/Release/net10.0/RiceMath.FluidNetwork.Tests.dll package
   publish:
     needs: [package, replay]

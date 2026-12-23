@@ -624,7 +624,7 @@ python3 -I -c 'import shutil; shutil.rmtree("target/csharp", ignore_errors=True)
 (
   unset RICEMATH_FLUID_NETWORK_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
   dotnet build csharp/tests/RiceMath.FluidNetwork.Tests.csproj -c Release -warnaserror \
-    -p:PackageVersion="$package_version" -p:RestoreSources="$PWD/target/nupkg" -p:RestorePackagesPath="$PWD/target/nuget-packages"
+    -p:ReplayPackageVersion="$package_version" -p:RestoreSources="$PWD/target/nupkg" -p:RestorePackagesPath="$PWD/target/nuget-packages"
   dotnet target/csharp/RiceMath.FluidNetwork.Tests/bin/Release/net10.0/RiceMath.FluidNetwork.Tests.dll package
 )
 
