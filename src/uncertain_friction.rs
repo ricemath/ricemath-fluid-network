@@ -409,7 +409,7 @@ pub(crate) fn loss<T: Float>(
     let ure = root(variance(&dre_x, &s, &r));
     let (uq, w) = (
         at(&s, 0).u,
-        8.0 / (gravity * core::f64::consts::PI.powi(2)) * len / pw(d, 5.0),
+        8.0 / (gravity * core::f64::consts::PI * core::f64::consts::PI) * len / pw(d, 5.0),
     );
     let lo_re = (re - 2.0 * ure).max(0.0);
     let hi_re = re + 2.0 * ure;

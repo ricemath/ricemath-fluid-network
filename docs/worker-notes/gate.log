@@ -1677,3 +1677,43 @@ test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
 
 == aarch64 NEON kernels: clippy, and batch tests under qemu-aarch64
    Compiling libm v0.2.16
+    Checking ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.28s
+   Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.28s
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-fluid-network/74d6536422dd247f/out/batch-74d6536422dd247f)
+
+running 4 tests
+test reynolds::f64_bits_errors_lengths_and_routes ... ok
+test reynolds::f32_bits_errors_lengths_and_routes ... ok
+test minor::f32_bits_errors_lengths_and_routes ... ok
+test minor::f64_bits_errors_lengths_and_routes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.43s
+
+     Running tests/batch_simd.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-fluid-network/868dfb80487f1fbe/out/batch_simd-868dfb80487f1fbe)
+
+running 1 test
+test vector_and_forced_scalar_kernels_have_scalar_bits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+error[E0599]: no method named `powi` found for type `f64` in the current scope
+   --> src/uncertain_friction.rs:412:48
+    |
+412 |         8.0 / (gravity * core::f64::consts::PI.powi(2)) * len / pw(d, 5.0),
+    |                                                ^^^^
+    |
+help: there is a method `powf` with a similar name
+    |
+412 -         8.0 / (gravity * core::f64::consts::PI.powi(2)) * len / pw(d, 5.0),
+412 +         8.0 / (gravity * core::f64::consts::PI.powf(2)) * len / pw(d, 5.0),
+    |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ricemath-fluid-network` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
