@@ -764,3 +764,399 @@ All checks passed!
    Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
    Compiling ricemath-fluid-network-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/capi)
    Compiling ricemath-fluid-network-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 51.73s
+     Running unittests src/lib.rs (target/debug/build/ricemath-fluid-network/c6aa51100a27d0db/out/ricemath_fluid_network-c6aa51100a27d0db)
+
+running 22 tests
+test darcy::mutation_tests::laminar_friction_has_exact_negative_derivative ... ok
+test eps::mutation_tests::network_checks_each_field_before_buffer_validation ... ok
+test error::tests::checks ... ok
+test error::tests::errors_display ... ok
+test error::tests::value_checks ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::libm_functions_are_used ... ok
+test gga::mutation_tests::first_fixed_node_contributes_head_in_both_directions ... ok
+test gga::mutation_tests::fixed_node_adds_nothing_past_the_matrix ... ok
+test gga::mutation_tests::slope_floor_uses_largest_open_derivative ... ok
+test gga::remaining_mutation_tests::equal_slopes_and_signed_zero_keep_the_positive_floor ... ok
+test gga::remaining_mutation_tests::fixed_to_fixed_pipe_cannot_change_junction_equations ... ok
+test headloss::tests::loss_matches_the_resistance_form ... ok
+test headloss::tests::zero_flow_and_errors ... ok
+test linalg::tests::reads_only_the_lower_triangle ... ok
+test linalg::tests::reports_the_failed_pivot ... ok
+test linalg::tests::solves_a_symmetric_positive_definite_system ... ok
+test model::tests::network_checks ... ok
+test model::tests::tank_and_option_checks ... ok
+test tank::mutation_tests::clamp_preserves_signed_zero_at_equal_limits ... ok
+test tank::mutation_tests::factor_index_equal_to_count_selects_nothing ... ok
+test tests::version_is_set ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/batch.rs (target/debug/build/ricemath-fluid-network/f01ad41d5eb3062c/out/batch-f01ad41d5eb3062c)
+
+running 4 tests
+test reynolds::f64_bits_errors_lengths_and_routes ... ok
+test reynolds::f32_bits_errors_lengths_and_routes ... ok
+test minor::f64_bits_errors_lengths_and_routes ... ok
+test minor::f32_bits_errors_lengths_and_routes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/batch_simd.rs (target/debug/build/ricemath-fluid-network/56829b2091148e84/out/batch_simd-56829b2091148e84)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/benchmarks.rs (target/debug/build/ricemath-fluid-network/8c103e2e4a14eb6e/out/benchmarks-8c103e2e4a14eb6e)
+
+running 2 tests
+test given_readme_when_read_then_simd_enablement_and_bits_are_explicit ... ok
+test given_benchmark_document_when_read_then_all_measurements_and_command_exist ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/colebrook.rs (target/debug/build/ricemath-fluid-network/5565f8ea99add3d0/out/colebrook-5565f8ea99add3d0)
+
+running 4 tests
+test close_to_swamee_jain_and_falling ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test slope_matches_central_difference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/controls.rs (target/debug/build/ricemath-fluid-network/897b925b67ffc8ae/out/controls-897b925b67ffc8ae)
+
+running 11 tests
+test else_action_applies_when_condition_is_false ... ok
+test higher_priority_rule_sets_the_link ... ok
+test later_control_wins_and_a_repeat_changes_nothing ... ok
+test or_binds_tighter_than_and ... ok
+test pressure_above_limit_closes_link_and_stops_its_flow ... ok
+test status_setting_and_head_premises_read_the_old_state ... ok
+test pressure_below_limit_leaves_link_open ... ok
+test time_control_acts_at_its_step_and_not_before ... ok
+test unknown_link_or_node_is_an_error ... ok
+test controls_that_keep_switching_return_no_convergence ... ok
+test wrong_lengths_and_values_are_errors ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/darcy.rs (target/debug/build/ricemath-fluid-network/afcd7f15c82fb375/out/darcy-afcd7f15c82fb375)
+
+running 7 tests
+test friction_continuous_at_knots ... ok
+test laminar_loss_linear_in_flow ... ok
+test odd_loss_and_zero_laminar_slope ... ok
+test loss_f32_agrees_with_f64 ... ok
+test turbulent_friction_monotonic ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/demand.rs (target/debug/build/ricemath-fluid-network/76dd7dcfa5689698/out/demand-76dd7dcfa5689698)
+
+running 11 tests
+test emitter_flow_and_slope_are_zero_at_and_below_zero ... ok
+test demand_is_continuous_at_both_limits ... ok
+test demand_rises_with_pressure_and_stays_in_range ... ok
+test f32_agrees_with_f64 ... ok
+test emitter_errors_name_the_argument ... ok
+test slope_matches_a_central_difference ... ok
+test demand_errors_name_the_argument ... ok
+test emitter_flow_replays_f64 ... ok
+test emitter_flow_replays_f32 ... ok
+test pressure_demand_replays_f64 ... ok
+test pressure_demand_replays_f32 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/demand_fg93.rs (target/debug/build/ricemath-fluid-network/ad4f1c7a5a5c2a6e/out/demand_fg93-ad4f1c7a5a5c2a6e)
+
+running 3 tests
+test emitter_known_value ... ok
+test power_form_zero_partial_and_full ... ok
+test invalid_inputs_return_errors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-fluid-network/c5eeb96d3219dbc2/out/doc_examples-c5eeb96d3219dbc2)
+
+running 20 tests
+test darcy_weisbach_head_loss_block_1 ... ok
+test given_readme_when_listing_tables_then_none_has_four_columns ... ok
+test given_package_when_searching_then_metadata_is_bounded_and_discoverable ... ok
+test emitter_flow_and_pressure_demand_block_1 ... ok
+test given_readme_rust_blocks_when_measured_then_no_line_is_longer_than_72 ... ok
+test hazen_williams_head_loss_block_1 ... ok
+test manning_full_pipe_head_loss_block_1 ... ok
+test given_guides_when_reading_rust_blocks_then_each_matches_a_running_test ... ok
+test pump_curve_and_head_gain_block_1 ... ok
+test minor_loss_from_coefficient_block_1 ... ok
+test read_epanet_input_file_block_1 ... ok
+test solve_steady_state_network_block_1 ... ok
+test select_pipe_head_loss_law_block_1 ... ok
+test run_extended_period_simulation_block_1 ... ok
+test given_root_exports_when_reading_index_then_every_function_has_units ... ok
+test tank_levels_and_demand_patterns_block_1 ... ok
+test given_readme_and_guides_when_following_links_then_local_targets_exist ... ok
+test given_readme_when_counting_printed_results_then_each_example_has_a_tested_copy ... ok
+test given_task_groups_when_reading_guide_index_then_every_page_is_discoverable ... ok
+test given_readme_examples_when_they_run_then_each_block_is_followed_by_its_printed_result ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/eps.rs (target/debug/build/ricemath-fluid-network/339a6f785c6c6e89/out/eps-339a6f785c6c6e89)
+
+running 5 tests
+test tank_volumes_balance_and_levels_stay_in_limits ... ok
+test wrong_slices_and_inputs_are_named ... ok
+test constant_pattern_without_tanks_repeats_each_step ... ok
+test step_zero_is_one_gradient_solve ... ok
+test replays_both_types ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/eps_curve.rs (target/debug/build/ricemath-fluid-network/a75c35cfea164369/out/eps_curve-a75c35cfea164369)
+
+running 3 tests
+test a_curve_that_misses_the_tank_limits_is_an_error ... ok
+test curve_conversions_match_identities_and_refuse_bad_input ... ok
+test one_step_matches_mpmath_reference ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-fluid-network/275f5a0ef50f7213/out/fixtures-275f5a0ef50f7213)
+
+running 4 tests
+test value_rows_have_a_bound_and_error_rows_have_none ... ok
+test the_oracle_replays ... ok
+test both_files_hold_the_plan ... ok
+test the_hard_cases_have_rows ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-fluid-network/715a4308be430a58/out/fn_docs-715a4308be430a58)
+
+running 7 tests
+test cli_rejects_missing_sections_in_nested_source_files ... ok
+test fenced_headings_and_docs_of_other_items_do_not_satisfy_sections ... ok
+test methods_and_qualified_functions_keep_their_own_docs ... ok
+test comments_literals_and_restricted_functions_are_not_public_functions ... ok
+test crate_passes_checker_and_gate_enforces_docs ... ok
+test result_returns_require_errors_even_across_lines_and_attributes ... ok
+test missing_sections_report_function_line_and_each_heading ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/friction_explicit.rs (target/debug/build/ricemath-fluid-network/d905f570bcdc7ad7/out/friction_explicit-d905f570bcdc7ad7)
+
+running 2 tests
+test replay_and_properties_f32 ... ok
+test replay_and_properties_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gga.rs (target/debug/build/ricemath-fluid-network/cd02098bcb377c5d/out/gga-cd02098bcb377c5d)
+
+running 5 tests
+test errors_and_slice_names ... ok
+test tree_flows_within_eight_ulps ... ok
+test replays_f32 ... ok
+test fixture_networks_conserve_flow_and_head ... ok
+test replays_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/headloss.rs (target/debug/build/ricemath-fluid-network/9740b34d69c9977f/out/headloss-9740b34d69c9977f)
+
+running 8 tests
+test input_errors_name_the_argument ... ok
+test length_resistance_and_slope ... ok
+test smoother_or_wider_pipes_lose_less ... ok
+test odd_in_the_flow ... ok
+test hazen_williams_resistance_replays_f32 ... ok
+test hazen_williams_loss_replays_f32 ... ok
+test hazen_williams_loss_replays_f64 ... ok
+test hazen_williams_resistance_replays_f64 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/inp.rs (target/debug/build/ricemath-fluid-network/c21be3b90ed96dfb/out/inp-c21be3b90ed96dfb)
+
+running 5 tests
+test exact_unit_definitions ... ok
+test wrong_slice_lengths ... ok
+test planted_error_lines ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/inp_sections.rs (target/debug/build/ricemath-fluid-network/83e9457470e02c42/out/inp_sections-83e9457470e02c42)
+
+running 7 tests
+test curve_points_and_errors ... ok
+test pattern_joins_lines_and_checks_capacity ... ok
+test unit_factors_and_conversion ... ok
+test pump_rows ... ok
+test times_forms ... ok
+test valve_rows ... ok
+test write_then_read_round_trips ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/law.rs (target/debug/build/ricemath-fluid-network/ccd31392d2ef445f/out/law-ccd31392d2ef445f)
+
+running 8 tests
+test invalid_inputs_and_check_order ... ok
+test loss_is_odd_and_slope_is_even ... ok
+test overflowing_sum_has_no_value ... ok
+test positive_minor_loss_is_the_sum_of_parts ... ok
+test topology_and_status_are_not_read ... ok
+test zero_minor_loss_is_the_major_law ... ok
+test pipe_loss_replays_f64 ... ok
+test pipe_loss_replays_f32 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/lint_standard.rs (target/debug/build/ricemath-fluid-network/236012018aee7764/out/lint_standard-236012018aee7764)
+
+running 5 tests
+test validation_report_has_no_lint_exceptions ... ok
+test nested_comments_do_not_hide_real_attributes ... ok
+test reason_strings_do_not_add_directives_or_hide_lint_counts ... ok
+test real_directives_require_reasons_and_count_each_lint ... ok
+test repository_and_required_mutations_pass_self_test ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s
+
+     Running tests/manning.rs (target/debug/build/ricemath-fluid-network/fdef410a750b61b7/out/manning-fdef410a750b61b7)
+
+running 6 tests
+test coefficient_scaling ... ok
+test f32_agrees_on_five_pipes ... ok
+test odd_loss_even_slope_and_zero_flow ... ok
+test slope_and_quadratic_flow ... ok
+test replays_f32 ... ok
+test replays_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/minor.rs (target/debug/build/ricemath-fluid-network/cffd02d994465e86/out/minor-cffd02d994465e86)
+
+running 7 tests
+test coefficient_scaling ... ok
+test f32_agrees_on_five_pipes ... ok
+test odd_loss_even_slope_and_zero_flow ... ok
+test slope_and_quadratic_flow ... ok
+test zero_coefficient ... ok
+test replays_f32 ... ok
+test replays_f64 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_1_gga_eps.rs (target/debug/build/ricemath-fluid-network/2095c75f58709102/out/mutants_1_gga_eps-2095c75f58709102)
+
+running 3 tests
+test convergence_requires_two_relative_changes_at_the_tolerance ... ok
+test equal_pump_coordinates_report_input_errors ... ok
+test pivot_threshold_uses_the_original_diagonal ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_inp_law.rs (target/debug/build/ricemath-fluid-network/46b3d7feec5d3f97/out/mutants_2_inp_law-46b3d7feec5d3f97)
+
+running 3 tests
+test network_check_node_index_equal_to_count ... ok
+test pipe_loss_minor_loss_boundary ... ok
+test number_rejects_value_that_overflows_the_target_type ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_gga_darcy.rs (target/debug/build/ricemath-fluid-network/cb4a93f546f93731/out/mutants_3_gga_darcy-cb4a93f546f93731)
+
+running 4 tests
+test curve_tank_fill_time_zero_inflow_has_no_value ... ok
+test curve_tank_fill_time_picks_end_by_inflow_sign ... ok
+test tank_fill_time_zero_inflow_has_no_value ... ok
+test tank_fill_time_picks_end_by_inflow_sign ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_gga_darcy.rs (target/debug/build/ricemath-fluid-network/e20cdccd70170e2d/out/mutants_4_gga_darcy-e20cdccd70170e2d)
+
+running 2 tests
+test colebrook_newton_lands_within_three_ulps_of_exact ... ok
+test zero_minor_loss_adds_no_term_at_large_velocity ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_5_gga_darcy.rs (target/debug/build/ricemath-fluid-network/1342a87386f33e5e/out/mutants_5_gga_darcy-1342a87386f33e5e)
+
+running 3 tests
+test colebrook_f32_roughest_lower_limit_row_is_correctly_rounded ... ok
+test smallest_inflow_fills_and_empties_in_the_right_direction ... ok
+test zero_inflow_has_no_fill_time ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_gga_darcy.rs (target/debug/build/ricemath-fluid-network/9e196247105d8747/out/mutants_6_gga_darcy-9e196247105d8747)
+
+running 2 tests
+test colebrook_converges_over_the_whole_input_range_f32 ... ok
+test colebrook_converges_over_the_whole_input_range_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/mutants_7_gga_darcy.rs (target/debug/build/ricemath-fluid-network/77bc4dd778ed3498/out/mutants_7_gga_darcy-77bc4dd778ed3498)
+
+running 1 test
+test churchill_f32_stays_close_to_the_f64_value ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_8_gga_darcy.rs (target/debug/build/ricemath-fluid-network/ec5fa510389c3e37/out/mutants_8_gga_darcy-ec5fa510389c3e37)
+
+running 3 tests
+test zero_inflow_has_the_same_error_at_either_endpoint ... ok
+test minimum_normal_flow_converges_in_three_evaluations ... ok
+test colebrook_accepts_extreme_finite_coefficients ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/page_examples.rs (target/debug/build/ricemath-fluid-network/89587b54a5719541/out/page_examples-89587b54a5719541)
+
+running 3 tests
+test print_example_lines ... ok
+test excel_page_examples_equal_the_core ... ok
+test matlab_page_examples_equal_the_core ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/plain_api_unchanged.rs (target/debug/build/ricemath-fluid-network/76b91f5d53e53c2b/out/plain_api_unchanged-76b91f5d53e53c2b)
+
+running 4 tests
+test write_pin_data ... ok
+test every_public_function_is_in_the_scope_table ... FAILED
+test a_changed_pin_is_found_and_named ... ok
+test pinned_lines_are_all_present_and_unchanged ... ok
+
+failures:
+
+---- every_public_function_is_in_the_scope_table stdout ----
+
+thread 'every_public_function_is_in_the_scope_table' (314471) panicked at tests/plain_api_unchanged.rs:498:5:
+not in docs/uncertainty-scope.md: ["darcy_weisbach_loss_cw_u", "darcy_weisbach_loss_cw_propagate"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_public_function_is_in_the_scope_table
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p ricemath-fluid-network --test plain_api_unchanged`
