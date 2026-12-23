@@ -556,6 +556,7 @@ jar --create --file target/java/ricemath-fluid-network.jar -C target/java/classe
   for test in CoverageTest ReplayTest ErrorThreadTest; do
     java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" -cp target/java/ricemath-fluid-network.jar:target/java/tests "$test"
   done
+  java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" -cp target/java/ricemath-fluid-network.jar:target/java/tests ErrorThreadTest packed
   java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp target/java/ricemath-fluid-network.jar:target/java/tests ErrorThreadTest missing-platform
 )
 test -z "$(find target/java/tmp -mindepth 1 -print -quit)" || fail "Java extracted library was not cleaned up"

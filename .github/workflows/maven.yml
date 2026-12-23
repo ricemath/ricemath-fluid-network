@@ -132,12 +132,14 @@ jobs:
           library="jars/ricemath-fluid-network-$version.jar"
           separator=:
           if [[ "$RUNNER_OS" == Windows ]]; then separator=';'; fi
-          mkdir -p target/java/tests
+          mkdir -p target/java/tests target/java/tmp
           javac --release 22 -Xlint:all -Werror -cp "$library" -d target/java/tests java/src/test/java/*.java
           unset RICEMATH_FLUID_NETWORK_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
           for test in CoverageTest ReplayTest ErrorThreadTest; do
             java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp "$library${separator}target/java/tests" "$test"
           done
+          java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" -cp "$library${separator}target/java/tests" ErrorThreadTest packed
+          test -z "$(find target/java/tmp -mindepth 1 -print -quit)"
           java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp "$library${separator}target/java/tests" ErrorThreadTest missing-platform
   publish:
     needs: [package, replay]
