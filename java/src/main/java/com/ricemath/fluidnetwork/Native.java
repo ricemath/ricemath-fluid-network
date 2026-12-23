@@ -11,8 +11,10 @@ import java.lang.invoke.MethodHandle;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Finds the C library and its functions. */
@@ -66,7 +68,7 @@ final class Native {
         } catch (IllegalArgumentException error) {
             faults.add("system library path: " + error.getMessage());
         }
-        throw new UnsatisfiedLinkError("cannot load " + fileName() + "; set the system property " + PROPERTY
+        throw new UnsatisfiedLinkError("cannot load " + fileName() + " for " + platform() + "; set the system property " + PROPERTY
                 + " or the environment variable " + ENVIRONMENT + " to the file " + fileName() + " ("
                 + String.join("; ", faults) + ")");
     }
@@ -81,18 +83,76 @@ final class Native {
         }
     }
 
+    static String platform() {
+        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        String arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
+        if (os.startsWith("windows")) {
+            os = "windows";
+        } else if (os.startsWith("mac") || os.equals("darwin")) {
+            os = "macos";
+        } else if (os.equals("linux")) {
+            os = "linux";
+        }
+        arch = switch (arch) {
+            case "amd64", "x86_64" -> "x86_64";
+            case "arm64", "aarch64" -> "aarch64";
+            default -> arch;
+        };
+        return os + "-" + arch;
+    }
+
+    @SuppressWarnings("restricted") // Native access is required for the checked C ABI.
     private static SymbolLookup tryPacked(List<String> faults) {
-        try (InputStream stream = Native.class.getResourceAsStream("/native/" + fileName())) {
+        String resource = "/native/" + platform() + "/" + fileName();
+        Path directory = null;
+        Path library = null;
+        Arena arena = Arena.ofShared();
+        try (InputStream stream = Native.class.getResourceAsStream(resource)) {
             if (stream == null) {
+                faults.add("jar has no " + resource);
+                arena.close();
                 return null;
             }
-            Path temporary = Files.createTempFile("ricemath-fluid-network", fileName());
-            temporary.toFile().deleteOnExit();
-            Files.copy(stream, temporary, StandardCopyOption.REPLACE_EXISTING);
-            return tryPath(temporary, faults);
-        } catch (IOException error) {
-            faults.add("packed library: " + error.getMessage());
+            // POSIX hosts get owner-only access; other hosts use the private temp default ACL.
+            directory = Files.getFileStore(Path.of(System.getProperty("java.io.tmpdir")))
+                    .supportsFileAttributeView("posix")
+                    ? Files.createTempDirectory("ricemath-fluid-network-",
+                            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
+                    : Files.createTempDirectory("ricemath-fluid-network-");
+            library = directory.resolve(fileName());
+            Files.copy(stream, library, StandardCopyOption.REPLACE_EXISTING);
+            SymbolLookup packed = SymbolLookup.libraryLookup(library, arena);
+            Path folder = directory;
+            Path file = library;
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                arena.close(); // Unload before deleting, including on Windows.
+                removePacked(file, folder);
+            }, "ricemath-native-cleanup"));
+            return packed;
+        } catch (IOException | IllegalArgumentException error) {
+            arena.close();
+            removePacked(library, directory);
+            faults.add(resource + ": " + error.getMessage());
             return null;
+        }
+    }
+
+    private static void removePacked(Path library, Path directory) {
+        try {
+            if (library != null) {
+                Files.deleteIfExists(library);
+            }
+            if (directory != null) {
+                Files.deleteIfExists(directory);
+            }
+        } catch (IOException error) {
+            // A host may temporarily hold the file open; retry at VM exit.
+            if (directory != null) {
+                directory.toFile().deleteOnExit();
+            }
+            if (library != null) {
+                library.toFile().deleteOnExit();
+            }
         }
     }
 
