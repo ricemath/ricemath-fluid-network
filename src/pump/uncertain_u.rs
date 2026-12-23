@@ -98,6 +98,10 @@ pub fn pump_curve_one_point_u<T: Float>(
 /// # How it fits
 ///
 /// It is the lower-level form of [`pump_curve_one_point_u`].
+///
+/// # See also
+///
+/// - [`pump_curve_one_point_u`]: the uncertain call.
 pub fn pump_curve_one_point_propagate<T: Float>(
     x: [T; 2],
     std_dev: [T; 2],

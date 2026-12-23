@@ -123,6 +123,10 @@ pub fn minor_loss_u<T: Float>(
 /// # How it fits
 ///
 /// It is the lower-level form of [`minor_loss_u`].
+///
+/// # See also
+///
+/// - [`minor_loss_u`]: the uncertain call.
 pub fn minor_loss_propagate<T: Float>(
     x: [T; 3],
     std_dev: [T; 3],

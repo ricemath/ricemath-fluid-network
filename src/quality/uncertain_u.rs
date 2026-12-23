@@ -6,87 +6,6 @@ use super::{Float, bulk_decay, pipe_step_outlet_lag, pipe_travel_time, tank_cmix
 use crate::uncertain::{Measured, NO_LIMIT, Propagated, Uncertain, UncertainError, Warning};
 use crate::uncertain::{at, combine, corr_f64, single, specs};
 
-/// Writes the `_u` and `_propagate` functions of one plain function with a core.
-macro_rules! u_forms {
-    ($plain:ident, $u:ident, $prop:ident, $core:ident, $n:literal, [$($a:ident),+], $summary:literal,
-     $extra:literal, ($($ex:literal),+)) => {
-        #[doc = $summary]
-        ///
-        #[doc = concat!("Same as [`", stringify!($plain), "`], with one [`Measured`] for each input in the same order.")]
-        /// The value has the bits of the plain result.
-        #[doc = $extra]
-        ///
-        /// # Usage
-        ///
-        /// Pass `Measured::exact(v)` for an input that has no uncertainty.
-        ///
-        /// # Errors
-        ///
-        /// [`UncertainError::Plain`] for an input that the plain call refuses,
-        /// [`UncertainError::InvalidStdDev`] for a bad `std_dev`, [`UncertainError::NoOutput`]
-        /// when the output is not available.
-        ///
-        /// # Examples
-        ///
-        /// ```
-        #[doc = concat!("use ricemath_fluid_network::{Measured, quality::", stringify!($u), "};")]
-        /// // Test numbers.
-        #[doc = concat!("let r = ", stringify!($u), "(", $(concat!("Measured::exact(", $ex, "_f64), "),)+ ").unwrap();")]
-        /// assert!(r.std_dev == 0.0);
-        /// ```
-        ///
-        /// # How it fits
-        ///
-        #[doc = concat!("Use [`", stringify!($prop), "`] for a correlation matrix and the gradient.")]
-        ///
-        /// # See also
-        ///
-        #[doc = concat!("- [`", stringify!($plain), "`]: the plain call.")]
-        pub fn $u<T: Float>($($a: Measured<T>),+) -> Result<Uncertain<T>, UncertainError> {
-            let x = [$($a.value),+];
-            let sd = [$($a.std_dev),+];
-            let p = $core(x, sd, None, false)?;
-            Ok(Uncertain {
-                value: p.value,
-                std_dev: p.std_dev,
-                warning: p.warning,
-            })
-        }
-
-        #[doc = concat!("Gives the same result as [`", stringify!($u), "`], with the full gradient and a correlation matrix.")]
-        ///
-        #[doc = concat!("The arrays are in the order of [`", stringify!($plain), "`].")]
-        ///
-        /// # Usage
-        ///
-        /// The gradient holds the partial derivative of every input, also of an exact input.
-        ///
-        /// # Errors
-        ///
-        #[doc = concat!("As [`", stringify!($u), "`], and [`UncertainError::InvalidCorrelation`] for a bad matrix.")]
-        ///
-        /// # Examples
-        ///
-        /// ```
-        #[doc = concat!("use ricemath_fluid_network::quality::", stringify!($prop), ";")]
-        /// // Test numbers.
-        #[doc = concat!("let r = ", stringify!($prop), "([", $(concat!($ex, "_f64, "),)+ "], [0.0; ", stringify!($n), "], None).unwrap();")]
-        /// assert!(r.std_dev == 0.0);
-        /// ```
-        ///
-        /// # How it fits
-        ///
-        #[doc = concat!("It is the lower-level form of [`", stringify!($u), "`].")]
-        pub fn $prop<T: Float>(
-            x: [T; $n],
-            std_dev: [T; $n],
-            corr: Option<&[[T; $n]; $n]>,
-        ) -> Result<Propagated<T, $n>, UncertainError> {
-            $core(x, std_dev, corr, true)
-        }
-    };
-}
-
 /// The result of one output with one side.
 fn one<T: Float, const N: usize>(
     plain: T,
@@ -258,58 +177,448 @@ fn core_tank_cmix_step<T: Float>(
     Ok(out)
 }
 
-u_forms!(
-    bulk_decay,
-    bulk_decay_u,
-    bulk_decay_propagate,
-    core_bulk_decay,
-    3,
-    [c0, k, time],
-    "Gives the concentration after bulk decay for measured inputs, with its standard deviation.",
-    "A concentration or time near 0 gives the warning `near_limit`.",
-    ("2.0", "0.001", "600.0")
-);
-u_forms!(
-    wall_rate_first_order,
-    wall_rate_first_order_u,
-    wall_rate_first_order_propagate,
-    core_wall_rate_first_order,
-    3,
-    [kw, kf, radius],
-    "Gives the first-order wall rate for measured inputs, with its standard deviation.",
-    "An input near its lower limit gives the warning `near_limit`.",
-    ("0.0001", "0.0002", "0.05")
-);
-u_forms!(
-    pipe_travel_time,
-    pipe_travel_time_u,
-    pipe_travel_time_propagate,
-    core_pipe_travel_time,
-    3,
-    [length, diameter, flow],
-    "Gives the travel time in a pipe for measured inputs, with its standard deviation.",
-    "An input near its lower limit gives the warning `near_limit`.",
-    ("1000.0", "0.3", "0.05")
-);
-u_forms!(
-    pipe_step_outlet_lag,
-    pipe_step_outlet_lag_u,
-    pipe_step_outlet_lag_propagate,
-    core_pipe_step_outlet_lag,
-    5,
-    [c_old, c_new, k, travel_time, time],
-    "Gives the outlet concentration of a pipe step for measured inputs, with its standard deviation.",
-    "Within 2 standard deviations of `time = travel_time` the formula jumps unless `c_old` and `c_new` agree: a small step gives the warning `near_limit`, a large step gives an error.",
-    ("2.0", "1.0", "0.00001", "100.0", "50.0")
-);
-u_forms!(
-    tank_cmix_step,
-    tank_cmix_step_u,
-    tank_cmix_step_propagate,
-    core_tank_cmix_step,
-    6,
-    [volume, conc, c_in, inflow, outflow, dt],
-    "Gives the concentration of a mixed tank after one step for measured inputs, with its standard deviation.",
-    "Near equal inflow and outflow the branch of the formula changes with no step in the value: the result has the warning `near_limit`.",
-    ("100.0", "1.0", "2.0", "0.5", "0.3", "60.0")
-);
+/// Gives the concentration after bulk decay for measured inputs, with its standard deviation.
+///
+/// Same as [`bulk_decay`], with one [`Measured`] for each input in the same order.
+/// The value has the bits of the plain result.
+/// A concentration or time near 0 gives the warning `near_limit`.
+///
+/// # Usage
+///
+/// Pass `Measured::exact(v)` for an input that has no uncertainty.
+///
+/// # Errors
+///
+/// [`UncertainError::Plain`] for an input that the plain call refuses,
+/// [`UncertainError::InvalidStdDev`] for a bad `std_dev`, [`UncertainError::NoOutput`]
+/// when the output is not available.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::{Measured, quality::bulk_decay_u};
+/// // Test numbers.
+/// let r = bulk_decay_u(Measured::exact(2.0_f64), Measured::exact(0.001_f64), Measured::exact(600.0_f64), ).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// Use [`bulk_decay_propagate`] for a correlation matrix and the gradient.
+///
+/// # See also
+///
+/// - [`bulk_decay`]: the plain call.
+pub fn bulk_decay_u<T: Float>(
+    c0: Measured<T>,
+    k: Measured<T>,
+    time: Measured<T>,
+) -> Result<Uncertain<T>, UncertainError> {
+    let x = [c0.value, k.value, time.value];
+    let sd = [c0.std_dev, k.std_dev, time.std_dev];
+    let p = core_bulk_decay(x, sd, None, false)?;
+    Ok(Uncertain {
+        value: p.value,
+        std_dev: p.std_dev,
+        warning: p.warning,
+    })
+}
+
+/// Gives the same result as [`bulk_decay_u`], with the full gradient and a correlation matrix.
+///
+/// The arrays are in the order of [`bulk_decay`].
+///
+/// # Usage
+///
+/// The gradient holds the partial derivative of every input, also of an exact input.
+///
+/// # Errors
+///
+/// As [`bulk_decay_u`], and [`UncertainError::InvalidCorrelation`] for a bad matrix.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::quality::bulk_decay_propagate;
+/// // Test numbers.
+/// let r = bulk_decay_propagate([2.0_f64, 0.001_f64, 600.0_f64, ], [0.0; 3], None).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// It is the lower-level form of [`bulk_decay_u`].
+///
+/// # See also
+///
+/// - [`bulk_decay`]: the plain call.
+pub fn bulk_decay_propagate<T: Float>(
+    x: [T; 3],
+    std_dev: [T; 3],
+    corr: Option<&[[T; 3]; 3]>,
+) -> Result<Propagated<T, 3>, UncertainError> {
+    core_bulk_decay(x, std_dev, corr, true)
+}
+
+/// Gives the first-order wall rate for measured inputs, with its standard deviation.
+///
+/// Same as [`wall_rate_first_order`], with one [`Measured`] for each input in the same order.
+/// The value has the bits of the plain result.
+/// An input near its lower limit gives the warning `near_limit`.
+///
+/// # Usage
+///
+/// Pass `Measured::exact(v)` for an input that has no uncertainty.
+///
+/// # Errors
+///
+/// [`UncertainError::Plain`] for an input that the plain call refuses,
+/// [`UncertainError::InvalidStdDev`] for a bad `std_dev`, [`UncertainError::NoOutput`]
+/// when the output is not available.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::{Measured, quality::wall_rate_first_order_u};
+/// // Test numbers.
+/// let r = wall_rate_first_order_u(Measured::exact(0.0001_f64), Measured::exact(0.0002_f64), Measured::exact(0.05_f64), ).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// Use [`wall_rate_first_order_propagate`] for a correlation matrix and the gradient.
+///
+/// # See also
+///
+/// - [`wall_rate_first_order`]: the plain call.
+pub fn wall_rate_first_order_u<T: Float>(
+    kw: Measured<T>,
+    kf: Measured<T>,
+    radius: Measured<T>,
+) -> Result<Uncertain<T>, UncertainError> {
+    let x = [kw.value, kf.value, radius.value];
+    let sd = [kw.std_dev, kf.std_dev, radius.std_dev];
+    let p = core_wall_rate_first_order(x, sd, None, false)?;
+    Ok(Uncertain {
+        value: p.value,
+        std_dev: p.std_dev,
+        warning: p.warning,
+    })
+}
+
+/// Gives the same result as [`wall_rate_first_order_u`], with the full gradient and a correlation matrix.
+///
+/// The arrays are in the order of [`wall_rate_first_order`].
+///
+/// # Usage
+///
+/// The gradient holds the partial derivative of every input, also of an exact input.
+///
+/// # Errors
+///
+/// As [`wall_rate_first_order_u`], and [`UncertainError::InvalidCorrelation`] for a bad matrix.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::quality::wall_rate_first_order_propagate;
+/// // Test numbers.
+/// let r = wall_rate_first_order_propagate([0.0001_f64, 0.0002_f64, 0.05_f64, ], [0.0; 3], None).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// It is the lower-level form of [`wall_rate_first_order_u`].
+///
+/// # See also
+///
+/// - [`wall_rate_first_order`]: the plain call.
+pub fn wall_rate_first_order_propagate<T: Float>(
+    x: [T; 3],
+    std_dev: [T; 3],
+    corr: Option<&[[T; 3]; 3]>,
+) -> Result<Propagated<T, 3>, UncertainError> {
+    core_wall_rate_first_order(x, std_dev, corr, true)
+}
+
+/// Gives the travel time in a pipe for measured inputs, with its standard deviation.
+///
+/// Same as [`pipe_travel_time`], with one [`Measured`] for each input in the same order.
+/// The value has the bits of the plain result.
+/// An input near its lower limit gives the warning `near_limit`.
+///
+/// # Usage
+///
+/// Pass `Measured::exact(v)` for an input that has no uncertainty.
+///
+/// # Errors
+///
+/// [`UncertainError::Plain`] for an input that the plain call refuses,
+/// [`UncertainError::InvalidStdDev`] for a bad `std_dev`, [`UncertainError::NoOutput`]
+/// when the output is not available.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::{Measured, quality::pipe_travel_time_u};
+/// // Test numbers.
+/// let r = pipe_travel_time_u(Measured::exact(1000.0_f64), Measured::exact(0.3_f64), Measured::exact(0.05_f64), ).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// Use [`pipe_travel_time_propagate`] for a correlation matrix and the gradient.
+///
+/// # See also
+///
+/// - [`pipe_travel_time`]: the plain call.
+pub fn pipe_travel_time_u<T: Float>(
+    length: Measured<T>,
+    diameter: Measured<T>,
+    flow: Measured<T>,
+) -> Result<Uncertain<T>, UncertainError> {
+    let x = [length.value, diameter.value, flow.value];
+    let sd = [length.std_dev, diameter.std_dev, flow.std_dev];
+    let p = core_pipe_travel_time(x, sd, None, false)?;
+    Ok(Uncertain {
+        value: p.value,
+        std_dev: p.std_dev,
+        warning: p.warning,
+    })
+}
+
+/// Gives the same result as [`pipe_travel_time_u`], with the full gradient and a correlation matrix.
+///
+/// The arrays are in the order of [`pipe_travel_time`].
+///
+/// # Usage
+///
+/// The gradient holds the partial derivative of every input, also of an exact input.
+///
+/// # Errors
+///
+/// As [`pipe_travel_time_u`], and [`UncertainError::InvalidCorrelation`] for a bad matrix.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::quality::pipe_travel_time_propagate;
+/// // Test numbers.
+/// let r = pipe_travel_time_propagate([1000.0_f64, 0.3_f64, 0.05_f64, ], [0.0; 3], None).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// It is the lower-level form of [`pipe_travel_time_u`].
+///
+/// # See also
+///
+/// - [`pipe_travel_time`]: the plain call.
+pub fn pipe_travel_time_propagate<T: Float>(
+    x: [T; 3],
+    std_dev: [T; 3],
+    corr: Option<&[[T; 3]; 3]>,
+) -> Result<Propagated<T, 3>, UncertainError> {
+    core_pipe_travel_time(x, std_dev, corr, true)
+}
+
+/// Gives the outlet concentration of a pipe step for measured inputs, with its standard deviation.
+///
+/// Same as [`pipe_step_outlet_lag`], with one [`Measured`] for each input in the same order.
+/// The value has the bits of the plain result.
+/// Within 2 standard deviations of `time = travel_time` the formula jumps unless `c_old` and `c_new` agree: a small step gives the warning `near_limit`, a large step gives an error.
+///
+/// # Usage
+///
+/// Pass `Measured::exact(v)` for an input that has no uncertainty.
+///
+/// # Errors
+///
+/// [`UncertainError::Plain`] for an input that the plain call refuses,
+/// [`UncertainError::InvalidStdDev`] for a bad `std_dev`, [`UncertainError::NoOutput`]
+/// when the output is not available.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::{Measured, quality::pipe_step_outlet_lag_u};
+/// // Test numbers.
+/// let r = pipe_step_outlet_lag_u(Measured::exact(2.0_f64), Measured::exact(1.0_f64), Measured::exact(0.00001_f64), Measured::exact(100.0_f64), Measured::exact(50.0_f64), ).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// Use [`pipe_step_outlet_lag_propagate`] for a correlation matrix and the gradient.
+///
+/// # See also
+///
+/// - [`pipe_step_outlet_lag`]: the plain call.
+pub fn pipe_step_outlet_lag_u<T: Float>(
+    c_old: Measured<T>,
+    c_new: Measured<T>,
+    k: Measured<T>,
+    travel_time: Measured<T>,
+    time: Measured<T>,
+) -> Result<Uncertain<T>, UncertainError> {
+    let x = [
+        c_old.value,
+        c_new.value,
+        k.value,
+        travel_time.value,
+        time.value,
+    ];
+    let sd = [
+        c_old.std_dev,
+        c_new.std_dev,
+        k.std_dev,
+        travel_time.std_dev,
+        time.std_dev,
+    ];
+    let p = core_pipe_step_outlet_lag(x, sd, None, false)?;
+    Ok(Uncertain {
+        value: p.value,
+        std_dev: p.std_dev,
+        warning: p.warning,
+    })
+}
+
+/// Gives the same result as [`pipe_step_outlet_lag_u`], with the full gradient and a correlation matrix.
+///
+/// The arrays are in the order of [`pipe_step_outlet_lag`].
+///
+/// # Usage
+///
+/// The gradient holds the partial derivative of every input, also of an exact input.
+///
+/// # Errors
+///
+/// As [`pipe_step_outlet_lag_u`], and [`UncertainError::InvalidCorrelation`] for a bad matrix.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::quality::pipe_step_outlet_lag_propagate;
+/// // Test numbers.
+/// let r = pipe_step_outlet_lag_propagate([2.0_f64, 1.0_f64, 0.00001_f64, 100.0_f64, 50.0_f64, ], [0.0; 5], None).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// It is the lower-level form of [`pipe_step_outlet_lag_u`].
+///
+/// # See also
+///
+/// - [`pipe_step_outlet_lag`]: the plain call.
+pub fn pipe_step_outlet_lag_propagate<T: Float>(
+    x: [T; 5],
+    std_dev: [T; 5],
+    corr: Option<&[[T; 5]; 5]>,
+) -> Result<Propagated<T, 5>, UncertainError> {
+    core_pipe_step_outlet_lag(x, std_dev, corr, true)
+}
+
+/// Gives the concentration of a mixed tank after one step for measured inputs, with its standard deviation.
+///
+/// Same as [`tank_cmix_step`], with one [`Measured`] for each input in the same order.
+/// The value has the bits of the plain result.
+/// Near equal inflow and outflow the branch of the formula changes with no step in the value: the result has the warning `near_limit`.
+///
+/// # Usage
+///
+/// Pass `Measured::exact(v)` for an input that has no uncertainty.
+///
+/// # Errors
+///
+/// [`UncertainError::Plain`] for an input that the plain call refuses,
+/// [`UncertainError::InvalidStdDev`] for a bad `std_dev`, [`UncertainError::NoOutput`]
+/// when the output is not available.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::{Measured, quality::tank_cmix_step_u};
+/// // Test numbers.
+/// let r = tank_cmix_step_u(Measured::exact(100.0_f64), Measured::exact(1.0_f64), Measured::exact(2.0_f64), Measured::exact(0.5_f64), Measured::exact(0.3_f64), Measured::exact(60.0_f64), ).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// Use [`tank_cmix_step_propagate`] for a correlation matrix and the gradient.
+///
+/// # See also
+///
+/// - [`tank_cmix_step`]: the plain call.
+pub fn tank_cmix_step_u<T: Float>(
+    volume: Measured<T>,
+    conc: Measured<T>,
+    c_in: Measured<T>,
+    inflow: Measured<T>,
+    outflow: Measured<T>,
+    dt: Measured<T>,
+) -> Result<Uncertain<T>, UncertainError> {
+    let x = [
+        volume.value,
+        conc.value,
+        c_in.value,
+        inflow.value,
+        outflow.value,
+        dt.value,
+    ];
+    let sd = [
+        volume.std_dev,
+        conc.std_dev,
+        c_in.std_dev,
+        inflow.std_dev,
+        outflow.std_dev,
+        dt.std_dev,
+    ];
+    let p = core_tank_cmix_step(x, sd, None, false)?;
+    Ok(Uncertain {
+        value: p.value,
+        std_dev: p.std_dev,
+        warning: p.warning,
+    })
+}
+
+/// Gives the same result as [`tank_cmix_step_u`], with the full gradient and a correlation matrix.
+///
+/// The arrays are in the order of [`tank_cmix_step`].
+///
+/// # Usage
+///
+/// The gradient holds the partial derivative of every input, also of an exact input.
+///
+/// # Errors
+///
+/// As [`tank_cmix_step_u`], and [`UncertainError::InvalidCorrelation`] for a bad matrix.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_fluid_network::quality::tank_cmix_step_propagate;
+/// // Test numbers.
+/// let r = tank_cmix_step_propagate([100.0_f64, 1.0_f64, 2.0_f64, 0.5_f64, 0.3_f64, 60.0_f64, ], [0.0; 6], None).unwrap();
+/// assert!(r.std_dev == 0.0);
+/// ```
+///
+/// # How it fits
+///
+/// It is the lower-level form of [`tank_cmix_step_u`].
+///
+/// # See also
+///
+/// - [`tank_cmix_step`]: the plain call.
+pub fn tank_cmix_step_propagate<T: Float>(
+    x: [T; 6],
+    std_dev: [T; 6],
+    corr: Option<&[[T; 6]; 6]>,
+) -> Result<Propagated<T, 6>, UncertainError> {
+    core_tank_cmix_step(x, std_dev, corr, true)
+}
