@@ -10,14 +10,12 @@ use crate::uncertain::{pair_u, power_pair, power_single};
 const HW_NAMES: [&str; 4] = ["q", "length", "diameter", "c"];
 const HWR_NAMES: [&str; 3] = ["length", "diameter", "c"];
 
-fn hw_exps() -> [f64; 4] {
-    [
-        HW_EXPONENT,
-        1.0,
-        -HW_EXPONENT * (2.0 + HW_RADIUS_EXPONENT),
-        -HW_EXPONENT,
-    ]
-}
+const HW_EXPS: [f64; 4] = [
+    HW_EXPONENT,
+    1.0,
+    -HW_EXPONENT * (2.0 + HW_RADIUS_EXPONENT),
+    -HW_EXPONENT,
+];
 
 fn hw_resistance_core<T: Float>(
     x: [T; 3],
@@ -169,7 +167,7 @@ pub fn hazen_williams_loss_u<T: Float>(
         corr: None,
         names: HW_NAMES,
         lo: [NO_LIMIT, 0.0, 0.0, 0.0],
-        exps: hw_exps(),
+        exps: HW_EXPS,
         full: false,
     };
     Ok(pair_u(power_pair(plain, &law)?))
@@ -216,7 +214,7 @@ pub fn hazen_williams_loss_propagate<T: Float>(
         corr,
         names: HW_NAMES,
         lo: [NO_LIMIT, 0.0, 0.0, 0.0],
-        exps: hw_exps(),
+        exps: HW_EXPS,
         full: true,
     };
     power_pair(plain, &law)

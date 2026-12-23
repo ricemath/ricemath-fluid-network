@@ -117,20 +117,6 @@ fn cole(re: f64, rel: f64) -> Option<Fd> {
     .finite()
 }
 
-/// The secant transition of `darcy_weisbach_loss_cw` between 2000 and 4000.
-fn secant(re: f64, rel: f64) -> Option<Fd> {
-    let t = cole(4000.0, rel)?;
-    let s = (t.f - 0.032) / 2000.0;
-    Fd {
-        f: 0.032 + s * (re - 2000.0),
-        re: s,
-        rel: t.rel * (re - 2000.0) / 2000.0,
-        rere: 0.0,
-        rerel: t.rel / 2000.0,
-    }
-    .finite()
-}
-
 /// The region `kind` (0 laminar, 1 transition, 2 turbulent) of the scheme at `re`.
 fn side(cw: bool, kind: usize, re: f64, rel: f64) -> Option<Fd> {
     match (kind, cw) {
@@ -143,7 +129,18 @@ fn side(cw: bool, kind: usize, re: f64, rel: f64) -> Option<Fd> {
         }
         .finite(),
         (1, false) => hermite(re, rel).finite(),
-        (1, true) => secant(re, rel),
+        (1, true) => {
+            let t = cole(4000.0, rel)?;
+            let s = (t.f - 0.032) / 2000.0;
+            Fd {
+                f: 0.032 + s * (re - 2000.0),
+                re: s,
+                rel: t.rel * (re - 2000.0) / 2000.0,
+                rere: 0.0,
+                rerel: t.rel / 2000.0,
+            }
+            .finite()
+        }
         (_, false) => swamee(re, rel).finite(),
         (_, true) => cole(re, rel),
     }
@@ -455,42 +452,6 @@ pub(crate) fn loss<T: Float>(
     pair(a, b)
 }
 
-/// The derivatives `[d/dre, d/drel]` of the Churchill factor `f` (the plain value).
-pub(crate) fn churchill_grad(f: f64, re: f64, rel: f64) -> [f64; 2] {
-    let w = <f64 as Float>::powf(7.0 / re, 0.9) + 0.27 * rel;
-    let w_x = [-0.9 * <f64 as Float>::powf(7.0 / re, 0.9) / re, 0.27];
-    let ll = -<f64 as Float>::ln(w);
-    let sgn = if ll < 0.0 { -1.0 } else { 1.0 };
-    let a = 2.457 * ll.abs();
-    let b = 37530.0 / re;
-    let b_x = [-b / re, 0.0];
-    let p = <f64 as Float>::powf(a, 16.0) + <f64 as Float>::powf(b, 16.0);
-    let u = 12.0 * <f64 as Float>::ln(8.0 / re);
-    let v = -1.5 * <f64 as Float>::ln(p);
-    let wu = 1.0 / (1.0 + <f64 as Float>::exp(v - u));
-    core::array::from_fn(|i| {
-        let a_x = 2.457 * sgn * (-at(&w_x, i) / w);
-        let p_x = 16.0
-            * (<f64 as Float>::powf(a, 15.0) * a_x + <f64 as Float>::powf(b, 15.0) * at(&b_x, i))
-            / p;
-        let u_x = if i == 0 { -12.0 / re } else { 0.0 };
-        f / 12.0 * (wu * u_x - (1.0 - wu) * 1.5 * p_x)
-    })
-}
-
-/// The derivatives `[d/dre, d/drel]` of the Haaland factor.
-pub(crate) fn haaland_grad(re: f64, rel: f64) -> [f64; 2] {
-    let r = rel / 3.7;
-    let zz = <f64 as Float>::powf(r, 1.11) + 6.9 / re;
-    let t = -1.8 * <f64 as Float>::ln(zz) / LN10;
-    let z_rel = if r > 0.0 {
-        1.11 * <f64 as Float>::powf(r, 0.11) / 3.7
-    } else {
-        0.0
-    };
-    [-6.9 / (re * re), z_rel].map(|z| -2.0 / (t * t * t) * (-1.8 * z / (zz * LN10)))
-}
-
 /// One explicit factor with a gradient `[d/dre, d/drel]`; there is no seam.
 pub(crate) fn explicit<T: Float>(
     plain: T,
@@ -504,9 +465,41 @@ pub(crate) fn explicit<T: Float>(
     let r = corr_f64(corr)?;
     let (re, rel) = (at(&s, 0).x, at(&s, 1).x);
     let g = if haaland {
-        haaland_grad(re, rel)
+        {
+            let r = rel / 3.7;
+            let zz = <f64 as Float>::powf(r, 1.11) + 6.9 / re;
+            let t = -1.8 * <f64 as Float>::ln(zz) / LN10;
+            let z_rel = if r > 0.0 {
+                1.11 * <f64 as Float>::powf(r, 0.11) / 3.7
+            } else {
+                0.0
+            };
+            [-6.9 / (re * re), z_rel].map(|z| -2.0 / (t * t * t) * (-1.8 * z / (zz * LN10)))
+        }
     } else {
-        churchill_grad(plain.to_f64(), re, rel)
+        {
+            let f = plain.to_f64();
+            let w = <f64 as Float>::powf(7.0 / re, 0.9) + 0.27 * rel;
+            let w_x = [-0.9 * <f64 as Float>::powf(7.0 / re, 0.9) / re, 0.27];
+            let ll = -<f64 as Float>::ln(w);
+            let sgn = if ll < 0.0 { -1.0 } else { 1.0 };
+            let a = 2.457 * ll.abs();
+            let b = 37530.0 / re;
+            let b_x = [-b / re, 0.0];
+            let p = <f64 as Float>::powf(a, 16.0) + <f64 as Float>::powf(b, 16.0);
+            let u = 12.0 * <f64 as Float>::ln(8.0 / re);
+            let v = -1.5 * <f64 as Float>::ln(p);
+            let wu = 1.0 / (1.0 + <f64 as Float>::exp(v - u));
+            core::array::from_fn(|i| {
+                let a_x = 2.457 * sgn * (-at(&w_x, i) / w);
+                let p_x = 16.0
+                    * (<f64 as Float>::powf(a, 15.0) * a_x
+                        + <f64 as Float>::powf(b, 15.0) * at(&b_x, i))
+                    / p;
+                let u_x = if i == 0 { -12.0 / re } else { 0.0 };
+                f / 12.0 * (wu * u_x - (1.0 - wu) * 1.5 * p_x)
+            })
+        }
     };
     let mut out = crate::uncertain::single(combine(plain, &s, &r, &[g], 0.0, "re", full))?;
     upper_limit(&mut out.warning, &s, 1, 1.0);
