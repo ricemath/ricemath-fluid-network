@@ -133,6 +133,9 @@ fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Pa
     }
     Ok(())
 }
+/// Counts the nodes and pipes in the text of a network file. You need it to know how big your
+/// buffers must be before you read the file.
+///
 /// Counts data lines in core sections, without numeric parsing or conversion.
 /// # Usage
 /// Call first to size the [`InpTables`] slices; then call [`inp_read`].
@@ -146,6 +149,8 @@ fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Pa
 /// let c = inp_counts("[JUNCTIONS]\nj 2\n[RESERVOIRS]\nr 50").unwrap();
 /// assert_eq!((c.junctions, c.reservoirs, c.pipes), (1, 1, 0));
 /// ```
+/// # How it fits
+/// Call it first. Then give buffers of exactly these lengths to [`inp_read`].
 /// # See also
 /// - [`inp_read`]: parses the values into slices.
 pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
@@ -237,6 +242,9 @@ fn pipe<'a, T: Float>(
     };
     put(tables.pipe_ids, tables.pipes, i, (id, p))
 }
+/// Reads a network from the text of a network file into your buffers. Use it to load a network
+/// that you made in another tool.
+///
 /// Reads finite f64 decimals rounded to T, retaining units; IDs borrow text.
 /// Slice lengths equal `inp_counts`. Nodes/options precede pipes; errors may leave partial writes.
 /// # Usage
@@ -255,6 +263,9 @@ fn pipe<'a, T: Float>(
 /// };
 /// assert_eq!(inp_read("[OPTIONS]\nUNITS LPS", &mut t).unwrap().units, FlowUnits::Lps);
 /// ```
+/// # How it fits
+/// Get the buffer lengths from [`inp_counts`]. Turn the flows into m^3/s with
+/// [`flow_unit_factor`]. Then solve the network with [`gga_solve`](crate::gga::gga_solve).
 /// # See also
 /// - [`inp_counts`]: slice lengths only.
 /// - [`flow_unit_factor`]: converts file flows to m^3/s.
@@ -313,6 +324,9 @@ pub fn inp_read<'a, T: Float>(
     })?;
     Ok(options)
 }
+/// Gives the number that turns a flow in a file unit into m^3/s. You need it because files
+/// often use gallons or litres, not m^3/s.
+///
 /// Returns m³/s per unit from exact definitions above, using f64 arithmetic rounded to T.
 /// # Usage
 /// To convert a file flow to m^3/s: multiply it by this factor.
@@ -326,6 +340,8 @@ pub fn inp_read<'a, T: Float>(
 /// let q = 20.0 * flow_unit_factor::<f64>(FlowUnits::Lps);
 /// assert!((q - 0.02).abs() < 1e-15);
 /// ```
+/// # How it fits
+/// Use the unit that [`inp_read`] returns. It changes flows only, not lengths or diameters.
 /// # See also
 /// - [`inp_read`]: gives the file units.
 #[must_use]

@@ -65,6 +65,9 @@ fn number<T: Float>(word: Option<&str>, line: usize) -> Result<T, Error> {
         .ok_or(parse_error(line, "bad number"))
 }
 
+/// Reads one demand pattern from a network file into your buffer. The pattern is a list of
+/// multipliers that repeats over time.
+///
 /// Reads the multipliers of the pattern `id` from `[PATTERNS]` into `out`; returns their count.
 ///
 /// # Usage
@@ -82,6 +85,9 @@ fn number<T: Float>(word: Option<&str>, line: usize) -> Result<T, Error> {
 /// let n = inp_pattern_read("[PATTERNS]\nP1 1.0 0.5\nP1 2.0", "P1", &mut out).unwrap();
 /// assert_eq!((n, out[2]), (3, 2.0));
 /// ```
+/// # How it fits
+/// Use the values with [`pattern_factor`](crate::tank::pattern_factor). Read the nodes and
+/// pipes of the file with [`inp_read`](crate::inp::inp_read).
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_pattern_read<T: Float>(text: &str, id: &str, out: &mut [T]) -> Result<usize, Error> {
@@ -102,6 +108,9 @@ pub fn inp_pattern_read<T: Float>(text: &str, id: &str, out: &mut [T]) -> Result
     Ok(count)
 }
 
+/// Reads one table of points (a curve) from a network file into your buffer. Use it for a pump
+/// curve or a tank volume curve.
+///
 /// Reads the `(x, y)` points of the curve `id` from `[CURVES]` into `out`; returns their count.
 ///
 /// # Usage
@@ -119,6 +128,10 @@ pub fn inp_pattern_read<T: Float>(text: &str, id: &str, out: &mut [T]) -> Result
 /// let n = inp_curve_read("[CURVES]\nC1 0 30\nC1 10 20", "C1", &mut out).unwrap();
 /// assert_eq!((n, out[1]), (2, [10.0, 20.0]));
 /// ```
+/// # How it fits
+/// [`inp_pump_read`] gives the pump data of the same file.
+/// [`pump_curve_three_points`](crate::pump::pump_curve_three_points) makes a pump curve from
+/// three points.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_curve_read<T: Float>(text: &str, id: &str, out: &mut [[T; 2]]) -> Result<usize, Error> {
@@ -152,6 +165,9 @@ pub struct InpPump<'a, T> {
     pub speed: T,
 }
 
+/// Reads the data of one pump from a network file: the two nodes that it joins, the id of its
+/// head curve (when given), its power (when given) and its relative speed.
+///
 /// Reads the pump at zero-based `index` of `[PUMPS]`; `Ok(None)` when there are fewer pumps.
 ///
 /// # Usage
@@ -167,6 +183,9 @@ pub struct InpPump<'a, T> {
 /// let p = inp_pump_read::<f64>("[PUMPS]\nPU1 A B HEAD C1 SPEED 0.9", 0).unwrap().unwrap();
 /// assert_eq!((p.curve, p.speed), (Some("C1"), 0.9));
 /// ```
+/// # How it fits
+/// Read the points of its curve with [`inp_curve_read`]. [`inp_read`](crate::inp::inp_read)
+/// reads the nodes and pipes.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_pump_read<T: Float>(text: &str, index: usize) -> Result<Option<InpPump<'_, T>>, Error> {
@@ -239,6 +258,8 @@ pub struct InpValve<'a, T> {
     pub minor_loss: T,
 }
 
+/// Reads the data of one valve from a network file: its nodes, type, size and setting.
+///
 /// Reads the valve at zero-based `index` of `[VALVES]`; `Ok(None)` when there are fewer valves.
 ///
 /// # Usage
@@ -254,6 +275,8 @@ pub struct InpValve<'a, T> {
 /// let v = inp_valve_read::<f64>("[VALVES]\nV1 A B 300 PRV 40", 0).unwrap().unwrap();
 /// assert_eq!((v.kind, v.setting, v.minor_loss), (ValveKind::Prv, 40.0, 0.0));
 /// ```
+/// # How it fits
+/// [`inp_read`](crate::inp::inp_read) reads the nodes and pipes of the same file.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_valve_read<T: Float>(
@@ -344,6 +367,9 @@ fn clock_seconds<'a>(mut words: impl Iterator<Item = &'a str>, line: usize) -> R
         .ok_or_else(bad)
 }
 
+/// Reads the run time and the time steps of a network file, in seconds. Use it to set up
+/// [`eps_run`](crate::eps::eps_run).
+///
 /// Reads `Duration`, `Hydraulic Timestep` and `Pattern Timestep` of `[TIMES]` in seconds.
 ///
 /// # Usage
@@ -359,6 +385,9 @@ fn clock_seconds<'a>(mut words: impl Iterator<Item = &'a str>, line: usize) -> R
 /// let t = inp_times_read::<f64>("[TIMES]\nDuration 24:00\nHydraulic Timestep 15 min").unwrap();
 /// assert_eq!((t.duration, t.hydraulic_step), (86400.0, 900.0));
 /// ```
+/// # How it fits
+/// The values fit the `steps`, `hydraulic_step` and `pattern_step` of
+/// [`eps_run`](crate::eps::eps_run).
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_times_read<T: Float>(text: &str) -> Result<InpTimes<T>, Error> {
@@ -399,6 +428,9 @@ fn is_us(units: FlowUnits) -> bool {
     )
 }
 
+/// Gives the number that turns a length of a network file (such as an elevation or a pipe
+/// length) into m. Which unit the file uses depends on its flow unit.
+///
 /// Metres per file length unit (elevation, head, length, tank dimensions): ft for the flow
 /// units CFS, GPM, MGD, IMGD, AFD; m for the others.
 ///
@@ -413,6 +445,9 @@ fn is_us(units: FlowUnits) -> bool {
 /// use ricemath_fluid_network::{FlowUnits, inp_sections::inp_length_factor};
 /// assert_eq!(inp_length_factor::<f64>(FlowUnits::Gpm), 0.3048);
 /// ```
+/// # How it fits
+/// [`inp_diameter_factor`] does the same for pipe diameters. [`flow_unit_factor`] does it for
+/// flows. [`inp_convert_si`] applies all of them.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 #[must_use]
@@ -420,6 +455,9 @@ pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T {
     T::from_f64(if is_us(units) { 0.3048 } else { 1.0 })
 }
 
+/// Gives the number that turns a pipe diameter of a network file into m. The file gives
+/// diameters in inches or in mm, as its flow unit says.
+///
 /// Metres per file pipe-diameter unit: inch (0.0254 m) for the US flow units, mm (0.001 m)
 /// for the others.
 ///
@@ -434,6 +472,8 @@ pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T {
 /// use ricemath_fluid_network::{FlowUnits, inp_sections::inp_diameter_factor};
 /// assert_eq!(inp_diameter_factor::<f64>(FlowUnits::Lps), 0.001);
 /// ```
+/// # How it fits
+/// [`inp_length_factor`] does the same for lengths. [`inp_convert_si`] applies all the factors.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 #[must_use]
@@ -441,6 +481,9 @@ pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T {
     T::from_f64(if is_us(units) { 0.0254 } else { 0.001 })
 }
 
+/// Turns the numbers of a network that you read from a file into SI units (m and m^3/s), in
+/// place. Call it once, after [`inp_read`](crate::inp::inp_read).
+///
 /// Converts the values of a read network to SI in place: lengths and heads to m, pipe
 /// diameters to m, junction demands to m^3/s. Roughness and minor loss stay as written.
 ///
@@ -460,6 +503,8 @@ pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T {
 /// inp_convert_si(FlowUnits::Gpm, &mut t).unwrap();
 /// assert!((r[0].head - 30.48).abs() < 1e-12);
 /// ```
+/// # How it fits
+/// It uses [`inp_length_factor`], [`inp_diameter_factor`] and [`flow_unit_factor`].
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_convert_si<T: Float>(
@@ -537,6 +582,9 @@ fn formula_code(h: HeadlossFormula) -> &'static str {
     }
 }
 
+/// Writes a network as the text of a network file. Use it to save a network that you made or
+/// changed, and to read it again later.
+///
 /// Writes the six core sections (JUNCTIONS, RESERVOIRS, TANKS, PIPES, OPTIONS, END) as text
 /// into `out`; returns the number of bytes written.
 ///
@@ -560,6 +608,8 @@ fn formula_code(h: HeadlossFormula) -> &'static str {
 /// let n = inp_write(o, &t, &mut buf).unwrap();
 /// assert!(core::str::from_utf8(&buf[..n]).unwrap().contains("UNITS LPS"));
 /// ```
+/// # How it fits
+/// [`inp_read`](crate::inp::inp_read) reads the text that this function writes.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 pub fn inp_write<T: Float>(

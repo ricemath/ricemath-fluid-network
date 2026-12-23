@@ -40,6 +40,9 @@ impl fmt::Display for BatchError {
 
 impl core::error::Error for BatchError {}
 
+/// Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd`
+/// feature is on and the processor has AVX2.
+///
 /// The active batch kernel name: `"scalar"`, `"avx2"` or `"neon"`.
 /// # Usage
 /// Use this to identify the implementation that processes batch lanes.
@@ -47,6 +50,8 @@ impl core::error::Error for BatchError {}
 /// ```
 /// assert!(["scalar", "avx2", "neon"].contains(&ricemath_fluid_network::batch_kernel()));
 /// ```
+/// # How it fits
+/// It tells which kernel [`reynolds_batch`] and [`minor_loss_batch`] use.
 /// # See also
 /// [`reynolds_batch`], [`minor_loss_batch`].
 #[must_use]
@@ -58,6 +63,9 @@ pub fn batch_kernel() -> &'static str {
     "scalar"
 }
 
+/// Calculate a Reynolds number for each flow, diameter and viscosity in slices. Pass a mutable
+/// slice of `Result<T, Error>`. Units and input rules follow `reynolds`.
+///
 /// Reynolds numbers for independent flow, diameter and viscosity slices.
 /// # Usage
 /// Units and rules follow [`reynolds`]. Each lane stores its scalar result.
@@ -71,6 +79,9 @@ pub fn batch_kernel() -> &'static str {
 /// reynolds_batch(&[0.01_f64], &[0.3], &[1e-6], &mut out).unwrap();
 /// assert_eq!(out[0], reynolds(0.01, 0.3, 1e-6));
 /// ```
+/// # How it fits
+/// It does the work of [`reynolds`] for many pipes. [`batch_kernel`] names the code that runs
+/// it.
 /// # See also
 /// [`reynolds`], [`batch_kernel`].
 pub fn reynolds_batch<T: Float>(
@@ -88,6 +99,10 @@ pub fn reynolds_batch<T: Float>(
     )
 }
 
+/// Calculate a minor loss and its flow derivative for each flow, diameter and coefficient in
+/// slices. Pass a mutable slice of `Result<[T; 2], Error>`. Units and input rules follow
+/// `minor_loss`.
+///
 /// Minor losses and flow derivatives for independent input slices.
 /// # Usage
 /// Units and rules follow [`minor_loss`]. Each lane stores `[h, dh/dq]` or its scalar error.
@@ -101,6 +116,9 @@ pub fn reynolds_batch<T: Float>(
 /// minor_loss_batch(&[0.01_f32], &[0.3], &[2.0], &mut out).unwrap();
 /// assert_eq!(out[0], minor_loss(0.01, 0.3, 2.0));
 /// ```
+/// # How it fits
+/// It does the work of [`minor_loss`] for many fittings. [`batch_kernel`] names the code that
+/// runs it.
 /// # See also
 /// [`minor_loss`], [`batch_kernel`].
 pub fn minor_loss_batch<T: Float>(

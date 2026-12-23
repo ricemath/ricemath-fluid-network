@@ -20,6 +20,9 @@ fn event_time<T: Float>(gap: T, inflow: T) -> Result<Option<T>, Error> {
     Ok(Some(time))
 }
 
+/// Gives the time that a round tank needs to reach a level that you choose, when the net inflow
+/// stays constant.
+///
 /// Time in s to reach `target` level (m) in a cylindrical tank at constant net inflow (m^3/s).
 ///
 /// # Usage
@@ -39,6 +42,9 @@ fn event_time<T: Float>(gap: T, inflow: T) -> Result<Option<T>, Error> {
 /// assert_eq!(tank_event_time_lin(&tank, 1.0, 4.0, -0.02), Ok(None));
 /// ```
 ///
+/// # How it fits
+/// [`event_step`] cuts a time step at this time.
+/// [`tank_fill_time`](crate::tank::tank_fill_time) is the time to a full or empty tank.
 /// # See also
 /// [`curve_tank_event_time_lin`], [`event_step`].
 pub fn tank_event_time_lin<T: Float>(
@@ -52,6 +58,9 @@ pub fn tank_event_time_lin<T: Float>(
     event_time(end - now, inflow)
 }
 
+/// Gives the time that a tank with a level and volume table needs to reach a level that you
+/// choose, when the net inflow stays constant.
+///
 /// Time in s to reach `target` level (m) in a tank with a `(level, volume)` curve.
 ///
 /// # Usage
@@ -69,6 +78,8 @@ pub fn tank_event_time_lin<T: Float>(
 /// assert_eq!(curve_tank_event_time_lin(&curve, 1.0, 4.0, 2.0), Ok(Some(3.0)));
 /// ```
 ///
+/// # How it fits
+/// [`tank_event_time_lin`] is for a round tank. [`event_step`] cuts a time step at this time.
 /// # See also
 /// [`tank_event_time_lin`], [`event_step`].
 pub fn curve_tank_event_time_lin<T: Float>(
@@ -82,6 +93,9 @@ pub fn curve_tank_event_time_lin<T: Float>(
     event_time(end - now, inflow)
 }
 
+/// Gives the length of a time step. It cuts the step short when an event, such as a tank that
+/// gets full, comes first.
+///
 /// The step length in s, cut to the event time when the event comes first.
 ///
 /// # Usage
@@ -98,6 +112,9 @@ pub fn curve_tank_event_time_lin<T: Float>(
 /// assert_eq!(event_step(10.0, None), Ok(10.0));
 /// ```
 ///
+/// # How it fits
+/// The event time comes from [`tank_event_time_lin`] or [`curve_tank_event_time_lin`].
+/// [`tank_step`](crate::tank::tank_step) can use the step.
 /// # See also
 /// [`tank_event_time_lin`], [`curve_tank_event_time_lin`].
 pub fn event_step<T: Float>(dt: T, event: Option<T>) -> Result<T, Error> {

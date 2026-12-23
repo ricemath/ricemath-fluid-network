@@ -4,25 +4,77 @@
 
 ## In plain words
 
-This library calculates how water moves in a network of pipes. Think of the water pipes of a town, a factory or a building. The library tells you how much water flows in each pipe. It also tells you how much pressure is left at each tap. Engineers use it to check a pipe plan before they build it. Developers use it to put these calculations in their own programs. For example, you give it a pipe that is 100 m long and 0.2 m wide, and a flow of 0.05 m^3/s. It tells you how much pressure the water loses in that pipe.
+This library works out how water moves through a <abbr title="A set of pipes that join at junctions, such as the water pipes of a town.">network of pipes</abbr>. It gives the flow in each pipe and the water pressure at each <abbr title="A point where pipes meet and where water can leave the network.">junction</abbr>.
+
+![A reservoir, a pipe and a junction, with the head of each and the head loss in the pipe](../images/network-heads.svg)
+
+**What you can do with it:**
+- Find how much pressure a pipe loses at a given flow: [hazen_williams_loss](#hazen_williams_loss), [darcy_weisbach_loss](#darcy_weisbach_loss) or [manning_loss](#manning_loss). Add bends and valves with [minor_loss](#minor_loss) or [pipe_loss](#pipe_loss).
+- Find out if the flow is smooth or turbulent: [reynolds](#reynolds) and [darcy_friction_factor](#darcy_friction_factor).
+- Describe a pump from one point or from three measured points: [pump_curve_one_point](#pump_curve_one_point), [pump_curve_three_points](#pump_curve_three_points) and [pump_gain](#pump_gain).
+- Model a nozzle, a sprinkler or a leak, and a tap that gets less water when the pressure is low: [emitter_flow](#emitter_flow) and [pressure_demand](#pressure_demand).
+- Find the flow in every pipe and the pressure at every junction at one moment: [gga_solve](#gga_solve).
+- Run a network through a day, with demands that change and tanks that fill and drain: [eps_run](#eps_run), [tank_step](#tank_step) and [pattern_factor](#pattern_factor).
+- Load a network from an [EPANET](https://en.wikipedia.org/wiki/EPANET)-style text file: [inp_counts](#inp_counts), [inp_read](#inp_read) and [flow_unit_factor](#flow_unit_factor).
+
+**Who uses it:**
+- Water engineers of a town, who check that the taps at the end of a pipe network still get enough pressure.
+- Building services engineers, who size the pipes of a building and its pumps.
+- Irrigation designers, who find how much water each emitter gives along a long pipe.
+- Teachers and students of [fluid mechanics](https://en.wikipedia.org/wiki/Fluid_mechanics), who want to see each step of a network calculation.
+- Software developers, who put these calculations in their own programs. The Rust core is `no_std` and it allocates no memory.
+
+**Main topics:**
+- [Water distribution systems](https://en.wikipedia.org/wiki/Water_distribution_system): the pipes, pumps, tanks and reservoirs that bring water to users.
+- [Hydraulic head](https://en.wikipedia.org/wiki/Hydraulic_head): the energy of the water, written as a height in m.
+- [Friction loss in pipes](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation): three laws for the head that a pipe takes from the flow. They are the [Hazen-Williams equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation), the [Darcy-Weisbach equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation) and the [Manning formula](https://en.wikipedia.org/wiki/Manning_formula).
+- [Reynolds number](https://en.wikipedia.org/wiki/Reynolds_number): a number that tells if the flow is smooth ([laminar](https://en.wikipedia.org/wiki/Laminar_flow)) or [turbulent](https://en.wikipedia.org/wiki/Turbulence).
+- [Minor losses](https://en.wikipedia.org/wiki/Minor_losses_in_pipe_flow): the small losses of bends, valves and other fittings.
+- [Centrifugal pumps](https://en.wikipedia.org/wiki/Centrifugal_pump) and the [affinity laws](https://en.wikipedia.org/wiki/Affinity_laws): how a pump adds head, and how its speed changes the result.
+- [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method): the repeated improvement of a guess that the network solver uses.
+- [Euler method](https://en.wikipedia.org/wiki/Euler_method): a simple way to step a value forward in time. The library uses it for tank levels in an <abbr title="A series of steady solves, one for each time step, with changing demand and tank levels.">extended period simulation</abbr>.
+
+**A small example.** A flow of 0.1 m^3/s runs in a pipe that is 1000 m long and 0.3 m wide, with a Hazen-Williams C of 130. The call `hazen_williams_loss(0.1, 1000.0, 0.3, 130.0)` gives a head loss `h` of about 6.43258 m. That is the height of water that the pipe takes from the flow.
 
 ## Words to know
 
-- **Head:** the energy of the water, written as a height of water in m.
-- **Head loss:** the head that the water loses by friction in a pipe or a fitting.
-- **Pressure head:** the water pressure, written as a height of water in m.
-- **Flow:** the volume of water that passes a point each second, in m^3/s.
-- **Junction:** a point where pipes meet and where water can leave the network.
-- **Fixed-head node:** a point with a known head, such as a lake or a big tank.
-- **Demand:** the flow that leaves the network at a junction.
-- **Roughness:** how rough the wall of a pipe is. A rough wall gives more friction.
-- **Reynolds number:** a number with no unit. It tells if the flow is smooth or turbulent.
-- **Turbulent:** a flow that swirls and mixes. It is not a smooth flow.
-- **Viscosity:** how thick a liquid is. Honey has a high viscosity.
-- **Minor loss:** the head loss in a bend, a valve or another fitting.
-- **Pump curve:** the head that a pump adds at each flow.
-- **Pattern:** a list of numbers that repeats and scales the demand over time.
-- **Slope:** how fast a result changes when the input changes. Solvers use it to improve their guess.
+- **[Head](https://en.wikipedia.org/wiki/Hydraulic_head):** the energy of the water, written as a height of water in m.
+- **[Head loss](https://en.wikipedia.org/wiki/Hydraulic_head):** the head that the water loses by friction in a pipe or a fitting.
+- **[Pressure head](https://en.wikipedia.org/wiki/Pressure_head):** the water pressure, written as a height of water in m.
+- **[Flow](https://en.wikipedia.org/wiki/Volumetric_flow_rate):** the volume of water that passes a point each second, in m^3/s.
+- **<abbr title="A point where pipes meet and where water can leave the network.">Junction</abbr>:** a point where pipes meet and where water can leave the network.
+- **<abbr title="A node with a known head that the solver does not change, for example a lake or a big tank.">Fixed-head node</abbr>:** a point with a known head, such as a [lake](https://en.wikipedia.org/wiki/Reservoir) or a big tank.
+- **<abbr title="The flow that a user takes from the network at one junction.">Demand</abbr>:** the flow that leaves the network at a junction.
+- **[Roughness](https://en.wikipedia.org/wiki/Surface_roughness):** how rough the wall of a pipe is. A rough wall gives more friction.
+- **[Reynolds number](https://en.wikipedia.org/wiki/Reynolds_number):** a number with no unit. It tells if the flow is smooth or turbulent.
+- **[Turbulent](https://en.wikipedia.org/wiki/Turbulence):** a flow that swirls and mixes. It is not a smooth flow.
+- **[Viscosity](https://en.wikipedia.org/wiki/Viscosity):** how thick a liquid is. Honey has a high viscosity. This library uses the [kinematic viscosity](https://en.wikipedia.org/wiki/Viscosity#Kinematic_viscosity) in m^2/s.
+- **[Minor loss](https://en.wikipedia.org/wiki/Minor_losses_in_pipe_flow):** the head loss in a bend, a valve or another fitting.
+- **<abbr title="A formula that gives the head that a pump adds at each flow.">Pump curve</abbr>:** the head that a pump adds at each flow. See [pump](https://en.wikipedia.org/wiki/Centrifugal_pump).
+- **<abbr title="A list of numbers that repeats. Each number scales the demand for one period of time.">Pattern</abbr>:** a list of numbers that repeats and scales the demand over time.
+- **[Slope](https://en.wikipedia.org/wiki/Derivative):** how fast a result changes when the input changes. Solvers use it to improve their guess. In this library it is written `dh/dq`.
+- **<abbr title="The head that a pump gives at no flow.">Shutoff head</abbr>:** the head of a pump at no flow. The code calls it `h0`.
+- **<abbr title="The flow speed in m/s: the flow divided by the area of the pipe cross-section.">Velocity</abbr>:** how fast the water moves in the pipe. The library finds it as the flow divided by the area.
+- **[Tank](https://en.wikipedia.org/wiki/Water_tank):** a store of water. The level of a tank rises when more water comes in than leaves.
+- **<abbr title="A text file in the EPANET format. It lists the nodes and the pipes of a network in sections such as [JUNCTIONS] and [PIPES].">Network file</abbr>:** a text file with the data of a network, in the style of [EPANET](https://en.wikipedia.org/wiki/EPANET) input files.
+
+## How the parts fit together
+
+![A map of the functions: loss laws feed pipe_loss, pipe_loss and the network data feed gga_solve, and gga_solve feeds eps_run](../images/call-map.svg)
+
+The usual order of calls, from the small parts to the whole run:
+
+1. **One pipe at a time.** Pick a loss law for the water in your pipe.
+   - Use [hazen_williams_loss](#hazen_williams_loss) for clean water in pipes with a known C value.
+   - Use [darcy_weisbach_loss](#darcy_weisbach_loss) when you know the wall roughness in m and the viscosity. It calls [reynolds](#reynolds) and [darcy_friction_factor](#darcy_friction_factor) inside.
+   - Use [manning_loss](#manning_loss) for a Manning n.
+   - Use [minor_loss](#minor_loss) for a fitting alone. [pipe_loss](#pipe_loss) joins the law that you choose and the fittings of one pipe, and it is the loss rule that a network solve wants.
+2. **Network data.** Fill the network types yourself, or read them from a file with [inp_counts](#inp_counts), then [inp_read](#inp_read). Turn the file flows into m^3/s with [flow_unit_factor](#flow_unit_factor).
+3. **Buffers.** [work_len](#work_len) gives the size of the work buffer. [check_slices](#check_slices) finds a size mistake before the solve.
+4. **One moment in time.** [gga_solve](#gga_solve) finds the heads and flows.
+5. **A run through time.** [eps_run](#eps_run) calls [gga_solve](#gga_solve) at each step. It scales the demands with [pattern_factor](#pattern_factor) and moves each tank with [tank_step](#tank_step). [tank_area](#tank_area) and [tank_volume](#tank_volume) help you check a tank.
+6. **Pumps and pressure-driven flows.** [pump_curve_one_point](#pump_curve_one_point) or [pump_curve_three_points](#pump_curve_three_points) builds a pump curve. [pump_gain](#pump_gain) gives the head of the pump at a flow and a speed. [emitter_flow](#emitter_flow) and [pressure_demand](#pressure_demand) give a flow that depends on the pressure.
+7. **Many pipes at once (Rust only).** [reynolds_batch](#reynolds_batch) and [minor_loss_batch](#minor_loss_batch) do the work of [reynolds](#reynolds) and [minor_loss](#minor_loss) on slices.
 
 ## Pipe losses
 
@@ -31,6 +83,10 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 ### hazen_williams_resistance
 
 **In plain words:** Gives one number that describes how much a pipe resists the flow. You need it when you want to write the loss as a simple power of the flow.
+
+**More detail:** The [Hazen-Williams equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation) is a rule from experience for water in full pipes. It says that the loss is `h = r |q|^n`, where `n = 1 / 0.54` (about 1.852). The code finds `r = L / B^n` with `B = K C (pi d^2 / 4) (d / 4)^0.63` and `K = 0.849`. The units are SI: `r` is in s^n / m^(3n - 1). A larger `r` means a pipe that resists the flow more. In `f32`, a very small pipe can give an `r` that is too large, and the call fails with `NoValue`.
+
+**How it fits:** Use [hazen_williams_loss](#hazen_williams_loss) when you want the loss at a flow. It does not overflow in `f32`. For other laws see [darcy_weisbach_loss](#darcy_weisbach_loss) and [manning_loss](#manning_loss).
 
 **Inputs:**
 - `length`: pipe length in m. Finite and more than 0.
@@ -46,6 +102,10 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 ### hazen_williams_loss
 
 **In plain words:** Tells you how much head the water loses in a pipe at a given flow, when you know the roughness number C of the pipe. Use it for clean water in pipes with a known C value.
+
+**More detail:** The [Hazen-Williams equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation) is a rule from experience for water in full pipes. A higher C means a smoother pipe and less loss. The loss grows with the flow to the power `1 / 0.54` (about 1.852). The slope is `dh/dq = n |h| / |q|`, and it is 0 at no flow. The code uses the exact exponents, not the rounded form `10.67 L Q^1.852 / (C^1.852 d^4.87)`, which differs by about 0.1 percent. Example from a test: 0.1 m^3/s in 1000 m of 0.3 m pipe with C = 130 gives `h` = 6.43258 m (to within 1e-5).
+
+**How it fits:** This is the loss of the pipe alone. [pipe_loss](#pipe_loss) adds the fittings. [gga_solve](#gga_solve) needs the slope that this function returns. For the same pipe with a viscosity or a Manning n, use [darcy_weisbach_loss](#darcy_weisbach_loss) or [manning_loss](#manning_loss).
 
 **Inputs:**
 - `q`: flow in m^3/s. Finite. A negative value means the water flows the other way.
@@ -63,6 +123,10 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **In plain words:** Tells you if the flow in a full pipe is smooth or turbulent. A small value means smooth flow. A large value means turbulent flow.
 
+**More detail:** The [Reynolds number](https://en.wikipedia.org/wiki/Reynolds_number) is `Re = v d / viscosity`, where `v = |q| / A` is the flow speed and `A = pi d^2 / 4` is the cross-section of the pipe. Small values (up to about 2000) mean smooth, [laminar](https://en.wikipedia.org/wiki/Laminar_flow) flow. Large values (from about 4000) mean [turbulent](https://en.wikipedia.org/wiki/Turbulence) flow. Between them the flow is in transition. The functions of this library use 2000 and 4000 as these limits. Example from a test: a speed of 1 m/s in a 0.2 m pipe with a viscosity of 1e-6 m^2/s gives 200000.
+
+**How it fits:** Give the result to [darcy_friction_factor](#darcy_friction_factor) as `re`. [darcy_weisbach_loss](#darcy_weisbach_loss) finds the number itself. For many values at once in Rust, use [reynolds_batch](#reynolds_batch).
+
 **Inputs:**
 - `q`: flow in m^3/s. Finite. The sign is ignored.
 - `diameter`: inside diameter in m. Finite and more than 0.
@@ -78,6 +142,12 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **In plain words:** Tells you how much the pipe wall resists the flow. You need it when you want the friction factor alone, before you compute a loss.
 
+**More detail:** The [Darcy friction factor](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation) `f` has no unit. It sets how much head a pipe loses for a given flow speed. It is the Darcy factor, not the Fanning factor (which is one fourth of it). The code uses three ranges. Up to `Re` = 2000 the flow is laminar and `f = 64 / Re`. From `Re` = 4000 the flow is turbulent and the [Swamee-Jain equation](https://en.wikipedia.org/wiki/Darcy_friction_factor_formulae) gives `f = 0.25 / log10(rel_roughness / 3.7 + 5.74 / Re^0.9)^2`. Between 2000 and 4000 a smooth [cubic curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) joins the two ranges.
+
+![A log-log curve of the Darcy friction factor against the Reynolds number, with the laminar, blend and turbulent ranges in three colours](../images/friction-factor.svg)
+
+**How it fits:** Find `re` with [reynolds](#reynolds) first. Then use the factor in [darcy_weisbach_loss](#darcy_weisbach_loss), which does both steps for you.
+
 **Inputs:**
 - `re`: Reynolds number, no unit. Finite and more than 0.
 - `rel_roughness`: wall roughness divided by diameter, no unit. Finite and 0 or more. Do not give the roughness in m.
@@ -91,6 +161,10 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 ### darcy_weisbach_loss
 
 **In plain words:** Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. Use it when the water is not cold clean water, or when the flow is very slow.
+
+**More detail:** The [Darcy-Weisbach equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation) comes from the physics of the flow, so it works for any liquid. It says `h = f (length / diameter) v |v| / (2 g)`, with `v = q / A` and `g = 9.80665` m/s^2. Up to `Re` = 2000 the code uses the [Hagen-Poiseuille equation](https://en.wikipedia.org/wiki/Hagen%E2%80%93Poiseuille_equation) `h = 128 viscosity length q / (g pi diameter^4)`. In this range the loss is a straight line of the flow. Above it, `f` comes from `darcy_friction_factor`. The slope `dh/dq` is also given.
+
+**How it fits:** It calls [reynolds](#reynolds) and [darcy_friction_factor](#darcy_friction_factor) inside. It is the alternative to [hazen_williams_loss](#hazen_williams_loss) and [manning_loss](#manning_loss). [pipe_loss](#pipe_loss) adds the fittings.
 
 **Inputs:**
 - `q`: flow in m^3/s. Finite.
@@ -109,6 +183,10 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **In plain words:** Tells you how much head the water loses in a full pipe, when you know the Manning roughness number n of the pipe wall.
 
+**More detail:** The [Manning formula](https://en.wikipedia.org/wiki/Manning_formula) (with the [Chezy formula](https://en.wikipedia.org/wiki/Ch%C3%A9zy_formula)) gives the flow speed as `V = R^(2/3) S^(1/2) / n`. Here `R = d / 4` is the hydraulic radius of a full round pipe and `S` is the slope of the energy line. The code turns this into `h = L n^2 q |q| / (A^2 R^(4/3))`. The slope is `2 L n^2 |q| / (A^2 R^(4/3))`. Both values are 0 at no flow. Example from a test: a 4 m pipe has `R` = 1. With `q = A`, the speed is 1 m/s, and with a length of 2 m and `n` = 1 the loss is 2 m.
+
+**How it fits:** It is the alternative to [hazen_williams_loss](#hazen_williams_loss) and [darcy_weisbach_loss](#darcy_weisbach_loss). Use [pipe_loss](#pipe_loss) with `Law::ChezyManning` to add the fittings.
+
 **Inputs:**
 - `q`: flow in m^3/s. Finite.
 - `length`: pipe length in m. Finite and more than 0.
@@ -125,6 +203,10 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **In plain words:** Tells you how much head the water loses in a fitting, such as a bend or a valve. Use it for the fitting alone.
 
+**More detail:** A bend, a valve or a sudden change of size takes head from the flow. The [minor loss](https://en.wikipedia.org/wiki/Minor_losses_in_pipe_flow) is `h = k v |v| / (2 g)`, where `v = q / A` and `v^2 / (2 g)` is the velocity head. The number `k` comes from tables for each type of fitting. The slope is `k |v| / (g A)`. Example from a test: with `q = A` the speed is 1 m/s, and `k = 2 g` (19.6133) gives `h` = 1 m. The word minor does not mean that the loss is small: in a short pipe with many fittings it can be the main loss.
+
+**How it fits:** [pipe_loss](#pipe_loss) adds this loss to the loss of the pipe when the field `minor_loss` of the pipe is more than 0. Call it alone only when the fitting is not part of a pipe. For many values in Rust, use [minor_loss_batch](#minor_loss_batch).
+
 **Inputs:**
 - `q`: flow in m^3/s. Finite.
 - `diameter`: inside diameter in m. Finite and more than 0.
@@ -139,6 +221,10 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 ### pipe_loss
 
 **In plain words:** Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
+
+**More detail:** This function gives the total loss of one pipe in one call. The type `Law` picks the main law: `HazenWilliams`, `DarcyWeisbach { viscosity }` or `ChezyManning`. The field `roughness` of the pipe means C, the wall roughness in m, or the Manning n, as the law needs. When the pipe has a `minor_loss` above 0, the loss of the fittings is added to the head and to the slope. The node numbers and the open flag of the pipe are not read.
+
+**How it fits:** Pass it to [gga_solve](#gga_solve) as the loss rule, for example as `|k, q| pipe_loss(law, &pipes[k], q)`. It combines [hazen_williams_loss](#hazen_williams_loss), [darcy_weisbach_loss](#darcy_weisbach_loss), [manning_loss](#manning_loss) and [minor_loss](#minor_loss).
 
 **Inputs:**
 - `law`: the law to use: Hazen-Williams, Darcy-Weisbach (with a viscosity in m^2/s, more than 0) or Chezy-Manning.
@@ -159,6 +245,12 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 
 **In plain words:** Builds a pump curve from one design point. Use it when you know only the flow and the head at which the pump is meant to work.
 
+**More detail:** A pump adds more head when the flow is small. The curve here is a parabola `h = h0 - r q^2` through three points: `(0, 4/3 head)`, the design point `(flow, head)` and `(2 flow, 0)`. So `h0 = 4 head / 3` and `r = head / (3 flow^2)`. The exponent is always 2. Example from a test: 1 m^3/s at 3 m gives `[4, 1, 2]` exactly.
+
+![A pump curve that falls from 4 m at no flow, through the design point of 3 m at 1 m^3/s, to 0 m at 2 m^3/s](../images/pump-curve.svg)
+
+**How it fits:** Give the result to [pump_gain](#pump_gain). If you have measured points, use [pump_curve_three_points](#pump_curve_three_points), which also fits the exponent.
+
 **Inputs:**
 - `flow`: design flow in m^3/s. Finite and more than 0.
 - `head`: design head in m. Finite and more than 0.
@@ -173,6 +265,10 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 
 **In plain words:** Builds a pump curve from three measured points. Use it when you have a no-flow point and two more points from the data sheet of the pump.
 
+**More detail:** The curve `h = h0 - r q^c` goes through the three points. The head at no flow gives `h0`. The exponent is `c = ln(1 + (h1 - h2) / (h0 - h1)) / ln(1 + (q2 - q1) / q1)`, and `r = (h0 - h1) / q1^c`. The code uses `ln_1p` for accuracy when the points lie close together. Example from a test: the points (0, 3), (1, 2) and (2, 1) lie on a straight line and give `[3, 1, 1]`.
+
+**How it fits:** Give the result to [pump_gain](#pump_gain). When you know only the design point, use [pump_curve_one_point](#pump_curve_one_point).
+
 **Inputs:**
 - `points`: three pairs `[flow, head]`. Flow in m^3/s and head in m. All values are finite. The first flow is 0. The flows rise (0 < q1 < q2). The heads fall (h0 > h1 > h2 >= 0).
 
@@ -185,6 +281,10 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 ### pump_gain
 
 **In plain words:** Tells you how much head a pump adds at a given flow and speed. You need it to put a pump in a network.
+
+**More detail:** The [affinity laws](https://en.wikipedia.org/wiki/Affinity_laws) say how speed changes a pump. At the speed ratio `s`, the flow scales with `s` and the head with `s^2`, so `h(q, s) = s^2 h(q / s, 1)`. For the curve `[h0, r, c]` the head gain is `h = s^2 h0 - r s^(2 - c) q^c`. The slope is `-c r s^(2 - c) q^(c - 1)`, which is never above 0. At no flow the gain is `s^2 h0`. The pump does not run backwards: `q` is 0 or more.
+
+**How it fits:** Build the `curve` with [pump_curve_one_point](#pump_curve_one_point) or [pump_curve_three_points](#pump_curve_three_points) first.
 
 **Inputs:**
 - `curve`: `[h0, r, c]` from a curve function. All values are finite. `h0` is more than 0, `r` is 0 or more and `c` is more than 0.
@@ -205,6 +305,10 @@ Demand is the water that leaves the network at a node. These functions find the 
 
 **In plain words:** Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given pressure. The flow grows with the pressure and has no upper limit.
 
+**More detail:** An emitter gives a flow that grows with the pressure: `q = C p^gamma`, where `p` is the pressure head. Sprinklers, nozzles and leaks follow such a power law, so this is a simple model of them. The slope is `gamma C p^(gamma - 1)`. At a pressure of 0 or less, the flow and the slope are 0. Example from a test: `C` = 0.001, `gamma` = 0.5 and 25 m give 0.005 m^3/s.
+
+**How it fits:** For a tap that gives its full demand at good pressure, use [pressure_demand](#pressure_demand). You can use the flow as the demand of a junction in the network that you give to [gga_solve](#gga_solve).
+
 **Inputs:**
 - `coefficient`: flow in m^3/s at 1 m of pressure head. Finite and 0 or more.
 - `exponent`: power of the pressure, no unit. Finite and more than 0.
@@ -219,6 +323,10 @@ Demand is the water that leaves the network at a node. These functions find the 
 ### pressure_demand
 
 **In plain words:** Tells you how much water a node can give when the pressure is low. The node gives nothing at or below a minimum pressure. It gives the full demand at or above a required pressure.
+
+**More detail:** This is a model of a demand that depends on the pressure. At or below `p_min` the node gives nothing. At or above `p_required` it gives the full `required` demand. In between, the flow is `required x^exponent`, where `x = (p - p_min) / (p_required - p_min)` is the share of the pressure range. The slope is also given. Example from a test: a demand of 0.01 m^3/s between 0 and 20 m, with exponent 1 and a pressure of 10 m, gives 0.005 m^3/s.
+
+**How it fits:** For a flow that has no upper limit, use [emitter_flow](#emitter_flow). The flow can be the demand of a junction in the network that you give to [gga_solve](#gga_solve).
 
 **Inputs:**
 - `required`: full demand in m^3/s. Finite and 0 or more.
@@ -241,6 +349,10 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **In plain words:** Tells you the floor area of a round tank. You need it to turn a flow into a change of level.
 
+**More detail:** The tank is a straight round cylinder, so its floor area is that of a circle: `pi d^2 / 4`. The area does not change with the level. Example from a test: a diameter of 2 m gives an area of pi, about 3.14 m^2.
+
+**How it fits:** [tank_volume](#tank_volume) and [tank_step](#tank_step) use this area.
+
 **Inputs:**
 - `tank`: the tank data. Elevation and levels in m, all finite, with 0 <= min_level <= init_level <= max_level. Diameter in m, finite and more than 0.
 
@@ -253,6 +365,10 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 ### tank_volume
 
 **In plain words:** Tells you how much water a round tank holds at a given level.
+
+**More detail:** The volume of the water is the area times the depth: `A level`. The level is the depth above the bottom of the tank, not the height above the ground. It must stay between `min_level` and `max_level`. Example from a test: a diameter of 2 m and a level of 2 m give 2 pi, about 6.28 m^3.
+
+**How it fits:** It uses [tank_area](#tank_area). [tank_step](#tank_step) moves the level in time.
 
 **Inputs:**
 - `tank`: the tank data, as for `tank_area`.
@@ -267,6 +383,10 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 ### tank_step
 
 **In plain words:** Tells you the new water level of a tank after some time at a given inflow. Use it to move a tank forward in time.
+
+**More detail:** This is one step of the [explicit Euler method](https://en.wikipedia.org/wiki/Euler_method) for the water balance of the tank: the new level is `level + inflow dt / A`. Then the level is cut to the range from `min_level` to `max_level`, so a tank never goes below empty or above full. Use a small `dt`, because the inflow is taken as constant during the step. Example from a test: a diameter of 2 m, a level of 1 m, an inflow of pi m^3/s and `dt` = 1 s give a level of 2 m.
+
+**How it fits:** [eps_run](#eps_run) calls it for every tank at each step, with the net flow of the pipes of the tank. It uses [tank_area](#tank_area).
 
 **Inputs:**
 - `tank`: the tank data, as for `tank_area`.
@@ -283,6 +403,10 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 ### pattern_factor
 
 **In plain words:** Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can give a high value in the morning and a low value at night.
+
+**More detail:** A demand pattern is a short list of multipliers that repeats, for example one value for each hour of the day. The step number is `i = floor(time / step)`. The factor is the value at the place `i` modulo the length of the list. Example from a test: the list `[1, 2, 4]` with `step` = 10 s gives 4 at 25 s, and the same 4 at 55 s.
+
+**How it fits:** Multiply the base demand of a junction by this factor. [eps_run](#eps_run) does this at each step before it calls [gga_solve](#gga_solve).
 
 **Inputs:**
 - `factors`: the pattern, one or more values with no unit. Each value is finite and 0 or more.
@@ -303,6 +427,10 @@ These functions find the flows and heads in a whole network of pipes. You give t
 
 **In plain words:** Finds the head at each junction and the flow in each pipe of a network, for one moment in time. Use it to see how water spreads in a network when the demands are known.
 
+**More detail:** The solver finds the head `H` at each junction and the flow `q` in each pipe so that two rules hold. At each junction, the flow in minus the flow out equals the demand. In each open pipe, the loss `h(q)` equals the head at the start minus the head at the end. The code uses the global gradient algorithm of Todini and Pilati, a form of [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method). Each round it finds the loss and slope of each pipe, then solves a linear system for the new heads with an [LDL^T](https://en.wikipedia.org/wiki/Cholesky_decomposition) factorisation. The first guess is 1 m/s in each open pipe, and a closed pipe carries 0. It stops when the change is at most `tolerance` in two rounds in a row. Number the nodes with the junctions first, then the fixed-head nodes. `Options::standard()` gives a tolerance of `sqrt(eps)` of the type and 100 rounds.
+
+**How it fits:** Make the loss rule with [pipe_loss](#pipe_loss). Size `work` with [work_len](#work_len) and check it with [check_slices](#check_slices). To follow a network through time, use [eps_run](#eps_run).
+
 **Inputs:**
 - `net`: the network: junctions (elevation in m, demand in m^3/s), fixed-head nodes (head in m) and pipes. All values are finite and the pipe data are valid.
 - `loss`: a function that gives `[h, dh/dq]` for a pipe and a flow, for example one that calls `pipe_loss`.
@@ -318,6 +446,10 @@ These functions find the flows and heads in a whole network of pipes. You give t
 ### eps_run
 
 **In plain words:** Runs a network through time and gives the heads, flows and tank levels at each step. Use it to see a day of changing demand and of tank filling.
+
+**More detail:** An <abbr title="A series of steady solves, one for each time step, with changing demand and tank levels.">extended period simulation</abbr> is a series of steady solves. At each hydraulic step the demands are scaled with the pattern, and each tank acts as a fixed-head node at its elevation plus its level. The network is solved, and then each tank level moves by the net flow of its pipes. The nodes are numbered in this order: junctions, reservoirs, tanks. The result arrays are `steps` rows of heads and flows. The levels have `steps + 1` rows: the level at the start of each step, then the final level.
+
+**How it fits:** Each step uses [pattern_factor](#pattern_factor), [gga_solve](#gga_solve) (with [pipe_loss](#pipe_loss) as the loss rule) and [tank_step](#tank_step). Size the work buffer with [work_len](#work_len).
 
 **Inputs:**
 - `model`: the network, the tanks, the demand pattern and the steps. Times in s, levels and heads in m, flows in m^3/s.
@@ -341,6 +473,10 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **In plain words:** Counts the nodes and pipes in the text of a network file. You need it to know how big your buffers must be before you read the file.
 
+**More detail:** The file is text in the style of an [EPANET](https://en.wikipedia.org/wiki/EPANET) input file. It has sections such as `[JUNCTIONS]`, `[RESERVOIRS]`, `[TANKS]` and `[PIPES]`. The function counts the data lines of these sections and checks only the section headers, not the numbers. The counts tell you how long each buffer must be.
+
+**How it fits:** Call it first. Then give buffers of exactly these lengths to [inp_read](#inp_read).
+
 **Inputs:**
 - `text`: the file content as UTF-8 text. It is not a path.
 
@@ -353,6 +489,10 @@ These functions read a network from the text of an EPANET-style input file (an `
 ### inp_read
 
 **In plain words:** Reads a network from the text of a network file into your buffers. Use it to load a network that you made in another tool.
+
+**More detail:** The function reads the nodes and the options first, then the pipes, because a pipe names its end nodes by their ids. Node numbers run in this order: junctions, reservoirs, tanks. Each number is read as an `f64` and rounded to the number type, and it must be finite. A pipe is open unless its status says `CLOSED`. The options `UNITS` and `HEADLOSS` are read. The flow unit is gallons per minute and the formula is Hazen-Williams when the file does not say otherwise. The numbers are not converted to SI units.
+
+**How it fits:** Get the buffer lengths from [inp_counts](#inp_counts). Turn the flows into m^3/s with [flow_unit_factor](#flow_unit_factor). Then solve the network with [gga_solve](#gga_solve).
 
 **Inputs:**
 - `text`: the file content as UTF-8 text.
@@ -367,6 +507,10 @@ These functions read a network from the text of an EPANET-style input file (an `
 ### flow_unit_factor
 
 **In plain words:** Gives the number that turns a flow in a file unit into m^3/s. You need it because files often use gallons or litres, not m^3/s.
+
+**More detail:** A file can give flows in one of ten units: `Cfs`, `Gpm`, `Mgd`, `Imgd`, `Afd`, `Lps`, `Lpm`, `Mld`, `Cmh` or `Cmd`. The factor is the number of m^3/s in one file unit. It comes from exact definitions, for example a litre is 0.001 m^3, so litres per second give 0.001. The [gallon](https://en.wikipedia.org/wiki/Gallon) is the US gallon of 0.003785411784 m^3 (for gallons per minute). Example from a test: 20 litres per second give 0.02 m^3/s.
+
+**How it fits:** Use the unit that [inp_read](#inp_read) returns. It changes flows only, not lengths or diameters.
 
 **Inputs:**
 - `units`: the flow unit that `inp_read` returned (for example gallons per minute or litres per second).
@@ -385,6 +529,10 @@ The solve functions use buffers that you own. These two functions help you size 
 
 **In plain words:** Tells you how many values the work buffer of a network solve must hold. Use it before you call `gga_solve`.
 
+**More detail:** The solve builds a square matrix of the junction heads (`junctions` by `junctions` values), a right-hand side (`junctions` values) and two more lists of one value for each pipe. The sum is `junctions^2 + junctions + 2 pipes`. Example: 3 junctions and 5 pipes give 9 + 3 + 10 = 22 values. The library allocates no memory, so you make the buffer.
+
+**How it fits:** Use it before [gga_solve](#gga_solve) or [eps_run](#eps_run). [check_slices](#check_slices) checks the buffer that you made.
+
 **Inputs:**
 - `junctions`: the number of junctions. A count, 0 or more.
 - `pipes`: the number of pipes. A count, 0 or more. Keep both counts small enough that the result fits in the integer type.
@@ -398,6 +546,10 @@ The solve functions use buffers that you own. These two functions help you size 
 ### check_slices
 
 **In plain words:** Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+
+**More detail:** The solve needs a work buffer and one result slice for the heads and one for the flows. This function compares their lengths with the counts of the network and names the first slice that is wrong, in the order `work`, `heads`, `flows`. A work buffer that is too long is fine. It does not look at the values.
+
+**How it fits:** It uses [work_len](#work_len) for the size of the work buffer. [gga_solve](#gga_solve) runs the same check before it starts.
 
 **Inputs:**
 - `net`: the network. Only the counts of junctions and pipes are used.
@@ -422,16 +574,32 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **In plain words:** Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd` feature is on and the processor has AVX2.
 
+**More detail:** The batch functions can use vector instructions ([SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data)) when the `simd` feature is on and the processor supports them. This function names the code that is in use: `"scalar"`, `"avx2"` or `"neon"`. The result of every kernel is the same as the result of the scalar function.
+
+**How it fits:** It tells which kernel [reynolds_batch](#reynolds_batch) and [minor_loss_batch](#minor_loss_batch) use.
+
 ### force_scalar_kernel
 
 **In plain words:** Force the scalar batch kernel for tests. It exists only with the `simd` feature. Pass `true` to force it and `false` to allow the vector kernel.
+
+**More detail:** The function is for tests that compare the scalar code with the vector code. It exists only when the `simd` feature is on. It does not change the results, only which code runs them.
+
+**How it fits:** Call [batch_kernel](#batch_kernel) to see which kernel is active.
 
 ### reynolds_batch
 
 **In plain words:** Calculate a Reynolds number for each flow, diameter and viscosity in slices. Pass a mutable slice of `Result<T, Error>`. Units and input rules follow `reynolds`.
 
+**More detail:** Each lane (each position in the slices) is one call of `reynolds`. The output slice holds `Ok(value)` or the error of that lane, so one bad input does not stop the others. All the slices must have the length of `q`, and empty slices are valid. A slice of the wrong length gives `BatchError::Length` and leaves all outputs unchanged. At most 64 lanes use stack storage.
+
+**How it fits:** It does the work of [reynolds](#reynolds) for many pipes. [batch_kernel](#batch_kernel) names the code that runs it.
+
 ### minor_loss_batch
 
 **In plain words:** Calculate a minor loss and its flow derivative for each flow, diameter and coefficient in slices. Pass a mutable slice of `Result<[T; 2], Error>`. Units and input rules follow `minor_loss`.
+
+**More detail:** Each lane (each position in the slices) is one call of `minor_loss`. The output holds `Ok([h, dh/dq])` or the error of that lane. The length rules are the same as for `reynolds_batch`: all slices have the length of `q`, and a wrong length gives `BatchError::Length`.
+
+**How it fits:** It does the work of [minor_loss](#minor_loss) for many fittings. [batch_kernel](#batch_kernel) names the code that runs it.
 
 Both batch functions are in the Rust library only. All slices must have the same length; empty slices are valid. Each output has the exact scalar value or error. A `BatchError::Length` leaves all output entries unchanged.

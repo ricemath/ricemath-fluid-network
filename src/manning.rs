@@ -36,6 +36,9 @@ use crate::error::{Error, check_finite, check_positive, values};
 use crate::float::Float;
 use crate::model::area;
 
+/// Tells you how much head the water loses in a full pipe, when you know the Manning roughness
+/// number n of the pipe wall.
+///
 /// The full-pipe Manning loss and its flow derivative: `[h, dh/dq]`.
 ///
 /// `h = L n^2 q |q| / (A^2 R^(4/3))`, with `A = pi d^2 / 4` and `R = d/4`;
@@ -63,6 +66,13 @@ use crate::model::area;
 /// assert!((h - 2.0).abs() < 1e-14);
 /// assert!((g - 1.0 / core::f64::consts::PI).abs() < 1e-14);
 /// ```
+///
+/// # How it fits
+///
+/// It is the alternative to [`hazen_williams_loss`](crate::headloss::hazen_williams_loss) and
+/// [`darcy_weisbach_loss`](crate::darcy::darcy_weisbach_loss). Use
+/// [`pipe_loss`](crate::law::pipe_loss) with `Law::ChezyManning` to add the fittings. Method:
+/// the [Manning formula](https://en.wikipedia.org/wiki/Manning_formula).
 ///
 /// # See also
 ///
