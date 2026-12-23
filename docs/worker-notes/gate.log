@@ -3159,3 +3159,162 @@ MATLAB steps: 84 seconds
 
 == Excel: eslint (typescript-eslint strict) and prettier --check
 Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when checked, then 33 functions match and changes name the function
+ok 1 - Given JSDoc, when checked, then 33 functions match and changes name the function
+  ---
+  duration_ms: 502.100749
+  type: 'test'
+  ...
+# Subtest: Given missing descriptions, when generated, then the function is named
+ok 2 - Given missing descriptions, when generated, then the function is named
+  ---
+  duration_ms: 74.275848
+  type: 'test'
+  ...
+# Subtest: Given a manifest, when checked, then invalid namespace, resources and XML fail
+ok 3 - Given a manifest, when checked, then invalid namespace, resources and XML fail
+  ---
+  duration_ms: 577.577193
+  type: 'test'
+  ...
+# Subtest: Given metadata, when registering, then the map contains exactly every id
+ok 4 - Given metadata, when registering, then the map contains exactly every id
+  ---
+  duration_ms: 2.494574
+  type: 'test'
+  ...
+# Subtest: Given tsc, when built without wasm, then layout and resources exist
+ok 5 - Given tsc, when built without wasm, then layout and resources exist
+  ---
+  duration_ms: 5585.335314
+  type: 'test'
+  ...
+# Subtest: Given Excel globals, when ready, then wasm loads before all ids are associated
+ok 6 - Given Excel globals, when ready, then wasm loads before all ids are associated
+  ---
+  duration_ms: 74.574094
+  type: 'test'
+  ...
+# Subtest: Given no engine, when read, then initialization fails
+ok 7 - Given no engine, when read, then initialization fails
+  ---
+  duration_ms: 3.193299
+  type: 'test'
+  ...
+# Subtest: Given f64 inputs, when dispatched, then wrapper bits and Excel shapes match
+ok 8 - Given f64 inputs, when dispatched, then wrapper bits and Excel shapes match
+  ---
+  duration_ms: 6.515072
+  type: 'test'
+  ...
+# Subtest: Given invalid inputs, when called, then Excel errors name the input
+ok 9 - Given invalid inputs, when called, then Excel errors name the input
+  ---
+  duration_ms: 1.80529
+  type: 'test'
+  ...
+# Subtest: Given error kinds, when mapped, then factory receives Excel codes
+ok 10 - Given error kinds, when mapped, then factory receives Excel codes
+  ---
+  duration_ms: 0.792211
+  type: 'test'
+  ...
+# Subtest: Given missing tools, when Excel gate runs, then it fails and no source changes
+ok 11 - Given missing tools, when Excel gate runs, then it fails and no source changes
+  ---
+  duration_ms: 74.179464
+  type: 'test'
+  ...
+# Subtest: Given malformed lint exceptions, when Excel gate runs, then names file and line
+ok 12 - Given malformed lint exceptions, when Excel gate runs, then names file and line
+  ---
+  duration_ms: 38.398043
+  type: 'test'
+  ...
+# Subtest: Given the guide, when read, then sections and owner sideload steps are complete
+ok 13 - Given the guide, when read, then sections and owner sideload steps are complete
+  ---
+  duration_ms: 6.839931
+  type: 'test'
+  ...
+# Subtest: Given function metadata, when the guide is checked, then every id is documented
+ok 14 - Given function metadata, when the guide is checked, then every id is documented
+  ---
+  duration_ms: 4.208622
+  type: 'test'
+  ...
+# Subtest: Given the example source, when the guide is checked, then its ts block matches exactly
+ok 15 - Given the example source, when the guide is checked, then its ts block matches exactly
+  ---
+  duration_ms: 2.396007
+  type: 'test'
+  ...
+# Subtest: Given a changed output line, when compared, then the failure names that document line
+ok 16 - Given a changed output line, when compared, then the failure names that document line
+  ---
+  duration_ms: 4.024829
+  type: 'test'
+  ...
+# Subtest: Given the wasm module, when the example runs, then every printed line equals the guide
+ok 17 - Given the wasm module, when the example runs, then every printed line equals the guide
+  ---
+  duration_ms: 191.257054
+  type: 'test'
+  ...
+# Excel replay: 1539 f64 R lines with equal bits; 59 callback lines excluded; 0 unbound
+# Subtest: Given wrapper members, when checked, then each non-callback member has a custom function
+ok 18 - Given wrapper members, when checked, then each non-callback member has a custom function
+  ---
+  duration_ms: 11.167175
+  type: 'test'
+  ...
+# Subtest: Given native R lines, when custom functions run, then bits and Excel errors match
+ok 19 - Given native R lines, when custom functions run, then bits and Excel errors match
+  ---
+  duration_ms: 204.287521
+  type: 'test'
+  ...
+# Subtest: Given fixture tables, when read, then every row has a native reference
+ok 20 - Given fixture tables, when read, then every row has a native reference
+  ---
+  duration_ms: 39.885467
+  type: 'test'
+  ...
+# Subtest: Given each unit code, when the length and diameter functions run, then they equal the Rust wasm results
+ok 21 - Given each unit code, when the length and diameter functions run, then they equal the Rust wasm results
+  ---
+  duration_ms: 4.839159
+  type: 'test'
+  ...
+# Subtest: Given a times section, when inp_times_read runs, then the row equals the Rust wasm result
+ok 22 - Given a times section, when inp_times_read runs, then the row equals the Rust wasm result
+  ---
+  duration_ms: 3.643795
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6999.218616
+
+== Excel: add-in build
+Excel steps: 24 seconds
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+   Compiling ricemath-fluid-network-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/capi)
+    Finished `release` profile [optimized] target(s) in 17.24s
+
+== XLL: cross build with -Werror
