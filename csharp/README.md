@@ -213,7 +213,7 @@ These functions of the C library have no C# method in this release. Each line gi
 - `sparse_pcg_solve`: it needs sparse tables and a scratch buffer of a size that the C library does not give
 - `error_kind`: it works on a C status code; C# gives the error kind as an enum
 - `error_kind_name`: it works on a C status code; C# gives the error kind as an enum
-- `version`: C# gives the version of the library as a property of the assembly
+- `version`: C# gives the version text of the library as the property `FluidNetwork.Version`
 
 ## Release notes
 
