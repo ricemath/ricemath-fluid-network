@@ -275,3 +275,41 @@ fn display_shows_the_warning() {
     let u = Output::Available(p).into_uncertain().available().unwrap();
     assert!(format!("{u}").contains("near_limit: diameter"));
 }
+
+/// Replays `tests/data/uncertain_reference.tsv` (mpmath, `tools/oracle/uncertain_reference.py`):
+/// the gradient of each output, with exact inputs, agrees at 1e-9 relative.
+#[test]
+fn reference_rows_agree_with_mpmath() {
+    let text = include_str!("data/uncertain_reference.tsv");
+    let list = |s: &str| -> Vec<f64> { s.split(',').map(|v| v.parse().unwrap()).collect() };
+    let mut rows = 0;
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let c: Vec<&str> = line.split('\t').collect();
+        let k: usize = c[1].parse().unwrap();
+        let (x, want) = (list(c[2]), list(c[3]));
+        let got: Vec<f64> = match c[0] {
+            "hazen_williams_resistance" => {
+                let r = hazen_williams_resistance_propagate([x[0], x[1], x[2]], [0.0; 3], None);
+                r.unwrap().gradient.to_vec()
+            }
+            "hazen_williams_loss" => {
+                let o = hazen_williams_loss_propagate([x[0], x[1], x[2], x[3]], [0.0; 4], None);
+                o.unwrap()[k].available().unwrap().gradient.to_vec()
+            }
+            "manning_loss" => {
+                let o = manning_loss_propagate([x[0], x[1], x[2], x[3]], [0.0; 4], None);
+                o.unwrap()[k].available().unwrap().gradient.to_vec()
+            }
+            "emitter_flow" => {
+                let o = emitter_flow_propagate([x[0], x[1], x[2]], [0.0; 3], None);
+                o.unwrap()[k].available().unwrap().gradient.to_vec()
+            }
+            other => panic!("unknown function {other}"),
+        };
+        for (g, w) in got.iter().zip(&want) {
+            assert!(close(*g, *w, 1e-9), "{} k {k}: {g} {w}", c[0]);
+        }
+        rows += 1;
+    }
+    assert!(rows > 0);
+}
