@@ -285,12 +285,29 @@ impl From<Error> for UncertainError {
 }
 
 /// One input in `f64`: name, value, standard deviation and the lower limit of its range.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub(crate) struct Spec {
     pub name: &'static str,
     pub x: f64,
     pub u: f64,
     pub lo: f64,
+}
+
+/// The element `i` of a slice, or the default when `i` is out of range (it never is).
+pub(crate) fn at<V: Copy + Default>(a: &[V], i: usize) -> V {
+    a.get(i).copied().unwrap_or_default()
+}
+
+/// Sets the element `i` of a slice; nothing happens when `i` is out of range (it never is).
+pub(crate) fn put<V>(a: &mut [V], i: usize, v: V) {
+    if let Some(e) = a.get_mut(i) {
+        *e = v;
+    }
+}
+
+/// The entry `(i, j)` of a matrix.
+pub(crate) fn at2<const N: usize>(m: &[[f64; N]; N], i: usize, j: usize) -> f64 {
+    m.get(i).map_or(0.0, |row| at(row, j))
 }
 
 pub(crate) const NO_LIMIT: f64 = f64::NEG_INFINITY;
@@ -318,21 +335,17 @@ pub(crate) fn specs<T: Float, const N: usize>(
     sd: &[T; N],
     lo: [f64; N],
 ) -> Result<[Spec; N], UncertainError> {
-    let mut out = [Spec {
-        name: "",
-        x: 0.0,
-        u: 0.0,
-        lo: 0.0,
-    }; N];
-    for i in 0..N {
-        if !sd[i].is_finite() || sd[i] < T::ZERO {
-            return Err(UncertainError::InvalidStdDev { name: names[i] });
+    let mut out = [Spec::default(); N];
+    let all = out.iter_mut().zip(names).zip(x).zip(sd).zip(lo);
+    for ((((o, name), xv), sv), l) in all {
+        if !sv.is_finite() || *sv < T::ZERO {
+            return Err(UncertainError::InvalidStdDev { name });
         }
-        out[i] = Spec {
-            name: names[i],
-            x: x[i].to_f64(),
-            u: sd[i].to_f64(),
-            lo: lo[i],
+        *o = Spec {
+            name,
+            x: xv.to_f64(),
+            u: sv.to_f64(),
+            lo: l,
         };
     }
     Ok(out)
@@ -345,14 +358,14 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
     let mut r = [[0.0_f64; N]; N];
     let Some(m) = corr else {
         for (i, row) in r.iter_mut().enumerate() {
-            row[i] = 1.0;
+            put(row, i, 1.0);
         }
         return Ok(r);
     };
-    for i in 0..N {
-        for j in 0..N {
-            r[i][j] = m[i][j].to_f64();
-            if !r[i][j].is_finite() {
+    for (rrow, mrow) in r.iter_mut().zip(m) {
+        for (e, v) in rrow.iter_mut().zip(mrow) {
+            *e = v.to_f64();
+            if !e.is_finite() {
                 return Err(UncertainError::InvalidCorrelation {
                     reason: "an entry is not finite",
                 });
@@ -360,13 +373,13 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
         }
     }
     for i in 0..N {
-        if r[i][i] != 1.0 {
+        if (at2(&r, i, i) - 1.0).abs() > 0.0 {
             return Err(UncertainError::InvalidCorrelation {
                 reason: "the diagonal is not 1",
             });
         }
         for j in 0..i {
-            if r[i][j] != r[j][i] {
+            if (at2(&r, i, j) - at2(&r, j, i)).abs() > 0.0 {
                 return Err(UncertainError::InvalidCorrelation {
                     reason: "the matrix is not symmetric",
                 });
@@ -376,9 +389,9 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
     // Cholesky with a tolerance: a pivot below -1e-12 is not positive semidefinite.
     let mut l = [[0.0_f64; N]; N];
     for j in 0..N {
-        let mut d = r[j][j];
+        let mut d = at2(&r, j, j);
         for k in 0..j {
-            d -= l[j][k] * l[j][k];
+            d -= at2(&l, j, k) * at2(&l, j, k);
         }
         if d < -1e-12 {
             return Err(UncertainError::InvalidCorrelation {
@@ -386,14 +399,18 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
             });
         }
         let piv = if d > 1e-12 { root(d) } else { 0.0 };
-        l[j][j] = piv;
+        if let Some(e) = l.get_mut(j).and_then(|row| row.get_mut(j)) {
+            *e = piv;
+        }
         for i in (j + 1)..N {
-            let mut s = r[i][j];
+            let mut s = at2(&r, i, j);
             for k in 0..j {
-                s -= l[i][k] * l[j][k];
+                s -= at2(&l, i, k) * at2(&l, j, k);
             }
             if piv > 0.0 {
-                l[i][j] = s / piv;
+                if let Some(e) = l.get_mut(i).and_then(|row| row.get_mut(j)) {
+                    *e = s / piv;
+                }
             } else if s.abs() > 1e-9 {
                 return Err(UncertainError::InvalidCorrelation {
                     reason: "the matrix is not positive semidefinite",
@@ -406,16 +423,17 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
 
 /// The standard deviation of a difference `a - b` of two inputs.
 pub(crate) fn diff_sd<const N: usize>(s: &[Spec; N], r: &[[f64; N]; N], a: usize, b: usize) -> f64 {
-    let v = s[a].u * s[a].u + s[b].u * s[b].u - 2.0 * r[a][b] * s[a].u * s[b].u;
+    let (ua, ub) = (at(s, a).u, at(s, b).u);
+    let v = ua * ua + ub * ub - 2.0 * at2(r, a, b) * ua * ub;
     if v > 0.0 { root(v) } else { 0.0 }
 }
 
 fn variance<const N: usize>(g: &[f64; N], s: &[Spec; N], r: &[[f64; N]; N]) -> f64 {
     let mut v = 0.0;
-    for i in 0..N {
-        for j in 0..N {
-            if s[i].u > 0.0 && s[j].u > 0.0 {
-                v += g[i] * g[j] * s[i].u * s[j].u * r[i][j];
+    for (i, (gi, si)) in g.iter().zip(s).enumerate() {
+        for (j, (gj, sj)) in g.iter().zip(s).enumerate() {
+            if si.u > 0.0 && sj.u > 0.0 {
+                v += gi * gj * si.u * sj.u * at2(r, i, j);
             }
         }
     }
@@ -438,11 +456,11 @@ pub(crate) fn combine<T: Float, const N: usize>(
     full: bool,
 ) -> Output<Propagated<T, N>> {
     for g in sides {
-        for i in 0..N {
-            if (full || s[i].u > 0.0) && !g[i].is_finite() {
+        for (gi, si) in g.iter().zip(s) {
+            if (full || si.u > 0.0) && !gi.is_finite() {
                 return Output::Unavailable {
                     reason: "the slope is not finite here",
-                    input: s[i].name,
+                    input: si.name,
                 };
             }
         }
@@ -464,7 +482,7 @@ pub(crate) fn combine<T: Float, const N: usize>(
         }
     }
     let mut std = u;
-    let mut grad = sides[best];
+    let mut grad = sides.get(best).copied().unwrap_or([0.0; N]);
     if s.iter().any(|sp| sp.u > 0.0) && sides.len() > 1 {
         if step > 0.01 * u || step.is_nan() {
             return Output::Unavailable {
@@ -543,36 +561,34 @@ pub(crate) fn power_pair<T: Float, const N: usize>(
 ) -> Result<[Output<Propagated<T, N>>; 2], UncertainError> {
     let s = specs(law.names, law.x, law.sd, law.lo)?;
     let r = corr_f64(law.corr)?;
-    let (h, g, q) = (plain[0].to_f64(), plain[1].to_f64(), s[0].x);
+    let [ph, pg] = plain;
+    let (h, g, q) = (ph.to_f64(), pg.to_f64(), at(&s, 0).x);
     let mut gh = [0.0; N];
     let mut gg = [0.0; N];
-    for i in 1..N {
-        gh[i] = h * law.exps[i] / s[i].x;
-        gg[i] = g * law.exps[i] / s[i].x;
+    for (i, (sp, e)) in s.iter().zip(law.exps).enumerate().skip(1) {
+        put(&mut gh, i, h * e / sp.x);
+        put(&mut gg, i, g * e / sp.x);
     }
-    gh[0] = g;
-    gg[0] = if q == 0.0 {
-        f64::NAN
-    } else {
-        (law.exps[0] - 1.0) * g / q
-    };
-    let near = s[0].u > 0.0 && q.abs() <= 2.0 * s[0].u;
+    put(&mut gh, 0, g);
+    let e0 = at(&law.exps, 0);
+    put(&mut gg, 0, if q == 0.0 { f64::NAN } else { (e0 - 1.0) * g / q });
+    let near = at(&s, 0).u > 0.0 && q.abs() <= 2.0 * at(&s, 0).u;
     let out_h = if near {
         let mut other = gh;
         for v in other.iter_mut().skip(1) {
             *v = -*v;
         }
-        combine(plain[0], &s, &r, &[gh, other], 0.0, law.names[0], law.full)
+        combine(ph, &s, &r, &[gh, other], 0.0, at(&law.names, 0), law.full)
     } else {
-        combine(plain[0], &s, &r, &[gh], 0.0, law.names[0], law.full)
+        combine(ph, &s, &r, &[gh], 0.0, at(&law.names, 0), law.full)
     };
     let out_g = if near {
         Output::Unavailable {
             reason: "the slope depends on the direction near q = 0",
-            input: law.names[0],
+            input: at(&law.names, 0),
         }
     } else {
-        combine(plain[1], &s, &r, &[gg], 0.0, law.names[0], law.full)
+        combine(pg, &s, &r, &[gg], 0.0, at(&law.names, 0), law.full)
     };
     pair(out_h, out_g)
 }
@@ -586,8 +602,8 @@ pub(crate) fn power_single<T: Float, const N: usize>(
     let r = corr_f64(law.corr)?;
     let v = plain.to_f64();
     let mut g = [0.0; N];
-    for i in 0..N {
-        g[i] = v * law.exps[i] / s[i].x;
+    for ((gi, e), sp) in g.iter_mut().zip(law.exps).zip(&s) {
+        *gi = v * e / sp.x;
     }
-    single(combine(plain, &s, &r, &[g], 0.0, law.names[0], law.full))
+    single(combine(plain, &s, &r, &[g], 0.0, at(&law.names, 0), law.full))
 }
