@@ -153,11 +153,6 @@ class Specs:
         self.status(where, top, listed, tests)
 
 
-def uncertain_form(name: str, owner: dict[str, pathlib.Path]) -> bool:
-    """Return True when name is the `_u` or `_propagate` form of a function of a spec."""
-    return any(name in (f"{base}_u", f"{base}_propagate") for base in owner)
-
-
 def main() -> int:
     """Check every spec; return the exit code."""
     state = Specs()
@@ -168,7 +163,7 @@ def main() -> int:
     errors += [
         f"src/{m}.rs: pub fn {n} is in no spec"
         for n, m in state.fns.items()
-        if n not in state.owner and not uncertain_form(n, state.owner)
+        if n not in state.owner
     ]
     errors += [
         f"tests/fixtures: function {n} is in no spec"
