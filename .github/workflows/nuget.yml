@@ -1,0 +1,166 @@
+name: NuGet
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_TERM_COLOR: never
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+concurrency:
+  group: nuget-${{ github.ref }}
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            rid: linux-x64
+            file: libricemath_fluid_network_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            rid: linux-arm64
+            file: libricemath_fluid_network_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            rid: osx-x64
+            file: libricemath_fluid_network_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            rid: osx-arm64
+            file: libricemath_fluid_network_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            rid: win-x64
+            file: ricemath_fluid_network_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - run: cargo fetch --locked --target '${{ matrix.target }}'
+      - run: cargo build --offline --locked --release -j 2 --target '${{ matrix.target }}' -p ricemath-fluid-network-capi
+      - name: Stage the library under runtimes
+        run: |
+          mkdir -p 'staged/runtimes/${{ matrix.rid }}/native'
+          cp 'target/${{ matrix.target }}/release/${{ matrix.file }}' 'staged/runtimes/${{ matrix.rid }}/native/'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-native-${{ matrix.rid }}
+          path: staged/
+          if-no-files-found: error
+  package:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nuget-native-*
+          merge-multiple: true
+          path: target/nuget-native
+      - name: Check the library set and the version, then pack
+        run: |
+          test "$(find target/nuget-native/runtimes -type f | wc -l)" -eq 5
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          grep -q "<Version>$version</Version>" csharp/src/RiceMath.FluidNetwork.csproj
+          dotnet pack csharp/src/RiceMath.FluidNetwork.csproj -c Release --configfile csharp/nuget.config -o target/nupkg -warnaserror
+          test -f "target/nupkg/RiceMath.FluidNetwork.$version.nupkg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-package
+          path: target/nupkg/*.nupkg
+          if-no-files-found: error
+  replay:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-package
+          path: target/nupkg
+      - name: Replay from the package, with no library variable and no other package source
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          root=$(pwd)
+          unset RICEMATH_FLUID_NETWORK_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+          dotnet build csharp/tests/RiceMath.FluidNetwork.Tests.csproj -c Release -warnaserror \
+            -p:PackageVersion="$version" -p:RestoreSources="$root/target/nupkg" -p:RestorePackagesPath="$root/target/nuget-packages"
+          dotnet target/csharp/RiceMath.FluidNetwork.Tests/bin/Release/net10.0/RiceMath.FluidNetwork.Tests.dll package
+  publish:
+    needs: [package, replay]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: nuget
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the tag and whether the version already exists
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import tomllib
+          import urllib.error
+          import urllib.request
+          version = tomllib.load(open('Cargo.toml', 'rb'))['package']['version']
+          if os.environ['TAG'] != f'v{version}':
+              raise SystemExit('tag does not match Cargo.toml version')
+          url = 'https://api.nuget.org/v3-flatcontainer/ricemath.fluidnetwork/index.json'
+          try:
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  import json
+                  exists = 'true' if version in json.load(response)['versions'] else 'false'
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+              exists = 'false'
+          if exists == 'true':
+              print(f'Version {version} already exists on NuGet; nothing to publish.')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'exists={exists}\n')
+          PY
+      - name: Require the NuGet API key
+        if: steps.version.outputs.exists == 'false'
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [[ -z "$NUGET_API_KEY" ]]; then
+            echo "::error::NuGet publish requires the secret NUGET_API_KEY in environment nuget"
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.version.outputs.exists == 'false'
+        with:
+          name: nuget-package
+          path: verified-package
+      - name: Push the verified package
+        if: steps.version.outputs.exists == 'false'
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push verified-package/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

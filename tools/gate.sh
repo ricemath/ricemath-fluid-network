@@ -606,6 +606,20 @@ assert meta.find("{*}dependencies") is None or len(list(meta.find("{*}dependenci
 assert any(n.startswith("runtimes/") and "/native/" in n for n in names), "no native library in the package"
 assert any(n.endswith(".xml") and n.startswith("lib/") for n in names), "no XML documentation in the package"
 PY
+python3 -I - <<'PY'
+import re
+text = open(".github/workflows/nuget.yml", encoding="utf-8").read()
+assert "tags: ['v*']" in text and "workflow_dispatch:" in text
+assert text.count("startsWith(github.ref, 'refs/tags/v')") == 1 and "environment: nuget" in text
+assert text.count("dotnet nuget push") == 1
+for line in text.splitlines():
+    if re.match(r"\s*(-\s*)?uses:", line):
+        assert re.search(r"uses: [\w.-]+/[\w./-]+@[0-9a-f]{40} # \S", line), line
+        assert "uses: ricemath/" not in line, line
+for rid in ("linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"):
+    assert f"rid: {rid}" in text, rid
+assert "secrets.NUGET_API_KEY" in text and "already exists on NuGet" in text
+PY
 python3 -I -c 'import shutil; shutil.rmtree("target/csharp", ignore_errors=True)'
 (
   unset RICEMATH_FLUID_NETWORK_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
