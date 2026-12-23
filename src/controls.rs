@@ -2,8 +2,8 @@
 //!
 //! A link is a number into the caller's [`LinkState`] slice. In [`Controls::solve`] link `k`
 //! is pipe `k` for `k < pipes.len()`; later numbers are free for caller-held pumps and
-//! valves (a pump speed for [`pump_gain`](crate::pump_gain), a loss coefficient for
-//! [`minor_loss`](crate::minor_loss)). Node numbers are those of [`crate::model`].
+//! valves (a pump speed for [`pump_gain`], a loss coefficient for
+//! [`minor_loss`]). Node numbers are those of [`crate::model`].
 //!
 //! Source: the control semantics of L. A. Rossman, EPANET 2 Users Manual,
 //! EPA/600/R-00/057, written from memory (`read: none`, no locator). Rules of this crate:

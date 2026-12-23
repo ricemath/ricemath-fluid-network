@@ -45,7 +45,7 @@ use crate::model::{GRAVITY, area};
 ///
 /// # Usage
 ///
-/// For fittings alone; for pipe plus fittings use [`pipe_loss`](crate::pipe_loss).
+/// For fittings alone; for pipe plus fittings use [`pipe_loss`].
 /// `q` in m^3/s (finite, either sign); `diameter` in m (> 0); `k` has no unit (>= 0).
 /// `k` is a loss coefficient, not an equivalent length.
 ///
@@ -66,13 +66,13 @@ use crate::model::{GRAVITY, area};
 ///
 /// # How it fits
 ///
-/// Add it to the pipe loss for the same flow. [`pipe_loss`](crate::pipe_loss) does this for
+/// Add it to the pipe loss for the same flow. [`pipe_loss`] does this for
 /// you when its `minor_loss` field is more than 0. Background: [minor
 /// losses](https://en.wikipedia.org/wiki/Minor_losses_in_pipe_flow).
 ///
 /// # See also
 ///
-/// - [`pipe_loss`](crate::pipe_loss): adds this to a major loss law.
+/// - [`pipe_loss`]: adds this to a major loss law.
 pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     check_positive("diameter", diameter)?;

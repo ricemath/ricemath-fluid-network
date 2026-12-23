@@ -100,10 +100,10 @@ pub enum Law<T> {
 ///
 /// # How it fits
 ///
-/// Pass it to [`gga_solve`](crate::gga_solve) or [`eps_run`](crate::eps_run) as the loss
-/// rule. It calls [`hazen_williams_loss`](crate::hazen_williams_loss),
-/// [`darcy_weisbach_loss`](crate::darcy_weisbach_loss),
-/// [`manning_loss`](crate::manning_loss) and [`minor_loss`](crate::minor_loss). Background:
+/// Pass it to [`gga_solve`] or [`eps_run`] as the loss
+/// rule. It calls [`hazen_williams_loss`],
+/// [`darcy_weisbach_loss`],
+/// [`manning_loss`] and [`minor_loss`]. Background:
 /// [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method).
 ///
 /// # See also
@@ -112,7 +112,7 @@ pub enum Law<T> {
 /// - [`darcy_weisbach_loss`]: Darcy-Weisbach only.
 /// - [`manning_loss`]: Manning only.
 /// - [`minor_loss`]: fitting loss only.
-/// - [`gga_solve`](crate::gga_solve): solves a network with such losses.
+/// - [`gga_solve`]: solves a network with such losses.
 pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], Error> {
     if let Law::DarcyWeisbach { viscosity } = law {
         check_positive("law", viscosity)?;

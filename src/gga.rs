@@ -167,9 +167,9 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 ///
 /// # Usage
 ///
-/// For one steady state; for patterns and tanks over time use [`eps_run`](crate::eps_run).
-/// `net` in m and m^3/s; `loss(k, q)` returns `[h, dh/dq]`, as [`pipe_loss`](crate::pipe_loss) does.
-/// `work` needs [`work_len`](crate::work_len) values; `heads` one per junction, `flows` one per pipe.
+/// For one steady state; for patterns and tanks over time use [`eps_run`].
+/// `net` in m and m^3/s; `loss(k, q)` returns `[h, dh/dq]`, as [`pipe_loss`] does.
+/// `work` needs [`work_len`] values; `heads` one per junction, `flows` one per pipe.
 /// Each junction needs a path through open pipes to a fixed head. Node numbers: junctions first.
 ///
 /// # Errors
@@ -197,16 +197,16 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 ///
 /// # How it fits
 ///
-/// Use [`work_len`](crate::work_len) to size the work buffer and
-/// [`check_slices`](crate::check_slices) to check it. The loss rule is usually
-/// [`pipe_loss`](crate::pipe_loss). For a day of changes, use [`eps_run`](crate::eps_run),
+/// Use [`work_len`] to size the work buffer and
+/// [`check_slices`] to check it. The loss rule is usually
+/// [`pipe_loss`]. For a day of changes, use [`eps_run`],
 /// which calls this function at each step. Background: [Newton's
 /// method](https://en.wikipedia.org/wiki/Newton%27s_method).
 ///
 /// # See also
 ///
-/// - [`eps_run`](crate::eps_run): repeats this solve over time.
-/// - [`pipe_loss`](crate::pipe_loss): the loss of one pipe, for the closure.
+/// - [`eps_run`]: repeats this solve over time.
+/// - [`pipe_loss`]: the loss of one pipe, for the closure.
 /// - [`ldlt_solve`]: the linear solve inside.
 pub fn gga_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
     net: &Network<'_, T>,

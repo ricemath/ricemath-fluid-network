@@ -80,8 +80,8 @@ use crate::model::{GRAVITY, area};
 ///
 /// # How it fits
 ///
-/// Call it before [`darcy_friction_factor`](crate::darcy_friction_factor) to get the number
-/// that the friction factor needs. [`darcy_weisbach_loss`](crate::darcy_weisbach_loss)
+/// Call it before [`darcy_friction_factor`] to get the number
+/// that the friction factor needs. [`darcy_weisbach_loss`]
 /// calls the same formula inside. Background: [Reynolds
 /// number](https://en.wikipedia.org/wiki/Reynolds_number).
 ///
@@ -169,8 +169,8 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
 ///
 /// # How it fits
 ///
-/// Get `re` from [`reynolds`](crate::reynolds), then use the factor in a loss.
-/// [`darcy_weisbach_loss`](crate::darcy_weisbach_loss) does this whole job for you, and it
+/// Get `re` from [`reynolds`], then use the factor in a loss.
+/// [`darcy_weisbach_loss`] does this whole job for you, and it
 /// also gives the slope. Background: [Swamee–Jain
 /// equation](https://en.wikipedia.org/wiki/Swamee%E2%80%93Jain_equation).
 ///
@@ -199,7 +199,7 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 ///
 /// # Usage
 ///
-/// When viscosity matters. No minor loss: for that see [`pipe_loss`](crate::pipe_loss).
+/// When viscosity matters. No minor loss: for that see [`pipe_loss`].
 /// `q` in m^3/s (finite, either sign); `length`, `diameter` in m (> 0); `viscosity` in m^2/s (> 0).
 /// `roughness` is absolute, in m (>= 0): not relative, not in mm.
 ///
@@ -220,17 +220,17 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 ///
 /// # How it fits
 ///
-/// It is the Darcy-Weisbach choice of [`pipe_loss`](crate::pipe_loss). For a simple rule
-/// with a C number, use [`hazen_williams_loss`](crate::hazen_williams_loss).
-/// [`reynolds`](crate::reynolds) and
-/// [`darcy_friction_factor`](crate::darcy_friction_factor) show the steps inside.
+/// It is the Darcy-Weisbach choice of [`pipe_loss`]. For a simple rule
+/// with a C number, use [`hazen_williams_loss`].
+/// [`reynolds`] and
+/// [`darcy_friction_factor`] show the steps inside.
 /// Background: [Darcy–Weisbach
 /// equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation).
 ///
 /// # See also
 ///
-/// - [`hazen_williams_loss`](crate::hazen_williams_loss): empirical law with a C value.
-/// - [`manning_loss`](crate::manning_loss): law with a Manning n.
+/// - [`hazen_williams_loss`]: empirical law with a C value.
+/// - [`manning_loss`]: law with a Manning n.
 /// - [`darcy_friction_factor`]: the factor alone.
 pub fn darcy_weisbach_loss<T: Float>(
     q: T,

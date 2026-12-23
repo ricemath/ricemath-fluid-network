@@ -125,7 +125,7 @@ pub(crate) fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 ///
 /// # How it fits
 ///
-/// Use it with [`tank_volume`](crate::tank_volume) and [`tank_step`](crate::tank_step).
+/// Use it with [`tank_volume`] and [`tank_step`].
 /// Both use the same area. Background: [cylinder](https://en.wikipedia.org/wiki/Cylinder).
 ///
 /// # See also
@@ -171,8 +171,8 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 ///
 /// # How it fits
 ///
-/// It uses [`tank_area`](crate::tank_area). To move a tank forward in time, use
-/// [`tank_step`](crate::tank_step).
+/// It uses [`tank_area`]. To move a tank forward in time, use
+/// [`tank_step`].
 ///
 /// # See also
 ///
@@ -225,8 +225,8 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 ///
 /// # How it fits
 ///
-/// [`eps_run`](crate::eps_run) calls this rule at each time step. The inflow usually comes
-/// from the flows of [`gga_solve`](crate::gga_solve). Background: [Euler
+/// [`eps_run`] calls this rule at each time step. The inflow usually comes
+/// from the flows of [`gga_solve`]. Background: [Euler
 /// method](https://en.wikipedia.org/wiki/Euler_method).
 ///
 /// # See also
@@ -277,8 +277,8 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
 ///
 /// # How it fits
 ///
-/// [`eps_run`](crate::eps_run) uses it to set the demand at each time step. Use the result
-/// with [`pressure_demand`](crate::pressure_demand) or as a plain demand scale.
+/// [`eps_run`] uses it to set the demand at each time step. Use the result
+/// with [`pressure_demand`] or as a plain demand scale.
 ///
 /// # See also
 ///

@@ -48,9 +48,9 @@ use crate::model::area;
 ///
 /// # Usage
 ///
-/// For a Manning n; with viscosity use [`darcy_weisbach_loss`](crate::darcy_weisbach_loss).
+/// For a Manning n; with viscosity use [`darcy_weisbach_loss`].
 /// `q` in m^3/s (finite, either sign); `length`, `diameter` in m and `n` in s/m^(1/3): > 0.
-/// Do not pass a Hazen-Williams C as `n`. No minor loss: see [`pipe_loss`](crate::pipe_loss).
+/// Do not pass a Hazen-Williams C as `n`. No minor loss: see [`pipe_loss`].
 ///
 /// # Errors
 ///
@@ -69,17 +69,17 @@ use crate::model::area;
 ///
 /// # How it fits
 ///
-/// It is the Manning choice of [`pipe_loss`](crate::pipe_loss). Use
-/// [`hazen_williams_loss`](crate::hazen_williams_loss) or
-/// [`darcy_weisbach_loss`](crate::darcy_weisbach_loss) if you have a C number or a wall
+/// It is the Manning choice of [`pipe_loss`]. Use
+/// [`hazen_williams_loss`] or
+/// [`darcy_weisbach_loss`] if you have a C number or a wall
 /// roughness in m instead. Background: [Manning
 /// formula](https://en.wikipedia.org/wiki/Manning_formula).
 ///
 /// # See also
 ///
-/// - [`hazen_williams_loss`](crate::hazen_williams_loss): C value law.
-/// - [`darcy_weisbach_loss`](crate::darcy_weisbach_loss): viscosity-based law.
-/// - [`pipe_loss`](crate::pipe_loss): any law plus minor loss.
+/// - [`hazen_williams_loss`]: C value law.
+/// - [`darcy_weisbach_loss`]: viscosity-based law.
+/// - [`pipe_loss`]: any law plus minor loss.
 pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     check_positive("length", length)?;

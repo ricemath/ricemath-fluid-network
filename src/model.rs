@@ -335,7 +335,7 @@ pub struct Stats<T> {
 ///
 /// # How it fits
 ///
-/// Call it before [`gga_solve`](crate::gga_solve). [`check_slices`](crate::check_slices)
+/// Call it before [`gga_solve`]. [`check_slices`]
 /// then checks that your buffers are big enough.
 ///
 /// # See also
@@ -383,8 +383,8 @@ pub fn work_len(junctions: usize, pipes: usize) -> usize {
 ///
 /// # How it fits
 ///
-/// Use [`work_len`](crate::work_len) to get the size of `work`. Call this check before
-/// [`gga_solve`](crate::gga_solve) or [`eps_run`](crate::eps_run).
+/// Use [`work_len`] to get the size of `work`. Call this check before
+/// [`gga_solve`] or [`eps_run`].
 ///
 /// # See also
 ///

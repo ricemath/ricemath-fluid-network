@@ -36,7 +36,7 @@ fn set<T: Float>(a: &mut [T], i: usize, v: T) {
 ///
 /// # Usage
 ///
-/// For a small dense system; for a pipe network use [`gga_solve`](crate::gga_solve).
+/// For a small dense system; for a pipe network use [`gga_solve`].
 /// `a` is symmetric positive definite, row-major, at least `n * n` values, `n = b.len()`.
 /// No units. Both slices are overwritten: do not reuse `a` as the matrix after the call.
 ///
@@ -58,7 +58,7 @@ fn set<T: Float>(a: &mut [T], i: usize, v: T) {
 ///
 /// # See also
 ///
-/// - [`gga_solve`](crate::gga_solve): builds and solves the head equations.
+/// - [`gga_solve`]: builds and solves the head equations.
 pub fn ldlt_solve<T: Float>(a: &mut [T], b: &mut [T]) -> Result<(), Error> {
     let n = b.len();
     if a.len() < n * n {

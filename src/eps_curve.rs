@@ -24,21 +24,21 @@ fn check_curves<T: Float>(tanks: &[Tank<T>], curves: &[&[[T; 2]]]) -> Result<(),
     }
 }
 
-/// [`eps_run`](crate::eps_run) with variable-area tanks and the explicit Euler level step.
+/// [`eps_run`] with variable-area tanks and the explicit Euler level step.
 ///
 /// # Usage
 ///
 /// `curves` has one `(level m, volume m^3)` slice per tank, in tank order; an empty slice
 /// means the cylindrical tank. A curve has at least two points, finite, not negative,
 /// strictly increasing, and covers `[min_level, max_level]`. The model, buffers, results
-/// and units are those of [`eps_run`](crate::eps_run). Source of the method: the extended
+/// and units are those of [`eps_run`]. Source of the method: the extended
 /// period simulation of the EPANET 2 Users Manual (Rossman 2000), written from memory; no
 /// source text was read.
 ///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] `curves`, checked first, and the errors of
-/// [`eps_run`](crate::eps_run).
+/// [`eps_run`].
 ///
 /// # Examples
 ///
@@ -66,7 +66,7 @@ fn check_curves<T: Float>(tanks: &[Tank<T>], curves: &[&[[T; 2]]]) -> Result<(),
 ///
 /// # See also
 ///
-/// [`eps_run_curve_trap`], [`eps_run`](crate::eps_run).
+/// [`eps_run_curve_trap`], [`eps_run`].
 pub fn eps_run_curve_euler<T: Float>(
     model: &EpsModel<'_, T>,
     curves: &[&[[T; 2]]],
@@ -85,7 +85,7 @@ pub fn eps_run_curve_euler<T: Float>(
 /// Each step solves the network at the start levels, predicts the end levels by explicit
 /// Euler, solves again at these levels with the same demands, and moves each tank by the
 /// mean of the two inflows. The results hold the heads and flows of the first solve.
-/// `buffers.work` needs [`work_len`](crate::work_len)`(nj, np) + nj + np` values. Source
+/// `buffers.work` needs [`work_len`]`(nj, np) + nj + np` values. Source
 /// of the method: the explicit trapezoidal (Heun) rule; no source text was read.
 ///
 /// # Errors

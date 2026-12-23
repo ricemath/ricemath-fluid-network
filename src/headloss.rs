@@ -77,7 +77,7 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
 /// # How it fits
 ///
 /// Call it once for a pipe, then reuse `r` at many flows. For the loss and slope at one
-/// flow, use [`hazen_williams_loss`](crate::hazen_williams_loss) instead. Background:
+/// flow, use [`hazen_williams_loss`] instead. Background:
 /// [Hazen–Williams
 /// equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation).
 ///
@@ -103,9 +103,9 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 ///
 /// # Usage
 ///
-/// For a C value; with viscosity use [`darcy_weisbach_loss`](crate::darcy_weisbach_loss).
+/// For a C value; with viscosity use [`darcy_weisbach_loss`].
 /// `q` in m^3/s (finite, either sign); `length`, `diameter` in m and `c`: finite and > 0.
-/// No minor loss: see [`pipe_loss`](crate::pipe_loss). Do not pass a diameter in mm.
+/// No minor loss: see [`pipe_loss`]. Do not pass a diameter in mm.
 /// In `f32`, use this function, not `r |q|^n`: `r` can overflow for a very small pipe.
 ///
 /// # Errors
@@ -128,18 +128,18 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 ///
 /// # How it fits
 ///
-/// It is the Hazen-Williams choice of [`pipe_loss`](crate::pipe_loss), which a network
-/// solve such as [`gga_solve`](crate::gga_solve) calls. For pipes with a known wall
-/// roughness in m, use [`darcy_weisbach_loss`](crate::darcy_weisbach_loss); for a Manning
-/// number, use [`manning_loss`](crate::manning_loss). Background: [Hazen–Williams
+/// It is the Hazen-Williams choice of [`pipe_loss`], which a network
+/// solve such as [`gga_solve`] calls. For pipes with a known wall
+/// roughness in m, use [`darcy_weisbach_loss`]; for a Manning
+/// number, use [`manning_loss`]. Background: [Hazen–Williams
 /// equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation).
 ///
 /// # See also
 ///
 /// - [`hazen_williams_resistance`]: the factor `r` alone.
-/// - [`darcy_weisbach_loss`](crate::darcy_weisbach_loss): viscosity-based law.
-/// - [`manning_loss`](crate::manning_loss): Manning n law.
-/// - [`pipe_loss`](crate::pipe_loss): any law plus minor loss.
+/// - [`darcy_weisbach_loss`]: viscosity-based law.
+/// - [`manning_loss`]: Manning n law.
+/// - [`pipe_loss`]: any law plus minor loss.
 pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     let b = base(length, diameter, c)?;
