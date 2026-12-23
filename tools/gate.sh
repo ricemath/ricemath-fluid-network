@@ -562,6 +562,13 @@ jar --create --file target/java/ricemath-fluid-network.jar -C target/java/classe
 )
 test -z "$(find target/java/tmp -mindepth 1 -print -quit)" || fail "Java extracted library was not cleaned up"
 
+step "C#: dotnet build (no package source), dotnet format, tests over the C library"
+require_tool dotnet
+python3 -I -c 'import shutil; shutil.rmtree("target/csharp", ignore_errors=True)'
+dotnet build csharp/tests/RiceMath.FluidNetwork.Tests.csproj -c Release --configfile csharp/nuget.config -warnaserror
+dotnet format csharp/tests/RiceMath.FluidNetwork.Tests.csproj --verify-no-changes --no-restore
+RICEMATH_FLUID_NETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" dotnet target/csharp/RiceMath.FluidNetwork.Tests/bin/Release/net10.0/RiceMath.FluidNetwork.Tests.dll
+
 
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort; }
 
