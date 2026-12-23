@@ -3,7 +3,7 @@
 use super::{Float, emitter_flow, pressure_demand};
 
 use crate::uncertain::{Measured, NO_LIMIT, Output, Propagated, Uncertain, UncertainError};
-use crate::uncertain::{add, at, combine, corr_f64, diff_sd, mul, pair, pair_u, put, specs};
+use crate::uncertain::{at, combine, corr_f64, diff_sd, mul, pair, pair_u, put, specs};
 
 const EMITTER_NAMES: [&str; 3] = ["coefficient", "exponent", "pressure"];
 const DEMAND_NAMES: [&str; 5] = ["required", "p_min", "p_required", "pressure", "exponent"];
@@ -171,10 +171,16 @@ fn demand_mid(r: f64, g: f64, pmin: f64, pre: f64, p: f64) -> ([f64; 2], [[f64; 
         *a = mul(mul(g, r), mul(t, *dxz));
         *b = mul(mul(g * (g - 1.0), r), mul(t2, *dxz)) / w + mul(mul(g, r), mul(t, *dwz));
     }
-    add(&mut gq, 0, <f64 as Float>::powf(x, g));
-    add(&mut gq, 4, mul(q, lx));
-    add(&mut gs, 0, mul(g, t) / w);
-    add(&mut gs, 4, mul(mul(r, t) / w, 1.0 + g * lx));
+    let bumps = [
+        (0, <f64 as Float>::powf(x, g), mul(g, t) / w),
+        (4, mul(q, lx), mul(mul(r, t) / w, 1.0 + g * lx)),
+    ];
+    for (z, bq, bs) in bumps {
+        if let (Some(a), Some(b)) = (gq.get_mut(z), gs.get_mut(z)) {
+            *a += bq;
+            *b += bs;
+        }
+    }
     ([q, s], [gq, gs])
 }
 

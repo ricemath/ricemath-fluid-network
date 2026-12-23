@@ -30,16 +30,6 @@ impl Fd {
     }
 }
 
-fn laminar(re: f64) -> Fd {
-    Fd {
-        f: 64.0 / re,
-        re: -64.0 / (re * re),
-        rel: 0.0,
-        rere: 128.0 / (re * re * re),
-        rerel: 0.0,
-    }
-}
-
 fn swamee(re: f64, rel: f64) -> Fd {
     let n1 = 2.583 * <f64 as Float>::powf(re, -1.9);
     let y = rel / 3.7 + 5.74 * <f64 as Float>::powf(re, -0.9);
@@ -144,7 +134,14 @@ fn secant(re: f64, rel: f64) -> Option<Fd> {
 /// The region `kind` (0 laminar, 1 transition, 2 turbulent) of the scheme at `re`.
 fn side(cw: bool, kind: usize, re: f64, rel: f64) -> Option<Fd> {
     match (kind, cw) {
-        (0, _) => laminar(re).finite(),
+        (0, _) => Fd {
+            f: 64.0 / re,
+            re: -64.0 / (re * re),
+            rel: 0.0,
+            rere: 128.0 / (re * re * re),
+            rerel: 0.0,
+        }
+        .finite(),
         (1, false) => hermite(re, rel).finite(),
         (1, true) => secant(re, rel),
         (_, false) => swamee(re, rel).finite(),

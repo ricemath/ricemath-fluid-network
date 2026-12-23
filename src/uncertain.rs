@@ -305,13 +305,6 @@ pub(crate) fn put<V>(a: &mut [V], i: usize, v: V) {
     }
 }
 
-/// Adds to the element `i` of a slice.
-pub(crate) fn add(a: &mut [f64], i: usize, v: f64) {
-    if let Some(e) = a.get_mut(i) {
-        *e += v;
-    }
-}
-
 /// The entry `(i, j)` of a matrix.
 pub(crate) fn at2<const N: usize>(m: &[[f64; N]; N], i: usize, j: usize) -> f64 {
     m.get(i).map_or(0.0, |row| at(row, j))
