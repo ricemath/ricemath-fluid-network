@@ -279,3 +279,6 @@ pub fn pump_flow_at_head<T: Float>(curve: [T; 3], speed: T, head: T) -> Result<[
     let slope = -(q / (exponent * d));
     values([q, slope])
 }
+
+mod uncertain_u;
+pub use self::uncertain_u::*;

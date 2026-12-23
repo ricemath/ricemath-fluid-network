@@ -86,3 +86,6 @@ pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error> {
     let g = k * v.abs() / (gravity * a);
     values([h, g])
 }
+
+mod uncertain_u;
+pub use self::uncertain_u::*;

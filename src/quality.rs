@@ -316,3 +316,6 @@ pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
     }
     draw(volumes.iter().rev().zip(concs.iter().rev()), out_volume)
 }
+
+mod uncertain_u;
+pub use self::uncertain_u::*;
