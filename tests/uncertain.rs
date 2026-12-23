@@ -1,5 +1,5 @@
 //! Tests of the uncertain forms (`_u`, `_propagate`) of demand, manning, headloss and
-//! law_variants: bits of the value, exact inputs, gradients against a central difference of the
+//! `law_variants`: bits of the value, exact inputs, gradients against a central difference of the
 //! plain function, warnings, jumps, errors and the correlation matrix.
 
 use ricemath_fluid_network::law_variants::{
@@ -31,24 +31,19 @@ fn close(a: f64, b: f64, tol: f64) -> bool {
     (a - b).abs() <= tol * a.abs().max(b.abs()).max(1e-300)
 }
 
-fn check_grads<const N: usize>(
-    f: &dyn Fn(&[f64; N]) -> [f64; 2],
-    prop: &dyn Fn(&[f64; N], &[f64; N]) -> [Output<ricemath_fluid_network::Propagated<f64, N>>; 2],
-    x: [f64; N],
-) {
+type Prop<const N: usize> =
+    dyn Fn(&[f64; N], &[f64; N]) -> [Output<ricemath_fluid_network::Propagated<f64, N>>; 2];
+
+fn check_grads<const N: usize>(f: &dyn Fn(&[f64; N]) -> [f64; 2], prop: &Prop<N>, x: [f64; N]) {
     let out = prop(&x, &[0.0; N]);
     let plain = f(&x);
-    for k in 0..2 {
-        let p = out[k].available().unwrap();
-        assert_eq!(p.value.to_bits(), plain[k].to_bits());
+    for (k, (o, pl)) in out.iter().zip(plain).enumerate() {
+        let p = o.available().unwrap();
+        assert_eq!(p.value.to_bits(), pl.to_bits());
         assert_eq!(p.std_dev, 0.0);
-        for i in 0..N {
+        for (i, gi) in p.gradient.iter().enumerate() {
             let want = central(f, x, i, k);
-            assert!(
-                close(p.gradient[i], want, 1e-5),
-                "k {k} i {i}: {} {want}",
-                p.gradient[i]
-            );
+            assert!(close(*gi, want, 1e-5), "k {k} i {i}: {gi} {want}");
         }
     }
 }
@@ -84,12 +79,8 @@ fn gradients_match_central_differences() {
     }
     let r = hazen_williams_resistance_propagate([500.0, 0.15, 100.0], [0.0; 3], None).unwrap();
     let f = |x: &[f64; 3]| [hazen_williams_resistance(x[0], x[1], x[2]).unwrap(), 0.0];
-    for i in 0..3 {
-        assert!(close(
-            r.gradient[i],
-            central(&f, [500.0, 0.15, 100.0], i, 0),
-            1e-5
-        ));
+    for (i, gi) in r.gradient.iter().enumerate() {
+        assert!(close(*gi, central(&f, [500.0, 0.15, 100.0], i, 0), 1e-5));
     }
 }
 
