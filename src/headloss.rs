@@ -46,7 +46,8 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
     Ok(T::from_f64(HW_K_SI) * c * area(diameter) * r)
 }
 
-/// In plain words: Gives one number that describes how much a pipe resists the flow. You need it when you want to write the loss as a simple power of the flow.
+/// In plain words: Gives one number that describes how much a pipe resists the flow. You
+/// need it when you want to write the loss as a simple power of the flow.
 ///
 /// The Hazen-Williams resistance `r` of a pipe: `h = r |Q|^n` with `n = 1 / 0.54`.
 ///
@@ -89,7 +90,9 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
     Ok(r)
 }
 
-/// In plain words: Tells you how much head the water loses in a pipe at a given flow, when you know the roughness number C of the pipe. Use it for clean water in pipes with a known C value.
+/// In plain words: Tells you how much head the water loses in a pipe at a given flow, when
+/// you know the roughness number C of the pipe. Use it for clean water in pipes with a
+/// known C value.
 ///
 /// The Hazen-Williams head loss `h` of a flow `q` and its derivative: `[h, dh/dq]`.
 ///

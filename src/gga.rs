@@ -155,7 +155,9 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
     Ok(())
 }
 
-/// In plain words: Finds the head at each junction and the flow in each pipe of a network, for one moment in time. Use it to see how water spreads in a network when the demands are known.
+/// In plain words: Finds the head at each junction and the flow in each pipe of a network,
+/// for one moment in time. Use it to see how water spreads in a network when the demands
+/// are known.
 ///
 /// Solves `h_k(q_k) = H_start - H_end` and junction continuity by `A H = F`.
 ///

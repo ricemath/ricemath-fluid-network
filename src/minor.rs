@@ -34,7 +34,8 @@ use crate::error::{Error, check_finite, check_non_negative, check_positive, valu
 use crate::float::Float;
 use crate::model::{GRAVITY, area};
 
-/// In plain words: Tells you how much head the water loses in a fitting, such as a bend or a valve. Use it for the fitting alone.
+/// In plain words: Tells you how much head the water loses in a fitting, such as a bend or
+/// a valve. Use it for the fitting alone.
 ///
 /// The minor loss of a fitting and its flow derivative: `[h, dh/dq]`.
 ///

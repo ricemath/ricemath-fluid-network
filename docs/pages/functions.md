@@ -4,25 +4,66 @@
 
 ## In plain words
 
-This library calculates how water moves in a network of pipes. Think of the water pipes of a town, a factory or a building. The library tells you how much water flows in each pipe. It also tells you how much pressure is left at each tap. Engineers use it to check a pipe plan before they build it. Developers use it to put these calculations in their own programs. For example, you give it a pipe that is 100 m long and 0.2 m wide, and a flow of 0.05 m^3/s. It tells you how much pressure the water loses in that pipe.
+This library calculates how <abbr title="a liquid such as water, which flows and takes the shape of its container">fluid</abbr> moves in a network of pipes. It tells you the flow in each pipe and the pressure at each tap.
+
+**What you can do with it:**
+- Find the head loss of one pipe: [hazen_williams_loss](#hazen_williams_loss), [darcy_weisbach_loss](#darcy_weisbach_loss) or [manning_loss](#manning_loss).
+- Check if a flow is smooth or turbulent with [reynolds](#reynolds).
+- Add the loss of a bend or a valve with [minor_loss](#minor_loss).
+- Describe a pump with [pump_curve_one_point](#pump_curve_one_point) and use it with [pump_gain](#pump_gain).
+- Find the flows and heads of a whole network with [gga_solve](#gga_solve).
+- Run a network over a day, with tanks that fill and empty, with [eps_run](#eps_run).
+- Load a network from a text file with [inp_read](#inp_read).
+
+**Who uses it:**
+- Water engineers, to check a pipe plan before it is built.
+- Building designers, to size the pipes and the pump of a building.
+- Software developers, to put these calculations in their own programs.
+- Students, to learn how a water network behaves.
+
+**Main topics:**
+- [Hydraulic head](https://en.wikipedia.org/wiki/Hydraulic_head): the energy of the water, written as a height in m.
+- [Water distribution system](https://en.wikipedia.org/wiki/Water_distribution_system): the pipes, pumps and tanks that bring water to the taps.
+- [Reynolds number](https://en.wikipedia.org/wiki/Reynolds_number): a number that tells if the flow is smooth or turbulent.
+- [Darcy–Weisbach equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation): the physics formula for friction loss in a pipe.
+- [Hazen–Williams equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation): a simple rule for the friction loss of water.
+- [Centrifugal pump](https://en.wikipedia.org/wiki/Centrifugal_pump): the machine that adds head to the water.
+- [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method): the way the solver improves its guess in each round.
+
+**Example:** a pipe that is 100 m long and 0.2 m wide, with a flow of 0.05 m^3/s, loses a part of its <abbr title="the energy of the water, written as a height of water in m">head</abbr> to friction. Call [darcy_weisbach_loss](#darcy_weisbach_loss) to get that loss in m.
+
+![The map of the function groups: losses, pumps, demand and tanks feed gga_solve, and eps_run calls it for each time step.](../images/pipe-network-map.svg)
 
 ## Words to know
 
-- **Head:** the energy of the water, written as a height of water in m.
+- **[Head](https://en.wikipedia.org/wiki/Hydraulic_head):** the energy of the water, written as a height of water in m.
 - **Head loss:** the head that the water loses by friction in a pipe or a fitting.
-- **Pressure head:** the water pressure, written as a height of water in m.
-- **Flow:** the volume of water that passes a point each second, in m^3/s.
+- **[Pressure head](https://en.wikipedia.org/wiki/Hydraulic_head):** the water pressure, written as a height of water in m.
+- **[Flow](https://en.wikipedia.org/wiki/Volumetric_flow_rate):** the volume of water that passes a point each second, in m^3/s.
 - **Junction:** a point where pipes meet and where water can leave the network.
 - **Fixed-head node:** a point with a known head, such as a lake or a big tank.
 - **Demand:** the flow that leaves the network at a junction.
-- **Roughness:** how rough the wall of a pipe is. A rough wall gives more friction.
-- **Reynolds number:** a number with no unit. It tells if the flow is smooth or turbulent.
-- **Turbulent:** a flow that swirls and mixes. It is not a smooth flow.
-- **Viscosity:** how thick a liquid is. Honey has a high viscosity.
-- **Minor loss:** the head loss in a bend, a valve or another fitting.
-- **Pump curve:** the head that a pump adds at each flow.
+- **[Roughness](https://en.wikipedia.org/wiki/Surface_roughness):** how rough the wall of a pipe is. A rough wall gives more friction.
+- **[Reynolds number](https://en.wikipedia.org/wiki/Reynolds_number):** a number with no unit. It tells if the flow is smooth or turbulent.
+- **[Turbulent](https://en.wikipedia.org/wiki/Turbulence):** a flow that swirls and mixes. It is not a smooth flow.
+- **[Viscosity](https://en.wikipedia.org/wiki/Viscosity):** how thick a liquid is. Honey has a high viscosity.
+- **[Minor loss](https://en.wikipedia.org/wiki/Minor_losses_in_pipe_flow):** the head loss in a bend, a valve or another fitting.
+- **[Pump curve](https://en.wikipedia.org/wiki/Centrifugal_pump):** the head that a pump adds at each flow.
 - **Pattern:** a list of numbers that repeats and scales the demand over time.
-- **Slope:** how fast a result changes when the input changes. Solvers use it to improve their guess.
+- **[Slope](https://en.wikipedia.org/wiki/Derivative):** how fast a result changes when the input changes. Solvers use it to improve their guess.
+- **[Laminar](https://en.wikipedia.org/wiki/Laminar_flow):** a smooth flow, in layers.
+
+## How the parts fit together
+
+- **Pipe losses** give the head loss of one pipe. [pipe_loss](#pipe_loss) picks one of [hazen_williams_loss](#hazen_williams_loss), [darcy_weisbach_loss](#darcy_weisbach_loss) or [manning_loss](#manning_loss), and adds [minor_loss](#minor_loss).
+- **Pumps and demand** give head gain ([pump_gain](#pump_gain)) and flow out of a node ([emitter_flow](#emitter_flow), [pressure_demand](#pressure_demand)).
+- **Tanks and patterns** give the tank level ([tank_step](#tank_step)) and the demand multiplier ([pattern_factor](#pattern_factor)).
+- **Network solves** use all of these: [gga_solve](#gga_solve) for one moment, [eps_run](#eps_run) for many steps.
+- **Reading a file** comes first: [inp_counts](#inp_counts), then [inp_read](#inp_read), then [flow_unit_factor](#flow_unit_factor).
+- The usual order: read the file, size the buffers with [work_len](#work_len), check them with [check_slices](#check_slices), then solve.
+- Use [darcy_weisbach_loss](#darcy_weisbach_loss) instead of [hazen_williams_loss](#hazen_williams_loss) when you know the wall roughness in m or when the water is not cold.
+
+![A curve of head loss against flow, with a dashed line for the slope. The solver uses the loss and the slope in each round. Illustration, not to scale.](../images/head-loss-curve.svg)
 
 ## Pipe losses
 

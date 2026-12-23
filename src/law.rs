@@ -61,7 +61,8 @@ pub enum Law<T> {
     ChezyManning,
 }
 
-/// In plain words: Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
+/// In plain words: Tells you the total head loss of one pipe, with its fittings, by the law
+/// that you choose. Use it as the loss rule of a network solve.
 ///
 /// The pipe's major and minor head losses and their derivative: `[h, dh/dq]`.
 ///

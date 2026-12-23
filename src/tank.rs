@@ -92,7 +92,8 @@ pub(crate) fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
     }
 }
 
-/// In plain words: Tells you the floor area of a round tank. You need it to turn a flow into a change of level.
+/// In plain words: Tells you the floor area of a round tank. You need it to turn a flow
+/// into a change of level.
 ///
 /// The horizontal area of a cylindrical tank, `pi d^2 / 4` (m^2).
 ///
@@ -183,7 +184,8 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
     Ok(volume)
 }
 
-/// In plain words: Tells you the new water level of a tank after some time at a given inflow. Use it to move a tank forward in time.
+/// In plain words: Tells you the new water level of a tank after some time at a given
+/// inflow. Use it to move a tank forward in time.
 ///
 /// One explicit step of the tank level: `level + inflow * dt / A`, then clamped to
 /// `[min_level, max_level]`.
@@ -240,7 +242,8 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
     Ok(clamped)
 }
 
-/// In plain words: Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can give a high value in the morning and a low value at night.
+/// In plain words: Tells you the demand multiplier for a time, from a pattern that repeats.
+/// For example, it can give a high value in the morning and a low value at night.
 ///
 /// The demand multiplier at `time`: `factors[floor(time / step) mod len]`.
 ///

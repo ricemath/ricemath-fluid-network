@@ -38,7 +38,8 @@
 use crate::error::{Error, check_finite, check_non_negative, check_positive, invalid, values};
 use crate::float::Float;
 
-/// In plain words: Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given pressure. The flow grows with the pressure and has no upper limit.
+/// In plain words: Tells you how much water leaves through an emitter, such as a nozzle or
+/// a leak, at a given pressure. The flow grows with the pressure and has no upper limit.
 ///
 /// The flow of an emitter and its derivative by the pressure head: `[q, dq/dp]`.
 ///
@@ -89,7 +90,9 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
     values([coefficient * (t * pressure), exponent * coefficient * t])
 }
 
-/// In plain words: Tells you how much water a node can give when the pressure is low. The node gives nothing at or below a minimum pressure. It gives the full demand at or above a required pressure.
+/// In plain words: Tells you how much water a node can give when the pressure is low. The
+/// node gives nothing at or below a minimum pressure. It gives the full demand at or above
+/// a required pressure.
 ///
 /// The pressure-driven demand of a junction and its derivative: `[q, dq/dp]`.
 ///

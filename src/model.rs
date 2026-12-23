@@ -313,7 +313,8 @@ pub struct Stats<T> {
     pub change: T,
 }
 
-/// In plain words: Tells you how many values the work buffer of a network solve must hold. Use it before you call `gga_solve`.
+/// In plain words: Tells you how many values the work buffer of a network solve must hold.
+/// Use it before you call `gga_solve`.
 ///
 /// The length of the `work` slice that a solve of a network with `junctions` junctions and
 /// `pipes` pipes needs: `junctions * (junctions + 1) + 2 * pipes`.
@@ -345,7 +346,8 @@ pub fn work_len(junctions: usize, pipes: usize) -> usize {
     junctions * (junctions + 1) + 2 * pipes
 }
 
-/// In plain words: Checks that your buffers have the right sizes for a network solve. Use it to find a size mistake before you start the solve.
+/// In plain words: Checks that your buffers have the right sizes for a network solve. Use
+/// it to find a size mistake before you start the solve.
 ///
 /// Checks the caller slices of a solve: `work.len() >= work_len(..)` (name `work`),
 /// `heads.len() == junctions` (`heads`), `flows.len() == pipes` (`flows`).

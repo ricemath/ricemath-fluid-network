@@ -51,7 +51,8 @@ use crate::error::{Error, check_finite, check_non_negative, check_positive, inva
 use crate::float::Float;
 use crate::model::{GRAVITY, area};
 
-/// In plain words: Tells you if the flow in a full pipe is smooth or turbulent. A small value means smooth flow. A large value means turbulent flow.
+/// In plain words: Tells you if the flow in a full pipe is smooth or turbulent. A small
+/// value means smooth flow. A large value means turbulent flow.
 ///
 /// The Reynolds number `Re = (|q| / A) d / viscosity`, with `A = pi d^2 / 4`.
 ///
@@ -139,7 +140,8 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
     (f, s)
 }
 
-/// In plain words: Tells you how much the pipe wall resists the flow. You need it when you want the friction factor alone, before you compute a loss.
+/// In plain words: Tells you how much the pipe wall resists the flow. You need it when you
+/// want the friction factor alone, before you compute a loss.
 ///
 /// The Darcy friction factor: `64/Re` through 2000, Swamee-Jain from 4000,
 /// and the cubic Hermite transition defined in the module documentation between them.
@@ -184,7 +186,9 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
     Ok(f)
 }
 
-/// In plain words: Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. Use it when the water is not cold clean water, or when the flow is very slow.
+/// In plain words: Tells you how much head the water loses in a pipe, when you know the
+/// wall roughness in m and the viscosity of the water. Use it when the water is not cold
+/// clean water, or when the flow is very slow.
 ///
 /// The Darcy-Weisbach head loss and derivative `[h, dh/dq]` in SI units.
 ///

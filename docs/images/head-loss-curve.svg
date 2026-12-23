@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="280" viewBox="0 0 480 280">
+<title>Head loss grows faster than the flow</title>
+<desc>A curve of head loss against flow. The curve starts at zero and bends upward. A dashed line shows the slope at one point.</desc>
+<g font-family="sans-serif" font-size="14" fill="none" stroke="#3a7ca5" stroke-width="2">
+<path d="M50 240 L450 240 M50 240 L50 20"/>
+<path d="M50 240 Q250 225 440 40" stroke-width="3"/>
+<path d="M230 195 L380 100" stroke-dasharray="6 4"/>
+<g fill="#3a7ca5" stroke="none">
+<text x="360" y="262">flow q</text><text x="58" y="30">head loss h</text>
+<text x="250" y="150">slope dh/dq</text>
+<text x="50" y="275">Illustration, not to scale.</text>
+</g></g></svg>

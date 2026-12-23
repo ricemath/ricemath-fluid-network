@@ -182,7 +182,8 @@ fn check_lengths<T: Float>(
     }
 }
 
-/// In plain words: Runs a network through time and gives the heads, flows and tank levels at each step. Use it to see a day of changing demand and of tank filling.
+/// In plain words: Runs a network through time and gives the heads, flows and tank levels
+/// at each step. Use it to see a day of changing demand and of tank filling.
 ///
 /// Runs the network over `model.steps` fixed hydraulic steps of length `dt`.
 ///

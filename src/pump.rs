@@ -71,7 +71,8 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
     }
 }
 
-/// In plain words: Builds a pump curve from one design point. Use it when you know only the flow and the head at which the pump is meant to work.
+/// In plain words: Builds a pump curve from one design point. Use it when you know only the
+/// flow and the head at which the pump is meant to work.
 ///
 /// The power-law curve `h = h0 - r q^2` through one design point.
 ///
@@ -120,7 +121,8 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
     ])
 }
 
-/// In plain words: Builds a pump curve from three measured points. Use it when you have a no-flow point and two more points from the data sheet of the pump.
+/// In plain words: Builds a pump curve from three measured points. Use it when you have a
+/// no-flow point and two more points from the data sheet of the pump.
 ///
 /// The power-law curve `h = h0 - r q^c` through three points.
 ///
@@ -170,7 +172,8 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
     values([shutoff, coefficient, exponent])
 }
 
-/// In plain words: Tells you how much head a pump adds at a given flow and speed. You need it to put a pump in a network.
+/// In plain words: Tells you how much head a pump adds at a given flow and speed. You need
+/// it to put a pump in a network.
 ///
 /// The head gain of a pump at a relative speed, and its derivative: `[h, dh/dq]`.
 ///
