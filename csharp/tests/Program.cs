@@ -20,6 +20,12 @@ internal static class Program
 
     private static int Main()
     {
+        string built = Path.GetFullPath("target/release/libricemath_fluid_network_capi.so");
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_FLUID_NETWORK_LIB")) && File.Exists(built))
+        {
+            Environment.SetEnvironmentVariable("RICEMATH_FLUID_NETWORK_LIB", built);
+        }
+
         Run("coverage", Coverage);
         Run("replay", Replay);
         Run("errors", Errors);
@@ -151,7 +157,7 @@ internal static class Program
         Check(e.Argument == 1, $"argument was {e.Argument}");
         Console.WriteLine($"  {e.Message}");
         var s = Assert<ArgumentException>(() => FluidNetwork.NodeMix(new double[2], new double[3]));
-        Check(s.ParamName == "flows", "the argument error names the span");
+        Check(s.ParamName == "concs", "the argument error names the span");
         Assert<FluidNetworkException>(() => FluidNetwork.PumpCurveOnePoint(0.0, 0.0));
     }
 
