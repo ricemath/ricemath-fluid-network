@@ -313,3 +313,126 @@ fn reference_rows_agree_with_mpmath() {
     }
     assert!(rows > 0);
 }
+
+/// A fixed-seed generator of standard normal numbers (linear congruence and Box-Muller).
+struct Normal(u64);
+
+impl Normal {
+    fn uniform(&mut self) -> f64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((self.0 >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+    }
+    fn next(&mut self) -> f64 {
+        let (a, b) = (self.uniform(), self.uniform());
+        (-2.0 * a.ln()).sqrt() * (std::f64::consts::TAU * b).cos()
+    }
+}
+
+/// The first point of a function in the reference file.
+fn first_point(name: &str) -> Vec<f64> {
+    let text = include_str!("data/uncertain_reference.tsv");
+    let line = text.lines().find(|l| l.starts_with(name)).unwrap();
+    line.split('\t')
+        .nth(2)
+        .unwrap()
+        .split(',')
+        .map(|v| v.parse().unwrap())
+        .collect()
+}
+
+/// Standard deviation of `f` with each input drawn with 1 percent of its value; inputs 1 and 2
+/// are linked with the correlation `r`. Returns it with the std_dev of `_propagate`.
+fn mc<const N: usize>(
+    x: [f64; N],
+    r: f64,
+    f: &dyn Fn(&[f64; N]) -> f64,
+    prop: &dyn Fn([f64; N], [f64; N], Option<&[[f64; N]; N]>) -> f64,
+) -> (f64, f64) {
+    let sd: [f64; N] = x.map(|v| 0.01 * v.abs());
+    let mut corr = [[0.0; N]; N];
+    for (i, row) in corr.iter_mut().enumerate() {
+        row[i] = 1.0;
+    }
+    corr[1][2] = r;
+    corr[2][1] = r;
+    let mut rng = Normal(12345);
+    let n = 40000;
+    let (mut s, mut s2) = (0.0, 0.0);
+    for _ in 0..n {
+        let mut z = [0.0; N];
+        for v in &mut z {
+            *v = rng.next();
+        }
+        z[2] = r * z[1] + (1.0 - r * r).sqrt() * z[2];
+        let mut p = x;
+        for i in 0..N {
+            p[i] += sd[i] * z[i];
+        }
+        let y = f(&p);
+        s += y;
+        s2 += y * y;
+    }
+    let mean = s / n as f64;
+    let mc_sd = (s2 / n as f64 - mean * mean).sqrt();
+    (mc_sd, prop(x, sd, Some(&corr)))
+}
+
+#[test]
+fn monte_carlo_agrees_for_five_functions_one_with_linked_inputs() {
+    let x = first_point("hazen_williams_loss");
+    let a = [x[0], x[1], x[2], x[3]];
+    let hw = |p: &[f64; 4]| hazen_williams_loss(p[0], p[1], p[2], p[3]).unwrap()[0];
+    let hw_p = |x, s, c: Option<&[[f64; 4]; 4]>| {
+        hazen_williams_loss_propagate(x, s, c).unwrap()[0]
+            .available()
+            .unwrap()
+            .std_dev
+    };
+    let x = first_point("manning_loss");
+    let b = [x[0], x[1], x[2], x[3]];
+    let mn = |p: &[f64; 4]| manning_loss(p[0], p[1], p[2], p[3]).unwrap()[0];
+    let mn_p = |x, s, c: Option<&[[f64; 4]; 4]>| {
+        manning_loss_propagate(x, s, c).unwrap()[0]
+            .available()
+            .unwrap()
+            .std_dev
+    };
+    let x = first_point("hazen_williams_resistance");
+    let c = [x[0], x[1], x[2]];
+    let rs = |p: &[f64; 3]| hazen_williams_resistance(p[0], p[1], p[2]).unwrap();
+    let rs_p = |x, s, c: Option<&[[f64; 3]; 3]>| {
+        hazen_williams_resistance_propagate(x, s, c)
+            .unwrap()
+            .std_dev
+    };
+    let x = first_point("emitter_flow");
+    let d = [x[0], x[1], x[2]];
+    let em = |p: &[f64; 3]| emitter_flow(p[0], p[1], p[2]).unwrap()[0];
+    let em_p = |x, s, c: Option<&[[f64; 3]; 3]>| {
+        emitter_flow_propagate(x, s, c).unwrap()[0]
+            .available()
+            .unwrap()
+            .std_dev
+    };
+    let slope = |p: &[f64; 4]| manning_loss(p[0], p[1], p[2], p[3]).unwrap()[1];
+    let sl_p = |x, s, c: Option<&[[f64; 4]; 4]>| {
+        manning_loss_propagate(x, s, c).unwrap()[1]
+            .available()
+            .unwrap()
+            .std_dev
+    };
+    let cases = [
+        mc(a, 0.0, &hw, &hw_p),
+        mc(a, 0.6, &hw, &hw_p),
+        mc(b, 0.0, &mn, &mn_p),
+        mc(c, 0.0, &rs, &rs_p),
+        mc(d, 0.0, &em, &em_p),
+        mc(b, 0.0, &slope, &sl_p),
+    ];
+    for (i, (m, u)) in cases.iter().enumerate() {
+        assert!(*u >= 0.99 * m && *u <= 1.05 * m, "case {i}: {u} vs {m}");
+    }
+}
