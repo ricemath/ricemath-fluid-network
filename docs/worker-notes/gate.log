@@ -2483,3 +2483,85 @@ SKIPPED: gnatcheck
 Phase 1 of 3: generation of data representation information ...
 Phase 2 of 3: generation of Global contracts ...
 Phase 3 of 3: flow analysis and proof ...
+Success: all checks proved (31 checks).
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/target/ada/obj/gnatprove/gnatprove.out
+
+== Ada: AUnit tests for Float and Long_Float
+SKIPPED: AUnit
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.11s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+1183 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== R: C lint of the .Call wrappers (r/src)
+
+== R: install the package, replay the fixtures, run the example of r/README.md
+* installing *source* package ‘ricemathfluidnetwork’ ...
+** this is package ‘ricemathfluidnetwork’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+gcc -I"/usr/share/R/include" -DNDEBUG -I"/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/capi/include"      -fpic  -g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -fdebug-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=/usr/src/r-base-4.5.2-1ubuntu2 -Wdate-time -D_FORTIFY_SOURCE=3  -c wrap.c -o wrap.o
+gcc -shared -L/usr/lib/R/lib -Wl,-Bsymbolic-functions -Wl,--package-metadata=%7B%22type%22:%22deb%22%2C%22os%22:%22ubuntu%22%2C%22name%22:%22r-base%22%2C%22version%22:%224.5.2-1ubuntu2%22%2C%22architecture%22:%22amd64%22%7D -flto=auto -ffat-lto-objects -Wl,-z,relro -o ricemathfluidnetwork.so wrap.o /home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -L/usr/lib/R/lib -lR
+installing to /tmp/skybuild-worker-demand-5eb385ab6bc24c69b79c9d53c8f456c1/tmp.6TAsbLhfOB/lib/00LOCK-src/00new/ricemathfluidnetwork/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathfluidnetwork)
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 28 ]
+
+== Fortran: the module is generated from the C header
+
+== Fortran: build the package, replay the fixtures, run the example of fortran/README.md
+ + mkdir -p build/dependencies
+[  0%]      ricemath_fluidnetwork.f90
+[ 16%]      ricemath_fluidnetwork.f90  done.
+[ 16%]     libricemath_fluidnetwork.a
+[ 33%]     libricemath_fluidnetwork.a  done.
+[ 33%]                     readme.f90
+[ 50%]                     readme.f90  done.
+[ 50%]                     replay.f90
+[ 66%]                     replay.f90  done.
+[ 66%]                         readme
+[ 83%]                         readme  done.
+[ 83%]                         replay
+[100%]                         replay  done.
+[100%] Project compiled successfully.
+ replay: ok
+Project is up to date
+
+== Python: wheel build, install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling once_cell v1.21.4
+   Compiling pyo3-build-config v0.30.1
+   Compiling syn v3.0.10
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
