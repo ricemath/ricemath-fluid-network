@@ -735,3 +735,17 @@ check_pages: 28 functions, 27 pages looked at: ok
     Checking ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
     Checking ricemath-fluid-network-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/capi)
     Checking ricemath-fluid-network-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.03s
+
+== lint standard v1
+lint standard v1: ok, 2 baseline exceptions
+lint standard v1: ok, 2 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+   Compiling ricemath-fluid-network-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/capi)
+    Finished `release` profile [optimized] target(s) in 12.77s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/capi/examples/example.c.
+1452 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/capi/tests/smoke.c.
