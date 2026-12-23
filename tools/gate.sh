@@ -569,6 +569,51 @@ dotnet build csharp/tests/RiceMath.FluidNetwork.Tests.csproj -c Release --config
 dotnet format csharp/tests/RiceMath.FluidNetwork.Tests.csproj --verify-no-changes --no-restore
 RICEMATH_FLUID_NETWORK_LIB="$PWD/target/release/libricemath_fluid_network_capi.so" dotnet target/csharp/RiceMath.FluidNetwork.Tests/bin/Release/net10.0/RiceMath.FluidNetwork.Tests.dll
 
+step "C#: dotnet pack for this platform, replay from the local package folder only"
+python3 -I - <<'PY'
+import os, platform, re, shutil, tomllib
+version = tomllib.load(open("Cargo.toml", "rb"))["package"]["version"]
+csproj = open("csharp/src/RiceMath.FluidNetwork.csproj", encoding="utf-8").read()
+assert re.search(rf"<Version>{re.escape(version)}</Version>", csproj), "csproj version differs from Cargo.toml"
+machine = platform.machine().lower()
+rid = "linux-arm64" if machine in ("aarch64", "arm64") else "linux-x64"
+for path in ("target/nuget-native", "target/nupkg", "target/nuget-packages"):
+    shutil.rmtree(path, ignore_errors=True)
+native = f"target/nuget-native/runtimes/{rid}/native"
+os.makedirs(native)
+shutil.copy("target/release/libricemath_fluid_network_capi.so", native)
+open("target/nuget-version", "w").write(version)
+PY
+package_version=$(cat target/nuget-version)
+dotnet pack csharp/src/RiceMath.FluidNetwork.csproj -c Release --configfile csharp/nuget.config -o target/nupkg -warnaserror
+python3 -I - "$package_version" <<'PY'
+import sys, zipfile, xml.etree.ElementTree as ET
+version = sys.argv[1]
+z = zipfile.ZipFile(f"target/nupkg/RiceMath.FluidNetwork.{version}.nupkg")
+names = z.namelist()
+nuspec = next(n for n in names if n.endswith(".nuspec"))
+meta = ET.fromstring(z.read(nuspec))[0]
+def field(tag):
+    node = meta.find(f"{{*}}{tag}")
+    return None if node is None else node.text
+assert field("id") == "RiceMath.FluidNetwork"
+assert field("version") == version, "package version differs from Cargo.toml"
+assert field("license") == "MIT OR Apache-2.0"
+assert field("readme") == "README.md" and "README.md" in names
+assert field("projectUrl") == "https://ricemath.com"
+assert meta.find("{*}repository").get("url"), "repository url missing"
+assert meta.find("{*}dependencies") is None or len(list(meta.find("{*}dependencies").iter("{*}dependency"))) == 0
+assert any(n.startswith("runtimes/") and "/native/" in n for n in names), "no native library in the package"
+assert any(n.endswith(".xml") and n.startswith("lib/") for n in names), "no XML documentation in the package"
+PY
+python3 -I -c 'import shutil; shutil.rmtree("target/csharp", ignore_errors=True)'
+(
+  unset RICEMATH_FLUID_NETWORK_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+  dotnet build csharp/tests/RiceMath.FluidNetwork.Tests.csproj -c Release -warnaserror \
+    -p:PackageVersion="$package_version" -p:RestoreSources="$PWD/target/nupkg" -p:RestorePackagesPath="$PWD/target/nuget-packages"
+  dotnet target/csharp/RiceMath.FluidNetwork.Tests/bin/Release/net10.0/RiceMath.FluidNetwork.Tests.dll package
+)
+
 
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort; }
 
