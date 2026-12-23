@@ -1,6 +1,6 @@
 //! The `_u` and `_propagate` forms of the functions of this module (re-exported by the module).
 
-use super::*;
+use super::{Float, manning_loss};
 
 use crate::uncertain::{Law, Measured, NO_LIMIT, Output, Propagated, Uncertain, UncertainError};
 use crate::uncertain::{pair_u, power_pair};

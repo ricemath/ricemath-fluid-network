@@ -1,6 +1,9 @@
 //! The `_u` and `_propagate` forms of the functions of this module (re-exported by the module).
 
-use super::*;
+use super::{
+    Float, GRAVITY, churchill_friction_factor, colebrook_friction_factor, darcy_friction_factor,
+    darcy_weisbach_loss, haaland_friction_factor, reynolds,
+};
 
 use crate::uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, pair_u};
 
