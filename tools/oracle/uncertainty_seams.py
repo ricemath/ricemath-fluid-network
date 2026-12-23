@@ -8,12 +8,15 @@ The inputs below are test numbers, not network data of a design.
 
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from mpmath import diff, exp, fabs, findroot, log10, mp, mpf, pi, power
 
 mp.dps = 50
 G = mpf("9.80665")
+Fn = Callable[[mpf], mpf]
 
 METHODS = {
     "check": None,
@@ -91,7 +94,8 @@ CLASS = {
 }
 
 
-def public_functions():
+def public_functions() -> list[str]:
+    """Names of the public functions read from src/."""
     found = []
     for path in sorted(Path("src").glob("*.rs")):
         context = ""
@@ -121,19 +125,22 @@ def public_functions():
     return found
 
 
-def colebrook(re_, rel):
+def colebrook(re_: mpf, rel: mpf) -> mpf:
+    """Colebrook friction factor, solved to 50 digits."""
     y = findroot(
         lambda y: y + 2 * log10(rel / mpf("3.7") + mpf("2.51") * y / re_), mpf(7)
     )
     return 1 / (y * y)
 
 
-def swamee(re_, rel):
+def swamee(re_: mpf, rel: mpf) -> mpf:
+    """Swamee-Jain friction factor."""
     y = rel / mpf("3.7") + mpf("5.74") / power(re_, mpf("0.9"))
     return mpf("0.25") / log10(y) ** 2
 
 
-def hermite(re_, rel):
+def hermite(re_: mpf, rel: mpf) -> mpf:
+    """Hermite blend between laminar and turbulent."""
     knot = mpf(2000)
     f1 = swamee(mpf(4000), rel)
     s1 = diff(lambda t: swamee(t, rel), mpf(4000))
@@ -147,13 +154,14 @@ def hermite(re_, rel):
     )
 
 
-def friction(re_, rel):
+def friction(re_: mpf, rel: mpf) -> mpf:
+    """Friction factor by regime."""
     if re_ <= 2000:
         return 64 / re_
     return swamee(re_, rel) if re_ >= 4000 else hermite(re_, rel)
 
 
-def seam(name, left, right, x0, size):
+def seam(name: str, left: Fn, right: Fn, x0: mpf, size: mpf) -> tuple[Any, ...]:
     """Value step and one-sided slopes at x0; size is the value scale for the 1 % rule."""
     step = right(x0) - left(x0)
     sl = diff(left, x0)
@@ -164,7 +172,8 @@ def seam(name, left, right, x0, size):
     return (name, step, sl, sr, result)
 
 
-def fmt(x):
+def fmt(x: mpf) -> str:
+    """Eight significant digits."""
     return mp.nstr(x, 8)
 
 
@@ -249,11 +258,13 @@ IN_SCOPE = {
 }
 
 
-def seams():
+def seams() -> list[Any]:
+    """All seam rows."""
     return _friction_rows() + _loss_rows() + _misc_rows()
 
 
-def _friction_rows():
+def _friction_rows() -> list[Any]:
+    """Seam rows of the friction factor."""
     rows = []
     rel = mpf("0.001")
     # darcy_friction_factor: both ends of the transition
@@ -272,21 +283,22 @@ def _friction_rows():
     return rows
 
 
-def _loss_rows():
+def _loss_rows() -> list[Any]:
+    """Seam rows of the loss laws."""
     rows = []
     # loss laws as functions of q, pipe 100 m, 0.2 m, nu 1e-6 (test numbers)
     L, d, nu, rough = mpf(100), mpf("0.2"), mpf("1e-6"), mpf("1e-4")
     area = pi * d * d / 4
 
-    def re_of(q):
+    def re_of(q: mpf) -> mpf:
         return q * d / (area * nu)
 
-    def q_of(r):
+    def q_of(r: mpf) -> mpf:
         return r * area * nu / d
 
     w = L / d
 
-    def h_with(fr):
+    def h_with(fr: Fn) -> Fn:
         return lambda t: fr(re_of(t)) * w * (t / area) ** 2 / (2 * G)
 
     for r0 in (mpf(2000), mpf(4000)):
@@ -331,7 +343,8 @@ def _loss_rows():
     return rows
 
 
-def _misc_rows():
+def _misc_rows() -> list[Any]:
+    """Seam rows of the other functions."""
     rows = []
     d, nu = mpf("0.2"), mpf("1e-6")
     # emitter_flow at pressure 0 (the right-side slope for exponent < 1 grows without limit near 0)
@@ -386,10 +399,10 @@ def _misc_rows():
     # pipe_step_outlet_lag at time = travel_time
     c_old, c_new, k, tt = mpf(1), mpf("0.5"), mpf("1e-5"), mpf(100)
 
-    def left(t):
+    def left(t: mpf) -> mpf:
         return c_old * exp(-k * t)
 
-    def right(t):
+    def right(_t: mpf) -> mpf:
         return c_new * exp(-k * tt)
 
     rows.append(
