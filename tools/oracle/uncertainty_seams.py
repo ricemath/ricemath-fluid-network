@@ -6,18 +6,11 @@ classified. It shares no code with the crate: every seam value is calculated her
 The inputs below are test numbers, not network data of a design.
 """
 
-from __future__ import annotations
-
 import re
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 from mpmath import diff, exp, fabs, findroot, log10, mp, mpf, pi, power
-
-ScalarFunction = Callable[[mpf], mpf]
-Seam = tuple[str, mpf, mpf, mpf, str]
-SeamRow = tuple[str, str, Seam]
 
 mp.dps = 50
 G = mpf("9.80665")
@@ -42,9 +35,7 @@ NOT_IN_SCOPE = {
     "exact": "exact or integer result (string, count, size or constant selection)",
     "array": "takes arrays, a record of network data or a callback",
     "batch": "batch function (slices of inputs, lanes)",
-    "helper": (
-        "helper (validation, setup, unit handling, text read or write, or selection of one input)"
-    ),
+    "helper": "helper (validation, setup, unit handling, text read or write, or selection of one input)",
 }
 CLASS = {
     "batch_kernel": "exact",
@@ -100,8 +91,7 @@ CLASS = {
 }
 
 
-def public_functions() -> list[str]:
-    """Read public function names, including their owning type for methods."""
+def public_functions():
     found = []
     for path in sorted(Path("src").glob("*.rs")):
         context = ""
@@ -131,20 +121,19 @@ def public_functions() -> list[str]:
     return found
 
 
-def colebrook(re_: mpf, rel: mpf) -> mpf:
-    """Solve the Colebrook equation at the current precision."""
-    y = findroot(lambda y: y + 2 * log10(rel / mpf("3.7") + mpf("2.51") * y / re_), mpf(7))
+def colebrook(re_, rel):
+    y = findroot(
+        lambda y: y + 2 * log10(rel / mpf("3.7") + mpf("2.51") * y / re_), mpf(7)
+    )
     return 1 / (y * y)
 
 
-def swamee(re_: mpf, rel: mpf) -> mpf:
-    """Evaluate the turbulent Swamee-Jain friction factor."""
+def swamee(re_, rel):
     y = rel / mpf("3.7") + mpf("5.74") / power(re_, mpf("0.9"))
     return mpf("0.25") / log10(y) ** 2
 
 
-def hermite(re_: mpf, rel: mpf) -> mpf:
-    """Evaluate the cubic friction transition between the two knots."""
+def hermite(re_, rel):
     knot = mpf(2000)
     f1 = swamee(mpf(4000), rel)
     s1 = diff(lambda t: swamee(t, rel), mpf(4000))
@@ -158,29 +147,28 @@ def hermite(re_: mpf, rel: mpf) -> mpf:
     )
 
 
-def friction(re_: mpf, rel: mpf) -> mpf:
-    """Select the laminar, transition or turbulent friction formula."""
+def friction(re_, rel):
     if re_ <= 2000:
         return 64 / re_
     return swamee(re_, rel) if re_ >= 4000 else hermite(re_, rel)
 
 
-def seam(name: str, left: ScalarFunction, right: ScalarFunction, x0: mpf, size: mpf) -> Seam:
+def seam(name, left, right, x0, size):
     """Value step and one-sided slopes at x0; size is the value scale for the 1 % rule."""
     step = right(x0) - left(x0)
     sl = diff(left, x0)
     sr = diff(right, x0)
-    result = "corner" if fabs(step) <= mpf("0.01") * mpf("0.01") * fabs(size) else "jump"
+    result = (
+        "corner" if fabs(step) <= mpf("0.01") * mpf("0.01") * fabs(size) else "jump"
+    )
     return (name, step, sl, sr, result)
 
 
-def fmt(x: mpf) -> str:
-    """Format a seam value to eight significant digits."""
+def fmt(x):
     return mp.nstr(x, 8)
 
 
 def main() -> None:
-    """Print the scope and seam tables after checking function coverage."""
     names = public_functions()
     missing = [n for n in names if n not in CLASS and n not in IN_SCOPE]
     if missing:
@@ -190,18 +178,9 @@ def main() -> None:
         (
             "# Uncertain numbers: scope and seams of the public functions",
             "",
-            (
-                "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 "
-                "digits). Do not edit it by hand."
-            ),
-            (
-                "In scope: a function that takes real numbers (f64 or f32) and returns a "
-                "number or a small record of numbers."
-            ),
-            (
-                "A caller who passes no uncertainty sees no change: "
-                "`tests/plain_api_unchanged.rs` pins the plain calls."
-            ),
+            "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 digits). Do not edit it by hand.",
+            "In scope: a function that takes real numbers (f64 or f32) and returns a number or a small record of numbers.",
+            "A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs` pins the plain calls.",
             "",
             "## Scope table",
             "",
@@ -219,48 +198,26 @@ def main() -> None:
             "",
             "## Seams of the functions in scope",
             "",
-            (
-                "A seam is a place where a formula, a clamp or a regime changes. The step is"
-                " the value of the right side minus the value of"
-            ),
-            (
-                "the left side at the seam. The slopes are the derivatives on each side. "
-                "Rule: the result is corner when the step is at most"
-            ),
-            (
-                "1 % of the std_dev that a caller can expect, and jump when it is larger. A "
-                "typical std_dev is taken as 1 % of the result,"
-            ),
-            (
-                "so the limit on the step is 0.01 % of the result. A seam with step 0 and a "
-                "slope step is a corner."
-            ),
+            "A seam is a place where a formula, a clamp or a regime changes. The step is the value of the right side minus the value of",
+            "the left side at the seam. The slopes are the derivatives on each side. Rule: the result is corner when the step is at most",
+            "1 % of the std_dev that a caller can expect, and jump when it is larger. A typical std_dev is taken as 1 % of the result,",
+            "so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope step is a corner.",
             "",
             "| Function | Seam (input) | Value step | Slope left | Slope right | Result |",
             "|---|---|---|---|---|---|",
         )
     )
     for fn, where, (_name, step, sl, sr, res) in seams():
-        out.append(f"| `{fn}` | {where} | {fmt(step)} | {fmt(sl)} | {fmt(sr)} | {res} |")
+        out.append(
+            f"| `{fn}` | {where} | {fmt(step)} | {fmt(sl)} | {fmt(sr)} | {res} |"
+        )
     out.extend(
         (
             "",
-            (
-                "Other places read in `src/` with no value step: the argument order of the "
-                "terms in `churchill_friction_factor` (rounding only),"
-            ),
-            (
-                "the stop of the iteration in `colebrook_friction_factor` (an error, never a"
-                " different formula), and the edge of the input"
-            ),
-            (
-                "domain, where the function returns an error and no value: "
-                "`haaland_friction_factor` (inverse square root not positive) and"
-            ),
-            (
-                "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the "
-                "flow tends to 0, so the value has no step there."
-            ),
+            "Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),",
+            "the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input",
+            "domain, where the function returns an error and no value: `haaland_friction_factor` (inverse square root not positive) and",
+            "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends to 0, so the value has no step there.",
         )
     )
     print("\n".join(out))
@@ -273,9 +230,7 @@ IN_SCOPE = {
     "darcy_weisbach_loss_cw": "q finite; length, diameter, viscosity > 0; roughness >= 0",
     "colebrook_friction_factor": "re >= 4000; relative roughness in [0, 1]",
     "churchill_friction_factor": "re > 0; relative roughness in [0, 1]",
-    "haaland_friction_factor": (
-        "re > 0; relative roughness in [0, 1]; error when the inverse square root is not positive"
-    ),
+    "haaland_friction_factor": "re > 0; relative roughness in [0, 1]; error when the inverse square root is not positive",
     "emitter_flow": "coefficient >= 0; exponent > 0; pressure finite",
     "pressure_demand": "required >= 0; p_required > p_min; exponent > 0; all finite",
     "hazen_williams_resistance": "length, diameter, c > 0",
@@ -294,18 +249,19 @@ IN_SCOPE = {
 }
 
 
-def seams() -> list[SeamRow]:
-    """Collect friction, loss and other scalar seam calculations."""
+def seams():
     return _friction_rows() + _loss_rows() + _misc_rows()
 
 
-def _friction_rows() -> list[SeamRow]:
+def _friction_rows():
     rows = []
     rel = mpf("0.001")
     # darcy_friction_factor: both ends of the transition
     for re_ in (mpf(2000), mpf(4000)):
         left = (lambda t: 64 / t) if re_ == 2000 else (lambda t: hermite(t, rel))
-        right = (lambda t: hermite(t, rel)) if re_ == 2000 else (lambda t: swamee(t, rel))
+        right = (
+            (lambda t: hermite(t, rel)) if re_ == 2000 else (lambda t: swamee(t, rel))
+        )
         rows.append(
             (
                 "darcy_friction_factor",
@@ -316,21 +272,21 @@ def _friction_rows() -> list[SeamRow]:
     return rows
 
 
-def _loss_rows() -> list[SeamRow]:
+def _loss_rows():
     rows = []
     # loss laws as functions of q, pipe 100 m, 0.2 m, nu 1e-6 (test numbers)
     L, d, nu, rough = mpf(100), mpf("0.2"), mpf("1e-6"), mpf("1e-4")
     area = pi * d * d / 4
 
-    def re_of(q: mpf) -> mpf:
+    def re_of(q):
         return q * d / (area * nu)
 
-    def q_of(r: mpf) -> mpf:
+    def q_of(r):
         return r * area * nu / d
 
     w = L / d
 
-    def h_with(fr: ScalarFunction) -> ScalarFunction:
+    def h_with(fr):
         return lambda t: fr(re_of(t)) * w * (t / area) ** 2 / (2 * G)
 
     for r0 in (mpf(2000), mpf(4000)):
@@ -375,7 +331,7 @@ def _loss_rows() -> list[SeamRow]:
     return rows
 
 
-def _misc_rows() -> list[SeamRow]:
+def _misc_rows():
     rows = []
     d, nu = mpf("0.2"), mpf("1e-6")
     # emitter_flow at pressure 0 (the right-side slope for exponent < 1 grows without limit near 0)
@@ -410,12 +366,16 @@ def _misc_rows() -> list[SeamRow]:
         )
     # q = 0 seams of the loss laws (sign of |q|); values 0 on both sides
     n = mpf(1) / mpf("0.54")
-    rows.extend(
-        (name, "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
-        for name in ("hazen_williams_loss", "hazen_williams_loss_rhw")
+    for name in ("hazen_williams_loss", "hazen_williams_loss_rhw"):
+        rows.append(
+            (name, "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
+        )
+    rows.append(
+        ("manning_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
     )
-    rows.append(("manning_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner")))
-    rows.append(("minor_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner")))
+    rows.append(
+        ("minor_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
+    )
     rows.append(
         (
             "reynolds",
@@ -426,10 +386,10 @@ def _misc_rows() -> list[SeamRow]:
     # pipe_step_outlet_lag at time = travel_time
     c_old, c_new, k, tt = mpf(1), mpf("0.5"), mpf("1e-5"), mpf(100)
 
-    def left(t: mpf) -> mpf:
+    def left(t):
         return c_old * exp(-k * t)
 
-    def right(_t: mpf) -> mpf:
+    def right(t):
         return c_new * exp(-k * tt)
 
     rows.append(
