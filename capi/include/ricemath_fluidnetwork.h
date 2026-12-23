@@ -195,6 +195,7 @@ int32_t rm_fluidnetwork_darcy_weisbach_loss_cw_f32(float q, float length, float 
 int32_t rm_fluidnetwork_sparse_pcg_solve_f32(const size_t *row_ptr, size_t row_ptr_len, const size_t *col, const float *val, size_t nnz, const float *b, size_t n, float *x, float *work, size_t work_len, float tol, size_t max_iter, size_t *out, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_error_kind(int32_t code);
 const char *rm_fluidnetwork_error_kind_name(int32_t code);
+const char *rm_fluid_network_note_text(int32_t note);
 const char *rm_fluidnetwork_version(void);
 #ifdef __cplusplus
 }
