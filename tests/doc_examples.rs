@@ -657,7 +657,12 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
         let declaration = export.split_once(';').unwrap().0;
         let names = declaration.split_once("::").unwrap().1;
         for name in names.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
-            if name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
+            // the `_u` and `_propagate` forms are covered by the row of the plain function
+            let uncertain_form = ["_u", "_propagate"].iter().any(|end| {
+                name.strip_suffix(end)
+                    .is_some_and(|base| readme.contains(&format!("[`{base}`](#{base})")))
+            });
+            if !uncertain_form && name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
                 let needle = format!("[`{name}`](#{name})");
                 let row = readme.lines().find(|line| line.contains(&needle)).unwrap();
                 assert!(row.starts_with("- "), "{name}");
