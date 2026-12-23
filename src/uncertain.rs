@@ -305,6 +305,13 @@ pub(crate) fn put<V>(a: &mut [V], i: usize, v: V) {
     }
 }
 
+/// Adds to the element `i` of a slice.
+pub(crate) fn add(a: &mut [f64], i: usize, v: f64) {
+    if let Some(e) = a.get_mut(i) {
+        *e += v;
+    }
+}
+
 /// The entry `(i, j)` of a matrix.
 pub(crate) fn at2<const N: usize>(m: &[[f64; N]; N], i: usize, j: usize) -> f64 {
     m.get(i).map_or(0.0, |row| at(row, j))
@@ -571,7 +578,15 @@ pub(crate) fn power_pair<T: Float, const N: usize>(
     }
     put(&mut gh, 0, g);
     let e0 = at(&law.exps, 0);
-    put(&mut gg, 0, if q == 0.0 { f64::NAN } else { (e0 - 1.0) * g / q });
+    put(
+        &mut gg,
+        0,
+        if q == 0.0 {
+            f64::NAN
+        } else {
+            (e0 - 1.0) * g / q
+        },
+    );
     let near = at(&s, 0).u > 0.0 && q.abs() <= 2.0 * at(&s, 0).u;
     let out_h = if near {
         let mut other = gh;
@@ -605,5 +620,13 @@ pub(crate) fn power_single<T: Float, const N: usize>(
     for ((gi, e), sp) in g.iter_mut().zip(law.exps).zip(&s) {
         *gi = v * e / sp.x;
     }
-    single(combine(plain, &s, &r, &[g], 0.0, at(&law.names, 0), law.full))
+    single(combine(
+        plain,
+        &s,
+        &r,
+        &[g],
+        0.0,
+        at(&law.names, 0),
+        law.full,
+    ))
 }

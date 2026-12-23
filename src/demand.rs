@@ -163,7 +163,9 @@ pub fn pressure_demand<T: Float>(
 }
 
 use crate::uncertain::{Measured, NO_LIMIT, Output, Propagated, Uncertain, UncertainError};
-use crate::uncertain::{combine, corr_f64, diff_sd, lg, mul, pair, pair_u, pw, specs};
+use crate::uncertain::{
+    add, at, combine, corr_f64, diff_sd, lg, mul, pair, pair_u, put, pw, specs,
+};
 
 const EMITTER_NAMES: [&str; 3] = ["coefficient", "exponent", "pressure"];
 const DEMAND_NAMES: [&str; 5] = ["required", "p_min", "p_required", "pressure", "exponent"];
@@ -188,42 +190,34 @@ fn emitter_core<T: Float>(
     corr: Option<&[[T; 3]; 3]>,
     full: bool,
 ) -> Result<[Output<Propagated<T, 3>>; 2], UncertainError> {
-    let plain = emitter_flow(x[0], x[1], x[2])?;
+    let [xc, xe, xp] = x;
+    let [pa, pb] = emitter_flow(xc, xe, xp)?;
     let s = specs(EMITTER_NAMES, &x, &sd, [0.0, 0.0, NO_LIMIT])?;
     let r = corr_f64(corr)?;
-    let p = s[2].x;
-    let near = s[2].u > 0.0 && p.abs() <= 2.0 * s[2].u;
+    let (c, e, p, up) = (at(&s, 0).x, at(&s, 1).x, at(&s, 2).x, at(&s, 2).u);
+    let near = up > 0.0 && p.abs() <= 2.0 * up;
     let right_grads = if p > 0.0 {
-        emitter_right(s[0].x, s[1].x, p).1
+        emitter_right(c, e, p).1
     } else {
         [[0.0; 3]; 2]
     };
-    let (seam_vals, seam_grads) = emitter_right(s[0].x, s[1].x, 0.0);
-    let mut out = [None, None];
-    for k in 0..2 {
-        let nominal_grad = right_grads[k];
-        let o = if near {
-            let other = if p > 0.0 { [0.0; 3] } else { seam_grads[k] };
-            combine(
-                plain[k],
-                &s,
-                &r,
-                &[nominal_grad, other],
-                seam_vals[k].abs(),
-                "pressure",
-                full,
-            )
+    let (seam_vals, seam_grads) = emitter_right(c, e, 0.0);
+    let one = |k: usize, plain: T| {
+        let nominal_grad = right_grads.get(k).copied().unwrap_or([0.0; 3]);
+        if near {
+            let other = if p > 0.0 {
+                [0.0; 3]
+            } else {
+                seam_grads.get(k).copied().unwrap_or([0.0; 3])
+            };
+            let step = at(&seam_vals, k).abs();
+            let sides = [nominal_grad, other];
+            combine(plain, &s, &r, &sides, step, "pressure", full)
         } else {
-            combine(plain[k], &s, &r, &[nominal_grad], 0.0, "pressure", full)
-        };
-        out[k] = Some(o);
-    }
-    match out {
-        [Some(a), Some(b)] => pair(a, b),
-        _ => Err(UncertainError::NoOutput {
-            reason: "no output",
-        }),
-    }
+            combine(plain, &s, &r, &[nominal_grad], 0.0, "pressure", full)
+        }
+    };
+    pair(one(0, pa), one(1, pb))
 }
 
 /// Gives the flow of an emitter and its slope for measured inputs, with the standard deviation
@@ -323,14 +317,18 @@ fn demand_mid(r: f64, g: f64, pmin: f64, pre: f64, p: f64) -> ([f64; 2], [[f64; 
     let t2 = pw(x, g - 2.0);
     let mut gq = [0.0; 5];
     let mut gs = [0.0; 5];
-    for z in 0..5 {
-        gq[z] = mul(mul(g, r), mul(t, dx[z]));
-        gs[z] = mul(mul(g * (g - 1.0), r), mul(t2, dx[z])) / w + mul(mul(g, r), mul(t, dw[z]));
+    let cols = gq
+        .iter_mut()
+        .zip(gs.iter_mut())
+        .zip(dx.iter().zip(dw.iter()));
+    for ((a, b), (dxz, dwz)) in cols {
+        *a = mul(mul(g, r), mul(t, *dxz));
+        *b = mul(mul(g * (g - 1.0), r), mul(t2, *dxz)) / w + mul(mul(g, r), mul(t, *dwz));
     }
-    gq[0] += pw(x, g);
-    gq[4] += mul(q, lx);
-    gs[0] += mul(g, t) / w;
-    gs[4] += mul(mul(r, t) / w, 1.0 + g * lx);
+    add(&mut gq, 0, pw(x, g));
+    add(&mut gq, 4, mul(q, lx));
+    add(&mut gs, 0, mul(g, t) / w);
+    add(&mut gs, 4, mul(mul(r, t) / w, 1.0 + g * lx));
     ([q, s], [gq, gs])
 }
 
@@ -340,29 +338,24 @@ fn demand_core<T: Float>(
     corr: Option<&[[T; 5]; 5]>,
     full: bool,
 ) -> Result<[Output<Propagated<T, 5>>; 2], UncertainError> {
-    let plain = pressure_demand(x[0], x[1], x[2], x[3], x[4])?;
-    let s = specs(
-        DEMAND_NAMES,
-        &x,
-        &sd,
-        [0.0, NO_LIMIT, NO_LIMIT, NO_LIMIT, 0.0],
-    )?;
+    let [x0, x1, x2, x3, x4] = x;
+    let [pa, pb] = pressure_demand(x0, x1, x2, x3, x4)?;
+    let lo = [0.0, NO_LIMIT, NO_LIMIT, NO_LIMIT, 0.0];
+    let s = specs(DEMAND_NAMES, &x, &sd, lo)?;
     let r = corr_f64(corr)?;
-    let (req, pmin, pre, p, g) = (s[0].x, s[1].x, s[2].x, s[3].x, s[4].x);
-    let near_min = {
-        let sdm = diff_sd(&s, &r, 3, 1);
-        sdm > 0.0 && (p - pmin).abs() <= 2.0 * sdm
-    };
-    let near_max = {
-        let sdm = diff_sd(&s, &r, 3, 2);
-        sdm > 0.0 && (p - pre).abs() <= 2.0 * sdm
-    };
+    let v = |i: usize| at(&s, i).x;
+    let (req, pmin, pre, p, g) = (v(0), v(1), v(2), v(3), v(4));
+    let sdm = diff_sd(&s, &r, 3, 1);
+    let near_min = sdm > 0.0 && (p - pmin).abs() <= 2.0 * sdm;
+    let sdx = diff_sd(&s, &r, 3, 2);
+    let near_max = sdx > 0.0 && (p - pre).abs() <= 2.0 * sdx;
     let low = ([0.0; 2], [[0.0; 5]; 2]);
     let mut high_g = [[0.0; 5]; 2];
-    high_g[0][0] = 1.0;
+    if let Some(row) = high_g.first_mut() {
+        put(row, 0, 1.0);
+    }
     let high = ([req, 0.0], high_g);
-    let pm = p.max(pmin).min(pre);
-    let mid = demand_mid(req, g, pmin, pre, pm);
+    let mid = demand_mid(req, g, pmin, pre, p.max(pmin).min(pre));
     // region order: nominal first, then the others that a seam brings near
     let nominal = if p <= pmin {
         0
@@ -371,13 +364,11 @@ fn demand_core<T: Float>(
     } else {
         1
     };
-    let mut regions = [0_usize; 3];
-    let mut count = 0;
-    regions[0] = nominal;
-    count += 1;
+    let mut regions = [nominal; 3];
+    let mut count = 1;
     for (k, want) in [(0, near_min), (1, near_min || near_max), (2, near_max)] {
         if want && k != nominal {
-            regions[count] = k;
+            put(&mut regions, count, k);
             count += 1;
         }
     }
@@ -390,39 +381,26 @@ fn demand_core<T: Float>(
     let mut step = [0.0_f64; 2];
     if near_min {
         let m = demand_mid(req, g, pmin, pre, pmin).0;
-        for k in 0..2 {
-            step[k] = step[k].max(m[k].abs());
+        for (st, mk) in step.iter_mut().zip(m) {
+            *st = st.max(mk.abs());
         }
     }
     if near_max {
         let m = demand_mid(req, g, pmin, pre, pre).0;
-        for k in 0..2 {
-            step[k] = step[k].max((high.0[k] - m[k]).abs());
+        for (st, (hk, mk)) in step.iter_mut().zip(high.0.iter().zip(m)) {
+            *st = st.max((hk - mk).abs());
         }
     }
-    let mut out = [None, None];
-    for k in 0..2 {
+    let seam = if near_min { "p_min" } else { "p_required" };
+    let one = |k: usize, plain: T| {
         let mut sides = [[0.0; 5]; 3];
-        for (i, reg) in regions.iter().take(count).enumerate() {
-            sides[i] = pick(*reg).1[k];
+        for (slot, reg) in sides.iter_mut().zip(regions.iter().take(count)) {
+            *slot = pick(*reg).1.get(k).copied().unwrap_or([0.0; 5]);
         }
-        let seam = if near_min { "p_min" } else { "p_required" };
-        out[k] = Some(combine(
-            plain[k],
-            &s,
-            &r,
-            &sides[..count],
-            step[k],
-            seam,
-            full,
-        ));
-    }
-    match out {
-        [Some(a), Some(b)] => pair(a, b),
-        _ => Err(UncertainError::NoOutput {
-            reason: "no output",
-        }),
-    }
+        let used = sides.get(..count).unwrap_or(&[]);
+        combine(plain, &s, &r, used, at(&step, k), seam, full)
+    };
+    pair(one(0, pa), one(1, pb))
 }
 
 /// Gives the pressure-driven demand and its slope for measured inputs, with the standard
