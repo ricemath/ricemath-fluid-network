@@ -3318,3 +3318,6 @@ Excel steps: 24 seconds
     Finished `release` profile [optimized] target(s) in 17.24s
 
 == XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work/excel-xll/src/xll.c.
