@@ -1,2 +1,3 @@
 Plan: read src/uncertain.rs, port to go/uncertain.go (+test). No pytest in this project; Go tests instead.
 Wrote go/uncertain.go and go/uncertain_test.go; go tests pass; running gate.
+- 2026-12-23T21:34:07Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-3fbcb441216e4fc7bc28ed72b2f71d36.md, go/uncertain.go, go/uncertain_test.go.
