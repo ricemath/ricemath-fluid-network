@@ -534,6 +534,7 @@ require_tool javac
 require_tool java
 require_tool javadoc
 require_tool jar
+python3 -I -c 'import shutil; shutil.rmtree("target/java", ignore_errors=True)'
 mkdir -p target/java/classes target/java/tests target/java/doc
 javac --release 22 -Xlint:all -Werror -d target/java/classes $(find java/src/main/java -name '*.java' | sort)
 javac --release 22 -Xlint:all -Werror -cp target/java/classes -d target/java/tests $(find java/src/test/java -name '*.java' | sort)
