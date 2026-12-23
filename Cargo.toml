@@ -70,3 +70,11 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
+
+[[bench]]
+name = "plain_api_pin"
+harness = false
+
+[[bench]]
+name = "plain_calls"
+harness = false
