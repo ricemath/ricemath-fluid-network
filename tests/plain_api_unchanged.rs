@@ -8,6 +8,7 @@
 //!
 //! A new function is allowed. A pinned signature or result that changes or is missing fails the test.
 
+use core::fmt::Write as _;
 use ricemath_fluid_network::darcy::{
     churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor,
 };
@@ -20,7 +21,6 @@ use ricemath_fluid_network::{
     Error, Float, darcy_friction_factor, darcy_weisbach_loss, emitter_flow, hazen_williams_loss,
     hazen_williams_resistance, manning_loss, minor_loss, pressure_demand, pump_gain, reynolds,
 };
-use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
@@ -70,7 +70,7 @@ struct Pt<T> {
     pr: T,
     re: T,
     re_t: T,
-    pt: usize,
+    n: usize,
 }
 
 fn part_one<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
@@ -85,7 +85,8 @@ fn part_one<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
         pr,
         re,
         re_t,
-        pt,
+        n: pt,
+        ..
     } = *p;
     row(w, "reynolds", tag, pt, &one(reynolds(q, d, nu)));
     row(
@@ -152,7 +153,6 @@ fn part_one<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
     );
 }
 
-fn part_two<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
     let f = T::from_f64;
     let Pt {
         q,
@@ -160,11 +160,9 @@ fn part_two<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
         len,
         c,
         mn,
-        k,
-        curve,
-        speed,
         head,
-        pt,
+        n: pt,
+        ..
     } = *p;
     row(
         w,
@@ -195,6 +193,20 @@ fn part_two<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
         &show(manning_loss(q, len, d, mn)),
     );
     row(w, "minor_loss", tag, pt, &show(minor_loss(q, d, k)));
+}
+
+fn part_three<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
+    let f = T::from_f64;
+    let Pt {
+        q,
+        d,
+        len,
+        curve,
+        speed,
+        head,
+        n: pt,
+        ..
+    } = *p;
     row(
         w,
         "pump_curve_one_point",
@@ -289,7 +301,6 @@ fn results<T: Float + Bits + Copy>(out: &mut String, tag: &str) {
         let pr = [f(25.0), f(10.0), f(40.0)][i];
         let re = [f(1500.0), f(30000.0), f(1.0e6)][i];
         let re_t = [f(5000.0), f(1.0e5), f(1.0e6)][i];
-        let pt = i + 1;
         let p = Pt {
             q,
             d,
@@ -306,10 +317,11 @@ fn results<T: Float + Bits + Copy>(out: &mut String, tag: &str) {
             pr,
             re,
             re_t,
-            pt: i + 1,
+            n: i + 1,
         };
         part_one(out, tag, &p);
         part_two(out, tag, &p);
+        part_three(out, tag, &p);
     }
 }
 
