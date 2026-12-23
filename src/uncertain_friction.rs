@@ -319,6 +319,61 @@ fn zero_flow<T: Float>(z: &Zero<'_, T>) -> Result<[Output<Propagated<T, 5>>; 2],
     pair(a, b)
 }
 
+/// The state of a pipe at the nominal point, for `gradients`.
+struct Pipe {
+    q: f64,
+    aq: f64,
+    sg: f64,
+    len: f64,
+    d: f64,
+    re: f64,
+    w: f64,
+    dre: [f64; 5],
+    dk: [f64; 5],
+}
+
+type Grads = [[f64; 5]; 3];
+
+/// The gradients of the loss and of its slope, for each side of the seams.
+fn gradients(fds: &[Fd; 3], p: &Pipe) -> (Grads, Grads) {
+    let Pipe {
+        q,
+        aq,
+        sg,
+        len,
+        d,
+        re,
+        w,
+        dre: dre_x,
+        dk: dk_x,
+    } = *p;
+    let mut hg = [[0.0; 5]; 3];
+    let mut gg = [[0.0; 5]; 3];
+    for ((ho, go), fd) in hg.iter_mut().zip(gg.iter_mut()).zip(fds.iter()) {
+        let fx: [f64; 5] = core::array::from_fn(|i| fd.re * at(&dre_x, i) + fd.rel * at(&dk_x, i));
+        let big = 2.0 * fd.f + re * fd.re;
+        let h = w * sg * fd.f * q * q;
+        let h1 = w * aq * big;
+        *ho = core::array::from_fn(|i| match i {
+            0 => h1,
+            1 => h / len,
+            2 => -5.0 * h / d + w * sg * q * q * at(&fx, 2),
+            _ => w * sg * q * q * at(&fx, i),
+        });
+        *go = core::array::from_fn(|i| match i {
+            0 => w * sg * big + w * aq * at(&dre_x, 0) * (3.0 * fd.re + re * fd.rere),
+            1 => h1 / len,
+            _ => {
+                let dg = 2.0 * at(&fx, i)
+                    + at(&dre_x, i) * fd.re
+                    + re * (fd.rere * at(&dre_x, i) + fd.rerel * at(&dk_x, i));
+                w * aq * dg - if i == 2 { 5.0 * h1 / d } else { 0.0 }
+            }
+        });
+    }
+    (hg, gg)
+}
+
 /// The Darcy-Weisbach loss `[h, dh/dq]` of a pipe, for the scheme `cw`.
 pub(crate) fn loss<T: Float>(
     plain: [T; 2],
@@ -350,7 +405,7 @@ pub(crate) fn loss<T: Float>(
         0.0
     };
     let dre_x = [sg * c4, 0.0, -re / d, 0.0, -re / nu];
-    let drel_x = [0.0, 0.0, -rel / d, 1.0 / d, 0.0];
+    let dk_x = [0.0, 0.0, -rel / d, 1.0 / d, 0.0];
     let ure = root(variance(&dre_x, &s, &r));
     let (uq, w) = (
         at(&s, 0).u,
@@ -373,31 +428,18 @@ pub(crate) fn loss<T: Float>(
         let u = unavailable("q");
         return pair(u, u);
     };
-    let mut hg = [[0.0; 5]; 3];
-    let mut gg = [[0.0; 5]; 3];
-    for ((ho, go), fd) in hg.iter_mut().zip(gg.iter_mut()).zip(sd.fds.iter()) {
-        let fx: [f64; 5] =
-            core::array::from_fn(|i| fd.re * at(&dre_x, i) + fd.rel * at(&drel_x, i));
-        let big = 2.0 * fd.f + re * fd.re;
-        let h = w * sg * fd.f * q * q;
-        let h1 = w * aq * big;
-        *ho = core::array::from_fn(|i| match i {
-            0 => h1,
-            1 => h / len,
-            2 => -5.0 * h / d + w * sg * q * q * at(&fx, 2),
-            _ => w * sg * q * q * at(&fx, i),
-        });
-        *go = core::array::from_fn(|i| match i {
-            0 => w * sg * big + w * aq * at(&dre_x, 0) * (3.0 * fd.re + re * fd.rere),
-            1 => h1 / len,
-            _ => {
-                let dg = 2.0 * at(&fx, i)
-                    + at(&dre_x, i) * fd.re
-                    + re * (fd.rere * at(&dre_x, i) + fd.rerel * at(&drel_x, i));
-                w * aq * dg - if i == 2 { 5.0 * h1 / d } else { 0.0 }
-            }
-        });
-    }
+    let pipe = Pipe {
+        q,
+        aq,
+        sg,
+        len,
+        d,
+        re,
+        w,
+        dre: dre_x,
+        dk: dk_x,
+    };
+    let (hg, gg) = gradients(&sd.fds, &pipe);
     let n = sd.n;
     let a = combine(
         ph,

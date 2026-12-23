@@ -1,6 +1,6 @@
 //! Tests of the uncertain forms of the friction factors, the Reynolds number and the
 //! Darcy-Weisbach losses: gradients against a central difference of the plain function, the bits
-//! of the value, exact inputs, seams (corner and jump) and the near_limit warning.
+//! of the value, exact inputs, seams (corner and jump) and the `near_limit` warning.
 
 use ricemath_fluid_network::darcy::{
     churchill_friction_factor, churchill_friction_factor_propagate, churchill_friction_factor_u,
@@ -208,7 +208,7 @@ fn corner_at_the_seams_gives_a_warning_and_the_jump_makes_the_slope_unavailable(
     .unwrap();
     assert!(f.warning.is_none());
     // the loss with the Colebrook factor jumps in slope at re = 2000 and 4000
-    let q = 2000.0 / (4.0 / (std::f64::consts::PI * 0.3 * 1e-6));
+    let q = 2000.0 / (4.0 / (core::f64::consts::PI * 0.3 * 1e-6));
     let m = |v, s| Measured::new(v, s).unwrap();
     let [h, g] = darcy_weisbach_loss_cw_u(
         m(q, 0.1 * q),
