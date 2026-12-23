@@ -388,7 +388,7 @@ pub(crate) fn combine<T: Float, const N: usize>(
     }
     let mut std = u;
     let mut grad = sides[best];
-    if u > 0.0 && sides.len() > 1 {
+    if s.iter().any(|sp| sp.u > 0.0) && sides.len() > 1 {
         if step > 0.01 * u || step.is_nan() {
             return Output::Unavailable {
                 reason: "the output jumps within 2 standard deviations",
@@ -396,8 +396,10 @@ pub(crate) fn combine<T: Float, const N: usize>(
             };
         }
         std = u + step;
-        for g in &mut grad {
-            *g *= std / u;
+        if u > 0.0 {
+            for g in &mut grad {
+                *g *= std / u;
+            }
         }
         if warning.is_none() {
             warning = Some(Warning::NearLimit { input: seam });

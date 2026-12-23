@@ -234,8 +234,8 @@ fn pressure_demand_corners_and_jump_at_the_limits() {
 fn a_function_with_no_output_left_is_an_error() {
     let m = |v: f64, s: f64| Measured::new(v, s).unwrap();
     // exponent 0.5: slope infinite at p = 0, both outputs: the flow is a corner, the slope unavailable
-    let r = emitter_flow_u(m(0.002, 0.0), m(0.5, 0.0), m(0.0, 1.0)).unwrap();
-    assert!(r[0].is_available() || r[1].is_available());
+    let r = emitter_flow_u(m(0.002, 0.0), m(0.5, 0.0), m(0.0, 1.0));
+    assert!(matches!(r, Err(UncertainError::NoOutput { .. })));
     assert!(matches!(
         hazen_williams_resistance_u(m(500.0, 0.0), m(0.15, 0.0), m(-1.0, 0.0)),
         Err(UncertainError::Plain(_))
