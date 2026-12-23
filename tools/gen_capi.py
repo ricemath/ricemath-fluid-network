@@ -154,6 +154,8 @@ def exports(header: Header, source: str) -> list[tuple[str, str]]:
             declarations.append((name, f"{comment}int32_t {name}({', '.join(args)});"))
     for tail in source.split('pub extern "C" fn ')[1:]:
         match = require(r"(\w+)\(([^)]*)\) -> ([^{]+)\{.*", tail)
+        if match[1].startswith("rm_fluid_network_"):
+            continue  # declared in the optional uncertainty header
         args = [header.declare(part[2], part[1]) for item in match[2].split(",")
                 if item.strip() for part in (require(r"(\w+): (.+)", item),)]
         declaration = header.declare(match[3], f"{match[1]}({', '.join(args) or 'void'})")
