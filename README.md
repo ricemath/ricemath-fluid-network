@@ -1499,7 +1499,7 @@ No source paper or solver code was read. No design standard was read. The papers
 
 ### batch_kernel
 
-**In plain words:** Report the Rust batch implementation. Returns `"scalar"`, or `"avx2"` when the `simd` feature is on and the processor has AVX2.
+**In plain words:** Report the Rust batch implementation. Returns `"scalar"` without the `simd` feature. With the `simd` feature on, it returns `"avx2"` on an x86-64 processor that has AVX2, `"neon"` on an ARM64 processor, and `"scalar"` on any other processor.
 
 On ARM64, the `simd` feature selects `"neon"`.
 
