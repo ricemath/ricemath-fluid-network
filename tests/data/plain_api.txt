@@ -1,4 +1,4 @@
-# Pinned plain API. Written by: cargo bench -q --bench plain_api_pin
+# Pinned plain API. Written by: cargo test --test plain_api_unchanged write_pin_data -- --ignored
 sig batch.rs [impl core::error::Error for BatchError {}] pub fn batch_kernel() -> &'static str
 sig batch.rs [] pub fn reynolds_batch<T: Float>( q: &[T], diameter: &[T], viscosity: &[T], output: &mut [Result<T, Error>], ) -> Result<(), BatchError>
 sig batch.rs [] pub fn minor_loss_batch<T: Float>( q: &[T], diameter: &[T], k: &[T], output: &mut [Result<[T; 2], Error>], ) -> Result<(), BatchError>

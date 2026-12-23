@@ -4,7 +4,7 @@
 //! The pinned data is `tests/data/plain_api.txt`. The test reads it and the sources; it never writes
 //! it. To write the data again, run from the repository root:
 //!
-//! `cargo bench -q --bench plain_api_pin > tests/data/plain_api.txt`
+//! `PLAIN_API_PIN_OUT=tests/data/plain_api.txt cargo test -q --test plain_api_unchanged write_pin_data -- --ignored`
 //!
 //! A new function is allowed. A pinned signature or result that changes or is missing fails the test.
 
@@ -153,14 +153,14 @@ fn part_one<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
     );
 }
 
-    let f = T::from_f64;
+fn part_two<T: Float + Bits + Copy>(w: &mut String, tag: &str, p: &Pt<T>) {
     let Pt {
         q,
         d,
         len,
         c,
         mn,
-        head,
+        k,
         n: pt,
         ..
     } = *p;
@@ -403,10 +403,11 @@ fn declarations(root: &Path) -> Vec<String> {
 }
 
 /// The full text of the pin data, built from the sources and the library.
-pub(crate) fn render() -> String {
+fn render() -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut out =
-        String::from("# Pinned plain API. Written by: cargo bench -q --bench plain_api_pin\n");
+    let mut out = String::from(
+        "# Pinned plain API. Written by: cargo test --test plain_api_unchanged write_pin_data -- --ignored\n",
+    );
     for s in signatures(root).into_iter().chain(declarations(root)) {
         out.push_str(&s);
         out.push('\n');
@@ -498,4 +499,13 @@ fn every_public_function_is_in_the_scope_table() {
         missing.is_empty(),
         "not in docs/uncertainty-scope.md: {missing:?}"
     );
+}
+
+/// Writes the pin data again. Only the command in the header runs it; the checks never do.
+#[test]
+#[ignore = "writes the pin data; run it by name"]
+fn write_pin_data() {
+    let out = std::env::var("PLAIN_API_PIN_OUT").unwrap_or_default();
+    assert_ne!(out, "", "set PLAIN_API_PIN_OUT to the data path");
+    assert!(fs::write(&out, render()).is_ok());
 }
