@@ -53,13 +53,17 @@ NO_FUNCTIONS = ("functions.md", "under-construction.md")
 
 
 def crate_functions(lib_text: str) -> list[str]:
-    """Lowercase names in the `pub use` lines of the crate root."""
+    """Lowercase names in the `pub use` lines of the crate root.
+
+    The `_u` and `_propagate` forms are left out: the section of the plain function covers them.
+    """
     names = []
     for stmt in re.findall(r"^pub use [^;]*;", lib_text, re.MULTILINE | re.DOTALL):
         for word in re.findall(r"[A-Za-z_][A-Za-z_0-9]*", stmt.partition("::")[2]):
             if word.islower() and word not in ("crate", "self") and word not in names:
                 names.append(word)
-    return names
+    forms = {f"{n}{end}" for n in names for end in ("_u", "_propagate")}
+    return [n for n in names if n not in forms]
 
 
 def norm(name: str) -> str:
