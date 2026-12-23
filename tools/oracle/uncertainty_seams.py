@@ -38,7 +38,9 @@ NOT_IN_SCOPE = {
     "exact": "exact or integer result (string, count, size or constant selection)",
     "array": "takes arrays, a record of network data or a callback",
     "batch": "batch function (slices of inputs, lanes)",
-    "helper": "helper (validation, setup, unit handling, text read or write, or selection of one input)",
+    "helper": (
+        "helper (validation, setup, unit handling, text read or write, or selection of one input)"
+    ),
 }
 CLASS = {
     "batch_kernel": "exact",
@@ -178,6 +180,7 @@ def fmt(x: mpf) -> str:
 
 
 def main() -> None:
+    """Print the page."""
     names = public_functions()
     missing = [n for n in names if n not in CLASS and n not in IN_SCOPE]
     if missing:
@@ -187,9 +190,18 @@ def main() -> None:
         (
             "# Uncertain numbers: scope and seams of the public functions",
             "",
-            "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 digits). Do not edit it by hand.",
-            "In scope: a function that takes real numbers (f64 or f32) and returns a number or a small record of numbers.",
-            "A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs` pins the plain calls.",
+            (
+                "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 digits). Do "
+                "not edit it by hand."
+            ),
+            (
+                "In scope: a function that takes real numbers (f64 or f32) and returns a number or a "
+                "small record of numbers."
+            ),
+            (
+                "A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs` "
+                "pins the plain calls."
+            ),
             "",
             "## Scope table",
             "",
@@ -207,10 +219,22 @@ def main() -> None:
             "",
             "## Seams of the functions in scope",
             "",
-            "A seam is a place where a formula, a clamp or a regime changes. The step is the value of the right side minus the value of",
-            "the left side at the seam. The slopes are the derivatives on each side. Rule: the result is corner when the step is at most",
-            "1 % of the std_dev that a caller can expect, and jump when it is larger. A typical std_dev is taken as 1 % of the result,",
-            "so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope step is a corner.",
+            (
+                "A seam is a place where a formula, a clamp or a regime changes. The step is the "
+                "value of the right side minus the value of"
+            ),
+            (
+                "the left side at the seam. The slopes are the derivatives on each side. Rule: the "
+                "result is corner when the step is at most"
+            ),
+            (
+                "1 % of the std_dev that a caller can expect, and jump when it is larger. A typical "
+                "std_dev is taken as 1 % of the result,"
+            ),
+            (
+                "so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope "
+                "step is a corner."
+            ),
             "",
             "| Function | Seam (input) | Value step | Slope left | Slope right | Result |",
             "|---|---|---|---|---|---|",
@@ -223,10 +247,22 @@ def main() -> None:
     out.extend(
         (
             "",
-            "Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),",
-            "the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input",
-            "domain, where the function returns an error and no value: `haaland_friction_factor` (inverse square root not positive) and",
-            "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends to 0, so the value has no step there.",
+            (
+                "Other places read in `src/` with no value step: the argument order of the terms in "
+                "`churchill_friction_factor` (rounding only),"
+            ),
+            (
+                "the stop of the iteration in `colebrook_friction_factor` (an error, never a "
+                "different formula), and the edge of the input"
+            ),
+            (
+                "domain, where the function returns an error and no value: `haaland_friction_factor` "
+                "(inverse square root not positive) and"
+            ),
+            (
+                "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends "
+                "to 0, so the value has no step there."
+            ),
         )
     )
     print("\n".join(out))
@@ -239,7 +275,9 @@ IN_SCOPE = {
     "darcy_weisbach_loss_cw": "q finite; length, diameter, viscosity > 0; roughness >= 0",
     "colebrook_friction_factor": "re >= 4000; relative roughness in [0, 1]",
     "churchill_friction_factor": "re > 0; relative roughness in [0, 1]",
-    "haaland_friction_factor": "re > 0; relative roughness in [0, 1]; error when the inverse square root is not positive",
+    "haaland_friction_factor": (
+        "re > 0; relative roughness in [0, 1]; error when the inverse square root is not positive"
+    ),
     "emitter_flow": "coefficient >= 0; exponent > 0; pressure finite",
     "pressure_demand": "required >= 0; p_required > p_min; exponent > 0; all finite",
     "hazen_williams_resistance": "length, diameter, c > 0",
@@ -379,10 +417,10 @@ def _misc_rows() -> list[Any]:
         )
     # q = 0 seams of the loss laws (sign of |q|); values 0 on both sides
     n = mpf(1) / mpf("0.54")
-    for name in ("hazen_williams_loss", "hazen_williams_loss_rhw"):
-        rows.append(
-            (name, "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
-        )
+    rows.extend(
+        (name, "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
+        for name in ("hazen_williams_loss", "hazen_williams_loss_rhw")
+    )
     rows.append(
         ("manning_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner"))
     )
