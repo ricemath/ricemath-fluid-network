@@ -321,13 +321,13 @@ impl Normal {
     fn uniform(&mut self) -> f64 {
         self.0 = self
             .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        ((self.0 >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (f64::from(u32::try_from(self.0 >> 32).unwrap()) + 0.5) / 4_294_967_296.0
     }
     fn next(&mut self) -> f64 {
         let (a, b) = (self.uniform(), self.uniform());
-        (-2.0 * a.ln()).sqrt() * (std::f64::consts::TAU * b).cos()
+        (-2.0 * a.ln()).sqrt() * (core::f64::consts::TAU * b).cos()
     }
 }
 
@@ -343,13 +343,15 @@ fn first_point(name: &str) -> Vec<f64> {
         .collect()
 }
 
+type PropFn<const N: usize> = dyn Fn([f64; N], [f64; N], Option<&[[f64; N]; N]>) -> f64;
+
 /// Standard deviation of `f` with each input drawn with 1 percent of its value; inputs 1 and 2
-/// are linked with the correlation `r`. Returns it with the std_dev of `_propagate`.
+/// are linked with the correlation `r`. Returns it with the `std_dev` of `_propagate`.
 fn mc<const N: usize>(
     x: [f64; N],
     r: f64,
     f: &dyn Fn(&[f64; N]) -> f64,
-    prop: &dyn Fn([f64; N], [f64; N], Option<&[[f64; N]; N]>) -> f64,
+    prop: &PropFn<N>,
 ) -> (f64, f64) {
     let sd: [f64; N] = x.map(|v| 0.01 * v.abs());
     let mut corr = [[0.0; N]; N];
@@ -359,7 +361,7 @@ fn mc<const N: usize>(
     corr[1][2] = r;
     corr[2][1] = r;
     let mut rng = Normal(12345);
-    let n = 40000;
+    let n = 40000_i32;
     let (mut s, mut s2) = (0.0, 0.0);
     for _ in 0..n {
         let mut z = [0.0; N];
@@ -375,8 +377,8 @@ fn mc<const N: usize>(
         s += y;
         s2 += y * y;
     }
-    let mean = s / n as f64;
-    let mc_sd = (s2 / n as f64 - mean * mean).sqrt();
+    let mean = s / f64::from(n);
+    let mc_sd = (s2 / f64::from(n) - mean * mean).sqrt();
     (mc_sd, prop(x, sd, Some(&corr)))
 }
 
