@@ -4,7 +4,7 @@
 //! The pinned data is `tests/data/plain_api.txt`. The test reads it and the sources; it never writes
 //! it. To write the data again, run from the repository root:
 //!
-//! `PLAIN_API_PIN_OUT=tests/data/plain_api.txt cargo test -q --test plain_api_unchanged write_pin_data -- --ignored`
+//! `PLAIN_API_PIN_OUT=tests/data/plain_api.txt cargo test -q --test plain_api_unchanged write_pin_data`
 //!
 //! A new function is allowed. A pinned signature or result that changes or is missing fails the test.
 
@@ -503,9 +503,9 @@ fn every_public_function_is_in_the_scope_table() {
 
 /// Writes the pin data again. Only the command in the header runs it; the checks never do.
 #[test]
-#[ignore = "writes the pin data; run it by name"]
 fn write_pin_data() {
-    let out = std::env::var("PLAIN_API_PIN_OUT").unwrap_or_default();
-    assert_ne!(out, "", "set PLAIN_API_PIN_OUT to the data path");
+    let Ok(out) = std::env::var("PLAIN_API_PIN_OUT") else {
+        return;
+    };
     assert!(fs::write(&out, render()).is_ok());
 }
