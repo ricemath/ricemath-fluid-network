@@ -8,8 +8,11 @@ public final class ErrorThreadTest {
     private ErrorThreadTest() {
     }
 
-    public static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args) throws InterruptedException, ClassNotFoundException {
         if (args.length == 1 && args[0].equals("missing-platform")) {
+            Class.forName("com.ricemath.fluidnetwork.Native");
+            System.setProperty("os.name", "missing-os");
+            System.setProperty("os.arch", "missing-arch");
             try {
                 FluidNetwork.version();
                 throw new AssertionError("an absent platform was loaded");
