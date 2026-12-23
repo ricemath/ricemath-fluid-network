@@ -211,6 +211,9 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	for _, module := range []string{"darcy", "demand", "eps", "gga", "headloss", "inp", "law", "linalg", "manning", "minor", "model", "pump", "tank"} {
 		data := repoFile(t, "src/"+module+".rs")
 		source, _, _ := strings.Cut(string(data), "#[cfg(test)]")
+		if strings.Contains(source, "\nmod uncertain_u;") {
+			source += "\n" + string(repoFile(t, "src/"+module+"/uncertain_u.rs"))
+		}
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
 			name := match[1]
 			if pendingGo[name] {

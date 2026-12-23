@@ -2456,3 +2456,9 @@ all doctests ran in 1.85s; merged doctests compilation took 1.79s
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+--- FAIL: TestEveryRustFunctionHasAGoFunction (0.06s)
+    eps_test.go:228: pendingGo name is not in Rust: emitter_flow_u
+FAIL
+FAIL	ricemath.com/fluid-network	4.232s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+FAIL
