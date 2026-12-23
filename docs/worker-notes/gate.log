@@ -2445,3 +2445,14 @@ all doctests ran in 1.85s; merged doctests compilation took 1.79s
 
 == no_std build for a microcontroller target (thumbv7em-none-eabihf)
    Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-152953-0c6062d5d4be4f67bc1692c31b45324f/demand-5eb385ab6bc24c69b79c9d53c8f456c1-20261223-130522/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.20s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
