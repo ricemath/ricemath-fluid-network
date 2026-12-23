@@ -77,7 +77,7 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
 /// # How it fits
 ///
 /// Call it once for a pipe, then reuse `r` at many flows. For the loss and slope at one
-/// flow, use [`hazen_williams_loss`] instead. Background:
+/// flow, use [`crate::hazen_williams_loss`] instead. Background:
 /// [Hazen–Williams
 /// equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation).
 ///
@@ -128,10 +128,10 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 ///
 /// # How it fits
 ///
-/// It is the Hazen-Williams choice of [`pipe_loss`], which a network
-/// solve such as [`gga_solve`] calls. For pipes with a known wall
-/// roughness in m, use [`darcy_weisbach_loss`]; for a Manning
-/// number, use [`manning_loss`]. Background: [Hazen–Williams
+/// It is the Hazen-Williams choice of [`crate::pipe_loss`], which a network
+/// solve such as [`crate::gga_solve`] calls. For pipes with a known wall
+/// roughness in m, use [`crate::darcy_weisbach_loss`]; for a Manning
+/// number, use [`crate::manning_loss`]. Background: [Hazen–Williams
 /// equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation).
 ///
 /// # See also

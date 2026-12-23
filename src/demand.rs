@@ -74,7 +74,7 @@ use crate::float::Float;
 /// # How it fits
 ///
 /// If the node should give no more than its demand, use
-/// [`pressure_demand`] instead.
+/// [`crate::pressure_demand`] instead.
 ///
 /// # See also
 ///
@@ -130,7 +130,7 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
 /// # How it fits
 ///
 /// Use it for the demand at a junction in a pressure-driven solve. For a leak with no cap,
-/// use [`emitter_flow`].
+/// use [`crate::emitter_flow`].
 ///
 /// # See also
 ///

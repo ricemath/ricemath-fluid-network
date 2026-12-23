@@ -236,8 +236,8 @@ fn check_lengths<T: Float>(
 ///
 /// # How it fits
 ///
-/// It calls [`pattern_factor`], [`gga_solve`] and
-/// [`tank_step`]. Read the network with [`inp_read`]
+/// It calls [`crate::pattern_factor`], [`crate::gga_solve`] and
+/// [`crate::tank_step`]. Read the network with [`crate::inp_read`]
 /// first if it comes from a file. Background: [Euler
 /// method](https://en.wikipedia.org/wiki/Euler_method).
 ///

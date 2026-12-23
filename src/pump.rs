@@ -104,8 +104,8 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
 ///
 /// # How it fits
 ///
-/// Pass the three numbers to [`pump_gain`]. If you have more points from
-/// the data sheet, use [`pump_curve_three_points`].
+/// Pass the three numbers to [`crate::pump_gain`]. If you have more points from
+/// the data sheet, use [`crate::pump_curve_three_points`].
 ///
 /// # See also
 ///
@@ -156,8 +156,8 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
 ///
 /// # How it fits
 ///
-/// Pass the curve to [`pump_gain`]. With only one design point, use
-/// [`pump_curve_one_point`].
+/// Pass the curve to [`crate::pump_gain`]. With only one design point, use
+/// [`crate::pump_curve_one_point`].
 ///
 /// # See also
 ///
@@ -204,8 +204,8 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 ///
 /// # How it fits
 ///
-/// First make the curve with [`pump_curve_one_point`] or
-/// [`pump_curve_three_points`]. The gain then works with
+/// First make the curve with [`crate::pump_curve_one_point`] or
+/// [`crate::pump_curve_three_points`]. The gain then works with
 /// the loss functions in a network solve. Background: [pump affinity
 /// laws](https://en.wikipedia.org/wiki/Affinity_laws).
 ///

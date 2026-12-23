@@ -100,10 +100,10 @@ pub enum Law<T> {
 ///
 /// # How it fits
 ///
-/// Pass it to [`gga_solve`] or [`eps_run`] as the loss
-/// rule. It calls [`hazen_williams_loss`],
-/// [`darcy_weisbach_loss`],
-/// [`manning_loss`] and [`minor_loss`]. Background:
+/// Pass it to [`crate::gga_solve`] or [`crate::eps_run`] as the loss
+/// rule. It calls [`crate::hazen_williams_loss`],
+/// [`crate::darcy_weisbach_loss`],
+/// [`crate::manning_loss`] and [`crate::minor_loss`]. Background:
 /// [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method).
 ///
 /// # See also

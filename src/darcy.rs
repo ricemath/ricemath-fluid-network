@@ -80,8 +80,8 @@ use crate::model::{GRAVITY, area};
 ///
 /// # How it fits
 ///
-/// Call it before [`darcy_friction_factor`] to get the number
-/// that the friction factor needs. [`darcy_weisbach_loss`]
+/// Call it before [`crate::darcy_friction_factor`] to get the number
+/// that the friction factor needs. [`crate::darcy_weisbach_loss`]
 /// calls the same formula inside. Background: [Reynolds
 /// number](https://en.wikipedia.org/wiki/Reynolds_number).
 ///
@@ -169,8 +169,8 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
 ///
 /// # How it fits
 ///
-/// Get `re` from [`reynolds`], then use the factor in a loss.
-/// [`darcy_weisbach_loss`] does this whole job for you, and it
+/// Get `re` from [`crate::reynolds`], then use the factor in a loss.
+/// [`crate::darcy_weisbach_loss`] does this whole job for you, and it
 /// also gives the slope. Background: [Swamee–Jain
 /// equation](https://en.wikipedia.org/wiki/Swamee%E2%80%93Jain_equation).
 ///
@@ -220,10 +220,10 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 ///
 /// # How it fits
 ///
-/// It is the Darcy-Weisbach choice of [`pipe_loss`]. For a simple rule
-/// with a C number, use [`hazen_williams_loss`].
-/// [`reynolds`] and
-/// [`darcy_friction_factor`] show the steps inside.
+/// It is the Darcy-Weisbach choice of [`crate::pipe_loss`]. For a simple rule
+/// with a C number, use [`crate::hazen_williams_loss`].
+/// [`crate::reynolds`] and
+/// [`crate::darcy_friction_factor`] show the steps inside.
 /// Background: [Darcy–Weisbach
 /// equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation).
 ///

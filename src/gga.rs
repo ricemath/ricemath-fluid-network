@@ -197,9 +197,9 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 ///
 /// # How it fits
 ///
-/// Use [`work_len`] to size the work buffer and
-/// [`check_slices`] to check it. The loss rule is usually
-/// [`pipe_loss`]. For a day of changes, use [`eps_run`],
+/// Use [`crate::work_len`] to size the work buffer and
+/// [`crate::check_slices`] to check it. The loss rule is usually
+/// [`crate::pipe_loss`]. For a day of changes, use [`crate::eps_run`],
 /// which calls this function at each step. Background: [Newton's
 /// method](https://en.wikipedia.org/wiki/Newton%27s_method).
 ///

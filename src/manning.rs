@@ -69,9 +69,9 @@ use crate::model::area;
 ///
 /// # How it fits
 ///
-/// It is the Manning choice of [`pipe_loss`]. Use
-/// [`hazen_williams_loss`] or
-/// [`darcy_weisbach_loss`] if you have a C number or a wall
+/// It is the Manning choice of [`crate::pipe_loss`]. Use
+/// [`crate::hazen_williams_loss`] or
+/// [`crate::darcy_weisbach_loss`] if you have a C number or a wall
 /// roughness in m instead. Background: [Manning
 /// formula](https://en.wikipedia.org/wiki/Manning_formula).
 ///

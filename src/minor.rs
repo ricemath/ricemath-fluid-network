@@ -66,7 +66,7 @@ use crate::model::{GRAVITY, area};
 ///
 /// # How it fits
 ///
-/// Add it to the pipe loss for the same flow. [`pipe_loss`] does this for
+/// Add it to the pipe loss for the same flow. [`crate::pipe_loss`] does this for
 /// you when its `minor_loss` field is more than 0. Background: [minor
 /// losses](https://en.wikipedia.org/wiki/Minor_losses_in_pipe_flow).
 ///
