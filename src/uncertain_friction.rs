@@ -249,7 +249,12 @@ pub(crate) fn reynolds<T: Float>(
     corr: Option<&[[T; 3]; 3]>,
     full: bool,
 ) -> Result<Propagated<T, 3>, UncertainError> {
-    let s = specs(["q", "diameter", "viscosity"], &x, &sd, [f64::NEG_INFINITY, 0.0, 0.0])?;
+    let s = specs(
+        ["q", "diameter", "viscosity"],
+        &x,
+        &sd,
+        [f64::NEG_INFINITY, 0.0, 0.0],
+    )?;
     let r = corr_f64(corr)?;
     let (q, d, nu) = (at(&s, 0).x, at(&s, 1).x, at(&s, 2).x);
     let re = plain.to_f64();
@@ -271,7 +276,11 @@ pub(crate) fn reynolds<T: Float>(
     } else {
         [g, g]
     };
-    let n = if uq > 0.0 && q.abs() <= 2.0 * uq { 2 } else { 1 };
+    let n = if uq > 0.0 && q.abs() <= 2.0 * uq {
+        2
+    } else {
+        1
+    };
     crate::uncertain::single(combine(
         plain,
         &s,
@@ -318,7 +327,10 @@ pub(crate) fn loss<T: Float>(
     let re_x = [sg * c4, 0.0, -re / d, 0.0, -re / nu];
     let rel_x = [0.0, 0.0, -rel / d, 1.0 / d, 0.0];
     let ure = root(variance(&re_x, &s, &r));
-    let (uq, w) = (at(&s, 0).u, 8.0 / (gravity * core::f64::consts::PI.powi(2)) * len / pw(d, 5.0));
+    let (uq, w) = (
+        at(&s, 0).u,
+        8.0 / (gravity * core::f64::consts::PI.powi(2)) * len / pw(d, 5.0),
+    );
     let lo_re = (re - 2.0 * ure).max(0.0);
     let hi_re = re + 2.0 * ure;
     if q == 0.0 {
@@ -362,8 +374,24 @@ pub(crate) fn loss<T: Float>(
         });
     }
     let n = sd.n;
-    let a = combine(ph, &s, &r, hg.get(..n).unwrap_or(&[]), w * q * q * sd.df, "q", full);
-    let b = combine(pg, &s, &r, gg.get(..n).unwrap_or(&[]), w * aq * sd.dg, "q", full);
+    let a = combine(
+        ph,
+        &s,
+        &r,
+        hg.get(..n).unwrap_or(&[]),
+        w * q * q * sd.df,
+        "q",
+        full,
+    );
+    let b = combine(
+        pg,
+        &s,
+        &r,
+        gg.get(..n).unwrap_or(&[]),
+        w * aq * sd.dg,
+        "q",
+        full,
+    );
     pair(a, b)
 }
 
@@ -393,7 +421,11 @@ pub(crate) fn haaland_grad(re: f64, rel: f64) -> [f64; 2] {
     let r = rel / 3.7;
     let zz = pw(r, 1.11) + 6.9 / re;
     let t = -1.8 * lg(zz) / LN10;
-    let z_rel = if r > 0.0 { 1.11 * pw(r, 0.11) / 3.7 } else { 0.0 };
+    let z_rel = if r > 0.0 {
+        1.11 * pw(r, 0.11) / 3.7
+    } else {
+        0.0
+    };
     [-6.9 / (re * re), z_rel].map(|z| -2.0 / (t * t * t) * (-1.8 * z / (zz * LN10)))
 }
 
