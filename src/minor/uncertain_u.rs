@@ -31,7 +31,7 @@ fn core<T: Float>(
         } else {
             k * v.signum() / (GRAVITY * a * a)
         },
-        -2.0 * g / d,
+        -4.0 * g / d,
         v.abs() / (GRAVITY * a),
     ];
     let near = at(&s, 0).u > 0.0 && q.abs() <= 2.0 * at(&s, 0).u;
