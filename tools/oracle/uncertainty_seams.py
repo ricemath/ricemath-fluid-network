@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Writes docs/uncertainty-scope.md: scope table and seam table of the public functions.
 
 Run from the repository root:  python3 tools/oracle/uncertainty_seams.py > docs/uncertainty-scope.md
@@ -10,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-from mpmath import mp, mpf, pi, log10, sqrt, findroot, diff, exp, power, fabs
+from mpmath import diff, exp, fabs, findroot, log10, mp, mpf, pi, power
 
 mp.dps = 50
 G = mpf("9.80665")
@@ -69,7 +68,7 @@ def public_functions():
                             "Options::check" if "Options" in context else name))
                 elif (path.name, name) in OWNER:
                     name = OWNER[(path.name, name)]
-                elif name in METHODS and METHODS[name]:
+                elif METHODS.get(name):
                     name = METHODS[name]
                 found.append(name)
     return found
@@ -118,7 +117,7 @@ def main():
     names = public_functions()
     missing = [n for n in names if n not in CLASS and n not in IN_SCOPE]
     if missing:
-        sys.exit("unclassified public functions: %s" % ", ".join(missing))
+        sys.exit("unclassified public functions: {}".format(", ".join(missing)))
     out = []
     out.append("# Uncertain numbers: scope and seams of the public functions")
     out.append("")
@@ -132,9 +131,9 @@ def main():
     out.append("|---|---|---|")
     for n in sorted(set(names)):
         if n in IN_SCOPE:
-            out.append("| `%s` | in scope | %s |" % (n, IN_SCOPE[n]))
+            out.append(f"| `{n}` | in scope | {IN_SCOPE[n]} |")
         else:
-            out.append("| `%s` | not in scope | %s |" % (n, NOT_IN_SCOPE[CLASS[n]]))
+            out.append(f"| `{n}` | not in scope | {NOT_IN_SCOPE[CLASS[n]]} |")
     out.append("")
     out.append("## Seams of the functions in scope")
     out.append("")
@@ -146,7 +145,7 @@ def main():
     out.append("| Function | Seam (input) | Value step | Slope left | Slope right | Result |")
     out.append("|---|---|---|---|---|---|")
     for fn, where, (name, step, sl, sr, res) in seams():
-        out.append("| `%s` | %s | %s | %s | %s | %s |" % (fn, where, fmt(step), fmt(sl), fmt(sr), res))
+        out.append(f"| `{fn}` | {where} | {fmt(step)} | {fmt(sl)} | {fmt(sr)} | {res} |")
     out.append("")
     out.append("Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),")
     out.append("the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input")
@@ -212,24 +211,24 @@ def seams():
     lin = h_with(lambda r: f0 + sl * (r - 2000))
     q2 = q_of(mpf(2000))
     q4 = q_of(mpf(4000))
-    rows.append(("darcy_weisbach_loss_cw", "re = 2000 (q = %s m3/s)" % fmt(q2),
+    rows.append(("darcy_weisbach_loss_cw", f"re = 2000 (q = {fmt(q2)} m3/s)",
                  seam("h", lambda q: 32 * nu * w / (G * d * area) * q, lin, q2, lin(q2))))
-    rows.append(("darcy_weisbach_loss_cw", "re = 4000 (q = %s m3/s)" % fmt(q4),
+    rows.append(("darcy_weisbach_loss_cw", f"re = 4000 (q = {fmt(q4)} m3/s)",
                  seam("h", lin, h_with(lambda r: colebrook(r, rough / d)), q4, lin(q4))))
     # emitter_flow at pressure 0 (the right-side slope for exponent < 1 grows without limit near 0)
     C = mpf("0.01")
     for n in (mpf("0.5"), mpf(1), mpf("1.5")):
         e = mpf("1e-12")
-        rows.append(("emitter_flow", "pressure = 0, exponent %s (right slope taken at 1e-12)" % n,
+        rows.append(("emitter_flow", f"pressure = 0, exponent {n} (right slope taken at 1e-12)",
                      ("q", mpf(0), mpf(0), n * C * power(e, n - 1), "corner")))
     # pressure_demand
     R, pmin, preq = mpf("0.01"), mpf(0), mpf(20)
     for n in (mpf("0.5"), mpf(1), mpf(2)):
         e = mpf("1e-12")
         wdt = preq - pmin
-        rows.append(("pressure_demand", "pressure = p_min, exponent %s (right slope taken 1e-12 above)" % n,
+        rows.append(("pressure_demand", f"pressure = p_min, exponent {n} (right slope taken 1e-12 above)",
                      ("d", mpf(0), mpf(0), n * R * power(e / wdt, n - 1) / wdt, "corner")))
-        rows.append(("pressure_demand", "pressure = p_required, exponent %s" % n,
+        rows.append(("pressure_demand", f"pressure = p_required, exponent {n}",
                      ("d", mpf(0), n * R / wdt, mpf(0), "corner")))
     # q = 0 seams of the loss laws (sign of |q|); values 0 on both sides
     n = mpf(1) / mpf("0.54")
