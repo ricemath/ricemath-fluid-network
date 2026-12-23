@@ -235,6 +235,10 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 // pendingGo lists the Rust functions for uncertain numbers (the _u and _propagate forms) that Go
 // does not have yet. The Go row for uncertain numbers empties this list.
 var pendingGo = map[string]bool{
+	"minor_loss_u":                        true,
+	"minor_loss_propagate":                true,
+	"pump_curve_one_point_u":              true,
+	"pump_curve_one_point_propagate":      true,
 	"emitter_flow_u":                      true,
 	"emitter_flow_propagate":              true,
 	"pressure_demand_u":                   true,
