@@ -424,16 +424,20 @@ step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
 mkdir -p target/capi
 step "C library: header names equal the exported symbols"
-nm -D --defined-only target/release/libricemath_fluid_network_capi.so | awk '$3 ~ /^rm_fluidnetwork_/ { print $3 }' | sort > target/capi/exported.txt
-sed -n 's/^.*\b\(rm_fluidnetwork_[a-z0-9_]*\)(.*/\1/p' capi/include/ricemath_fluidnetwork.h | sort > target/capi/declared.txt
+nm -D --defined-only target/release/libricemath_fluid_network_capi.so | awk '$3 ~ /^rm_fluid_?network_/ { print $3 }' | sort > target/capi/exported.txt
+cat capi/include/ricemath_fluidnetwork.h capi/include/ricemath_fluid_network_uncertain.h | sed -n 's/^.*\b\(rm_fluid_\?network_[a-z0-9_]*\)(.*/\1/p' | sort > target/capi/declared.txt
 diff -u target/capi/declared.txt target/capi/exported.txt
 step "C library: header is valid C99 and C++11"
 printf '#include "ricemath_fluidnetwork.h"\n' > target/capi/header.c
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only target/capi/header.c
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only -x c++ target/capi/header.c
+printf '#include "ricemath_fluid_network_uncertain.h"\n#include "ricemath_fluidnetwork.h"\n' > target/capi/header_u.c
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only target/capi/header_u.c
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only -x c++ target/capi/header_u.c
 
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -o target/capi/smoke && target/capi/smoke
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain_abi.c target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -o target/capi/uncertain_abi && target/capi/uncertain_abi
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
 awk '/^<!-- expected output of capi\/examples\/example.c -->$/ { m = 1; next } m && /^```text$/ { b = 1; next } b && /^```$/ { exit } b { print }' docs/c-api.md > target/capi/expected.txt
