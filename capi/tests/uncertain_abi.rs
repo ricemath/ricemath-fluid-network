@@ -13,7 +13,7 @@ fn read(path: &str) -> String {
 #[test]
 fn plain_header_has_no_uncertainty_declarations() {
     let h = read("capi/include/ricemath_fluidnetwork.h");
-    assert!(!h.is_empty());
+    assert_ne!(h, "");
     assert!(!h.contains("rm_measured") && !h.contains("note_text"));
 }
 
@@ -25,18 +25,33 @@ fn both_headers_compile_in_either_order_in_c_and_cpp() {
     let u = "#include \"ricemath_fluid_network_uncertain.h\"\n";
     let p = "#include \"ricemath_fluidnetwork.h\"\n";
     for (i, first) in [true, false].iter().enumerate() {
-        let src = if *first { format!("{u}{p}{other}") } else { format!("{other}{p}{u}") };
+        let src = if *first {
+            format!("{u}{p}{other}")
+        } else {
+            format!("{other}{p}{u}")
+        };
         let file = format!("{dir}/order{i}.c");
         std::fs::write(&file, src).unwrap();
         for (cc, std, cpp) in [("cc", "-std=c99", false), ("c++", "-std=c++11", true)] {
             let mut c = Command::new(cc);
-            c.args([std, "-Wall", "-Wextra", "-Werror", "-pedantic", "-fsyntax-only"]);
+            c.args([
+                std,
+                "-Wall",
+                "-Wextra",
+                "-Werror",
+                "-pedantic",
+                "-fsyntax-only",
+            ]);
             c.arg(format!("-I{}/capi/include", root()));
             if cpp {
                 c.args(["-x", "c++"]);
             }
             let out = c.arg(&file).output().unwrap();
-            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
         }
     }
 }
@@ -59,7 +74,10 @@ fn note_text_is_static_text() {
     let t = |n| {
         let p = ricemath_fluid_network_capi::rm_fluid_network_note_text(n);
         // SAFETY: the function returns a static null-terminated text.
-        unsafe { std::ffi::CStr::from_ptr(p) }.to_str().unwrap().to_owned()
+        unsafe { std::ffi::CStr::from_ptr(p) }
+            .to_str()
+            .unwrap()
+            .to_owned()
     };
     assert_eq!(t(0), "none");
     assert_eq!(t(1 + 256), "near_limit");
