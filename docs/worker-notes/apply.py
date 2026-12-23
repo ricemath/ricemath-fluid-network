@@ -1,0 +1,10 @@
+t = open('src/headloss.rs').read()
+k = '#[cfg(test)]\nmod tests {'
+t = t.replace(k, open('docs/worker-notes/hw_add.rs').read() + k, 1)
+open('src/headloss.rs', 'w').write(t)
+l = open('src/lib.rs').read()
+l = l.replace('pub mod tank_event;\n', 'pub mod tank_event;\npub mod uncertain;\n', 1)
+l = l.replace('pub use float::Float;\n', 'pub use float::Float;\npub use uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, Warning};\n', 1)
+l = l.replace('pub use headloss::{hazen_williams_loss, hazen_williams_resistance};', 'pub use headloss::{\n    hazen_williams_loss, hazen_williams_loss_propagate, hazen_williams_loss_u,\n    hazen_williams_resistance, hazen_williams_resistance_propagate, hazen_williams_resistance_u,\n};')
+l = l.replace('pub use manning::manning_loss;', 'pub use manning::{manning_loss, manning_loss_propagate, manning_loss_u};')
+open('src/lib.rs', 'w').write(l)
