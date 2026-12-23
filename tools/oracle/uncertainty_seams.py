@@ -5,6 +5,7 @@ Needs mpmath (50 digits). It reads the public function names from src/ and stops
 classified. It shares no code with the crate: every seam value is calculated here from the formulas.
 The inputs below are test numbers, not network data of a design.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -15,9 +16,13 @@ mp.dps = 50
 G = mpf("9.80665")
 
 METHODS = {
-    "check": None, "nodes": None, "standard": None,
-    "new": "Controls::new", "apply_time": "Controls::apply_time",
-    "apply_pressure": "Controls::apply_pressure", "apply_rules": "Controls::apply_rules",
+    "check": None,
+    "nodes": None,
+    "standard": None,
+    "new": "Controls::new",
+    "apply_time": "Controls::apply_time",
+    "apply_pressure": "Controls::apply_pressure",
+    "apply_rules": "Controls::apply_rules",
     "solve": "Controls::solve",
 }
 # Methods whose name is shared: file decides the owner.
@@ -30,23 +35,56 @@ NOT_IN_SCOPE = {
     "helper": "helper (validation, setup, unit handling, text read or write, or selection of one input)",
 }
 CLASS = {
-    "batch_kernel": "exact", "work_len": "exact", "Network::nodes": "exact", "flow_unit_factor": "exact",
-    "inp_counts": "exact", "inp_length_factor": "exact", "inp_diameter_factor": "exact",
-    "reynolds_batch": "batch", "minor_loss_batch": "batch",
-    "Controls::new": "array", "Controls::apply_time": "array", "Controls::apply_pressure": "array",
-    "Controls::apply_rules": "array", "Controls::solve": "array", "eps_run": "array",
-    "eps_run_curve_euler": "array", "eps_run_curve_trap": "array", "gga_solve": "array",
-    "ldlt_solve": "array", "sparse_pcg_solve": "array", "node_mix": "array",
-    "tank_fifo_outflow": "array", "tank_lifo_outflow": "array", "pump_curve_three_points": "array",
-    "pattern_factor": "array", "curve_tank_volume": "array", "curve_tank_level": "array",
-    "curve_tank_fill_time": "array", "curve_tank_step": "array", "curve_tank_event_time_lin": "array",
-    "tank_area": "array", "tank_volume": "array", "tank_step": "array", "tank_fill_time": "array",
-    "tank_event_time_lin": "array", "pipe_loss": "array",
-    "Tank::check": "helper", "Network::check": "helper", "Options::standard": "helper",
-    "Options::check": "helper", "check_slices": "helper", "event_step": "helper",
-    "inp_read": "helper", "inp_pattern_read": "helper", "inp_curve_read": "helper",
-    "inp_pump_read": "helper", "inp_valve_read": "helper", "inp_times_read": "helper",
-    "inp_convert_si": "helper", "inp_write": "helper",
+    "batch_kernel": "exact",
+    "work_len": "exact",
+    "Network::nodes": "exact",
+    "flow_unit_factor": "exact",
+    "inp_counts": "exact",
+    "inp_length_factor": "exact",
+    "inp_diameter_factor": "exact",
+    "reynolds_batch": "batch",
+    "minor_loss_batch": "batch",
+    "Controls::new": "array",
+    "Controls::apply_time": "array",
+    "Controls::apply_pressure": "array",
+    "Controls::apply_rules": "array",
+    "Controls::solve": "array",
+    "eps_run": "array",
+    "eps_run_curve_euler": "array",
+    "eps_run_curve_trap": "array",
+    "gga_solve": "array",
+    "ldlt_solve": "array",
+    "sparse_pcg_solve": "array",
+    "node_mix": "array",
+    "tank_fifo_outflow": "array",
+    "tank_lifo_outflow": "array",
+    "pump_curve_three_points": "array",
+    "pattern_factor": "array",
+    "curve_tank_volume": "array",
+    "curve_tank_level": "array",
+    "curve_tank_fill_time": "array",
+    "curve_tank_step": "array",
+    "curve_tank_event_time_lin": "array",
+    "tank_area": "array",
+    "tank_volume": "array",
+    "tank_step": "array",
+    "tank_fill_time": "array",
+    "tank_event_time_lin": "array",
+    "pipe_loss": "array",
+    "Tank::check": "helper",
+    "Network::check": "helper",
+    "Options::standard": "helper",
+    "Options::check": "helper",
+    "check_slices": "helper",
+    "event_step": "helper",
+    "inp_read": "helper",
+    "inp_pattern_read": "helper",
+    "inp_curve_read": "helper",
+    "inp_pump_read": "helper",
+    "inp_valve_read": "helper",
+    "inp_times_read": "helper",
+    "inp_convert_si": "helper",
+    "inp_write": "helper",
 }
 
 
@@ -63,9 +101,15 @@ def public_functions():
             if m:
                 name = m.group(1)
                 if name == "check":
-                    name = "Tank::check" if "Tank" in context else (
-                        "Network::check" if "Network" in context else (
-                            "Options::check" if "Options" in context else name))
+                    name = (
+                        "Tank::check"
+                        if "Tank" in context
+                        else (
+                            "Network::check"
+                            if "Network" in context
+                            else ("Options::check" if "Options" in context else name)
+                        )
+                    )
                 elif (path.name, name) in OWNER:
                     name = OWNER[(path.name, name)]
                 elif METHODS.get(name):
@@ -90,8 +134,12 @@ def hermite(re_, rel):
     s1 = diff(lambda r: swamee(r, rel), mpf(4000))
     f0 = mpf("0.032")
     x = (re_ - knot) / knot
-    return ((2 * x**3 - 3 * x**2 + 1) * f0 + (x**3 - 2 * x**2 + x) * (-f0)
-            + (3 * x**2 - 2 * x**3) * f1 + (x**3 - x**2) * (s1 * knot))
+    return (
+        (2 * x**3 - 3 * x**2 + 1) * f0
+        + (x**3 - 2 * x**2 + x) * (-f0)
+        + (3 * x**2 - 2 * x**3) * f1
+        + (x**3 - x**2) * (s1 * knot)
+    )
 
 
 def friction(re_, rel):
@@ -113,7 +161,7 @@ def fmt(x):
     return mp.nstr(x, 8)
 
 
-def main():
+def main() -> None:
     names = public_functions()
     missing = [n for n in names if n not in CLASS and n not in IN_SCOPE]
     if missing:
@@ -121,9 +169,15 @@ def main():
     out = []
     out.append("# Uncertain numbers: scope and seams of the public functions")
     out.append("")
-    out.append("This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 digits). Do not edit it by hand.")
-    out.append("In scope: a function that takes real numbers (f64 or f32) and returns a number or a small record of numbers.")
-    out.append("A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs` pins the plain calls.")
+    out.append(
+        "This page is written by `tools/oracle/uncertainty_seams.py` (mpmath, 50 digits). Do not edit it by hand."
+    )
+    out.append(
+        "In scope: a function that takes real numbers (f64 or f32) and returns a number or a small record of numbers."
+    )
+    out.append(
+        "A caller who passes no uncertainty sees no change: `tests/plain_api_unchanged.rs` pins the plain calls."
+    )
     out.append("")
     out.append("## Scope table")
     out.append("")
@@ -137,20 +191,36 @@ def main():
     out.append("")
     out.append("## Seams of the functions in scope")
     out.append("")
-    out.append("A seam is a place where a formula, a clamp or a regime changes. The step is the value of the right side minus the value of")
-    out.append("the left side at the seam. The slopes are the derivatives on each side. Rule: the result is corner when the step is at most")
-    out.append("1 % of the std_dev that a caller can expect, and jump when it is larger. A typical std_dev is taken as 1 % of the result,")
-    out.append("so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope step is a corner.")
+    out.append(
+        "A seam is a place where a formula, a clamp or a regime changes. The step is the value of the right side minus the value of"
+    )
+    out.append(
+        "the left side at the seam. The slopes are the derivatives on each side. Rule: the result is corner when the step is at most"
+    )
+    out.append(
+        "1 % of the std_dev that a caller can expect, and jump when it is larger. A typical std_dev is taken as 1 % of the result,"
+    )
+    out.append(
+        "so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope step is a corner."
+    )
     out.append("")
     out.append("| Function | Seam (input) | Value step | Slope left | Slope right | Result |")
     out.append("|---|---|---|---|---|---|")
-    for fn, where, (name, step, sl, sr, res) in seams():
+    for fn, where, (_name, step, sl, sr, res) in seams():
         out.append(f"| `{fn}` | {where} | {fmt(step)} | {fmt(sl)} | {fmt(sr)} | {res} |")
     out.append("")
-    out.append("Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),")
-    out.append("the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input")
-    out.append("domain, where the function returns an error and no value: `haaland_friction_factor` (inverse square root not positive) and")
-    out.append("`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends to 0, so the value has no step there.")
+    out.append(
+        "Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),"
+    )
+    out.append(
+        "the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input"
+    )
+    out.append(
+        "domain, where the function returns an error and no value: `haaland_friction_factor` (inverse square root not positive) and"
+    )
+    out.append(
+        "`pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends to 0, so the value has no step there."
+    )
     print("\n".join(out))
 
 
@@ -187,13 +257,23 @@ def seams():
     for re_ in (mpf(2000), mpf(4000)):
         left = (lambda r: 64 / r) if re_ == 2000 else (lambda r: hermite(r, rel))
         right = (lambda r: hermite(r, rel)) if re_ == 2000 else (lambda r: swamee(r, rel))
-        rows.append(("darcy_friction_factor", "re = %d, rel_roughness 0.001" % re_,
-                     seam("f", left, right, re_, friction(re_, rel))))
+        rows.append(
+            (
+                "darcy_friction_factor",
+                "re = %d, rel_roughness 0.001" % re_,
+                seam("f", left, right, re_, friction(re_, rel)),
+            )
+        )
     # loss laws as functions of q, pipe 100 m, 0.2 m, nu 1e-6 (test numbers)
     L, d, nu, rough = mpf(100), mpf("0.2"), mpf("1e-6"), mpf("1e-4")
     area = pi * d * d / 4
-    re_of = lambda q: q * d / (area * nu)
-    q_of = lambda r: r * area * nu / d
+
+    def re_of(q):
+        return q * d / (area * nu)
+
+    def q_of(r):
+        return r * area * nu / d
+
     w = L / d
 
     def h_with(fr):
@@ -201,56 +281,114 @@ def seams():
 
     for r0 in (mpf(2000), mpf(4000)):
         q0 = q_of(r0)
-        left = (lambda q: 32 * nu * w / (G * d * area) * q) if r0 == 2000 else h_with(lambda r: hermite(r, rough / d))
-        right = h_with(lambda r: hermite(r, rough / d)) if r0 == 2000 else h_with(lambda r: swamee(r, rough / d))
-        rows.append(("darcy_weisbach_loss", "re = %d (q = %s m3/s)" % (r0, fmt(q0)),
-                     seam("h", left, right, q0, left(q0))))
+        left = (
+            (lambda q: 32 * nu * w / (G * d * area) * q)
+            if r0 == 2000
+            else h_with(lambda r: hermite(r, rough / d))
+        )
+        right = (
+            h_with(lambda r: hermite(r, rough / d))
+            if r0 == 2000
+            else h_with(lambda r: swamee(r, rough / d))
+        )
+        rows.append(
+            (
+                "darcy_weisbach_loss",
+                "re = %d (q = %s m3/s)" % (r0, fmt(q0)),
+                seam("h", left, right, q0, left(q0)),
+            )
+        )
     f0 = 64 / mpf(2000)
     f1 = colebrook(mpf(4000), rough / d)
     sl = (f1 - f0) / 2000
     lin = h_with(lambda r: f0 + sl * (r - 2000))
     q2 = q_of(mpf(2000))
     q4 = q_of(mpf(4000))
-    rows.append(("darcy_weisbach_loss_cw", f"re = 2000 (q = {fmt(q2)} m3/s)",
-                 seam("h", lambda q: 32 * nu * w / (G * d * area) * q, lin, q2, lin(q2))))
-    rows.append(("darcy_weisbach_loss_cw", f"re = 4000 (q = {fmt(q4)} m3/s)",
-                 seam("h", lin, h_with(lambda r: colebrook(r, rough / d)), q4, lin(q4))))
+    rows.append(
+        (
+            "darcy_weisbach_loss_cw",
+            f"re = 2000 (q = {fmt(q2)} m3/s)",
+            seam("h", lambda q: 32 * nu * w / (G * d * area) * q, lin, q2, lin(q2)),
+        )
+    )
+    rows.append(
+        (
+            "darcy_weisbach_loss_cw",
+            f"re = 4000 (q = {fmt(q4)} m3/s)",
+            seam("h", lin, h_with(lambda r: colebrook(r, rough / d)), q4, lin(q4)),
+        )
+    )
     # emitter_flow at pressure 0 (the right-side slope for exponent < 1 grows without limit near 0)
     C = mpf("0.01")
     for n in (mpf("0.5"), mpf(1), mpf("1.5")):
         e = mpf("1e-12")
-        rows.append(("emitter_flow", f"pressure = 0, exponent {n} (right slope taken at 1e-12)",
-                     ("q", mpf(0), mpf(0), n * C * power(e, n - 1), "corner")))
+        rows.append(
+            (
+                "emitter_flow",
+                f"pressure = 0, exponent {n} (right slope taken at 1e-12)",
+                ("q", mpf(0), mpf(0), n * C * power(e, n - 1), "corner"),
+            )
+        )
     # pressure_demand
     R, pmin, preq = mpf("0.01"), mpf(0), mpf(20)
     for n in (mpf("0.5"), mpf(1), mpf(2)):
         e = mpf("1e-12")
         wdt = preq - pmin
-        rows.append(("pressure_demand", f"pressure = p_min, exponent {n} (right slope taken 1e-12 above)",
-                     ("d", mpf(0), mpf(0), n * R * power(e / wdt, n - 1) / wdt, "corner")))
-        rows.append(("pressure_demand", f"pressure = p_required, exponent {n}",
-                     ("d", mpf(0), n * R / wdt, mpf(0), "corner")))
+        rows.append(
+            (
+                "pressure_demand",
+                f"pressure = p_min, exponent {n} (right slope taken 1e-12 above)",
+                ("d", mpf(0), mpf(0), n * R * power(e / wdt, n - 1) / wdt, "corner"),
+            )
+        )
+        rows.append(
+            (
+                "pressure_demand",
+                f"pressure = p_required, exponent {n}",
+                ("d", mpf(0), n * R / wdt, mpf(0), "corner"),
+            )
+        )
     # q = 0 seams of the loss laws (sign of |q|); values 0 on both sides
     n = mpf(1) / mpf("0.54")
     for name in ("hazen_williams_loss", "hazen_williams_loss_rhw"):
         rows.append((name, "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner")))
     rows.append(("manning_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner")))
     rows.append(("minor_loss", "q = 0 (sign change)", ("h", mpf(0), mpf(0), mpf(0), "corner")))
-    rows.append(("reynolds", "q = 0 (absolute value)",
-                 ("re", mpf(0), -4 / (pi * d * nu), 4 / (pi * d * nu), "corner")))
+    rows.append(
+        (
+            "reynolds",
+            "q = 0 (absolute value)",
+            ("re", mpf(0), -4 / (pi * d * nu), 4 / (pi * d * nu), "corner"),
+        )
+    )
     # pipe_step_outlet_lag at time = travel_time
     c_old, c_new, k, tt = mpf(1), mpf("0.5"), mpf("1e-5"), mpf(100)
-    left = lambda t: c_old * exp(-k * t)
-    right = lambda t: c_new * exp(-k * tt)
-    rows.append(("pipe_step_outlet_lag", "time = travel_time (c_old 1, c_new 0.5, k 1e-5, travel 100 s)",
-                 seam("c", left, right, tt, left(tt))))
+
+    def left(t):
+        return c_old * exp(-k * t)
+
+    def right(t):
+        return c_new * exp(-k * tt)
+
+    rows.append(
+        (
+            "pipe_step_outlet_lag",
+            "time = travel_time (c_old 1, c_new 0.5, k 1e-5, travel 100 s)",
+            seam("c", left, right, tt, left(tt)),
+        )
+    )
     # tank_cmix_step: net flow 0 branch against the limit
     vol, conc, cin, inflow, dt = mpf(100), mpf("0.5"), mpf(1), mpf("0.01"), mpf(60)
     net_zero = cin + (conc - cin) * exp(-inflow * dt / vol)
     eps_net = mpf("1e-20")
     near = cin + (conc - cin) * power(vol / (vol + eps_net * dt), inflow / eps_net)
-    rows.append(("tank_cmix_step", "inflow - outflow = 0 (branch) against 1e-20",
-                 ("c", near - net_zero, mpf(0), mpf(0), "corner")))
+    rows.append(
+        (
+            "tank_cmix_step",
+            "inflow - outflow = 0 (branch) against 1e-20",
+            ("c", near - net_zero, mpf(0), mpf(0), "corner"),
+        )
+    )
     return rows
 
 
