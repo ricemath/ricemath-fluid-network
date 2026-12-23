@@ -38,6 +38,9 @@
 use crate::error::{Error, check_finite, check_non_negative, check_positive, invalid, values};
 use crate::float::Float;
 
+/// Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given
+/// pressure. The flow grows with the pressure and has no upper limit.
+///
 /// The flow of an emitter and its derivative by the pressure head: `[q, dq/dp]`.
 ///
 /// `q = coefficient * pressure^exponent` when `pressure > 0`, and `q = 0` when
@@ -68,6 +71,12 @@ use crate::float::Float;
 /// assert!((slope - 0.0001).abs() < 1e-15);
 /// ```
 ///
+/// # How it fits
+///
+/// For a tap that gives its full demand at good pressure, use [`pressure_demand`]. You can use
+/// the flow as the demand of a junction in the network that you give to
+/// [`gga_solve`](crate::gga::gga_solve).
+///
 /// # See also
 ///
 /// - [`pressure_demand`]: zero below a minimum, capped at the required demand.
@@ -82,6 +91,9 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
     values([coefficient * (t * pressure), exponent * coefficient * t])
 }
 
+/// Tells you how much water a node can give when the pressure is low. The node gives nothing at
+/// or below a minimum pressure. It gives the full demand at or above a required pressure.
+///
 /// The pressure-driven demand of a junction and its derivative: `[q, dq/dp]`.
 ///
 /// `q = 0` when `pressure <= p_min`, `q = required` when `pressure >= p_required`, and
@@ -114,6 +126,11 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
 /// assert!((q - 0.005).abs() < 1e-15);
 /// assert!((slope - 0.0005).abs() < 1e-15);
 /// ```
+///
+/// # How it fits
+///
+/// For a flow that has no upper limit, use [`emitter_flow`]. The flow can be the demand of a
+/// junction in the network that you give to [`gga_solve`](crate::gga::gga_solve).
 ///
 /// # See also
 ///

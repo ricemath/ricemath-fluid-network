@@ -155,6 +155,9 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
     Ok(())
 }
 
+/// Finds the head at each junction and the flow in each pipe of a network, for one moment in
+/// time. Use it to see how water spreads in a network when the demands are known.
+///
 /// Solves `h_k(q_k) = H_start - H_end` and junction continuity by `A H = F`.
 ///
 /// Checks the network, options, then work and output lengths in that order. Open pipes
@@ -190,6 +193,13 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 /// assert!((flows[0] - 0.125).abs() < 1e-15);
 /// assert!((heads[0] - 0.875).abs() < 1e-15);
 /// ```
+///
+/// # How it fits
+///
+/// Make the loss rule with [`pipe_loss`](crate::law::pipe_loss). Size `work` with
+/// [`work_len`](crate::model::work_len) and check it with [`check_slices`]. To follow a network
+/// through time, use [`eps_run`](crate::eps::eps_run). Method: the [Newton's
+/// method](https://en.wikipedia.org/wiki/Newton%27s_method).
 ///
 /// # See also
 ///

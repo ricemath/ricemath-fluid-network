@@ -7,6 +7,9 @@
 use crate::error::{Error, check_finite, check_non_negative, check_positive, invalid, values};
 use crate::float::Float;
 
+/// Gives the concentration of a substance, such as chlorine, after some time in the water, when
+/// the substance breaks down at a steady rate.
+///
 /// First-order reaction: concentration in mg/L after `time` s from `c0` at rate `k` (1/s).
 ///
 /// # Usage
@@ -22,6 +25,10 @@ use crate::float::Float;
 /// let c = bulk_decay(1.0_f64, core::f64::consts::LN_2 / 10.0, 10.0).unwrap();
 /// assert!((c - 0.5).abs() < 1e-12);
 /// ```
+/// # How it fits
+/// [`wall_rate_first_order`] gives a rate for the reaction at the pipe wall.
+/// [`pipe_step_outlet_lag`] uses a rate like this one. Method: the [Exponential
+/// decay](https://en.wikipedia.org/wiki/Exponential_decay).
 /// # See also
 /// [`wall_rate_first_order`].
 pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
@@ -32,6 +39,9 @@ pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
     Ok(c)
 }
 
+/// Gives one rate for the reaction of a substance at the pipe wall. The rate joins the speed of
+/// the reaction and the speed at which the substance reaches the wall.
+///
 /// Effective first-order wall reaction rate in 1/s, with mass transfer to the wall.
 ///
 /// # Usage
@@ -48,6 +58,8 @@ pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
 /// // kw = kf gives k = kf / r.
 /// assert!((wall_rate_first_order(1e-6_f64, 1e-6, 0.1).unwrap() - 1e-5).abs() < 1e-17);
 /// ```
+/// # How it fits
+/// Use the rate as `k` in [`bulk_decay`] or [`pipe_step_outlet_lag`].
 /// # See also
 /// [`bulk_decay`].
 pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Error> {
@@ -59,6 +71,9 @@ pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Err
     Ok(k)
 }
 
+/// Gives the concentration after several streams join at a node. It is the average of the
+/// concentrations, weighted by the flows.
+///
 /// Concentration at a node that mixes inflows: the flow-weighted mean.
 ///
 /// # Usage
@@ -75,6 +90,8 @@ pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Err
 /// assert_eq!(node_mix(&[1.0_f64, 3.0], &[10.0, 20.0]), Ok(17.5));
 /// assert!(node_mix(&[0.0_f64], &[10.0]).is_err());
 /// ```
+/// # How it fits
+/// [`tank_cmix_step`] does the same for a tank over a period of time.
 /// # See also
 /// [`tank_cmix_step`].
 pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
@@ -94,6 +111,9 @@ pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
     Ok(c)
 }
 
+/// Gives the concentration at the outlet of a pipe after the concentration at the inlet makes a
+/// step. The water moves along the pipe as a plug.
+///
 /// Plug-flow (Lagrangian, LAG) outlet concentration of a pipe after a step change at the inlet.
 ///
 /// # Usage
@@ -112,6 +132,9 @@ pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
 /// assert_eq!(pipe_step_outlet_lag(0.0_f64, 1.0, 0.0, 100.0, 100.0), Ok(1.0));
 /// assert_eq!(pipe_step_outlet_lag(0.0_f64, 1.0, 0.0, 100.0, 99.0), Ok(0.0));
 /// ```
+/// # How it fits
+/// Find the travel time with [`pipe_travel_time`]. [`node_mix`] joins the outlets of several
+/// pipes at a node.
 /// # See also
 /// [`pipe_travel_time`].
 pub fn pipe_step_outlet_lag<T: Float>(
@@ -130,6 +153,9 @@ pub fn pipe_step_outlet_lag<T: Float>(
     }
 }
 
+/// Gives the time that the water needs to go through a pipe, from its length, its diameter and
+/// its flow.
+///
 /// Travel time in s through a pipe: `length * area / flow`.
 ///
 /// # Usage
@@ -144,6 +170,8 @@ pub fn pipe_step_outlet_lag<T: Float>(
 /// let t = pipe_travel_time(100.0_f64, 2.0, 1.0).unwrap();
 /// assert!((t - 100.0 * core::f64::consts::PI).abs() < 1e-9);
 /// ```
+/// # How it fits
+/// Use the time in [`pipe_step_outlet_lag`].
 /// # See also
 /// [`pipe_step_outlet_lag`].
 pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, Error> {
@@ -155,6 +183,9 @@ pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, 
     Ok(t)
 }
 
+/// Gives the concentration in a tank after some time, when the water in the tank is always
+/// fully mixed.
+///
 /// Complete-mix (CMIX) tank concentration in mg/L after `dt` s at constant flows (exact).
 ///
 /// # Usage
@@ -173,6 +204,9 @@ pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, 
 /// let c = tank_cmix_step(100.0_f64, 0.0, 1.0, 1.0, 1.0, 100.0).unwrap();
 /// assert!((c - (1.0 - (-1.0_f64).exp())).abs() < 1e-12);
 /// ```
+/// # How it fits
+/// [`tank_fifo_outflow`] and [`tank_lifo_outflow`] are for tanks where the water does not mix.
+/// [`node_mix`] joins streams at a node.
 /// # See also
 /// [`tank_fifo_outflow`].
 pub fn tank_cmix_step<T: Float>(
@@ -223,6 +257,9 @@ fn draw<'a, T: Float + 'a>(
     Err(invalid("outflow volume", "exceeds the tank volume"))
 }
 
+/// Gives the concentration of the water that leaves a tank when the oldest water leaves first
+/// (first in, first out).
+///
 /// First-in first-out (FIFO) tank outflow concentration in mg/L for `out_volume` m^3.
 ///
 /// # Usage
@@ -239,6 +276,9 @@ fn draw<'a, T: Float + 'a>(
 /// use ricemath_fluid_network::quality::tank_fifo_outflow;
 /// assert_eq!(tank_fifo_outflow(&[1.0_f64, 1.0], &[2.0, 4.0], 1.5), Ok(8.0 / 3.0));
 /// ```
+/// # How it fits
+/// [`tank_lifo_outflow`] takes the newest water first. [`tank_cmix_step`] is for a tank that is
+/// fully mixed.
 /// # See also
 /// [`tank_lifo_outflow`].
 pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
@@ -248,6 +288,9 @@ pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
     draw(volumes.iter().zip(concs), out_volume)
 }
 
+/// Gives the concentration of the water that leaves a tank when the newest water leaves first
+/// (last in, first out).
+///
 /// Last-in first-out (LIFO) tank outflow concentration in mg/L for `out_volume` m^3.
 ///
 /// # Usage
@@ -262,6 +305,9 @@ pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
 /// use ricemath_fluid_network::quality::tank_lifo_outflow;
 /// assert_eq!(tank_lifo_outflow(&[1.0_f64, 1.0], &[2.0, 4.0], 1.5), Ok(10.0 / 3.0));
 /// ```
+/// # How it fits
+/// [`tank_fifo_outflow`] takes the oldest water first. [`tank_cmix_step`] is for a tank that is
+/// fully mixed.
 /// # See also
 /// [`tank_fifo_outflow`].
 pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {

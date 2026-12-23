@@ -51,6 +51,9 @@ use crate::error::{Error, check_finite, check_non_negative, check_positive, inva
 use crate::float::Float;
 use crate::model::{GRAVITY, area};
 
+/// Tells you if the flow in a full pipe is smooth or turbulent. A small value means smooth
+/// flow. A large value means turbulent flow.
+///
 /// The Reynolds number `Re = (|q| / A) d / viscosity`, with `A = pi d^2 / 4`.
 ///
 /// SI units: `q` in m^3/s, `diameter` in m, `viscosity` in m^2/s.
@@ -74,6 +77,13 @@ use crate::model::{GRAVITY, area};
 /// let re = reynolds(0.01 * core::f64::consts::PI, 0.2, 1e-6).unwrap();
 /// assert!((re - 200_000.0).abs() < 1e-6);
 /// ```
+///
+/// # How it fits
+///
+/// Give the result to [`darcy_friction_factor`] as `re`. [`darcy_weisbach_loss`] finds the
+/// number itself. For many values at once in Rust, use
+/// [`reynolds_batch`](crate::batch::reynolds_batch). Method: the [Reynolds
+/// number](https://en.wikipedia.org/wiki/Reynolds_number).
 ///
 /// # See also
 ///
@@ -130,6 +140,9 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
     (f, s)
 }
 
+/// Tells you how much the pipe wall resists the flow. You need it when you want the friction
+/// factor alone, before you compute a loss.
+///
 /// The Darcy friction factor: `64/Re` through 2000, Swamee-Jain from 4000,
 /// and the cubic Hermite transition defined in the module documentation between them.
 /// Swamee-Jain is `0.25 / log10(rel_roughness / 3.7 + 5.74 / Re^0.9)^2`.
@@ -154,6 +167,12 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
 /// assert!((f - 0.064).abs() < 1e-15);
 /// ```
 ///
+/// # How it fits
+///
+/// Find `re` with [`reynolds`] first. Then use the factor in [`darcy_weisbach_loss`], which
+/// does both steps for you. Method: the [Swamee-Jain equation, in the article on friction
+/// factor formulas](https://en.wikipedia.org/wiki/Darcy_friction_factor_formulae).
+///
 /// # See also
 ///
 /// - [`reynolds`]: gives `re` from a flow.
@@ -166,6 +185,10 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
     Ok(f)
 }
 
+/// Tells you how much head the water loses in a pipe, when you know the wall roughness in m and
+/// the viscosity of the water. Use it when the water is not cold clean water, or when the flow
+/// is very slow.
+///
 /// The Darcy-Weisbach head loss and derivative `[h, dh/dq]` in SI units.
 ///
 /// Through Re 2000, `h = 128 viscosity length q / (g pi diameter^4)`.
@@ -193,6 +216,14 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 /// let [h, g] = darcy_weisbach_loss(1e-5_f64, 80.0, 0.2, 1e-4, 1e-6).unwrap();
 /// assert!(h > 0.0 && (h - g * 1e-5).abs() <= 1e-12 * h);
 /// ```
+///
+/// # How it fits
+///
+/// It calls [`reynolds`] and [`darcy_friction_factor`] inside. It is the alternative to
+/// [`hazen_williams_loss`](crate::headloss::hazen_williams_loss) and
+/// [`manning_loss`](crate::manning::manning_loss). [`pipe_loss`](crate::law::pipe_loss) adds
+/// the fittings. Method: the [Darcy-Weisbach
+/// equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation).
 ///
 /// # See also
 ///
@@ -226,6 +257,10 @@ pub fn darcy_weisbach_loss<T: Float>(
     values([h, g])
 }
 
+/// Gives the Darcy friction factor for turbulent flow by the Colebrook-White equation, and how
+/// fast it changes with the Reynolds number. Use it when you want the exact turbulent factor
+/// and not a formula that approximates it.
+///
 /// Colebrook-White friction and slope `[f, df/dRe]`, using Newton on `y = 1/sqrt(f)`.
 /// Solves `y + a ln(A + B y) = 0`: `A = rel/3.7`, `B = 2.51/Re`, `a = 2/ln(10)`.
 /// Starts from Swamee-Jain; implicit slope is `-2 a B / (y^2 Re (A + B y + a B))`.
@@ -241,6 +276,11 @@ pub fn darcy_weisbach_loss<T: Float>(
 /// let [f, slope] = colebrook_friction_factor(1e5_f64, 0.0).unwrap();
 /// assert!(f > 0.017 && f < 0.019 && slope < 0.0);
 /// ```
+/// # How it fits
+/// [`darcy_friction_factor`] gives a direct formula (Swamee-Jain) that needs no repeated steps.
+/// [`darcy_weisbach_loss_cw`](crate::law_variants::darcy_weisbach_loss_cw) uses this function
+/// for the loss of a pipe. Method: the [Colebrook
+/// equation](https://en.wikipedia.org/wiki/Darcy_friction_factor_formulae).
 /// # See also
 /// [`darcy_friction_factor`] for Swamee-Jain; [`darcy_weisbach_loss`] for pipe loss.
 pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T; 2], Error> {
@@ -278,6 +318,9 @@ pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T
     values([f, s])
 }
 
+/// Gives the Darcy friction factor for any flow, smooth, in transition or turbulent, with one
+/// formula. Use it when you want one rule over the whole range of the Reynolds number.
+///
 /// Churchill (1977) Darcy friction factor over all flow regimes.
 /// Uses `A = a^16`, `B = b^16`, `a = 2.457 ln(1/((7/Re)^0.9 + 0.27 rel))`,
 /// `b = 37530/Re`, and `f = 8 ((8/Re)^12 + (A+B)^(-3/2))^(1/12)`.
@@ -292,6 +335,10 @@ pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T
 /// use ricemath_fluid_network::darcy::churchill_friction_factor;
 /// assert!((churchill_friction_factor(100.0_f64, 0.0).unwrap() - 0.64).abs() < 1e-12);
 /// ```
+/// # How it fits
+/// [`darcy_friction_factor`] uses separate rules for each range. [`haaland_friction_factor`]
+/// and [`colebrook_friction_factor`] are for turbulent flow. Method: the [Darcy friction factor
+/// formulae](https://en.wikipedia.org/wiki/Darcy_friction_factor_formulae).
 /// # See also
 /// [`haaland_friction_factor`], [`colebrook_friction_factor`].
 pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
@@ -307,6 +354,9 @@ pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T,
     let [f] = values([T::from_f64(8.0) * ((h + (l - h).exp().ln_1p()) / T::from_f64(12.0)).exp()])?;
     Ok(f)
 }
+/// Gives the Darcy friction factor for turbulent flow with one short formula. Use it for a
+/// quick estimate when the flow is turbulent.
+///
 /// Haaland (1983) explicit turbulent Darcy friction factor.
 /// `t = -1.8 log10((rel/3.7)^1.11 + 6.9/Re)`; `f = 1/(t*t)` for `t > 0`.
 /// # Usage
@@ -319,6 +369,10 @@ pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T,
 /// use ricemath_fluid_network::darcy::haaland_friction_factor;
 /// assert!(haaland_friction_factor(1e5_f32, 1e-4).unwrap() > 0.0);
 /// ```
+/// # How it fits
+/// [`colebrook_friction_factor`] is the exact turbulent rule. [`churchill_friction_factor`]
+/// covers all ranges of flow. Method: the [Darcy friction factor
+/// formulae](https://en.wikipedia.org/wiki/Darcy_friction_factor_formulae).
 /// # See also
 /// [`churchill_friction_factor`], [`colebrook_friction_factor`].
 pub fn haaland_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {

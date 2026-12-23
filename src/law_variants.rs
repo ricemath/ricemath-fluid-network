@@ -7,6 +7,9 @@ use crate::error::{Error, check_finite, check_non_negative, check_positive, valu
 use crate::float::Float;
 use crate::model::area;
 
+/// Gives the head loss of a pipe by the Hazen-Williams rule in its rounded textbook form. Use
+/// it when you must match a book or a tool that uses the rounded constants.
+///
 /// Hazen-Williams loss in the rounded form, `[h, dh/dq]`.
 ///
 /// `h = 10.67 L |q|^1.852 / (C^1.852 d^4.87)` with the sign of `q`; `dh/dq = 1.852 |h| / |q|`.
@@ -23,6 +26,11 @@ use crate::model::area;
 /// // Test numbers.
 /// assert!(hazen_williams_loss_rhw(0.1_f64, 1000.0, 0.3, 130.0).unwrap()[0] > 0.0);
 /// ```
+/// # How it fits
+/// [`hazen_williams_loss`](crate::headloss::hazen_williams_loss) uses the exact exponents, and
+/// it is the form that the other functions of this library use. The two forms differ by about
+/// 0.1 percent. Method: the [Hazen-Williams
+/// equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation).
 /// # See also
 /// - [`crate::hazen_williams_loss`]: exact exponents.
 pub fn hazen_williams_loss_rhw<T: Float>(
@@ -42,6 +50,9 @@ pub fn hazen_williams_loss_rhw<T: Float>(
     values([if q < T::ZERO { -h } else { h }, g])
 }
 
+/// Gives the head loss of a pipe by the Darcy-Weisbach equation, with the Colebrook-White rule
+/// for the friction factor in turbulent flow.
+///
 /// Darcy-Weisbach loss with the Colebrook-White friction factor, `[h, dh/dq]`.
 ///
 /// `h = f (L / d) v |v| / (2 g)`, `v = q / A`, `Re = |v| d / nu`. For `Re <= 2000`,
@@ -61,6 +72,10 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 /// // Test numbers.
 /// assert!(darcy_weisbach_loss_cw(0.1_f64, 500.0, 0.3, 1e-4, 1e-6).unwrap()[0] > 0.0);
 /// ```
+/// # How it fits
+/// [`darcy_weisbach_loss`](crate::darcy::darcy_weisbach_loss) uses the Swamee-Jain formula and
+/// needs no repeated steps. This function uses [`colebrook_friction_factor`]. Method: the
+/// [Darcy-Weisbach equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation).
 /// # See also
 /// - [`crate::darcy::colebrook_friction_factor`]: the friction factor.
 pub fn darcy_weisbach_loss_cw<T: Float>(

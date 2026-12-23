@@ -71,6 +71,9 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
     }
 }
 
+/// Builds a pump curve from one design point. Use it when you know only the flow and the head
+/// at which the pump is meant to work.
+///
 /// The power-law curve `h = h0 - r q^2` through one design point.
 ///
 /// # Usage
@@ -99,6 +102,11 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
 /// );
 /// ```
 ///
+/// # How it fits
+///
+/// Give the result to [`pump_gain`]. If you have measured points, use
+/// [`pump_curve_three_points`], which also fits the exponent.
+///
 /// # See also
 ///
 /// [`pump_curve_three_points`]: fit three supplied points; [`pump_gain`]: evaluate the curve.
@@ -113,6 +121,9 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
     ])
 }
 
+/// Builds a pump curve from three measured points. Use it when you have a no-flow point and two
+/// more points from the data sheet of the pump.
+///
 /// The power-law curve `h = h0 - r q^c` through three points.
 ///
 /// # Usage
@@ -143,6 +154,11 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
 /// );
 /// ```
 ///
+/// # How it fits
+///
+/// Give the result to [`pump_gain`]. When you know only the design point, use
+/// [`pump_curve_one_point`].
+///
 /// # See also
 ///
 /// [`pump_curve_one_point`]: fit one design point; [`pump_gain`]: evaluate the curve.
@@ -156,6 +172,9 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
     values([shutoff, coefficient, exponent])
 }
 
+/// Tells you how much head a pump adds at a given flow and speed. You need it to put a pump in
+/// a network.
+///
 /// The head gain of a pump at a relative speed, and its derivative: `[h, dh/dq]`.
 ///
 /// # Usage
@@ -183,6 +202,11 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 /// assert_eq!(g.abs().to_bits(), 0);
 /// ```
 ///
+/// # How it fits
+///
+/// Build the `curve` with [`pump_curve_one_point`] or [`pump_curve_three_points`] first.
+/// Method: the [affinity laws](https://en.wikipedia.org/wiki/Affinity_laws).
+///
 /// # See also
 ///
 /// [`pump_curve_one_point`]: build a quadratic; [`pump_curve_three_points`]: fit an exponent.
@@ -201,6 +225,9 @@ pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Erro
     values([head, slope])
 }
 
+/// Gives the flow of a pump at a head that you ask for. It is the reverse of
+/// [`pump_gain`].
+///
 /// The flow at a requested pump head gain and its derivative: `[q, dq/dh]`.
 ///
 /// # Usage
@@ -223,6 +250,12 @@ pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Erro
 /// assert!((q - 1.0).abs() < 1e-14);
 /// assert!((dq_dh + 0.5).abs() < 1e-14);
 /// ```
+///
+/// # How it fits
+///
+/// Build the curve with [`pump_curve_one_point`] or [`pump_curve_three_points`] first.
+/// [`pump_gain`] gives the head at a flow. Method: the [Affinity
+/// laws](https://en.wikipedia.org/wiki/Affinity_laws).
 ///
 /// # See also
 ///

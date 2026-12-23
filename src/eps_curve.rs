@@ -24,6 +24,9 @@ fn check_curves<T: Float>(tanks: &[Tank<T>], curves: &[&[[T; 2]]]) -> Result<(),
     }
 }
 
+/// Runs a network through time like [`eps_run`](crate::eps::eps_run), but for tanks whose area
+/// changes with the level. You give a table of level and volume for each tank.
+///
 /// [`eps_run`](crate::eps_run) with variable-area tanks and the explicit Euler level step.
 ///
 /// # Usage
@@ -64,6 +67,12 @@ fn check_curves<T: Float>(tanks: &[Tank<T>], curves: &[&[[T; 2]]]) -> Result<(),
 /// assert!((levels[1] - 2.5_f64).abs() < 1e-9);
 /// ```
 ///
+/// # How it fits
+///
+/// Use [`eps_run`](crate::eps::eps_run) for plain round tanks. [`eps_run_curve_trap`] is the
+/// same run with a more accurate level step. Method: the [Euler
+/// method](https://en.wikipedia.org/wiki/Euler_method).
+///
 /// # See also
 ///
 /// [`eps_run_curve_trap`], [`eps_run`](crate::eps_run).
@@ -78,6 +87,10 @@ pub fn eps_run_curve_euler<T: Float>(
     run(model, curves, options, buffers, results, false)
 }
 
+/// Runs a network through time with tanks of changing area, and moves the tank levels with a
+/// more accurate step than [`eps_run_curve_euler`]. It
+/// solves the network twice in each step.
+///
 /// [`eps_run_curve_euler`] with the trapezoidal level step.
 ///
 /// # Usage
@@ -106,6 +119,12 @@ pub fn eps_run_curve_euler<T: Float>(
 ///     EpsResults { heads: &mut [], flows: &mut [], levels: &mut [] });
 /// assert!(result.is_err());
 /// ```
+///
+/// # How it fits
+///
+/// [`eps_run_curve_euler`] is the faster, simpler step. [`eps_run`](crate::eps::eps_run) is the
+/// run for plain round tanks. Method: the [Heun's
+/// method](https://en.wikipedia.org/wiki/Heun%27s_method).
 ///
 /// # See also
 ///

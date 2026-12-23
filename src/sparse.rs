@@ -65,6 +65,9 @@ pub struct PcgStop<T> {
     pub max_iter: usize,
 }
 
+/// Solves a large system of linear equations `A x = b` when `A` is sparse (mostly zeros),
+/// symmetric and positive definite.
+///
 /// Solves `A x = b` for a symmetric positive definite sparse `A` by PCG (method `PCG`).
 /// Returns the iterations done. `x` is the start guess on entry and the solution on return.
 ///
@@ -88,6 +91,10 @@ pub struct PcgStop<T> {
 /// sparse_pcg_solve(&rp, &col, &val, &[1.0, 2.0], &mut x, &mut w, stop).unwrap();
 /// assert!((4.0 * x[0] + x[1] - 1.0).abs() < 1e-10);
 /// ```
+/// # How it fits
+/// [`ldlt_solve`](crate::linalg::ldlt_solve) is the direct method for a small dense system.
+/// Method: the [Conjugate gradient
+/// method](https://en.wikipedia.org/wiki/Conjugate_gradient_method).
 /// # See also
 /// - [`crate::linalg::ldlt_solve`]: dense direct solver.
 pub fn sparse_pcg_solve<T: Float>(

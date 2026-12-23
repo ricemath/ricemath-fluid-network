@@ -92,6 +92,8 @@ pub(crate) fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
     }
 }
 
+/// Tells you the floor area of a round tank. You need it to turn a flow into a change of level.
+///
 /// The horizontal area of a cylindrical tank, `pi d^2 / 4` (m^2).
 ///
 /// # Usage
@@ -120,6 +122,10 @@ pub(crate) fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 /// assert_eq!(area.to_bits(), core::f64::consts::PI.to_bits());
 /// ```
 ///
+/// # How it fits
+///
+/// [`tank_volume`] and [`tank_step`] use this area.
+///
 /// # See also
 ///
 /// [`tank_volume`]: stored volume; [`tank_step`]: advance the water level.
@@ -129,6 +135,8 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
     Ok(a)
 }
 
+/// Tells you how much water a round tank holds at a given level.
+///
 /// The water volume of a cylindrical tank, `A * level` (m^3), with `A = pi d^2 / 4`.
 ///
 /// # Usage
@@ -159,6 +167,10 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 /// assert_eq!(volume.to_bits(), (2.0 * core::f64::consts::PI).to_bits());
 /// ```
 ///
+/// # How it fits
+///
+/// It uses [`tank_area`]. [`tank_step`] moves the level in time.
+///
 /// # See also
 ///
 /// [`tank_area`]: horizontal area; [`tank_step`]: advance the water level.
@@ -169,6 +181,9 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
     Ok(volume)
 }
 
+/// Tells you the new water level of a tank after some time at a given inflow. Use it to move a
+/// tank forward in time.
+///
 /// One explicit step of the tank level: `level + inflow * dt / A`, then clamped to
 /// `[min_level, max_level]`.
 ///
@@ -205,6 +220,12 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 /// assert_eq!(full.to_bits(), 4.0_f64.to_bits());
 /// ```
 ///
+/// # How it fits
+///
+/// [`eps_run`](crate::eps::eps_run) calls it for every tank at each step, with the net flow of
+/// the pipes of the tank. It uses [`tank_area`]. Method: the [Euler
+/// method](https://en.wikipedia.org/wiki/Euler_method).
+///
 /// # See also
 ///
 /// [`tank_volume`]: stored volume at a level; [`crate::eps_run`]: repeated network steps.
@@ -218,6 +239,9 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
     Ok(clamped)
 }
 
+/// Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can
+/// give a high value in the morning and a low value at night.
+///
 /// The demand multiplier at `time`: `factors[floor(time / step) mod len]`.
 ///
 /// # Usage
@@ -247,6 +271,11 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
 /// let again = pattern_factor(&factors, 10.0, 55.0).unwrap();
 /// assert_eq!(again.to_bits(), factor.to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// Multiply the base demand of a junction by this factor. [`eps_run`](crate::eps::eps_run) does
+/// this at each step before it calls [`gga_solve`](crate::gga::gga_solve).
 ///
 /// # See also
 ///
@@ -306,6 +335,9 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
     }
     Err(invalid(name, "must be within the curve"))
 }
+/// Gives the volume of water in a tank at a level, from a table of level and volume points that
+/// you give.
+///
 /// Stored volume in m^3 at a level in m.
 ///
 /// # Usage
@@ -322,11 +354,17 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
 /// assert_eq!(volume.to_bits(), 5.0_f64.to_bits());
 /// ```
 ///
+/// # How it fits
+/// [`curve_tank_level`] does the reverse. [`tank_volume`] is for a round tank. Method: the
+/// [Linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
 /// # See also
 /// [`curve_tank_level`], [`tank_volume`].
 pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Error> {
     curve_value(curve, level, "level")
 }
+/// Gives the water level of a tank at a volume, from a table of level and volume points that
+/// you give.
+///
 /// Water level in m at a volume in m^3, interpolated from caller points.
 ///
 /// # Usage
@@ -342,11 +380,16 @@ pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Erro
 /// assert_eq!(level.to_bits(), 2.0_f64.to_bits());
 /// ```
 ///
+/// # How it fits
+/// [`curve_tank_volume`] does the reverse. [`curve_tank_step`] moves the level in time. Method:
+/// the [Linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
 /// # See also
 /// [`curve_tank_volume`], [`tank_step`].
 pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Error> {
     curve_value(curve, volume, "volume")
 }
+/// Gives the time that a round tank needs to get full, or to get empty, at a constant inflow.
+///
 /// Time in seconds to reach the level limit in the direction of constant inflow.
 /// # Usage
 /// Positive inflow fills to `max_level`; negative inflow empties to `min_level`.
@@ -360,6 +403,9 @@ pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Erro
 ///                   max_level: 4.0, diameter: 2.0 };
 /// assert!(tank_fill_time(&tank, 1.0, 0.02).unwrap() > 0.0);
 /// ```
+/// # How it fits
+/// [`curve_tank_fill_time`] is for a tank with a level and volume table. [`tank_step`] moves
+/// the level in time.
 /// # See also
 /// [`tank_step`], [`curve_tank_fill_time`].
 pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T, Error> {
@@ -376,6 +422,9 @@ pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T
     Ok(time)
 }
 
+/// Gives the time that a tank with a level and volume table needs to get full, or to get empty,
+/// at a constant inflow.
+///
 /// Time in seconds to reach the endpoint of a caller volume curve.
 /// # Usage
 /// Positive inflow fills to the last point; negative inflow empties to the first.
@@ -387,6 +436,8 @@ pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T
 /// use ricemath_fluid_network::tank::curve_tank_fill_time;
 /// assert_eq!(curve_tank_fill_time(&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0), Ok(3.0));
 /// ```
+/// # How it fits
+/// [`tank_fill_time`] is for a round tank. [`curve_tank_step`] moves the level in time.
 /// # See also
 /// [`curve_tank_volume`], [`curve_tank_step`], [`tank_fill_time`].
 pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> Result<T, Error> {
@@ -401,6 +452,8 @@ pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> 
     Ok(time)
 }
 
+/// Gives the new level of a tank with a level and volume table after some time at a given inflow.
+///
 /// One explicit volume balance step, clamped to the caller curve endpoints.
 /// # Usage
 /// Add `inflow * dt` to the stored volume and interpolate its resulting level.
@@ -412,6 +465,9 @@ pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> 
 /// use ricemath_fluid_network::tank::curve_tank_step;
 /// assert_eq!(curve_tank_step(&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0, 10.0), Ok(4.0));
 /// ```
+/// # How it fits
+/// [`tank_step`] is the same step for a round tank. [`curve_tank_level`] and
+/// [`curve_tank_volume`] change between level and volume.
 /// # See also
 /// [`curve_tank_level`], [`curve_tank_fill_time`], [`tank_step`].
 pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -> Result<T, Error> {

@@ -31,6 +31,9 @@ fn set<T: Float>(a: &mut [T], i: usize, v: T) {
     }
 }
 
+/// Solves a small system of linear equations `A x = b` when `A` is symmetric and positive
+/// definite. [`gga_solve`](crate::gga::gga_solve) uses it to find the junction heads.
+///
 /// Solves `A x = b` for a symmetric positive definite `A` (`n = b.len()`,
 /// `a.len() >= n * n`). On return `b` holds `x` and `a` holds the factors.
 ///
@@ -55,6 +58,12 @@ fn set<T: Float>(a: &mut [T], i: usize, v: T) {
 /// ldlt_solve(&mut a, &mut b).unwrap();
 /// assert!((b[0] - 1.0).abs() < 1e-15 && (b[1] - 1.0).abs() < 1e-15);
 /// ```
+///
+/// # How it fits
+///
+/// Call it yourself only for a small dense system of your own. For a pipe network use
+/// [`gga_solve`](crate::gga::gga_solve). Method: the [Cholesky
+/// decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition).
 ///
 /// # See also
 ///
