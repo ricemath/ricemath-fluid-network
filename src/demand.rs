@@ -162,7 +162,7 @@ pub fn pressure_demand<T: Float>(
     values([required * (t * x), exponent * required * t / w])
 }
 
-use crate::uncertain::{NO_LIMIT, Measured, Output, Propagated, Uncertain, UncertainError};
+use crate::uncertain::{Measured, NO_LIMIT, Output, Propagated, Uncertain, UncertainError};
 use crate::uncertain::{combine, corr_f64, diff_sd, lg, mul, pair, pair_u, pw, specs};
 
 const EMITTER_NAMES: [&str; 3] = ["coefficient", "exponent", "pressure"];
@@ -173,11 +173,7 @@ fn emitter_right(c: f64, g: f64, p: f64) -> ([f64; 2], [[f64; 3]; 2]) {
     let t = pw(p, g - 1.0);
     let s = mul(mul(g, c), t);
     let q = if p == 0.0 { 0.0 } else { c * (t * p) };
-    let dq = [
-        if p == 0.0 { 0.0 } else { pw(p, g) },
-        mul(q, lg(p)),
-        s,
-    ];
+    let dq = [if p == 0.0 { 0.0 } else { pw(p, g) }, mul(q, lg(p)), s];
     let ds = [
         mul(g, t),
         mul(mul(c, t), 1.0 + g * lg(p)),
@@ -345,7 +341,12 @@ fn demand_core<T: Float>(
     full: bool,
 ) -> Result<[Output<Propagated<T, 5>>; 2], UncertainError> {
     let plain = pressure_demand(x[0], x[1], x[2], x[3], x[4])?;
-    let s = specs(DEMAND_NAMES, &x, &sd, [0.0, NO_LIMIT, NO_LIMIT, NO_LIMIT, 0.0])?;
+    let s = specs(
+        DEMAND_NAMES,
+        &x,
+        &sd,
+        [0.0, NO_LIMIT, NO_LIMIT, NO_LIMIT, 0.0],
+    )?;
     let r = corr_f64(corr)?;
     let (req, pmin, pre, p, g) = (s[0].x, s[1].x, s[2].x, s[3].x, s[4].x);
     let near_min = {
@@ -406,7 +407,15 @@ fn demand_core<T: Float>(
             sides[i] = pick(*reg).1[k];
         }
         let seam = if near_min { "p_min" } else { "p_required" };
-        out[k] = Some(combine(plain[k], &s, &r, &sides[..count], step[k], seam, full));
+        out[k] = Some(combine(
+            plain[k],
+            &s,
+            &r,
+            &sides[..count],
+            step[k],
+            seam,
+            full,
+        ));
     }
     match out {
         [Some(a), Some(b)] => pair(a, b),

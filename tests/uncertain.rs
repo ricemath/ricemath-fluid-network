@@ -44,7 +44,11 @@ fn check_grads<const N: usize>(
         assert_eq!(p.std_dev, 0.0);
         for i in 0..N {
             let want = central(f, x, i, k);
-            assert!(close(p.gradient[i], want, 1e-5), "k {k} i {i}: {} {want}", p.gradient[i]);
+            assert!(
+                close(p.gradient[i], want, 1e-5),
+                "k {k} i {i}: {} {want}",
+                p.gradient[i]
+            );
         }
     }
 }
@@ -81,7 +85,11 @@ fn gradients_match_central_differences() {
     let r = hazen_williams_resistance_propagate([500.0, 0.15, 100.0], [0.0; 3], None).unwrap();
     let f = |x: &[f64; 3]| [hazen_williams_resistance(x[0], x[1], x[2]).unwrap(), 0.0];
     for i in 0..3 {
-        assert!(close(r.gradient[i], central(&f, [500.0, 0.15, 100.0], i, 0), 1e-5));
+        assert!(close(
+            r.gradient[i],
+            central(&f, [500.0, 0.15, 100.0], i, 0),
+            1e-5
+        ));
     }
 }
 
@@ -91,7 +99,10 @@ fn value_has_the_plain_bits_and_exact_inputs_give_zero() {
     let [h, g] = manning_loss_u(m(0.07), m(120.0), m(0.35), m(0.013)).unwrap();
     let plain = manning_loss(0.07_f32, 120.0, 0.35, 0.013).unwrap();
     let (h, g) = (h.available().unwrap(), g.available().unwrap());
-    assert_eq!((h.value.to_bits(), g.value.to_bits()), (plain[0].to_bits(), plain[1].to_bits()));
+    assert_eq!(
+        (h.value.to_bits(), g.value.to_bits()),
+        (plain[0].to_bits(), plain[1].to_bits())
+    );
     assert_eq!((h.std_dev, g.std_dev), (0.0, 0.0));
     let r = hazen_williams_resistance_u(m(500.0), m(0.15), m(100.0)).unwrap();
     let pr = hazen_williams_resistance(500.0_f32, 0.15, 100.0).unwrap();
@@ -108,7 +119,9 @@ fn value_has_the_plain_bits_and_exact_inputs_give_zero() {
 fn std_dev_follows_the_variance_formula_with_correlation() {
     let x = [0.07, 120.0, 0.35, 0.013];
     let sd = [0.002, 0.0, 0.01, 0.0];
-    let p = manning_loss_propagate(x, sd, None).unwrap()[0].available().unwrap();
+    let p = manning_loss_propagate(x, sd, None).unwrap()[0]
+        .available()
+        .unwrap();
     let (g0, g2): (f64, f64) = (p.gradient[0], p.gradient[2]);
     let indep = (g0 * g0 * sd[0] * sd[0] + g2 * g2 * sd[2] * sd[2]).sqrt();
     assert!(close(p.std_dev, indep, 1e-12));
@@ -118,8 +131,12 @@ fn std_dev_follows_the_variance_formula_with_correlation() {
     }
     c[0][2] = 0.6;
     c[2][0] = 0.6;
-    let q = manning_loss_propagate(x, sd, Some(&c)).unwrap()[0].available().unwrap();
-    let want = (g0 * g0 * sd[0] * sd[0] + g2 * g2 * sd[2] * sd[2] + 2.0 * 0.6 * g0 * g2 * sd[0] * sd[2]).sqrt();
+    let q = manning_loss_propagate(x, sd, Some(&c)).unwrap()[0]
+        .available()
+        .unwrap();
+    let want =
+        (g0 * g0 * sd[0] * sd[0] + g2 * g2 * sd[2] * sd[2] + 2.0 * 0.6 * g0 * g2 * sd[0] * sd[2])
+            .sqrt();
     assert!(close(q.std_dev, want, 1e-12));
 }
 
@@ -137,16 +154,25 @@ fn bad_std_dev_and_bad_matrix_are_errors() {
     }
     let mut bad = c;
     bad[0][1] = 0.3;
-    assert!(matches!(manning_loss_propagate(x, [0.0; 4], Some(&bad)), Err(UncertainError::InvalidCorrelation { .. })));
+    assert!(matches!(
+        manning_loss_propagate(x, [0.0; 4], Some(&bad)),
+        Err(UncertainError::InvalidCorrelation { .. })
+    ));
     let mut bad = c;
     bad[1][1] = 2.0;
-    assert!(matches!(manning_loss_propagate(x, [0.0; 4], Some(&bad)), Err(UncertainError::InvalidCorrelation { .. })));
+    assert!(matches!(
+        manning_loss_propagate(x, [0.0; 4], Some(&bad)),
+        Err(UncertainError::InvalidCorrelation { .. })
+    ));
     let mut bad = c;
     for (i, j) in [(0, 1), (1, 2), (0, 2)] {
         bad[i][j] = -0.9;
         bad[j][i] = -0.9;
     }
-    assert!(matches!(manning_loss_propagate(x, [0.0; 4], Some(&bad)), Err(UncertainError::InvalidCorrelation { .. })));
+    assert!(matches!(
+        manning_loss_propagate(x, [0.0; 4], Some(&bad)),
+        Err(UncertainError::InvalidCorrelation { .. })
+    ));
     // a plain error stays a plain error
     assert!(matches!(
         manning_loss_propagate([0.1, -1.0, 0.3, 0.01], [0.0; 4], None),
@@ -157,11 +183,17 @@ fn bad_std_dev_and_bad_matrix_are_errors() {
 #[test]
 fn near_limit_names_the_input() {
     let x = [0.07, 120.0, 0.35, 0.013];
-    let p = manning_loss_propagate(x, [0.0, 0.0, 0.2, 0.0], None).unwrap()[0].available().unwrap();
+    let p = manning_loss_propagate(x, [0.0, 0.0, 0.2, 0.0], None).unwrap()[0]
+        .available()
+        .unwrap();
     assert_eq!(p.warning, Some(Warning::NearLimit { input: "diameter" }));
-    let p = emitter_flow_propagate([0.002, 0.7, 30.0], [0.0, 0.4, 0.0], None).unwrap()[0].available().unwrap();
+    let p = emitter_flow_propagate([0.002, 0.7, 30.0], [0.0, 0.4, 0.0], None).unwrap()[0]
+        .available()
+        .unwrap();
     assert_eq!(p.warning, Some(Warning::NearLimit { input: "exponent" }));
-    let p = manning_loss_propagate(x, [0.001, 0.0, 0.0, 0.0], None).unwrap()[0].available().unwrap();
+    let p = manning_loss_propagate(x, [0.001, 0.0, 0.0, 0.0], None).unwrap()[0]
+        .available()
+        .unwrap();
     assert_eq!(p.warning, None);
 }
 
@@ -175,7 +207,8 @@ fn zero_flow_is_a_corner_for_the_loss_and_unavailable_for_the_slope() {
     assert!(matches!(g, Output::Unavailable { input: "q", .. }));
     // a function with the slope as the only output left gives an error where it is unavailable
     let m = |v: f64, s: f64| Measured::new(v, s).unwrap();
-    let [h, g] = hazen_williams_loss_u(m(0.0, 0.01), m(10.0, 0.0), m(0.1, 0.0), m(100.0, 0.0)).unwrap();
+    let [h, g] =
+        hazen_williams_loss_u(m(0.0, 0.01), m(10.0, 0.0), m(0.1, 0.0), m(100.0, 0.0)).unwrap();
     assert!(h.is_available() && !g.is_available());
 }
 
@@ -245,7 +278,9 @@ fn a_function_with_no_output_left_is_an_error() {
 #[test]
 fn display_shows_the_warning() {
     let x = [0.07, 120.0, 0.35, 0.013];
-    let p = manning_loss_propagate(x, [0.0, 0.0, 0.2, 0.0], None).unwrap()[0].available().unwrap();
+    let p = manning_loss_propagate(x, [0.0, 0.0, 0.2, 0.0], None).unwrap()[0]
+        .available()
+        .unwrap();
     let u = Output::Available(p).into_uncertain().available().unwrap();
     assert!(format!("{u}").contains("near_limit: diameter"));
 }

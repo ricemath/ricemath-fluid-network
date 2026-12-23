@@ -28,6 +28,22 @@ pub struct Measured<T> {
 impl<T: Float> Measured<T> {
     /// Makes a measured number. The `std_dev` must be finite and not negative.
     ///
+    /// # Usage
+    ///
+    /// Pass the value and its standard deviation, in the unit of the value.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::uncertain::Measured;
+    /// let m = Measured::new(2.0_f64, 0.1).unwrap();
+    /// assert_eq!(m.std_dev, 0.1);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Measured::exact`]: an input with no uncertainty.
+    ///
     /// # Errors
     ///
     /// [`UncertainError::InvalidStdDev`] when `std_dev` is negative, infinite or NaN;
@@ -46,6 +62,21 @@ impl<T: Float> Measured<T> {
     }
 
     /// Makes an exact number (`std_dev` 0).
+    ///
+    /// # Usage
+    ///
+    /// Use it for an input that has no uncertainty.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::uncertain::Measured;
+    /// assert_eq!(Measured::exact(2.0_f64).std_dev, 0.0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Measured::new`]: an input with an uncertainty.
     #[must_use]
     pub fn exact(value: T) -> Self {
         Self {
@@ -130,6 +161,22 @@ pub enum Output<R> {
 
 impl<R> Output<R> {
     /// The result when it is available.
+    ///
+    /// # Usage
+    ///
+    /// Gives `None` for an unavailable output.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::uncertain::Output;
+    /// let o: Output<f64> = Output::Available(1.0);
+    /// assert_eq!(o.available(), Some(1.0));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Output::is_available`]: the test only.
     #[must_use]
     pub fn available(self) -> Option<R> {
         match self {
@@ -139,6 +186,22 @@ impl<R> Output<R> {
     }
 
     /// True when the output is available.
+    ///
+    /// # Usage
+    ///
+    /// Use it before you read the result.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::uncertain::Output;
+    /// let o: Output<f64> = Output::Available(1.0);
+    /// assert!(o.is_available());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Output::available`]: the result.
     #[must_use]
     pub fn is_available(&self) -> bool {
         matches!(self, Self::Available(_))
@@ -147,6 +210,22 @@ impl<R> Output<R> {
 
 impl<T: Float, const N: usize> Output<Propagated<T, N>> {
     /// Drops the gradient.
+    ///
+    /// # Usage
+    ///
+    /// Turns a propagated output into an uncertain output.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_fluid_network::emitter_flow_propagate;
+    /// let [q, _] = emitter_flow_propagate([0.001_f64, 0.5, 25.0], [0.0, 0.0, 1.0], None).unwrap();
+    /// assert!(q.into_uncertain().is_available());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Output::available`]: the result.
     pub fn into_uncertain(self) -> Output<Uncertain<T>> {
         match self {
             Self::Available(p) => Output::Available(Uncertain {
@@ -188,7 +267,10 @@ impl fmt::Display for UncertainError {
         match self {
             Self::Plain(e) => write!(f, "{e}"),
             Self::InvalidStdDev { name } => {
-                write!(f, "invalid std_dev of {name}: must be finite and not negative")
+                write!(
+                    f,
+                    "invalid std_dev of {name}: must be finite and not negative"
+                )
             }
             Self::InvalidCorrelation { reason } => write!(f, "invalid correlation: {reason}"),
             Self::NoOutput { reason } => write!(f, "no output available: {reason}"),
@@ -323,12 +405,7 @@ pub(crate) fn corr_f64<T: Float, const N: usize>(
 }
 
 /// The standard deviation of a difference `a - b` of two inputs.
-pub(crate) fn diff_sd<const N: usize>(
-    s: &[Spec; N],
-    r: &[[f64; N]; N],
-    a: usize,
-    b: usize,
-) -> f64 {
+pub(crate) fn diff_sd<const N: usize>(s: &[Spec; N], r: &[[f64; N]; N], a: usize, b: usize) -> f64 {
     let v = s[a].u * s[a].u + s[b].u * s[b].u - 2.0 * r[a][b] * s[a].u * s[b].u;
     if v > 0.0 { root(v) } else { 0.0 }
 }
