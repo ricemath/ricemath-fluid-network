@@ -1,1 +1,2 @@
 Plan: fix cargo fmt failure (gate), check findings. Wed Dec 23 11:05:51 PM UTC 2026
+- 2026-12-23T23:07:18Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-eeecc78460b34da89b96acc9432c444e.md, go/uncertain.go, go/uncertain_test.go.
