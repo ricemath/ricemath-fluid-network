@@ -8,11 +8,38 @@ This library calculates how water moves in a network of pipes. Think of the wate
 
 You need Java 22 or later. The package calls the C library through the Foreign Function and Memory API. It has no other part and no third-party package.
 
-1. Get the C library `libricemath_fluid_network_capi.so` (on Windows `ricemath_fluid_network_capi.dll`, on macOS `libricemath_fluid_network_capi.dylib`) from the [project releases](https://github.com/ricemath/ricemath-fluid-network/releases).
-2. Tell Java where it is. The library is looked up in this order: the system property `ricemath.fluid-network.lib`, then the environment variable `RICEMATH_FLUID_NETWORK_LIB`, then a library packed in the jar, then the system library path.
-3. Compile with `--release 22` and start the program with `--enable-native-access=ALL-UNNAMED`.
+Add this dependency with Maven:
 
-If no library is found, the error message names the property `ricemath.fluid-network.lib` and the expected file name.
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-fluid-network</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Or with Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-fluid-network:0.1.2'
+```
+
+The jar includes the C library for Linux (x86_64 and aarch64, glibc), macOS (x86_64 and aarch64),
+and Windows (x86_64). No separate C installation is needed on these platforms. Windows ARM64 is
+not included. Compile with `--release 22` and start with `--enable-native-access=ALL-UNNAMED`.
+
+The loader checks the system property `ricemath.fluid-network.lib`, then the environment variable
+`RICEMATH_FLUID_NETWORK_LIB`, then `native/<os>-<arch>/<file>` in the jar, then the system library
+path. It extracts the bundled file into a private temporary directory and unloads and deletes it
+when the process exits normally. Forced process termination can leave temporary files behind.
+If the jar lacks a platform, the error names that platform and `ricemath.fluid-network.lib`, which
+can point to a separately built C library.
+
+The Maven Central workflow builds the same platforms as the C release workflow and replays the
+assembled jar on each runner. Manual runs build and test only. A `v<version>` tag can publish from
+the `maven-central` environment when `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`,
+`MAVEN_GPG_PRIVATE_KEY` (armored signing key), and `MAVEN_GPG_PASSPHRASE` are configured.
+An existing Central version is skipped. Source and javadoc jars accompany the library jar.
 
 ## Quick start
 

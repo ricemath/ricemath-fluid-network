@@ -1,5 +1,4 @@
 import com.ricemath.fluidnetwork.FluidNetwork;
-import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -9,6 +8,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Element;
 
 /** Fails when a function of the C header has neither a Java method nor a named reason in java/README.md. */
 public final class CoverageTest {
@@ -62,7 +63,58 @@ public final class CoverageTest {
         return false;
     }
 
-    public static void main(String[] args) throws IOException {
+    private static void mavenMetadata() throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setNamespaceAware(true);
+        Element pom = factory.newDocumentBuilder().parse("java/pom.xml").getDocumentElement();
+        for (String field : List.of("modelVersion", "groupId", "artifactId", "version", "name",
+                "description", "url", "licenses", "developers", "scm")) {
+            if (pom.getElementsByTagNameNS("*", field).getLength() == 0
+                    || pom.getElementsByTagNameNS("*", field).item(0).getTextContent().isBlank()) {
+                throw new AssertionError("missing Maven field " + field);
+            }
+        }
+        String version = pom.getElementsByTagNameNS("*", "version").item(0).getTextContent();
+        Matcher cargo = Pattern.compile("(?m)^version = \"([^\"]+)\"")
+                .matcher(Files.readString(Path.of("Cargo.toml")));
+        if (!cargo.find() || !cargo.group(1).equals(version)) {
+            throw new AssertionError("Maven and Cargo versions differ");
+        }
+        if (!pom.getElementsByTagNameNS("*", "groupId").item(0).getTextContent().equals("com.ricemath")
+                || !pom.getElementsByTagNameNS("*", "artifactId").item(0).getTextContent()
+                        .equals("ricemath-fluid-network")
+                || pom.getElementsByTagNameNS("*", "dependency").getLength() != 0) {
+            throw new AssertionError("Maven coordinates or dependencies differ");
+        }
+        Set<String> licenses = new HashSet<>();
+        var nodes = pom.getElementsByTagNameNS("*", "license");
+        for (int i = 0; i < nodes.getLength(); i++) {
+            Element license = (Element) nodes.item(i);
+            licenses.add(license.getElementsByTagNameNS("*", "name").item(0).getTextContent());
+            if (license.getElementsByTagNameNS("*", "url").getLength() != 1) {
+                throw new AssertionError("license URL missing");
+            }
+        }
+        if (!licenses.equals(Set.of("MIT", "Apache-2.0"))) {
+            throw new AssertionError("Maven licenses differ");
+        }
+        Element scm = (Element) pom.getElementsByTagNameNS("*", "scm").item(0);
+        for (String field : List.of("connection", "developerConnection", "url")) {
+            if (scm.getElementsByTagNameNS("*", field).getLength() != 1) {
+                throw new AssertionError("missing SCM field " + field);
+            }
+        }
+        String text = Files.readString(Path.of("java/pom.xml"));
+        if (!text.contains("maven-source-plugin") || !text.contains("<goal>jar-no-fork</goal>")
+                || !text.contains("maven-javadoc-plugin") || !text.contains("<goal>jar</goal>")) {
+            throw new AssertionError("source or javadoc jar missing");
+        }
+        System.out.println("MavenMetadataTest ok");
+    }
+
+    public static void main(String[] args) throws Exception {
+        mavenMetadata();
         String header = Files.readString(Path.of("capi/include/ricemath_fluidnetwork.h"));
         Set<String> reasons = listed(Files.readString(Path.of("java/README.md")));
         Pattern call = Pattern.compile("rm_fluidnetwork_([a-z0-9_]+)\\((.*)");
