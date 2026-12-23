@@ -44,10 +44,17 @@ fn gradients_and_bits() {
 
     let x = [1000.0, 0.3, 0.05];
     let p = pipe_travel_time_propagate(x, [0.0; 3], None).unwrap();
-    grads(&|v| pipe_travel_time(v[0], v[1], v[2]).unwrap(), x, p.gradient);
+    grads(
+        &|v| pipe_travel_time(v[0], v[1], v[2]).unwrap(),
+        x,
+        p.gradient,
+    );
 
     let f = |v: &[f64; 5]| pipe_step_outlet_lag(v[0], v[1], v[2], v[3], v[4]).unwrap();
-    for x in [[2.0_f64, 1.0, 1e-5, 100.0, 50.0], [2.0, 1.0, 1e-5, 100.0, 150.0]] {
+    for x in [
+        [2.0_f64, 1.0, 1e-5, 100.0, 50.0],
+        [2.0, 1.0, 1e-5, 100.0, 150.0],
+    ] {
         let p = pipe_step_outlet_lag_propagate(x, [0.0; 5], None).unwrap();
         assert_eq!(p.value.to_bits(), f(&x).to_bits());
         grads(&f, x, p.gradient);
@@ -57,11 +64,24 @@ fn gradients_and_bits() {
     for x in [
         [100.0_f64, 1.0, 2.0, 0.5, 0.3, 60.0],
         [100.0, 1.0, 2.0, 0.3, 0.5, 60.0],
-        [100.0, 1.0, 2.0, 0.4, 0.4, 60.0],
     ] {
         let p = tank_cmix_step_propagate(x, [0.0; 6], None).unwrap();
         assert_eq!(p.value.to_bits(), f(&x).to_bits());
         grads(&f, x, p.gradient);
+    }
+}
+
+#[test]
+fn cmix_gradient_is_continuous_at_equal_flows() {
+    let at_zero =
+        tank_cmix_step_propagate([100.0_f64, 1.0, 2.0, 0.4, 0.4, 60.0], [0.0; 6], None).unwrap();
+    let near =
+        tank_cmix_step_propagate([100.0_f64, 1.0, 2.0, 0.4001, 0.4, 60.0], [0.0; 6], None).unwrap();
+    for (a, b) in at_zero.gradient.iter().zip(near.gradient) {
+        assert!(
+            (a - b).abs() <= 1e-3 * a.abs().max(b.abs()).max(1e-12),
+            "{a} {b}"
+        );
     }
 }
 
@@ -104,7 +124,10 @@ fn outlet_lag_corner_and_jump() {
     // Equal concentrations: no step, a corner with a warning.
     assert!(lag(1.0, 99.0).unwrap().warning.is_some());
     // Different concentrations: a jump; the only output is unavailable.
-    assert!(matches!(lag(2.0, 99.0), Err(UncertainError::NoOutput { .. })));
+    assert!(matches!(
+        lag(2.0, 99.0),
+        Err(UncertainError::NoOutput { .. })
+    ));
     // Far from the seam the result is normal.
     assert!(lag(2.0, 10.0).unwrap().warning.is_none());
 }

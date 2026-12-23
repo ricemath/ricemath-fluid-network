@@ -1,7 +1,7 @@
 //! The `_u` and `_propagate` forms of the functions of this module (re-exported by the module).
 
-use super::{Float, bulk_decay, pipe_step_outlet_lag, pipe_travel_time, tank_cmix_step};
 use super::wall_rate_first_order;
+use super::{Float, bulk_decay, pipe_step_outlet_lag, pipe_travel_time, tank_cmix_step};
 
 use crate::uncertain::{Measured, NO_LIMIT, Propagated, Uncertain, UncertainError, Warning};
 use crate::uncertain::{at, combine, corr_f64, single, specs};
