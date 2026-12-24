@@ -2,8 +2,10 @@
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include "mex.h"
 #include "ricemath_fluidnetwork.h"
+#include "ricemath_fluid_network_uncertain.h"
 typedef int32_t (*Call)(const mxArray **, size_t, double *, RmFluidnetworkErrorDetail *);
 typedef struct { const char *name; int inputs; int outputs; Call wide; Call narrow; } Entry;
 static void bad_input(void) {
@@ -132,7 +134,18 @@ static void report_status(int32_t status, const RmFluidnetworkErrorDetail *detai
     }
     check_status(status, detail);
 }
+#define MEASURED_MAX_IN 6
+#define MEASURED_MAX_OUT 3
+typedef struct { double value[MEASURED_MAX_OUT]; double std_dev[MEASURED_MAX_OUT];
+                 int32_t note[MEASURED_MAX_OUT]; double grad[MEASURED_MAX_IN * MEASURED_MAX_OUT]; } Propagated;
+typedef int32_t (*WideProp)(const double *, const double *, const double *, double *, double *,
+                            int32_t *, double *, RmFluidnetworkErrorDetail *);
+typedef int32_t (*NarrowProp)(const float *, const float *, const float *, float *, float *,
+                              int32_t *, float *, RmFluidnetworkErrorDetail *);
+typedef struct { const char *name; const char *names; int inputs; int outputs;
+                 WideProp wide; NarrowProp narrow; } MeasuredEntry;
 #include "ricemath_fluidnetwork_mex_table.h"
+#include "ricemath_fluidnetwork_mex_measured.h"
 static void evaluate(const Entry *entry, mxArray **output, mxArray **err,
                      int nrhs, const mxArray **prhs) {
     if (nrhs != entry->inputs + 2 || !mxIsLogicalScalar(prhs[1])) { bad_input(); }
@@ -167,6 +180,85 @@ static void evaluate_slice(const SliceEntry *entry, mxArray **output, mxArray **
     report_status(status, &detail, &produced, err);
     *output = produced == NULL ? empty_matrix() : produced;
 }
+static const MeasuredEntry *find_measured(const char *name) {
+    const size_t total = sizeof(measured_entries) / sizeof(measured_entries[0]);
+    for (size_t i = 0; i < total; ++i) {
+        if (strcmp(name, measured_entries[i].name) == 0) { return &measured_entries[i]; }
+    }
+    bad_input();
+    return NULL;
+}
+static int32_t run_measured(const MeasuredEntry *entry, bool narrow, const double *x,
+                            const double *s, Propagated *out, RmFluidnetworkErrorDetail *detail) {
+    if (!narrow) {
+        return entry->wide(x, s, NULL, out->value, out->std_dev, out->note, out->grad, detail);
+    }
+    float fx[MEASURED_MAX_IN] = {0};
+    float fs[MEASURED_MAX_IN] = {0};
+    float fv[MEASURED_MAX_OUT] = {0};
+    float fd[MEASURED_MAX_OUT] = {0};
+    float fg[MEASURED_MAX_IN * MEASURED_MAX_OUT] = {0};
+    for (int i = 0; i < MEASURED_MAX_IN; ++i) { fx[i] = (float)x[i]; fs[i] = (float)s[i]; }
+    const int32_t status = entry->narrow(fx, fs, NULL, fv, fd, out->note, fg, detail);
+    for (int k = 0; k < MEASURED_MAX_OUT; ++k) {
+        out->value[k] = (double)fv[k]; out->std_dev[k] = (double)fd[k];
+    }
+    for (int i = 0; i < MEASURED_MAX_IN * MEASURED_MAX_OUT; ++i) { out->grad[i] = (double)fg[i]; }
+    return status;
+}
+static mxArray *measured_struct(const MeasuredEntry *entry, const Propagated *out) {
+    const char *names[] = {"value", "std_dev", "gradient", "note", "text", "inputs"};
+    const mwSize rows = (mwSize)entry->outputs;
+    const mwSize cols = (mwSize)entry->inputs;
+    mxArray *result = mxCreateStructMatrix(1, 1, 6, names);
+    mxArray *value = mxCreateDoubleMatrix(rows, 1, mxREAL);
+    mxArray *dev = mxCreateDoubleMatrix(rows, 1, mxREAL);
+    mxArray *note = mxCreateDoubleMatrix(rows, 1, mxREAL);
+    mxArray *grad = mxCreateDoubleMatrix(rows, cols, mxREAL);
+    mxArray *text = mxCreateCellMatrix(rows, 1);
+    mxArray *inputs = mxCreateCellMatrix(1, cols);
+    for (mwSize k = 0; k < rows; ++k) {
+        ((double *)mxGetData(value))[k] = out->value[k];
+        ((double *)mxGetData(dev))[k] = out->std_dev[k];
+        ((double *)mxGetData(note))[k] = (double)out->note[k];
+        mxSetCell(text, k, mxCreateString(rm_fluid_network_note_text(out->note[k])));
+        for (mwSize i = 0; i < cols; ++i) {
+            ((double *)mxGetData(grad))[k + rows * i] = out->grad[k * cols + i];
+        }
+    }
+    const char *cursor = entry->names;
+    for (mwSize i = 0; i < cols; ++i) {
+        const char *end = strchr(cursor, ' ');
+        const size_t length = end == NULL ? strlen(cursor) : (size_t)(end - cursor);
+        char label[40] = {0};
+        (void)memcpy(label, cursor, length < sizeof(label) - 1 ? length : sizeof(label) - 1);
+        mxSetCell(inputs, i, mxCreateString(label));
+        cursor += end == NULL ? length : length + 1;
+    }
+    mxSetField(result, 0, "value", value); mxSetField(result, 0, "std_dev", dev);
+    mxSetField(result, 0, "gradient", grad); mxSetField(result, 0, "note", note);
+    mxSetField(result, 0, "text", text); mxSetField(result, 0, "inputs", inputs);
+    return result;
+}
+/* Arguments: "measured", function name, single flag, values row, standard deviations row. */
+static void evaluate_measured(mxArray **output, mxArray **err, int nrhs, const mxArray **prhs) {
+    char name[100];
+    if (nrhs != 5 || !mxIsChar(prhs[1]) || mxGetString(prhs[1], name, sizeof(name)) != 0 ||
+        !mxIsLogicalScalar(prhs[2])) { bad_input(); }
+    const MeasuredEntry *entry = find_measured(name);
+    if (entry == NULL) { bad_input(); return; }
+    const size_t width = (size_t)entry->inputs;
+    if (vector_count(prhs[3], 1) != width || vector_count(prhs[4], 1) != width) { bad_input(); }
+    double x[MEASURED_MAX_IN] = {0};
+    double s[MEASURED_MAX_IN] = {0};
+    for (size_t i = 0; i < width; ++i) { x[i] = read_number(prhs[3], i); s[i] = read_number(prhs[4], i); }
+    Propagated out = {{0}, {0}, {0}, {0}};
+    RmFluidnetworkErrorDetail detail = {0};
+    const int32_t status = run_measured(entry, mxIsLogicalScalarTrue(prhs[2]), x, s, &out, &detail);
+    mxArray *produced = status == 0 ? measured_struct(entry, &out) : NULL;
+    report_status(status, &detail, &produced, err);
+    *output = produced == NULL ? empty_matrix() : produced;
+}
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[100];
     if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
@@ -175,6 +267,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     if (strcmp(name, "version") == 0 && nrhs == 1) {
         plhs[0] = mxCreateString(rm_fluidnetwork_version());
         clear_error(err);
+        return;
+    }
+    if (strcmp(name, "measured") == 0) {
+        evaluate_measured(&plhs[0], err, nrhs, prhs);
         return;
     }
     const size_t count = sizeof(entries) / sizeof(entries[0]);
