@@ -17,14 +17,20 @@ fn documentation_introduces_plain_calls_first() {
         let text = read(path);
         let section = text.find("## Uncertain inputs").expect(path);
         let first = text.find("```").expect(path);
-        assert!(first < section, "{path}: first example must come before the section");
+        assert!(
+            first < section,
+            "{path}: first example must come before the section"
+        );
         assert!(
             !text[..section].to_lowercase().contains("uncertain"),
             "{path}: text before the section must not mention uncertainty"
         );
         let tail = &text[section..];
         assert!(tail.contains("| Plain call | Measured call |"), "{path}");
-        assert!(tail.contains("Plain calls do not") || tail.contains("does not change"), "{path}");
+        assert!(
+            tail.contains("Plain calls do not") || tail.contains("does not change"),
+            "{path}"
+        );
     }
 }
 
@@ -36,7 +42,13 @@ fn examples_match_binding_behavior() {
     for path in PAGES {
         let tail = read(path);
         let tail = &tail[tail.find("## Uncertain inputs").unwrap()..];
-        for word in ["std_dev", "exact", "temperature difference", "unavailable", "correlation"] {
+        for word in [
+            "std_dev",
+            "exact",
+            "temperature difference",
+            "unavailable",
+            "correlation",
+        ] {
             assert!(tail.contains(word), "{path}: {word}");
         }
     }
@@ -57,7 +69,9 @@ fn every_scoped_function_is_covered_by_a_binding() {
         let name = line.split('`').nth(1).expect("name");
         count += 1;
         assert!(
-            py.contains(&format!("\"{name}\"")) || name.starts_with("pump_") || name == "bulk_decay",
+            py.contains(&format!("\"{name}\""))
+                || name.starts_with("pump_")
+                || name == "bulk_decay",
             "python binding lacks {name}"
         );
     }
