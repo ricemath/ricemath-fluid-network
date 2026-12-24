@@ -15,7 +15,10 @@ import pytest
 from pyrmathfluidnetwork._native import TYPES
 
 # The compiled extension has a stub but no Python source, so load it by name.
-native_pyo3 = importlib.import_module("pyrmathfluidnetwork._native_pyo3")
+try:
+    native_pyo3 = importlib.import_module("pyrmathfluidnetwork._native_pyo3")
+except ImportError:  # archive replay: only the ctypes layer on the archive library runs
+    native_pyo3 = None
 
 # Native catalogue order; each entry maps to a public call and integer slot positions.
 FUNCTIONS = {
@@ -351,6 +354,8 @@ def pyo3_rows() -> list[list[str]]:
 @pytest.mark.parametrize("layer", ["ctypes", "pyo3"])
 def test_fixture_rows_replay(layer: str) -> None:
     """Given reference rows, when replayed through a layer, then bits, status and detail match."""
+    if layer == "pyo3" and native_pyo3 is None:
+        pytest.skip("no pyo3 module in this run")
     module, rows = (
         (api, read_rows()) if layer == "ctypes" else (native_pyo3, pyo3_rows())
     )
