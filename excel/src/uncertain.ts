@@ -15,7 +15,10 @@ function deviation(value: number | string | null | undefined): number {
   return value === undefined || value === null || value === "" ? 0 : Number(value);
 }
 type Measured<T extends readonly number[]> = { [K in keyof T]: MeasuredArg };
-function measured<T extends readonly number[]>(inputs: [...T], sds: readonly number[]): Measured<T> {
+function measured<T extends readonly number[]>(
+  inputs: [...T],
+  sds: readonly number[],
+): Measured<T> {
   const list = inputs.map((value, i): MeasuredArg => ({ value, stdDev: deviation(sds[i]) }));
   return list as unknown as Measured<T>;
 }
@@ -222,7 +225,10 @@ export const darcy_weisbach_loss_u = (
   u_viscosity: number,
 ): Cells =>
   call(() => {
-    const [a, b, d, e, g] = measured([q, length, diameter, roughness, viscosity], [u_q, u_length, u_diameter, u_roughness, u_viscosity]);
+    const [a, b, d, e, g] = measured(
+      [q, length, diameter, roughness, viscosity],
+      [u_q, u_length, u_diameter, u_roughness, u_viscosity],
+    );
     return rows(engine().f64.darcyWeisbachLoss(a, b, d, e, g), ["loss", "slope"]);
   });
 /** Calculate Darcy-Weisbach head loss and slope with the Colebrook-White law and uncertainty.
@@ -251,7 +257,10 @@ export const darcy_weisbach_loss_cw_u = (
   u_viscosity: number,
 ): Cells =>
   call(() => {
-    const [a, b, d, e, g] = measured([q, length, diameter, roughness, viscosity], [u_q, u_length, u_diameter, u_roughness, u_viscosity]);
+    const [a, b, d, e, g] = measured(
+      [q, length, diameter, roughness, viscosity],
+      [u_q, u_length, u_diameter, u_roughness, u_viscosity],
+    );
     return rows(engine().f64.darcyWeisbachLossCw(a, b, d, e, g), ["loss", "slope"]);
   });
 /** Calculate Manning head loss and slope with uncertainty.
@@ -318,7 +327,10 @@ export const emitter_flow_u = (
   u_pressure: number,
 ): Cells =>
   call(() => {
-    const [a, b, d] = measured([coefficient, exponent, pressure], [u_coefficient, u_exponent, u_pressure]);
+    const [a, b, d] = measured(
+      [coefficient, exponent, pressure],
+      [u_coefficient, u_exponent, u_pressure],
+    );
     return rows(engine().f64.emitterFlow(a, b, d), ["flow", "slope"]);
   });
 /** Calculate pressure-driven demand and its pressure derivative with uncertainty.
@@ -347,7 +359,10 @@ export const pressure_demand_u = (
   u_exponent: number,
 ): Cells =>
   call(() => {
-    const [a, b, d, e, g] = measured([required, p_min, p_required, pressure, exponent], [u_required, u_p_min, u_p_required, u_pressure, u_exponent]);
+    const [a, b, d, e, g] = measured(
+      [required, p_min, p_required, pressure, exponent],
+      [u_required, u_p_min, u_p_required, u_pressure, u_exponent],
+    );
     return rows(engine().f64.pressureDemand(a, b, d, e, g), ["flow", "slope"]);
   });
 /** Fit a pump curve through a design point with uncertainty.
