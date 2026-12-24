@@ -15,8 +15,8 @@ const fail = (message) => {
   throw new Error(message);
 };
 const shape = (type) => ({
-  type: type === "Range" ? "number" : type.replace(/\[\]/g, ""),
-  dimensionality: type === "Range" || type.includes("[]") ? "matrix" : "scalar",
+  type: type === "Range" ? "number" : type === "Cells" ? "any" : type.replace(/\[\]/g, ""),
+  dimensionality: type === "Range" || type === "Cells" || type.includes("[]") ? "matrix" : "scalar",
 });
 function metadata() {
   const functions = [];

@@ -1003,6 +1003,43 @@ The tests run each function through the add-in code and compare the results with
 The batch functions are in the Rust library only.
 Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_loss_batch
 
+## Uncertainty
+
+Use this section only when you have a standard deviation for each input. Existing formulas do not change: the same name, the same arguments and the same result as before.
+
+One cell holds one number, so the plain name cannot also return a standard deviation. Each function that has measured inputs has a twin with `_U` at the end. Its arguments are the inputs in the same order, then one standard deviation for each input in the same order. An empty standard deviation cell counts as 0, that is, an exact input.
+
+The result is a row for each output with three cells: the value, the standard deviation (it has the unit of its input; for a temperature it is a difference) and a note. The value has the same bits as the plain result. The note cell is empty, or holds the text `near_limit: <input>` when the nominal value plus or minus 2 standard deviations leaves the range of that input. The result is complete and the text is a warning, not a failure. An output that is not available has `#N/A` in the first two cells and the reason in the note cell. A nominal value outside its range, or a standard deviation that is negative, infinite or not a number, gives the error of [Errors](#errors) with the reason in the text.
+
+Plain call and uncertain call, side by side:
+
+| Plain formula | Formula with standard deviations |
+|---|---|
+| `=FLUIDNETWORK.REYNOLDS(0.1, 0.2, 0.000001)` | `=FLUIDNETWORK.REYNOLDS_U(0.1, 0.2, 0.000001, 0.002, 0.001, 0.00000001)` |
+| `=FLUIDNETWORK.EMITTER_FLOW(0.2, 0.5, 9)` | `=FLUIDNETWORK.EMITTER_FLOW_U(0.2, 0.5, 9, 0.01, 0, 0.5)` |
+
+The first formula spills one row: value, standard deviation, note. The second spills two rows: the flow, then the slope.
+
+| Excel name | Arguments, then one standard deviation for each | Rows |
+|---|---|---|
+| `FLUIDNETWORK.REYNOLDS_U` | q, diameter, viscosity | value |
+| `FLUIDNETWORK.DARCY_FRICTION_FACTOR_U` | re, rel_roughness | value |
+| `FLUIDNETWORK.DARCY_WEISBACH_LOSS_U` | q, length, diameter, roughness, viscosity | loss, slope |
+| `FLUIDNETWORK.COLEBROOK_FRICTION_FACTOR_U` | re, rel_roughness | factor, derivative |
+| `FLUIDNETWORK.CHURCHILL_FRICTION_FACTOR_U` | re, rel_roughness | value |
+| `FLUIDNETWORK.HAALAND_FRICTION_FACTOR_U` | re, rel_roughness | value |
+| `FLUIDNETWORK.HAZEN_WILLIAMS_RESISTANCE_U` | length, diameter, c | value |
+| `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS_U` | q, length, diameter, c | loss, slope |
+| `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS_RHW_U` | q, length, diameter, c | loss, slope |
+| `FLUIDNETWORK.DARCY_WEISBACH_LOSS_CW_U` | q, length, diameter, roughness, viscosity | loss, slope |
+| `FLUIDNETWORK.MANNING_LOSS_U` | q, length, diameter, n | loss, slope |
+| `FLUIDNETWORK.MINOR_LOSS_U` | q, diameter, k | loss, slope |
+| `FLUIDNETWORK.EMITTER_FLOW_U` | coefficient, exponent, pressure | flow, slope |
+| `FLUIDNETWORK.PRESSURE_DEMAND_U` | required, p_min, p_required, pressure, exponent | flow, slope |
+| `FLUIDNETWORK.PUMP_CURVE_ONE_POINT_U` | flow, head | h0, r, c |
+
+The XLL add-in has the same twins, with the same arguments and rows; see [the XLL page](excel-xll.md). A function that Excel does not have today has no `_U` twin here: `bulk_decay`, `wall_rate_first_order`, `pipe_travel_time`, `pipe_step_outlet_lag` and `tank_cmix_step`. They are in the Rust library and the other languages.
+
 ## Release notes
 
 The newest release is first.

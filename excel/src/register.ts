@@ -1,6 +1,7 @@
 import { load } from "../../wasm/js/fluid-network.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as functions from "./functions.ts";
+import * as uncertain from "./uncertain.ts";
 declare const Office: { onReady(callback: () => Promise<void>): void };
 declare const CustomFunctions: {
   associate(id: string, fn: (...args: never[]) => unknown): void;
@@ -46,6 +47,21 @@ const registrations = {
   CURVE_TANK_FILL_TIME: functions.curve_tank_fill_time,
   CURVE_TANK_STEP: functions.curve_tank_step,
   EPS_RUN: functions.eps_run,
+  REYNOLDS_U: uncertain.reynolds_u,
+  DARCY_FRICTION_FACTOR_U: uncertain.darcy_friction_factor_u,
+  CHURCHILL_FRICTION_FACTOR_U: uncertain.churchill_friction_factor_u,
+  HAALAND_FRICTION_FACTOR_U: uncertain.haaland_friction_factor_u,
+  COLEBROOK_FRICTION_FACTOR_U: uncertain.colebrook_friction_factor_u,
+  HAZEN_WILLIAMS_RESISTANCE_U: uncertain.hazen_williams_resistance_u,
+  HAZEN_WILLIAMS_LOSS_U: uncertain.hazen_williams_loss_u,
+  HAZEN_WILLIAMS_LOSS_RHW_U: uncertain.hazen_williams_loss_rhw_u,
+  DARCY_WEISBACH_LOSS_U: uncertain.darcy_weisbach_loss_u,
+  DARCY_WEISBACH_LOSS_CW_U: uncertain.darcy_weisbach_loss_cw_u,
+  MANNING_LOSS_U: uncertain.manning_loss_u,
+  MINOR_LOSS_U: uncertain.minor_loss_u,
+  EMITTER_FLOW_U: uncertain.emitter_flow_u,
+  PRESSURE_DEMAND_U: uncertain.pressure_demand_u,
+  PUMP_CURVE_ONE_POINT_U: uncertain.pump_curve_one_point_u,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("ricemath_fluid_network_wasm.wasm", import.meta.url));
