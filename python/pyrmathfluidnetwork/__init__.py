@@ -12,6 +12,8 @@ from ._inp_sections import FUNCTIONS as _INP
 from ._inp_sections import InpPump, InpTimes, InpValve, ValveKind
 from ._native import LIB
 from ._native import LibraryNotFoundError as LibraryNotFoundError
+from ._uncertain import NearLimitWarning as NearLimitWarning
+from ._uncertain import UncertainResult as UncertainResult
 
 __version__ = LIB.rm_fluidnetwork_version().decode()
 
