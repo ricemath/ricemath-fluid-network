@@ -55,15 +55,16 @@ HELPERS = """contains
     kind = mod(note, 256_c_int32_t)
   end function rm_note_kind
 
-  !> Position of the input that a note names, counted from 1 in the argument order. 0 means no input.
+  !> Position of the input that a note names, counted from 1 in the argument order. 0 means no
+  !> input.
   pure function rm_note_input(note) result(position)
     integer(c_int32_t), intent(in) :: note
     integer(c_int32_t) :: position
     position = note / 256_c_int32_t
   end function rm_note_input
 
-  !> Text of a note. Give the input names of the call (for example rm_fluidnetwork_reynolds_inputs) to add
-  !> the name of the input that the note names.
+  !> Text of a note. Give the input names of the call (for example rm_fluidnetwork_reynolds_inputs)
+  !> to add the name of the input that the note names.
   function rm_note_text(note, names) result(text)
     integer(c_int32_t), intent(in) :: note
     character(len=*), intent(in), optional :: names(:)
@@ -174,7 +175,8 @@ MEASURED_TYPES = """
     integer(c_int32_t) :: note
   end type RmMeasuredOut_f32
 """
-NOTE_INTERFACE = """    function rm_fluid_network_note_text(note) result(text) bind(c, name='rm_fluid_network_note_text')
+NOTE_INTERFACE = """    function rm_fluid_network_note_text(note) result(text) &
+        bind(c, name='rm_fluid_network_note_text')
       import
       integer(c_int32_t), value :: note
       type(c_ptr) :: text
@@ -182,7 +184,7 @@ NOTE_INTERFACE = """    function rm_fluid_network_note_text(note) result(text) b
 
 
 def measured_plan(plain: str, uncertain: str) -> dict[str, tuple[list[str], int, int]]:
-    """Give the input names, the input count and the output count of each plain function with a propagate call."""
+    """Give the input names and the input and output counts of each propagate call."""
     counts = {name: (int(i), int(o)) for i, o, name in re.findall(NOTE_PATTERN, uncertain)}
     plan = {}
     for _, name, params in re.findall(r"(int32_t )(rm_fluidnetwork_\w+)\((.*?)\);", plain):
@@ -219,7 +221,10 @@ def measured_function(name: str, kind: str, suffix: str, names: list[str], n_out
     out_decl = "out" if n_out == 1 else f"out({n_out})"
     ins = ", ".join(names)
     lines = [
-        f"  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls {base}_propagate{suffix}.",
+        (
+            "  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes."
+            f" Calls {base}_propagate{suffix}."
+        ),
         f"  function {name}_measured({args}) result(status)",
         f"    type(RmMeasured{suffix}), intent(in) :: {ins}",
         f"    type(RmMeasuredOut{suffix}), intent(inout) :: {out_decl}",
@@ -253,7 +258,11 @@ def measured_function(name: str, kind: str, suffix: str, names: list[str], n_out
         f"    do i = 1, {n_out}",
     ]
     target = "out" if n_out == 1 else "out(i)"
-    lines += [f"      {target}%value = ov(i)", f"      {target}%std_dev = os(i)", f"      {target}%note = on(i)"]
+    lines += [
+        f"      {target}%value = ov(i)",
+        f"      {target}%std_dev = os(i)",
+        f"      {target}%note = on(i)",
+    ]
     lines += [
         "    end do",
         "    if (present(grad)) then",
@@ -296,7 +305,12 @@ def render(header: str, uncertain: str) -> tuple[str, list[str], list[str]]:
     plan = measured_plan(header, uncertain)
     for name, (inputs, _, _) in plan.items():
         quoted = ", ".join(f"'{n}'" for n in inputs)
-        out += [f"  character(len=24), parameter :: {name}_inputs({len(inputs)}) = [character(len=24) :: {quoted}]"]
+        out += [
+            (
+                f"  character(len=24), parameter :: {name}_inputs({len(inputs)}) ="
+                f" [character(len=24) :: {quoted}]"
+            )
+        ]
     out += ["", "  interface"]
     pattern = r"(int32_t |const char \*)(rm_fluidnetwork_\w+)\((.*?)\);"
     names = []
@@ -305,7 +319,9 @@ def render(header: str, uncertain: str) -> tuple[str, list[str], list[str]]:
         names.append(name)
         out += interface(result.strip() if result.startswith("int") else result, name, params)
     for name in plan:
-        out += propagate_interface(name, "c_double", "") + propagate_interface(name, "c_float", "_f32")
+        out += propagate_interface(name, "c_double", "") + propagate_interface(
+            name, "c_float", "_f32"
+        )
     out += [NOTE_INTERFACE, "  end interface"]
     functions = []
     for _, name, _ in found:
@@ -313,11 +329,16 @@ def render(header: str, uncertain: str) -> tuple[str, list[str], list[str]]:
         if base not in plan:
             continue
         kind, suffix = ("c_float", "_f32") if name.endswith("_f32") else ("c_double", "")
-        out += ["", f"  interface {name}", f"    procedure {name}", f"    module procedure {name}_measured"]
+        out += [
+            "",
+            f"  interface {name}",
+            f"    procedure {name}",
+            f"    module procedure {name}_measured",
+        ]
         out += [f"  end interface {name}"]
         functions += measured_function(name, kind, suffix, plan[base][0], plan[base][2])
     head, _, tail = HELPERS.partition("contains\n\n")
-    out += ["", head + "contains\n"] + functions + [tail]
+    out += ["", head + "contains\n", *functions, tail]
     return "\n".join(out), types, names
 
 
@@ -345,7 +366,9 @@ def renames(types: list[str], names: list[str], suffix: str) -> str:
 
 def main() -> int:
     """Write the generated files, or check them."""
-    module, types, names = render(HEADER.read_text(encoding="utf-8"), UNCERTAIN.read_text(encoding="utf-8"))
+    module, types, names = render(
+        HEADER.read_text(encoding="utf-8"), UNCERTAIN.read_text(encoding="utf-8")
+    )
     files = {
         MODULE: module,
         TEST / "names_f64.inc": renames(types, names, ""),

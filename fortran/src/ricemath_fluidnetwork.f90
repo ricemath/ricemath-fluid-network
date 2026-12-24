@@ -2929,7 +2929,8 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32
-    function rm_fluid_network_note_text(note) result(text) bind(c, name='rm_fluid_network_note_text')
+    function rm_fluid_network_note_text(note) result(text) &
+        bind(c, name='rm_fluid_network_note_text')
       import
       integer(c_int32_t), value :: note
       type(c_ptr) :: text
@@ -4972,15 +4973,16 @@ contains
     kind = mod(note, 256_c_int32_t)
   end function rm_note_kind
 
-  !> Position of the input that a note names, counted from 1 in the argument order. 0 means no input.
+  !> Position of the input that a note names, counted from 1 in the argument order. 0 means no
+  !> input.
   pure function rm_note_input(note) result(position)
     integer(c_int32_t), intent(in) :: note
     integer(c_int32_t) :: position
     position = note / 256_c_int32_t
   end function rm_note_input
 
-  !> Text of a note. Give the input names of the call (for example rm_fluidnetwork_reynolds_inputs) to add
-  !> the name of the input that the note names.
+  !> Text of a note. Give the input names of the call (for example rm_fluidnetwork_reynolds_inputs)
+  !> to add the name of the input that the note names.
   function rm_note_text(note, names) result(text)
     integer(c_int32_t), intent(in) :: note
     character(len=*), intent(in), optional :: names(:)
