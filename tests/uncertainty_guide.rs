@@ -12,7 +12,9 @@ const SOURCE: &str = include_str!("uncertainty_guide.rs");
 // example guide_plain begins
 fn plain_call() -> Result<String, Error> {
     let [h, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
-    Ok(format!("head loss = {h:.3} m\nslope = {slope:.1} m per m^3/s"))
+    Ok(format!(
+        "head loss = {h:.3} m\nslope = {slope:.1} m per m^3/s"
+    ))
 }
 // example guide_plain ends
 
@@ -84,7 +86,10 @@ fn given_the_page_when_comparing_code_then_the_blocks_are_the_tested_code() {
 #[test]
 fn given_the_page_when_reading_headings_then_nothing_changes_is_second() {
     let heads: Vec<&str> = PAGE.lines().filter(|l| l.starts_with("## ")).collect();
-    assert_eq!(heads[1], "## Without uncertainty nothing changes", "{heads:?}");
+    assert_eq!(
+        heads[1], "## Without uncertainty nothing changes",
+        "{heads:?}"
+    );
     for want in [
         "## Warnings",
         "## An output that is unavailable",
