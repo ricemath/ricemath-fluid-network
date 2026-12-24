@@ -2714,3 +2714,98 @@ ok  	ricemath.com/fluid-network	0.008s
 ?   	ricemath.com/fluid-network/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/fluid-network	2.331s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+
+== Ada: gprbuild
+Setup
+   [mkdir]        object directory for project Ricemath_Fluid_Network
+   [mkdir]        library directory for project Ricemath_Fluid_Network
+Compile
+   [Ada]          ricemath_fluid_network-linalg.adb
+   [Ada]          ricemath_fluid_network-uncertain.adb
+   [Ada]          ricemath_fluid_network-law_variants.adb
+   [Ada]          ricemath_fluid_network.ads
+   [Ada]          ricemath_fluid_network-sparse.adb
+   [Ada]          ricemath_fluid_network-inp.adb
+   [Ada]          ricemath_fluid_network-controls.adb
+   [Ada]          ricemath_fluid_network-tank_event.adb
+   [Ada]          ricemath_fluid_network_texts.ads
+   [Ada]          ricemath_fluid_network-model.adb
+   [Ada]          ricemath_fluid_network_errors.ads
+   [Ada]          ricemath_fluid_network-headloss.adb
+   [Ada]          ricemath_fluid_network-pump.adb
+   [Ada]          ricemath_fluid_network-eps.adb
+   [Ada]          ricemath_fluid_network-demand.adb
+   [Ada]          ricemath_fluid_network-quality.adb
+   [Ada]          ricemath_fluid_network-minor.adb
+   [Ada]          ricemath_fluid_network-manning.adb
+   [Ada]          ricemath_fluid_network-tank_ops.adb
+   [Ada]          ricemath_fluid_network-checks.ads
+Build Libraries
+   [gprlib]       ricemath_fluid_network.lexch
+   [archive]      libricemath_fluid_network.a
+   [index]        libricemath_fluid_network.a
+
+== Ada: gnatformat
+
+== Ada: gnatcheck
+SKIPPED: gnatcheck
+
+== Ada: gnatprove
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+Success: all checks proved (31 checks).
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/ada/obj/gnatprove/gnatprove.out
+
+== Ada: AUnit tests for Float and Long_Float
+SKIPPED: AUnit
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+1183 checks
+uncertain abi ok
+propagate ok
+measured ok
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== R: C lint of the .Call wrappers (r/src)
+
+== R: install the package, replay the fixtures, run the example of r/README.md
+* installing *source* package ‘ricemathfluidnetwork’ ...
+** this is package ‘ricemathfluidnetwork’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+gcc -I"/usr/share/R/include" -DNDEBUG -I"/home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/capi/include"      -fpic  -g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -fdebug-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=/usr/src/r-base-4.5.2-1ubuntu2 -Wdate-time -D_FORTIFY_SOURCE=3  -c wrap.c -o wrap.o
+gcc -shared -L/usr/lib/R/lib -Wl,-Bsymbolic-functions -Wl,--package-metadata=%7B%22type%22:%22deb%22%2C%22os%22:%22ubuntu%22%2C%22name%22:%22r-base%22%2C%22version%22:%224.5.2-1ubuntu2%22%2C%22architecture%22:%22amd64%22%7D -flto=auto -ffat-lto-objects -Wl,-z,relro -o ricemathfluidnetwork.so wrap.o /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -L/usr/lib/R/lib -lR
+installing to /tmp/skybuild-worker-demand-a8d15c513e7e4314ac61ccc9f73230c3/tmp.ZYv0WMaojq/lib/00LOCK-src/00new/ricemathfluidnetwork/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathfluidnetwork)
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 85 ]
+
+== Fortran: the module is generated from the C header
+
+== Fortran: build the package, replay the fixtures, run the example of fortran/README.md
+ + mkdir -p build/dependencies
+[  0%]      ricemath_fluidnetwork.f90
