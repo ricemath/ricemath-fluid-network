@@ -994,7 +994,7 @@ console.log(r.value, r.stdDev, r.gradient);
 // Output: 636619.7723675814 13124.252824141047 [ 6366197.7236758135, -3183098.8618379068, -636619772367.5814 ]
 ```
 
-- The inputs are independent. `stdDev` is the combined result of the squared, gradient-weighted deviations.
+- The inputs are independent. `stdDev` is the square root of the sum of the squared, gradient-weighted deviations.
 - Give the arguments in the same order as the plain call. Mix plain numbers and `{ value, stdDev }` as you need.
 - A function with one result returns `{ value, stdDev, gradient, warnings, unavailable }`.
   A function with several results returns one `{ value, stdDev, gradient }` for each name (for example `flow` and `slope`),
