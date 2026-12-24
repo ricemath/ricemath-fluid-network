@@ -1,10 +1,11 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Uncertain scalar inputs: a fallback that runs only after numeric dispatch fails.
 
-An input is uncertain when it has the attributes ``nominal`` and ``std_dev``. Correlation between two
-inputs is read from the object: the same object twice is fully correlated; otherwise a
+An input is uncertain when it has the attributes ``nominal`` and ``std_dev``. Correlation between
+two inputs is read from the object: the same object twice is fully correlated; otherwise a
 ``correlation(other)`` method, or a ``covariance(other)`` method, is used when it exists.
-The result is ``value + sum(g[i] * (x[i] - x[i].nominal))``, built with the operators of the caller's class.
+The result is ``value + sum(g[i] * (x[i] - x[i].nominal))``, built with the operators of the
+caller's class.
 """
 
 import ctypes as ct
@@ -46,7 +47,7 @@ class NearLimitWarning(UserWarning):
 
 
 class UncertainResult(Sequence):
-    """Fields of a multi-field result; an unavailable field is None, its reason is in `unavailable`."""
+    """Fields of a multi-field result; an unavailable field is None with a reason."""
 
     __slots__ = ("_fields", "unavailable")
 
@@ -104,7 +105,7 @@ def _correlation(first: Dynamic, second: Dynamic, sd: tuple[float, float]) -> fl
     return 0.0
 
 
-def _matrix(values: list[Dynamic], sds: list[float], suffix: str) -> Dynamic:
+def _matrix(values: list[object], sds: list[float], suffix: str) -> object:
     count = len(values)
     flat = [1.0 if i == j else 0.0 for i in range(count) for j in range(count)]
     found = False
@@ -118,7 +119,9 @@ def _matrix(values: list[Dynamic], sds: list[float], suffix: str) -> Dynamic:
     return (ctype("d", suffix) * len(flat))(*flat) if found else None
 
 
-def propagate(name: str, suffix: str, parameters: Sequence[str], args: Sequence[Dynamic]) -> Dynamic:
+def propagate(
+    name: str, suffix: str, parameters: Sequence[str], args: Sequence[Dynamic]
+) -> Dynamic:
     """Evaluate one call with uncertain inputs through the C propagation function.
 
     Raises:
@@ -153,24 +156,35 @@ def propagate(name: str, suffix: str, parameters: Sequence[str], args: Sequence[
     fields: list[Dynamic] = []
     unavailable: dict[int, str] = {}
     for k in range(outputs):
-        note = out_note[k]
-        position = (note >> 8) - 1
-        named = parameters[position] if 0 <= position < count else ""
-        text = {NOTE_NEAR_LIMIT: "near_limit", NOTE_UNAVAILABLE: "unavailable"}.get(note & 255, "")
-        if note & 255 == NOTE_UNAVAILABLE:
-            fields.append(None)
-            unavailable[k] = f"{text}: {named}" if named else text
-            continue
-        if note & 255 == NOTE_NEAR_LIMIT:
-            warnings.warn(NearLimitWarning(f"{named or 'seam'}: near limit"), stacklevel=4)
-        result: Dynamic = out_value[k]
-        for i in range(count):
-            if is_uncertain(args[i]) and sds[i] != 0.0:
-                result = result + out_grad[k * count + i] * (args[i] - args[i].nominal)
-        fields.append(result)
+        _field(
+            k, (out_note[k], out_value[k], out_grad), (args, sds, parameters), (fields, unavailable)
+        )
     if len(unavailable) == outputs:
         first = parameters[0] if outputs == 1 else "all outputs"
         raise _error(0, first, "; ".join(unavailable.values()))
     if outputs == 1:
         return fields[0]
     return UncertainResult(fields, unavailable)
+
+
+def _field(
+    k: int, row: tuple[int, float, Dynamic], inputs: tuple[Dynamic, ...], sink: tuple[Dynamic, ...]
+) -> None:
+    """Build output k: warn near a limit, mark it unavailable, or add the gradient terms."""
+    note, nominal, grad = row
+    args, sds, parameters = inputs
+    fields, unavailable = sink
+    count = len(args)
+    position = (note >> 8) - 1
+    named = parameters[position] if 0 <= position < count else ""
+    if note & 255 == NOTE_UNAVAILABLE:
+        fields.append(None)
+        unavailable[k] = f"unavailable: {named}" if named else "unavailable"
+        return
+    if note & 255 == NOTE_NEAR_LIMIT:
+        warnings.warn(NearLimitWarning(f"{named or 'seam'}: near limit"), stacklevel=6)
+    result: Dynamic = nominal
+    for i in range(count):
+        if is_uncertain(args[i]) and sds[i] != 0.0:
+            result = result + grad[k * count + i] * (args[i] - args[i].nominal)
+    fields.append(result)
