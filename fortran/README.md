@@ -448,10 +448,49 @@ Each call is named `rm_fluidnetwork_` and then the name below. It gives a status
 
 Not in this language: batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
 
+## Uncertainty of the results
+
+Plain calls do not change. Every call that you write as shown above keeps its arguments, its result and its error behaviour. The measured calls on this page are an addition for the functions that take real numbers: `reynolds`, `darcy_friction_factor`, `colebrook_friction_factor`, `churchill_friction_factor`, `haaland_friction_factor`, `darcy_weisbach_loss`, `darcy_weisbach_loss_cw`, `emitter_flow`, `pressure_demand`, `hazen_williams_resistance`, `hazen_williams_loss`, `hazen_williams_loss_rhw`, `manning_loss`, `minor_loss`, `pump_curve_one_point`, `bulk_decay`, `wall_rate_first_order`, `pipe_travel_time`, `pipe_step_outlet_lag` and `tank_cmix_step`.
+
+A measured call has the same name and the same argument order. Give each real input as `RmMeasured(value, std_dev)`, where `std_dev` is the standard deviation of the input (0 for an exact input). Give an `RmMeasuredOut` for each output. It holds `value`, `std_dev` and `note`.
+
+```fortran
+type(RmMeasuredOut) :: re_measured
+real(c_double) :: re, grad(1, 3)
+integer(c_int32_t) :: status
+
+! Plain call: a number comes back.
+status = rm_fluidnetwork_reynolds(0.05_c_double, 0.3_c_double, 1.0e-6_c_double, re)
+
+! Measured call: same name, same order. The result has a value, a standard deviation and a note.
+status = rm_fluidnetwork_reynolds(RmMeasured(0.05_c_double, 0.002_c_double), &
+                                  RmMeasured(0.3_c_double, 0.01_c_double), &
+                                  RmMeasured(1.0e-6_c_double, 0.0_c_double), re_measured, grad=grad)
+print *, re_measured%value, re_measured%std_dev
+```
+
+The value of a measured call has the same bits as the plain call. After `detail` you can add two optional arguments by name:
+
+- `corr`: the correlation matrix of the inputs, `corr(n, n)`. Leave it out for independent inputs (the identity matrix).
+- `grad`: gets the gradient, `grad(output, input)`: the derivative of each output with respect to each input.
+
+A wrong size of `corr` or `grad` is an `RM_FLUIDNETWORK_INVALID_INPUT` status. A `std_dev` that is negative, infinite or NaN is an error, and so is an input outside its range. For single precision, add `_f32` to the function and the type names (`RmMeasured_f32`, `RmMeasuredOut_f32`).
+
+### How to read the note
+
+A call that gives back status 0 can still carry a note on an output. Read the note after every measured call:
+
+- `rm_note_kind(note)` is `RM_FLUID_NETWORK_NOTE_NONE` (0), `RM_FLUID_NETWORK_NOTE_NEAR_LIMIT` (1) or `RM_FLUID_NETWORK_NOTE_UNAVAILABLE` (2).
+- `rm_note_input(note)` is the position of the input that the note names, counted from 1 in the argument order (0 for none).
+- `rm_note_text(note, names)` is the text. Give the names of the inputs (for example `rm_fluidnetwork_reynolds_inputs`) to add the input name, such as `near_limit: diameter`.
+
+`near_limit` means that an input is within two standard deviations of the end of its range, or that a nearby switch point of the formula can change the result. The value is still given. `unavailable` means that this output cannot be given: its `value` and `std_dev` are NaN, and the other outputs stay normal. When no output can be given, the call returns an error.
+
 ## Release notes
 
 The newest entry is first. Only changes that a Fortran user can see are listed.
 
+- **Unreleased:** Calls with measured inputs, with the same names as the plain calls, are added (see "Uncertainty of the results"). Plain calls do not change.
 - **Unreleased:** The first Fortran package is in the `fortran/` folder. Install it from the source.
 
 ## Source
