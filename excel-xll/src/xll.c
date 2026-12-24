@@ -3,6 +3,8 @@
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include "ricemath_fluidnetwork.h"
+#include "ricemath_fluid_network_uncertain.h"
+#include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -207,6 +209,9 @@ static const struct { const char *proc, *type, *name, *help; } rows[] = {
 #define UDF(fn, id, shape, help) {"xll_" #fn, TYPE_##shape, "FLUIDNETWORK." #id, help},
 #include "udf_list.h"
 #undef UDF
+#define UDFU(fn, id, n, m, names, help) {"xll_" #fn "_u", TYPE_U##n, "FLUIDNETWORK." #id "_U", help},
+#include "udf_u_list.h"
+#undef UDFU
 };
 static XLOPER12 text(const char *s, XCHAR *buf) {
     size_t n = strlen(s); if (n > 254) { n = 254; }
@@ -214,6 +219,41 @@ static XLOPER12 text(const char *s, XCHAR *buf) {
     for (size_t i = 0; i < n; ++i) { buf[i + 1] = (XCHAR)(unsigned char)s[i]; }
     return (XLOPER12){.val.str = buf, .xltype = xltypeStr};
 }
+/* Uncertain twins: the plain inputs, then one standard deviation each (an empty cell is 0).
+ * The result has one row [value, std_dev, note] for each output. An unavailable output has
+ * #N/A in the first two cells and the reason in the note cell. */
+typedef int32_t (*Propagate)(const double *, const double *, const double *, double *, double *, int32_t *, double *, RmFluidnetworkErrorDetail *);
+static _Thread_local XLOPER12 u_cells[9];
+static _Thread_local XCHAR u_text[3][256];
+static void input_name(const char *names, size_t position, char *out, size_t capacity) {
+    const char *p = names; out[0] = '\0';
+    for (size_t i = 1; i < position && p != NULL; ++i) { p = strchr(p, ','); if (p != NULL) { ++p; } }
+    if (p == NULL) { return; }
+    size_t len = strcspn(p, ","); if (len >= capacity) { len = capacity - 1; }
+    memcpy(out, p, len); out[len] = '\0';
+}
+static XLOPER12 *propagate_u(Propagate fn, size_t n, size_t m, const char *names, const double *both) {
+    double out_value[3] = {0}; double out_sd[3] = {0}; int32_t out_note[3] = {0};
+    int32_t code = fn(both, both + n, NULL, out_value, out_sd, out_note, NULL, NULL);
+    if (code != 0) { return status_result(code); }
+    for (size_t i = 0; i < m; ++i) {
+        XLOPER12 *row = u_cells + 3 * i; char name[64]; char line[160] = "";
+        int32_t kind = out_note[i] & 255; size_t position = (size_t)(out_note[i] >> 8);
+        input_name(names, position, name, sizeof name);
+        if (kind == RM_FLUID_NETWORK_NOTE_UNAVAILABLE) {
+            (void)snprintf(line, sizeof line, "unavailable: %s", rm_fluid_network_note_text(out_note[i]));
+            row[0] = (XLOPER12){.val.err = xlerrNA, .xltype = xltypeErr}; row[1] = row[0];
+        } else {
+            if (kind == RM_FLUID_NETWORK_NOTE_NEAR_LIMIT) { (void)snprintf(line, sizeof line, name[0] != '\0' ? "near_limit: %s" : "near_limit%s", name); }
+            row[0] = (XLOPER12){.val.num = out_value[i], .xltype = xltypeNum}; row[1] = (XLOPER12){.val.num = out_sd[i], .xltype = xltypeNum};
+        }
+        row[2] = text(line, u_text[i]);
+    }
+    result = (XLOPER12){.val.array = {u_cells, (int32_t)m, 3}, .xltype = xltypeMulti}; return &result;
+}
+#define UDFU(fn, id, n, m, names, help) XLL_EXPORT XLOPER12 *WINAPI xll_##fn##_u(UPARAM_##n) { return propagate_u(rm_fluidnetwork_##fn##_propagate, n, m, names, (const double[]){UARGS_##n}); }
+#include "udf_u_list.h"
+#undef UDFU
 XLL_EXPORT int WINAPI xlAutoOpen(void) {
     FARPROC proc = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
     _Static_assert(sizeof callback == sizeof proc, "callback pointer size");
