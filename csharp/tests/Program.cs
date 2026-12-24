@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using RiceMath.FluidNetwork;
 
 // Console tests: the exit code is not zero when a test fails. Run from the repository root.
-internal static class Program
+internal static partial class Program
 {
     private static int failures;
 
@@ -31,6 +31,7 @@ internal static class Program
         Run("errors", Errors);
         Run("threads", Threads);
         Run("slices", Slices);
+        Run("uncertain", UncertainTests);
         Console.WriteLine(failures == 0 ? "C# TESTS OK" : $"C# TESTS FAILED: {failures}");
         return failures == 0 ? 0 : 1;
     }
