@@ -116,13 +116,13 @@ func TestUncertainCorners(t *testing.T) {
 	}
 }
 
+// Scenario Jump availability.
+func TestUncertainJumpAvailability(t *testing.T) {
+	s := []spec{{name: "q", x: 0, u: 1, lo: noLimit}}
 	r, cerr := makeCorr[float64](nil, 1)
 	if cerr != nil {
 		t.Fatal(cerr)
 	}
-func TestUncertainJumpAvailability(t *testing.T) {
-	s := []spec{{name: "q", x: 0, u: 1, lo: noLimit}}
-	r, _ := makeCorr[float64](nil, 1)
 	jump := combine(7.0, s, r, [][]float64{{1}, {-1}}, 0.5, "q", false)
 	var ue *UnavailableError
 	if !errors.As(jump.Err, &ue) || !math.IsNaN(jump.Value) || !math.IsNaN(jump.StdDev) || jump.Available() {
