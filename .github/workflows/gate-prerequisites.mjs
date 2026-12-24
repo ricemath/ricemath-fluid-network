@@ -447,7 +447,10 @@ function checkMavenWorkflow(source) {
     assert.match(line, /uses: (?:actions\/[a-z-]+|dtolnay\/rust-toolchain)@[a-f0-9]{40} # .+/);
     assert.doesNotMatch(line, /uses: ricemath\//);
   }
-  const cSource = readFileSync(join(repository, '.github/workflows/c-release.yml'), 'utf8');
+  // Only the baseline entries of the C matrix are native libraries for the Java package.
+  const cFull = readFileSync(join(repository, '.github/workflows/c-release.yml'), 'utf8');
+  const cSource = cFull.split(/(?=^ {10}- target: )/m)
+    .filter((part) => !part.includes('- target: ') || part.includes('level: baseline')).join('');
   assert.deepEqual([...source.matchAll(/- target: (\S+)/g)].map((match) => match[1]),
     [...cSource.matchAll(/- target: (\S+)/g)].map((match) => match[1]));
   assert.deepEqual([...source.matchAll(/^            os: (\S+)/gm)].map((match) => match[1]),
