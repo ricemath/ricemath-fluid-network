@@ -19,24 +19,24 @@ is
      (if Real'Machine_Mantissa = 24 then 1.0E-4 else 1.0E-10);
 
    procedure Run is
-      Ref    : constant Pair_Result := Plain.Minor_Loss (0.05, 0.2, 2.0);
+      Ref       : constant Pair_Result := Plain.Minor_Loss (0.05, 0.2, 2.0);
       Exact_Out : constant Output_Result :=
         Minor_Loss (Exact (0.05), Exact (0.2), Exact (2.0));
-      Mixed  : constant Output_Result :=
+      Mixed     : constant Output_Result :=
         Minor_Loss ((0.05, 0.001), Exact (0.2), Exact (2.0));
-      Bad    : constant Output_Result :=
+      Bad       : constant Output_Result :=
         Minor_Loss ((0.05, -1.0), Exact (0.2), Exact (2.0));
-      Near   : constant Output_Result :=
+      Near      : constant Output_Result :=
         Minor_Loss (Exact (0.05), (0.2, 0.05), Exact (2.0));
-      Linked : constant Output_Result :=
+      Linked    : constant Output_Result :=
         Minor_Loss
           ((0.05, 0.001),
            (0.2, 0.001),
            Exact (2.0),
            [[1.0, 1.0, 0.0], [1.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
-      Free   : constant Output_Result :=
+      Free      : constant Output_Result :=
         Minor_Loss ((0.05, 0.001), (0.2, 0.001), Exact (2.0));
-      Raised : Boolean := False;
+      Raised    : Boolean := False;
    begin
       --  Given exact inputs, when measured, then value equals the plain call
       --  and the standard deviation is zero.

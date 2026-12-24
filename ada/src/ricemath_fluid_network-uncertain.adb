@@ -76,12 +76,11 @@ is
       return Sum;
    end Variance;
 
-   function Variance (Gradient : Real_Array; Sigma : Real_Array) return Real
-   is
+   function Variance (Gradient : Real_Array; Sigma : Real_Array) return Real is
       Sum : Real := Zero;
    begin
       for I in Gradient'Range loop
-         Sum := Sum + (Gradient (I) * Sigma (I)) ** 2;
+         Sum := Sum + (Gradient (I) * Sigma (I))**2;
       end loop;
       return Sum;
    end Variance;
@@ -92,10 +91,9 @@ is
    function Near_Input
      (Item : Measured; Limit : Real; Closed : Boolean) return Boolean
    is (Item.Std_Dev > Zero
-       and then
-         (if Closed
-          then Item.Value - Two * Item.Std_Dev < Limit
-          else Item.Value - Two * Item.Std_Dev <= Limit));
+       and then (if Closed
+                 then Item.Value - Two * Item.Std_Dev < Limit
+                 else Item.Value - Two * Item.Std_Dev <= Limit));
 
    --  Rows holds two gradients of three entries, row by row.
    function Build
@@ -133,8 +131,8 @@ is
             Result (Row) :=
               (Raw_Value   => Values (Row),
                Raw_Std_Dev => Sqrt (Var),
-               Kind => (if Near > 0 then Near_Limit else None),
-               Pos  => Near);
+               Kind        => (if Near > 0 then Near_Limit else None),
+               Pos         => Near);
          end;
       end loop;
       return (Kind => Errors.Success, Value => Result);
@@ -171,7 +169,7 @@ is
          Near := 3;
       end if;
       declare
-         A     : constant Real := Pi * Diameter.Value ** 2 / 4.0;
+         A     : constant Real := Pi * Diameter.Value**2 / 4.0;
          H     : constant Real := Base.Value (0);
          Rate  : constant Real := Base.Value (1);
          --  h = k q |q| / (2 g A^2). The slope of dh/dq in q has a seam
