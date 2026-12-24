@@ -24,14 +24,31 @@ const first = (value: number | string | Error | undefined): number => {
   return value as number;
 };
 const table = new Map<string, { plain: (...args: number[]) => unknown; u: Fn }>([
-  ["emitter_flow", { plain: plain.emitter_flowplain_williss, u:taen_ws_ },
- [s", { plain:ng_loss, u: nning_l}],
- n_willice",
-plain: willice,
-   ain.hs_st re= new URL("tert.mest referencwasplitlter((line): boolea .maping[] => line.splitce tae _U functions run,d => {
-  aok(reference.length "0", xs = "", ds = ""] of reference)   assert.ok(entry, name);
-    constst gradient = ds.split(",").map(Number);
-    con= x.map((v): number => 0.01 * Math.abs(v));
+  ["emitter_flow", { plain: plain.emitter_flow, u: uncertain.emitter_flow_u }],
+  ["hazen_williams_loss", { plain: plain.hazen_williams_loss, u: uncertain.hazen_williams_loss_u }],
+  ["manning_loss", { plain: plain.manning_loss, u: uncertain.manning_loss_u }],
+  [
+    "hazen_williams_resistance",
+    {
+      plain: plain.hazen_williams_resistance,
+      u: uncertain.hazen_williams_resistance_u,
+    },
+  ],
+]);
+const referencePath = new URL("../../tests/data/uncertain_reference.tsv", import.meta.url);
+const reference = (await readFile(referencePath, "utf8"))
+  .split("\n")
+  .filter((line): boolean => !!line && !line.startsWith("#"))
+  .map((line): string[] => line.split("\t"));
+
+await test("Given the reference table, when the _U functions run, then value and std_dev agree", (): void => {
+  assert.ok(reference.length >= 60);
+  for (const [name = "", out = "0", xs = "", ds = ""] of reference) {
+    const entry = table.get(name);
+    assert.ok(entry, name);
+    const x = xs.split(",").map(Number);
+    const gradient = ds.split(",").map(Number);
+    const sd = x.map((v): number => 0.01 * Math.abs(v));
     const rows = entry.u(...x, ...sd);
     const cells = rows[Number(out)];
     assert.ok(cells, name);
