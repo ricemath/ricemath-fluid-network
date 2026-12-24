@@ -159,18 +159,6 @@ public final class FluidNetwork {
         return (float) reynoldsImpl(true, q, diameter, viscosity);
     }
 
-    /**
-     * Darcy friction factor with measured inputs, propagated for independent inputs.
-     *
-     * @param re Reynolds number
-     * @param relRoughness relative roughness
-     * @return the friction factor with its standard deviation, gradient and warnings
-     */
-    public static Uncertain darcyFrictionFactor(Measured re, Measured relRoughness) {
-        return Propagate.run("darcy_friction_factor", new String[] {"re", "rel_roughness"},
-                new String[] {"friction_factor"}, new Measured[] {re, relRoughness})[0];
-    }
-
     private static double darcyFrictionFactorImpl(boolean f32, double re, double relRoughness) {
         try (Call c = new Call("darcy_friction_factor", f32)) {
             c.real(re);
@@ -1841,5 +1829,574 @@ public final class FluidNetwork {
             long maxIter) {
         PcgResult r = pcgImpl(true, rowPtr, col, wide(val), wide(b), tol, maxIter);
         return new PcgResultF32(narrow(r.x()), r.iterations());
+    }
+
+    /**
+     * Measured-input form of reynolds, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param q measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param viscosity measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain reynolds(Measured q, Measured diameter, Measured viscosity) {
+        return reynoldsPropagate(new double[] {q.value(), diameter.value(), viscosity.value()},
+                new double[] {q.stdDev(), diameter.stdDev(), viscosity.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of reynolds with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] reynoldsPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("reynolds", new String[] {"q", "diameter", "viscosity"}, new String[] {"reynolds"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of darcyFrictionFactor, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param re measured input, same unit as the plain call
+     * @param relRoughness measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain darcyFrictionFactor(Measured re, Measured relRoughness) {
+        return darcyFrictionFactorPropagate(new double[] {re.value(), relRoughness.value()},
+                new double[] {re.stdDev(), relRoughness.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of darcyFrictionFactor with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] darcyFrictionFactorPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("darcy_friction_factor", new String[] {"re", "rel_roughness"}, new String[] {"friction_factor"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of colebrookFrictionFactor, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param re measured input, same unit as the plain call
+     * @param relRoughness measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] colebrookFrictionFactor(Measured re, Measured relRoughness) {
+        return colebrookFrictionFactorPropagate(new double[] {re.value(), relRoughness.value()},
+                new double[] {re.stdDev(), relRoughness.stdDev()}, null);
+    }
+
+    /**
+     * Array form of colebrookFrictionFactor with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] colebrookFrictionFactorPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("colebrook_friction_factor", new String[] {"re", "rel_roughness"}, new String[] {"friction_factor", "derivative"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of churchillFrictionFactor, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param re measured input, same unit as the plain call
+     * @param relRoughness measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain churchillFrictionFactor(Measured re, Measured relRoughness) {
+        return churchillFrictionFactorPropagate(new double[] {re.value(), relRoughness.value()},
+                new double[] {re.stdDev(), relRoughness.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of churchillFrictionFactor with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] churchillFrictionFactorPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("churchill_friction_factor", new String[] {"re", "rel_roughness"}, new String[] {"friction_factor"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of haalandFrictionFactor, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param re measured input, same unit as the plain call
+     * @param relRoughness measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain haalandFrictionFactor(Measured re, Measured relRoughness) {
+        return haalandFrictionFactorPropagate(new double[] {re.value(), relRoughness.value()},
+                new double[] {re.stdDev(), relRoughness.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of haalandFrictionFactor with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] haalandFrictionFactorPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("haaland_friction_factor", new String[] {"re", "rel_roughness"}, new String[] {"friction_factor"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of darcyWeisbachLoss, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param q measured input, same unit as the plain call
+     * @param length measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param roughness measured input, same unit as the plain call
+     * @param viscosity measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] darcyWeisbachLoss(Measured q, Measured length, Measured diameter, Measured roughness, Measured viscosity) {
+        return darcyWeisbachLossPropagate(new double[] {q.value(), length.value(), diameter.value(), roughness.value(), viscosity.value()},
+                new double[] {q.stdDev(), length.stdDev(), diameter.stdDev(), roughness.stdDev(), viscosity.stdDev()}, null);
+    }
+
+    /**
+     * Array form of darcyWeisbachLoss with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] darcyWeisbachLossPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("darcy_weisbach_loss", new String[] {"q", "length", "diameter", "roughness", "viscosity"}, new String[] {"loss", "derivative"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of emitterFlow, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param coefficient measured input, same unit as the plain call
+     * @param exponent measured input, same unit as the plain call
+     * @param pressure measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] emitterFlow(Measured coefficient, Measured exponent, Measured pressure) {
+        return emitterFlowPropagate(new double[] {coefficient.value(), exponent.value(), pressure.value()},
+                new double[] {coefficient.stdDev(), exponent.stdDev(), pressure.stdDev()}, null);
+    }
+
+    /**
+     * Array form of emitterFlow with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] emitterFlowPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("emitter_flow", new String[] {"coefficient", "exponent", "pressure"}, new String[] {"flow", "derivative"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of pressureDemand, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param required measured input, same unit as the plain call
+     * @param pMin measured input, same unit as the plain call
+     * @param pRequired measured input, same unit as the plain call
+     * @param pressure measured input, same unit as the plain call
+     * @param exponent measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] pressureDemand(Measured required, Measured pMin, Measured pRequired, Measured pressure, Measured exponent) {
+        return pressureDemandPropagate(new double[] {required.value(), pMin.value(), pRequired.value(), pressure.value(), exponent.value()},
+                new double[] {required.stdDev(), pMin.stdDev(), pRequired.stdDev(), pressure.stdDev(), exponent.stdDev()}, null);
+    }
+
+    /**
+     * Array form of pressureDemand with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] pressureDemandPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("pressure_demand", new String[] {"required", "p_min", "p_required", "pressure", "exponent"}, new String[] {"demand", "derivative"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of hazenWilliamsResistance, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param length measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param c measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain hazenWilliamsResistance(Measured length, Measured diameter, Measured c) {
+        return hazenWilliamsResistancePropagate(new double[] {length.value(), diameter.value(), c.value()},
+                new double[] {length.stdDev(), diameter.stdDev(), c.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of hazenWilliamsResistance with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] hazenWilliamsResistancePropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("hazen_williams_resistance", new String[] {"length", "diameter", "c"}, new String[] {"resistance"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of hazenWilliamsLoss, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param q measured input, same unit as the plain call
+     * @param length measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param c measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] hazenWilliamsLoss(Measured q, Measured length, Measured diameter, Measured c) {
+        return hazenWilliamsLossPropagate(new double[] {q.value(), length.value(), diameter.value(), c.value()},
+                new double[] {q.stdDev(), length.stdDev(), diameter.stdDev(), c.stdDev()}, null);
+    }
+
+    /**
+     * Array form of hazenWilliamsLoss with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] hazenWilliamsLossPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("hazen_williams_loss", new String[] {"q", "length", "diameter", "c"}, new String[] {"loss", "derivative"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of manningLoss, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param q measured input, same unit as the plain call
+     * @param length measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param n measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] manningLoss(Measured q, Measured length, Measured diameter, Measured n) {
+        return manningLossPropagate(new double[] {q.value(), length.value(), diameter.value(), n.value()},
+                new double[] {q.stdDev(), length.stdDev(), diameter.stdDev(), n.stdDev()}, null);
+    }
+
+    /**
+     * Array form of manningLoss with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] manningLossPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("manning_loss", new String[] {"q", "length", "diameter", "n"}, new String[] {"loss", "derivative"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of minorLoss, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param q measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param k measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] minorLoss(Measured q, Measured diameter, Measured k) {
+        return minorLossPropagate(new double[] {q.value(), diameter.value(), k.value()},
+                new double[] {q.stdDev(), diameter.stdDev(), k.stdDev()}, null);
+    }
+
+    /**
+     * Array form of minorLoss with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] minorLossPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("minor_loss", new String[] {"q", "diameter", "k"}, new String[] {"loss", "derivative"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of pumpCurveOnePoint, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param flow measured input, same unit as the plain call
+     * @param head measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] pumpCurveOnePoint(Measured flow, Measured head) {
+        return pumpCurveOnePointPropagate(new double[] {flow.value(), head.value()},
+                new double[] {flow.stdDev(), head.stdDev()}, null);
+    }
+
+    /**
+     * Array form of pumpCurveOnePoint with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] pumpCurveOnePointPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("pump_curve_one_point", new String[] {"flow", "head"}, new String[] {"h0", "r", "c"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of bulkDecay, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param c0 measured input, same unit as the plain call
+     * @param k measured input, same unit as the plain call
+     * @param time measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain bulkDecay(Measured c0, Measured k, Measured time) {
+        return bulkDecayPropagate(new double[] {c0.value(), k.value(), time.value()},
+                new double[] {c0.stdDev(), k.stdDev(), time.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of bulkDecay with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] bulkDecayPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("bulk_decay", new String[] {"c0", "k", "time"}, new String[] {"concentration"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of wallRateFirstOrder, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param kw measured input, same unit as the plain call
+     * @param kf measured input, same unit as the plain call
+     * @param radius measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain wallRateFirstOrder(Measured kw, Measured kf, Measured radius) {
+        return wallRateFirstOrderPropagate(new double[] {kw.value(), kf.value(), radius.value()},
+                new double[] {kw.stdDev(), kf.stdDev(), radius.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of wallRateFirstOrder with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] wallRateFirstOrderPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("wall_rate_first_order", new String[] {"kw", "kf", "radius"}, new String[] {"rate"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of pipeTravelTime, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param length measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param flow measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain pipeTravelTime(Measured length, Measured diameter, Measured flow) {
+        return pipeTravelTimePropagate(new double[] {length.value(), diameter.value(), flow.value()},
+                new double[] {length.stdDev(), diameter.stdDev(), flow.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of pipeTravelTime with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] pipeTravelTimePropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("pipe_travel_time", new String[] {"length", "diameter", "flow"}, new String[] {"travel_time"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of pipeStepOutletLag, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param cOld measured input, same unit as the plain call
+     * @param cNew measured input, same unit as the plain call
+     * @param k measured input, same unit as the plain call
+     * @param travelTime measured input, same unit as the plain call
+     * @param time measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain pipeStepOutletLag(Measured cOld, Measured cNew, Measured k, Measured travelTime, Measured time) {
+        return pipeStepOutletLagPropagate(new double[] {cOld.value(), cNew.value(), k.value(), travelTime.value(), time.value()},
+                new double[] {cOld.stdDev(), cNew.stdDev(), k.stdDev(), travelTime.stdDev(), time.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of pipeStepOutletLag with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] pipeStepOutletLagPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("pipe_step_outlet_lag", new String[] {"c_old", "c_new", "k", "travel_time", "time"}, new String[] {"concentration"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of tankCmixStep, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param volume measured input, same unit as the plain call
+     * @param conc measured input, same unit as the plain call
+     * @param cIn measured input, same unit as the plain call
+     * @param inflow measured input, same unit as the plain call
+     * @param outflow measured input, same unit as the plain call
+     * @param dt measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain tankCmixStep(Measured volume, Measured conc, Measured cIn, Measured inflow, Measured outflow, Measured dt) {
+        return tankCmixStepPropagate(new double[] {volume.value(), conc.value(), cIn.value(), inflow.value(), outflow.value(), dt.value()},
+                new double[] {volume.stdDev(), conc.stdDev(), cIn.stdDev(), inflow.stdDev(), outflow.stdDev(), dt.stdDev()}, null)[0];
+    }
+
+    /**
+     * Array form of tankCmixStep with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] tankCmixStepPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("tank_cmix_step", new String[] {"volume", "conc", "c_in", "inflow", "outflow", "dt"}, new String[] {"concentration"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of hazenWilliamsLossRhw, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param q measured input, same unit as the plain call
+     * @param length measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param c measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] hazenWilliamsLossRhw(Measured q, Measured length, Measured diameter, Measured c) {
+        return hazenWilliamsLossRhwPropagate(new double[] {q.value(), length.value(), diameter.value(), c.value()},
+                new double[] {q.stdDev(), length.stdDev(), diameter.stdDev(), c.stdDev()}, null);
+    }
+
+    /**
+     * Array form of hazenWilliamsLossRhw with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] hazenWilliamsLossRhwPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("hazen_williams_loss_rhw", new String[] {"q", "length", "diameter", "c"}, new String[] {"loss", "derivative"}, values, stdDevs, corr);
+    }
+
+    /**
+     * Measured-input form of darcyWeisbachLossCw, with independent inputs. The standard deviation of each input is in the
+     * unit of that input.
+     *
+     * @param q measured input, same unit as the plain call
+     * @param length measured input, same unit as the plain call
+     * @param diameter measured input, same unit as the plain call
+     * @param roughness measured input, same unit as the plain call
+     * @param viscosity measured input, same unit as the plain call
+     * @return the result with its standard deviation, gradient and warnings
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] darcyWeisbachLossCw(Measured q, Measured length, Measured diameter, Measured roughness, Measured viscosity) {
+        return darcyWeisbachLossCwPropagate(new double[] {q.value(), length.value(), diameter.value(), roughness.value(), viscosity.value()},
+                new double[] {q.stdDev(), length.stdDev(), diameter.stdDev(), roughness.stdDev(), viscosity.stdDev()}, null);
+    }
+
+    /**
+     * Array form of darcyWeisbachLossCw with uncertainty. The inputs are in the plain-call order.
+     *
+     * @param values nominal values
+     * @param stdDevs standard deviations, one for each value, each in the unit of its input
+     * @param corr correlation matrix (row by row), or null for independent inputs
+     * @return one result for each output
+     * @throws FluidNetworkException when the library reports an error
+     */
+    public static Uncertain[] darcyWeisbachLossCwPropagate(double[] values, double[] stdDevs, double[][] corr) {
+        return Propagate.run("darcy_weisbach_loss_cw", new String[] {"q", "length", "diameter", "roughness", "viscosity"}, new String[] {"loss", "derivative"}, values, stdDevs, corr);
     }
 }
