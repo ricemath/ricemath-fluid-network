@@ -33,7 +33,10 @@ fn every_covered_function_has_a_u_paragraph_that_calls_propagate() {
             PROC.contains(&format!("\"rm_fluidnetwork_{name}_propagate\"")),
             "call {name}"
         );
-        assert!(DATA.contains(&format!("       01 RM-{upper}-UD.\n")), "{name}");
+        assert!(
+            DATA.contains(&format!("       01 RM-{upper}-UD.\n")),
+            "{name}"
+        );
         assert!(PAGE.contains(&format!("`{name}`")), "page names {name}");
     }
     assert!(PROC.contains("OMITTED") && PROC.contains("rm_fluid_network_note_text"));
@@ -67,7 +70,10 @@ fn page_has_plain_usage_first_and_the_uncertainty_section_later() {
     let at = PAGE.find("## Uncertainty of the results").expect("section");
     let (plain, later) = PAGE.split_at(at);
     for word in ["uncertain", "std_dev", "standard deviation", "-U"] {
-        assert!(!plain.to_lowercase().contains(&word.to_lowercase()), "{word}");
+        assert!(
+            !plain.to_lowercase().contains(&word.to_lowercase()),
+            "{word}"
+        );
     }
     assert!(plain.contains("## Example") && plain.contains("## How to read an error"));
     assert!(later.contains("Plain calls do not change."));

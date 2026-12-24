@@ -497,13 +497,10 @@ diff -u target/fortran/expected.txt target/fortran/example.txt
 rm -rf "$f_tmp"
 
 step "COBOL: build and run the -U checks of cobol/test/uncertain.cob"
-if command -v cobc > /dev/null; then
-  mkdir -p target/cobol
-  cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/uncertain cobol/test/uncertain.cob \
-    target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
-else
-  echo "SKIPPED: cobc is not installed"
-fi
+command -v cobc >/dev/null 2>&1 || fail "required tool cobc is not installed"
+mkdir -p target/cobol
+cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/uncertain cobol/test/uncertain.cob \
+  target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
 step "Python: wheel build, install and replay"
 # The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.
 # The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
