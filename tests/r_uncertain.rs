@@ -3,7 +3,9 @@
 //! covers each scoped function, and the package adds no Imports entry.
 
 fn scenarios(text: &str) -> Vec<&str> {
-    text.lines().filter_map(|l| l.trim().strip_prefix("Scenario: ")).collect()
+    text.lines()
+        .filter_map(|l| l.trim().strip_prefix("Scenario: "))
+        .collect()
 }
 
 #[test]
@@ -13,7 +15,10 @@ fn every_feature_scenario_has_an_r_test() {
     let names = scenarios(feature);
     assert_eq!(names.len(), 7);
     for name in names {
-        assert!(tests.contains(&format!("# Scenario: {name}")), "no R test for: {name}");
+        assert!(
+            tests.contains(&format!("# Scenario: {name}")),
+            "no R test for: {name}"
+        );
     }
 }
 
@@ -23,14 +28,26 @@ fn every_scoped_function_reaches_the_c_propagation() {
     let wrapper = include_str!("../r/R/simple.R");
     let c_code = include_str!("../r/src/wrap.c");
     let namespace = include_str!("../r/NAMESPACE");
-    for line in r_code.lines().filter(|l| l.starts_with("  ") && l.contains(" = c(\"")) {
+    for line in r_code
+        .lines()
+        .filter(|l| l.starts_with("  ") && l.contains(" = c(\""))
+    {
         let name = line.trim().split(' ').next().unwrap_or("");
         if !name.chars().all(|c| c.is_ascii_lowercase() || c == '_') {
             continue;
         }
-        assert!(wrapper.contains(&format!("uncertain_call(\"{name}\"")), "R function not routed: {name}");
-        assert!(c_code.contains(&format!("PR({name},")), "C table lacks: {name}");
-        assert!(namespace.contains(&format!("export({name})")), "not exported: {name}");
+        assert!(
+            wrapper.contains(&format!("uncertain_call(\"{name}\"")),
+            "R function not routed: {name}"
+        );
+        assert!(
+            c_code.contains(&format!("PR({name},")),
+            "C table lacks: {name}"
+        );
+        assert!(
+            namespace.contains(&format!("export({name})")),
+            "not exported: {name}"
+        );
     }
 }
 
