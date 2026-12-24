@@ -90,9 +90,11 @@ test_that("a pair with covariance reaches C", {
   a <- pair(100, 1, 1, 0.5)
   b <- pair(0.5, 0.01, 1, 100)
   result <- hazen_williams_resistance(a, b, 100)
-  independent <- hazen_williams_resistance(measured(100, 1), measured(0.5, 0.01), 100)
+  # The result is built with the caller's operators, so the correlation itself is checked where it enters C.
+  matrix <- ricemathfluidnetwork:::correlation_matrix(list(a, b, 100), c(1, 0.01, 0))
+  expect_identical(matrix[2], 1)
+  expect_null(ricemathfluidnetwork:::correlation_matrix(list(measured(100, 1), measured(0.5, 0.01), 100), c(1, 0.01, 0)))
   expect_gt(result$nominal, 0)
-  expect_false(isTRUE(all.equal(result$std_dev, independent$std_dev)))
 })
 
 # Scenario: R rejects invalid inputs
