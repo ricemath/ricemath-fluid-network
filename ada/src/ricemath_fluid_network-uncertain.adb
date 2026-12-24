@@ -13,6 +13,9 @@ is
    function Input_Position (Item : Output) return Natural
    is (Item.Pos);
 
+   function Unavailable_Output (Position : Natural := 0) return Output
+   is (V => Zero, S => Zero, Kind => Unavailable, Pos => Position);
+
    function Value (Item : Output) return Real is
    begin
       if Item.Kind = Unavailable then

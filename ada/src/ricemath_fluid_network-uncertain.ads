@@ -18,6 +18,7 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
    function Std_Dev (Item : Output) return Real;
    --  Value and Std_Dev raise Binding_Error for an unavailable output.
    function Image (Item : Output) return String;
+   function Unavailable_Output (Position : Natural := 0) return Output;
    type Matrix is array (Natural range <>, Natural range <>) of Real;
    function Variance
      (Gradient : Real_Array; Sigma : Real_Array; Corr : Matrix) return Real;
