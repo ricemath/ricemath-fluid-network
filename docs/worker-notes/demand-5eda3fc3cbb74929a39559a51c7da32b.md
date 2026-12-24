@@ -4,3 +4,4 @@
 - Fix stale 'not released / not on CPAN / go get does not work' sentences in README.md, docs/go.md, go/README.md, go/INSTALL.md, docs/perl.md, perl/README.md; fix CHANGELOG.md unreleased Go sentence; release docs only if they have the old sentences.
 - Then run tools/gate.sh and confirm GATE GREEN.
 - 2026-12-24T11:01:37Z launcher: no commit for 60 s; 122 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, CHANGELOG.md, docs/perl.md, docs/worker-notes/demand-5eda3fc3cbb74929a39559a51c7da32b.md, go/README.md.
+- 2026-12-24T11:02:38Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, CHANGELOG.md, docs/perl.md, docs/worker-notes/demand-5eda3fc3cbb74929a39559a51c7da32b.md, go/README.md.
