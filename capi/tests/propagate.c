@@ -1,5 +1,4 @@
 /* C99 checks of the _propagate exports: reference rows, correlation, limits, errors, threads. */
-#define _POSIX_C_SOURCE 200809L
 #include "ricemath_fluid_network_uncertain.h"
 #include <math.h>
 #include <pthread.h>
@@ -26,6 +25,75 @@ static int close_to(double a, double b, double rel)
 typedef int32_t (*fn64)(const double *, const double *, const double *, double *, double *,
                         int32_t *, double *, RmFluidnetworkErrorDetail *);
 
+/* Parses a comma list of numbers; returns the count. */
+static int parse_list(const char *text, double *dst, int cap)
+{
+    int count = 0;
+    char *end = NULL;
+    const char *p = text;
+    while (*p != '\0' && *p != '\n' && count < cap) {
+        dst[count] = strtod(p, &end);
+        count++;
+        p = end;
+        if (*p == ',') {
+            p++;
+        }
+    }
+    return count;
+}
+
+/* Calls the plain function of a reference row; returns the propagate export or NULL. */
+static fn64 plain_call(const char *name, const double *x, double *plain, int *ok)
+{
+    *ok = 0;
+    if (strcmp(name, "hazen_williams_resistance") == 0) {
+        *ok = rm_fluidnetwork_hazen_williams_resistance(x[0], x[1], x[2], plain, NULL) == 0;
+        return rm_fluidnetwork_hazen_williams_resistance_propagate;
+    }
+    if (strcmp(name, "hazen_williams_loss") == 0) {
+        *ok = rm_fluidnetwork_hazen_williams_loss(x[0], x[1], x[2], x[3], (double(*)[2])plain, NULL) == 0;
+        return rm_fluidnetwork_hazen_williams_loss_propagate;
+    }
+    if (strcmp(name, "manning_loss") == 0) {
+        *ok = rm_fluidnetwork_manning_loss(x[0], x[1], x[2], x[3], (double(*)[2])plain, NULL) == 0;
+        return rm_fluidnetwork_manning_loss_propagate;
+    }
+    if (strcmp(name, "emitter_flow") == 0) {
+        *ok = rm_fluidnetwork_emitter_flow(x[0], x[1], x[2], (double(*)[2])plain, NULL) == 0;
+        return rm_fluidnetwork_emitter_flow_propagate;
+    }
+    return NULL;
+}
+
+/* Replays one row with exact inputs. */
+static int replay_row(const char *name, int k, const double *x, int n, const double *want, int m)
+{
+    const double sd[8] = {0};
+    double v[2] = {0};
+    double u[2] = {0};
+    double g[16] = {0};
+    double plain[2] = {0};
+    int32_t note[2] = {0};
+    int ok = 0;
+    int kk;
+    fn64 fp = plain_call(name, x, plain, &ok);
+    if (fp == NULL) {
+        return 0;
+    }
+    check(ok, "plain call");
+    check(k >= 0 && k < 2 && n <= 8 && m <= n, "row shape");
+    if (k < 0 || k > 1 || n > 8 || m > n) {
+        return 1;
+    }
+    check(fp(x, sd, NULL, v, u, note, g, NULL) == 0, "propagate status");
+    check(v[k] == plain[k] && signbit(v[k]) == signbit(plain[k]), "value bits equal plain");
+    check(u[k] == 0.0, "exact inputs give zero std_dev");
+    for (kk = 0; kk < m; kk++) {
+        check(close_to(g[(k * n) + kk], want[kk], 1e-9), "gradient agrees with reference");
+    }
+    return 1;
+}
+
 /* Replays the rows of the reference file for the functions that it holds. */
 static void replay(const char *path)
 {
@@ -37,63 +105,18 @@ static void replay(const char *path)
         return;
     }
     while (fgets(line, sizeof line, f) != NULL) {
-        char name[64];
-        char *tab1, *tab2, *tab3, *p;
-        double x[8], want[8], sd[8] = {0}, v[2], u[2], g[16], plain[2];
-        int32_t note[2];
-        int n = 0, m = 0, k, kk, outs = 1, ok;
-        fn64 fp = NULL;
-        if (line[0] == '#') {
-            continue;
+        double x[8] = {0};
+        double want[8] = {0};
+        char *tab1 = line[0] == '#' ? NULL : strchr(line, '\t');
+        char *tab2 = tab1 ? strchr(tab1 + 1, '\t') : NULL;
+        char *tab3 = tab2 ? strchr(tab2 + 1, '\t') : NULL;
+        if (tab3 != NULL) {
+            *tab1 = '\0';
+            *tab2 = '\0';
+            *tab3 = '\0';
+            rows += replay_row(line, (int)strtol(tab1 + 1, NULL, 10), x, parse_list(tab2 + 1, x, 8),
+                               want, parse_list(tab3 + 1, want, 8));
         }
-        tab1 = strchr(line, '\t');
-        tab2 = tab1 ? strchr(tab1 + 1, '\t') : NULL;
-        tab3 = tab2 ? strchr(tab2 + 1, '\t') : NULL;
-        if (tab3 == NULL) {
-            continue;
-        }
-        *tab1 = *tab2 = *tab3 = '\0';
-        strcpy(name, line);
-        k = atoi(tab1 + 1);
-        for (p = tab2 + 1; *p != '\0' && n < 8; n++) {
-            x[n] = strtod(p, &p);
-            if (*p == ',') {
-                p++;
-            }
-        }
-        for (p = tab3 + 1; *p != '\0' && *p != '\n' && m < 8; m++) {
-            want[m] = strtod(p, &p);
-            if (*p == ',') {
-                p++;
-            }
-        }
-        if (strcmp(name, "hazen_williams_resistance") == 0) {
-            fp = rm_fluidnetwork_hazen_williams_resistance_propagate;
-            ok = rm_fluidnetwork_hazen_williams_resistance(x[0], x[1], x[2], &plain[0], NULL) == 0;
-        } else if (strcmp(name, "hazen_williams_loss") == 0) {
-            fp = rm_fluidnetwork_hazen_williams_loss_propagate;
-            outs = 2;
-            ok = rm_fluidnetwork_hazen_williams_loss(x[0], x[1], x[2], x[3], &plain, NULL) == 0;
-        } else if (strcmp(name, "manning_loss") == 0) {
-            fp = rm_fluidnetwork_manning_loss_propagate;
-            outs = 2;
-            ok = rm_fluidnetwork_manning_loss(x[0], x[1], x[2], x[3], &plain, NULL) == 0;
-        } else if (strcmp(name, "emitter_flow") == 0) {
-            fp = rm_fluidnetwork_emitter_flow_propagate;
-            outs = 2;
-            ok = rm_fluidnetwork_emitter_flow(x[0], x[1], x[2], &plain, NULL) == 0;
-        } else {
-            continue;
-        }
-        check(ok, "plain call");
-        check(fp(x, sd, NULL, v, u, note, g, NULL) == 0, "propagate status");
-        check(memcmp(&v[k], &plain[k], sizeof(double)) == 0, "value bits equal plain");
-        check(u[k] == 0.0, "exact inputs give zero std_dev");
-        for (kk = 0; kk < m; kk++) {
-            check(close_to(g[k * n + kk], want[kk], 1e-9), "gradient agrees with reference");
-        }
-        (void)outs;
-        rows++;
     }
     (void)fclose(f);
     check(rows > 0, "replayed rows");
