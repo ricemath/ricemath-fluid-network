@@ -28,12 +28,21 @@ fn every_covered_function_has_a_generic_with_the_measured_procedure() {
                 MODULE.contains(&format!("  interface {full}\n    procedure {full}\n    module procedure {full}_measured\n")),
                 "generic of {full}"
             );
-            assert!(MODULE.contains(&format!("function {full}_measured(")), "{full}");
+            assert!(
+                MODULE.contains(&format!("function {full}_measured(")),
+                "{full}"
+            );
             let call = format!("rm_fluidnetwork_{name}_propagate{suffix}(v, s, cp");
             assert!(MODULE.contains(&call), "{call}");
-            assert!(MODULE.contains(&format!("bind(c, name='{full}')")), "plain {full}");
+            assert!(
+                MODULE.contains(&format!("bind(c, name='{full}')")),
+                "plain {full}"
+            );
         }
-        assert!(MODULE.contains(&format!("rm_fluidnetwork_{name}_inputs(")), "{name}");
+        assert!(
+            MODULE.contains(&format!("rm_fluidnetwork_{name}_inputs(")),
+            "{name}"
+        );
     }
 }
 
@@ -60,12 +69,23 @@ fn page_has_plain_usage_first_and_the_uncertainty_section_later() {
     let at = PAGE.find("## Uncertainty of the results").expect("section");
     let (plain, later) = PAGE.split_at(at);
     for word in ["uncertain", "std_dev", "RmMeasured", "standard deviation"] {
-        assert!(!plain.to_lowercase().contains(&word.to_lowercase()), "{word}");
+        assert!(
+            !plain.to_lowercase().contains(&word.to_lowercase()),
+            "{word}"
+        );
     }
     assert!(plain.contains("## Example") && plain.contains("## Functions"));
     assert!(later.contains("Plain calls do not change."));
     assert!(later.contains("! Plain call") && later.contains("! Measured call"));
-    for word in ["rm_note_text", "rm_note_kind", "rm_note_input", "near_limit", "unavailable", "corr", "grad"] {
+    for word in [
+        "rm_note_text",
+        "rm_note_kind",
+        "rm_note_input",
+        "near_limit",
+        "unavailable",
+        "corr",
+        "grad",
+    ] {
         assert!(later.contains(word), "{word}");
     }
 }
