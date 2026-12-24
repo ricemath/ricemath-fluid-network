@@ -356,9 +356,11 @@ def test_fixture_rows_replay(layer: str) -> None:
     """Given reference rows, when replayed through a layer, then bits, status and detail match."""
     if layer == "pyo3" and native_pyo3 is None:
         pytest.skip("no pyo3 module in this run")
-    module, rows = (
-        (api, read_rows()) if layer == "ctypes" else (native_pyo3, pyo3_rows())
-    )
+    if layer == "ctypes":
+        module, rows = api, read_rows()
+    else:
+        assert native_pyo3 is not None
+        module, rows = native_pyo3, pyo3_rows()
     assert {row[1] for row in rows} == {"f64", "f32"}, "both precisions are replayed"
     differences = []
     for row in rows:
