@@ -2580,3 +2580,39 @@ ok  	ricemath.com/fluid-network	0.012s
 ?   	ricemath.com/fluid-network/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/fluid-network	2.516s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+
+== Ada: gprbuild
+Setup
+   [mkdir]        object directory for project Ricemath_Fluid_Network
+   [mkdir]        library directory for project Ricemath_Fluid_Network
+Compile
+   [Ada]          ricemath_fluid_network-linalg.adb
+   [Ada]          ricemath_fluid_network-uncertain.adb
+   [Ada]          ricemath_fluid_network-law_variants.adb
+   [Ada]          ricemath_fluid_network.ads
+   [Ada]          ricemath_fluid_network-sparse.adb
+   [Ada]          ricemath_fluid_network-inp.adb
+   [Ada]          ricemath_fluid_network-controls.adb
+   [Ada]          ricemath_fluid_network-tank_event.adb
+   [Ada]          ricemath_fluid_network_texts.ads
+   [Ada]          ricemath_fluid_network-model.adb
+   [Ada]          ricemath_fluid_network_errors.ads
+   [Ada]          ricemath_fluid_network-headloss.adb
+   [Ada]          ricemath_fluid_network-pump.adb
+   [Ada]          ricemath_fluid_network-eps.adb
+   [Ada]          ricemath_fluid_network-demand.adb
+   [Ada]          ricemath_fluid_network-quality.adb
+   [Ada]          ricemath_fluid_network-minor.adb
+   [Ada]          ricemath_fluid_network-manning.adb
+   [Ada]          ricemath_fluid_network-tank_ops.adb
+   [Ada]          ricemath_fluid_network-checks.ads
+Build Libraries
+   [gprlib]       ricemath_fluid_network.lexch
+   [archive]      libricemath_fluid_network.a
+   [index]        libricemath_fluid_network.a
+
+== Ada: gnatformat
