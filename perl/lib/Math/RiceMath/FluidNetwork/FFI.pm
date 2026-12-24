@@ -1,6 +1,8 @@
 package Math::RiceMath::FluidNetwork::FFI;
 #<<<
-use strict; use warnings; use File::Basename qw(dirname); use File::Spec (); use Encode qw(encode); use Carp qw(croak); use Math::RiceMath::FluidNetwork::Error (); my ( $ffi, %layout );
+use strict; use warnings; use File::Basename qw(dirname); use File::Spec (); use Encode qw(encode); use Carp qw(carp croak); use Scalar::Util qw(blessed looks_like_number); use Math::RiceMath::FluidNetwork::Error (); my ( $ffi, %layout );
+my %MEASURED = map { $_ => 1 } qw(emitter_flow pressure_demand reynolds darcy_friction_factor darcy_weisbach_loss colebrook_friction_factor churchill_friction_factor
+    haaland_friction_factor hazen_williams_resistance hazen_williams_loss hazen_williams_loss_rhw darcy_weisbach_loss_cw manning_loss minor_loss pump_curve_one_point);
 sub record_class {
     my ( $name, @fields ) = @_; my $class = __PACKAGE__ . '::' . $name;
     if (@fields) {
@@ -219,7 +221,45 @@ sub section_call {
     }
     return \%result;
 }
+sub bad_input {
+    my ( $field, $reason ) = @_; my $class = 'Math::RiceMath::FluidNetwork::Error::InvalidInput';
+    croak bless { status => 1, kind => 1, kind_name => 'invalid_input', field => $field, reason => $reason, position => undef, message => "invalid_input: $field: $reason" }, $class;
+}
+sub measured_input {
+    my ( $value, $name ) = @_;
+    return ( $value, 0 ) if !ref $value;
+    my $foreign = blessed($value) && ( ref($value) =~ m{Uncertain}msx || $value->can('add') || $value->can('mul') );
+    bad_input( $name, 'correlation loss: pass { value => ..., std_dev => ... } and use the gradient' ) if $foreign;
+    bad_input( $name, 'must be a number or { value => ..., std_dev => ... }' ) if ref $value ne 'HASH' || !looks_like_number( $value->{value} );
+    my $dev = $value->{std_dev};
+    return ( $value->{value}, defined $dev && !ref $dev && looks_like_number($dev) ? $dev : 'NaN' + 0 );
+}
+sub measured_call {
+    my ( $name, $args, $mode, $single, @values ) = @_; my @names = split /[ ]/msx, $args; my $n = @names; my $k = { pair => 2, trio => 3 }->{$mode} // 1;
+    my ( $api, $type ) = ( loader(), $single ? 'float' : 'double' ); my ( @x, @s );
+    for my $index ( 0 .. $#values ) { my ( $v, $d ) = measured_input( $values[$index], $names[$index] ); push @x, $v; push @s, $d; }
+    my ( $o_value, $o_dev, $o_note, $o_grad ) = ( [ (0) x $k ], [ (0) x $k ], [ (0) x $k ], [ (0) x ( $k * $n ) ] ); my $detail = record_class('Detail')->new;
+    my @types = ( "$type\[$n]", "$type\[$n]", 'opaque', "$type\[$k]", "$type\[$k]", "sint32[$k]", "$type\[" . ( $k * $n ) . ']', 'record(' . record_class('Detail') . ')*' );
+    my $status = $api->function( 'rm_fluidnetwork_' . $name . '_propagate' . ( $single ? '_f32' : q{} ), \@types, 'sint32' )->call( \@x, \@s, undef, $o_value, $o_dev, $o_note, $o_grad, $detail );
+    Math::RiceMath::FluidNetwork::Error->throw( $status, $detail ) if $status;
+    my ( @results, %unavailable, @warnings ); my $text = $api->function( 'rm_fluid_network_note_text', ['sint32'], 'string' );
+    for my $j ( 0 .. $k - 1 ) {
+        my ( $kind, $position ) = ( $o_note->[$j] & 255, int( $o_note->[$j] / 256 ) ); my $input = $position ? $names[ $position - 1 ] : q{};
+        if ( $kind == 2 ) { $unavailable{$j} = $text->( $o_note->[$j] ) . ( length $input ? " ($input)" : q{} ); push @results, undef; next; }
+        push @warnings, "near_limit: $input" if $kind == 1;
+        push @results, { value => $o_value->[$j], std_dev => $o_dev->[$j], gradient => [ @{$o_grad}[ $j * $n .. $j * $n + $n - 1 ] ] };
+    }
+    carp $_ for @warnings;
+    return $results[0] if $k == 1;
+    return wantarray ? ( \@results, \%unavailable ) : \@results;
+}
 sub invoke {
+    my ( $name, $args, $mode, $single, @values ) = @_;
+    return plain_invoke( $name, $args, $mode, $single, @values ) if !$MEASURED{$name} || !grep { ref $_ eq 'HASH' || blessed $_ } @values;
+    croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
+    return measured_call( $name, $args, $mode, $single, @values );
+}
+sub plain_invoke {
     my ( $name, $args, $mode, $single, @values ) = @_;
     croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
     return pcg_call( $name, $single, @values ) if $mode eq 'pcg';
