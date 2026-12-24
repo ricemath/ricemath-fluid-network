@@ -7,6 +7,7 @@ is
    pragma Validity_Checks (Off);
    package Plain is new Ricemath_Fluid_Network.Minor;
    use Ricemath_Fluid_Network_Texts;
+   use type Errors.Status_Kind;
 
    function Note (Item : Output) return Note_Kind
    is (Item.Kind);
@@ -14,14 +15,14 @@ is
    is (Item.Pos);
 
    function Unavailable_Output (Position : Natural := 0) return Output
-   is (V => Zero, S => Zero, Kind => Unavailable, Pos => Position);
+   is (Raw_Value => Zero, Raw_Std_Dev => Zero, Kind => Unavailable, Pos => Position);
 
    function Value (Item : Output) return Real is
    begin
       if Item.Kind = Unavailable then
          raise Binding_Error with "value is unavailable";
       end if;
-      return Item.V;
+      return Item.Raw_Value;
    end Value;
 
    function Std_Dev (Item : Output) return Real is
@@ -29,7 +30,7 @@ is
       if Item.Kind = Unavailable then
          raise Binding_Error with "std_dev is unavailable";
       end if;
-      return Item.S;
+      return Item.Raw_Std_Dev;
    end Std_Dev;
 
    function Image (Item : Output) return String is
@@ -138,6 +139,9 @@ is
 
    function Evaluate
      (Q, Diameter, K : Measured; Corr : Matrix; Linked : Boolean)
+      return Output_Result;
+   function Evaluate
+     (Q, Diameter, K : Measured; Corr : Matrix; Linked : Boolean)
       return Output_Result
    is
       Base : constant Pair_Result :=
@@ -151,8 +155,12 @@ is
               (Errors.Invalid_Input,
                Non_Negative_Reason'Access,
                Std_Dev_Name'Access));
+      elsif Base.Kind = Errors.Invalid_Input then
+         return (Kind => Errors.Invalid_Input, Error => Base.Error);
       elsif Base.Kind /= Errors.Success then
-         return (Kind => Base.Kind, Error => Base.Error);
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
       end if;
       if Near_Input (Diameter, Zero, False) then
          Near := 2;
