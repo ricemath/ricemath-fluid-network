@@ -1728,3 +1728,67 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 == cargo clippy and test --features simd (vector kernels)
     Checking ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.59s
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.81s
+     Running tests/batch.rs (target/debug/build/ricemath-fluid-network/ae6f5f296685ca4c/out/batch-ae6f5f296685ca4c)
+
+running 4 tests
+test reynolds::f32_bits_errors_lengths_and_routes ... ok
+test reynolds::f64_bits_errors_lengths_and_routes ... ok
+test minor::f64_bits_errors_lengths_and_routes ... ok
+test minor::f32_bits_errors_lengths_and_routes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/batch_simd.rs (target/debug/build/ricemath-fluid-network/d2973c6aac99999c/out/batch_simd-d2973c6aac99999c)
+
+running 1 test
+test vector_and_forced_scalar_kernels_have_scalar_bits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/benchmarks.rs (target/debug/build/ricemath-fluid-network/38b2503a7762e79a/out/benchmarks-38b2503a7762e79a)
+
+running 2 tests
+test given_readme_when_read_then_simd_enablement_and_bits_are_explicit ... ok
+test given_benchmark_document_when_read_then_all_measurements_and_command_exist ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running benches/batch.rs (target/debug/build/ricemath-fluid-network/095a7cd3c584ba4d/out/batch-095a7cd3c584ba4d)
+
+running 2 tests
+test benchmark ... ignored, manual timing run; use --release --features simd --ignored --nocapture
+test given_each_batch_size_when_inputs_are_built_then_flows_cover_both_signs_and_zero ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+== aarch64 NEON kernels: clippy, and batch tests under qemu-aarch64
+   Compiling libm v0.2.16
+    Checking ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.64s
+   Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.82s
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-fluid-network/74d6536422dd247f/out/batch-74d6536422dd247f)
+
+running 4 tests
+test reynolds::f32_bits_errors_lengths_and_routes ... ok
+test reynolds::f64_bits_errors_lengths_and_routes ... ok
+test minor::f64_bits_errors_lengths_and_routes ... ok
+test minor::f32_bits_errors_lengths_and_routes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s
+
+     Running tests/batch_simd.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-fluid-network/868dfb80487f1fbe/out/batch_simd-868dfb80487f1fbe)
+
+running 1 test
+test vector_and_forced_scalar_kernels_have_scalar_bits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work)
