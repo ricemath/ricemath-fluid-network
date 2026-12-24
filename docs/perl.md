@@ -1307,7 +1307,7 @@ Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_l
 
 The newest entry is first. Only changes that a Perl user can see are listed.
 
-- **Unreleased:** The Perl module `Math::RiceMath::FluidNetwork` is in the `perl/` folder of the repository. It is not on CPAN. Build it from a checkout, as the Install section shows.
+- **CPAN 0.1.2:** Install the Perl module with `cpanm Math::RiceMath::FluidNetwork`. You can also build it from a checkout of the `perl/` folder, as the Install section shows.
 - **Rust 0.1.1 (2026-12-08):** The Perl module gives the functions of this Rust release.
 
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md).

@@ -6,6 +6,11 @@ function [result, err] = ricemath_fluidnetwork_call(name, args, slices)
         err = finish_error(err, nargout);
         return
     end
+    if any(cellfun(@isstruct, args))
+        [result, err] = measured_call(name, args);
+        err = finish_error(err, nargout);
+        return
+    end
     precision = 'double';
     shape = 0;
     for index = 1:numel(args)
@@ -35,6 +40,73 @@ function [result, err] = ricemath_fluidnetwork_call(name, args, slices)
     else
         result = reshape(result, [size(shape), size(result, 2)]);
     end
+end
+
+function [result, err] = measured_call(name, args)
+    count = numel(args);
+    x = zeros(1, count);
+    s = zeros(1, count);
+    narrow = false;
+    for index = 1:count
+        item = args{index};
+        if isstruct(item)
+            [x(index), s(index), narrow] = measured_pair(item, index, narrow);
+        else
+            [x(index), narrow] = measured_number(item, index, 'value', narrow);
+        end
+    end
+    [raw, err] = ricemath_fluidnetwork_mex('measured', name, narrow, x, s);
+    result = [];
+    if ~isempty(err)
+        return
+    end
+    for k = 1:numel(raw.value)
+        kind = bitand(raw.note(k), 255);
+        position = floor(raw.note(k) / 256);
+        label = '';
+        if position > 0
+            label = raw.inputs{position};
+        end
+        entry = struct('value', raw.value(k), 'std_dev', raw.std_dev(k), ...
+                       'gradient', raw.gradient(k, :), 'unavailable', '');
+        if kind == 1
+            warning('ricemath:fluidnetwork:near_limit', 'near_limit: %s', label);
+        elseif kind == 2
+            entry.unavailable = strtrim(sprintf('%s %s', raw.text{k}, label));
+        end
+        if narrow
+            entry = structfun(@single_field, entry, 'UniformOutput', false);
+        end
+        result = [result, entry]; %#ok<AGROW>
+    end
+end
+
+function value = single_field(value)
+    if isnumeric(value)
+        value = single(value);
+    end
+end
+
+function [value, narrow] = measured_number(item, index, field, narrow)
+    if ~isnumeric(item) || ~isreal(item) || issparse(item) || ~isscalar(item)
+        error('ricemath:fluidnetwork:invalid_input', ...
+              'invalid input %s: argument %d must be a real scalar', field, index);
+    end
+    narrow = narrow || isa(item, 'single');
+    value = double(item);
+end
+
+function [value, deviation, narrow] = measured_pair(item, index, narrow)
+    if ~isscalar(item)
+        error('ricemath:fluidnetwork:invalid_input', ...
+              'invalid input value: argument %d is a struct array', index);
+    end
+    if ~isequal(sort(fieldnames(item)), {'std_dev'; 'value'})
+        error('ricemath:fluidnetwork:invalid_input', ...
+              'invalid input std_dev: argument %d needs the fields value and std_dev', index);
+    end
+    [value, narrow] = measured_number(item.value, index, 'value', narrow);
+    [deviation, narrow] = measured_number(item.std_dev, index, 'std_dev', narrow);
 end
 
 function [result, err] = slice_call(name, args)

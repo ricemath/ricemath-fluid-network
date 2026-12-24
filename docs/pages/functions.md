@@ -625,4 +625,6 @@ The ending `_propagate` is the lower form. It takes arrays of values and standar
 
 **Jumps:** Near zero pressure, the slope of `emitter_flow` jumps, so that output is unavailable with a reason; the flow is still given. A function with one output gives an error when that output is unavailable.
 
+In Java the same method name takes one `Measured` for each input and gives an `Uncertain`; see `java/README.md`.
+
 The full table of limits and seams is in `docs/uncertainty-scope.md`.

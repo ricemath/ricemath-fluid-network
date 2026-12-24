@@ -6,13 +6,16 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **MATLAB and Octave:** the wrappers accept a scalar struct with `value` and `std_dev` for any real input of a function that has a core uncertainty form, and return `value`, `std_dev` and `gradient`. Plain calls do not change.
 - **C library:** `_propagate` exports (value, std_dev, optional corr, notes, optional gradient) in the optional uncertainty header, for every function that has a Rust `_propagate` form.
+- **Fortran:** the same-name generic calls take `RmMeasured` inputs and give `RmMeasuredOut` outputs with optional `corr` and `grad`. `rm_note_kind`, `rm_note_input` and `rm_note_text` read the notes. Plain calls do not change.
+- **COBOL:** the copybooks `RMUNCD.cpy`, `RMUNCL.cpy` and `RMUNCP.cpy` give an entry ending in `-U` for each function that has a `_propagate` form. It passes arrays by reference, takes optional correlations and gives gradients, a note for each output and the note text. `cobol/test/uncertain.cob` checks them and shows the note handling. Plain calls do not change.
 
 - C# and .NET: the NuGet package `RiceMath.FluidNetwork` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64, so no other file is needed. A workflow builds and tests the package on each platform and publishes it from a `v*` tag.
 
 - A test pins the plain public calls (signatures, C header functions and result bits), and [docs/uncertainty-scope.md](docs/uncertainty-scope.md) lists which functions can take uncertain numbers, with their seams. No library code changes.
 
-- Go package in `go/`. It has no release yet, so `go get` does not work. Build it from a checkout, as [docs/go.md](docs/go.md) shows.
+- Go package in `go/`, released as v0.1.2. Install it with `go get ricemath.com/fluid-network@v0.1.2`, or build it from a checkout, as [docs/go.md](docs/go.md) shows.
 - C library with 71 functions, a header, error codes and error details. See [docs/c-api.md](docs/c-api.md). It has no package registry. Build it from a checkout.
 - Perl, MATLAB and Octave, and Excel pages and code in this repository. They have no package registry. Build them from a checkout.
 - Plain-language function pages in `docs/pages/`.

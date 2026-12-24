@@ -1,18 +1,5 @@
 ! Replays the fixtures of the repository (tests/fixtures, tests/data) through the Fortran module,
 ! in double and in single precision. RICEMATH_FLUIDNETWORK_ROOT names the repository (default ..).
-module checks
-  implicit none
-contains
-  subroutine expect(ok, what, faults)
-    logical, intent(in) :: ok
-    character(len=*), intent(in) :: what
-    integer, intent(inout) :: faults
-    if (ok) return
-    faults = faults + 1
-    print *, 'FAULT ', what
-  end subroutine expect
-end module checks
-
 module replay_f64
   use, intrinsic :: iso_c_binding
   use, intrinsic :: ieee_arithmetic

@@ -83,6 +83,62 @@ failed call: 513 invalid_input (diameter)
 
 The last call gives a wrong diameter. With two outputs, the call gives the error as a struct in `err` and does not throw. With one output, the call throws an error that has an identifier. See [Errors](#errors).
 
+## Measured inputs
+
+Start with the plain call. It gives one number.
+
+```matlab
+re = ricemath.fluidnetwork.reynolds(0.1, 0.2, 1e-6);
+fprintf('re=%.6f\n', re);
+```
+
+```text
+re=636619.772368
+```
+
+A measured input is a struct with the two fields `value` and `std_dev`, in the unit of the argument. You can use it in any argument position and mix it with plain numbers. The call below is the same call as above, with a measured flow and a measured diameter. The plain call does not change. Plain numbers are exact. The measured inputs are independent of each other.
+
+```matlab
+plain = ricemath.fluidnetwork.reynolds(0.1, 0.2, 1e-6);
+measured = ricemath.fluidnetwork.reynolds(struct('value', 0.1, 'std_dev', 0.002), ...
+    struct('value', 0.2, 'std_dev', 0.001), 1e-6);
+fprintf('plain    %.6f\n', plain);
+fprintf('measured %.6f std_dev %.6f\n', measured.value, measured.std_dev);
+fprintf('gradient %.6e %.6e %.6e\n', measured.gradient);
+```
+
+```text
+plain    636619.772368
+measured 636619.772368 std_dev 13124.252824
+gradient 6.366198e+06 -3.183099e+06 -6.366198e+11
+```
+
+The result is a struct with `value`, `std_dev`, `gradient` and `unavailable`. The gradient is a row with one entry for each argument, in call order. The value is the plain result. A function with two or three results gives a struct array with one element for each result, in the plain order. An element that is not available has `NaN` for `value` and `std_dev`, and its `unavailable` field gives the reason. A call with all plain numbers returns the plain result. A struct array as an argument is an error: pass one scalar struct for each argument.
+
+When the inputs are not independent, use the gradient `g`, the deviations `u` and the correlations `r`. The variance is the sum over `i` and `j` of `g(i) * g(j) * u(i) * u(j) * r(i, j)`. This example uses a correlation of 0.5 between the flow and the diameter.
+
+```matlab
+measured = ricemath.fluidnetwork.reynolds(struct('value', 0.1, 'std_dev', 0.002), ...
+    struct('value', 0.2, 'std_dev', 0.001), 1e-6);
+u = [0.002, 0.001, 0];
+r = [1, 0.5, 0; 0.5, 1, 0; 0, 0, 1];
+weighted = measured.gradient .* u;
+fprintf('independent %.6f correlated %.6f\n', sqrt(sum(weighted .^ 2)), sqrt(weighted * r * weighted'));
+```
+
+```text
+independent 13124.252824 correlated 11476.826161
+```
+
+Errors and warnings:
+
+- A negative, infinite or not-a-number `std_dev` throws an error with the identifier `ricemath:fluidnetwork:invalid_input` and a message that names `std_dev`. An invalid value gives the same error as the plain call.
+- When the interval of two standard deviations leaves the range of an input, or comes near a corner, the call still returns the result and gives a warning with the identifier `ricemath:fluidnetwork:near_limit` that names the input.
+- When a result changes by a step across a seam inside the interval, that result is `NaN` and its `unavailable` field gives the reason. When no result is left, the call gives the `no_value` error.
+- A RiceMath Uncertain handle that is stored as a double is a plain number to MATLAB. The call cannot detect it, and it is treated as exact. Pass a struct with `value` and `std_dev`, and use the gradient for inputs that are not independent.
+
+All functions of this page that take real numbers and have a core uncertainty form accept measured inputs: `emitter_flow`, `pressure_demand`, `reynolds`, `darcy_friction_factor`, `colebrook_friction_factor`, `churchill_friction_factor`, `haaland_friction_factor`, `darcy_weisbach_loss`, `darcy_weisbach_loss_cw`, `hazen_williams_resistance`, `hazen_williams_loss`, `hazen_williams_loss_rhw`, `manning_loss`, `minor_loss`, `pump_curve_one_point`, `bulk_decay`, `wall_rate_first_order`, `pipe_travel_time`, `pipe_step_outlet_lag` and `tank_cmix_step`. `matlab/tests/test_measured.m` checks them against `tests/data/uncertain_reference.tsv`.
+
 ## Functions
 
 Every function is in the `ricemath.fluidnetwork` namespace. Click a name to go to its section. All values use SI units. Pressure is a head in m of water. The results describe how water moves. They do not say that a network is good enough.
