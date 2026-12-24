@@ -15,7 +15,10 @@ fn plain_calls_come_first() {
     let errors = text.find("## Errors").expect("errors");
     let before = text[quick..errors].to_lowercase();
     for word in ["uncertain", "measured", "standard deviation"] {
-        assert!(!before.contains(word), "term {word} before the measured section");
+        assert!(
+            !before.contains(word),
+            "term {word} before the measured section"
+        );
     }
     let section = &text[measured..];
     assert!(section.contains("FluidNetwork.reynolds(0.1, 0.2, 1e-6)"));
