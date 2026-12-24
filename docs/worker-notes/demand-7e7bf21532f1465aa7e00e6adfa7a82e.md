@@ -1,1 +1,2 @@
 - Plan: add cobol/copybooks/RMUNC.cpy (-U groups per in-scope function), cobol/test/uncertain.cob (checks + note example), cobol/README.md user page, gate step with cobc, tests/cobol_uncertain.rs static checks. C does the math.
+- copybooks RMUNCD/RMUNCL/RMUNCP + cobol/test/uncertain.cob built (cobc -fstatic-call) and pass; next: cobol/README.md, gate step, tests/cobol_uncertain.rs, CHANGELOG
