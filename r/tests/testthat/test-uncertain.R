@@ -23,6 +23,7 @@ Ops.measured <- function(e1, e2) {
   }
   measured(nominal, sqrt(a$std_dev^2 + b$std_dev^2))
 }
+registerS3method("Ops", "measured", Ops.measured, envir = asNamespace("ricemathfluidnetwork"))
 `%||%` <- function(a, b) if (is.null(a)) b else a
 # A pair with a known covariance.
 pair <- function(nominal, std_dev, rho, partner) {
