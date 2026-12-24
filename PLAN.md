@@ -229,4 +229,4 @@ WNTR or EPANET as a route X (needs an install and the owner's approval); network
 - `linalg::ldlt_solve` is public and has unit tests but no fixture rows of its own; the solver rows test it
   through `gga_solve` and `eps_run`.
 - The MSRV (1.85) is declared and kept by clippy's `incompatible_msrv` lint; no 1.85 toolchain build.
-- No CI workflow file: adding one is an owner step. Speed is not measured.
+- CI: `.github/workflows/ci.yml` runs `tools/gate.sh` on Linux only; the wider platform matrix is not run. Speed is measured in `docs/benchmarks.md`.

@@ -21,7 +21,7 @@ Open points from `PLAN.md` ("Not measured or not done in the seed"):
   input format subset has not been compared with the EPANET manual.
 - `linalg::ldlt_solve` has unit tests and indirect solver coverage, but no fixture rows of its own.
 - MSRV 1.85 is declared and checked by clippy compatibility lint; no 1.85 toolchain build.
-- No CI workflow file; adding one is an owner step. Speed and the wider platform matrix are unmeasured.
+- CI: `.github/workflows/ci.yml` runs the gate on Linux only; the wider platform matrix is not run. Speed is measured in `docs/benchmarks.md`.
 - The seed's missing-function/tolerance item is resolved by the implemented modules, fixture
   replays and committed validation report. It is retained in PLAN as seed history.
 
