@@ -11,7 +11,6 @@ import ctypes as ct
 import math
 import warnings
 from collections.abc import Sequence
-from typing import Any
 
 from ._errors import ERRORS, Dynamic, check
 from ._native import LIB, TYPES, ctype
@@ -46,16 +45,26 @@ class NearLimitWarning(UserWarning):
     """An input interval reaches its range limit or a nearby formula seam."""
 
 
-class UncertainResult(tuple):
-    """The fields of a multi-field result; an unavailable field is None, its reason is in ``unavailable``."""
+class UncertainResult(Sequence):
+    """Fields of a multi-field result; an unavailable field is None, its reason is in `unavailable`."""
 
-    unavailable: dict[int, str]
+    __slots__ = ("_fields", "unavailable")
 
-    def __new__(cls, fields: Sequence[Any], unavailable: dict[int, str]) -> "UncertainResult":
-        """Build the tuple and attach the reasons by field index."""
-        self = super().__new__(cls, fields)
-        self.unavailable = unavailable
-        return self
+    def __init__(self, fields: Sequence[object], unavailable: dict[int, str]) -> None:
+        """Keep the fields and the reasons by field index."""
+        self._fields, self.unavailable = tuple(fields), unavailable
+
+    def __getitem__(self, index: int) -> object:
+        """Return one field."""
+        return self._fields[index]
+
+    def __len__(self) -> int:
+        """Return the number of fields."""
+        return len(self._fields)
+
+    def __repr__(self) -> str:
+        """Print the fields and the reasons of unavailable fields."""
+        return f"UncertainResult({self._fields!r}, unavailable={self.unavailable!r})"
 
 
 def is_uncertain(value: Dynamic) -> bool:
@@ -64,7 +73,7 @@ def is_uncertain(value: Dynamic) -> bool:
 
 
 def has_uncertain_batch(value: Dynamic) -> bool:
-    """True for a list or tuple that holds an uncertain element."""
+    """Return True for a list or tuple that holds an uncertain element."""
     return isinstance(value, (list, tuple)) and any(is_uncertain(item) for item in value)
 
 
@@ -95,7 +104,7 @@ def _correlation(first: Dynamic, second: Dynamic, sd: tuple[float, float]) -> fl
     return 0.0
 
 
-def _matrix(values: list[Dynamic], sds: list[float], suffix: str) -> Any:
+def _matrix(values: list[Dynamic], sds: list[float], suffix: str) -> Dynamic:
     count = len(values)
     flat = [1.0 if i == j else 0.0 for i in range(count) for j in range(count)]
     found = False
@@ -109,7 +118,7 @@ def _matrix(values: list[Dynamic], sds: list[float], suffix: str) -> Any:
     return (ctype("d", suffix) * len(flat))(*flat) if found else None
 
 
-def propagate(name: str, suffix: str, parameters: Sequence[str], args: Sequence[Dynamic]) -> Any:
+def propagate(name: str, suffix: str, parameters: Sequence[str], args: Sequence[Dynamic]) -> Dynamic:
     """Evaluate one call with uncertain inputs through the C propagation function.
 
     Raises:
@@ -130,7 +139,7 @@ def propagate(name: str, suffix: str, parameters: Sequence[str], args: Sequence[
         else:
             sds.append(0.0)
             nominals.append(float(value))
-    number: Any = ctype("d", suffix)
+    number: Dynamic = ctype("d", suffix)
     corr = _matrix(list(args), sds, suffix)
     out_value, out_sd = (number * outputs)(), (number * outputs)()
     out_note, out_grad = (ct.c_int32 * outputs)(), (number * (outputs * count))()
@@ -141,7 +150,7 @@ def propagate(name: str, suffix: str, parameters: Sequence[str], args: Sequence[
         out_note, out_grad, ct.byref(detail),
     )  # fmt: skip
     check(status, detail)
-    fields: list[Any] = []
+    fields: list[Dynamic] = []
     unavailable: dict[int, str] = {}
     for k in range(outputs):
         note = out_note[k]
@@ -154,7 +163,7 @@ def propagate(name: str, suffix: str, parameters: Sequence[str], args: Sequence[
             continue
         if note & 255 == NOTE_NEAR_LIMIT:
             warnings.warn(NearLimitWarning(f"{named or 'seam'}: near limit"), stacklevel=4)
-        result: Any = out_value[k]
+        result: Dynamic = out_value[k]
         for i in range(count):
             if is_uncertain(args[i]) and sds[i] != 0.0:
                 result = result + out_grad[k * count + i] * (args[i] - args[i].nominal)

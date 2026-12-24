@@ -38,8 +38,10 @@ class Num:
 
     def __add__(self, other):
         if isinstance(other, Num):
-            coef = self.coef + other.coef
-            return Num(self.nominal + other.nominal, abs(coef), coef, self.source)
+            if other.source is self.source:
+                coef = self.coef + other.coef
+                return Num(self.nominal + other.nominal, abs(coef), coef, self.source)
+            return Num(self.nominal + other.nominal, math.hypot(self.std_dev, other.std_dev))
         return self.__radd__(other)
 
 
@@ -146,4 +148,4 @@ def test_stub_overload_order():
     # Scenario: Python binding respects compatibility and execution guardrails
     text = (ROOT / "python/pyrmathfluidnetwork/__init__.pyi").read_text()
     assert "NearLimitWarning" in text
-    assert text.index("def reynolds(q: float") < text.index("def reynolds(q: Measured")
+    assert text.index("def reynolds(q: float") < text.index("def reynolds(q: Scalar")
