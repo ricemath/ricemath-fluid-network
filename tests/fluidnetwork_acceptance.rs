@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Kevin J. Rice
 //! Acceptance of the uncertain-input documentation; scenarios in
-//! tests/features/fluidnetwork_acceptance.feature.
+//! `tests/features/fluidnetwork_acceptance.feature`.
 
 use std::fs;
 
@@ -76,6 +76,7 @@ fn every_scoped_function_is_covered_by_a_binding() {
         );
     }
     assert!(count > 20);
+    assert!(r.contains("PROPAGATED"));
     let desc = read("r/DESCRIPTION");
     assert!(!desc.contains("Imports:"), "no new required dependency");
     assert!(!py.contains("pyrmathuncertain"));
