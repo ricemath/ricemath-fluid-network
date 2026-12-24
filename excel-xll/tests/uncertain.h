@@ -55,7 +55,7 @@ static int u_table(HMODULE dll, const char *path) {
     }
     (void)fclose(f); check(rows >= 60); return 0;
 }
-/* Empty (zero) deviations, a bad deviation, a near limit and a jump. */
+/* Empty (zero) deviations, a bad deviation, a limited limit and a jump. */
 static void u_edges(HMODULE dll) {
     XLOPER12 *(WINAPI *reynolds)(double, double, double, double, double, double) = NULL;
     XLOPER12 *(WINAPI *emitter)(double, double, double, double, double, double) = NULL;
@@ -66,10 +66,10 @@ static void u_edges(HMODULE dll) {
     if (exact != NULL && exact->xltype == xltypeMulti) { check(exact->val.array.lparray[1].val.num == 0 && exact->val.array.lparray[2].val.str[0] == 0); }
     error_is(reynolds(0.1, 0.2, 1e-6, -1, 0, 0), xlerrNum);
     error_is(reynolds(0.1, -0.2, 1e-6, 0, 0, 0), xlerrNum);
-    const XLOPER12 *near = emitter(0.1, 0.5, 0.1, 0, 0, 1);
-    check(near != NULL && near->xltype == xltypeMulti && near->val.array.rows == 2);
-    if (near != NULL && near->xltype == xltypeMulti && near->val.array.rows == 2) {
-        const XLOPER12 *c = near->val.array.lparray;
+    const XLOPER12 *limited = emitter(0.1, 0.5, 0.1, 0, 0, 1);
+    check(limited != NULL && limited->xltype == xltypeMulti && limited->val.array.rows == 2);
+    if (limited != NULL && limited->xltype == xltypeMulti && limited->val.array.rows == 2) {
+        const XLOPER12 *c = limited->val.array.lparray;
         check(c[0].xltype == xltypeNum && (c[2].xltype & 0xfffU) == xltypeStr && c[2].val.str[0] > 0);
         check(c[3].xltype == xltypeErr && c[3].val.err == xlerrNA && c[4].xltype == xltypeErr && c[4].val.err == xlerrNA);
         check((c[5].xltype & 0xfffU) == xltypeStr && c[5].val.str[0] > 0);
