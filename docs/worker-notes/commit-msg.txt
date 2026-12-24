@@ -1,3 +1,0 @@
-FNET-UNCERTAIN-07-GO-3: Go replay of the uncertain reference table, Rust parity tests, docs/go.md uncertainty section
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
