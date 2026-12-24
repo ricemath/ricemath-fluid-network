@@ -1089,6 +1089,10 @@ code 0 length 20
 - **Example:** none yet. This function needs lists that the caller builds.
 - **Method:** The LDL^T factorisation.
 
+## Propagation with uncertainty
+
+The optional header `ricemath_fluid_network_uncertain.h` declares a `_propagate` and a `_propagate_f32` form of each function that has an uncertain form in Rust. The arguments are `const double *value` and `const double *std_dev` (the real inputs in plain-call order), an optional row-major `const double *corr` (`NULL` means independent inputs), `out_value`, `out_std_dev` and `out_note` (one element for each output), an optional row-major `out_grad` (one row for each output, one column for each input, exact inputs included) and the optional error detail. Read each `out_note` after the call: a note is not an error. A negative, infinite or NaN `std_dev` returns kind `INVALID_INPUT` with the field `std_dev`. On any error no output buffer changes.
+
 ## Errors
 
 Every function returns an `int32_t` code. The low byte is the kind: `RM_FLUIDNETWORK_OK` (0), `INVALID_INPUT` (1), `SINGULAR` (2), `NO_CONVERGENCE` (3), `NO_VALUE` (4), `PARSE` (5), `NULL_POINTER` (6), `PANIC` (7), `UNKNOWN_ERROR` (8). The upper bits hold the zero-based argument position plus one, so the position is `code / 256 - 1` when `code >= 256`. `rm_fluidnetwork_error_kind(code)` returns the kind and `rm_fluidnetwork_error_kind_name(code)` returns a static name string.
