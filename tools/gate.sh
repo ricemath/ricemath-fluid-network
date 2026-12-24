@@ -53,7 +53,7 @@ check_scratch_files() {
   step "Repository: no tracked scratch or build files"
   local -a files=()
   local f
-  if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     while IFS= read -r f; do files+=("$f"); done < <(git ls-files)
   else
     shopt -s globstar nullglob dotglob
