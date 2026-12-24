@@ -48,7 +48,9 @@ export class FluidNetworkError extends Error {
  *   rm_fluidnetwork_wasm_result_len: () => number,
  *   rm_fluidnetwork_wasm_version: () => number,
  *   rm_fluidnetwork_wasm_call: (index: number) => number,
- *   rm_fluidnetwork_wasm_call_f32: (index: number) => number
+ *   rm_fluidnetwork_wasm_call_f32: (index: number) => number,
+ *   rm_fluidnetwork_wasm_propagate: (index: number) => number,
+ *   rm_fluidnetwork_wasm_propagate_f32: (index: number) => number
  * }} ModuleExports
  */
 
@@ -148,6 +150,73 @@ function shape(names, values) {
   return Object.freeze(Object.fromEntries(fields.map((name, i) => [name, values[i]])));
 }
 
+// The functions that accept measured inputs: each has a core uncertainty calculation.
+const UNCERTAIN = new Set([
+  'emitter_flow', 'pressure_demand', 'reynolds', 'darcy_friction_factor', 'darcy_weisbach_loss',
+  'colebrook_friction_factor', 'churchill_friction_factor', 'haaland_friction_factor',
+  'hazen_williams_resistance', 'hazen_williams_loss', 'manning_loss', 'minor_loss',
+  'pump_curve_one_point', 'bulk_decay', 'wall_rate_first_order', 'pipe_travel_time',
+  'pipe_step_outlet_lag', 'tank_cmix_step', 'hazen_williams_loss_rhw', 'darcy_weisbach_loss_cw',
+]);
+
+/**
+ * Reads one measured input: a { value, stdDev } record. An uncertain object of another library
+ * is refused, because its correlations would be lost.
+ * @param {unknown} a
+ * @param {string} input
+ * @returns {{ value: number, stdDev: number }}
+ */
+function inputValue(a, input) {
+  const bad = (/** @type {number} */ status, /** @type {string} */ field, /** @type {string} */ reason) =>
+    new FluidNetworkError(status, status === STATUS.BAD_CALL ? 'bad_call' : 'invalid_input', field, reason);
+  if (typeof a !== 'object' || a === null) throw bad(STATUS.BAD_CALL, input, 'must be a number or { value, stdDev }');
+  const record = /** @type {Record<string, unknown>} */ (a);
+  const named = /** @type {{ name?: unknown } | undefined} */ (record.constructor)?.name;
+  const foreign = named === 'Uncertain' || typeof record.add === 'function' || typeof record.mul === 'function';
+  if (foreign) throw bad(STATUS.BAD_CALL, input, 'correlation loss: pass { value, stdDev } and use the gradient');
+  if (typeof record.value !== 'number') throw bad(STATUS.BAD_CALL, input, 'must be a number or { value, stdDev }');
+  if (typeof record.stdDev !== 'number') throw bad(STATUS.INVALID_INPUT, 'std_dev', 'must be finite and not negative');
+  return { value: record.value, stdDev: record.stdDev };
+}
+
+/**
+ * Decodes the slots of an uncertainty call.
+ * @param {number[]} flat
+ * @param {string[]} inputs
+ * @param {string} resultNames
+ */
+function decodeMeasured(flat, inputs, resultNames) {
+  const fields = resultNames.split(' ');
+  const single = fields.length === 1 && SCALAR.has(fields[0] ?? '');
+  /** @type {string[]} */
+  const warnings = [];
+  /** @type {Record<string, string>} */
+  const unavailable = {};
+  /** @type {Record<string, unknown>} */
+  const out = {};
+  let at = 0;
+  fields.forEach((field) => {
+    const [value = Number.NaN, stdDev = Number.NaN, kind = 0, input = 0, length = 0] = flat.slice(at, at + 5);
+    at += 5;
+    const reason = String.fromCharCode(...flat.slice(at, at + length));
+    at += length;
+    const gradient = flat.slice(at, at + inputs.length);
+    at += inputs.length;
+    const named = input > 0 ? (inputs[input - 1] ?? '') : '';
+    if (kind === 2) {
+      unavailable[field] = reason + (named ? ' (' + named + ')' : '');
+      out[field] = null;
+      return;
+    }
+    if (kind === 1) warnings.push('near_limit: ' + named);
+    out[field] = Object.freeze({ value, stdDev, gradient: Object.freeze(gradient) });
+  });
+  warnings.forEach((w) => console.warn(w));
+  const first = /** @type {{ value: number, stdDev: number, gradient: readonly number[] } | null} */ (out[fields[0] ?? '']);
+  const body = single && first !== null ? { ...first } : out;
+  return Object.freeze({ ...body, warnings: Object.freeze(warnings), unavailable: Object.freeze(unavailable) });
+}
+
 /**
  * Flattens numbers, BigInt and nested arrays into a list of slot values.
  * @param {readonly Arg[]} args
@@ -241,18 +310,21 @@ export async function load(source, options = {}) {
 
   /**
    * @param {'rm_fluidnetwork_wasm_call' | 'rm_fluidnetwork_wasm_call_f32'} entry
+   * @param {'rm_fluidnetwork_wasm_propagate' | 'rm_fluidnetwork_wasm_propagate_f32'} uncertainEntry
    * @returns {import('./fluid-network.js').Precision}
    */
-  const make = (entry) => {
-    const run = exports[entry];
+  const make = (entry, uncertainEntry) => {
     /**
      * @param {string} name
-     * @param {readonly Arg[]} [args]
+     * @param {readonly Arg[]} slotArgs
+     * @param {'rm_fluidnetwork_wasm_call' | 'rm_fluidnetwork_wasm_call_f32'
+     *   | 'rm_fluidnetwork_wasm_propagate' | 'rm_fluidnetwork_wasm_propagate_f32'} which
      */
-    const call = (name, args = []) => {
+    const invoke = (name, slotArgs, which) => {
+      const run = exports[which];
       const number = numbers.get(name);
       if (number === undefined) throw fail(STATUS.BAD_CALL, 'name', 'unknown function');
-      const slots = flatten(args);
+      const slots = flatten(slotArgs);
       const address = exports.rm_fluidnetwork_wasm_args(slots.length);
       const view = new DataView(memory.buffer);
       slots.forEach((value, i) => {
@@ -266,13 +338,42 @@ export async function load(source, options = {}) {
       return Array.from(new Float64Array(memory.buffer, start, length));
     };
     /**
+     * @param {string} name
+     * @param {readonly Arg[]} [args]
+     */
+    const call = (name, args = []) => invoke(name, args, entry);
+    /**
+     * Runs one function with measured inputs and decodes the result.
+     * @param {string} name
+     * @param {string} inputNames
+     * @param {string} resultNames
+     * @param {readonly unknown[]} args
+     */
+    const measured = (name, inputNames, resultNames, args) => {
+      const inputs = inputNames.split(' ');
+      if (args.length !== inputs.length) throw fail(STATUS.BAD_CALL, 'args', 'wrong argument count');
+      const values = args.map((a, i) => (typeof a === 'number' ? a : inputValue(a, inputs[i] ?? '').value));
+      const devs = args.map((a, i) => (typeof a === 'number' ? 0 : inputValue(a, inputs[i] ?? '').stdDev));
+      const flat = invoke(name, [...values, ...devs], uncertainEntry);
+      return decodeMeasured(flat, inputs, resultNames);
+    };
+    /**
      * @type {{ call: Functions['call'] } & Partial<Record<
      *   Exclude<keyof Functions, 'call'>, (...args: Arg[]) => Result
      * >>}
      */
     const api = { call: (name, args) => shape(null, call(name, args)).values };
-    for (const [member, name, , result] of TABLE) {
-      api[member] = (...args) => shape(result, call(name, args));
+    for (const [member, name, inputNames, result] of TABLE) {
+      if (result !== null && UNCERTAIN.has(name)) {
+        api[member] = (...args) => (
+          // The numeric path runs first; measured records are read only when it meets a non-number.
+          args.every((a) => typeof a === 'number' || typeof a === 'bigint')
+            ? shape(result, call(name, args))
+            : measured(name, inputNames, result, args)
+        );
+      } else {
+        api[member] = (...args) => shape(result, call(name, args));
+      }
     }
     // TABLE installs every named method with its declared result shape before freezing.
     return Object.freeze(/** @type {Functions} */ (api));
@@ -282,7 +383,7 @@ export async function load(source, options = {}) {
     version: text(exports.rm_fluidnetwork_wasm_version()),
     exports,
     functionNames,
-    f64: make('rm_fluidnetwork_wasm_call'),
-    f32: make('rm_fluidnetwork_wasm_call_f32'),
+    f64: make('rm_fluidnetwork_wasm_call', 'rm_fluidnetwork_wasm_propagate'),
+    f32: make('rm_fluidnetwork_wasm_call_f32', 'rm_fluidnetwork_wasm_propagate_f32'),
   });
 }
