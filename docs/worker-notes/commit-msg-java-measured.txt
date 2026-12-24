@@ -1,9 +1,0 @@
-FNET-UNCERTAIN-09-JAVA-1: Java Measured, Uncertain, Warning and binding error kinds
-
-Adds Measured(value, stdDev) and Measured.exact, the Uncertain result with
-gradient, warnings and availability, and the error kinds INVALID_STD_DEV and
-UNAVAILABLE_OUTPUT. darcyFrictionFactor(Measured, Measured) calls the C
-propagate function. The plain API is unchanged. MeasuredTest runs from
-CoverageTest, so the gate test list is unchanged.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
