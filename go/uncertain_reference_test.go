@@ -91,7 +91,7 @@ func TestUncertainReferenceReplay(t *testing.T) {
 		}
 		rows++
 	}
-	if rows != 36 || skipped != 24 {
+	if rows != 60 || skipped != 24 {
 		t.Fatalf("replayed %d rows, skipped %d", rows, skipped)
 	}
 }
