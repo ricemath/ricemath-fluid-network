@@ -1029,6 +1029,759 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "REYNOLDS_U",
+      "name": "REYNOLDS_U",
+      "description": "An empty standard deviation cell counts as 0; any other value goes to the library unchanged. */\nfunction deviation(value: number | string | null | undefined): number {\n  return value === undefined || value === null || value === \"\" ? 0 : Number(value);\n}\nfunction measured(inputs: readonly number[], sds: readonly number[]): MeasuredArg[] {\n  return inputs.map((value, i): MeasuredArg => ({ value, stdDev: deviation(sds[i]) }));\n}\nfunction note(notes: MeasuredNotes): string {\n  return notes.warnings.join(\"; \");\n}\nfunction rowOf(part: MeasuredPart | null, notes: MeasuredNotes, name: string): Cell[] {\n  if (part === null) {\n    const reason = notes.unavailable[name] ?? \"unavailable\";\n    return [cellError(\"#N/A\", reason), cellError(\"#N/A\", reason), `${name}: ${reason}`];\n  }\n  return [part.value, part.stdDev, note(notes)];\n}\nfunction rows<K extends string>(result: MeasuredFields<K>, names: readonly K[]): Cells {\n  return names.map((name): Cell[] => rowOf(result[name], result, name));\n}\nfunction one(result: MeasuredValue): Cells {\n  return [rowOf(result, result, \"value\")];\n}\n\n/** Calculate the Reynolds number with uncertainty.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "viscosity",
+          "description": "Finite kinematic viscosity > 0, m^2/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_q",
+          "description": "Standard deviation of q, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_diameter",
+          "description": "Standard deviation of diameter, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_viscosity",
+          "description": "Standard deviation of viscosity, m^2/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DARCY_FRICTION_FACTOR_U",
+      "name": "DARCY_FRICTION_FACTOR_U",
+      "description": "Calculate the Darcy friction factor with uncertainty.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Finite Reynolds number > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel_roughness",
+          "description": "Finite roughness/diameter >= 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_re",
+          "description": "Standard deviation of re; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_rel_roughness",
+          "description": "Standard deviation of rel_roughness; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHURCHILL_FRICTION_FACTOR_U",
+      "name": "CHURCHILL_FRICTION_FACTOR_U",
+      "description": "Calculate the Churchill Darcy factor with uncertainty.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Finite Reynolds number > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel_roughness",
+          "description": "Finite roughness/diameter in [0,1], dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_re",
+          "description": "Standard deviation of re; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_rel_roughness",
+          "description": "Standard deviation of rel_roughness; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HAALAND_FRICTION_FACTOR_U",
+      "name": "HAALAND_FRICTION_FACTOR_U",
+      "description": "Calculate the Haaland Darcy factor with uncertainty.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Finite Reynolds number > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel_roughness",
+          "description": "Finite roughness/diameter in [0,1], dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_re",
+          "description": "Standard deviation of re; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_rel_roughness",
+          "description": "Standard deviation of rel_roughness; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COLEBROOK_FRICTION_FACTOR_U",
+      "name": "COLEBROOK_FRICTION_FACTOR_U",
+      "description": "Calculate Colebrook friction and its Reynolds derivative with uncertainty.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Finite Reynolds number >= 4000, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel_roughness",
+          "description": "Finite roughness/diameter in [0,1], dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_re",
+          "description": "Standard deviation of re; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_rel_roughness",
+          "description": "Standard deviation of rel_roughness; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HAZEN_WILLIAMS_RESISTANCE_U",
+      "name": "HAZEN_WILLIAMS_RESISTANCE_U",
+      "description": "Calculate Hazen-Williams resistance with uncertainty.",
+      "parameters": [
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Finite coefficient > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_length",
+          "description": "Standard deviation of length, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_diameter",
+          "description": "Standard deviation of diameter, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_c",
+          "description": "Standard deviation of c; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HAZEN_WILLIAMS_LOSS_U",
+      "name": "HAZEN_WILLIAMS_LOSS_U",
+      "description": "Calculate Hazen-Williams head loss and slope with uncertainty.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Finite coefficient > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_q",
+          "description": "Standard deviation of q, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_length",
+          "description": "Standard deviation of length, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_diameter",
+          "description": "Standard deviation of diameter, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_c",
+          "description": "Standard deviation of c; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HAZEN_WILLIAMS_LOSS_RHW_U",
+      "name": "HAZEN_WILLIAMS_LOSS_RHW_U",
+      "description": "Calculate rounded Hazen-Williams head loss and slope with uncertainty.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Finite coefficient > 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_q",
+          "description": "Standard deviation of q, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_length",
+          "description": "Standard deviation of length, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_diameter",
+          "description": "Standard deviation of diameter, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_c",
+          "description": "Standard deviation of c; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DARCY_WEISBACH_LOSS_U",
+      "name": "DARCY_WEISBACH_LOSS_U",
+      "description": "Calculate Darcy-Weisbach head loss and slope with uncertainty.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "roughness",
+          "description": "Finite absolute roughness >= 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "viscosity",
+          "description": "Finite kinematic viscosity > 0, m^2/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_q",
+          "description": "Standard deviation of q, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_length",
+          "description": "Standard deviation of length, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_diameter",
+          "description": "Standard deviation of diameter, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_roughness",
+          "description": "Standard deviation of roughness, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_viscosity",
+          "description": "Standard deviation of viscosity, m^2/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DARCY_WEISBACH_LOSS_CW_U",
+      "name": "DARCY_WEISBACH_LOSS_CW_U",
+      "description": "Calculate Darcy-Weisbach head loss and slope with the Colebrook-White law and uncertainty.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "roughness",
+          "description": "Finite absolute roughness >= 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "viscosity",
+          "description": "Finite kinematic viscosity > 0, m^2/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_q",
+          "description": "Standard deviation of q, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_length",
+          "description": "Standard deviation of length, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_diameter",
+          "description": "Standard deviation of diameter, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_roughness",
+          "description": "Standard deviation of roughness, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_viscosity",
+          "description": "Standard deviation of viscosity, m^2/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MANNING_LOSS_U",
+      "name": "MANNING_LOSS_U",
+      "description": "Calculate Manning head loss and slope with uncertainty.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Finite Manning coefficient > 0, s/m^(1/3).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_q",
+          "description": "Standard deviation of q, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_length",
+          "description": "Standard deviation of length, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_diameter",
+          "description": "Standard deviation of diameter, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_n",
+          "description": "Standard deviation of n; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MINOR_LOSS_U",
+      "name": "MINOR_LOSS_U",
+      "description": "Calculate minor head loss and slope with uncertainty.",
+      "parameters": [
+        {
+          "name": "q",
+          "description": "Finite flow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Finite loss coefficient >= 0, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_q",
+          "description": "Standard deviation of q, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_diameter",
+          "description": "Standard deviation of diameter, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_k",
+          "description": "Standard deviation of k; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EMITTER_FLOW_U",
+      "name": "EMITTER_FLOW_U",
+      "description": "Calculate emitter flow and its pressure derivative with uncertainty.",
+      "parameters": [
+        {
+          "name": "coefficient",
+          "description": "Finite coefficient >= 0, m^3/s at 1 m of head.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "exponent",
+          "description": "Finite dimensionless exponent > 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pressure",
+          "description": "Finite pressure head, m; <= 0 gives zero flow and slope.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_coefficient",
+          "description": "Standard deviation of coefficient; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_exponent",
+          "description": "Standard deviation of exponent; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_pressure",
+          "description": "Standard deviation of pressure, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PRESSURE_DEMAND_U",
+      "name": "PRESSURE_DEMAND_U",
+      "description": "Calculate pressure-driven demand and its pressure derivative with uncertainty.",
+      "parameters": [
+        {
+          "name": "required",
+          "description": "Finite required flow >= 0, m^3/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p_min",
+          "description": "Finite minimum pressure head, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p_required",
+          "description": "Finite required pressure head > p_min, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pressure",
+          "description": "Finite pressure head, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "exponent",
+          "description": "Finite dimensionless exponent > 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_required",
+          "description": "Standard deviation of required, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_p_min",
+          "description": "Standard deviation of p_min, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_p_required",
+          "description": "Standard deviation of p_required, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_pressure",
+          "description": "Standard deviation of pressure, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_exponent",
+          "description": "Standard deviation of exponent; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PUMP_CURVE_ONE_POINT_U",
+      "name": "PUMP_CURVE_ONE_POINT_U",
+      "description": "Fit a pump curve through a design point with uncertainty.",
+      "parameters": [
+        {
+          "name": "flow",
+          "description": "Finite design flow > 0, m^3/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "head",
+          "description": "Finite head > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_flow",
+          "description": "Standard deviation of flow, m^3/s; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_head",
+          "description": "Standard deviation of head, m; empty counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

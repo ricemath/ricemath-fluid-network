@@ -51,11 +51,10 @@ export const reynolds_u = (
   u_diameter: number,
   u_viscosity: number,
 ): Cells =>
-  call(() =>
-    one(
-      engine().f64.reynolds(...(measured([q, diameter, viscosity], [u_q, u_diameter, u_viscosity]) as [MeasuredArg, MeasuredArg, MeasuredArg])),
-    ),
-  );
+  call(() => {
+    const [a, b, d] = measured([q, diameter, viscosity], [u_q, u_diameter, u_viscosity]) as [MeasuredArg, MeasuredArg, MeasuredArg];
+    return one(engine().f64.reynolds(a, b, d));
+  });
 /** Calculate the Darcy friction factor with uncertainty.
  * @customfunction DARCY_FRICTION_FACTOR_U
  * @param re Finite Reynolds number > 0, dimensionless.
