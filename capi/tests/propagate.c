@@ -61,7 +61,7 @@ static void replay(const char *path)
                 p++;
             }
         }
-        for (p = tab3 + 1; *p != '\0' && m < 8; m++) {
+        for (p = tab3 + 1; *p != '\0' && *p != '\n' && m < 8; m++) {
             want[m] = strtod(p, &p);
             if (*p == ',') {
                 p++;
@@ -179,28 +179,28 @@ static void errors(void)
 static void export_table(void)
 {
     /* Every export is linked: take the address of each one. */
-    const void *all[] = {
-        (void *)rm_fluidnetwork_reynolds_propagate, (void *)rm_fluidnetwork_reynolds_propagate_f32,
-        (void *)rm_fluidnetwork_darcy_friction_factor_propagate,
-        (void *)rm_fluidnetwork_colebrook_friction_factor_propagate,
-        (void *)rm_fluidnetwork_churchill_friction_factor_propagate,
-        (void *)rm_fluidnetwork_haaland_friction_factor_propagate,
-        (void *)rm_fluidnetwork_darcy_weisbach_loss_propagate,
-        (void *)rm_fluidnetwork_emitter_flow_propagate,
-        (void *)rm_fluidnetwork_pressure_demand_propagate,
-        (void *)rm_fluidnetwork_hazen_williams_resistance_propagate,
-        (void *)rm_fluidnetwork_hazen_williams_loss_propagate,
-        (void *)rm_fluidnetwork_manning_loss_propagate, (void *)rm_fluidnetwork_minor_loss_propagate,
-        (void *)rm_fluidnetwork_pump_curve_one_point_propagate,
-        (void *)rm_fluidnetwork_bulk_decay_propagate,
-        (void *)rm_fluidnetwork_wall_rate_first_order_propagate,
-        (void *)rm_fluidnetwork_pipe_travel_time_propagate,
-        (void *)rm_fluidnetwork_pipe_step_outlet_lag_propagate,
-        (void *)rm_fluidnetwork_tank_cmix_step_propagate,
-        (void *)rm_fluidnetwork_hazen_williams_loss_rhw_propagate,
-        (void *)rm_fluidnetwork_darcy_weisbach_loss_cw_propagate,
-        (void *)rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32,
-        (void *)rm_fluidnetwork_emitter_flow_propagate_f32,
+    void (*const all[])(void) = {
+        (void (*)(void))rm_fluidnetwork_reynolds_propagate, (void (*)(void))rm_fluidnetwork_reynolds_propagate_f32,
+        (void (*)(void))rm_fluidnetwork_darcy_friction_factor_propagate,
+        (void (*)(void))rm_fluidnetwork_colebrook_friction_factor_propagate,
+        (void (*)(void))rm_fluidnetwork_churchill_friction_factor_propagate,
+        (void (*)(void))rm_fluidnetwork_haaland_friction_factor_propagate,
+        (void (*)(void))rm_fluidnetwork_darcy_weisbach_loss_propagate,
+        (void (*)(void))rm_fluidnetwork_emitter_flow_propagate,
+        (void (*)(void))rm_fluidnetwork_pressure_demand_propagate,
+        (void (*)(void))rm_fluidnetwork_hazen_williams_resistance_propagate,
+        (void (*)(void))rm_fluidnetwork_hazen_williams_loss_propagate,
+        (void (*)(void))rm_fluidnetwork_manning_loss_propagate, (void (*)(void))rm_fluidnetwork_minor_loss_propagate,
+        (void (*)(void))rm_fluidnetwork_pump_curve_one_point_propagate,
+        (void (*)(void))rm_fluidnetwork_bulk_decay_propagate,
+        (void (*)(void))rm_fluidnetwork_wall_rate_first_order_propagate,
+        (void (*)(void))rm_fluidnetwork_pipe_travel_time_propagate,
+        (void (*)(void))rm_fluidnetwork_pipe_step_outlet_lag_propagate,
+        (void (*)(void))rm_fluidnetwork_tank_cmix_step_propagate,
+        (void (*)(void))rm_fluidnetwork_hazen_williams_loss_rhw_propagate,
+        (void (*)(void))rm_fluidnetwork_darcy_weisbach_loss_cw_propagate,
+        (void (*)(void))rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32,
+        (void (*)(void))rm_fluidnetwork_emitter_flow_propagate_f32,
     };
     size_t i;
     for (i = 0; i < sizeof all / sizeof all[0]; i++) {

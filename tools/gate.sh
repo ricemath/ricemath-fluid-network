@@ -438,6 +438,7 @@ c++ -std=c++11 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only -x 
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -o target/capi/smoke && target/capi/smoke
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain_abi.c target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -o target/capi/uncertain_abi && target/capi/uncertain_abi
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/propagate.c target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -o target/capi/propagate && target/capi/propagate tests/data/uncertain_reference.tsv
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
 awk '/^<!-- expected output of capi\/examples\/example.c -->$/ { m = 1; next } m && /^```text$/ { b = 1; next } b && /^```$/ { exit } b { print }' docs/c-api.md > target/capi/expected.txt
