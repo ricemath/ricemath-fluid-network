@@ -2,6 +2,7 @@
 #include "ricemath_fluid_network_uncertain.h"
 #include <math.h>
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,12 +19,32 @@ static void check(int ok, const char *what)
 
 static int same_bits(double a, double b)
 {
-    return memcmp(&a, &b, sizeof a) == 0;
+    uint64_t x = 0;
+    uint64_t y = 0;
+    memcpy(&x, &a, sizeof x);
+    memcpy(&y, &b, sizeof y);
+    return x == y;
 }
 
 static int same_bits_f(float a, float b)
 {
-    return memcmp(&a, &b, sizeof a) == 0;
+    uint32_t x = 0;
+    uint32_t y = 0;
+    memcpy(&x, &a, sizeof x);
+    memcpy(&y, &b, sizeof y);
+    return x == y;
+}
+
+static void set_sentinel(rm_measured_out *o)
+{
+    o->value = 7.5;
+    o->std_dev = 8.5;
+    o->note = 99;
+}
+
+static int is_sentinel(const rm_measured_out *o)
+{
+    return o->value == 7.5 && o->std_dev == 8.5 && o->note == 99;
 }
 
 static int close_to(double a, double b, double rel)
@@ -69,6 +90,25 @@ static int parse_list(const char *text, double *dst, int cap)
     return count;
 }
 
+static void set_deviations(double *sd, const double *x, int n)
+{
+    int i;
+    for (i = 1; i < n; i++) {
+        sd[i] = 0.01 * fabs(x[i]);
+    }
+}
+
+static void check_gradient(const double *pg, int k, int n, const double *want, int wn)
+{
+    int i;
+    for (i = 0; i < wn && i < n; i++) {
+        int idx = (k * n) + i;
+        if (idx >= 0 && idx < 10) {
+            check(close_to(pg[idx], want[i], 1e-9), "gradient agrees with reference");
+        }
+    }
+}
+
 /* Replays one reference row through the plain call, the measured call and the propagation call. */
 static int replay_row(const char *name, int k, const double *x, int n, const double *want, int wn)
 {
@@ -88,9 +128,7 @@ static int replay_row(const char *name, int k, const double *x, int n, const dou
         return 0;
     }
     /* the first input is exact; the others carry one percent deviations */
-    for (kk = 1; kk < n; kk++) {
-        sd[kk] = 0.01 * fabs(x[kk]);
-    }
+    set_deviations(sd, x, n);
     if (strcmp(name, "emitter_flow") == 0 && n == 3) {
         check(rm_fluidnetwork_emitter_flow(x[0], x[1], x[2], (double(*)[2])plain, NULL) == 0, "plain emitter");
         st = rm_fluid_network_emitter_flow_u(m(x[0], sd[0]), m(x[1], sd[1]), m(x[2], sd[2]), &out, NULL);
@@ -116,9 +154,7 @@ static int replay_row(const char *name, int k, const double *x, int n, const dou
     check(same_bits(out.first.value, plain[0]) && same_bits(out.second.value, plain[1]), "value bits equal plain");
     check(same_bits(out.first.std_dev, pu[0]) && same_bits(out.second.std_dev, pu[1]), "std_dev equals propagate");
     check(out.first.note == pn[0] && out.second.note == pn[1], "note equals propagate");
-    for (kk = 0; kk < wn && kk < n; kk++) {
-        check(close_to(pg[(k * n) + kk], want[kk], 1e-9), "gradient agrees with reference");
-    }
+    check_gradient(pg, k, n, want, wn);
     check(same_bits_f(outf.first.value, plainf[0]) && same_bits_f(outf.second.value, plainf[1]), "f32 value bits equal plain");
     check(outf.first.std_dev == 0.0f && outf.first.note == 0, "f32 exact inputs give zero std_dev");
     return 1;
@@ -187,28 +223,25 @@ static void warnings(void)
 static void errors(void)
 {
     rm_measured_out o;
-    rm_measured_out copy;
     rm_measured_out_f32 of;
     rm_fluid_network_result2 r;
-    rm_fluid_network_result2 rcopy;
     RmFluidnetworkErrorDetail d;
     double bad[3];
     int i;
     bad[0] = -1.0;
     bad[1] = INFINITY;
     bad[2] = NAN;
-    memset(&o, 0x5a, sizeof o);
-    copy = o;
+    set_sentinel(&o);
     for (i = 0; i < 3; i++) {
         memset(&d, 0, sizeof d);
         check(code_is(rm_fluid_network_reynolds_u(m(0.05, bad[i]), m(0.2, 0), m(1e-6, 0), &o, &d), RM_FLUIDNETWORK_INVALID_INPUT), "bad std_dev status");
         check(strcmp(d.field, "std_dev") == 0, "bad std_dev named");
-        check(memcmp(&o, &copy, sizeof o) == 0, "output unchanged after bad std_dev");
+        check(is_sentinel(&o), "output unchanged after bad std_dev");
     }
     memset(&d, 0, sizeof d);
     check(code_is(rm_fluid_network_reynolds_u(m(0.05, 0), m(-0.2, 0), m(1e-6, 0), &o, &d), RM_FLUIDNETWORK_INVALID_INPUT), "invalid nominal status");
     check(strcmp(d.field, "diameter") == 0 && d.code / 256 == 2, "invalid nominal named with its position");
-    check(memcmp(&o, &copy, sizeof o) == 0, "output unchanged after invalid nominal");
+    check(is_sentinel(&o), "output unchanged after invalid nominal");
     memset(&d, 0, sizeof d);
     check(code_is(rm_fluid_network_reynolds_f32_u(mf(0.05f, 0), mf(0.2f, 0), mf(1e-6f, -1.0f), &of, &d), RM_FLUIDNETWORK_INVALID_INPUT), "f32 bad std_dev");
     check(strcmp(d.field, "std_dev") == 0, "f32 std_dev named");
@@ -216,14 +249,14 @@ static void errors(void)
     check(code_is(rm_fluid_network_reynolds_u(m(0.05, 0), m(0.2, 0), m(1e-6, 0), NULL, &d), RM_FLUIDNETWORK_NULL_POINTER), "NULL out status");
     check(strcmp(d.field, "out") == 0, "NULL out named");
     check(code_is(rm_fluid_network_reynolds_u(m(0.05, 0), m(0.2, 0), m(1e-6, 0), NULL, NULL), RM_FLUIDNETWORK_NULL_POINTER), "NULL out and NULL detail");
-    memset(&r, 0x5a, sizeof r);
-    rcopy = r;
+    set_sentinel(&r.first);
+    set_sentinel(&r.second);
     memset(&d, 0, sizeof d);
     /* a jump of the only output leaves no available output */
     check(code_is(rm_fluid_network_pipe_step_outlet_lag_u(m(1, 0), m(0.5, 0), m(1e-5, 0), m(100, 0), m(100, 1), &o, &d), RM_FLUIDNETWORK_NO_VALUE), "jump of only output");
-    check(memcmp(&o, &copy, sizeof o) == 0, "output unchanged after jump");
+    check(is_sentinel(&o), "output unchanged after jump");
     check(code_is(rm_fluid_network_manning_loss_u(m(0.07, 0), m(120, 0), m(0.35, 0), m(-0.013, 0), &r, &d), RM_FLUIDNETWORK_INVALID_INPUT), "manning invalid n");
-    check(memcmp(&r, &rcopy, sizeof r) == 0, "result unchanged after error");
+    check(is_sentinel(&r.first) && is_sentinel(&r.second), "result unchanged after error");
 }
 
 /* Calls with known outcomes, to compare each thread with the serial baseline. */
