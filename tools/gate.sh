@@ -13,6 +13,9 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
 export npm_config_cache="${npm_config_cache:-$PWD/target/npm-cache}"
 J="-j 2"
 
+step "Repository: no tracked scratch or build files"
+tools/check_scratch_files.sh
+
 step() { printf '\n== %s\n' "$*"; }
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
