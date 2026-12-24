@@ -72,9 +72,9 @@ internal static partial class Program
             string[] f = line.Split('\t');
             double[] x = Parse(f[2]);
             double[] g = Parse(f[3]);
-            MethodInfo m = typeof(FluidNetwork).GetMethod(Pascal(f[0]) + "Propagate")!;
-            object r = m.Invoke(null, [x, new double[x.Length], Array.Empty<double>()])!;
-            Uncertain u = ((Uncertain[])r)[int.Parse(f[1], CultureInfo.InvariantCulture)];
+            MethodInfo m = typeof(FluidNetwork).GetMethod(Pascal(f[0]), Enumerable.Repeat(typeof(Measured), x.Length).ToArray())!;
+            object r = m.Invoke(null, x.Select(v => (object)Measured.Exact(v)).ToArray())!;
+            Uncertain u = r is Uncertain one ? one : ((Uncertain[])r)[int.Parse(f[1], CultureInfo.InvariantCulture)];
             for (int i = 0; i < g.Length; i++)
             {
                 Check(Math.Abs(u.Gradient[i] - g[i]) <= 1e-6 * Math.Abs(g[i]) + 1e-300, $"{f[0]} gradient {i}");
