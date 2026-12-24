@@ -271,7 +271,7 @@ func rangeWarning(s []spec) (*Warning, bool) {
 // and the gradient of the side with the largest u, scaled by (u+step)/u; a
 // jump makes the output unavailable. full also refuses a derivative that is
 // not finite for an exact input.
-func combine[T Float](value T, s []spec, r [][]float64, sides [][]float64, step float64, seam string, full bool) Propagated[T] {
+func combine[T Float](value T, s []spec, r, sides [][]float64, step float64, seam string, full bool) Propagated[T] {
 	for _, g := range sides {
 		for i, gi := range g {
 			if (full || s[i].u > 0) && notFinite(gi) {

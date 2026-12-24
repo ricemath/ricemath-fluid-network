@@ -46,6 +46,36 @@ for package in @types/node typescript-eslint; do
   [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is missing"
 done
 
+# Scratch, build and compiled output must never be tracked. The check uses bash builtins only, so it
+# also runs in a copy of this script whose PATH holds no other tools. With git it reads `git ls-files`;
+# without git it walks the copy and leaves out target/.
+check_scratch_files() {
+  step "Repository: no tracked scratch or build files"
+  local -a files=()
+  local f
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    while IFS= read -r f; do files+=("$f"); done < <(git ls-files)
+  else
+    shopt -s globstar nullglob dotglob
+    for f in **; do
+      [ -f "$f" ] || continue
+      case "$f" in target/*) continue ;; esac
+      files+=("$f")
+    done
+    shopt -u globstar nullglob dotglob
+  fi
+  local re='(\.orig$|\.tmp$|(^|/)\.grok-write-|(^|/)\.scratch[^/]*/|(^|/)perl/blib/|(^|/)perl/pm_to_blib$|(^|/)perl/MYMETA\.|(^|/)python/build/|(^|/)obj/|\.(o|so|a|dll|exe|class|pyc)$)'
+  local bad=0
+  for f in ${files[@]+"${files[@]}"}; do
+    if [[ $f =~ $re ]]; then
+      printf 'gate: ERROR: tracked scratch or build file: %s\n' "$f" >&2
+      bad=1
+    fi
+  done
+  [ "$bad" -eq 0 ] || fail "remove the files listed above from git (git rm --cached) and ignore them"
+}
+check_scratch_files
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 node --test tests/gate_simd.mjs
