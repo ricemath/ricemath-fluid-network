@@ -2863,3 +2863,21 @@ uncertain checks passed
     Finished `release` profile [optimized] target(s) in 15.46s
 📦 Including files matching "pyrmathfluidnetwork/_lib/*"
 📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathfluidnetwork-0.1.2-cp311-abi3-linux_x86_64.whl
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/wheel-replay/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/wheel-replay/../wheel-venv
+..............                                                           [100%]
+14 passed in 1.36s
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+   Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work)
+   Compiling ricemath-fluid-network-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/capi)
+   Compiling ricemath-fluid-network-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/wasm)
+    Finished `release` profile [optimized] target(s) in 20.02s
+types check: 3 value exports, 61 Functions members
+wasm replay: 3196 fixture rows with equal bits
+TAP version 13
+#     Finished `release` profile [optimized] target(s) in 0.02s
+# npm package files ready in wasm/js/
