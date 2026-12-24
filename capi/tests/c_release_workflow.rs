@@ -97,3 +97,46 @@ fn docs_have_prebuilt_section() {
     assert!(d.contains("ricemath-fluid-network-capi-<version>-<target>"));
     assert!(d.contains("sha256sum -c SHA256SUMS.txt"));
 }
+
+#[test]
+fn matrix_has_ten_entries_with_levels() {
+    let w = read(".github/workflows/c-release.yml");
+    let build = &w[..w.find("\n  release:\n").unwrap()];
+    assert_eq!(build.matches("          - target: ").count(), 10);
+    assert_eq!(build.matches("level: baseline").count(), 6);
+    for t in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
+        for l in ["x86-64-v3", "x86-64-v4"] {
+            let e = format!("          - target: {t}\n");
+            let ok = build.split(&e).skip(1).any(|r| {
+                r.split("          - target:")
+                    .next()
+                    .unwrap_or("")
+                    .contains(&format!("level: {l}"))
+            });
+            assert!(ok, "{t} {l}");
+        }
+    }
+    assert!(build.contains("aarch64-pc-windows-msvc"));
+    assert!(build.contains("windows-11-arm"));
+    assert!(build.contains("RUSTFLAGS=-C target-cpu=$LEVEL -C target-feature=-fma"));
+    assert!(!build.contains("target-cpu=native"));
+    assert!(build.contains("built and not run"));
+    assert!(build.contains("-arch=$arch -host_arch=$arch"));
+    assert!(build.contains("RICEMATH_FLUID_NETWORK_LIB"));
+}
+
+#[test]
+fn release_counts_ten_archives() {
+    let w = read(".github/workflows/c-release.yml");
+    assert!(w.contains("\"${#archives[@]}\" -eq 10"));
+    assert!(!w.contains("-eq 5"));
+}
+
+#[test]
+fn docs_table_lists_normal_archive_first() {
+    let d = read("docs/c-api.md");
+    let normal = d.find("| `<target>` |").expect("normal row");
+    let v3 = d.find("-x86-64-v3` |").expect("level row");
+    assert!(normal < v3);
+    assert!(d.contains("/lib64/ld-linux-x86-64.so.2 --help"));
+}
