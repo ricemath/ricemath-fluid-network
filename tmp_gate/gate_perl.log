@@ -2725,3 +2725,84 @@ Project is up to date
    Compiling libm v0.2.16
    Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work)
    Compiling ricemath-fluid-network-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi)
+   Compiling ricemath-fluid-network-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/wasm)
+    Finished `release` profile [optimized] target(s) in 24.36s
+types check: 3 value exports, 61 Functions members
+wasm replay: 3196 fixture rows with equal bits
+TAP version 13
+#     Finished `release` profile [optimized] target(s) in 0.02s
+# npm package files ready in wasm/js/
+# Subtest: the sections are in order
+ok 1 - the sections are in order
+  ---
+  duration_ms: 5.813556
+  type: 'test'
+  ...
+# Subtest: every link starts with https:// or is a \# link
+ok 2 - every link starts with https:// or is a \# link
+  ---
+  duration_ms: 2.097419
+  type: 'test'
+  ...
+# Subtest: the link check finds relative and http links
+ok 3 - the link check finds relative and http links
+  ---
+  duration_ms: 0.384449
+  type: 'test'
+  ...
+# Subtest: no line names ricemath-fluid-network-rust
+ok 4 - no line names ricemath-fluid-network-rust
+  ---
+  duration_ms: 3.104472
+  type: 'test'
+  ...
+# Subtest: a line with the old repository name fails and is named
+ok 5 - a line with the old repository name fails and is named
+  ---
+  duration_ms: 4.646664
+  type: 'test'
+  ...
+# Subtest: the Functions table names every export and member of the .d.ts file
+ok 6 - the Functions table names every export and member of the .d.ts file
+  ---
+  duration_ms: 6.08548
+  type: 'test'
+  ...
+# Subtest: the first Node example prints the output of its comments on the built package
+ok 7 - the first Node example prints the output of its comments on the built package
+  ---
+  duration_ms: 4489.018376
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4664.08349
+measured inputs: 84 reference rows
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Java: javac -Xlint:all -Werror, tests over the C library, javadoc -Xdoclint:all
+MavenMetadataTest ok
+CoverageTest ok: 123 functions
+ReplayTest ok: 764 rows
+ErrorThreadTest ok
+
+== Java jar: bundled platform replay, missing platform, and process cleanup
+MavenMetadataTest ok
+CoverageTest ok: 123 functions
+ReplayTest ok: 764 rows
+ErrorThreadTest ok
+PackedDirectoryTest ok
+ErrorThreadTest ok
+MissingPlatformTest ok
+
+== C#: dotnet build (no package source), dotnet format, tests over the C library
+  Determining projects to restore...
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/csharp/tests/RiceMath.FluidNetwork.Tests.csproj (in 232 ms).
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/csharp/src/RiceMath.FluidNetwork.csproj (in 207 ms).
