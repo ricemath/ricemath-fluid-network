@@ -20,7 +20,7 @@ after(() => rmSync(work, { recursive: true, force: true }));
 
 const SECTIONS = [
   '# @ricemath/fluid-network, for JavaScript and TypeScript', '## Install', '## Quick start', '## Functions',
-  '## Errors', '## Number types', '## Accuracy', '## Release notes', '## Help', '## Technical notes',
+  '## Measured inputs', '## Errors', '## Number types', '## Accuracy', '## Release notes', '## Help', '## Technical notes',
 ];
 const OLD_NAME = 'ricemath-fluid-network-rust';
 

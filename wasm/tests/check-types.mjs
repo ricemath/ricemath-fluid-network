@@ -4,7 +4,7 @@ import * as exports from "../js/fluid-network.js";
 
 const source = await readFile(new URL("../js/fluid-network.js", import.meta.url), "utf8");
 const declarations = await readFile(new URL("../js/fluid-network.d.ts", import.meta.url), "utf8");
-const names = (text, pattern) => [...text.matchAll(pattern)].map(m => m[1]).sort();
+const names = (text, pattern) => [...new Set([...text.matchAll(pattern)].map(m => m[1]))].sort();
 assert.doesNotMatch(source, /export\s*(?:\{|default\b)/);
 const values = /export\s+(?:async\s+)?(?:const|let|var|class|function)\s+(\w+)/g;
 assert.deepEqual(names(source, values), Object.keys(exports).sort());

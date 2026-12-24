@@ -1,6 +1,8 @@
 //! Numbered WebAssembly calls. See `docs/wasm.md` for the slot protocol.
+mod propagate;
 use core::cell::RefCell;
 use core::ffi::CStr;
+pub use propagate::propagate;
 use ricemath_fluid_network::{self as fluid, Float};
 use ricemath_fluid_network_capi as capi;
 /// Malformed call status, distinct from core error codes.
@@ -410,12 +412,12 @@ pub fn error_detail(function: u32, error: &fluid::Error) -> capi::RmFluidnetwork
     capi::fault_of(error, PARAMS.get(usize::try_from(function).unwrap_or(usize::MAX)).copied().unwrap_or(&[])).detail()
 }
 #[rustfmt::skip]
-fn run<T: Float>(function: u32) -> i32 {
+fn run<T: Float>(function: u32, uncertain: bool) -> i32 {
     STATE.with(|state| {
         let Ok(mut s) = state.try_borrow_mut() else { return RM_FLUIDNETWORK_WASM_BAD_CALL; };
         let State { args, result, detail, invalid_args } = &mut *s;
         if *invalid_args { return RM_FLUIDNETWORK_WASM_BAD_CALL; }
-        *detail = match call::<T>(function,args,result) {
+        *detail = match if uncertain { propagate::<T>(function,args,result) } else { call::<T>(function,args,result) } {
             Ok(()) => capi::RmFluidnetworkErrorDetail::default(),
             Err(Fault::Core(e)) => error_detail(function, &e),
             Err(Fault::BadCall(_)) => capi::RmFluidnetworkErrorDetail { code:100,..Default::default() },
@@ -429,8 +431,10 @@ macro_rules! exports { ($($name:ident($($p:ident:$ty:ty),*) -> $ret:ty $body:blo
 )* }; }
 exports! {
     rm_fluidnetwork_wasm_args(count:u32) -> u32 { STATE.with(|s| { let Ok(mut s) = s.try_borrow_mut() else { return 0; }; s.result.clear(); s.detail = capi::RmFluidnetworkErrorDetail::default(); s.invalid_args = usize::try_from(count).unwrap_or(usize::MAX) > LIMIT; if s.invalid_args { s.args.clear(); s.detail.code = 100; return 0; } s.args.resize(usize::try_from(count).unwrap_or(0),0.0); address(s.args.as_mut_ptr()) }) }
-    rm_fluidnetwork_wasm_call(function:u32) -> i32 { run::<f64>(function) }
-    rm_fluidnetwork_wasm_call_f32(function:u32) -> i32 { run::<f32>(function) }
+    rm_fluidnetwork_wasm_call(function:u32) -> i32 { run::<f64>(function, false) }
+    rm_fluidnetwork_wasm_propagate(function:u32) -> i32 { run::<f64>(function, true) }
+    rm_fluidnetwork_wasm_propagate_f32(function:u32) -> i32 { run::<f32>(function, true) }
+    rm_fluidnetwork_wasm_call_f32(function:u32) -> i32 { run::<f32>(function, false) }
     rm_fluidnetwork_wasm_result_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.result.as_ptr()))) }
     rm_fluidnetwork_wasm_result_len() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.result.len()).unwrap_or(0))) }
     rm_fluidnetwork_wasm_error_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(core::ptr::from_ref(&s.detail)))) }
