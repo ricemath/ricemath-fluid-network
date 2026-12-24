@@ -1119,7 +1119,10 @@ if (rm_fluid_network_reynolds_u(q, diameter, viscosity, &out, NULL) == 0) {
 
 <!-- expected output of capi/examples/measured.c -->
 ```text
-EXAMPLE_OUTPUT
+plain  3.183099e+05
+value  3.183099e+05
+sd     5.513e+03
+note   none
 ```
 
 ### The lower-level form
