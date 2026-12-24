@@ -108,7 +108,10 @@ fn matrix_has_ten_entries_with_levels() {
         for l in ["x86-64-v3", "x86-64-v4"] {
             let e = format!("          - target: {t}\n");
             let ok = build.split(&e).skip(1).any(|r| {
-                r.split("          - target:").next().unwrap_or("").contains(&format!("level: {l}"))
+                r.split("          - target:")
+                    .next()
+                    .unwrap_or("")
+                    .contains(&format!("level: {l}"))
             });
             assert!(ok, "{t} {l}");
         }
