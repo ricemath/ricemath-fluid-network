@@ -189,7 +189,7 @@ contains
       call expect(o%value == -7.0_c_double .and. o%note == -7, 'a failed call leaves the output', faults)
     end do
     status = rm_fluidnetwork_reynolds(exact(0.05_c_double), exact(-0.3_c_double), exact(1.0e-6_c_double), o, detail)
-    call expect(status == RM_FLUIDNETWORK_INVALID_INPUT, 'bad nominal is an error', faults)
+    call expect(rm_fluidnetwork_error_kind(status) == RM_FLUIDNETWORK_INVALID_INPUT, 'bad nominal is an error', faults)
     call expect(index(rm_text_of(detail%field), 'diameter') > 0, 'the error names the input', faults)
     ! re must be more than 0; two standard deviations of 700 leave that range.
     status = rm_fluidnetwork_darcy_friction_factor(RmMeasured(1000.0_c_double, 700.0_c_double), &
