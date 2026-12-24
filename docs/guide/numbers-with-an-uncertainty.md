@@ -33,7 +33,9 @@ Plain call:
 ```rust
 fn plain_call() -> Result<String, Error> {
     let [h, slope] = hazen_williams_loss(0.1_f64, 1000.0, 0.3, 130.0)?;
-    Ok(format!("head loss = {h:.3} m\nslope = {slope:.1} m per m^3/s"))
+    Ok(format!(
+        "head loss = {h:.3} m\nslope = {slope:.1} m per m^3/s"
+    ))
 }
 ```
 
