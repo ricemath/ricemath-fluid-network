@@ -87,6 +87,7 @@ The other languages have the same two calls. The plain call is on the left, the 
 | JavaScript | `m.f64.reynolds(0.1, 0.2, 1e-6)` | `m.f64.reynolds({ value: 0.1, stdDev: 0.002 }, { value: 0.2, stdDev: 0.001 }, 1e-6)` |
 | Perl | `reynolds(0.1, 0.2, 1e-6)` | `reynolds({ value => 0.1, std_dev => 0.002 }, { value => 0.2, std_dev => 0.001 }, 1e-6)` |
 | MATLAB and Octave | `ricemath.fluidnetwork.reynolds(0.1, 0.2, 1e-6)` | `ricemath.fluidnetwork.reynolds(struct('value', 0.1, 'std_dev', 0.002), struct('value', 0.2, 'std_dev', 0.001), 1e-6)` |
+| C# | `FluidNetwork.Reynolds(0.1, 0.2, 1e-6)` | `FluidNetwork.Reynolds(new Measured(0.1, 0.002), new Measured(0.2, 0.001), Measured.Exact(1e-6))` |
 
 In JavaScript, Perl and MATLAB the inputs count as independent. To use linked inputs, take the gradient of the result and
 combine it yourself (see "Linked inputs"). The page of each language has the full example and its output.
@@ -102,6 +103,7 @@ that the function accepts. The warning names the input. A value that is outside 
 - Python: the call issues `NearLimitWarning`.
 - R: the call signals a warning of class `near_limit`.
 - Java: `warnings()` of the result holds the warning.
+- C#: `Warnings` of the result holds the warning, and `ToString()` shows it.
 - Other languages: the result has a warning field or a note; see the page of the language.
 
 Some places have a corner: the formula changes there, but the result has no step. Near a corner you get the result with

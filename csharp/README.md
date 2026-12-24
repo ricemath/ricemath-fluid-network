@@ -204,6 +204,45 @@ C#: `double TankVolume(in Tank tank, double level)`; `float TankVolume(in TankF3
 
 Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch eps_run gga_solve inp_read force_scalar_kernel
 
+## Numbers with an uncertainty
+
+Plain calls do not change: same name, same arguments, same result and same error messages. This section is for a
+caller who knows how far each input can be wrong. For each function that takes numbers, a second method with the same
+name takes one `Measured(value, standardDeviation)` for each input, in the order of the plain call. `Measured.Exact(x)`
+is an input with no uncertainty. The result has `Value` (the same bits as the plain call), `StdDev`, `Gradient` and
+`Warnings`. A function with more than one output gives an array of results.
+
+```csharp
+using RiceMath.FluidNetwork;
+
+// plain call
+double re = FluidNetwork.Reynolds(0.01, 0.1, 1e-6);
+Console.WriteLine($"plain {re:F3}");
+
+// uncertain call: flow, diameter and viscosity, each with a standard deviation
+Uncertain u = FluidNetwork.Reynolds(new Measured(0.01, 1e-4), new Measured(0.1, 1e-3), new Measured(1e-6, 1e-8));
+Console.WriteLine($"uncertain {u.Value:F3} +/- {u.StdDev:F3}");
+
+// a diameter within 2 standard deviations of its limit gives the result and a warning
+Uncertain near = FluidNetwork.Reynolds(new Measured(0.01, 1e-4), new Measured(0.1, 0.06), new Measured(1e-6, 1e-8));
+Console.WriteLine($"near {near.Warnings[0]}");
+```
+
+Output:
+
+```text
+plain 127323.954
+uncertain 127323.954 +/- 2205.316
+near near_limit: diameter
+```
+
+A warning is not a failure: you get the full result, and `ToString()` shows the warning. A `StdDev` that is negative,
+infinite or NaN throws `FluidNetworkException` with kind `InvalidStdDev`. An output that is unavailable has
+`IsAvailable` false; to read its `Value` throws `FluidNetworkException` with kind `UnavailableOutput` and the reason.
+For linked inputs use the method with the ending `Propagate`, for example `ReynoldsPropagate(values, stdDevs, corr)`.
+It takes spans and a row-by-row correlation matrix (empty for independent inputs). The plain calls with `double` and
+`float` arguments do not change. See [numbers with an uncertainty](../docs/guide/numbers-with-an-uncertainty.md).
+
 ## Functions that cannot be called
 
 These functions of the C library have no C# method in this release. Each line gives the reason.
