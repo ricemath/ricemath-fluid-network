@@ -193,3 +193,30 @@ func TestUncertainEveryGoFormHasPlainValue(t *testing.T) {
 		t.Fatalf("resistance %v %v", ph, err)
 	}
 }
+
+// Scenario Go usage documentation: the plain example comes first and has no uncertainty words;
+// the later section shows the plain and the U call and says that plain calls do not change.
+func TestDocsGoUncertaintySection(t *testing.T) {
+	doc := string(repoFile(t, "docs/go.md"))
+	plain := strings.Index(doc, "## Example")
+	section := strings.Index(doc, "## Uncertainty")
+	if plain < 0 || section < plain {
+		t.Fatalf("example at %d, uncertainty section at %d", plain, section)
+	}
+	for _, word := range []string{"uncertain", "std_dev", "stddev", "measured"} {
+		if strings.Contains(strings.ToLower(doc[:section]), word) {
+			t.Fatalf("the part before the uncertainty section uses %q", word)
+		}
+	}
+	tail := doc[section:]
+	for _, want := range []string{"fluidnetwork.MinorLoss(", "fluidnetwork.MinorLossU(", "The plain calls do not change"} {
+		if !strings.Contains(tail, want) {
+			t.Fatalf("the uncertainty section has no %q", want)
+		}
+	}
+	plainCall, _ := MinorLoss(0.05, 0.3, 1.5)
+	u, err := MinorLossU(mex(0.05), mex(0.3), mex(1.5))
+	if err != nil || plainCall[0] != u[0].Value || u[0].StdDev != 0 {
+		t.Fatalf("documented calls differ: %v %v %v", plainCall, u, err)
+	}
+}
