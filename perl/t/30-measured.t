@@ -136,3 +136,4 @@ ok( $checked >= 40, "reference rows checked: $checked" );
     like( $why->{1}, qr/unavailable[ ][(]pressure[)]/msx, 'unavailable reason names the input' );
 }
 done_testing;
+1;
