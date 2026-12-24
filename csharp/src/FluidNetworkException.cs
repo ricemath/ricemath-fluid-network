@@ -13,6 +13,8 @@ public enum ErrorKind
     NullPointer = 6,
     Panic = 7,
     Unknown = 8,
+    InvalidStdDev = 9,
+    UnavailableOutput = 10,
 }
 
 /// <summary>Raised when the C library rejects a call.</summary>
@@ -59,6 +61,13 @@ public sealed class FluidNetworkException : Exception
 
     /// <summary>Short reason from the library; empty when none.</summary>
     public string Reason { get; }
+
+    internal static FluidNetworkException InvalidStdDev(string input, double found) =>
+        new(ErrorKind.InvalidStdDev, null, null, null, null, null, found, "std_dev",
+            $"std_dev of {input} must be finite and not negative");
+
+    internal static FluidNetworkException Unavailable(string output, string reason) =>
+        new(ErrorKind.UnavailableOutput, null, null, null, null, null, null, output, reason);
 
     private static string Describe(ErrorKind kind, string field, string reason) =>
         $"{kind}" + (field.Length > 0 ? $" in {field}" : string.Empty) + (reason.Length > 0 ? $": {reason}" : string.Empty);
