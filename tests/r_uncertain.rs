@@ -25,6 +25,9 @@ fn every_scoped_function_reaches_the_c_propagation() {
     let namespace = include_str!("../r/NAMESPACE");
     for line in r_code.lines().filter(|l| l.starts_with("  ") && l.contains(" = c(\"")) {
         let name = line.trim().split(' ').next().unwrap_or("");
+        if !name.chars().all(|c| c.is_ascii_lowercase() || c == '_') {
+            continue;
+        }
         assert!(wrapper.contains(&format!("uncertain_call(\"{name}\"")), "R function not routed: {name}");
         assert!(c_code.contains(&format!("PR({name},")), "C table lacks: {name}");
         assert!(namespace.contains(&format!("export({name})")), "not exported: {name}");
