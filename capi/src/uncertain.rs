@@ -80,37 +80,37 @@ fn compute<T: Float, const N: usize, const K: usize>(
     };
     let out = call(x, s, if io.corr.is_null() { None } else { Some(&r) }).map_err(to_error)?;
     let nan = T::from_f64(f64::NAN);
-    let mut d = Done {
-        value: [T::ZERO; K],
-        std_dev: [T::ZERO; K],
-        note: [0; K],
-        grad: [[nan; N]; K],
-    };
-    for (k, o) in out.iter().enumerate() {
-        match o {
-            Output::Available(p) => {
-                d.value[k] = p.value;
-                d.std_dev[k] = p.std_dev;
-                d.grad[k] = p.gradient;
-                d.note[k] = match p.warning {
-                    None => 0,
-                    Some(Warning::NearLimit { input }) => note(1, names, input),
-                    Some(_) => 1,
-                };
-            }
-            Output::Unavailable { input, .. } => {
-                d.value[k] = nan;
-                d.std_dev[k] = nan;
-                d.note[k] = note(2, names, input);
-            }
+    let r = out.map(|o| result_of(&o, names, nan));
+    Ok(Done {
+        value: r.map(|t| t.0),
+        std_dev: r.map(|t| t.1),
+        note: r.map(|t| t.2),
+        grad: r.map(|t| t.3),
+    })
+}
+
+/// Value, standard deviation, note and gradient of one output; NaN when unavailable.
+fn result_of<T: Float, const N: usize>(
+    o: &Output<Propagated<T, N>>,
+    names: &[&str],
+    nan: T,
+) -> (T, T, i32, [T; N]) {
+    match o {
+        Output::Available(p) => {
+            let n = match p.warning {
+                None => 0,
+                Some(Warning::NearLimit { input }) => note(1, names, input),
+                Some(_) => 1,
+            };
+            (p.value, p.std_dev, n, p.gradient)
         }
+        Output::Unavailable { input, .. } => (nan, nan, note(2, names, input), [nan; N]),
     }
-    Ok(d)
 }
 
 /// Runs one export. `names[0]` is `"value"`, then the input names in plain-call order.
 unsafe fn propagate<T: Float, const N: usize, const K: usize>(
-    io: Io<T>,
+    io: &Io<T>,
     names: &[&str],
     call: Call<T, N, K>,
 ) -> i32 {
@@ -132,7 +132,7 @@ unsafe fn propagate<T: Float, const N: usize, const K: usize>(
         &["out_note"],
         &["out_grad"],
     ];
-    let result = run(&nulls, &params, || compute(&io, names, call));
+    let result = run(&nulls, &params, || compute(io, names, call));
     if let Ok(d) = &result {
         // SAFETY: the caller guarantees K writable elements in `out_value`.
         if let Ok(o) = unsafe { mutable(io.out_value, K) } {
@@ -171,7 +171,7 @@ macro_rules! propagate {
         pub unsafe extern "C" fn $f64(value: *const f64, std_dev: *const f64, corr: *const f64, out_value: *mut f64, out_std_dev: *mut f64, out_note: *mut i32, out_grad: *mut f64, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
             let io = Io { value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail };
             // SAFETY: the caller upholds the contract above.
-            unsafe { propagate::<f64, $n, $k>(io, &["value", $($name),*], $call) }
+            unsafe { propagate::<f64, $n, $k>(&io, &["value", $($name),*], $call) }
         }
         #[doc = $doc]
         ///
@@ -181,7 +181,7 @@ macro_rules! propagate {
         pub unsafe extern "C" fn $f32(value: *const f32, std_dev: *const f32, corr: *const f32, out_value: *mut f32, out_std_dev: *mut f32, out_note: *mut i32, out_grad: *mut f32, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
             let io = Io { value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail };
             // SAFETY: the caller upholds the contract above.
-            unsafe { propagate::<f32, $n, $k>(io, &["value", $($name),*], $call) }
+            unsafe { propagate::<f32, $n, $k>(&io, &["value", $($name),*], $call) }
         }
     };
 }
@@ -194,7 +194,7 @@ macro_rules! one {
 #[rustfmt::skip]
 /// The exported propagation functions.
 pub mod exports {
-    use super::*;
+    use super::{Io, Output, RmFluidnetworkErrorDetail, fluid, propagate};
     propagate!("Reynolds number with propagated uncertainty.", rm_fluidnetwork_reynolds_propagate, rm_fluidnetwork_reynolds_propagate_f32, 3, 1, ["q", "diameter", "viscosity"], one!(fluid::darcy::reynolds_propagate));
     propagate!("Darcy friction factor with propagated uncertainty.", rm_fluidnetwork_darcy_friction_factor_propagate, rm_fluidnetwork_darcy_friction_factor_propagate_f32, 2, 1, ["re", "rel_roughness"], one!(fluid::darcy::darcy_friction_factor_propagate));
     propagate!("Colebrook factor and derivative with propagated uncertainty (two outputs).", rm_fluidnetwork_colebrook_friction_factor_propagate, rm_fluidnetwork_colebrook_friction_factor_propagate_f32, 2, 2, ["re", "rel_roughness"], fluid::darcy::colebrook_friction_factor_propagate);
