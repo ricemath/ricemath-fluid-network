@@ -64,6 +64,29 @@ Output:
 error: diameter: must be finite and greater than 0
 ```
 
+## Uncertain inputs
+
+A plain call takes plain numbers and does not change. A measured call passes an object that has the attributes `nominal` and `std_dev` in place of a number. Both calls use the same argument order:
+
+```python
+import pyrmathfluidnetwork as fn
+
+plain = fn.reynolds(0.05, 0.2, 1.0e-6)
+measured = fn.reynolds(0.05, diameter, 1.0e-6)  # diameter has nominal 0.2 and std_dev 0.002
+```
+
+| Plain call | Measured call |
+|---|---|
+| `fn.reynolds(0.05, 0.2, 1.0e-6)` returns a `float`. | `fn.reynolds(0.05, diameter, 1.0e-6)` returns a value of the class of `diameter`. |
+
+- **Order:** a measured input stands at the place of its plain number.
+- **Units:** `std_dev` uses the unit of its input. For a temperature, it is a temperature difference.
+- **Exact inputs:** a `std_dev` of 0, or a plain number, is an exact input.
+- **Shared inputs:** one object used in two calls keeps its correlation, so the difference of two results has the std_dev of the combined derivative.
+- **Warnings:** near a corner or an input limit, the call returns the result and issues `NearLimitWarning`. At a point where the native function gives an error, the call raises the error class of the binding with the input name. A `std_dev` that is negative, infinite or NaN raises an error that names `std_dev`.
+- **Unavailable outputs:** in a result with more than one field, an output that has no defined value is `None`, and `unavailable` gives the reason.
+- Plain calls do not import any uncertainty package.
+
 ## Functions
 
 Each function has an `_f32` form (for example `reynolds_f32`). It takes the same arguments and uses single precision. A function without the suffix uses double precision. Both forms return Python `float` values. Click a name to go to its section.

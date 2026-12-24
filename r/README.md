@@ -66,6 +66,27 @@ result$field  # "diameter"
 - A tank curve has the columns `level` (m) and `volume` (m^3).
 - `law` is `"hazen_williams"`, `"darcy_weisbach"` or `"manning"`.
 
+## Uncertain inputs
+
+A plain call takes plain numbers and does not change. A measured call passes an object of the class `uncertain` (or a class with the methods `nominal()` and `std_dev()`) in place of a number. Both calls use the same argument order:
+
+```r
+plain <- reynolds(0.05, 0.2, 1e-6)
+measured <- reynolds(0.05, diameter, 1e-6)  # diameter has nominal 0.2 and std_dev 0.002
+```
+
+| Plain call | Measured call |
+|---|---|
+| `reynolds(0.05, 0.2, 1e-6)` returns a number. | `reynolds(0.05, diameter, 1e-6)` returns a value of the class of `diameter`. |
+
+- **Order:** a measured input stands at the place of its plain number.
+- **Units:** `std_dev` uses the unit of its input. For a temperature, it is a temperature difference.
+- **Exact inputs:** a `std_dev` of 0, or a plain number, is an exact input.
+- **Shared inputs:** one object used in two calls keeps its correlation, so the difference of two results has the std_dev of the combined derivative.
+- **Warnings:** near a corner or an input limit, the call returns the result and signals a warning of class `near_limit`. At a point where the native function gives an error, the call stops with the error class of the binding and the input name. A `std_dev` that is negative, infinite or NaN stops with an error that names `std_dev`.
+- **Unavailable outputs:** in a result with more than one field, an output that has no defined value is `NA`, and `unavailable()` gives the reason.
+- Plain calls do not load any uncertainty package.
+
 ## Functions
 
 ### hazen_williams_resistance
