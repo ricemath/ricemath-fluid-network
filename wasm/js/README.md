@@ -974,6 +974,50 @@ console.log(m.f64.workLen(3, 4));
 - **Example:** none yet. This function needs lists that the caller builds.
 - **Method:** The LDL^T factorisation.
 
+## Measured inputs
+
+A plain call and a call with measured inputs sit side by side below. Both give the same `value`, bit for bit.
+Plain calls do not change: a plain number gives a plain result, with the same errors and the same type.
+
+```js
+import { load } from '@ricemath/fluid-network';
+
+const m = await load();
+
+// Plain call: a number.
+console.log(m.f64.reynolds(0.1, 0.2, 1e-6));
+// Output: 636619.7723675814
+
+// Measured call: { value, stdDev } in the unit of the value. A plain number is an exact input.
+const r = m.f64.reynolds({ value: 0.1, stdDev: 0.002 }, { value: 0.2, stdDev: 0.001 }, 1e-6);
+console.log(r.value, r.stdDev, r.gradient);
+// Output: 636619.7723675814 13124.252824141047 [ 6366197.7236758135, -3183098.8618379068, -636619772367.5814 ]
+```
+
+- The inputs are independent. `stdDev` is the square root of the sum of the squared, gradient-weighted deviations.
+- Give the arguments in the same order as the plain call. Mix plain numbers and `{ value, stdDev }` as you need.
+- A function with one result returns `{ value, stdDev, gradient, warnings, unavailable }`.
+  A function with several results returns one `{ value, stdDev, gradient }` for each name (for example `flow` and `slope`),
+  and `warnings` and `unavailable` for the call. `gradient` lists the partial derivatives in input order.
+- `warnings` has `near_limit: <input>` when two standard deviations leave the range of an input or reach a corner.
+  The same text goes to `console.warn`.
+- A result that has no correct deviation is `null`, and `unavailable` gives the reason. If no result remains, the call throws.
+- An invalid `stdDev` (negative, infinite or NaN) throws `FluidNetworkError` with `input` equal to `std_dev`.
+- An uncertain object of another library is refused, because its correlations would be lost. Pass `{ value, stdDev }`.
+
+Inputs that depend on each other need the correlation `r[i][j]`. Use the gradient `g` and the deviations `u`:
+the variance is the sum over `i` and `j` of `g[i] * g[j] * u[i] * u[j] * r[i][j]`.
+
+```js
+const g = r.gradient;
+const u = [0.002, 0.001, 0];
+const rho = [[1, 0.5, 0], [0.5, 1, 0], [0, 0, 1]];
+let variance = 0;
+g.forEach((gi, i) => g.forEach((gj, j) => { variance += gi * gj * u[i] * u[j] * rho[i][j]; }));
+console.log(Math.sqrt(variance));
+// Output: 11476.826161227638
+```
+
 ## Errors
 
 A failed call throws `FluidNetworkError`. It extends `Error` and has these members:

@@ -144,6 +144,31 @@ try {
 }
 ```
 
+## Measured inputs
+
+The module has two more calls: `rm_fluidnetwork_wasm_propagate` and `rm_fluidnetwork_wasm_propagate_f32`. They take the
+number of a function of the table above, call the uncertainty calculation of the core and leave the plain calls as they are.
+The input slots are the `N` values, then the `N` standard deviations, in plain order. For each result the output slots are:
+value, standard deviation, note (0 none, 1 near limit, 2 unavailable), the one-based number of the input in the note, the byte
+count of the reason, the reason bytes, then `N` gradient entries. The calls work for the 20 functions with a core uncertainty
+form: `emitter_flow`, `pressure_demand`, `reynolds`, the friction factors, the loss functions, the Hazen-Williams
+resistance, `pump_curve_one_point` and the quality functions. Other numbers give status 100.
+
+The wrapper uses them when an argument of such a member is not a number. The numeric path runs first and has no extra cost.
+
+```js
+import { readFile } from 'node:fs/promises';
+import { load } from './wasm/js/fluid-network.js';
+
+const m = await load(await readFile('ricemath_fluid_network_wasm.wasm'));
+// Plain call, then the same call with measured inputs. Plain calls do not change. The inputs are independent.
+console.log(m.f64.reynolds(0.1, 0.2, 0.000001));
+console.log(m.f64.reynolds({ value: 0.1, stdDev: 0.002 }, 0.2, 0.000001).gradient);
+```
+
+For dependent inputs, use the gradient `g` and the deviations `u`: the variance is the sum over `i` and `j` of
+`g[i] g[j] u[i] u[j] r[i][j]`. `wasm/tests/uncertain.mjs` checks the calls against `tests/data/uncertain_reference.tsv`.
+
 ## Tests and proof of equal bits
 
 Given Node and the wasm32-unknown-unknown target, `tools/gate.sh` builds the release
