@@ -48,7 +48,7 @@ static int u_table(HMODULE dll, const char *path) {
     char line[1024]; size_t rows = 0;
     while (fgets(line, sizeof line, f) != NULL) {
         if (line[0] == '#' || line[0] == '\n') { continue; }
-        char *name = strtok(line, "\t"); char *out = strtok(NULL, "\t"); char *xs = strtok(NULL, "\t"); char *ds = strtok(NULL, "\t\n");
+        const char *name = strtok(line, "\t"); const char *out = strtok(NULL, "\t"); const char *xs = strtok(NULL, "\t"); const char *ds = strtok(NULL, "\t\n");
         double x[4] = {0}; double g[4] = {0};
         if (name == NULL || out == NULL || xs == NULL || ds == NULL) { check(0); continue; }
         size_t n = parse_list(xs, x, 4); check(n >= 3 && parse_list(ds, g, 4) == n);
