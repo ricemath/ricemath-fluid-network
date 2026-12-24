@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Offline tests of uncertain inputs; scenarios are in tests/features/fluidnetwork_python.feature."""
 
+import importlib
 import math
 import sys
 import warnings
@@ -10,8 +11,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-import pyrmathfluidnetwork as fn
-from pyrmathfluidnetwork import _uncertain
+fn = importlib.import_module("pyrmathfluidnetwork")
+_uncertain = importlib.import_module("pyrmathfluidnetwork._uncertain")
 
 
 class Num:
