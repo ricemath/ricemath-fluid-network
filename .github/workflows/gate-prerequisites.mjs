@@ -382,22 +382,23 @@ function checkReleaseWorkflow(source) {
 }
 
 const releaseWorkflow = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
-const tokenEnv = '        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n';
-
-test('Given the release workflow, when inspected, then it publishes only from a tag with the organisation token', () => {
+test('Given the release workflow, when inspected, then it publishes only from a tag with trusted publishing', () => {
   checkReleaseWorkflow(releaseWorkflow);
 });
 
 for (const [label, mutate] of [
-  ['job level', (source) => source.replace(tokenEnv, '').replace(
-    '  publish-crate:\n',
-    '  publish-crate:\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n',
+  ['a stored secret', (source) => `${source}      - run: echo "${'$'}{{ secrets.CARGO_REGISTRY_TOKEN }}"\n`],
+  ['id-token in the check job', (source) => source.replace(
+    '  check:\n    runs-on: ubuntu-24.04\n',
+    '  check:\n    runs-on: ubuntu-24.04\n    permissions:\n      id-token: write\n',
   )],
-  ['a second step', (source) => `${source}      - run: echo extra\n${tokenEnv}`],
-  ['another step instead of publish', (source) =>
-    `${source.replace(tokenEnv, '')}      - run: echo extra\n${tokenEnv}`],
+  ['no environment', (source) => source.replace('    environment: crates-io\n', '')],
+  ['the full gate in the check job', (source) => source.replace(
+    '      - run: cargo fetch --locked\n',
+    '      - run: nice -n 10 tools/gate.sh\n      - run: cargo fetch --locked\n',
+  )],
 ]) {
-  test(`Given the release token at ${label}, when inspected, then the workflow fails the check`, () => {
+  test(`Given the release workflow with ${label}, when inspected, then the workflow fails the check`, () => {
     const changed = mutate(releaseWorkflow);
     assert.notEqual(changed, releaseWorkflow);
     assert.throws(() => checkReleaseWorkflow(changed), assert.AssertionError);

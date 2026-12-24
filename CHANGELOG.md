@@ -13,7 +13,7 @@ This file lists what is new for a user of `ricemath-fluid-network`. The newest r
 
 - A test pins the plain public calls (signatures, C header functions and result bits), and [docs/uncertainty-scope.md](docs/uncertainty-scope.md) lists which functions can take uncertain numbers, with their seams. No library code changes.
 
-- Go package in `go/`. It has no release yet, so `go get` does not work. Build it from a checkout, as [docs/go.md](docs/go.md) shows.
+- Go package in `go/`, released as v0.1.2. Install it with `go get ricemath.com/fluid-network@v0.1.2`, or build it from a checkout, as [docs/go.md](docs/go.md) shows.
 - C library with 71 functions, a header, error codes and error details. See [docs/c-api.md](docs/c-api.md). It has no package registry. Build it from a checkout.
 - Perl, MATLAB and Octave, and Excel pages and code in this repository. They have no package registry. Build them from a checkout.
 - Plain-language function pages in `docs/pages/`.
