@@ -6,7 +6,7 @@ This library calculates how water moves in a network of pipes. Think of the wate
 
 ## Install
 
-The Go package `fluidnetwork` is not released yet, so `go get` does not work. Build it from a checkout of the repository:
+Install the Go package `fluidnetwork` with `go get ricemath.com/fluid-network@v0.1.2`. To build it from a checkout of the repository instead:
 
 ```text
 git clone https://github.com/ricemath/ricemath-fluid-network
@@ -1264,7 +1264,7 @@ Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_l
 
 The newest entry is first. Only changes that a Go user can see are listed.
 
-- **Unreleased:** The Go package is in the `go/` folder of the repository. It has no release yet, so `go get` does not work. Build it from a checkout, as the Install section shows.
+- **Go module v0.1.2:** Install it with `go get ricemath.com/fluid-network@v0.1.2`. You can also build it from a checkout of the `go/` folder, as the Install section shows.
 - **Rust 0.1.1 (2026-12-08):** The Go package ports the functions of this Rust release.
 
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md).
