@@ -108,12 +108,12 @@ static void replay(const char *path)
         return;
     }
     while (fgets(line, sizeof line, f) != NULL) {
-        double x[8] = {0};
-        double want[8] = {0};
         char *tab1 = line[0] == '#' ? NULL : strchr(line, '\t');
         char *tab2 = tab1 ? strchr(tab1 + 1, '\t') : NULL;
         char *tab3 = tab2 ? strchr(tab2 + 1, '\t') : NULL;
         if (tab3 != NULL) {
+            double x[8] = {0};
+            double want[8] = {0};
             *tab1 = '\0';
             *tab2 = '\0';
             *tab3 = '\0';
