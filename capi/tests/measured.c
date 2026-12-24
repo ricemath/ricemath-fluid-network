@@ -123,7 +123,6 @@ static int replay_row(const char *name, int k, const double *x, int n, const dou
     rm_fluid_network_result2_f32 outf;
     int32_t st = -1;
     int32_t sp = -1;
-    int kk;
     if (k < 0 || k > 1 || n > 5 || n < 3) {
         return 0;
     }
