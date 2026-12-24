@@ -56,7 +56,7 @@ test_that("plain calls keep type, value and errors", {
 test_that("reference cases follow the full gradient", {
   seen <- 0L
   for (row in reference_rows()) {
-    if (!(row$name %in% names(PROPAGATED_NAMES)) || row$name != "hazen_williams_resistance") next
+    if (row$name != "hazen_williams_resistance") next
     f <- get(row$name)
     plain <- f(row$inputs[1], row$inputs[2], row$inputs[3])
     args <- list(measured(row$inputs[1], 0.01 * abs(row$inputs[1])), row$inputs[2],
@@ -69,7 +69,6 @@ test_that("reference cases follow the full gradient", {
   }
   expect_gt(seen, 0L)
 })
-PROPAGATED_NAMES <- c(hazen_williams_resistance = 1L)
 
 test_that("an all-exact input gives zero deviation and the plain nominal", {
   result <- reynolds(measured(0.1, 0), 0.2, 1e-6)

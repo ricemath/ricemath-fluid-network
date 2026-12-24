@@ -107,8 +107,9 @@ uncertain_call <- function(name, args) {
     }
     result <- raw$value[o]
     for (i in seq_len(n)) {
-      if (is_uncertain(args[[i]]) && sds[i] != 0) {
-        result <- result + raw$grad[(o - 1L) * n + i] * (args[[i]] - nominals[i])
+      g <- raw$grad[(o - 1L) * n + i]
+      if (is_uncertain(args[[i]]) && is.finite(g)) {
+        result <- result + g * (args[[i]] - nominals[i])
       }
     }
     fields[[o]] <- result
