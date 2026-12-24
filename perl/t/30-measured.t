@@ -135,5 +135,28 @@ ok( $checked >= 40, "reference rows checked: $checked" );
     ok( defined $r->[0] && !defined $r->[1], 'only the slope is unavailable' );
     like( $why->{1}, qr/unavailable[ ][(]pressure[)]/msx, 'unavailable reason names the input' );
 }
+
+# Scenario: Perl usage page.
+# Given docs/perl.md, when the measured section is read, then the plain call comes first and the later text states the rules.
+{
+    open my $fh, '<', "$FindBin::Bin/../../docs/perl.md" or croak "perl.md: $!";
+    local $/ = undef;
+    my $page = <$fh>;
+    close $fh or croak "perl.md: $!";
+    my ($section) = $page =~ m{^\#\#[ ]Measured[ ]inputs\n(.*?)^\#\#[ ]Functions}msx;
+    ok( defined $section, 'measured inputs section exists' );
+    like( $section, qr{\A\s*Start[ ]with[ ]the[ ]plain[ ]call}msx, 'plain call first' );
+    my $first = index $section, 'reynolds( 0.1, 0.2, 1e-6 )';
+    ok( $first >= 0 && $first < index( $section, 'std_dev' ),
+        'no uncertainty terms before the plain call'
+    );
+    like( $section, qr/plain[ ]call[ ]does[ ]not[ ]change/msx, 'plain calls unchanged' );
+    like( $section, qr/independent[ ]of[ ]each[ ]other/msx,    'independence stated' );
+    like(
+        $section,
+        qr/correlated[ ]%[.]6f.*?gradient|gradient.*?correlated/msx,
+        'correlated example uses the gradient'
+    );
+}
 done_testing;
 1;
