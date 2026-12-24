@@ -95,6 +95,8 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **Result:** The resistance `r`, so that the loss is `r` times the flow to a power.
 
+**Uncertain form:** `hazen_williams_resistance_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `length`, `diameter` or `c` within 2 standard deviations of 0. Corners (a warning, and the larger +/- is given): none. Jumps (an output is unavailable): none. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+
 **It fails when:** `length`, `diameter` or `c` is not finite or is not more than 0. It also fails when the result is too large for the number type (this can happen in `f32` for a very small pipe).
 
 **Method:** One formula with the Hazen-Williams constant and the pipe size.
@@ -115,6 +117,8 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **Result:** A pair `[h, dh/dq]`: the head loss in m (it has the sign of the flow) and its slope (never below 0).
 
+**Uncertain form:** `hazen_williams_loss_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `length`, `diameter` or `c` within 2 standard deviations of 0. Corners (a warning, and the larger +/- is given): `q` near 0. Jumps (an output is unavailable): the slope output when `q` is within 2 standard deviations of 0; the loss is still given. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+
 **It fails when:** `q` is not finite. It also fails when `length`, `diameter` or `c` is not finite or is not more than 0, or when a result is not finite in the number type.
 
 **Method:** The Hazen-Williams power law of the flow, with its exact slope.
@@ -133,6 +137,8 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 - `viscosity`: kinematic viscosity of the water in m^2/s. Finite and more than 0. Do not give dynamic viscosity.
 
 **Result:** The Reynolds number, no unit.
+
+**Uncertain form:** `reynolds_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `diameter` or `viscosity` within 2 standard deviations of 0. Corners (a warning, and the larger +/- is given): `q` near 0 (the absolute value). Jumps (an output is unavailable): none. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
 
 **It fails when:** `q` is not finite. It also fails when `diameter` or `viscosity` is not finite or is not more than 0, or when the result is not finite.
 
@@ -153,6 +159,8 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 - `rel_roughness`: wall roughness divided by diameter, no unit. Finite and 0 or more. Do not give the roughness in m.
 
 **Result:** The Darcy friction factor, no unit.
+
+**Uncertain form:** `darcy_friction_factor_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `re` or the relative roughness within 2 standard deviations of the edge of its range. Corners (a warning, and the larger +/- is given): `re` near 2000 and near 4000, where the formula changes. Jumps (an output is unavailable): none. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
 
 **It fails when:** `re` is not finite or is not more than 0. It also fails when `rel_roughness` is not finite or is below 0, or when the result is not finite.
 
@@ -175,6 +183,8 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **Result:** A pair `[h, dh/dq]`: the head loss in m and its slope.
 
+**Uncertain form:** `darcy_weisbach_loss_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `length`, `diameter`, `viscosity` or `roughness` within 2 standard deviations of the edge of its range. Corners (a warning, and the larger +/- is given): the Reynolds number near 2000 and near 4000. Jumps (an output is unavailable): none. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+
 **It fails when:** `q` is not finite. It also fails when `length`, `diameter` or `viscosity` is not finite or is not more than 0, when `roughness` is not finite or is below 0, or when a result is not finite.
 
 **Method:** The Darcy-Weisbach formula with the friction factor of `darcy_friction_factor`.
@@ -195,6 +205,8 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **Result:** A pair `[h, dh/dq]`: the head loss in m and its slope.
 
+**Uncertain form:** `manning_loss_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `length`, `diameter` or `n` within 2 standard deviations of 0. Corners (a warning, and the larger +/- is given): `q` near 0. Jumps (an output is unavailable): the slope output when `q` is within 2 standard deviations of 0. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+
 **It fails when:** `q` is not finite. It also fails when `length`, `diameter` or `n` is not finite or is not more than 0, or when a result is not finite.
 
 **Method:** The Manning formula for a pipe that is full.
@@ -214,6 +226,8 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **Result:** A pair `[h, dh/dq]`: the head loss in m and its slope.
 
+**Uncertain form:** `minor_loss_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `diameter` or `k` within 2 standard deviations of 0. Corners (a warning, and the larger +/- is given): `q` near 0. Jumps (an output is unavailable): none. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+
 **It fails when:** `q` is not finite. It also fails when `diameter` is not finite or is not more than 0, when `k` is not finite or is below 0, or when a result is not finite.
 
 **Method:** The loss is `k` times the velocity head of the flow.
@@ -232,6 +246,8 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 - `q`: flow in m^3/s. Finite.
 
 **Result:** A pair `[h, dh/dq]`: the head loss in m and its slope.
+
+**Uncertain form:** none. This function takes plain numbers only.
 
 **It fails when:** The viscosity of the law is not finite or is not more than 0. It also fails when the pipe data are out of range, when `q` is not finite, or when a result is not finite.
 
@@ -257,6 +273,8 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 
 **Result:** The curve `[h0, r, c]`: the head at no flow in m, a drop factor and an exponent (always 2).
 
+**Uncertain form:** `pump_curve_one_point_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `flow` or `head` within 2 standard deviations of 0. Corners (a warning, and the larger +/- is given): none. Jumps (an output is unavailable): none. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+
 **It fails when:** `flow` or `head` is not finite or is not more than 0. It also fails when a result is not finite.
 
 **Method:** The head at no flow is 4/3 of the design head. The head falls to 0 at twice the design flow.
@@ -273,6 +291,8 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 - `points`: three pairs `[flow, head]`. Flow in m^3/s and head in m. All values are finite. The first flow is 0. The flows rise (0 < q1 < q2). The heads fall (h0 > h1 > h2 >= 0).
 
 **Result:** The curve `[h0, r, c]`: the head at no flow in m, a drop factor and an exponent.
+
+**Uncertain form:** none. This function takes plain numbers only.
 
 **It fails when:** A value is not finite, the first flow is not 0, the flows do not rise, or the heads do not fall. It also fails when `r` or `c` is not finite.
 
@@ -292,6 +312,8 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 - `q`: flow in m^3/s. Finite and 0 or more.
 
 **Result:** A pair `[h, dh/dq]`: the head gain in m and its slope (never above 0).
+
+**Uncertain form:** the Rust library has no `_u` form of `pump_gain` in this release. It takes plain numbers only. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
 
 **It fails when:** `curve`, `speed` or `q` is out of range. It also fails when a result is not finite (the slope at no flow when `c` is below 1).
 
@@ -316,6 +338,8 @@ Demand is the water that leaves the network at a node. These functions find the 
 
 **Result:** A pair `[q, dq/dp]`: the flow in m^3/s and its slope. A pressure of 0 or less gives 0 and 0.
 
+**Uncertain form:** `emitter_flow_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `coefficient` or `exponent` within 2 standard deviations of the edge of its range. Corners (a warning, and the larger +/- is given): `pressure` near 0. Jumps (an output is unavailable): the slope output near zero pressure; the flow is still given. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+
 **It fails when:** `coefficient` is not finite or is below 0. It also fails when `exponent` is not finite or is not more than 0, when `pressure` is not finite, or when a result is not finite.
 
 **Method:** A power law of the pressure head.
@@ -336,6 +360,8 @@ Demand is the water that leaves the network at a node. These functions find the 
 - `exponent`: power for the range between the two limits, no unit. Finite and more than 0.
 
 **Result:** A pair `[q, dq/dp]`: the flow in m^3/s and its slope.
+
+**Uncertain form:** `pressure_demand_u` takes one `Measured` for each input, in the same order. Limits that give a `near_limit` warning: `required`, `exponent` or the gap between `p_required` and `p_min` within 2 standard deviations of the edge of its range. Corners (a warning, and the larger +/- is given): `pressure` near `p_min` and near `p_required`. Jumps (an output is unavailable): none. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
 
 **It fails when:** `required` is not finite or is below 0. It also fails when a pressure is not finite, when `p_required` is not more than `p_min`, when `exponent` is not finite or is not more than 0, or when a result is not finite.
 
@@ -358,6 +384,8 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **Result:** The area in m^2.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 **It fails when:** A field of the tank is out of range. It also fails when the area is not finite.
 
 **Method:** Pi times the diameter squared, divided by 4.
@@ -375,6 +403,8 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 - `level`: water depth above the tank bottom in m. Finite and from `min_level` to `max_level`.
 
 **Result:** The volume in m^3.
+
+**Uncertain form:** none. This function takes plain numbers only.
 
 **It fails when:** A field of the tank is out of range. It also fails when `level` is not finite or is outside the limits, or when the volume is not finite.
 
@@ -396,6 +426,8 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **Result:** The new level in m. It stays between `min_level` and `max_level`.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 **It fails when:** A field of the tank is out of range or `level` is out of range. It also fails when `inflow` is not finite, when `dt` is not finite or is not more than 0, or when the level is not finite.
 
 **Method:** The level changes by the inflow times `dt`, divided by the area. Then the level is cut to the limits.
@@ -414,6 +446,8 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 - `time`: the time in s. Finite and 0 or more.
 
 **Result:** The multiplier, no unit.
+
+**Uncertain form:** none. This function takes plain numbers only.
 
 **It fails when:** `factors` is empty or holds a bad value. It also fails when `step` is not finite or is not more than 0, when `time` is not finite or is below 0, or when the result is not finite.
 
@@ -439,6 +473,8 @@ These functions find the flows and heads in a whole network of pipes. You give t
 
 **Result:** The heads in m and the flows in m^3/s in your buffers, with the number of rounds and the last change.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 **It fails when:** The network, the options or the buffer sizes are not valid. It also fails when a junction has no path of open pipes to a fixed-head node, when the solve does not settle within `max_iterations`, when a result is not finite, or when `loss` fails.
 
 **Method:** The global gradient method: it guesses the flows and improves them in rounds until the change is small.
@@ -461,6 +497,8 @@ These functions find the flows and heads in a whole network of pipes. You give t
 
 **Result:** The heads, flows and tank levels for every step, in your arrays.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 **It fails when:** A tank, the network, the pattern, a step, `steps`, the options or a buffer length is not valid. It also fails when the solve of a step fails, or when a time, demand, tank head or inflow is not finite. After an error the arrays hold partial values.
 
 **Method:** For each step it sets the demands from the pattern, solves the network with `gga_solve`, and moves each tank with the rule of `tank_step`.
@@ -482,6 +520,8 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **Result:** The number of junctions, reservoirs, tanks and pipes.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 **It fails when:** A section header is bad, or a data line comes before any section. It does not check the numbers.
 
 **Method:** It scans the lines of the core sections and counts the data lines.
@@ -500,6 +540,8 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **Result:** The ids, junctions, reservoirs, tanks and pipes in your buffers, with the flow unit and the loss formula of the file. The numbers are not converted. The default flow unit is gallons per minute.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 **It fails when:** A buffer has the wrong length, or the file has a format error. After an error the buffers can hold partial values.
 
 **Method:** It reads the lines of each section in turn and fills the buffers.
@@ -516,6 +558,8 @@ These functions read a network from the text of an EPANET-style input file (an `
 - `units`: the flow unit that `inp_read` returned (for example gallons per minute or litres per second).
 
 **Result:** The factor. Multiply a file flow by it to get m^3/s.
+
+**Uncertain form:** none. This function takes plain numbers only.
 
 **It fails when:** It never fails.
 
@@ -539,6 +583,8 @@ The solve functions use buffers that you own. These two functions help you size 
 
 **Result:** The length of the work buffer, as a count of values.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 **It fails when:** It never fails. It does not check the counts.
 
 **Method:** The number of junctions squared, plus the number of junctions, plus two times the number of pipes.
@@ -559,6 +605,8 @@ The solve functions use buffers that you own. These two functions help you size 
 
 **Result:** Nothing, when all sizes are right.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 **It fails when:** `work` is shorter than `work_len`, `heads` does not have one value for each junction, or `flows` does not have one value for each pipe. It checks them in this order.
 
 **Method:** It compares the lengths of the buffers with the counts of the network.
@@ -578,6 +626,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **How it fits:** It tells which kernel [reynolds_batch](#reynolds_batch) and [minor_loss_batch](#minor_loss_batch) use.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 ### force_scalar_kernel
 
 **In plain words:** Force the scalar batch kernel for tests. It exists only with the `simd` feature. Pass `true` to force it and `false` to allow the vector kernel.
@@ -586,6 +636,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **How it fits:** Call [batch_kernel](#batch_kernel) to see which kernel is active.
 
+**Uncertain form:** none. This function takes plain numbers only.
+
 ### reynolds_batch
 
 **In plain words:** Calculate a Reynolds number for each flow, diameter and viscosity in slices. Pass a mutable slice of `Result<T, Error>`. Units and input rules follow `reynolds`.
@@ -593,6 +645,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **More detail:** Each lane (each position in the slices) is one call of `reynolds`. The output slice holds `Ok(value)` or the error of that lane, so one bad input does not stop the others. All the slices must have the length of `q`, and empty slices are valid. A slice of the wrong length gives `BatchError::Length` and leaves all outputs unchanged. At most 64 lanes use stack storage.
 
 **How it fits:** It does the work of [reynolds](#reynolds) for many pipes. [batch_kernel](#batch_kernel) names the code that runs it.
+
+**Uncertain form:** none. This function takes plain numbers only.
 
 ### minor_loss_batch
 
@@ -603,6 +657,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **How it fits:** It does the work of [minor_loss](#minor_loss) for many fittings. [batch_kernel](#batch_kernel) names the code that runs it.
 
 Both batch functions are in the Rust library only. All slices must have the same length; empty slices are valid. Each output has the exact scalar value or error. A `BatchError::Length` leaves all output entries unchanged.
+
+**Uncertain form:** none. This function takes plain numbers only.
 
 ## Numbers with an uncertainty
 
@@ -626,5 +682,7 @@ The ending `_propagate` is the lower form. It takes arrays of values and standar
 **Jumps:** Near zero pressure, the slope of `emitter_flow` jumps, so that output is unavailable with a reason; the flow is still given. A function with one output gives an error when that output is unavailable.
 
 In Java the same method name takes one `Measured` for each input and gives an `Uncertain`; see `java/README.md`.
+
+The guide [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md) has a worked example, the warnings, the unavailable outputs and the linked inputs.
 
 The full table of limits and seams is in `docs/uncertainty-scope.md`.
