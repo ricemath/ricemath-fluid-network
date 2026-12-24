@@ -1,0 +1,108 @@
+//! Measured convenience exports: one `_u` and one `_f32_u` call for each in-scope function.
+//!
+//! Each call takes the plain arguments in plain order, each real input as a measured pair
+//! (`value`, `std_dev`), and writes one measured output (or one per field of a result
+//! structure) with a note. The call builds on the correlated propagation code of
+//! `uncertain.rs` with independent inputs. The output changes only when the return is 0.
+use super::uncertain::{Call, Io, compute};
+use super::{Float, RmFluidnetworkErrorDetail, finish, run};
+use core::ptr::{null, null_mut};
+use ricemath_fluid_network::{self as fluid, Output};
+
+/// A measured real input: value then standard deviation.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Measured<T> {
+    value: T,
+    std_dev: T,
+}
+
+/// A measured output: value, standard deviation, then note.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MeasuredOut<T> {
+    value: T,
+    std_dev: T,
+    note: i32,
+}
+
+/// A result structure: one measured output for each field, in plain output order.
+#[repr(C)]
+pub struct Res<T, const K: usize> {
+    items: [MeasuredOut<T>; K],
+}
+
+/// Runs one measured call.
+unsafe fn measure<T: Float, const N: usize, const K: usize>(
+    x: [T; N],
+    s: [T; N],
+    names: &[&str],
+    call: Call<T, N, K>,
+    out: *mut Res<T, K>,
+    detail: *mut RmFluidnetworkErrorDetail,
+) -> i32 {
+    let io = Io {
+        value: x.as_ptr(),
+        std_dev: s.as_ptr(),
+        corr: null(),
+        out_value: null_mut(),
+        out_std_dev: null_mut(),
+        out_note: null_mut(),
+        out_grad: null_mut(),
+        detail,
+    };
+    let nulls = [("out", out.is_null())];
+    let params: [&[&str]; 7] = core::array::from_fn(|i| {
+        if i == N {
+            &["out"][..]
+        } else {
+            names.get(i + 1).map_or(&[][..], core::slice::from_ref)
+        }
+    });
+    let result = run(&nulls, &params, || compute(&io, names, call));
+    if let Ok(d) = &result {
+        let items = core::array::from_fn(|k| MeasuredOut {
+            value: d.value[k],
+            std_dev: d.std_dev[k],
+            note: d.note[k],
+        });
+        // SAFETY: the caller guarantees aligned writable storage for one result; null was checked.
+        unsafe { out.write(Res { items }) };
+    }
+    // SAFETY: the caller provides optional writable detail storage.
+    unsafe { finish(result.map(|_| ()), detail) }
+}
+
+macro_rules! measured {
+    ($doc:literal, $f64:ident, $f32:ident, $n:literal, $k:literal, [$($a:ident),*], $call:expr) => {
+        #[doc = $doc]
+        ///
+        /// # Safety
+        /// `out` is null or points to writable storage for one result; `detail` is null or
+        /// writable. The output changes only on success.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $f64($($a: Measured<f64>,)* out: *mut Res<f64, $k>, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
+            // SAFETY: the caller upholds the contract above.
+            unsafe { measure::<f64, $n, $k>([$($a.value),*], [$($a.std_dev),*], &["value", $(stringify!($a)),*], $call, out, detail) }
+        }
+        #[doc = $doc]
+        ///
+        /// # Safety
+        /// As the `f64` form, with `float` elements.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $f32($($a: Measured<f32>,)* out: *mut Res<f32, $k>, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
+            // SAFETY: the caller upholds the contract above.
+            unsafe { measure::<f32, $n, $k>([$($a.value),*], [$($a.std_dev),*], &["value", $(stringify!($a)),*], $call, out, detail) }
+        }
+    };
+}
+macro_rules! one {
+    ($f:path) => {
+        |x, s, c| $f(x, s, c).map(|p| [Output::Available(p)])
+    };
+}
+
+#[rustfmt::skip]
+/// The exported measured calls.
+pub mod exports {
+    use super::{Measured, Res, Output, RmFluidnetworkErrorDetail, fluid, measure};

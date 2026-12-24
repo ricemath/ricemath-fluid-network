@@ -9,23 +9,23 @@ use super::{
 use fluid::{Output, Propagated, UncertainError, Warning};
 
 /// Pointers of one export.
-struct Io<T> {
-    value: *const T,
-    std_dev: *const T,
-    corr: *const T,
-    out_value: *mut T,
-    out_std_dev: *mut T,
-    out_note: *mut i32,
-    out_grad: *mut T,
-    detail: *mut RmFluidnetworkErrorDetail,
+pub(crate) struct Io<T> {
+    pub(crate) value: *const T,
+    pub(crate) std_dev: *const T,
+    pub(crate) corr: *const T,
+    pub(crate) out_value: *mut T,
+    pub(crate) out_std_dev: *mut T,
+    pub(crate) out_note: *mut i32,
+    pub(crate) out_grad: *mut T,
+    pub(crate) detail: *mut RmFluidnetworkErrorDetail,
 }
 
 /// The complete result, held until every check has passed.
-struct Done<T, const N: usize, const K: usize> {
-    value: [T; K],
-    std_dev: [T; K],
-    note: [i32; K],
-    grad: [[T; N]; K],
+pub(crate) struct Done<T, const N: usize, const K: usize> {
+    pub(crate) value: [T; K],
+    pub(crate) std_dev: [T; K],
+    pub(crate) note: [i32; K],
+    pub(crate) grad: [[T; N]; K],
 }
 
 fn to_error(e: UncertainError) -> Error {
@@ -52,14 +52,14 @@ fn note(kind: i32, names: &[&str], input: &str) -> i32 {
         .map_or(kind, |p| p + kind)
 }
 
-type Call<T, const N: usize, const K: usize> =
+pub(crate) type Call<T, const N: usize, const K: usize> =
     fn(
         [T; N],
         [T; N],
         Option<&[[T; N]; N]>,
     ) -> Result<[Output<Propagated<T, N>>; K], UncertainError>;
 
-fn compute<T: Float, const N: usize, const K: usize>(
+pub(crate) fn compute<T: Float, const N: usize, const K: usize>(
     io: &Io<T>,
     names: &[&str],
     call: Call<T, N, K>,
