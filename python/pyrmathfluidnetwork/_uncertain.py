@@ -116,7 +116,8 @@ def _matrix(values: list[Dynamic], sds: list[float], suffix: str) -> Dynamic:
                 if rho != 0.0:
                     found = True
                     flat[i * count + j] = flat[j * count + i] = rho
-    return (ctype("d", suffix) * len(flat))(*flat) if found else None
+    kind: Dynamic = ctype("d", suffix)
+    return (kind * len(flat))(*flat) if found else None
 
 
 def propagate(
