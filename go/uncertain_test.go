@@ -91,7 +91,10 @@ func TestUncertainRangeBoundaries(t *testing.T) {
 // Scenario Correlated corners.
 func TestUncertainCorners(t *testing.T) {
 	s := []spec{{name: "q", x: 0, u: 1, lo: noLimit}, {name: "k", x: 2, u: 0.5, lo: 0}}
-	r, _ := makeCorr[float64](nil, 2)
+	r, cerr := makeCorr[float64](nil, 2)
+	if cerr != nil {
+		t.Fatal(cerr)
+	}
 	sides := [][]float64{{1, 2}, {3, 1}}
 	u := math.Sqrt(math.Max(variance(sides[0], s, r), variance(sides[1], s, r)))
 	step := 0.005 * u
@@ -116,7 +119,10 @@ func TestUncertainCorners(t *testing.T) {
 // Scenario Jump availability.
 func TestUncertainJumpAvailability(t *testing.T) {
 	s := []spec{{name: "q", x: 0, u: 1, lo: noLimit}}
-	r, _ := makeCorr[float64](nil, 1)
+	r, cerr := makeCorr[float64](nil, 1)
+	if cerr != nil {
+		t.Fatal(cerr)
+	}
 	jump := combine(7.0, s, r, [][]float64{{1}, {-1}}, 0.5, "q", false)
 	var ue *UnavailableError
 	if !errors.As(jump.Err, &ue) || !math.IsNaN(jump.Value) || !math.IsNaN(jump.StdDev) || jump.Available() {
@@ -131,7 +137,7 @@ func TestUncertainJumpAvailability(t *testing.T) {
 	if !errors.As(err, &ne) {
 		t.Fatalf("want NoOutputError, got %v", err)
 	}
-	if _, err := singleOutput(jump); !errors.As(err, &ne) {
+	if _, err = singleOutput(jump); !errors.As(err, &ne) {
 		t.Fatalf("single: %v", err)
 	}
 	// Near q = 0 the power law gives h with a corner and no slope output.
