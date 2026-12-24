@@ -353,25 +353,31 @@ for (const [label, mutate, exitCode, message] of [
 
 function checkReleaseWorkflow(source) {
   assert.match(source, /^name: release$/m);
-  assert.match(source, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:$/m);
-  assert.doesNotMatch(source, /pull_request|workflow_dispatch|schedule|id-token|crates-io-auth-action/);
-  assert.equal(source.match(/secrets\./g)?.length, 1);
+  assert.match(source, /^on:\n  push:\n    tags: \["v\*"\]\n  workflow_dispatch:\n/m);
+  assert.match(source, /^permissions:\n  contents: read\n/m);
+  assert.doesNotMatch(source, /secrets\./);
+  assert.equal(source.match(/CARGO_REGISTRY_TOKEN:/g)?.length, 1);
+  assert.match(source, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
   const check = source.slice(source.indexOf('\n  check:\n'), source.indexOf('\n  publish-crate:\n'));
   const publish = source.slice(source.indexOf('\n  publish-crate:\n'));
   assert.ok(check.length > 0 && publish.length > 0);
-  assert.match(publish, /^    needs: check$/m);
-  assert.match(publish, /^    environment: crates-io$/m);
-  assert.match(publish, /^    permissions:\n      contents: read$/m);
-  for (const text of ['nice -n 10 tools/gate.sh', 'test "${GITHUB_REF_NAME}" = "v${v}"',
-    'cargo publish --dry-run --locked']) {
+  assert.doesNotMatch(check, /id-token/);
+  assert.doesNotMatch(check, /tools\/gate\.sh/);
+  for (const text of ['cargo test --workspace --locked --release', 'test "${GITHUB_REF_NAME}" = "v${v}"',
+    'cargo package --locked']) {
     assert.ok(check.includes(text), text);
   }
+  assert.match(publish, /^    needs: check$/m);
+  assert.match(publish, /^    if: startsWith\(github\.ref, 'refs\/tags\/v'\)$/m);
+  assert.match(publish, /^    environment: crates-io$/m);
+  assert.match(publish, /^      id-token: write$/m);
   assert.match(publish, /id: exists/);
-  assert.match(publish, /^      - if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}$/m);
+  assert.match(publish, /id: auth/);
+  assert.match(publish, /^      - run: cargo publish --locked\n        if: steps\.exists\.outputs\.found == 'false'\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}$/m);
   const actions = source.split('\n').filter((line) => /\buses:/.test(line));
-  assert.equal(actions.length, 4);
+  assert.equal(actions.length, 5);
   for (const action of actions) {
-    assert.match(action, /uses: [a-z-]+\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
+    assert.match(action, /uses: [a-z-]+\/[a-z-]+@[a-f0-9]{40} # \S+$/);
   }
 }
 
