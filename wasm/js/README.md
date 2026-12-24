@@ -1018,6 +1018,8 @@ console.log(Math.sqrt(variance));
 // Output: 11476.826161227638
 ```
 
+The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has a worked example, warnings, unavailable outputs and linked inputs.
+
 ## Errors
 
 A failed call throws `FluidNetworkError`. It extends `Error` and has these members:

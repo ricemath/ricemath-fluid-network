@@ -87,6 +87,8 @@ measured = fn.reynolds(0.05, diameter, 1.0e-6)  # diameter has nominal 0.2 and s
 - **Unavailable outputs:** in a result with more than one field, an output that has no defined value is `None`, and `unavailable` gives the reason.
 - Plain calls do not import any uncertainty package.
 
+The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has a worked example, warnings, unavailable outputs and linked inputs.
+
 ## Functions
 
 Each function has an `_f32` form (for example `reynolds_f32`). It takes the same arguments and uses single precision. A function without the suffix uses double precision. Both forms return Python `float` values. Click a name to go to its section.

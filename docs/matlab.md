@@ -139,6 +139,8 @@ Errors and warnings:
 
 All functions of this page that take real numbers and have a core uncertainty form accept measured inputs: `emitter_flow`, `pressure_demand`, `reynolds`, `darcy_friction_factor`, `colebrook_friction_factor`, `churchill_friction_factor`, `haaland_friction_factor`, `darcy_weisbach_loss`, `darcy_weisbach_loss_cw`, `hazen_williams_resistance`, `hazen_williams_loss`, `hazen_williams_loss_rhw`, `manning_loss`, `minor_loss`, `pump_curve_one_point`, `bulk_decay`, `wall_rate_first_order`, `pipe_travel_time`, `pipe_step_outlet_lag` and `tank_cmix_step`. `matlab/tests/test_measured.m` checks them against `tests/data/uncertain_reference.tsv`.
 
+The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has a worked example, warnings, unavailable outputs and linked inputs.
+
 ## Functions
 
 Every function is in the `ricemath.fluidnetwork` namespace. Click a name to go to its section. All values use SI units. Pressure is a head in m of water. The results describe how water moves. They do not say that a network is good enough.

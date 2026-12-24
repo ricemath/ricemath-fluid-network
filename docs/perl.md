@@ -159,6 +159,8 @@ Errors and warnings:
 
 All functions of this page that take real numbers and have a core uncertainty form accept measured inputs: `emitter_flow`, `pressure_demand`, `reynolds`, `darcy_friction_factor`, `colebrook_friction_factor`, `churchill_friction_factor`, `haaland_friction_factor`, `darcy_weisbach_loss`, `darcy_weisbach_loss_cw`, `hazen_williams_resistance`, `hazen_williams_loss`, `hazen_williams_loss_rhw`, `manning_loss`, `minor_loss` and `pump_curve_one_point`, each also in the `_f32` form. `perl/t/30-measured.t` checks them against `tests/data/uncertain_reference.tsv`.
 
+The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has a worked example, warnings, unavailable outputs and linked inputs.
+
 ## Functions
 
 Each name has a `_f32` form for single precision (the inputs are rounded to `float32`). Arguments are positional. The units are SI: lengths and heads in m, flows in m^3/s and times in s. Numeric lists, pairs and triples are array refs. Records are hash refs with the field names below.
