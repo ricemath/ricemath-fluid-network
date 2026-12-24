@@ -72,6 +72,9 @@ uncertain_call <- function(name, args) {
                         "ricemath_type_error", field = parameters[i]))
     }
   }
+  if (!any(vapply(args, is_uncertain, logical(1)))) {
+    return(do.call(name, lapply(args, num)))
+  }
   n <- length(args)
   nominals <- double(n)
   sds <- double(n)
