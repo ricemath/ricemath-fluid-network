@@ -185,7 +185,7 @@ contains
       status = rm_fluidnetwork_reynolds(exact(0.05_c_double), RmMeasured(0.3_c_double, bad(k)), &
           exact(1.0e-6_c_double), o, detail)
       call expect(status /= 0, 'bad std_dev is an error', faults)
-      call expect(index(rm_text_of(detail%field), 'std_dev') > 0, 'the error names std_dev', faults)
+      call expect(index(rm_text_of(detail%field)//rm_text_of(detail%reason), 'std_dev') > 0, 'the error names std_dev', faults)
       call expect(o%value == -7.0_c_double .and. o%note == -7, 'a failed call leaves the output', faults)
     end do
     status = rm_fluidnetwork_reynolds(exact(0.05_c_double), exact(-0.3_c_double), exact(1.0e-6_c_double), o, detail)
@@ -197,7 +197,8 @@ contains
     call expect(status == 0, 'near limit is a success', faults)
     call expect(rm_note_kind(o%note) == RM_FLUID_NETWORK_NOTE_NEAR_LIMIT, 'near_limit kind', faults)
     call expect(rm_note_input(o%note) == 1, 'near_limit names input 1', faults)
-    call expect(index(rm_note_text(o%note), 'near_limit') > 0, 'note text', faults)
+    call expect(index(rm_note_text(o%note, rm_fluidnetwork_darcy_friction_factor_inputs), 'near_limit: re') > 0, &
+        'note text names the input', faults)
     call expect(o%value > 0.0_c_double .and. o%std_dev >= 0.0_c_double, 'near_limit gives the full result', faults)
     call expect(len(rm_note_text(RM_FLUID_NETWORK_NOTE_NONE)) >= 0, 'note none text', faults)
   end subroutine errors

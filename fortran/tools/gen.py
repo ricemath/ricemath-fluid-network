@@ -62,11 +62,16 @@ HELPERS = """contains
     position = note / 256_c_int32_t
   end function rm_note_input
 
-  !> Text of a note, for example the note of a measured output.
-  function rm_note_text(note) result(text)
+  !> Text of a note. Give the input names of the call (for example rm_fluidnetwork_reynolds_inputs) to add
+  !> the name of the input that the note names.
+  function rm_note_text(note, names) result(text)
     integer(c_int32_t), intent(in) :: note
+    character(len=*), intent(in), optional :: names(:)
     character(len=:), allocatable :: text
     text = rm_string(rm_fluid_network_note_text(note))
+    if (.not. present(names)) return
+    if (rm_note_input(note) < 1 .or. rm_note_input(note) > size(names)) return
+    text = text//': '//trim(names(rm_note_input(note)))
   end function rm_note_text
 
 end module ricemath_fluidnetwork
@@ -289,6 +294,9 @@ def render(header: str, uncertain: str) -> tuple[str, list[str], list[str]]:
     notes = re.findall(r"^#define (RM_FLUID_NETWORK_NOTE_\w+) (\d+)$", uncertain, re.MULTILINE)
     out += [f"  integer(c_int32_t), parameter :: {n} = {v}" for n, v in notes]
     plan = measured_plan(header, uncertain)
+    for name, (inputs, _, _) in plan.items():
+        quoted = ", ".join(f"'{n}'" for n in inputs)
+        out += [f"  character(len=24), parameter :: {name}_inputs({len(inputs)}) = [character(len=24) :: {quoted}]"]
     out += ["", "  interface"]
     pattern = r"(int32_t |const char \*)(rm_fluidnetwork_\w+)\((.*?)\);"
     names = []

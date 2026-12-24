@@ -356,6 +356,26 @@ module ricemath_fluidnetwork
   integer(c_int32_t), parameter :: RM_FLUID_NETWORK_NOTE_NONE = 0
   integer(c_int32_t), parameter :: RM_FLUID_NETWORK_NOTE_NEAR_LIMIT = 1
   integer(c_int32_t), parameter :: RM_FLUID_NETWORK_NOTE_UNAVAILABLE = 2
+  character(len=24), parameter :: rm_fluidnetwork_emitter_flow_inputs(3) = [character(len=24) :: 'coefficient', 'exponent', 'pressure']
+  character(len=24), parameter :: rm_fluidnetwork_pressure_demand_inputs(5) = [character(len=24) :: 'required', 'p_min', 'p_required', 'pressure', 'exponent']
+  character(len=24), parameter :: rm_fluidnetwork_reynolds_inputs(3) = [character(len=24) :: 'q', 'diameter', 'viscosity']
+  character(len=24), parameter :: rm_fluidnetwork_darcy_friction_factor_inputs(2) = [character(len=24) :: 're', 'rel_roughness']
+  character(len=24), parameter :: rm_fluidnetwork_darcy_weisbach_loss_inputs(5) = [character(len=24) :: 'q', 'length', 'diameter', 'roughness', 'viscosity']
+  character(len=24), parameter :: rm_fluidnetwork_colebrook_friction_factor_inputs(2) = [character(len=24) :: 're', 'rel_roughness']
+  character(len=24), parameter :: rm_fluidnetwork_churchill_friction_factor_inputs(2) = [character(len=24) :: 're', 'rel_roughness']
+  character(len=24), parameter :: rm_fluidnetwork_haaland_friction_factor_inputs(2) = [character(len=24) :: 're', 'rel_roughness']
+  character(len=24), parameter :: rm_fluidnetwork_hazen_williams_resistance_inputs(3) = [character(len=24) :: 'length', 'diameter', 'c']
+  character(len=24), parameter :: rm_fluidnetwork_hazen_williams_loss_inputs(4) = [character(len=24) :: 'q', 'length', 'diameter', 'c']
+  character(len=24), parameter :: rm_fluidnetwork_manning_loss_inputs(4) = [character(len=24) :: 'q', 'length', 'diameter', 'n']
+  character(len=24), parameter :: rm_fluidnetwork_minor_loss_inputs(3) = [character(len=24) :: 'q', 'diameter', 'k']
+  character(len=24), parameter :: rm_fluidnetwork_pump_curve_one_point_inputs(2) = [character(len=24) :: 'flow', 'head']
+  character(len=24), parameter :: rm_fluidnetwork_bulk_decay_inputs(3) = [character(len=24) :: 'c0', 'k', 'time']
+  character(len=24), parameter :: rm_fluidnetwork_wall_rate_first_order_inputs(3) = [character(len=24) :: 'kw', 'kf', 'radius']
+  character(len=24), parameter :: rm_fluidnetwork_pipe_travel_time_inputs(3) = [character(len=24) :: 'length', 'diameter', 'flow']
+  character(len=24), parameter :: rm_fluidnetwork_pipe_step_outlet_lag_inputs(5) = [character(len=24) :: 'c_old', 'c_new', 'k', 'travel_time', 'time']
+  character(len=24), parameter :: rm_fluidnetwork_tank_cmix_step_inputs(6) = [character(len=24) :: 'volume', 'conc', 'c_in', 'inflow', 'outflow', 'dt']
+  character(len=24), parameter :: rm_fluidnetwork_hazen_williams_loss_rhw_inputs(4) = [character(len=24) :: 'q', 'length', 'diameter', 'c']
+  character(len=24), parameter :: rm_fluidnetwork_darcy_weisbach_loss_cw_inputs(5) = [character(len=24) :: 'q', 'length', 'diameter', 'roughness', 'viscosity']
 
   interface
     function rm_fluidnetwork_emitter_flow( &
@@ -4959,11 +4979,16 @@ contains
     position = note / 256_c_int32_t
   end function rm_note_input
 
-  !> Text of a note, for example the note of a measured output.
-  function rm_note_text(note) result(text)
+  !> Text of a note. Give the input names of the call (for example rm_fluidnetwork_reynolds_inputs) to add
+  !> the name of the input that the note names.
+  function rm_note_text(note, names) result(text)
     integer(c_int32_t), intent(in) :: note
+    character(len=*), intent(in), optional :: names(:)
     character(len=:), allocatable :: text
     text = rm_string(rm_fluid_network_note_text(note))
+    if (.not. present(names)) return
+    if (rm_note_input(note) < 1 .or. rm_note_input(note) > size(names)) return
+    text = text//': '//trim(names(rm_note_input(note)))
   end function rm_note_text
 
 end module ricemath_fluidnetwork
