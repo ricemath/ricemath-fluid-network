@@ -79,10 +79,10 @@ await test("Given metadata, when registering, then the map contains exactly ever
     fs.readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as { functions: { id: string }[] };
   const source = fs.readFileSync(new URL("../src/register.ts", import.meta.url), "utf8");
-  const ids = [...source.matchAll(/^  ([A-Z_]+): functions\./gm)].map(
+  const ids = [...source.matchAll(/^  ([A-Z_]+): (?:functions|uncertain)\./gm)].map(
     (match): string => match[1] ?? "",
   );
-  assert.equal(metadata.functions.length, 38);
+  assert.equal(metadata.functions.length, 53);
   assert.deepEqual(ids.sort(), metadata.functions.map((fn): string => fn.id).sort());
 });
 await test("Given tsc, when built without wasm, then layout and resources exist", (): void => {
@@ -139,7 +139,7 @@ await test("Given Excel globals, when ready, then wasm loads before all ids are 
     await import("../src/register.ts");
     assert.equal(ids.length, 0);
     await ready();
-    assert.equal(new Set(ids).size, 38);
+    assert.equal(new Set(ids).size, 53);
   } finally {
     globalThis.fetch = original;
   }
