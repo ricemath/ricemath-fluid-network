@@ -63,9 +63,9 @@ unsafe fn measure<T: Float, const N: usize, const K: usize>(
     let result = run(&nulls, &params, || compute(&io, names, call));
     if let Ok(d) = &result {
         let items = core::array::from_fn(|k| MeasuredOut {
-            value: d.value[k],
-            std_dev: d.std_dev[k],
-            note: d.note[k],
+            value: d.value.get(k).copied().unwrap_or(T::ZERO),
+            std_dev: d.std_dev.get(k).copied().unwrap_or(T::ZERO),
+            note: d.note.get(k).copied().unwrap_or(0),
         });
         // SAFETY: the caller guarantees aligned writable storage for one result; null was checked.
         unsafe { out.write(Res { items }) };

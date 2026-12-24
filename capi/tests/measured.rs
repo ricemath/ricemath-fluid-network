@@ -12,7 +12,7 @@ fn read(path: &str) -> String {
 }
 
 fn build(source: &str, exe: &str) {
-    let release = Command::new(env!("CARGO"))
+    let Ok(release) = Command::new(env!("CARGO"))
         .args([
             "build",
             "--offline",
@@ -22,11 +22,13 @@ fn build(source: &str, exe: &str) {
         ])
         .current_dir(root())
         .output()
-        .unwrap();
+    else {
+        panic!("cargo")
+    };
     assert!(release.status.success());
     let dir = format!("{}/target/capi-measured-test", root());
-    std::fs::create_dir_all(&dir).unwrap();
-    let cc = Command::new("cc")
+    assert!(std::fs::create_dir_all(&dir).is_ok());
+    let Ok(cc) = Command::new("cc")
         .args(["-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic"])
         .arg(format!("-I{}/capi/include", root()))
         .arg(format!("{}/{source}", root()))
@@ -36,7 +38,9 @@ fn build(source: &str, exe: &str) {
         ))
         .args(["-ldl", "-lpthread", "-lm", "-o", &format!("{dir}/{exe}")])
         .output()
-        .unwrap();
+    else {
+        panic!("cc")
+    };
     assert!(
         cc.status.success(),
         "{}",
@@ -46,7 +50,9 @@ fn build(source: &str, exe: &str) {
 
 fn run(exe: &str, args: &[String]) -> (bool, String) {
     let path = format!("{}/target/capi-measured-test/{exe}", root());
-    let out = Command::new(path).args(args).output().unwrap();
+    let Ok(out) = Command::new(path).args(args).output() else {
+        panic!("run")
+    };
     (
         out.status.success(),
         String::from_utf8_lossy(&out.stdout).into_owned(),
