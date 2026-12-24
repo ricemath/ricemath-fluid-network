@@ -255,8 +255,13 @@ sub measured_call {
 }
 sub invoke {
     my ( $name, $args, $mode, $single, @values ) = @_;
+    return plain_invoke( $name, $args, $mode, $single, @values ) if !$MEASURED{$name} || !grep { ref $_ eq 'HASH' || blessed $_ } @values;
     croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
-    return measured_call( $name, $args, $mode, $single, @values ) if $MEASURED{$name} && grep { ref $_ eq 'HASH' || blessed $_ } @values;
+    return measured_call( $name, $args, $mode, $single, @values );
+}
+sub plain_invoke {
+    my ( $name, $args, $mode, $single, @values ) = @_;
+    croak "Wrong argument count for $name" if @values != split /[ ]/msx, $args;
     return pcg_call( $name, $single, @values ) if $mode eq 'pcg';
     return controls_call( $name, $args, $single, @values ) if $mode eq 'controls';
     return section_call( $name, $single, @values ) if $mode eq 'section';

@@ -2,6 +2,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use Carp                         qw(croak);
 use FindBin                      ();
 use Math::RiceMath::FluidNetwork ();
 
@@ -19,9 +20,9 @@ sub close_to {
 }
 
 sub rows {
-    open my $fh, '<', $reference or die "open: $!";
+    open my $fh, '<', $reference or croak "open: $!";
     my @lines = <$fh>;
-    close $fh or die "close: $!";
+    close $fh or croak "close: $!";
     chomp @lines;
     return map { [ split /\t/msx, $_ ] } grep { length && !/\A\#/msx } @lines;
 }
@@ -32,7 +33,11 @@ sub rows {
     my $r = $api->('reynolds')->( 0.1, 0.2, 1e-6 );
     ok( !ref $r, 'scalar function returns a number' );
     is( ref $api->('emitter_flow')->( 0.5, 0.5, 20 ), 'ARRAY', 'pair function returns an array' );
-    like( dies { $api->('reynolds')->( 0.1, 0.2 ) }, qr/Wrong[ ]argument[ ]count/msx, 'argument count error' );
+    like(
+        dies { $api->('reynolds')->( 0.1, 0.2 ) },
+        qr/Wrong[ ]argument[ ]count/msx,
+        'argument count error'
+    );
     my $e = dies { $api->('reynolds')->( 0.1, -1, 1e-6 ) };
     isa_ok( $e, 'Math::RiceMath::FluidNetwork::Error::InvalidInput' );
     is( $e->field, 'diameter', 'plain error names the input' );
@@ -43,16 +48,17 @@ sub rows {
 my $checked = 0;
 for my $row ( rows() ) {
     my ( $name, $out, $xs, $ds ) = @{$row};
-    my $f = $api->($name) or next;
-    my @x = split /,/msx, $xs;
-    my @d = split /,/msx, $ds;
-    my @u = map { $_ % 2 == 0 ? 0.01 * abs $x[$_] : 0 } 0 .. $#x;
+    my $f    = $api->($name) or next;
+    my @x    = split /,/msx, $xs;
+    my @d    = split /,/msx, $ds;
+    my @u    = map { $_ % 2 == 0 ? 0.01 * abs $x[$_]                      : 0 } 0 .. $#x;
     my @args = map { $_ % 2 == 0 ? { value => $x[$_], std_dev => $u[$_] } : $x[$_] } 0 .. $#x;
     my $want = $f->(@x);
     my $got  = $f->(@args);
     ( $got, $want ) = ( $got->[$out], $want->[$out] ) if ref $want;
     is( bits( $got->{value} ), bits($want), "$name nominal bits" );
     my $variance = 0;
+
     for my $i ( 0 .. $#x ) {
         close_to( $got->{gradient}[$i], $d[$i], 1e-9, "$name gradient $i" );
         $variance += ( $got->{gradient}[$i] * $u[$i] )**2;
@@ -64,7 +70,10 @@ ok( $checked >= 40, "reference rows checked: $checked" );
 {
     my $exact = $api->('reynolds')->( { value => 0.1, std_dev => 0 }, 0.2, 1e-6 );
     is( $exact->{std_dev}, 0, 'all-exact deviation is zero' );
-    is( bits( $exact->{value} ), bits( $api->('reynolds')->( 0.1, 0.2, 1e-6 ) ), 'exact nominal bits' );
+    is( bits( $exact->{value} ),
+        bits( $api->('reynolds')->( 0.1, 0.2, 1e-6 ) ),
+        'exact nominal bits'
+    );
     my $single = $api->('reynolds_f32')->( 1, { value => 2, std_dev => 0.1 }, 3 );
     ok( $single->{std_dev} > 0, 'f32 form accepts a measured input' );
 }
@@ -73,8 +82,8 @@ ok( $checked >= 40, "reference rows checked: $checked" );
 # Given independent deviations, when propagated, then the variance is the gradient sum and the correlated example matches.
 {
     my $r = $api->('reynolds')->(
-        { value => 0.1, std_dev => 0.002 },
-        { value => 0.2, std_dev => 0.001 },
+        { value => 0.1,  std_dev => 0.002 },
+        { value => 0.2,  std_dev => 0.001 },
         { value => 1e-6, std_dev => 1e-8 }
     );
     my @u = ( 0.002, 0.001, 1e-8 );
@@ -82,10 +91,13 @@ ok( $checked >= 40, "reference rows checked: $checked" );
     my ( $independent, $correlated ) = ( 0, 0 );
     for my $i ( 0 .. 2 ) {
         $independent += ( $r->{gradient}[$i] * $u[$i] )**2;
-        $correlated  += $r->{gradient}[$i] * $r->{gradient}[$_] * $u[$i] * $u[$_] * $c[$i][$_] for 0 .. 2;
+        $correlated  += $r->{gradient}[$i] * $r->{gradient}[$_] * $u[$i] * $u[$_] * $c[$i][$_]
+            for 0 .. 2;
     }
     close_to( $r->{std_dev}**2, $independent, 1e-12, 'independent variance' );
-    ok( $correlated != $independent && $correlated > 0, 'correlated variance differs and is positive' );
+    ok( $correlated != $independent && $correlated > 0,
+        'correlated variance differs and is positive'
+    );
 }
 
 # Scenario: Perl input errors.
@@ -111,8 +123,8 @@ ok( $checked >= 40, "reference rows checked: $checked" );
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, $_[0] };
     my ($r) = $api->('emitter_flow')->( 0.1, 0.5, { value => 0.1, std_dev => 1 } );
-    ok( defined $r->[0], 'result returned' );
-    ok( ( grep { /near_limit:[ ]pressure/msx } @warnings ), 'near_limit names the input' );
+    ok( defined $r->[0],                                  'result returned' );
+    ok( ( grep {/near_limit:[ ]pressure/msx} @warnings ), 'near_limit names the input' );
 }
 
 # Scenario: Perl corners and jumps.
