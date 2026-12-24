@@ -226,10 +226,42 @@ These functions of the C library have no Java method in this release. Each line 
 - `error_kind`: it works on a C status code; Java gives the error kind as an enum
 - `error_kind_name`: it works on a C status code; Java gives the error kind as an enum
 
+## Measured inputs
+
+A caller who knows the standard deviation of each input can pass one `Measured` for each input, in the same order as the plain call. The method has the same name. It gives an `Uncertain` with the value, the standard deviation and the gradient. The plain calls do not change: their signatures, results and errors are the same as before. The measured inputs are independent of each other. `Measured.exact(x)` is a number with no deviation.
+
+Both calls below use the same flow, diameter and viscosity. The first is the plain call. The second is the measured call.
+
+```java
+import com.ricemath.fluidnetwork.FluidNetwork;
+import com.ricemath.fluidnetwork.Measured;
+import com.ricemath.fluidnetwork.Uncertain;
+
+public final class MeasuredExample {
+    public static void main(String[] args) {
+        double plain = FluidNetwork.reynolds(0.1, 0.2, 1e-6);
+        Uncertain measured = FluidNetwork.reynolds(
+                new Measured(0.1, 0.002), new Measured(0.2, 0.001), Measured.exact(1e-6));
+        System.out.printf("plain %.6f%n", plain);
+        System.out.printf("measured %.6f std_dev %.6f%n", measured.value(), measured.stdDev());
+    }
+}
+```
+
+Output:
+
+```text
+plain 636619.772368
+measured 636619.772368 std_dev 13124.252824
+```
+
+The nominal value of the measured call has the same bits as the plain result. When the nominal value plus or minus 2 standard deviations of an input leaves its range, you get the full result and `warnings()` holds a `near_limit` warning that names the input. A point where the C function gives an error throws `FluidNetworkException` with the reason and the input or output. An output that is not available has `isAvailable()` false and a `reason()`. Every method with a core uncertainty form has this measured overload. The table of limits is in `docs/uncertainty-scope.md`.
+
 ## Release notes
 
 The newest entry is first.
 
+- Measured overloads that give an `Uncertain` result. Plain calls do not change.
 - First Java release: the pipe loss, pump, demand, tank, water quality and input text functions with flat arguments.
 
 ## Help
