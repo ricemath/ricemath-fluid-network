@@ -1089,7 +1089,40 @@ code 0 length 20
 - **Example:** none yet. This function needs lists that the caller builds.
 - **Method:** The LDL^T factorisation.
 
-## Propagation with uncertainty
+## Numbers with an uncertainty
+
+The optional header `ricemath_fluid_network_uncertain.h` includes the plain header and adds a measured form of each function that has an uncertain form in Rust. For `rm_fluidnetwork_<name>` the measured calls are `rm_fluid_network_<name>_u` and `rm_fluid_network_<name>_f32_u`. The plain header and the plain calls do not change.
+
+The measured call keeps the argument order of the plain call. Each real input becomes a measured pair, `rm_measured` (`value` then `std_dev`, `double`) or `rm_measured_f32` (`float`). A call with one output writes one `rm_measured_out` (`value`, `std_dev`, `note`). A call with two or three outputs writes a result structure, `rm_fluid_network_result2` or `rm_fluid_network_result3`, with one `rm_measured_out` for each output in plain output order (`first`, `second`, `third`); the `_f32` types hold `float`. The optional error detail stays last.
+
+| Plain call | Measured call |
+|---|---|
+| `rm_fluidnetwork_reynolds(q, diameter, viscosity, &out, &detail)` | `rm_fluid_network_reynolds_u(q, diameter, viscosity, &out, &detail)` |
+| `rm_fluidnetwork_emitter_flow(c, n, p, &out, &detail)` with `double out[2]` | `rm_fluid_network_emitter_flow_u(c, n, p, &out, &detail)` with `rm_fluid_network_result2 out` |
+
+The value of each output is the value of the plain call, bit for bit, in the same precision. A `std_dev` of 0 means an exact input; when every input is exact, every `std_dev` of the output is 0.
+
+Units: each `value` and each `std_dev` uses the unit of the plain argument, and the `std_dev` of an output uses the unit of its value. A `std_dev` is a difference, not a level, so it has no offset. For a temperature, a `std_dev` of 1 is one kelvin or one degree Celsius: use a difference in the unit of the input, never an absolute temperature.
+
+Inspect `note` after every call that returns a measured output. A call with a note still returns 0. Note 0 means nothing to report. Else the low byte is the kind (`RM_FLUID_NETWORK_NOTE_NEAR_LIMIT` 1 or `RM_FLUID_NETWORK_NOTE_UNAVAILABLE` 2) and `note / 256` is the one-based position of the input that causes it. With `near_limit` an input limit or a corner is within two standard deviations, and the value and the `std_dev` are valid. With `unavailable` the value and the `std_dev` of that one output are NaN and the other outputs are valid. `rm_fluid_network_note_text(note)` returns a static text.
+
+A negative, infinite or NaN `std_dev` returns kind `INVALID_INPUT` with the field `std_dev`. A nominal value that the plain call rejects returns the same error as the plain call. A NULL `out` returns `NULL_POINTER` with the field `out`. A jump that leaves no available output returns `NO_VALUE`. On any error the output does not change.
+
+The program `capi/examples/measured.c` calls both forms of `reynolds` and prints the results. The gate builds it and compares its output with the block below.
+
+```c
+rm_measured_out out;
+if (rm_fluid_network_reynolds_u(q, diameter, viscosity, &out, NULL) == 0) {
+    printf("%s\n", rm_fluid_network_note_text(out.note));
+}
+```
+
+<!-- expected output of capi/examples/measured.c -->
+```text
+EXAMPLE_OUTPUT
+```
+
+### The lower-level form
 
 The optional header `ricemath_fluid_network_uncertain.h` declares a `_propagate` and a `_propagate_f32` form of each function that has an uncertain form in Rust. The arguments are `const double *value` and `const double *std_dev` (the real inputs in plain-call order), an optional row-major `const double *corr` (`NULL` means independent inputs), `out_value`, `out_std_dev` and `out_note` (one element for each output), an optional row-major `out_grad` (one row for each output, one column for each input, exact inputs included) and the optional error detail. Read each `out_note` after the call: a note is not an error. A negative, infinite or NaN `std_dev` returns kind `INVALID_INPUT` with the field `std_dev`. On any error no output buffer changes.
 
