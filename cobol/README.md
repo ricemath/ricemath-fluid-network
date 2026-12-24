@@ -77,6 +77,8 @@ Side by side, the plain call and the call with uncertainty:
 
 Plain calls do not change. The program `cobol/test/uncertain.cob` shows the note handling and checks every part of this section.
 
+The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has a worked example, warnings, unavailable outputs and linked inputs.
+
 ## Functions
 
 The entries ending in `-U` exist for: `reynolds`, `darcy_friction_factor`, `colebrook_friction_factor`, `churchill_friction_factor`, `haaland_friction_factor`, `darcy_weisbach_loss`, `emitter_flow`, `pressure_demand`, `hazen_williams_resistance`, `hazen_williams_loss`, `manning_loss`, `minor_loss`, `pump_curve_one_point`, `bulk_decay`, `wall_rate_first_order`, `pipe_travel_time`, `pipe_step_outlet_lag`, `tank_cmix_step`, `hazen_williams_loss_rhw` and `darcy_weisbach_loss_cw`. The paragraph name is `RM-` plus the function name in capitals with hyphens, plus `-U`.

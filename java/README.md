@@ -257,6 +257,8 @@ measured 636619.772368 std_dev 13124.252824
 
 The nominal value of the measured call has the same bits as the plain result. When the nominal value plus or minus 2 standard deviations of an input leaves its range, you get the full result and `warnings()` holds a `near_limit` warning that names the input. A point where the C function gives an error throws `FluidNetworkException` with the reason and the input or output. An output that is not available has `isAvailable()` false and a `reason()`. Every method with a core uncertainty form has this measured overload. The table of limits is in `docs/uncertainty-scope.md`.
 
+The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has a worked example, warnings, unavailable outputs and linked inputs.
+
 ## Release notes
 
 The newest entry is first.

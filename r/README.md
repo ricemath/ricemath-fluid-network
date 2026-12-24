@@ -87,6 +87,8 @@ measured <- reynolds(0.05, diameter, 1e-6)  # diameter has nominal 0.2 and std_d
 - **Unavailable outputs:** in a result with more than one field, an output that has no defined value is `NA`, and `unavailable()` gives the reason.
 - Plain calls do not load any uncertainty package.
 
+The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has a worked example, warnings, unavailable outputs and linked inputs.
+
 ## Functions
 
 ### hazen_williams_resistance

@@ -486,6 +486,8 @@ A call that gives back status 0 can still carry a note on an output. Read the no
 
 `near_limit` means that an input is within two standard deviations of the end of its range, or that a nearby switch point of the formula can change the result. The value is still given. `unavailable` means that this output cannot be given: its `value` and `std_dev` are NaN, and the other outputs stay normal. When no output can be given, the call returns an error.
 
+The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has a worked example, warnings, unavailable outputs and linked inputs.
+
 ## Release notes
 
 The newest entry is first. Only changes that a Fortran user can see are listed.

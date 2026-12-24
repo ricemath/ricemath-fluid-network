@@ -832,6 +832,7 @@ fn given_readme_and_guides_when_following_links_then_local_targets_exist() {
         for link in text.split("](").skip(1) {
             let target = link.split_once(')').unwrap().0;
             let base = "https://github.com/ricemath/ricemath-fluid-network/blob/main/";
+            let from_root = target.starts_with(base);
             let target = target.strip_prefix(base).unwrap_or(target);
             if target.starts_with('#')
                 || target.starts_with("https://justanyone.com")
@@ -845,7 +846,12 @@ fn given_readme_and_guides_when_following_links_then_local_targets_exist() {
                 path.display()
             );
             let file = target.split('#').next().unwrap();
-            let resolved = path.parent().unwrap().join(file);
+            let dir = if from_root {
+                root
+            } else {
+                path.parent().unwrap()
+            };
+            let resolved = dir.join(file);
             assert!(resolved.exists(), "{}: {target}", path.display());
             assert!(resolved.canonicalize().unwrap().starts_with(root));
         }

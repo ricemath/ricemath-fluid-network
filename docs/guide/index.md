@@ -26,6 +26,10 @@ Choose a task below; each guide includes units, input rules, errors and measured
 
 - [Read EPANET input records and convert flow units](read-epanet-input-file.md): Count and read the supported .inp subset while preserving file units.
 
+## Know how far a result can be wrong
+
+- [Numbers with an uncertainty](numbers-with-an-uncertainty.md): Give each measured input a std_dev and get the std_dev of the result. Plain calls do not change.
+
 ## Which function do I need?
 
 | Question or synonym | Function | Guide |
