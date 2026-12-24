@@ -2441,9 +2441,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_emitter_flow_propagate
-    function rm_fluidnetwork_emitter_flow_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_emitter_flow_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_emitter_flow_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_emitter_flow_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2452,7 +2452,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_emitter_flow_f32_propagate
+    end function rm_fluidnetwork_emitter_flow_propagate_f32
     function rm_fluidnetwork_pressure_demand_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_pressure_demand_propagate')
@@ -2465,9 +2465,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_pressure_demand_propagate
-    function rm_fluidnetwork_pressure_demand_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_pressure_demand_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_pressure_demand_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_pressure_demand_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2476,7 +2476,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pressure_demand_f32_propagate
+    end function rm_fluidnetwork_pressure_demand_propagate_f32
     function rm_fluidnetwork_reynolds_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_reynolds_propagate')
@@ -2489,9 +2489,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_reynolds_propagate
-    function rm_fluidnetwork_reynolds_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_reynolds_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_reynolds_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_reynolds_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2500,7 +2500,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_reynolds_f32_propagate
+    end function rm_fluidnetwork_reynolds_propagate_f32
     function rm_fluidnetwork_darcy_friction_factor_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_darcy_friction_factor_propagate')
@@ -2513,9 +2513,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_darcy_friction_factor_propagate
-    function rm_fluidnetwork_darcy_friction_factor_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_darcy_friction_factor_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_darcy_friction_factor_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_darcy_friction_factor_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2524,7 +2524,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_friction_factor_f32_propagate
+    end function rm_fluidnetwork_darcy_friction_factor_propagate_f32
     function rm_fluidnetwork_darcy_weisbach_loss_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_propagate')
@@ -2537,9 +2537,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_darcy_weisbach_loss_propagate
-    function rm_fluidnetwork_darcy_weisbach_loss_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_darcy_weisbach_loss_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2548,7 +2548,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_weisbach_loss_f32_propagate
+    end function rm_fluidnetwork_darcy_weisbach_loss_propagate_f32
     function rm_fluidnetwork_colebrook_friction_factor_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_colebrook_friction_factor_propagate')
@@ -2561,9 +2561,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_colebrook_friction_factor_propagate
-    function rm_fluidnetwork_colebrook_friction_factor_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_colebrook_friction_factor_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_colebrook_friction_factor_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_colebrook_friction_factor_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2572,7 +2572,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_colebrook_friction_factor_f32_propagate
+    end function rm_fluidnetwork_colebrook_friction_factor_propagate_f32
     function rm_fluidnetwork_churchill_friction_factor_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_churchill_friction_factor_propagate')
@@ -2585,9 +2585,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_churchill_friction_factor_propagate
-    function rm_fluidnetwork_churchill_friction_factor_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_churchill_friction_factor_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_churchill_friction_factor_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_churchill_friction_factor_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2596,7 +2596,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_churchill_friction_factor_f32_propagate
+    end function rm_fluidnetwork_churchill_friction_factor_propagate_f32
     function rm_fluidnetwork_haaland_friction_factor_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_haaland_friction_factor_propagate')
@@ -2609,9 +2609,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_haaland_friction_factor_propagate
-    function rm_fluidnetwork_haaland_friction_factor_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_haaland_friction_factor_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_haaland_friction_factor_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_haaland_friction_factor_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2620,7 +2620,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_haaland_friction_factor_f32_propagate
+    end function rm_fluidnetwork_haaland_friction_factor_propagate_f32
     function rm_fluidnetwork_hazen_williams_resistance_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_hazen_williams_resistance_propagate')
@@ -2633,9 +2633,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_hazen_williams_resistance_propagate
-    function rm_fluidnetwork_hazen_williams_resistance_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_hazen_williams_resistance_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_hazen_williams_resistance_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_hazen_williams_resistance_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2644,7 +2644,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_resistance_f32_propagate
+    end function rm_fluidnetwork_hazen_williams_resistance_propagate_f32
     function rm_fluidnetwork_hazen_williams_loss_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_propagate')
@@ -2657,9 +2657,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_hazen_williams_loss_propagate
-    function rm_fluidnetwork_hazen_williams_loss_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_hazen_williams_loss_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2668,7 +2668,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_loss_f32_propagate
+    end function rm_fluidnetwork_hazen_williams_loss_propagate_f32
     function rm_fluidnetwork_manning_loss_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_manning_loss_propagate')
@@ -2681,9 +2681,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_manning_loss_propagate
-    function rm_fluidnetwork_manning_loss_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_manning_loss_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_manning_loss_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_manning_loss_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2692,7 +2692,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_manning_loss_f32_propagate
+    end function rm_fluidnetwork_manning_loss_propagate_f32
     function rm_fluidnetwork_minor_loss_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_minor_loss_propagate')
@@ -2705,9 +2705,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_minor_loss_propagate
-    function rm_fluidnetwork_minor_loss_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_minor_loss_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_minor_loss_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_minor_loss_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2716,7 +2716,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_minor_loss_f32_propagate
+    end function rm_fluidnetwork_minor_loss_propagate_f32
     function rm_fluidnetwork_pump_curve_one_point_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_pump_curve_one_point_propagate')
@@ -2729,9 +2729,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_pump_curve_one_point_propagate
-    function rm_fluidnetwork_pump_curve_one_point_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_pump_curve_one_point_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_pump_curve_one_point_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_pump_curve_one_point_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2740,7 +2740,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pump_curve_one_point_f32_propagate
+    end function rm_fluidnetwork_pump_curve_one_point_propagate_f32
     function rm_fluidnetwork_bulk_decay_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_bulk_decay_propagate')
@@ -2753,9 +2753,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_bulk_decay_propagate
-    function rm_fluidnetwork_bulk_decay_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_bulk_decay_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_bulk_decay_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_bulk_decay_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2764,7 +2764,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_bulk_decay_f32_propagate
+    end function rm_fluidnetwork_bulk_decay_propagate_f32
     function rm_fluidnetwork_wall_rate_first_order_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order_propagate')
@@ -2777,9 +2777,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_wall_rate_first_order_propagate
-    function rm_fluidnetwork_wall_rate_first_order_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_wall_rate_first_order_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2788,7 +2788,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_wall_rate_first_order_f32_propagate
+    end function rm_fluidnetwork_wall_rate_first_order_propagate_f32
     function rm_fluidnetwork_pipe_travel_time_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time_propagate')
@@ -2801,9 +2801,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_pipe_travel_time_propagate
-    function rm_fluidnetwork_pipe_travel_time_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_pipe_travel_time_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2812,7 +2812,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pipe_travel_time_f32_propagate
+    end function rm_fluidnetwork_pipe_travel_time_propagate_f32
     function rm_fluidnetwork_pipe_step_outlet_lag_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag_propagate')
@@ -2825,9 +2825,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_pipe_step_outlet_lag_propagate
-    function rm_fluidnetwork_pipe_step_outlet_lag_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2836,7 +2836,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pipe_step_outlet_lag_f32_propagate
+    end function rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32
     function rm_fluidnetwork_tank_cmix_step_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step_propagate')
@@ -2849,9 +2849,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_tank_cmix_step_propagate
-    function rm_fluidnetwork_tank_cmix_step_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_tank_cmix_step_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2860,7 +2860,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_tank_cmix_step_f32_propagate
+    end function rm_fluidnetwork_tank_cmix_step_propagate_f32
     function rm_fluidnetwork_hazen_williams_loss_rhw_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw_propagate')
@@ -2873,9 +2873,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_hazen_williams_loss_rhw_propagate
-    function rm_fluidnetwork_hazen_williams_loss_rhw_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2884,7 +2884,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_loss_rhw_f32_propagate
+    end function rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32
     function rm_fluidnetwork_darcy_weisbach_loss_cw_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw_propagate')
@@ -2897,9 +2897,9 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_darcy_weisbach_loss_cw_propagate
-    function rm_fluidnetwork_darcy_weisbach_loss_cw_f32_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+    function rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
-        result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw_f32_propagate')
+        result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32')
       import
       real(c_float), intent(in) :: value(*), std_dev(*)
       type(c_ptr), value :: corr
@@ -2908,7 +2908,7 @@ module ricemath_fluidnetwork
       type(c_ptr), value :: out_grad
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_weisbach_loss_cw_f32_propagate
+    end function rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32
     function rm_fluid_network_note_text(note) result(text) bind(c, name='rm_fluid_network_note_text')
       import
       integer(c_int32_t), value :: note
@@ -3163,7 +3163,7 @@ contains
     end if
   end function rm_fluidnetwork_emitter_flow_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_emitter_flow_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_emitter_flow_propagate_f32.
   function rm_fluidnetwork_emitter_flow_f32_measured(coefficient, exponent, pressure, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: coefficient, exponent, pressure
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -3192,7 +3192,7 @@ contains
     end if
     v = [coefficient%value, exponent%value, pressure%value]
     s = [coefficient%std_dev, exponent%std_dev, pressure%std_dev]
-    status = rm_fluidnetwork_emitter_flow_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_emitter_flow_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)
@@ -3253,7 +3253,7 @@ contains
     end if
   end function rm_fluidnetwork_pressure_demand_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pressure_demand_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pressure_demand_propagate_f32.
   function rm_fluidnetwork_pressure_demand_f32_measured(required, p_min, p_required, pressure, exponent, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: required, p_min, p_required, pressure, exponent
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -3282,7 +3282,7 @@ contains
     end if
     v = [required%value, p_min%value, p_required%value, pressure%value, exponent%value]
     s = [required%std_dev, p_min%std_dev, p_required%std_dev, pressure%std_dev, exponent%std_dev]
-    status = rm_fluidnetwork_pressure_demand_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_pressure_demand_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)
@@ -3343,7 +3343,7 @@ contains
     end if
   end function rm_fluidnetwork_reynolds_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_reynolds_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_reynolds_propagate_f32.
   function rm_fluidnetwork_reynolds_f32_measured(q, diameter, viscosity, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: q, diameter, viscosity
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -3372,7 +3372,7 @@ contains
     end if
     v = [q%value, diameter%value, viscosity%value]
     s = [q%std_dev, diameter%std_dev, viscosity%std_dev]
-    status = rm_fluidnetwork_reynolds_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_reynolds_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -3433,7 +3433,7 @@ contains
     end if
   end function rm_fluidnetwork_darcy_friction_factor_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_darcy_friction_factor_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_darcy_friction_factor_propagate_f32.
   function rm_fluidnetwork_darcy_friction_factor_f32_measured(re, rel_roughness, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: re, rel_roughness
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -3462,7 +3462,7 @@ contains
     end if
     v = [re%value, rel_roughness%value]
     s = [re%std_dev, rel_roughness%std_dev]
-    status = rm_fluidnetwork_darcy_friction_factor_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_darcy_friction_factor_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -3523,7 +3523,7 @@ contains
     end if
   end function rm_fluidnetwork_darcy_weisbach_loss_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_darcy_weisbach_loss_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_darcy_weisbach_loss_propagate_f32.
   function rm_fluidnetwork_darcy_weisbach_loss_f32_measured(q, length, diameter, roughness, viscosity, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: q, length, diameter, roughness, viscosity
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -3552,7 +3552,7 @@ contains
     end if
     v = [q%value, length%value, diameter%value, roughness%value, viscosity%value]
     s = [q%std_dev, length%std_dev, diameter%std_dev, roughness%std_dev, viscosity%std_dev]
-    status = rm_fluidnetwork_darcy_weisbach_loss_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_darcy_weisbach_loss_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)
@@ -3613,7 +3613,7 @@ contains
     end if
   end function rm_fluidnetwork_colebrook_friction_factor_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_colebrook_friction_factor_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_colebrook_friction_factor_propagate_f32.
   function rm_fluidnetwork_colebrook_friction_factor_f32_measured(re, rel_roughness, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: re, rel_roughness
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -3642,7 +3642,7 @@ contains
     end if
     v = [re%value, rel_roughness%value]
     s = [re%std_dev, rel_roughness%std_dev]
-    status = rm_fluidnetwork_colebrook_friction_factor_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_colebrook_friction_factor_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)
@@ -3703,7 +3703,7 @@ contains
     end if
   end function rm_fluidnetwork_churchill_friction_factor_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_churchill_friction_factor_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_churchill_friction_factor_propagate_f32.
   function rm_fluidnetwork_churchill_friction_factor_f32_measured(re, rel_roughness, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: re, rel_roughness
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -3732,7 +3732,7 @@ contains
     end if
     v = [re%value, rel_roughness%value]
     s = [re%std_dev, rel_roughness%std_dev]
-    status = rm_fluidnetwork_churchill_friction_factor_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_churchill_friction_factor_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -3793,7 +3793,7 @@ contains
     end if
   end function rm_fluidnetwork_haaland_friction_factor_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_haaland_friction_factor_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_haaland_friction_factor_propagate_f32.
   function rm_fluidnetwork_haaland_friction_factor_f32_measured(re, rel_roughness, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: re, rel_roughness
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -3822,7 +3822,7 @@ contains
     end if
     v = [re%value, rel_roughness%value]
     s = [re%std_dev, rel_roughness%std_dev]
-    status = rm_fluidnetwork_haaland_friction_factor_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_haaland_friction_factor_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -3883,7 +3883,7 @@ contains
     end if
   end function rm_fluidnetwork_hazen_williams_resistance_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_hazen_williams_resistance_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_hazen_williams_resistance_propagate_f32.
   function rm_fluidnetwork_hazen_williams_resistance_f32_measured(length, diameter, c, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: length, diameter, c
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -3912,7 +3912,7 @@ contains
     end if
     v = [length%value, diameter%value, c%value]
     s = [length%std_dev, diameter%std_dev, c%std_dev]
-    status = rm_fluidnetwork_hazen_williams_resistance_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_hazen_williams_resistance_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -3973,7 +3973,7 @@ contains
     end if
   end function rm_fluidnetwork_hazen_williams_loss_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_hazen_williams_loss_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_hazen_williams_loss_propagate_f32.
   function rm_fluidnetwork_hazen_williams_loss_f32_measured(q, length, diameter, c, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: q, length, diameter, c
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -4002,7 +4002,7 @@ contains
     end if
     v = [q%value, length%value, diameter%value, c%value]
     s = [q%std_dev, length%std_dev, diameter%std_dev, c%std_dev]
-    status = rm_fluidnetwork_hazen_williams_loss_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_hazen_williams_loss_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)
@@ -4063,7 +4063,7 @@ contains
     end if
   end function rm_fluidnetwork_manning_loss_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_manning_loss_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_manning_loss_propagate_f32.
   function rm_fluidnetwork_manning_loss_f32_measured(q, length, diameter, n, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: q, length, diameter, n
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -4092,7 +4092,7 @@ contains
     end if
     v = [q%value, length%value, diameter%value, n%value]
     s = [q%std_dev, length%std_dev, diameter%std_dev, n%std_dev]
-    status = rm_fluidnetwork_manning_loss_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_manning_loss_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)
@@ -4153,7 +4153,7 @@ contains
     end if
   end function rm_fluidnetwork_minor_loss_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_minor_loss_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_minor_loss_propagate_f32.
   function rm_fluidnetwork_minor_loss_f32_measured(q, diameter, k, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: q, diameter, k
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -4182,7 +4182,7 @@ contains
     end if
     v = [q%value, diameter%value, k%value]
     s = [q%std_dev, diameter%std_dev, k%std_dev]
-    status = rm_fluidnetwork_minor_loss_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_minor_loss_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)
@@ -4243,7 +4243,7 @@ contains
     end if
   end function rm_fluidnetwork_pump_curve_one_point_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pump_curve_one_point_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pump_curve_one_point_propagate_f32.
   function rm_fluidnetwork_pump_curve_one_point_f32_measured(flow, head, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: flow, head
     type(RmMeasuredOut_f32), intent(inout) :: out(3)
@@ -4272,7 +4272,7 @@ contains
     end if
     v = [flow%value, head%value]
     s = [flow%std_dev, head%std_dev]
-    status = rm_fluidnetwork_pump_curve_one_point_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_pump_curve_one_point_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 3
       out(i)%value = ov(i)
@@ -4333,7 +4333,7 @@ contains
     end if
   end function rm_fluidnetwork_bulk_decay_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_bulk_decay_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_bulk_decay_propagate_f32.
   function rm_fluidnetwork_bulk_decay_f32_measured(c0, k, time, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: c0, k, time
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -4362,7 +4362,7 @@ contains
     end if
     v = [c0%value, k%value, time%value]
     s = [c0%std_dev, k%std_dev, time%std_dev]
-    status = rm_fluidnetwork_bulk_decay_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_bulk_decay_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -4423,7 +4423,7 @@ contains
     end if
   end function rm_fluidnetwork_wall_rate_first_order_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_wall_rate_first_order_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_wall_rate_first_order_propagate_f32.
   function rm_fluidnetwork_wall_rate_first_order_f32_measured(kw, kf, radius, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: kw, kf, radius
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -4452,7 +4452,7 @@ contains
     end if
     v = [kw%value, kf%value, radius%value]
     s = [kw%std_dev, kf%std_dev, radius%std_dev]
-    status = rm_fluidnetwork_wall_rate_first_order_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_wall_rate_first_order_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -4513,7 +4513,7 @@ contains
     end if
   end function rm_fluidnetwork_pipe_travel_time_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pipe_travel_time_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pipe_travel_time_propagate_f32.
   function rm_fluidnetwork_pipe_travel_time_f32_measured(length, diameter, flow, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: length, diameter, flow
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -4542,7 +4542,7 @@ contains
     end if
     v = [length%value, diameter%value, flow%value]
     s = [length%std_dev, diameter%std_dev, flow%std_dev]
-    status = rm_fluidnetwork_pipe_travel_time_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_pipe_travel_time_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -4603,7 +4603,7 @@ contains
     end if
   end function rm_fluidnetwork_pipe_step_outlet_lag_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pipe_step_outlet_lag_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32.
   function rm_fluidnetwork_pipe_step_outlet_lag_f32_measured(c_old, c_new, k, travel_time, time, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: c_old, c_new, k, travel_time, time
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -4632,7 +4632,7 @@ contains
     end if
     v = [c_old%value, c_new%value, k%value, travel_time%value, time%value]
     s = [c_old%std_dev, c_new%std_dev, k%std_dev, travel_time%std_dev, time%std_dev]
-    status = rm_fluidnetwork_pipe_step_outlet_lag_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -4693,7 +4693,7 @@ contains
     end if
   end function rm_fluidnetwork_tank_cmix_step_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_tank_cmix_step_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_tank_cmix_step_propagate_f32.
   function rm_fluidnetwork_tank_cmix_step_f32_measured(volume, conc, c_in, inflow, outflow, dt, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: volume, conc, c_in, inflow, outflow, dt
     type(RmMeasuredOut_f32), intent(inout) :: out
@@ -4722,7 +4722,7 @@ contains
     end if
     v = [volume%value, conc%value, c_in%value, inflow%value, outflow%value, dt%value]
     s = [volume%std_dev, conc%std_dev, c_in%std_dev, inflow%std_dev, outflow%std_dev, dt%std_dev]
-    status = rm_fluidnetwork_tank_cmix_step_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_tank_cmix_step_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 1
       out%value = ov(i)
@@ -4783,7 +4783,7 @@ contains
     end if
   end function rm_fluidnetwork_hazen_williams_loss_rhw_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_hazen_williams_loss_rhw_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32.
   function rm_fluidnetwork_hazen_williams_loss_rhw_f32_measured(q, length, diameter, c, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: q, length, diameter, c
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -4812,7 +4812,7 @@ contains
     end if
     v = [q%value, length%value, diameter%value, c%value]
     s = [q%std_dev, length%std_dev, diameter%std_dev, c%std_dev]
-    status = rm_fluidnetwork_hazen_williams_loss_rhw_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)
@@ -4873,7 +4873,7 @@ contains
     end if
   end function rm_fluidnetwork_darcy_weisbach_loss_cw_measured
 
-  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_darcy_weisbach_loss_cw_f32_propagate.
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32.
   function rm_fluidnetwork_darcy_weisbach_loss_cw_f32_measured(q, length, diameter, roughness, viscosity, out, detail, corr, grad) result(status)
     type(RmMeasured_f32), intent(in) :: q, length, diameter, roughness, viscosity
     type(RmMeasuredOut_f32), intent(inout) :: out(2)
@@ -4902,7 +4902,7 @@ contains
     end if
     v = [q%value, length%value, diameter%value, roughness%value, viscosity%value]
     s = [q%std_dev, length%std_dev, diameter%std_dev, roughness%std_dev, viscosity%std_dev]
-    status = rm_fluidnetwork_darcy_weisbach_loss_cw_f32_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    status = rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
     if (status /= RM_FLUIDNETWORK_OK) return
     do i = 1, 2
       out(i)%value = ov(i)

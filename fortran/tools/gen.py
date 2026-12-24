@@ -187,12 +187,13 @@ def measured_plan(plain: str, uncertain: str) -> dict[str, tuple[list[str], int,
     return plan
 
 
-def propagate_interface(name: str, kind: str) -> list[str]:
+def propagate_interface(name: str, kind: str, suffix: str) -> list[str]:
     """Give the interface lines of one C propagate function."""
+    name = f"{name}_propagate{suffix}"
     return [
-        f"    function {name}_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &",
+        f"    function {name}(value, std_dev, corr, out_value, out_std_dev, out_note, &",
         "        out_grad, detail) &",
-        f"        result(status) bind(c, name='{name}_propagate')",
+        f"        result(status) bind(c, name='{name}')",
         "      import",
         f"      real({kind}), intent(in) :: value(*), std_dev(*)",
         "      type(c_ptr), value :: corr",
@@ -201,18 +202,19 @@ def propagate_interface(name: str, kind: str) -> list[str]:
         "      type(c_ptr), value :: out_grad",
         "      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail",
         "      integer(c_int32_t) :: status",
-        f"    end function {name}_propagate",
+        f"    end function {name}",
     ]
 
 
 def measured_function(name: str, kind: str, suffix: str, names: list[str], n_out: int) -> list[str]:
     """Give the module procedure of one measured call."""
     n_in = len(names)
+    base = name.removesuffix(suffix)
     args = ", ".join([*names, "out", "detail", "corr", "grad"])
     out_decl = "out" if n_out == 1 else f"out({n_out})"
     ins = ", ".join(names)
     lines = [
-        f"  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls {name}_propagate.",
+        f"  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls {base}_propagate{suffix}.",
         f"  function {name}_measured({args}) result(status)",
         f"    type(RmMeasured{suffix}), intent(in) :: {ins}",
         f"    type(RmMeasuredOut{suffix}), intent(inout) :: {out_decl}",
@@ -241,7 +243,7 @@ def measured_function(name: str, kind: str, suffix: str, names: list[str], n_out
         "    end if",
         "    v = [" + ", ".join(f"{n}%value" for n in names) + "]",
         "    s = [" + ", ".join(f"{n}%std_dev" for n in names) + "]",
-        "    status = " + f"{name}_propagate(v, s, cp, ov, os, on, c_loc(g), detail)",
+        "    status = " + f"{base}_propagate{suffix}(v, s, cp, ov, os, on, c_loc(g), detail)",
         "    if (status /= RM_FLUIDNETWORK_OK) return",
         f"    do i = 1, {n_out}",
     ]
@@ -295,7 +297,7 @@ def render(header: str, uncertain: str) -> tuple[str, list[str], list[str]]:
         names.append(name)
         out += interface(result.strip() if result.startswith("int") else result, name, params)
     for name in plan:
-        out += propagate_interface(name, "c_double") + propagate_interface(f"{name}_f32", "c_float")
+        out += propagate_interface(name, "c_double", "") + propagate_interface(name, "c_float", "_f32")
     out += [NOTE_INTERFACE, "  end interface"]
     functions = []
     for _, name, _ in found:
