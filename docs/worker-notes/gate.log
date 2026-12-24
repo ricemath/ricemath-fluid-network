@@ -2809,3 +2809,57 @@ installing to /tmp/skybuild-worker-demand-a8d15c513e7e4314ac61ccc9f73230c3/tmp.Z
 == Fortran: build the package, replay the fixtures, run the example of fortran/README.md
  + mkdir -p build/dependencies
 [  0%]      ricemath_fluidnetwork.f90
+[ 11%]      ricemath_fluidnetwork.f90  done.
+[ 11%]                     checks.f90
+[ 22%]                     checks.f90  done.
+[ 22%]     libricemath_fluidnetwork.a
+[ 33%]     libricemath_fluidnetwork.a  done.
+[ 33%]                     readme.f90
+[ 44%]                     readme.f90  done.
+[ 44%]                     replay.f90
+[ 55%]                     replay.f90  done.
+[ 55%]                  uncertain.f90
+[ 66%]                  uncertain.f90  done.
+[ 66%]                         readme
+[ 77%]                         readme  done.
+[ 77%]                         replay
+[ 88%]                         replay  done.
+[ 88%]                      uncertain
+[100%]                      uncertain  done.
+[100%] Project compiled successfully.
+ replay: ok
+ measured checks passed
+Project is up to date
+
+== COBOL: build and run the -U checks of cobol/test/uncertain.cob
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+outlet lag at the jump: status +0000000004
+no usable output:                                  the output jumps within 2 standard deviations                                                                                   
+reference rows: +0000000084 faults: +0000000000
+uncertain checks passed
+
+== Python: wheel build, install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling libm v0.2.16
+   Compiling heck v0.5.0
+   Compiling once_cell v1.21.4
+   Compiling pyo3-build-config v0.30.1
+   Compiling syn v3.0.10
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work)
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling pyo3-macros v0.30.1
+   Compiling pyrmathfluidnetwork-pyo3 v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 15.46s
+📦 Including files matching "pyrmathfluidnetwork/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathfluidnetwork-0.1.2-cp311-abi3-linux_x86_64.whl
