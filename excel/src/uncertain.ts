@@ -10,7 +10,7 @@ import { call, cellError, engine } from "./engine.ts";
 type Cell = number | string | Error;
 type Cells = Cell[][];
 
-/** An empty standard deviation cell counts as 0; any other value goes to the library unchanged. */
+// An empty standard deviation cell counts as 0; any other value goes to the library unchanged.
 function deviation(value: number | string | null | undefined): number {
   return value === undefined || value === null || value === "" ? 0 : Number(value);
 }

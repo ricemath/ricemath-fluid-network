@@ -1033,7 +1033,7 @@
     {
       "id": "REYNOLDS_U",
       "name": "REYNOLDS_U",
-      "description": "An empty standard deviation cell counts as 0; any other value goes to the library unchanged. */\nfunction deviation(value: number | string | null | undefined): number {\n  return value === undefined || value === null || value === \"\" ? 0 : Number(value);\n}\nfunction measured(inputs: readonly number[], sds: readonly number[]): MeasuredArg[] {\n  return inputs.map((value, i): MeasuredArg => ({ value, stdDev: deviation(sds[i]) }));\n}\nfunction note(notes: MeasuredNotes): string {\n  return notes.warnings.join(\"; \");\n}\nfunction rowOf(part: MeasuredPart | null, notes: MeasuredNotes, name: string): Cell[] {\n  if (part === null) {\n    const reason = notes.unavailable[name] ?? \"unavailable\";\n    return [cellError(\"#N/A\", reason), cellError(\"#N/A\", reason), `${name}: ${reason}`];\n  }\n  return [part.value, part.stdDev, note(notes)];\n}\nfunction rows<K extends string>(result: MeasuredFields<K>, names: readonly K[]): Cells {\n  return names.map((name): Cell[] => rowOf(result[name], result, name));\n}\nfunction one(result: MeasuredValue): Cells {\n  return [rowOf(result, result, \"value\")];\n}\n\n/** Calculate the Reynolds number with uncertainty.",
+      "description": "Calculate the Reynolds number with uncertainty.",
       "parameters": [
         {
           "name": "q",
