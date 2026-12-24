@@ -1,0 +1,9 @@
+FNET-RELEASE-WORKFLOW-AND-REGISTRY-TEXT: trusted publishing and registry wording
+
+release.yml now runs a light check and publishes with crates.io trusted
+publishing (id-token in publish-crate only, environment crates-io), with no
+stored token. Release tests in gate-prerequisites.mjs follow the new contract.
+Go and Perl install sentences now give the registry install command first;
+the Go 0.1.2 and CPAN 0.1.2 facts are in the docs.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
