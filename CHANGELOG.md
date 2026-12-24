@@ -8,6 +8,7 @@ This file lists what is new for a user of `ricemath-fluid-network`. The newest r
 ## Unreleased
 - **C library:** `_propagate` exports (value, std_dev, optional corr, notes, optional gradient) in the optional uncertainty header, for every function that has a Rust `_propagate` form.
 - **Fortran:** the same-name generic calls take `RmMeasured` inputs and give `RmMeasuredOut` outputs with optional `corr` and `grad`. `rm_note_kind`, `rm_note_input` and `rm_note_text` read the notes. Plain calls do not change.
+- **COBOL:** the copybooks `RMUNCD.cpy`, `RMUNCL.cpy` and `RMUNCP.cpy` give an entry ending in `-U` for each function that has a `_propagate` form. It passes arrays by reference, takes optional correlations and gives gradients, a note for each output and the note text. `cobol/test/uncertain.cob` checks them and shows the note handling. Plain calls do not change.
 
 - C# and .NET: the NuGet package `RiceMath.FluidNetwork` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64, so no other file is needed. A workflow builds and tests the package on each platform and publishes it from a `v*` tag.
 
