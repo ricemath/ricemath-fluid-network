@@ -293,20 +293,18 @@ def render(header: str, uncertain: str) -> tuple[str, list[str], list[str]]:
     found = re.findall(pattern, header)
     for result, name, params in found:
         names.append(name)
-        if name.removesuffix("_f32") not in plan:
-            out += interface(result.strip() if result.startswith("int") else result, name, params)
+        out += interface(result.strip() if result.startswith("int") else result, name, params)
     for name in plan:
         out += propagate_interface(name, "c_double") + propagate_interface(f"{name}_f32", "c_float")
     out += [NOTE_INTERFACE, "  end interface"]
     functions = []
-    for result, name, params in found:
+    for _, name, _ in found:
         base = name.removesuffix("_f32")
         if base not in plan:
             continue
         kind, suffix = ("c_float", "_f32") if name.endswith("_f32") else ("c_double", "")
-        out += ["", f"  interface {name}"]
-        out += interface(result.strip(), name, params)
-        out += [f"    module procedure {name}_measured", f"  end interface {name}"]
+        out += ["", f"  interface {name}", f"    procedure {name}", f"    module procedure {name}_measured"]
+        out += [f"  end interface {name}"]
         functions += measured_function(name, kind, suffix, plan[base][0], plan[base][2])
     head, _, tail = HELPERS.partition("contains\n\n")
     out += ["", head + "contains\n"] + functions + [tail]

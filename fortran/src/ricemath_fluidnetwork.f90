@@ -358,6 +358,310 @@ module ricemath_fluidnetwork
   integer(c_int32_t), parameter :: RM_FLUID_NETWORK_NOTE_UNAVAILABLE = 2
 
   interface
+    function rm_fluidnetwork_emitter_flow( &
+        coefficient, &
+        exponent, &
+        pressure, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_emitter_flow')
+      import
+      real(c_double), value :: coefficient
+      real(c_double), value :: exponent
+      real(c_double), value :: pressure
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_emitter_flow
+    function rm_fluidnetwork_emitter_flow_f32( &
+        coefficient, &
+        exponent, &
+        pressure, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_emitter_flow_f32')
+      import
+      real(c_float), value :: coefficient
+      real(c_float), value :: exponent
+      real(c_float), value :: pressure
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_emitter_flow_f32
+    function rm_fluidnetwork_pressure_demand( &
+        required, &
+        p_min, &
+        p_required, &
+        pressure, &
+        exponent, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pressure_demand')
+      import
+      real(c_double), value :: required
+      real(c_double), value :: p_min
+      real(c_double), value :: p_required
+      real(c_double), value :: pressure
+      real(c_double), value :: exponent
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pressure_demand
+    function rm_fluidnetwork_pressure_demand_f32( &
+        required, &
+        p_min, &
+        p_required, &
+        pressure, &
+        exponent, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pressure_demand_f32')
+      import
+      real(c_float), value :: required
+      real(c_float), value :: p_min
+      real(c_float), value :: p_required
+      real(c_float), value :: pressure
+      real(c_float), value :: exponent
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pressure_demand_f32
+    function rm_fluidnetwork_reynolds( &
+        q, &
+        diameter, &
+        viscosity, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_reynolds')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: diameter
+      real(c_double), value :: viscosity
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_reynolds
+    function rm_fluidnetwork_reynolds_f32( &
+        q, &
+        diameter, &
+        viscosity, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_reynolds_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: diameter
+      real(c_float), value :: viscosity
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_reynolds_f32
+    function rm_fluidnetwork_darcy_friction_factor( &
+        re, &
+        rel_roughness, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_darcy_friction_factor')
+      import
+      real(c_double), value :: re
+      real(c_double), value :: rel_roughness
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_darcy_friction_factor
+    function rm_fluidnetwork_darcy_friction_factor_f32( &
+        re, &
+        rel_roughness, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_darcy_friction_factor_f32')
+      import
+      real(c_float), value :: re
+      real(c_float), value :: rel_roughness
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_darcy_friction_factor_f32
+    function rm_fluidnetwork_darcy_weisbach_loss( &
+        q, &
+        length, &
+        diameter, &
+        roughness, &
+        viscosity, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: roughness
+      real(c_double), value :: viscosity
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_darcy_weisbach_loss
+    function rm_fluidnetwork_darcy_weisbach_loss_f32( &
+        q, &
+        length, &
+        diameter, &
+        roughness, &
+        viscosity, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: roughness
+      real(c_float), value :: viscosity
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_darcy_weisbach_loss_f32
+    function rm_fluidnetwork_colebrook_friction_factor( &
+        re, &
+        rel_roughness, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_colebrook_friction_factor')
+      import
+      real(c_double), value :: re
+      real(c_double), value :: rel_roughness
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_colebrook_friction_factor
+    function rm_fluidnetwork_colebrook_friction_factor_f32( &
+        re, &
+        rel_roughness, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_colebrook_friction_factor_f32')
+      import
+      real(c_float), value :: re
+      real(c_float), value :: rel_roughness
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_colebrook_friction_factor_f32
+    function rm_fluidnetwork_churchill_friction_factor( &
+        re, &
+        rel_roughness, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_churchill_friction_factor')
+      import
+      real(c_double), value :: re
+      real(c_double), value :: rel_roughness
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_churchill_friction_factor
+    function rm_fluidnetwork_churchill_friction_factor_f32( &
+        re, &
+        rel_roughness, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_churchill_friction_factor_f32')
+      import
+      real(c_float), value :: re
+      real(c_float), value :: rel_roughness
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_churchill_friction_factor_f32
+    function rm_fluidnetwork_haaland_friction_factor( &
+        re, &
+        rel_roughness, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_haaland_friction_factor')
+      import
+      real(c_double), value :: re
+      real(c_double), value :: rel_roughness
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_haaland_friction_factor
+    function rm_fluidnetwork_haaland_friction_factor_f32( &
+        re, &
+        rel_roughness, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_haaland_friction_factor_f32')
+      import
+      real(c_float), value :: re
+      real(c_float), value :: rel_roughness
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_haaland_friction_factor_f32
+    function rm_fluidnetwork_hazen_williams_resistance( &
+        length, &
+        diameter, &
+        c, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_resistance')
+      import
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: c
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_hazen_williams_resistance
+    function rm_fluidnetwork_hazen_williams_resistance_f32( &
+        length, &
+        diameter, &
+        c, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_resistance_f32')
+      import
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: c
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_hazen_williams_resistance_f32
+    function rm_fluidnetwork_hazen_williams_loss( &
+        q, &
+        length, &
+        diameter, &
+        c, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: c
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_hazen_williams_loss
+    function rm_fluidnetwork_hazen_williams_loss_f32( &
+        q, &
+        length, &
+        diameter, &
+        c, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: c
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_hazen_williams_loss_f32
     function rm_fluidnetwork_work_len( &
         junctions, &
         pipes, &
@@ -596,6 +900,70 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_flow_unit_factor_f32
+    function rm_fluidnetwork_manning_loss( &
+        q, &
+        length, &
+        diameter, &
+        n, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_manning_loss')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: n
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_manning_loss
+    function rm_fluidnetwork_manning_loss_f32( &
+        q, &
+        length, &
+        diameter, &
+        n, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_manning_loss_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: n
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_manning_loss_f32
+    function rm_fluidnetwork_minor_loss( &
+        q, &
+        diameter, &
+        k, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_minor_loss')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: diameter
+      real(c_double), value :: k
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_minor_loss
+    function rm_fluidnetwork_minor_loss_f32( &
+        q, &
+        diameter, &
+        k, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_minor_loss_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: diameter
+      real(c_float), value :: k
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_minor_loss_f32
     function rm_fluidnetwork_pipe_loss( &
         law, &
         pipe, &
@@ -626,6 +994,32 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_pipe_loss_f32
+    function rm_fluidnetwork_pump_curve_one_point( &
+        flow, &
+        head, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pump_curve_one_point')
+      import
+      real(c_double), value :: flow
+      real(c_double), value :: head
+      real(c_double), intent(inout) :: out(3)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pump_curve_one_point
+    function rm_fluidnetwork_pump_curve_one_point_f32( &
+        flow, &
+        head, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pump_curve_one_point_f32')
+      import
+      real(c_float), value :: flow
+      real(c_float), value :: head
+      real(c_float), intent(inout) :: out(3)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pump_curve_one_point_f32
     function rm_fluidnetwork_pump_curve_three_points( &
         points, &
         out, &
@@ -1238,6 +1632,66 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_controls_apply_rules_f32
+    function rm_fluidnetwork_bulk_decay( &
+        c0, &
+        k, &
+        time, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_bulk_decay')
+      import
+      real(c_double), value :: c0
+      real(c_double), value :: k
+      real(c_double), value :: time
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_bulk_decay
+    function rm_fluidnetwork_bulk_decay_f32( &
+        c0, &
+        k, &
+        time, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_bulk_decay_f32')
+      import
+      real(c_float), value :: c0
+      real(c_float), value :: k
+      real(c_float), value :: time
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_bulk_decay_f32
+    function rm_fluidnetwork_wall_rate_first_order( &
+        kw, &
+        kf, &
+        radius, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order')
+      import
+      real(c_double), value :: kw
+      real(c_double), value :: kf
+      real(c_double), value :: radius
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_wall_rate_first_order
+    function rm_fluidnetwork_wall_rate_first_order_f32( &
+        kw, &
+        kf, &
+        radius, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order_f32')
+      import
+      real(c_float), value :: kw
+      real(c_float), value :: kf
+      real(c_float), value :: radius
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_wall_rate_first_order_f32
     function rm_fluidnetwork_node_mix( &
         flows, &
         concs, &
@@ -1268,6 +1722,116 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_node_mix_f32
+    function rm_fluidnetwork_pipe_travel_time( &
+        length, &
+        diameter, &
+        flow, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time')
+      import
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: flow
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pipe_travel_time
+    function rm_fluidnetwork_pipe_travel_time_f32( &
+        length, &
+        diameter, &
+        flow, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time_f32')
+      import
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: flow
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pipe_travel_time_f32
+    function rm_fluidnetwork_pipe_step_outlet_lag( &
+        c_old, &
+        c_new, &
+        k, &
+        travel_time, &
+        time, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag')
+      import
+      real(c_double), value :: c_old
+      real(c_double), value :: c_new
+      real(c_double), value :: k
+      real(c_double), value :: travel_time
+      real(c_double), value :: time
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pipe_step_outlet_lag
+    function rm_fluidnetwork_pipe_step_outlet_lag_f32( &
+        c_old, &
+        c_new, &
+        k, &
+        travel_time, &
+        time, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag_f32')
+      import
+      real(c_float), value :: c_old
+      real(c_float), value :: c_new
+      real(c_float), value :: k
+      real(c_float), value :: travel_time
+      real(c_float), value :: time
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pipe_step_outlet_lag_f32
+    function rm_fluidnetwork_tank_cmix_step( &
+        volume, &
+        conc, &
+        c_in, &
+        inflow, &
+        outflow, &
+        dt, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step')
+      import
+      real(c_double), value :: volume
+      real(c_double), value :: conc
+      real(c_double), value :: c_in
+      real(c_double), value :: inflow
+      real(c_double), value :: outflow
+      real(c_double), value :: dt
+      real(c_double), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_cmix_step
+    function rm_fluidnetwork_tank_cmix_step_f32( &
+        volume, &
+        conc, &
+        c_in, &
+        inflow, &
+        outflow, &
+        dt, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step_f32')
+      import
+      real(c_float), value :: volume
+      real(c_float), value :: conc
+      real(c_float), value :: c_in
+      real(c_float), value :: inflow
+      real(c_float), value :: outflow
+      real(c_float), value :: dt
+      real(c_float), intent(inout) :: out
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_tank_cmix_step_f32
     function rm_fluidnetwork_tank_fifo_outflow( &
         volumes, &
         concs, &
@@ -1708,6 +2272,78 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_inp_write_f32
+    function rm_fluidnetwork_hazen_williams_loss_rhw( &
+        q, &
+        length, &
+        diameter, &
+        c, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: c
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_hazen_williams_loss_rhw
+    function rm_fluidnetwork_hazen_williams_loss_rhw_f32( &
+        q, &
+        length, &
+        diameter, &
+        c, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: c
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_hazen_williams_loss_rhw_f32
+    function rm_fluidnetwork_darcy_weisbach_loss_cw( &
+        q, &
+        length, &
+        diameter, &
+        roughness, &
+        viscosity, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw')
+      import
+      real(c_double), value :: q
+      real(c_double), value :: length
+      real(c_double), value :: diameter
+      real(c_double), value :: roughness
+      real(c_double), value :: viscosity
+      real(c_double), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_darcy_weisbach_loss_cw
+    function rm_fluidnetwork_darcy_weisbach_loss_cw_f32( &
+        q, &
+        length, &
+        diameter, &
+        roughness, &
+        viscosity, &
+        out, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw_f32')
+      import
+      real(c_float), value :: q
+      real(c_float), value :: length
+      real(c_float), value :: diameter
+      real(c_float), value :: roughness
+      real(c_float), value :: viscosity
+      real(c_float), intent(inout) :: out(2)
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_darcy_weisbach_loss_cw_f32
     function rm_fluidnetwork_sparse_pcg_solve( &
         row_ptr, &
         row_ptr_len, &
@@ -2281,798 +2917,202 @@ module ricemath_fluidnetwork
   end interface
 
   interface rm_fluidnetwork_emitter_flow
-    function rm_fluidnetwork_emitter_flow( &
-        coefficient, &
-        exponent, &
-        pressure, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_emitter_flow')
-      import
-      real(c_double), value :: coefficient
-      real(c_double), value :: exponent
-      real(c_double), value :: pressure
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_emitter_flow
+    procedure rm_fluidnetwork_emitter_flow
     module procedure rm_fluidnetwork_emitter_flow_measured
   end interface rm_fluidnetwork_emitter_flow
 
   interface rm_fluidnetwork_emitter_flow_f32
-    function rm_fluidnetwork_emitter_flow_f32( &
-        coefficient, &
-        exponent, &
-        pressure, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_emitter_flow_f32')
-      import
-      real(c_float), value :: coefficient
-      real(c_float), value :: exponent
-      real(c_float), value :: pressure
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_emitter_flow_f32
+    procedure rm_fluidnetwork_emitter_flow_f32
     module procedure rm_fluidnetwork_emitter_flow_f32_measured
   end interface rm_fluidnetwork_emitter_flow_f32
 
   interface rm_fluidnetwork_pressure_demand
-    function rm_fluidnetwork_pressure_demand( &
-        required, &
-        p_min, &
-        p_required, &
-        pressure, &
-        exponent, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_pressure_demand')
-      import
-      real(c_double), value :: required
-      real(c_double), value :: p_min
-      real(c_double), value :: p_required
-      real(c_double), value :: pressure
-      real(c_double), value :: exponent
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pressure_demand
+    procedure rm_fluidnetwork_pressure_demand
     module procedure rm_fluidnetwork_pressure_demand_measured
   end interface rm_fluidnetwork_pressure_demand
 
   interface rm_fluidnetwork_pressure_demand_f32
-    function rm_fluidnetwork_pressure_demand_f32( &
-        required, &
-        p_min, &
-        p_required, &
-        pressure, &
-        exponent, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_pressure_demand_f32')
-      import
-      real(c_float), value :: required
-      real(c_float), value :: p_min
-      real(c_float), value :: p_required
-      real(c_float), value :: pressure
-      real(c_float), value :: exponent
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pressure_demand_f32
+    procedure rm_fluidnetwork_pressure_demand_f32
     module procedure rm_fluidnetwork_pressure_demand_f32_measured
   end interface rm_fluidnetwork_pressure_demand_f32
 
   interface rm_fluidnetwork_reynolds
-    function rm_fluidnetwork_reynolds( &
-        q, &
-        diameter, &
-        viscosity, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_reynolds')
-      import
-      real(c_double), value :: q
-      real(c_double), value :: diameter
-      real(c_double), value :: viscosity
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_reynolds
+    procedure rm_fluidnetwork_reynolds
     module procedure rm_fluidnetwork_reynolds_measured
   end interface rm_fluidnetwork_reynolds
 
   interface rm_fluidnetwork_reynolds_f32
-    function rm_fluidnetwork_reynolds_f32( &
-        q, &
-        diameter, &
-        viscosity, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_reynolds_f32')
-      import
-      real(c_float), value :: q
-      real(c_float), value :: diameter
-      real(c_float), value :: viscosity
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_reynolds_f32
+    procedure rm_fluidnetwork_reynolds_f32
     module procedure rm_fluidnetwork_reynolds_f32_measured
   end interface rm_fluidnetwork_reynolds_f32
 
   interface rm_fluidnetwork_darcy_friction_factor
-    function rm_fluidnetwork_darcy_friction_factor( &
-        re, &
-        rel_roughness, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_darcy_friction_factor')
-      import
-      real(c_double), value :: re
-      real(c_double), value :: rel_roughness
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_friction_factor
+    procedure rm_fluidnetwork_darcy_friction_factor
     module procedure rm_fluidnetwork_darcy_friction_factor_measured
   end interface rm_fluidnetwork_darcy_friction_factor
 
   interface rm_fluidnetwork_darcy_friction_factor_f32
-    function rm_fluidnetwork_darcy_friction_factor_f32( &
-        re, &
-        rel_roughness, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_darcy_friction_factor_f32')
-      import
-      real(c_float), value :: re
-      real(c_float), value :: rel_roughness
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_friction_factor_f32
+    procedure rm_fluidnetwork_darcy_friction_factor_f32
     module procedure rm_fluidnetwork_darcy_friction_factor_f32_measured
   end interface rm_fluidnetwork_darcy_friction_factor_f32
 
   interface rm_fluidnetwork_darcy_weisbach_loss
-    function rm_fluidnetwork_darcy_weisbach_loss( &
-        q, &
-        length, &
-        diameter, &
-        roughness, &
-        viscosity, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss')
-      import
-      real(c_double), value :: q
-      real(c_double), value :: length
-      real(c_double), value :: diameter
-      real(c_double), value :: roughness
-      real(c_double), value :: viscosity
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_weisbach_loss
+    procedure rm_fluidnetwork_darcy_weisbach_loss
     module procedure rm_fluidnetwork_darcy_weisbach_loss_measured
   end interface rm_fluidnetwork_darcy_weisbach_loss
 
   interface rm_fluidnetwork_darcy_weisbach_loss_f32
-    function rm_fluidnetwork_darcy_weisbach_loss_f32( &
-        q, &
-        length, &
-        diameter, &
-        roughness, &
-        viscosity, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_f32')
-      import
-      real(c_float), value :: q
-      real(c_float), value :: length
-      real(c_float), value :: diameter
-      real(c_float), value :: roughness
-      real(c_float), value :: viscosity
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_weisbach_loss_f32
+    procedure rm_fluidnetwork_darcy_weisbach_loss_f32
     module procedure rm_fluidnetwork_darcy_weisbach_loss_f32_measured
   end interface rm_fluidnetwork_darcy_weisbach_loss_f32
 
   interface rm_fluidnetwork_colebrook_friction_factor
-    function rm_fluidnetwork_colebrook_friction_factor( &
-        re, &
-        rel_roughness, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_colebrook_friction_factor')
-      import
-      real(c_double), value :: re
-      real(c_double), value :: rel_roughness
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_colebrook_friction_factor
+    procedure rm_fluidnetwork_colebrook_friction_factor
     module procedure rm_fluidnetwork_colebrook_friction_factor_measured
   end interface rm_fluidnetwork_colebrook_friction_factor
 
   interface rm_fluidnetwork_colebrook_friction_factor_f32
-    function rm_fluidnetwork_colebrook_friction_factor_f32( &
-        re, &
-        rel_roughness, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_colebrook_friction_factor_f32')
-      import
-      real(c_float), value :: re
-      real(c_float), value :: rel_roughness
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_colebrook_friction_factor_f32
+    procedure rm_fluidnetwork_colebrook_friction_factor_f32
     module procedure rm_fluidnetwork_colebrook_friction_factor_f32_measured
   end interface rm_fluidnetwork_colebrook_friction_factor_f32
 
   interface rm_fluidnetwork_churchill_friction_factor
-    function rm_fluidnetwork_churchill_friction_factor( &
-        re, &
-        rel_roughness, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_churchill_friction_factor')
-      import
-      real(c_double), value :: re
-      real(c_double), value :: rel_roughness
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_churchill_friction_factor
+    procedure rm_fluidnetwork_churchill_friction_factor
     module procedure rm_fluidnetwork_churchill_friction_factor_measured
   end interface rm_fluidnetwork_churchill_friction_factor
 
   interface rm_fluidnetwork_churchill_friction_factor_f32
-    function rm_fluidnetwork_churchill_friction_factor_f32( &
-        re, &
-        rel_roughness, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_churchill_friction_factor_f32')
-      import
-      real(c_float), value :: re
-      real(c_float), value :: rel_roughness
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_churchill_friction_factor_f32
+    procedure rm_fluidnetwork_churchill_friction_factor_f32
     module procedure rm_fluidnetwork_churchill_friction_factor_f32_measured
   end interface rm_fluidnetwork_churchill_friction_factor_f32
 
   interface rm_fluidnetwork_haaland_friction_factor
-    function rm_fluidnetwork_haaland_friction_factor( &
-        re, &
-        rel_roughness, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_haaland_friction_factor')
-      import
-      real(c_double), value :: re
-      real(c_double), value :: rel_roughness
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_haaland_friction_factor
+    procedure rm_fluidnetwork_haaland_friction_factor
     module procedure rm_fluidnetwork_haaland_friction_factor_measured
   end interface rm_fluidnetwork_haaland_friction_factor
 
   interface rm_fluidnetwork_haaland_friction_factor_f32
-    function rm_fluidnetwork_haaland_friction_factor_f32( &
-        re, &
-        rel_roughness, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_haaland_friction_factor_f32')
-      import
-      real(c_float), value :: re
-      real(c_float), value :: rel_roughness
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_haaland_friction_factor_f32
+    procedure rm_fluidnetwork_haaland_friction_factor_f32
     module procedure rm_fluidnetwork_haaland_friction_factor_f32_measured
   end interface rm_fluidnetwork_haaland_friction_factor_f32
 
   interface rm_fluidnetwork_hazen_williams_resistance
-    function rm_fluidnetwork_hazen_williams_resistance( &
-        length, &
-        diameter, &
-        c, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_resistance')
-      import
-      real(c_double), value :: length
-      real(c_double), value :: diameter
-      real(c_double), value :: c
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_resistance
+    procedure rm_fluidnetwork_hazen_williams_resistance
     module procedure rm_fluidnetwork_hazen_williams_resistance_measured
   end interface rm_fluidnetwork_hazen_williams_resistance
 
   interface rm_fluidnetwork_hazen_williams_resistance_f32
-    function rm_fluidnetwork_hazen_williams_resistance_f32( &
-        length, &
-        diameter, &
-        c, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_resistance_f32')
-      import
-      real(c_float), value :: length
-      real(c_float), value :: diameter
-      real(c_float), value :: c
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_resistance_f32
+    procedure rm_fluidnetwork_hazen_williams_resistance_f32
     module procedure rm_fluidnetwork_hazen_williams_resistance_f32_measured
   end interface rm_fluidnetwork_hazen_williams_resistance_f32
 
   interface rm_fluidnetwork_hazen_williams_loss
-    function rm_fluidnetwork_hazen_williams_loss( &
-        q, &
-        length, &
-        diameter, &
-        c, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss')
-      import
-      real(c_double), value :: q
-      real(c_double), value :: length
-      real(c_double), value :: diameter
-      real(c_double), value :: c
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_loss
+    procedure rm_fluidnetwork_hazen_williams_loss
     module procedure rm_fluidnetwork_hazen_williams_loss_measured
   end interface rm_fluidnetwork_hazen_williams_loss
 
   interface rm_fluidnetwork_hazen_williams_loss_f32
-    function rm_fluidnetwork_hazen_williams_loss_f32( &
-        q, &
-        length, &
-        diameter, &
-        c, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_f32')
-      import
-      real(c_float), value :: q
-      real(c_float), value :: length
-      real(c_float), value :: diameter
-      real(c_float), value :: c
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_loss_f32
+    procedure rm_fluidnetwork_hazen_williams_loss_f32
     module procedure rm_fluidnetwork_hazen_williams_loss_f32_measured
   end interface rm_fluidnetwork_hazen_williams_loss_f32
 
   interface rm_fluidnetwork_manning_loss
-    function rm_fluidnetwork_manning_loss( &
-        q, &
-        length, &
-        diameter, &
-        n, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_manning_loss')
-      import
-      real(c_double), value :: q
-      real(c_double), value :: length
-      real(c_double), value :: diameter
-      real(c_double), value :: n
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_manning_loss
+    procedure rm_fluidnetwork_manning_loss
     module procedure rm_fluidnetwork_manning_loss_measured
   end interface rm_fluidnetwork_manning_loss
 
   interface rm_fluidnetwork_manning_loss_f32
-    function rm_fluidnetwork_manning_loss_f32( &
-        q, &
-        length, &
-        diameter, &
-        n, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_manning_loss_f32')
-      import
-      real(c_float), value :: q
-      real(c_float), value :: length
-      real(c_float), value :: diameter
-      real(c_float), value :: n
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_manning_loss_f32
+    procedure rm_fluidnetwork_manning_loss_f32
     module procedure rm_fluidnetwork_manning_loss_f32_measured
   end interface rm_fluidnetwork_manning_loss_f32
 
   interface rm_fluidnetwork_minor_loss
-    function rm_fluidnetwork_minor_loss( &
-        q, &
-        diameter, &
-        k, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_minor_loss')
-      import
-      real(c_double), value :: q
-      real(c_double), value :: diameter
-      real(c_double), value :: k
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_minor_loss
+    procedure rm_fluidnetwork_minor_loss
     module procedure rm_fluidnetwork_minor_loss_measured
   end interface rm_fluidnetwork_minor_loss
 
   interface rm_fluidnetwork_minor_loss_f32
-    function rm_fluidnetwork_minor_loss_f32( &
-        q, &
-        diameter, &
-        k, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_minor_loss_f32')
-      import
-      real(c_float), value :: q
-      real(c_float), value :: diameter
-      real(c_float), value :: k
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_minor_loss_f32
+    procedure rm_fluidnetwork_minor_loss_f32
     module procedure rm_fluidnetwork_minor_loss_f32_measured
   end interface rm_fluidnetwork_minor_loss_f32
 
   interface rm_fluidnetwork_pump_curve_one_point
-    function rm_fluidnetwork_pump_curve_one_point( &
-        flow, &
-        head, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_pump_curve_one_point')
-      import
-      real(c_double), value :: flow
-      real(c_double), value :: head
-      real(c_double), intent(inout) :: out(3)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pump_curve_one_point
+    procedure rm_fluidnetwork_pump_curve_one_point
     module procedure rm_fluidnetwork_pump_curve_one_point_measured
   end interface rm_fluidnetwork_pump_curve_one_point
 
   interface rm_fluidnetwork_pump_curve_one_point_f32
-    function rm_fluidnetwork_pump_curve_one_point_f32( &
-        flow, &
-        head, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_pump_curve_one_point_f32')
-      import
-      real(c_float), value :: flow
-      real(c_float), value :: head
-      real(c_float), intent(inout) :: out(3)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pump_curve_one_point_f32
+    procedure rm_fluidnetwork_pump_curve_one_point_f32
     module procedure rm_fluidnetwork_pump_curve_one_point_f32_measured
   end interface rm_fluidnetwork_pump_curve_one_point_f32
 
   interface rm_fluidnetwork_bulk_decay
-    function rm_fluidnetwork_bulk_decay( &
-        c0, &
-        k, &
-        time, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_bulk_decay')
-      import
-      real(c_double), value :: c0
-      real(c_double), value :: k
-      real(c_double), value :: time
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_bulk_decay
+    procedure rm_fluidnetwork_bulk_decay
     module procedure rm_fluidnetwork_bulk_decay_measured
   end interface rm_fluidnetwork_bulk_decay
 
   interface rm_fluidnetwork_bulk_decay_f32
-    function rm_fluidnetwork_bulk_decay_f32( &
-        c0, &
-        k, &
-        time, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_bulk_decay_f32')
-      import
-      real(c_float), value :: c0
-      real(c_float), value :: k
-      real(c_float), value :: time
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_bulk_decay_f32
+    procedure rm_fluidnetwork_bulk_decay_f32
     module procedure rm_fluidnetwork_bulk_decay_f32_measured
   end interface rm_fluidnetwork_bulk_decay_f32
 
   interface rm_fluidnetwork_wall_rate_first_order
-    function rm_fluidnetwork_wall_rate_first_order( &
-        kw, &
-        kf, &
-        radius, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order')
-      import
-      real(c_double), value :: kw
-      real(c_double), value :: kf
-      real(c_double), value :: radius
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_wall_rate_first_order
+    procedure rm_fluidnetwork_wall_rate_first_order
     module procedure rm_fluidnetwork_wall_rate_first_order_measured
   end interface rm_fluidnetwork_wall_rate_first_order
 
   interface rm_fluidnetwork_wall_rate_first_order_f32
-    function rm_fluidnetwork_wall_rate_first_order_f32( &
-        kw, &
-        kf, &
-        radius, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_wall_rate_first_order_f32')
-      import
-      real(c_float), value :: kw
-      real(c_float), value :: kf
-      real(c_float), value :: radius
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_wall_rate_first_order_f32
+    procedure rm_fluidnetwork_wall_rate_first_order_f32
     module procedure rm_fluidnetwork_wall_rate_first_order_f32_measured
   end interface rm_fluidnetwork_wall_rate_first_order_f32
 
   interface rm_fluidnetwork_pipe_travel_time
-    function rm_fluidnetwork_pipe_travel_time( &
-        length, &
-        diameter, &
-        flow, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time')
-      import
-      real(c_double), value :: length
-      real(c_double), value :: diameter
-      real(c_double), value :: flow
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pipe_travel_time
+    procedure rm_fluidnetwork_pipe_travel_time
     module procedure rm_fluidnetwork_pipe_travel_time_measured
   end interface rm_fluidnetwork_pipe_travel_time
 
   interface rm_fluidnetwork_pipe_travel_time_f32
-    function rm_fluidnetwork_pipe_travel_time_f32( &
-        length, &
-        diameter, &
-        flow, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_pipe_travel_time_f32')
-      import
-      real(c_float), value :: length
-      real(c_float), value :: diameter
-      real(c_float), value :: flow
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pipe_travel_time_f32
+    procedure rm_fluidnetwork_pipe_travel_time_f32
     module procedure rm_fluidnetwork_pipe_travel_time_f32_measured
   end interface rm_fluidnetwork_pipe_travel_time_f32
 
   interface rm_fluidnetwork_pipe_step_outlet_lag
-    function rm_fluidnetwork_pipe_step_outlet_lag( &
-        c_old, &
-        c_new, &
-        k, &
-        travel_time, &
-        time, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag')
-      import
-      real(c_double), value :: c_old
-      real(c_double), value :: c_new
-      real(c_double), value :: k
-      real(c_double), value :: travel_time
-      real(c_double), value :: time
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pipe_step_outlet_lag
+    procedure rm_fluidnetwork_pipe_step_outlet_lag
     module procedure rm_fluidnetwork_pipe_step_outlet_lag_measured
   end interface rm_fluidnetwork_pipe_step_outlet_lag
 
   interface rm_fluidnetwork_pipe_step_outlet_lag_f32
-    function rm_fluidnetwork_pipe_step_outlet_lag_f32( &
-        c_old, &
-        c_new, &
-        k, &
-        travel_time, &
-        time, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_pipe_step_outlet_lag_f32')
-      import
-      real(c_float), value :: c_old
-      real(c_float), value :: c_new
-      real(c_float), value :: k
-      real(c_float), value :: travel_time
-      real(c_float), value :: time
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_pipe_step_outlet_lag_f32
+    procedure rm_fluidnetwork_pipe_step_outlet_lag_f32
     module procedure rm_fluidnetwork_pipe_step_outlet_lag_f32_measured
   end interface rm_fluidnetwork_pipe_step_outlet_lag_f32
 
   interface rm_fluidnetwork_tank_cmix_step
-    function rm_fluidnetwork_tank_cmix_step( &
-        volume, &
-        conc, &
-        c_in, &
-        inflow, &
-        outflow, &
-        dt, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step')
-      import
-      real(c_double), value :: volume
-      real(c_double), value :: conc
-      real(c_double), value :: c_in
-      real(c_double), value :: inflow
-      real(c_double), value :: outflow
-      real(c_double), value :: dt
-      real(c_double), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_tank_cmix_step
+    procedure rm_fluidnetwork_tank_cmix_step
     module procedure rm_fluidnetwork_tank_cmix_step_measured
   end interface rm_fluidnetwork_tank_cmix_step
 
   interface rm_fluidnetwork_tank_cmix_step_f32
-    function rm_fluidnetwork_tank_cmix_step_f32( &
-        volume, &
-        conc, &
-        c_in, &
-        inflow, &
-        outflow, &
-        dt, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_tank_cmix_step_f32')
-      import
-      real(c_float), value :: volume
-      real(c_float), value :: conc
-      real(c_float), value :: c_in
-      real(c_float), value :: inflow
-      real(c_float), value :: outflow
-      real(c_float), value :: dt
-      real(c_float), intent(inout) :: out
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_tank_cmix_step_f32
+    procedure rm_fluidnetwork_tank_cmix_step_f32
     module procedure rm_fluidnetwork_tank_cmix_step_f32_measured
   end interface rm_fluidnetwork_tank_cmix_step_f32
 
   interface rm_fluidnetwork_hazen_williams_loss_rhw
-    function rm_fluidnetwork_hazen_williams_loss_rhw( &
-        q, &
-        length, &
-        diameter, &
-        c, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw')
-      import
-      real(c_double), value :: q
-      real(c_double), value :: length
-      real(c_double), value :: diameter
-      real(c_double), value :: c
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_loss_rhw
+    procedure rm_fluidnetwork_hazen_williams_loss_rhw
     module procedure rm_fluidnetwork_hazen_williams_loss_rhw_measured
   end interface rm_fluidnetwork_hazen_williams_loss_rhw
 
   interface rm_fluidnetwork_hazen_williams_loss_rhw_f32
-    function rm_fluidnetwork_hazen_williams_loss_rhw_f32( &
-        q, &
-        length, &
-        diameter, &
-        c, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_hazen_williams_loss_rhw_f32')
-      import
-      real(c_float), value :: q
-      real(c_float), value :: length
-      real(c_float), value :: diameter
-      real(c_float), value :: c
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_hazen_williams_loss_rhw_f32
+    procedure rm_fluidnetwork_hazen_williams_loss_rhw_f32
     module procedure rm_fluidnetwork_hazen_williams_loss_rhw_f32_measured
   end interface rm_fluidnetwork_hazen_williams_loss_rhw_f32
 
   interface rm_fluidnetwork_darcy_weisbach_loss_cw
-    function rm_fluidnetwork_darcy_weisbach_loss_cw( &
-        q, &
-        length, &
-        diameter, &
-        roughness, &
-        viscosity, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw')
-      import
-      real(c_double), value :: q
-      real(c_double), value :: length
-      real(c_double), value :: diameter
-      real(c_double), value :: roughness
-      real(c_double), value :: viscosity
-      real(c_double), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_weisbach_loss_cw
+    procedure rm_fluidnetwork_darcy_weisbach_loss_cw
     module procedure rm_fluidnetwork_darcy_weisbach_loss_cw_measured
   end interface rm_fluidnetwork_darcy_weisbach_loss_cw
 
   interface rm_fluidnetwork_darcy_weisbach_loss_cw_f32
-    function rm_fluidnetwork_darcy_weisbach_loss_cw_f32( &
-        q, &
-        length, &
-        diameter, &
-        roughness, &
-        viscosity, &
-        out, &
-        detail &
-        ) result(status) bind(c, name='rm_fluidnetwork_darcy_weisbach_loss_cw_f32')
-      import
-      real(c_float), value :: q
-      real(c_float), value :: length
-      real(c_float), value :: diameter
-      real(c_float), value :: roughness
-      real(c_float), value :: viscosity
-      real(c_float), intent(inout) :: out(2)
-      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
-      integer(c_int32_t) :: status
-    end function rm_fluidnetwork_darcy_weisbach_loss_cw_f32
+    procedure rm_fluidnetwork_darcy_weisbach_loss_cw_f32
     module procedure rm_fluidnetwork_darcy_weisbach_loss_cw_f32_measured
   end interface rm_fluidnetwork_darcy_weisbach_loss_cw_f32
 
