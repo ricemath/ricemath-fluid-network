@@ -162,8 +162,10 @@ end
 %! % Given generated output is edited, when checked, then a diff rejects it.
 %! root = tempname('target/matlab');
 %! mkdir(fullfile(root, 'tools', 'matlab')); mkdir(fullfile(root, 'capi', 'include'));
+%! mkdir(fullfile(root, 'capi', 'src'));
 %! copyfile('tools/matlab/gen_mex.py', fullfile(root, 'tools', 'matlab'));
 %! copyfile('capi/include/ricemath_fluidnetwork.h', fullfile(root, 'capi', 'include'));
+%! copyfile('capi/src/uncertain.rs', fullfile(root, 'capi', 'src'));
 %! command = ['python3 -I "', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), '"'];
 %! assert(system(command), 0);
 %! file = fullfile(root, 'matlab', 'generated', 'miss_hit.cfg');
