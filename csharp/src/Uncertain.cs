@@ -4,26 +4,15 @@ using System.Text;
 namespace RiceMath.FluidNetwork;
 
 /// <summary>A measured number: a value and its standard deviation (same unit as the value).</summary>
-public readonly record struct Measured
+public readonly record struct Measured(double Value, double StdDev)
 {
-    /// <summary>Makes a measured number.</summary>
-    /// <exception cref="FluidNetworkException">Kind InvalidStdDev when stdDev is negative, infinite or NaN.</exception>
-    public Measured(double value, double stdDev)
-    {
-        if (!double.IsFinite(stdDev) || stdDev < 0.0)
-        {
-            throw FluidNetworkException.InvalidStdDev("value", stdDev);
-        }
-
-        Value = value;
-        StdDev = stdDev;
-    }
-
     /// <summary>The nominal value.</summary>
-    public double Value { get; init; }
+    public double Value { get; init; } = Value;
 
-    /// <summary>The standard deviation.</summary>
-    public double StdDev { get; init; }
+    /// <summary>The standard deviation; finite and not negative.</summary>
+    public double StdDev { get; init; } = double.IsFinite(StdDev) && StdDev >= 0.0
+        ? StdDev
+        : throw FluidNetworkException.InvalidStdDev("value", StdDev);
 
     /// <summary>A number with no uncertainty.</summary>
     public static Measured Exact(double x) => new(x, 0.0);
