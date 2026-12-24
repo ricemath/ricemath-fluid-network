@@ -24,7 +24,9 @@ fn uncertain_call() -> Result<String, UncertainError> {
         Measured::new(0.3, 0.003)?, // diameter and its std_dev
         Measured::new(130.0, 5.0)?, // C and its std_dev
     )?;
-    let h = h.available().ok_or(UncertainError::NoOutput)?;
+    let Some(h) = h.available() else {
+        return Ok(String::from("head loss is unavailable"));
+    };
     let mut text = format!("head loss = {:.3} +/- {:.3} m", h.value, h.std_dev);
     if let Some(w) = h.warning {
         text.push_str(&format!("\nwarning: {w}"));

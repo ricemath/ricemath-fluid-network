@@ -45,11 +45,15 @@ NOTES = "\n## Technical notes"
 _PG = (
     "README.md r/README.md python/README.md wasm/js/README.md go/README.md "
     "fortran/README.md java/README.md csharp/README.md "
-    "docs/*.md docs/pages/*.md"
+    "docs/*.md docs/pages/*.md docs/guide/numbers-with-an-uncertainty.md"
 )
 PAGES = _PG.split()
 CANON = "docs/pages/functions.md"
-NO_FUNCTIONS = ("functions.md", "under-construction.md")
+NO_FUNCTIONS = (
+    "functions.md",
+    "under-construction.md",
+    "numbers-with-an-uncertainty.md",
+)
 
 
 def crate_functions(lib_text: str) -> list[str]:

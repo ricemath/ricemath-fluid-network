@@ -39,7 +39,8 @@ fn plain_call() -> Result<String, Error> {
 
 <!-- output guide_plain -->
 ```text
-X
+head loss = 6.433 m
+slope = 119.1 m per m^3/s
 ```
 
 Uncertain call, with the same flow, length, diameter and C:
@@ -53,7 +54,9 @@ fn uncertain_call() -> Result<String, UncertainError> {
         Measured::new(0.3, 0.003)?, // diameter and its std_dev
         Measured::new(130.0, 5.0)?, // C and its std_dev
     )?;
-    let h = h.available().ok_or(UncertainError::NoOutput)?;
+    let Some(h) = h.available() else {
+        return Ok(String::from("head loss is unavailable"));
+    };
     let mut text = format!("head loss = {:.3} +/- {:.3} m", h.value, h.std_dev);
     if let Some(w) = h.warning {
         text.push_str(&format!("\nwarning: {w}"));
@@ -68,7 +71,8 @@ fn uncertain_call() -> Result<String, UncertainError> {
 
 <!-- output guide_uncertain -->
 ```text
-Y
+head loss = 6.433 +/- 0.814 m
+slope = 119.1 +/- 11.5
 ```
 
 The other languages have the same two calls. The plain call is on the left, the uncertain call on the right.
