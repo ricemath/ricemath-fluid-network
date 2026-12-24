@@ -1,8 +1,8 @@
 //! Numbered WebAssembly calls. See `docs/wasm.md` for the slot protocol.
 mod propagate;
-pub use propagate::propagate;
 use core::cell::RefCell;
 use core::ffi::CStr;
+pub use propagate::propagate;
 use ricemath_fluid_network::{self as fluid, Float};
 use ricemath_fluid_network_capi as capi;
 /// Malformed call status, distinct from core error codes.
