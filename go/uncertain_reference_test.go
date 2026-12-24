@@ -67,9 +67,9 @@ func TestUncertainReferenceReplay(t *testing.T) {
 			}
 			got, std = p.Gradient, p.StdDev
 		case "hazen_williams_loss", "manning_loss":
-			f := HazenWilliamsLossPropagate
+			f := HazenWilliamsLossPropagate[float64]
 			if c[0] == "manning_loss" {
-				f = ManningLossPropagate
+				f = ManningLossPropagate[float64]
 			}
 			p, err := f(x, sd, nil)
 			if err != nil || !p[k].Available() {
