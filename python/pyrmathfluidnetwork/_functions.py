@@ -11,6 +11,7 @@ from typing import Any
 
 from ._errors import Dynamic, check
 from ._native import LIB, PROTOTYPES, TYPES, ctype
+from ._uncertain import PROPAGATED, has_uncertain_batch, is_uncertain, propagate
 
 FlowUnits = enum.IntEnum(
     "FlowUnits", "CFS GPM MGD IMGD AFD LPS LPM MLD CMH CMD", start=0
@@ -198,7 +199,15 @@ def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., 
         if output is not None:
             values.append(ct.byref(output))
         detail = TYPES["FluidnetworkErrorDetail"]()
-        status = native(*values, ct.byref(detail))
+        try:
+            status = native(*values, ct.byref(detail))
+        except ct.ArgumentError:
+            # Numeric dispatch failed: only now look for uncertain inputs.
+            if name in PROPAGATED and any(
+                is_uncertain(v) or has_uncertain_batch(v) for v in args + tuple(kwargs.values())
+            ):
+                return propagate(name, suffix, parameters, list(bound.values()))
+            raise
         if failures:
             raise failures[0]
         check(status, detail)

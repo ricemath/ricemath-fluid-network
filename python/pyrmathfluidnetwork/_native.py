@@ -145,6 +145,26 @@ tank_lifo_outflow i *d *d z d *d *FluidnetworkErrorDetail
 tank_event_time_lin i *Tank d d d *2:d *FluidnetworkErrorDetail
 curve_tank_event_time_lin i *2:d z d d d *2:d *FluidnetworkErrorDetail
 event_step i d d i *d *FluidnetworkErrorDetail
+reynolds_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+darcy_friction_factor_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+colebrook_friction_factor_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+churchill_friction_factor_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+haaland_friction_factor_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+darcy_weisbach_loss_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+emitter_flow_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+pressure_demand_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+hazen_williams_resistance_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+hazen_williams_loss_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+manning_loss_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+minor_loss_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+pump_curve_one_point_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+bulk_decay_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+wall_rate_first_order_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+pipe_travel_time_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+pipe_step_outlet_lag_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+tank_cmix_step_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+hazen_williams_loss_rhw_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
+darcy_weisbach_loss_cw_propagate i *d *d *d *d *d *i *d *FluidnetworkErrorDetail
 error_kind i i
 error_kind_name s i
 version s
