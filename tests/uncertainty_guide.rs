@@ -29,15 +29,15 @@ fn uncertain_call() -> Result<String, UncertainError> {
     let Some(h) = h.available() else {
         return Ok(String::from("head loss is unavailable"));
     };
-    let mut text = format!("head loss = {:.3} +/- {:.3} m", h.value, h.std_dev);
+    let mut lines = vec![format!("head loss = {:.3} +/- {:.3} m", h.value, h.std_dev)];
     if let Some(w) = h.warning {
-        text.push_str(&format!("\nwarning: {w}"));
+        lines.push(format!("warning: {w}"));
     }
-    match slope.available() {
-        Some(s) => text.push_str(&format!("\nslope = {:.1} +/- {:.1}", s.value, s.std_dev)),
-        None => text.push_str("\nslope is unavailable"),
-    }
-    Ok(text)
+    lines.push(match slope.available() {
+        Some(s) => format!("slope = {:.1} +/- {:.1}", s.value, s.std_dev),
+        None => String::from("slope is unavailable"),
+    });
+    Ok(lines.join("\n"))
 }
 // example guide_uncertain ends
 
