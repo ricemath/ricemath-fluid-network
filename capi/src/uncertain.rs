@@ -1,0 +1,209 @@
+//! Correlated propagation exports: one `_propagate` pair for each in-scope function.
+//!
+//! Each export reads `value`, `std_dev` and an optional row-major `corr`, calls the Rust
+//! `_propagate` function, and writes `out_value`, `out_std_dev`, `out_note` and an optional
+//! row-major `out_grad` (one row per output) only when the call succeeds.
+use super::{Error, Float, RmFluidnetworkErrorDetail, finish, fluid, input_error, run};
+use fluid::{Output, Propagated, UncertainError, Warning};
+
+/// Pointers of one export.
+struct Io<T> {
+    value: *const T,
+    std_dev: *const T,
+    corr: *const T,
+    out_value: *mut T,
+    out_std_dev: *mut T,
+    out_note: *mut i32,
+    out_grad: *mut T,
+    detail: *mut RmFluidnetworkErrorDetail,
+}
+
+/// The complete result, held until every check has passed.
+struct Done<T, const N: usize, const K: usize> {
+    value: [T; K],
+    std_dev: [T; K],
+    note: [i32; K],
+    grad: [[T; N]; K],
+}
+
+fn to_error(e: UncertainError) -> Error {
+    match e {
+        UncertainError::Plain(e) => e,
+        UncertainError::InvalidStdDev { .. } => {
+            input_error("std_dev", "must be finite and not negative")
+        }
+        UncertainError::InvalidCorrelation { reason } => input_error("corr", reason),
+        UncertainError::NoOutput { reason } => Error::NoValue { reason },
+        _ => input_error("value", "uncertainty error"),
+    }
+}
+
+/// Note code: kind plus 256 times the one-based position of the named input.
+fn note(kind: i32, names: &[&str], input: &str) -> i32 {
+    names
+        .iter()
+        .skip(1)
+        .position(|n| *n == input)
+        .and_then(|p| i32::try_from(p).ok())
+        .and_then(|p| p.checked_add(1))
+        .and_then(|p| p.checked_mul(256))
+        .map_or(kind, |p| p + kind)
+}
+
+type Call<T, const N: usize, const K: usize> =
+    fn([T; N], [T; N], Option<&[[T; N]; N]>) -> Result<[Output<Propagated<T, N>>; K], UncertainError>;
+
+fn compute<T: Float, const N: usize, const K: usize>(
+    io: &Io<T>,
+    names: &[&str],
+    call: Call<T, N, K>,
+) -> Result<Done<T, N, K>, Error> {
+    let mut x = [T::ZERO; N];
+    let mut s = [T::ZERO; N];
+    for i in 0..N {
+        // SAFETY: the caller guarantees `value` holds N readable elements; null was checked.
+        x[i] = unsafe { io.value.add(i).read() };
+    }
+    for i in 0..N {
+        // SAFETY: the caller guarantees `std_dev` holds N readable elements; null was checked.
+        s[i] = unsafe { io.std_dev.add(i).read() };
+    }
+    let mut r = [[T::ZERO; N]; N];
+    if !io.corr.is_null() {
+        for i in 0..N {
+            for j in 0..N {
+                // SAFETY: the caller guarantees `corr` holds N*N readable elements when not null.
+                r[i][j] = unsafe { io.corr.add(i * N + j).read() };
+            }
+        }
+    }
+    let out = call(x, s, if io.corr.is_null() { None } else { Some(&r) }).map_err(to_error)?;
+    let nan = T::from_f64(f64::NAN);
+    let mut d = Done {
+        value: [T::ZERO; K],
+        std_dev: [T::ZERO; K],
+        note: [0; K],
+        grad: [[nan; N]; K],
+    };
+    for (k, o) in out.iter().enumerate() {
+        match o {
+            Output::Available(p) => {
+                d.value[k] = p.value;
+                d.std_dev[k] = p.std_dev;
+                d.grad[k] = p.gradient;
+                d.note[k] = match p.warning {
+                    None => 0,
+                    Some(Warning::NearLimit { input }) => note(1, names, input),
+                    Some(_) => 1,
+                };
+            }
+            Output::Unavailable { input, .. } => {
+                d.value[k] = nan;
+                d.std_dev[k] = nan;
+                d.note[k] = note(2, names, input);
+            }
+        }
+    }
+    Ok(d)
+}
+
+/// Runs one export. `names[0]` is `"value"`, then the input names in plain-call order.
+unsafe fn propagate<T: Float, const N: usize, const K: usize>(
+    io: Io<T>,
+    names: &[&str],
+    call: Call<T, N, K>,
+) -> i32 {
+    let nulls = [
+        ("value", io.value.is_null()),
+        ("std_dev", io.std_dev.is_null()),
+        ("corr", false),
+        ("out_value", io.out_value.is_null()),
+        ("out_std_dev", io.out_std_dev.is_null()),
+        ("out_note", io.out_note.is_null()),
+        ("out_grad", false),
+    ];
+    let params: [&[&str]; 7] = [
+        names,
+        &["std_dev"],
+        &["corr"],
+        &["out_value"],
+        &["out_std_dev"],
+        &["out_note"],
+        &["out_grad"],
+    ];
+    let result = run(&nulls, &params, || compute(&io, names, call));
+    if let Ok(d) = &result {
+        for k in 0..K {
+            // SAFETY: the caller guarantees K writable elements for each output array.
+            unsafe { io.out_value.add(k).write(d.value[k]) };
+            // SAFETY: as above, for `out_std_dev`.
+            unsafe { io.out_std_dev.add(k).write(d.std_dev[k]) };
+            // SAFETY: as above, for `out_note`.
+            unsafe { io.out_note.add(k).write(d.note[k]) };
+            if !io.out_grad.is_null() {
+                for j in 0..N {
+                    // SAFETY: the caller guarantees K*N writable elements in `out_grad`.
+                    unsafe { io.out_grad.add(k * N + j).write(d.grad[k][j]) };
+                }
+            }
+        }
+    }
+    // SAFETY: the caller provides optional writable detail storage.
+    unsafe { finish(result.map(|_| ()), io.detail) }
+}
+
+macro_rules! propagate {
+    ($doc:literal, $f64:ident, $f32:ident, $n:literal, $k:literal, [$($name:literal),*], $call:expr) => {
+        #[doc = $doc]
+        ///
+        /// # Safety
+        /// `value` and `std_dev` hold the inputs in plain-call order; `corr` is null or
+        /// row-major; outputs hold one element for each result, `out_grad` is null or
+        /// row-major with one row for each result. Outputs change only on success.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $f64(value: *const f64, std_dev: *const f64, corr: *const f64, out_value: *mut f64, out_std_dev: *mut f64, out_note: *mut i32, out_grad: *mut f64, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
+            let io = Io { value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail };
+            // SAFETY: the caller upholds the contract above.
+            unsafe { propagate::<f64, $n, $k>(io, &["value", $($name),*], $call) }
+        }
+        #[doc = $doc]
+        ///
+        /// # Safety
+        /// As the `f64` form, with `float` elements.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $f32(value: *const f32, std_dev: *const f32, corr: *const f32, out_value: *mut f32, out_std_dev: *mut f32, out_note: *mut i32, out_grad: *mut f32, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
+            let io = Io { value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail };
+            // SAFETY: the caller upholds the contract above.
+            unsafe { propagate::<f32, $n, $k>(io, &["value", $($name),*], $call) }
+        }
+    };
+}
+macro_rules! one {
+    ($f:path) => { |x, s, c| $f(x, s, c).map(|p| [Output::Available(p)]) };
+}
+
+#[rustfmt::skip]
+/// The exported propagation functions.
+pub mod exports {
+    use super::*;
+    propagate!("Reynolds number with propagated uncertainty.", rm_fluidnetwork_reynolds_propagate, rm_fluidnetwork_reynolds_propagate_f32, 3, 1, ["q", "diameter", "viscosity"], one!(fluid::darcy::reynolds_propagate));
+    propagate!("Darcy friction factor with propagated uncertainty.", rm_fluidnetwork_darcy_friction_factor_propagate, rm_fluidnetwork_darcy_friction_factor_propagate_f32, 2, 1, ["re", "rel_roughness"], one!(fluid::darcy::darcy_friction_factor_propagate));
+    propagate!("Colebrook factor and derivative with propagated uncertainty (two outputs).", rm_fluidnetwork_colebrook_friction_factor_propagate, rm_fluidnetwork_colebrook_friction_factor_propagate_f32, 2, 2, ["re", "rel_roughness"], fluid::darcy::colebrook_friction_factor_propagate);
+    propagate!("Churchill friction factor with propagated uncertainty.", rm_fluidnetwork_churchill_friction_factor_propagate, rm_fluidnetwork_churchill_friction_factor_propagate_f32, 2, 1, ["re", "rel_roughness"], one!(fluid::darcy::churchill_friction_factor_propagate));
+    propagate!("Haaland friction factor with propagated uncertainty.", rm_fluidnetwork_haaland_friction_factor_propagate, rm_fluidnetwork_haaland_friction_factor_propagate_f32, 2, 1, ["re", "rel_roughness"], one!(fluid::darcy::haaland_friction_factor_propagate));
+    propagate!("Darcy-Weisbach loss and derivative with propagated uncertainty (two outputs).", rm_fluidnetwork_darcy_weisbach_loss_propagate, rm_fluidnetwork_darcy_weisbach_loss_propagate_f32, 5, 2, ["q", "length", "diameter", "roughness", "viscosity"], fluid::darcy::darcy_weisbach_loss_propagate);
+    propagate!("Emitter flow and derivative with propagated uncertainty (two outputs).", rm_fluidnetwork_emitter_flow_propagate, rm_fluidnetwork_emitter_flow_propagate_f32, 3, 2, ["coefficient", "exponent", "pressure"], fluid::emitter_flow_propagate);
+    propagate!("Pressure demand and derivative with propagated uncertainty (two outputs).", rm_fluidnetwork_pressure_demand_propagate, rm_fluidnetwork_pressure_demand_propagate_f32, 5, 2, ["required", "p_min", "p_required", "pressure", "exponent"], fluid::pressure_demand_propagate);
+    propagate!("Hazen-Williams resistance with propagated uncertainty.", rm_fluidnetwork_hazen_williams_resistance_propagate, rm_fluidnetwork_hazen_williams_resistance_propagate_f32, 3, 1, ["length", "diameter", "c"], one!(fluid::hazen_williams_resistance_propagate));
+    propagate!("Hazen-Williams loss and derivative with propagated uncertainty (two outputs).", rm_fluidnetwork_hazen_williams_loss_propagate, rm_fluidnetwork_hazen_williams_loss_propagate_f32, 4, 2, ["q", "length", "diameter", "c"], fluid::hazen_williams_loss_propagate);
+    propagate!("Manning loss and derivative with propagated uncertainty (two outputs).", rm_fluidnetwork_manning_loss_propagate, rm_fluidnetwork_manning_loss_propagate_f32, 4, 2, ["q", "length", "diameter", "n"], fluid::manning_loss_propagate);
+    propagate!("Minor loss and derivative with propagated uncertainty (two outputs).", rm_fluidnetwork_minor_loss_propagate, rm_fluidnetwork_minor_loss_propagate_f32, 3, 2, ["q", "diameter", "k"], fluid::minor_loss_propagate);
+    propagate!("One-point pump curve with propagated uncertainty (three outputs).", rm_fluidnetwork_pump_curve_one_point_propagate, rm_fluidnetwork_pump_curve_one_point_propagate_f32, 2, 3, ["flow", "head"], fluid::pump_curve_one_point_propagate);
+    propagate!("Bulk decay with propagated uncertainty.", rm_fluidnetwork_bulk_decay_propagate, rm_fluidnetwork_bulk_decay_propagate_f32, 3, 1, ["c0", "k", "time"], one!(fluid::quality::bulk_decay_propagate));
+    propagate!("First-order wall rate with propagated uncertainty.", rm_fluidnetwork_wall_rate_first_order_propagate, rm_fluidnetwork_wall_rate_first_order_propagate_f32, 3, 1, ["kw", "kf", "radius"], one!(fluid::quality::wall_rate_first_order_propagate));
+    propagate!("Pipe travel time with propagated uncertainty.", rm_fluidnetwork_pipe_travel_time_propagate, rm_fluidnetwork_pipe_travel_time_propagate_f32, 3, 1, ["length", "diameter", "flow"], one!(fluid::quality::pipe_travel_time_propagate));
+    propagate!("Pipe outlet concentration with propagated uncertainty.", rm_fluidnetwork_pipe_step_outlet_lag_propagate, rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32, 5, 1, ["c_old", "c_new", "k", "travel_time", "time"], one!(fluid::quality::pipe_step_outlet_lag_propagate));
+    propagate!("Complete-mix tank step with propagated uncertainty.", rm_fluidnetwork_tank_cmix_step_propagate, rm_fluidnetwork_tank_cmix_step_propagate_f32, 6, 1, ["volume", "conc", "c_in", "inflow", "outflow", "dt"], one!(fluid::quality::tank_cmix_step_propagate));
+    propagate!("Hazen-Williams loss, RHW variant, with propagated uncertainty (two outputs).", rm_fluidnetwork_hazen_williams_loss_rhw_propagate, rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32, 4, 2, ["q", "length", "diameter", "c"], fluid::law_variants::hazen_williams_loss_rhw_propagate);
+    propagate!("Darcy-Weisbach loss, Colebrook variant, with propagated uncertainty (two outputs).", rm_fluidnetwork_darcy_weisbach_loss_cw_propagate, rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32, 5, 2, ["q", "length", "diameter", "roughness", "viscosity"], fluid::law_variants::darcy_weisbach_loss_cw_propagate);
+}
