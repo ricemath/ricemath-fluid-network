@@ -88,7 +88,10 @@ fn every_propagate_function_has_both_measured_forms_in_the_header() {
                     .ends_with("RmFluidnetworkErrorDetail *detail);"),
                 "{decl}"
             );
-            assert!(!args.contains("double *") && !args.contains("float *"), "{decl}");
+            assert!(
+                !args.contains("double *") && !args.contains("float *"),
+                "{decl}"
+            );
         }
         count += 1;
     }
@@ -119,7 +122,9 @@ fn example_output_equals_the_page_block() {
 #[test]
 fn page_keeps_the_plain_section_first_and_ends_with_the_lower_level_form() {
     let page = read("docs/c-api.md");
-    let at = page.find("## Numbers with an uncertainty").expect("section");
+    let at = page
+        .find("## Numbers with an uncertainty")
+        .expect("section");
     let rest = &page[at..];
     assert!(rest.contains("near_limit") && rest.contains("note"));
     assert!(
