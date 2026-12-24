@@ -1,4 +1,0 @@
-- Plan: add `_U` custom functions in excel/src/uncertain.ts over the wasm measured API (already there); 15 Excel functions have measured overloads.
-- Then regenerate functions.json (excel/tools/addin.mjs), register in register.ts, add test excel/tests/uncertain.test.ts against tests/data/uncertain_reference.tsv.
-- Then XLL: _U UDFs over capi rm_*_u; docs/excel.md, docs/excel-xll.md; CHANGELOG.
-- Turn 12: read code; starting edits.
