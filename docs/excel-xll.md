@@ -156,3 +156,18 @@ FLUIDNETWORK.REYNOLDS(0.01,0.1,0.000001) = 127323.954474
 FLUIDNETWORK.MINOR_LOSS(0.01,0.1,2) = 0.165310165885, 33.062033177
 FLUIDNETWORK.EMITTER_FLOW(-1,0.5,9) = #NUM!
 ```
+
+## Uncertainty
+
+Use this section only when you have a standard deviation for each input. Existing formulas do not change: the same name, the same arguments and the same result as before.
+
+One cell holds one number, so the plain name cannot also return a standard deviation. Each function that has measured inputs has a twin with `_U` at the end, for example `FLUIDNETWORK.REYNOLDS_U`. Its arguments are the inputs in the same order, then one standard deviation for each input in the same order. An empty standard deviation cell counts as 0.
+
+The result is a row for each output with three cells: value, standard deviation (the unit of its input) and note. The value has the same bits as the plain result. The note cell is empty, or holds `near_limit: <input>` when the nominal value plus or minus 2 standard deviations leaves the range of that input; the result is complete. An output that is not available has `#N/A` in the first two cells and the reason in the note cell. A refused call (an input outside its range, or a standard deviation that is negative, infinite or not a number) gives `#NUM!` or `#VALUE!` as in [Errors](#errors).
+
+| Plain formula | Formula with standard deviations |
+|---|---|
+| `=FLUIDNETWORK.REYNOLDS(0.1, 0.2, 0.000001)` | `=FLUIDNETWORK.REYNOLDS_U(0.1, 0.2, 0.000001, 0.002, 0.001, 0.00000001)` |
+| `=FLUIDNETWORK.EMITTER_FLOW(0.2, 0.5, 9)` | `=FLUIDNETWORK.EMITTER_FLOW_U(0.2, 0.5, 9, 0.01, 0, 0.5)` |
+
+The XLL has 15 twins, the same as the Office.js add-in: `REYNOLDS_U`, `DARCY_FRICTION_FACTOR_U`, `DARCY_WEISBACH_LOSS_U`, `COLEBROOK_FRICTION_FACTOR_U`, `CHURCHILL_FRICTION_FACTOR_U`, `HAALAND_FRICTION_FACTOR_U`, `HAZEN_WILLIAMS_RESISTANCE_U`, `HAZEN_WILLIAMS_LOSS_U`, `HAZEN_WILLIAMS_LOSS_RHW_U`, `DARCY_WEISBACH_LOSS_CW_U`, `MANNING_LOSS_U`, `MINOR_LOSS_U`, `EMITTER_FLOW_U`, `PRESSURE_DEMAND_U` and `PUMP_CURVE_ONE_POINT_U`. The harness compares them with `tests/data/uncertain_reference.tsv`. They call the `_propagate` functions of the [C library](c-api.md). A function that Excel does not have today has no twin.
