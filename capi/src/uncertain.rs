@@ -3,7 +3,9 @@
 //! Each export reads `value`, `std_dev` and an optional row-major `corr`, calls the Rust
 //! `_propagate` function, and writes `out_value`, `out_std_dev`, `out_note` and an optional
 //! row-major `out_grad` (one row per output) only when the call succeeds.
-use super::{Error, Float, RmFluidnetworkErrorDetail, finish, fluid, input_error, run};
+use super::{
+    Error, Float, RmFluidnetworkErrorDetail, finish, fluid, input_error, mutable, run, slice,
+};
 use fluid::{Output, Propagated, UncertainError, Warning};
 
 /// Pointers of one export.
@@ -51,32 +53,31 @@ fn note(kind: i32, names: &[&str], input: &str) -> i32 {
 }
 
 type Call<T, const N: usize, const K: usize> =
-    fn([T; N], [T; N], Option<&[[T; N]; N]>) -> Result<[Output<Propagated<T, N>>; K], UncertainError>;
+    fn(
+        [T; N],
+        [T; N],
+        Option<&[[T; N]; N]>,
+    ) -> Result<[Output<Propagated<T, N>>; K], UncertainError>;
 
 fn compute<T: Float, const N: usize, const K: usize>(
     io: &Io<T>,
     names: &[&str],
     call: Call<T, N, K>,
 ) -> Result<Done<T, N, K>, Error> {
-    let mut x = [T::ZERO; N];
-    let mut s = [T::ZERO; N];
-    for i in 0..N {
-        // SAFETY: the caller guarantees `value` holds N readable elements; null was checked.
-        x[i] = unsafe { io.value.add(i).read() };
-    }
-    for i in 0..N {
-        // SAFETY: the caller guarantees `std_dev` holds N readable elements; null was checked.
-        s[i] = unsafe { io.std_dev.add(i).read() };
-    }
-    let mut r = [[T::ZERO; N]; N];
-    if !io.corr.is_null() {
-        for i in 0..N {
-            for j in 0..N {
-                // SAFETY: the caller guarantees `corr` holds N*N readable elements when not null.
-                r[i][j] = unsafe { io.corr.add(i * N + j).read() };
-            }
-        }
-    }
+    // SAFETY: the caller guarantees N readable elements in `value`; null was checked.
+    let xs = unsafe { slice(io.value, N) }?;
+    // SAFETY: the caller guarantees N readable elements in `std_dev`; null was checked.
+    let ss = unsafe { slice(io.std_dev, N) }?;
+    let at = |a: &[T], i: usize| a.get(i).copied().unwrap_or(T::ZERO);
+    let x: [T; N] = core::array::from_fn(|i| at(xs, i));
+    let s: [T; N] = core::array::from_fn(|i| at(ss, i));
+    let r: [[T; N]; N] = if io.corr.is_null() {
+        [[T::ZERO; N]; N]
+    } else {
+        // SAFETY: the caller guarantees N*N readable elements in `corr` when it is not null.
+        let cs = unsafe { slice(io.corr, N * N) }?;
+        core::array::from_fn(|i| core::array::from_fn(|j| at(cs, i * N + j)))
+    };
     let out = call(x, s, if io.corr.is_null() { None } else { Some(&r) }).map_err(to_error)?;
     let nan = T::from_f64(f64::NAN);
     let mut d = Done {
@@ -133,17 +134,23 @@ unsafe fn propagate<T: Float, const N: usize, const K: usize>(
     ];
     let result = run(&nulls, &params, || compute(&io, names, call));
     if let Ok(d) = &result {
-        for k in 0..K {
-            // SAFETY: the caller guarantees K writable elements for each output array.
-            unsafe { io.out_value.add(k).write(d.value[k]) };
-            // SAFETY: as above, for `out_std_dev`.
-            unsafe { io.out_std_dev.add(k).write(d.std_dev[k]) };
-            // SAFETY: as above, for `out_note`.
-            unsafe { io.out_note.add(k).write(d.note[k]) };
-            if !io.out_grad.is_null() {
-                for j in 0..N {
-                    // SAFETY: the caller guarantees K*N writable elements in `out_grad`.
-                    unsafe { io.out_grad.add(k * N + j).write(d.grad[k][j]) };
+        // SAFETY: the caller guarantees K writable elements in `out_value`.
+        if let Ok(o) = unsafe { mutable(io.out_value, K) } {
+            o.copy_from_slice(&d.value);
+        }
+        // SAFETY: the caller guarantees K writable elements in `out_std_dev`.
+        if let Ok(o) = unsafe { mutable(io.out_std_dev, K) } {
+            o.copy_from_slice(&d.std_dev);
+        }
+        // SAFETY: the caller guarantees K writable elements in `out_note`.
+        if let Ok(o) = unsafe { mutable(io.out_note, K) } {
+            o.copy_from_slice(&d.note);
+        }
+        if !io.out_grad.is_null() {
+            // SAFETY: the caller guarantees K*N writable elements in `out_grad` when not null.
+            if let Ok(o) = unsafe { mutable(io.out_grad, K * N) } {
+                for (row, g) in o.chunks_mut(N.max(1)).zip(&d.grad) {
+                    row.copy_from_slice(g);
                 }
             }
         }
@@ -179,7 +186,9 @@ macro_rules! propagate {
     };
 }
 macro_rules! one {
-    ($f:path) => { |x, s, c| $f(x, s, c).map(|p| [Output::Available(p)]) };
+    ($f:path) => {
+        |x, s, c| $f(x, s, c).map(|p| [Output::Available(p)])
+    };
 }
 
 #[rustfmt::skip]
