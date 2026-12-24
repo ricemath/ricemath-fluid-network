@@ -48,6 +48,18 @@ public final class FluidNetworkException extends RuntimeException {
         this.reason = reason;
     }
 
+    /** Makes the error for a standard deviation that is negative, infinite or NaN. */
+    static FluidNetworkException invalidStdDev(String input, double found) {
+        return new FluidNetworkException(ErrorKind.INVALID_STD_DEV, 0, HAS_FOUND_VALUE, new long[3],
+                new double[] {0.0, found}, "std_dev", "std_dev of " + input + " must be finite and not negative");
+    }
+
+    /** Makes the error for an output that has no value. */
+    static FluidNetworkException unavailable(String output, String reason) {
+        return new FluidNetworkException(ErrorKind.UNAVAILABLE_OUTPUT, 0, 0, new long[3], new double[2],
+                output, reason);
+    }
+
     /**
      * Returns the error kind.
      *

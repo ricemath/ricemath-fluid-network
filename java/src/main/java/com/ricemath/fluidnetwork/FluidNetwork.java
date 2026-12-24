@@ -159,6 +159,18 @@ public final class FluidNetwork {
         return (float) reynoldsImpl(true, q, diameter, viscosity);
     }
 
+    /**
+     * Darcy friction factor with measured inputs, propagated for independent inputs.
+     *
+     * @param re Reynolds number
+     * @param relRoughness relative roughness
+     * @return the friction factor with its standard deviation, gradient and warnings
+     */
+    public static Uncertain darcyFrictionFactor(Measured re, Measured relRoughness) {
+        return Propagate.run("darcy_friction_factor", new String[] {"re", "rel_roughness"},
+                new String[] {"friction_factor"}, new Measured[] {re, relRoughness})[0];
+    }
+
     private static double darcyFrictionFactorImpl(boolean f32, double re, double relRoughness) {
         try (Call c = new Call("darcy_friction_factor", f32)) {
             c.real(re);

@@ -115,6 +115,7 @@ public final class CoverageTest {
 
     public static void main(String[] args) throws Exception {
         mavenMetadata();
+        MeasuredTest.run();
         String header = Files.readString(Path.of("capi/include/ricemath_fluidnetwork.h"));
         Set<String> reasons = listed(Files.readString(Path.of("java/README.md")));
         Pattern call = Pattern.compile("rm_fluidnetwork_([a-z0-9_]+)\\((.*)");
