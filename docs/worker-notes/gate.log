@@ -3036,3 +3036,92 @@ perl/t/04-controls.t source OK
 perl/t/05-inp-sections.t source OK
 perl/t/05-x33.t source OK
 perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/30-measured.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.01s
+perl/t/00-dist.t .......... ok
+perl/t/01-smoke.t ......... ok
+perl/t/02-part2.t ......... ok
+perl/t/03-part3.t ......... ok
+perl/t/04-controls.t ...... ok
+perl/t/05-inp-sections.t .. ok
+perl/t/05-x33.t ........... ok
+perl/t/10-replay.t ........ ok
+perl/t/20-docs.t .......... ok
+perl/t/21-dist.t .......... ok
+perl/t/22-pod.t ........... ok
+perl/t/30-measured.t ...... ok
+All tests successful.
+Files=12, Tests=5756, 13 wallclock secs ( 0.54 usr  0.03 sys + 11.26 cusr  1.40 csys = 13.23 CPU)
+Result: PASS
+
+== Perl: standalone CPAN tarball outside the repository
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::FluidNetwork
+Writing MYMETA.yml and MYMETA.json
+"/usr/bin/perl" "-MExtUtils::Manifest=fullcheck" -e fullcheck
+rm -rf Math-RiceMath-FluidNetwork-v0.1.2
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-FluidNetwork-v0.1.2', 'best');"
+mkdir Math-RiceMath-FluidNetwork-v0.1.2
+mkdir Math-RiceMath-FluidNetwork-v0.1.2/t
+mkdir Math-RiceMath-FluidNetwork-v0.1.2/lib
+mkdir Math-RiceMath-FluidNetwork-v0.1.2/lib/Math
+mkdir Math-RiceMath-FluidNetwork-v0.1.2/lib/Math/RiceMath
+mkdir Math-RiceMath-FluidNetwork-v0.1.2/lib/Math/RiceMath/FluidNetwork
+mkdir Math-RiceMath-FluidNetwork-v0.1.2/examples
+mkdir Math-RiceMath-FluidNetwork-v0.1.2/t/lib
+Generating META.yml
+Generating META.json
+tar cvf Math-RiceMath-FluidNetwork-v0.1.2.tar Math-RiceMath-FluidNetwork-v0.1.2
+Math-RiceMath-FluidNetwork-v0.1.2/
+Math-RiceMath-FluidNetwork-v0.1.2/META.json
+Math-RiceMath-FluidNetwork-v0.1.2/META.yml
+Math-RiceMath-FluidNetwork-v0.1.2/Makefile.PL
+Math-RiceMath-FluidNetwork-v0.1.2/Changes
+Math-RiceMath-FluidNetwork-v0.1.2/README.md
+Math-RiceMath-FluidNetwork-v0.1.2/LICENSE
+Math-RiceMath-FluidNetwork-v0.1.2/.perlcriticrc
+Math-RiceMath-FluidNetwork-v0.1.2/examples/
+Math-RiceMath-FluidNetwork-v0.1.2/examples/example.pl
+Math-RiceMath-FluidNetwork-v0.1.2/.perltidyrc
+Math-RiceMath-FluidNetwork-v0.1.2/MANIFEST
+Math-RiceMath-FluidNetwork-v0.1.2/lib/
+Math-RiceMath-FluidNetwork-v0.1.2/lib/Math/
+Math-RiceMath-FluidNetwork-v0.1.2/lib/Math/RiceMath/
+Math-RiceMath-FluidNetwork-v0.1.2/lib/Math/RiceMath/FluidNetwork/
+Math-RiceMath-FluidNetwork-v0.1.2/lib/Math/RiceMath/FluidNetwork/Error.pm
+Math-RiceMath-FluidNetwork-v0.1.2/lib/Math/RiceMath/FluidNetwork/FFI.pm
+Math-RiceMath-FluidNetwork-v0.1.2/lib/Math/RiceMath/FluidNetwork.pm
+Math-RiceMath-FluidNetwork-v0.1.2/t/
+Math-RiceMath-FluidNetwork-v0.1.2/t/00-dist.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/lib/
+Math-RiceMath-FluidNetwork-v0.1.2/t/lib/Replay.pm
+Math-RiceMath-FluidNetwork-v0.1.2/t/04-controls.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/05-inp-sections.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/10-replay.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/30-measured.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/21-dist.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/02-part2.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/03-part3.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/20-docs.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/05-x33.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/22-pod.t
+Math-RiceMath-FluidNetwork-v0.1.2/t/01-smoke.t
+rm -rf Math-RiceMath-FluidNetwork-v0.1.2
+gzip --best Math-RiceMath-FluidNetwork-v0.1.2.tar
+Created Math-RiceMath-FluidNetwork-v0.1.2.tar.gz
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::FluidNetwork
+Writing MYMETA.yml and MYMETA.json
