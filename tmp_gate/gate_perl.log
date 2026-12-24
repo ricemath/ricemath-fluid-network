@@ -744,3 +744,30 @@ lint standard v1: ok, 2 baseline exceptions
 
 == C lint v1
     Finished `release` profile [optimized] target(s) in 0.06s
+[1/6] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi/examples/example.c.
+1452 warnings generated.
+[2/6] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi/examples/measured.c.
+2904 warnings generated.
+[3/6] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi/tests/measured.c.
+8197 warnings generated.
+[4/6] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi/tests/propagate.c.
+13490 warnings generated.
+[5/6] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi/tests/smoke.c.
+17611 warnings generated.
+[6/6] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi/tests/uncertain_abi.c.
+19296 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-fluid-network v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work)
+   Compiling ricemath-fluid-network-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi)
+   Compiling ricemath-fluid-network-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/wasm)
