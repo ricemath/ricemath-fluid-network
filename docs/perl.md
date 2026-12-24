@@ -88,6 +88,77 @@ pattern_factor: 1.200000
 caught invalid_input: diameter: must be finite and greater than 0
 ```
 
+## Measured inputs
+
+Start with the plain call. It gives one number.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(reynolds);
+
+printf "re=%.6f\n", reynolds( 0.1, 0.2, 1e-6 );
+```
+
+```text
+re=636619.772368
+```
+
+A measured input is a hash reference with `value` and `std_dev`, in the unit of the argument. You can use it in any argument position and mix it with plain numbers. The call below is the same call as above, with a measured flow and a measured diameter. The plain call does not change. Plain numbers are exact. The measured inputs are independent of each other.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(reynolds);
+
+my $plain    = reynolds( 0.1, 0.2, 1e-6 );
+my $measured = reynolds( { value => 0.1, std_dev => 0.002 }, { value => 0.2, std_dev => 0.001 }, 1e-6 );
+printf "plain    %.6f\n", $plain;
+printf "measured %.6f std_dev %.6f\n", $measured->{value}, $measured->{std_dev};
+printf "gradient %.6e %.6e %.6e\n", @{ $measured->{gradient} };
+```
+
+```text
+plain    636619.772368
+measured 636619.772368 std_dev 13124.252824
+gradient 6.366198e+06 -3.183099e+06 -6.366198e+11
+```
+
+The result is a hash reference with `value`, `std_dev` and `gradient`. The gradient has one entry for each argument, in call order. The value is the plain result. A function with two or three results gives an array reference of such hashes, in the plain order. In list context it also gives a hash reference of reasons, keyed by the zero-based result number, for each result that is `undef` because it is not available. A call with all plain numbers returns the plain result.
+
+When the inputs are not independent, use the gradient `g`, the deviations `u` and the correlations `r`. The variance is the sum over `i` and `j` of `g[i] * g[j] * u[i] * u[j] * r[i][j]`. This example uses a correlation of 0.5 between the flow and the diameter.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FluidNetwork qw(reynolds);
+
+my $r = reynolds( { value => 0.1, std_dev => 0.002 }, { value => 0.2, std_dev => 0.001 }, 1e-6 );
+my @u = ( 0.002, 0.001, 0 );
+my @c = ( [ 1, 0.5, 0 ], [ 0.5, 1, 0 ], [ 0, 0, 1 ] );
+my ( $independent, $correlated ) = ( 0, 0 );
+for my $i ( 0 .. 2 ) {
+    $independent += ( $r->{gradient}[$i] * $u[$i] )**2;
+    for my $j ( 0 .. 2 ) {
+        $correlated += $r->{gradient}[$i] * $r->{gradient}[$j] * $u[$i] * $u[$j] * $c[$i][$j];
+    }
+}
+printf "independent %.6f correlated %.6f\n", sqrt $independent, sqrt $correlated;
+```
+
+```text
+independent 13124.252824 correlated 11476.826161
+```
+
+Errors and warnings:
+
+- A negative, infinite or not-a-number `std_dev` gives `InvalidInput` with the field `std_dev`. An invalid value gives the same error as the plain call.
+- An uncertain-number object of another library gives `InvalidInput` with the reason `correlation loss`. Pass `{ value => ..., std_dev => ... }` and use the gradient.
+- When the interval of two standard deviations leaves the range of an input, or comes near a corner, the call still returns the result and `carp` prints `near_limit: <input name>`.
+- When a result changes by a step across a seam inside the interval, that result is `undef` and the reason names the input. When no result is left, the call raises `NoValue`.
+
+All functions of this page that take real numbers and have a core uncertainty form accept measured inputs: `emitter_flow`, `pressure_demand`, `reynolds`, `darcy_friction_factor`, `colebrook_friction_factor`, `churchill_friction_factor`, `haaland_friction_factor`, `darcy_weisbach_loss`, `darcy_weisbach_loss_cw`, `hazen_williams_resistance`, `hazen_williams_loss`, `hazen_williams_loss_rhw`, `manning_loss`, `minor_loss` and `pump_curve_one_point`, each also in the `_f32` form. `perl/t/30-measured.t` checks them against `tests/data/uncertain_reference.tsv`.
+
 ## Functions
 
 Each name has a `_f32` form for single precision (the inputs are rounded to `float32`). Arguments are positional. The units are SI: lengths and heads in m, flows in m^3/s and times in s. Numeric lists, pairs and triples are array refs. Records are hash refs with the field names below.
