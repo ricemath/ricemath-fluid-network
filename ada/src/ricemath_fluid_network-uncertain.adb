@@ -15,7 +15,10 @@ is
    is (Item.Pos);
 
    function Unavailable_Output (Position : Natural := 0) return Output
-   is (Raw_Value => Zero, Raw_Std_Dev => Zero, Kind => Unavailable, Pos => Position);
+   is (Raw_Value   => Zero,
+       Raw_Std_Dev => Zero,
+       Kind        => Unavailable,
+       Pos         => Position);
 
    function Value (Item : Output) return Real is
    begin
@@ -128,8 +131,8 @@ is
                   Error => (Errors.No_Value, Overflow_Reason'Access));
             end if;
             Result (Row) :=
-              (V    => Values (Row),
-               S    => Sqrt (Var),
+              (Raw_Value   => Values (Row),
+               Raw_Std_Dev => Sqrt (Var),
                Kind => (if Near > 0 then Near_Limit else None),
                Pos  => Near);
          end;

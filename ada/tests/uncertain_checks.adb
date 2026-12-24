@@ -20,7 +20,7 @@ is
 
    procedure Run is
       Ref    : constant Pair_Result := Plain.Minor_Loss (0.05, 0.2, 2.0);
-      Exact_ : constant Output_Result :=
+      Exact_Out : constant Output_Result :=
         Minor_Loss (Exact (0.05), Exact (0.2), Exact (2.0));
       Mixed  : constant Output_Result :=
         Minor_Loss ((0.05, 0.001), Exact (0.2), Exact (2.0));
@@ -41,11 +41,11 @@ is
       --  Given exact inputs, when measured, then value equals the plain call
       --  and the standard deviation is zero.
       Assert
-        (Exact_.Kind = Success
-         and then Value (Exact_.Value (0)) = Ref.Value (0)
-         and then Value (Exact_.Value (1)) = Ref.Value (1)
-         and then Std_Dev (Exact_.Value (0)) = 0.0
-         and then Note (Exact_.Value (0)) = None,
+        (Exact_Out.Kind = Success
+         and then Value (Exact_Out.Value (0)) = Ref.Value (0)
+         and then Value (Exact_Out.Value (1)) = Ref.Value (1)
+         and then Std_Dev (Exact_Out.Value (0)) = 0.0
+         and then Note (Exact_Out.Value (0)) = None,
          "exact inputs");
       --  Given one uncertain flow, then s = |dh/dq| sigma.
       Assert

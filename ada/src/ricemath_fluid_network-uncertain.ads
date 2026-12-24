@@ -1,7 +1,6 @@
 generic
 package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
    --  Measured inputs and outputs with a note. A plain call does not change.
-   Std_Dev_Name  : aliased constant String := "std_dev";
    Binding_Error : exception;
    --  Raised when the value of an unavailable output is read.
    type Measured is record
@@ -10,7 +9,12 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
    function Exact (Value : Real) return Measured
    is (Value => Value, Std_Dev => Zero);
    type Note_Kind is (None, Near_Limit, Unavailable);
-   type Output is private;
+   type Output is record
+      Raw_Value, Raw_Std_Dev : Real := Zero;
+      Kind                   : Note_Kind := None;
+      Pos                    : Natural := 0;
+   end record;
+   --  Read Value and Std_Dev, not the raw fields.
    function Note (Item : Output) return Note_Kind;
    function Input_Position (Item : Output) return Natural;
    --  One-based position of the named input, or 0.
@@ -34,10 +38,4 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
    --  [h, dh/dq] with the plain Minor_Loss values.
    --  Std_Dev below 0, infinite or NaN is Invalid_Input named std_dev.
    --  An input within two Std_Dev of its limit gives note Near_Limit.
-private
-   type Output is record
-      V, S : Real := Zero;
-      Kind : Note_Kind := None;
-      Pos  : Natural := 0;
-   end record;
 end Ricemath_Fluid_Network.Uncertain;
