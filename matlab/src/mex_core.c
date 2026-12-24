@@ -193,14 +193,17 @@ static int32_t run_measured(const MeasuredEntry *entry, bool narrow, const doubl
     if (!narrow) {
         return entry->wide(x, s, NULL, out->value, out->std_dev, out->note, out->grad, detail);
     }
-    float fx[MEASURED_MAX_IN], fs[MEASURED_MAX_IN];
-    float fv[MEASURED_MAX_OUT], fd[MEASURED_MAX_OUT], fg[MEASURED_MAX_IN * MEASURED_MAX_OUT];
-    for (int i = 0; i < entry->inputs; ++i) { fx[i] = (float)x[i]; fs[i] = (float)s[i]; }
+    float fx[MEASURED_MAX_IN] = {0};
+    float fs[MEASURED_MAX_IN] = {0};
+    float fv[MEASURED_MAX_OUT] = {0};
+    float fd[MEASURED_MAX_OUT] = {0};
+    float fg[MEASURED_MAX_IN * MEASURED_MAX_OUT] = {0};
+    for (int i = 0; i < MEASURED_MAX_IN; ++i) { fx[i] = (float)x[i]; fs[i] = (float)s[i]; }
     const int32_t status = entry->narrow(fx, fs, NULL, fv, fd, out->note, fg, detail);
-    for (int k = 0; k < entry->outputs; ++k) {
+    for (int k = 0; k < MEASURED_MAX_OUT; ++k) {
         out->value[k] = (double)fv[k]; out->std_dev[k] = (double)fd[k];
     }
-    for (int i = 0; i < entry->inputs * entry->outputs; ++i) { out->grad[i] = (double)fg[i]; }
+    for (int i = 0; i < MEASURED_MAX_IN * MEASURED_MAX_OUT; ++i) { out->grad[i] = (double)fg[i]; }
     return status;
 }
 static mxArray *measured_struct(const MeasuredEntry *entry, const Propagated *out) {
@@ -243,9 +246,11 @@ static void evaluate_measured(mxArray **output, mxArray **err, int nrhs, const m
     if (nrhs != 5 || !mxIsChar(prhs[1]) || mxGetString(prhs[1], name, sizeof(name)) != 0 ||
         !mxIsLogicalScalar(prhs[2])) { bad_input(); }
     const MeasuredEntry *entry = find_measured(name);
+    if (entry == NULL) { bad_input(); return; }
     const size_t width = (size_t)entry->inputs;
     if (vector_count(prhs[3], 1) != width || vector_count(prhs[4], 1) != width) { bad_input(); }
-    double x[MEASURED_MAX_IN], s[MEASURED_MAX_IN];
+    double x[MEASURED_MAX_IN] = {0};
+    double s[MEASURED_MAX_IN] = {0};
     for (size_t i = 0; i < width; ++i) { x[i] = read_number(prhs[3], i); s[i] = read_number(prhs[4], i); }
     Propagated out = {{0}, {0}, {0}, {0}};
     RmFluidnetworkErrorDetail detail = {0};
