@@ -3681,3 +3681,13 @@ Excel steps: 23 seconds
 
 == XLL: UDF harness under wine
 wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-158709-a8e2f0641d564a3786978951ec222017/demand-a8d15c513e7e4314ac61ccc9f73230c3-20261224-114800/work/target/xll/wine'
+FLUIDNETWORK.EMITTER_FLOW(0.2,0.5,9) = 0.6, 0.0333333333333
+FLUIDNETWORK.REYNOLDS(0.01,0.1,0.000001) = 127323.954474
+FLUIDNETWORK.MINOR_LOSS(0.01,0.1,2) = 0.165310165885, 33.062033177
+FLUIDNETWORK.EMITTER_FLOW(-1,0.5,9) = #NUM!
+XLL document: 33 function rows and example match
+XLL replay: 3196 lines, 1539 replayed, 1657 unregistered/other precision, 0 differences
+XLL: 50 registrations and 35 UDFs and 15 _U UDFs, 0 failures
+XLL steps: 92 seconds
+
+GATE GREEN
