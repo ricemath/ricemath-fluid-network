@@ -13,9 +13,6 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
 export npm_config_cache="${npm_config_cache:-$PWD/target/npm-cache}"
 J="-j 2"
 
-step "Repository: no tracked scratch or build files"
-tools/check_scratch_files.sh
-
 step() { printf '\n== %s\n' "$*"; }
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
@@ -48,6 +45,9 @@ cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy i
 for package in @types/node typescript-eslint; do
   [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is missing"
 done
+
+step "Repository: no tracked scratch or build files"
+"$BASH" tools/check_scratch_files.sh
 
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
