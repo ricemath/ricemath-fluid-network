@@ -1523,7 +1523,12 @@ A plain call takes plain numbers, and it never changes. If you know the standard
 function with the ending `_u` and pass one `Measured::new(value, std_dev)` for each input, in the same order:
 
 ```rust
-let [h, _] = hazen_williams_loss_u(Measured::new(0.1_f64, 0.005)?, Measured::exact(1000.0), Measured::new(0.3, 0.003)?, Measured::new(130.0, 5.0)?)?;
+let [h, _] = hazen_williams_loss_u(
+    Measured::new(0.1_f64, 0.005)?,
+    Measured::exact(1000.0),
+    Measured::new(0.3, 0.003)?,
+    Measured::new(130.0, 5.0)?,
+)?;
 ```
 
 The value of the result has the same bits as the plain result. [The guide](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/guide/numbers-with-an-uncertainty.md) has the full example, the warnings and the limits of the method.
