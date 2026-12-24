@@ -466,7 +466,8 @@
                    " input " RM-U-NOTE-INPUT ": "
                    FUNCTION TRIM(RM-U-TEXT)
            ELSE
-               DISPLAY "no usable output: " FUNCTION TRIM(RM-DETAIL-FIELD)
+               DISPLAY "no usable output: "
+                   FUNCTION TRIM(RM-DETAIL-FIELD)
                    " " FUNCTION TRIM(RM-DETAIL-REASON)
            END-IF
       * The jump has no usable output, or the call reports it.
