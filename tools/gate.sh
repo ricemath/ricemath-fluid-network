@@ -546,7 +546,7 @@ python3 -I -c 'import shutil; shutil.rmtree("target/java", ignore_errors=True)'
 mkdir -p target/java/classes target/java/tests target/java/doc
 javac --release 22 -Xlint:all -Werror -d target/java/classes $(find java/src/main/java -name '*.java' | sort)
 javac --release 22 -Xlint:all -Werror -cp target/java/classes -d target/java/tests $(find java/src/test/java -name '*.java' | sort)
-for t in CoverageTest ReplayTest ErrorThreadTest; do
+for t in CoverageTest ReplayTest ErrorThreadTest PropagateTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.fluid-network.lib="$PWD/target/release/libricemath_fluid_network_capi.so" -cp target/java/classes:target/java/tests "$t"
 done
 javadoc -Xdoclint:all -Werror -quiet -d target/java/doc $(find java/src/main/java -name '*.java' | sort)
@@ -562,7 +562,7 @@ cp "target/release/$java_file" "target/java/resources/native/$java_platform-$jav
 jar --create --file target/java/ricemath-fluid-network.jar -C target/java/classes . -C target/java/resources .
 (
   unset RICEMATH_FLUID_NETWORK_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
-  for test in CoverageTest ReplayTest ErrorThreadTest; do
+  for test in CoverageTest ReplayTest ErrorThreadTest PropagateTest; do
     java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" -cp target/java/ricemath-fluid-network.jar:target/java/tests "$test"
   done
   java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" -cp target/java/ricemath-fluid-network.jar:target/java/tests ErrorThreadTest packed
