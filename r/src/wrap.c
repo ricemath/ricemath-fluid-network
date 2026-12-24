@@ -5,6 +5,7 @@
 #include <math.h>
 #include <string.h>
 #include <ricemath_fluidnetwork.h>
+#include <ricemath_fluid_network_uncertain.h>
 
 typedef RmFluidnetworkErrorDetail Detail;
 
@@ -320,6 +321,40 @@ static SEXP w_inp_read(SEXP text) {
     UNPROTECT(1);
     return out;
 }
+/* Propagation: one entry point for every scoped function. It gives list(code, kind, field, reason, value) where
+   value is list(value, std_dev, note, grad); grad is row-major, one row per output. */
+typedef int32_t (*PropFn)(const double *, const double *, const double *, double *, double *, int32_t *, double *,
+                          Detail *);
+typedef struct { const char *name; int inputs; int outputs; PropFn call; } PropEntry;
+#define PR(f, n, k) {#f, n, k, rm_fluidnetwork_##f##_propagate}
+static const PropEntry props[] = {
+    PR(emitter_flow, 3, 2), PR(pressure_demand, 5, 2), PR(reynolds, 3, 1), PR(darcy_friction_factor, 2, 1),
+    PR(darcy_weisbach_loss, 5, 2), PR(colebrook_friction_factor, 2, 2), PR(churchill_friction_factor, 2, 1),
+    PR(haaland_friction_factor, 2, 1), PR(hazen_williams_resistance, 3, 1), PR(hazen_williams_loss, 4, 2),
+    PR(manning_loss, 4, 2), PR(minor_loss, 3, 2), PR(pump_curve_one_point, 2, 3)};
+static SEXP w_propagate(SEXP which, SEXP nominal, SEXP sd, SEXP corr) {
+    int id = Rf_asInteger(which);
+    if (id < 0 || (size_t)id >= sizeof props / sizeof props[0]) Rf_error("internal: unknown propagation function");
+    const PropEntry *e = &props[id];
+    size_t n = (size_t)e->inputs, k = (size_t)e->outputs;
+    const double *x = vec(nominal, (R_xlen_t)n), *s = vec(sd, (R_xlen_t)n);
+    const double *r = Rf_isNull(corr) ? NULL : vec(corr, (R_xlen_t)(n * n));
+    Detail d = {0};
+    double ov[3] = {0}, os[3] = {0}, og[15] = {0};
+    int32_t on[3] = {0};
+    int32_t c = e->call(x, s, r, ov, os, on, og, &d);
+    const char *names[] = {"value", "std_dev", "note", "grad", ""};
+    SEXP v = PROTECT(Rf_mkNamed(VECSXP, names));
+    SET_VECTOR_ELT(v, 0, reals(ov, k));
+    SET_VECTOR_ELT(v, 1, reals(os, k));
+    SEXP notes = Rf_allocVector(INTSXP, (R_xlen_t)k);
+    SET_VECTOR_ELT(v, 2, notes);
+    for (size_t i = 0; i < k; i++) INTEGER(notes)[i] = on[i];
+    SET_VECTOR_ELT(v, 3, reals(og, k * n));
+    SEXP out = result(c, &d, v);
+    UNPROTECT(1);
+    return out;
+}
 static SEXP w_version(void) { return Rf_mkString(rm_fluidnetwork_version()); }
 
 #define E(f, n) {"w_" #f, (DL_FUNC)(void (*)(void))&w_##f, n}
@@ -331,7 +366,7 @@ static const R_CallMethodDef calls[] = {
     E(pump_curve_three_points, 1), E(pump_gain, 3), E(pump_flow_at_head, 3), E(tank_area, 1), E(tank_volume, 2),
     E(tank_step, 4), E(tank_fill_time, 3), E(pattern_factor, 3), E(curve_tank_volume, 2), E(curve_tank_level, 2),
     E(curve_tank_fill_time, 3), E(curve_tank_step, 4), E(check_slices, 6), E(ldlt_solve, 2), E(gga_solve, 8),
-    E(eps_run, 12), E(inp_counts, 1), E(inp_read, 1), E(version, 0), {NULL, NULL, 0}};
+    E(eps_run, 12), E(inp_counts, 1), E(inp_read, 1), E(propagate, 4), E(version, 0), {NULL, NULL, 0}};
 void R_init_ricemathfluidnetwork(DllInfo *dll) {
     R_registerRoutines(dll, NULL, calls, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
