@@ -46,6 +46,9 @@ fn octave_test_and_feature_file_exist() {
         "MATLAB usage page",
         "Final binding regression gate",
     ] {
-        assert!(feature.contains(&format!("Scenario: {name}")), "missing {name}");
+        assert!(
+            feature.contains(&format!("Scenario: {name}")),
+            "missing {name}"
+        );
     }
 }
