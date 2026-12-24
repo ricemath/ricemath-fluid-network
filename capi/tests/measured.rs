@@ -11,8 +11,10 @@ fn read(path: &str) -> String {
     std::fs::read_to_string(format!("{}/{path}", root())).unwrap_or_default()
 }
 
-fn build(source: &str, exe: &str) {
-    let Ok(release) = Command::new(env!("CARGO"))
+/// Builds the release library and one C source; the text is empty on success, else the reason.
+fn build(source: &str, exe: &str) -> String {
+    let dir = format!("{}/target/capi-measured-test", root());
+    let release = Command::new(env!("CARGO"))
         .args([
             "build",
             "--offline",
@@ -21,14 +23,11 @@ fn build(source: &str, exe: &str) {
             "ricemath-fluid-network-capi",
         ])
         .current_dir(root())
-        .output()
-    else {
-        panic!("cargo")
-    };
-    assert!(release.status.success());
-    let dir = format!("{}/target/capi-measured-test", root());
-    assert!(std::fs::create_dir_all(&dir).is_ok());
-    let Ok(cc) = Command::new("cc")
+        .output();
+    if !release.is_ok_and(|o| o.status.success()) || std::fs::create_dir_all(&dir).is_err() {
+        return "library build failed".to_owned();
+    }
+    let cc = Command::new("cc")
         .args(["-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic"])
         .arg(format!("-I{}/capi/include", root()))
         .arg(format!("{}/{source}", root()))
@@ -37,31 +36,28 @@ fn build(source: &str, exe: &str) {
             root()
         ))
         .args(["-ldl", "-lpthread", "-lm", "-o", &format!("{dir}/{exe}")])
-        .output()
-    else {
-        panic!("cc")
-    };
-    assert!(
-        cc.status.success(),
-        "{}",
-        String::from_utf8_lossy(&cc.stderr)
-    );
+        .output();
+    match cc {
+        Ok(o) if o.status.success() => String::new(),
+        Ok(o) => String::from_utf8_lossy(&o.stderr).into_owned(),
+        Err(e) => e.to_string(),
+    }
 }
 
 fn run(exe: &str, args: &[String]) -> (bool, String) {
     let path = format!("{}/target/capi-measured-test/{exe}", root());
-    let Ok(out) = Command::new(path).args(args).output() else {
-        panic!("run")
-    };
-    (
-        out.status.success(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-    )
+    match Command::new(path).args(args).output() {
+        Ok(o) => (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+        ),
+        Err(e) => (false, e.to_string()),
+    }
 }
 
 #[test]
 fn c99_measured_checks_pass() {
-    build("capi/tests/measured.c", "measured");
+    assert_eq!(build("capi/tests/measured.c", "measured"), "");
     let data = format!("{}/tests/data/uncertain_reference.tsv", root());
     let (ok, text) = run("measured", &[data]);
     assert!(ok, "{text}");
@@ -112,7 +108,7 @@ fn plain_header_is_unchanged_by_the_measured_calls() {
 
 #[test]
 fn example_output_equals_the_page_block() {
-    build("capi/examples/measured.c", "example");
+    assert_eq!(build("capi/examples/measured.c", "example"), "");
     let (ok, got) = run("example", &[]);
     assert!(ok, "{got}");
     let page = read("docs/c-api.md");
