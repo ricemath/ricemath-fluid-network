@@ -2,16 +2,17 @@
  * (tests/data/uncertain_reference.tsv) and the C library, through the exported XLL entry points. */
 #ifndef FLUIDNETWORK_XLL_TEST_UNCERTAIN_H
 #define FLUIDNETWORK_XLL_TEST_UNCERTAIN_H
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "ricemath_fluid_network_uncertain.h"
 typedef XLOPER12 *(WINAPI *UFn3)(double, double, double, double, double, double);
 typedef XLOPER12 *(WINAPI *UFn4)(double, double, double, double, double, double, double, double);
-static int same_bits(double a, double b) { return memcmp(&a, &b, sizeof a) == 0; }
+static int same_bits(double a, double b) { uint64_t p = 0; uint64_t q = 0; memcpy(&p, &a, sizeof p); memcpy(&q, &b, sizeof q); return p == q; }
 static XLOPER12 *call_u(void *fn, size_t n, const double *x, const double *u) {
-    if (n == 3) { UFn3 p = NULL; memcpy((void *)&p, &fn, sizeof fn); return p == NULL ? NULL : p(x[0], x[1], x[2], u[0], u[1], u[2]); }
-    UFn4 p = NULL; memcpy((void *)&p, &fn, sizeof fn);
+    if (n == 3) { UFn3 p = NULL; memcpy((void *)&p, (const void *)&fn, sizeof fn); return p == NULL ? NULL : p(x[0], x[1], x[2], u[0], u[1], u[2]); }
+    UFn4 p = NULL; memcpy((void *)&p, (const void *)&fn, sizeof fn);
     return p == NULL || n != 4 ? NULL : p(x[0], x[1], x[2], x[3], u[0], u[1], u[2], u[3]);
 }
 static size_t parse_list(const char *s, double *out, size_t capacity) {
@@ -26,7 +27,7 @@ static size_t parse_list(const char *s, double *out, size_t capacity) {
 static void u_row(HMODULE dll, const char *name, size_t output, const double *x, size_t n, const double *g) {
     char symbol[96]; (void)snprintf(symbol, sizeof symbol, "xll_%s_u", name);
     FARPROC proc = GetProcAddress(dll, symbol); void *fn = NULL;
-    check(proc != NULL); if (proc == NULL) { return; } memcpy(&fn, (const void *)&proc, sizeof fn);
+    check(proc != NULL); if (proc == NULL) { return; } memcpy((void *)&fn, (const void *)&proc, sizeof fn);
     double u[4] = {0}; double variance = 0;
     for (size_t i = 0; i < n; ++i) { u[i] = 0.01 * fabs(x[i]); variance += g[i] * g[i] * u[i] * u[i]; }
     const XLOPER12 *r = call_u(fn, n, x, u);
@@ -51,7 +52,7 @@ static int u_table(HMODULE dll, const char *path) {
         double x[4] = {0}; double g[4] = {0};
         if (name == NULL || out == NULL || xs == NULL || ds == NULL) { check(0); continue; }
         size_t n = parse_list(xs, x, 4); check(n >= 3 && parse_list(ds, g, 4) == n);
-        if (n >= 3) { u_row(dll, name, (size_t)atoi(out), x, n, g); ++rows; }
+        if (n >= 3) { u_row(dll, name, (size_t)strtoul(out, NULL, 10), x, n, g); ++rows; }
     }
     (void)fclose(f); check(rows >= 60); return 0;
 }
