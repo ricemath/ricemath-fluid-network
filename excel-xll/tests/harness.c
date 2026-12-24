@@ -197,6 +197,7 @@ static int replay(HMODULE dll, const char *path) {
 
 /* The fixed gate compiles only this harness translation unit. */
 #include "docs.h"
+#include "uncertain.h"
 static void new_edges(HMODULE dll) {
     XLOPER12 *(WINAPI *unit)(double) = NULL; XLOPER12 *(WINAPI *curve)(XLOPER12 *,double) = NULL; XLOPER12 *(WINAPI *count)(XLOPER12 *) = NULL;
     load(dll,"xll_flow_unit_factor",(void *)&unit,sizeof unit); load(dll,"xll_curve_tank_volume",(void *)&curve,sizeof curve); load(dll,"xll_inp_counts",(void *)&count,sizeof count);
@@ -221,7 +222,7 @@ int main(int argc, char **argv) {
     load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter); load(dll, "xll_pressure_demand", (void *)&pressure, sizeof pressure);
     load(dll, "xll_ldlt_solve", (void *)&solve, sizeof solve); load(dll, "xll_work_len", (void *)&work, sizeof work);
     if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
-    check(open_xll() == 1); check(registrations == 35);
+    check(open_xll() == 1); check(registrations == 50);
     for (size_t i = 0; i < sizeof seen/sizeof seen[0]; ++i) { check(seen[i] == 1); }
     double pair[2];
     check(rm_fluidnetwork_emitter_flow(0.2, 0.5, 9, &pair, NULL) == 0); bits(emitter(0.2, 0.5, 9), pair, 2);

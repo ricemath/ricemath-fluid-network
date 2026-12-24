@@ -1,0 +1,78 @@
+/* Included only by harness.c: the _U functions against the reference table
+ * (tests/data/uncertain_reference.tsv) and the C library, through the exported XLL entry points. */
+#ifndef FLUIDNETWORK_XLL_TEST_UNCERTAIN_H
+#define FLUIDNETWORK_XLL_TEST_UNCERTAIN_H
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ricemath_fluid_network_uncertain.h"
+typedef XLOPER12 *(WINAPI *UFn3)(double, double, double, double, double, double);
+typedef XLOPER12 *(WINAPI *UFn4)(double, double, double, double, double, double, double, double);
+static int same_bits(double a, double b) { return memcmp(&a, &b, sizeof a) == 0; }
+static XLOPER12 *call_u(void *fn, size_t n, const double *x, const double *u) {
+    if (n == 3) { UFn3 p = NULL; memcpy((void *)&p, &fn, sizeof fn); return p == NULL ? NULL : p(x[0], x[1], x[2], u[0], u[1], u[2]); }
+    UFn4 p = NULL; memcpy((void *)&p, &fn, sizeof fn);
+    return p == NULL || n != 4 ? NULL : p(x[0], x[1], x[2], x[3], u[0], u[1], u[2], u[3]);
+}
+static size_t parse_list(const char *s, double *out, size_t capacity) {
+    size_t n = 0; const char *next = s;
+    while (*next != '\0' && n < capacity) {
+        char *end = NULL; out[n++] = strtod(next, &end);
+        if (end == next) { return 0; } next = *end == ',' ? end + 1 : end;
+    }
+    return n;
+}
+/* One row of the table: value bits equal the plain call, std_dev equals the root sum of squares. */
+static void u_row(HMODULE dll, const char *name, size_t output, const double *x, size_t n, const double *g) {
+    char symbol[96]; (void)snprintf(symbol, sizeof symbol, "xll_%s_u", name);
+    FARPROC proc = GetProcAddress(dll, symbol); void *fn = NULL;
+    check(proc != NULL); if (proc == NULL) { return; } memcpy(&fn, (const void *)&proc, sizeof fn);
+    double u[4] = {0}; double variance = 0;
+    for (size_t i = 0; i < n; ++i) { u[i] = 0.01 * fabs(x[i]); variance += g[i] * g[i] * u[i] * u[i]; }
+    const XLOPER12 *r = call_u(fn, n, x, u);
+    check(r != NULL && r->xltype == xltypeMulti && r->val.array.columns == 3 && (size_t)r->val.array.rows > output);
+    if (r == NULL || r->xltype != xltypeMulti || (size_t)r->val.array.rows <= output) { return; }
+    const XLOPER12 *cells = r->val.array.lparray + 3 * output;
+    check(cells[0].xltype == xltypeNum && cells[1].xltype == xltypeNum && (cells[2].xltype & 0xfffU) == xltypeStr);
+    double plain[2] = {0}; double plain_one = 0; int32_t code = 1;
+    if (strcmp(name, "emitter_flow") == 0) { code = rm_fluidnetwork_emitter_flow(x[0], x[1], x[2], &plain, NULL); }
+    else if (strcmp(name, "hazen_williams_loss") == 0) { code = rm_fluidnetwork_hazen_williams_loss(x[0], x[1], x[2], x[3], &plain, NULL); }
+    else if (strcmp(name, "manning_loss") == 0) { code = rm_fluidnetwork_manning_loss(x[0], x[1], x[2], x[3], &plain, NULL); }
+    else if (strcmp(name, "hazen_williams_resistance") == 0) { code = rm_fluidnetwork_hazen_williams_resistance(x[0], x[1], x[2], &plain_one, NULL); plain[0] = plain_one; }
+    check(code == 0); check(same_bits(cells[0].val.num, plain[output]));
+    check(fabs(cells[1].val.num - sqrt(variance)) <= 1e-9 * sqrt(variance));
+}
+static int u_table(HMODULE dll, const char *path) {
+    FILE *f = fopen(path, "r"); if (f == NULL) { return 1; }
+    char line[1024]; size_t rows = 0;
+    while (fgets(line, sizeof line, f) != NULL) {
+        if (line[0] == '#' || line[0] == '\n') { continue; }
+        char *name = strtok(line, "\t"); char *out = strtok(NULL, "\t"); char *xs = strtok(NULL, "\t"); char *ds = strtok(NULL, "\t\n");
+        double x[4] = {0}; double g[4] = {0};
+        if (name == NULL || out == NULL || xs == NULL || ds == NULL) { check(0); continue; }
+        size_t n = parse_list(xs, x, 4); check(n >= 3 && parse_list(ds, g, 4) == n);
+        if (n >= 3) { u_row(dll, name, (size_t)atoi(out), x, n, g); ++rows; }
+    }
+    (void)fclose(f); check(rows >= 60); return 0;
+}
+/* Empty (zero) deviations, a bad deviation, a near limit and a jump. */
+static void u_edges(HMODULE dll) {
+    XLOPER12 *(WINAPI *reynolds)(double, double, double, double, double, double) = NULL;
+    XLOPER12 *(WINAPI *emitter)(double, double, double, double, double, double) = NULL;
+    load(dll, "xll_reynolds_u", (void *)&reynolds, sizeof reynolds); load(dll, "xll_emitter_flow_u", (void *)&emitter, sizeof emitter);
+    check(reynolds != NULL && emitter != NULL); if (reynolds == NULL || emitter == NULL) { return; }
+    const XLOPER12 *exact = reynolds(0.1, 0.2, 1e-6, 0, 0, 0);
+    check(exact != NULL && exact->xltype == xltypeMulti && exact->val.array.rows == 1 && exact->val.array.columns == 3);
+    if (exact != NULL && exact->xltype == xltypeMulti) { check(exact->val.array.lparray[1].val.num == 0 && exact->val.array.lparray[2].val.str[0] == 0); }
+    error_is(reynolds(0.1, 0.2, 1e-6, -1, 0, 0), xlerrNum);
+    error_is(reynolds(0.1, -0.2, 1e-6, 0, 0, 0), xlerrNum);
+    const XLOPER12 *near = emitter(0.1, 0.5, 0.1, 0, 0, 1);
+    check(near != NULL && near->xltype == xltypeMulti && near->val.array.rows == 2);
+    if (near != NULL && near->xltype == xltypeMulti && near->val.array.rows == 2) {
+        const XLOPER12 *c = near->val.array.lparray;
+        check(c[0].xltype == xltypeNum && (c[2].xltype & 0xfffU) == xltypeStr && c[2].val.str[0] > 0);
+        check(c[3].xltype == xltypeErr && c[3].val.err == xlerrNA && c[4].xltype == xltypeErr && c[4].val.err == xlerrNA);
+        check((c[5].xltype & 0xfffU) == xltypeStr && c[5].val.str[0] > 0);
+    }
+}
+#endif
