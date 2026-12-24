@@ -480,6 +480,7 @@ pub extern "C" fn rm_fluid_network_note_text(note: i32) -> *const c_char {
         0 if note == 0 => c"none", 1 => c"near_limit", 2 => c"unavailable", _ => c"unknown",
     }.as_ptr()
 }
+pub mod measured;
 pub mod uncertain;
 static VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
 /// Returns the static null-terminated crate version.
