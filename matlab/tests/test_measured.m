@@ -46,7 +46,8 @@ function check_reference()
             assert(~isempty(out.value));
             assert(isequal(out.value, base(slot)));
             assert(max(abs(out.gradient - want) ./ max(abs(want), 1e-300)) < 1e-6);
-            assert(abs(out.std_dev - sqrt(sum((want .* use) .^ 2))) <= 1e-9 * out.std_dev + 1e-300);
+            tol = 1e-9 * out.std_dev + 1e-300;
+            assert(abs(out.std_dev - norm(want .* use)) <= tol);
         end
         checked = checked + 1;
     end
