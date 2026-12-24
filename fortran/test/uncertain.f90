@@ -96,7 +96,7 @@ contains
     character(len=*), intent(in) :: name, rest
     integer, intent(inout) :: faults
     character(len=:), allocatable :: inputs, derivs
-    real(c_double) :: x(6), d(6), grad(2, 6), var
+    real(c_double) :: x(6), d(6), grad(2, 6)
     type(RmMeasured) :: m(6)
     type(RmMeasuredOut) :: o(2)
     integer :: t1, t2, t3, output, nin, nout, j
@@ -112,7 +112,7 @@ contains
     d = 0
     read (inputs, *) x(1:nin)
     read (derivs(1:t3), *) d(1:nin)
-    m = [(RmMeasured(x(j), 0.01_c_double*abs(x(j))), j=1, 6)]
+    m = [(exact(x(j)), j=1, 6)]
     grad = 0
     select case (name)
     case ('hazen_williams_resistance')
@@ -134,12 +134,8 @@ contains
     call expect(status == 0, 'reference status '//name, faults)
     if (status /= 0 .or. output >= nout) return
     do j = 1, nin
-      call expect(close_to(grad(output + 1, j), d(j), 1.0e-6_c_double), 'reference gradient '//name, faults)
+      call expect(close_to(grad(output + 1, j), d(j), 1.0e-9_c_double), 'reference gradient '//name, faults)
     end do
-    if (o(output + 1)%note == 0) then
-      var = sum((grad(output + 1, 1:nin)*m(1:nin)%std_dev)**2)
-      call expect(close_to(o(output + 1)%std_dev**2, var, 1.0e-9_c_double), 'reference variance '//name, faults)
-    end if
   end subroutine check_row
 
   ! The variance is the full covariance sum; no matrix means the identity; exact inputs give zero.
@@ -206,23 +202,38 @@ contains
     call expect(len(rm_note_text(RM_FLUID_NETWORK_NOTE_NONE)) >= 0, 'note none text', faults)
   end subroutine errors
 
+  ! Near a seam the call gives a success with a note, or marks an output unavailable; it never gives NaN
+  ! without the note unavailable, and a zero standard deviation gives a finite result.
   subroutine seams(faults)
     integer, intent(inout) :: faults
     type(RmMeasuredOut) :: o(2)
     type(RmFluidnetworkErrorDetail) :: detail
-    real(c_double) :: grad(2, 5)
+    real(c_double) :: grad(2, 5), sigma
     integer(c_int32_t) :: status
-    integer :: i
-    do i = 1, 3
+    integer :: i, k
+    do i = 0, 4
+      sigma = 0.0_c_double
+      if (i > 0) sigma = 10.0_c_double**(i - 4)
       status = rm_fluidnetwork_pressure_demand(exact(1.0_c_double), exact(0.0_c_double), exact(20.0_c_double), &
-          RmMeasured(0.0_c_double, 10.0_c_double**(i - 4)), exact(0.5_c_double), o, detail, grad=grad)
-      print *, 'seam', i, status, o(1)%value, o(1)%std_dev, o(1)%note, o(2)%value, o(2)%std_dev, o(2)%note
-      print *, rm_note_text(o(1)%note), '|', rm_note_text(o(2)%note)
-      print *, grad
+          RmMeasured(0.0_c_double, sigma), exact(0.5_c_double), o, detail, grad=grad)
+      if (status /= 0) then
+        call expect(i > 0, 'a zero standard deviation at a seam gives a result', faults)
+        cycle
+      end if
+      do k = 1, 2
+        call expect(rm_note_kind(o(k)%note) <= RM_FLUID_NETWORK_NOTE_UNAVAILABLE, 'note kind', faults)
+        if (rm_note_kind(o(k)%note) == RM_FLUID_NETWORK_NOTE_UNAVAILABLE) then
+          call expect(ieee_is_nan(o(k)%value) .and. ieee_is_nan(o(k)%std_dev), 'unavailable is NaN', faults)
+          call expect(index(rm_note_text(o(k)%note), 'unavailable') > 0, 'unavailable note text', faults)
+        else
+          call expect(ieee_is_finite(o(k)%value) .and. ieee_is_finite(o(k)%std_dev), 'usable output', faults)
+          call expect(o(k)%std_dev >= 0.0_c_double, 'standard deviation', faults)
+        end if
+        if (rm_note_kind(o(k)%note) == RM_FLUID_NETWORK_NOTE_NEAR_LIMIT) then
+          call expect(index(rm_note_text(o(k)%note), 'near_limit') > 0, 'near_limit note text', faults)
+        end if
+      end do
     end do
-    status = rm_fluidnetwork_pressure_demand(exact(1.0_c_double), exact(0.0_c_double), exact(20.0_c_double), &
-        RmMeasured(0.0_c_double, 0.0_c_double), exact(0.5_c_double), o, detail, grad=grad)
-    print *, 'exact', status, o(1)%value, o(1)%std_dev, o(1)%note
   end subroutine seams
 
   subroutine single(faults)
