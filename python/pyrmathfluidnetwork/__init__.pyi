@@ -46,10 +46,7 @@ def eps_run(
     model: object, options: object, buffers: object, results: object
 ) -> None: ...
 
-manning_loss_f32 = manning_loss
-minor_loss_f32 = minor_loss
 pipe_loss_f32 = pipe_loss
-pump_curve_one_point_f32 = pump_curve_one_point
 pump_curve_three_points_f32 = pump_curve_three_points
 pump_gain_f32 = pump_gain
 pump_flow_at_head_f32 = pump_flow_at_head
@@ -89,15 +86,8 @@ def curve_tank_event_time_lin(
 ) -> tuple[float, float]: ...
 def event_step(dt: float, event: float, has_event: int) -> float: ...
 
-bulk_decay_f32 = bulk_decay
-hazen_williams_loss_rhw_f32 = hazen_williams_loss_rhw
-darcy_weisbach_loss_cw_f32 = darcy_weisbach_loss_cw
 sparse_pcg_solve_f32 = sparse_pcg_solve
-wall_rate_first_order_f32 = wall_rate_first_order
 node_mix_f32 = node_mix
-pipe_travel_time_f32 = pipe_travel_time
-pipe_step_outlet_lag_f32 = pipe_step_outlet_lag
-tank_cmix_step_f32 = tank_cmix_step
 tank_fifo_outflow_f32 = tank_fifo_outflow
 tank_lifo_outflow_f32 = tank_lifo_outflow
 tank_event_time_lin_f32 = tank_event_time_lin
@@ -226,3 +216,14 @@ def hazen_williams_loss_rhw(q: Scalar, length: Scalar, diameter: Scalar, c: Scal
 def darcy_weisbach_loss_cw(q: float, length: float, diameter: float, roughness: float, viscosity: float) -> tuple[float, float]: ...
 @overload
 def darcy_weisbach_loss_cw(q: Scalar, length: Scalar, diameter: Scalar, roughness: Scalar, viscosity: Scalar) -> tuple[object, ...]: ...
+
+bulk_decay_f32 = bulk_decay
+darcy_weisbach_loss_cw_f32 = darcy_weisbach_loss_cw
+hazen_williams_loss_rhw_f32 = hazen_williams_loss_rhw
+manning_loss_f32 = manning_loss
+minor_loss_f32 = minor_loss
+pipe_step_outlet_lag_f32 = pipe_step_outlet_lag
+pipe_travel_time_f32 = pipe_travel_time
+pump_curve_one_point_f32 = pump_curve_one_point
+tank_cmix_step_f32 = tank_cmix_step
+wall_rate_first_order_f32 = wall_rate_first_order

@@ -46,7 +46,7 @@ class NearLimitWarning(UserWarning):
     """An input interval reaches its range limit or a nearby formula seam."""
 
 
-class UncertainResult(Sequence):
+class UncertainResult:
     """Fields of a multi-field result; an unavailable field is None with a reason."""
 
     __slots__ = ("_fields", "unavailable")
@@ -55,7 +55,7 @@ class UncertainResult(Sequence):
         """Keep the fields and the reasons by field index."""
         self._fields, self.unavailable = tuple(fields), unavailable
 
-    def __getitem__(self, index: int) -> object:
+    def __getitem__(self, index: int) -> Dynamic:
         """Return one field."""
         return self._fields[index]
 
@@ -96,7 +96,7 @@ def _correlation(first: Dynamic, second: Dynamic, sd: tuple[float, float]) -> fl
         return 0.0
     if first is second:
         return 1.0
-    method = getattr(first, "correlation", None)
+    method: Dynamic = getattr(first, "correlation", None)
     if callable(method):
         return float(method(second))
     method = getattr(first, "covariance", None)
@@ -105,7 +105,7 @@ def _correlation(first: Dynamic, second: Dynamic, sd: tuple[float, float]) -> fl
     return 0.0
 
 
-def _matrix(values: list[object], sds: list[float], suffix: str) -> object:
+def _matrix(values: list[Dynamic], sds: list[float], suffix: str) -> Dynamic:
     count = len(values)
     flat = [1.0 if i == j else 0.0 for i in range(count) for j in range(count)]
     found = False
