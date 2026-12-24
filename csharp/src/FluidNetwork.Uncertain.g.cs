@@ -3,23 +3,23 @@
 namespace RiceMath.FluidNetwork;
 
 /// <summary>Overloads with <see cref="Measured"/> inputs.</summary>
-public static partial class FluidNetwork
+public static unsafe partial class FluidNetwork
 {
     /// <summary>Reynolds with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain Reynolds(Measured q, Measured diameter, Measured viscosity) =>
         ReynoldsPropagate(stackalloc double[] { q.Value, diameter.Value, viscosity.Value }, stackalloc double[] { q.StdDev, diameter.StdDev, viscosity.StdDev }, default)[0];
 
     /// <summary>Reynolds with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain ReynoldsPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_reynolds_propagate, new[] { "q", "diameter", "viscosity" }, new[] { "reynolds" }, values, stdDevs, corr)[0];
+    public static Uncertain[] ReynoldsPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_reynolds_propagate, new[] { "q", "diameter", "viscosity" }, new[] { "reynolds" }, values, stdDevs, corr);
 
     /// <summary>DarcyFrictionFactor with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain DarcyFrictionFactor(Measured re, Measured relRoughness) =>
         DarcyFrictionFactorPropagate(stackalloc double[] { re.Value, relRoughness.Value }, stackalloc double[] { re.StdDev, relRoughness.StdDev }, default)[0];
 
     /// <summary>DarcyFrictionFactor with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain DarcyFrictionFactorPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_darcy_friction_factor_propagate, new[] { "re", "rel_roughness" }, new[] { "friction_factor" }, values, stdDevs, corr)[0];
+    public static Uncertain[] DarcyFrictionFactorPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_darcy_friction_factor_propagate, new[] { "re", "rel_roughness" }, new[] { "friction_factor" }, values, stdDevs, corr);
 
     /// <summary>ColebrookFrictionFactor with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain[] ColebrookFrictionFactor(Measured re, Measured relRoughness) =>
@@ -34,16 +34,16 @@ public static partial class FluidNetwork
         ChurchillFrictionFactorPropagate(stackalloc double[] { re.Value, relRoughness.Value }, stackalloc double[] { re.StdDev, relRoughness.StdDev }, default)[0];
 
     /// <summary>ChurchillFrictionFactor with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain ChurchillFrictionFactorPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_churchill_friction_factor_propagate, new[] { "re", "rel_roughness" }, new[] { "friction_factor" }, values, stdDevs, corr)[0];
+    public static Uncertain[] ChurchillFrictionFactorPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_churchill_friction_factor_propagate, new[] { "re", "rel_roughness" }, new[] { "friction_factor" }, values, stdDevs, corr);
 
     /// <summary>HaalandFrictionFactor with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain HaalandFrictionFactor(Measured re, Measured relRoughness) =>
         HaalandFrictionFactorPropagate(stackalloc double[] { re.Value, relRoughness.Value }, stackalloc double[] { re.StdDev, relRoughness.StdDev }, default)[0];
 
     /// <summary>HaalandFrictionFactor with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain HaalandFrictionFactorPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_haaland_friction_factor_propagate, new[] { "re", "rel_roughness" }, new[] { "friction_factor" }, values, stdDevs, corr)[0];
+    public static Uncertain[] HaalandFrictionFactorPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_haaland_friction_factor_propagate, new[] { "re", "rel_roughness" }, new[] { "friction_factor" }, values, stdDevs, corr);
 
     /// <summary>DarcyWeisbachLoss with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain[] DarcyWeisbachLoss(Measured q, Measured length, Measured diameter, Measured roughness, Measured viscosity) =>
@@ -74,8 +74,8 @@ public static partial class FluidNetwork
         HazenWilliamsResistancePropagate(stackalloc double[] { length.Value, diameter.Value, c.Value }, stackalloc double[] { length.StdDev, diameter.StdDev, c.StdDev }, default)[0];
 
     /// <summary>HazenWilliamsResistance with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain HazenWilliamsResistancePropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_hazen_williams_resistance_propagate, new[] { "length", "diameter", "c" }, new[] { "resistance" }, values, stdDevs, corr)[0];
+    public static Uncertain[] HazenWilliamsResistancePropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_hazen_williams_resistance_propagate, new[] { "length", "diameter", "c" }, new[] { "resistance" }, values, stdDevs, corr);
 
     /// <summary>HazenWilliamsLoss with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain[] HazenWilliamsLoss(Measured q, Measured length, Measured diameter, Measured c) =>
@@ -114,40 +114,40 @@ public static partial class FluidNetwork
         BulkDecayPropagate(stackalloc double[] { c0.Value, k.Value, time.Value }, stackalloc double[] { c0.StdDev, k.StdDev, time.StdDev }, default)[0];
 
     /// <summary>BulkDecay with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain BulkDecayPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_bulk_decay_propagate, new[] { "c0", "k", "time" }, new[] { "concentration" }, values, stdDevs, corr)[0];
+    public static Uncertain[] BulkDecayPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_bulk_decay_propagate, new[] { "c0", "k", "time" }, new[] { "concentration" }, values, stdDevs, corr);
 
     /// <summary>WallRateFirstOrder with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain WallRateFirstOrder(Measured kw, Measured kf, Measured radius) =>
         WallRateFirstOrderPropagate(stackalloc double[] { kw.Value, kf.Value, radius.Value }, stackalloc double[] { kw.StdDev, kf.StdDev, radius.StdDev }, default)[0];
 
     /// <summary>WallRateFirstOrder with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain WallRateFirstOrderPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_wall_rate_first_order_propagate, new[] { "kw", "kf", "radius" }, new[] { "rate" }, values, stdDevs, corr)[0];
+    public static Uncertain[] WallRateFirstOrderPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_wall_rate_first_order_propagate, new[] { "kw", "kf", "radius" }, new[] { "rate" }, values, stdDevs, corr);
 
     /// <summary>PipeTravelTime with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain PipeTravelTime(Measured length, Measured diameter, Measured flow) =>
         PipeTravelTimePropagate(stackalloc double[] { length.Value, diameter.Value, flow.Value }, stackalloc double[] { length.StdDev, diameter.StdDev, flow.StdDev }, default)[0];
 
     /// <summary>PipeTravelTime with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain PipeTravelTimePropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_pipe_travel_time_propagate, new[] { "length", "diameter", "flow" }, new[] { "travel_time" }, values, stdDevs, corr)[0];
+    public static Uncertain[] PipeTravelTimePropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_pipe_travel_time_propagate, new[] { "length", "diameter", "flow" }, new[] { "travel_time" }, values, stdDevs, corr);
 
     /// <summary>PipeStepOutletLag with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain PipeStepOutletLag(Measured cOld, Measured cNew, Measured k, Measured travelTime, Measured time) =>
         PipeStepOutletLagPropagate(stackalloc double[] { cOld.Value, cNew.Value, k.Value, travelTime.Value, time.Value }, stackalloc double[] { cOld.StdDev, cNew.StdDev, k.StdDev, travelTime.StdDev, time.StdDev }, default)[0];
 
     /// <summary>PipeStepOutletLag with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain PipeStepOutletLagPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_pipe_step_outlet_lag_propagate, new[] { "c_old", "c_new", "k", "travel_time", "time" }, new[] { "concentration" }, values, stdDevs, corr)[0];
+    public static Uncertain[] PipeStepOutletLagPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_pipe_step_outlet_lag_propagate, new[] { "c_old", "c_new", "k", "travel_time", "time" }, new[] { "concentration" }, values, stdDevs, corr);
 
     /// <summary>TankCmixStep with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain TankCmixStep(Measured volume, Measured conc, Measured cIn, Measured inflow, Measured outflow, Measured dt) =>
         TankCmixStepPropagate(stackalloc double[] { volume.Value, conc.Value, cIn.Value, inflow.Value, outflow.Value, dt.Value }, stackalloc double[] { volume.StdDev, conc.StdDev, cIn.StdDev, inflow.StdDev, outflow.StdDev, dt.StdDev }, default)[0];
 
     /// <summary>TankCmixStep with spans of values and standard deviations; corr is empty (independent) or an n by n matrix, row by row.</summary>
-    public static Uncertain TankCmixStepPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
-        Propagator.Run(Native.N_tank_cmix_step_propagate, new[] { "volume", "conc", "c_in", "inflow", "outflow", "dt" }, new[] { "concentration" }, values, stdDevs, corr)[0];
+    public static Uncertain[] TankCmixStepPropagate(ReadOnlySpan<double> values, ReadOnlySpan<double> stdDevs, ReadOnlySpan<double> corr) =>
+        Propagator.Run(Native.N_tank_cmix_step_propagate, new[] { "volume", "conc", "c_in", "inflow", "outflow", "dt" }, new[] { "concentration" }, values, stdDevs, corr);
 
     /// <summary>HazenWilliamsLossRhw with measured inputs: one <see cref="Measured"/> for each input, in the order of the plain call.</summary>
     public static Uncertain[] HazenWilliamsLossRhw(Measured q, Measured length, Measured diameter, Measured c) =>
