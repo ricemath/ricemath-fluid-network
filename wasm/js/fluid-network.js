@@ -36,7 +36,7 @@ export class FluidNetworkError extends Error {
 /**
  * @typedef {import('./fluid-network.js').Arg} Arg
  * @typedef {import('./fluid-network.js').Functions} Functions
- * @typedef {Readonly<Record<string, number>> | import('./fluid-network.js').Values | number} Result
+ * @typedef {Readonly<Record<string, number>> | import('./fluid-network.js').Values | number | Readonly<Record<string, unknown>>} Result
  * @typedef {WebAssembly.Exports & {
  *   memory: WebAssembly.Memory,
  *   rm_fluidnetwork_wasm_function_count: () => number,
