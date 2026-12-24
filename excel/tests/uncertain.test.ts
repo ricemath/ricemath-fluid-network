@@ -6,8 +6,9 @@ import { setEngine, setErrorFactory } from "../src/engine.ts";
 import * as plain from "../src/functions.ts";
 import * as uncertain from "../src/uncertain.ts";
 
-const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
-assert.ok(path, "RICEMATH_FLUID_NETWORK_WASM must name the wasm module");
+const path =
+  process.env.RICEMATH_FLUID_NETWORK_WASM ??
+  new URL("../../target/wasm/ricemath_fluid_network_wasm.wasm", import.meta.url);
 setEngine(await load(await readFile(path)));
 setErrorFactory((code: string, message: string): Error => new Error(`${code}: ${message}`));
 
@@ -37,7 +38,8 @@ const table = new Map<string, { plain: (...args: number[]) => unknown; u: Fn }>(
     },
   ],
 ]);
-const reference = (await readFile(new URL("../../tests/data/uncertain_reference.tsv", import.meta.url), "utf8"))
+const referencePath = new URL("../../tests/data/uncertain_reference.tsv", import.meta.url);
+const reference = (await readFile(referencePath, "utf8"))
   .split("\n")
   .filter((line): boolean => !!line && !line.startsWith("#"))
   .map((line): string[] => line.split("\t"));

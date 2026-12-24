@@ -1,0 +1,6 @@
+FNET-UNCERTAIN-08-EXCEL: add _U custom functions to the Excel add-in
+
+15 functions get a _U twin over the wasm measured API. Rows are value, std_dev, note.
+Test excel/tests/uncertain.test.ts checks the reference table. functions.json regenerated.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
