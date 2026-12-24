@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **MATLAB and Octave:** the wrappers accept a scalar struct with `value` and `std_dev` for any real input of a function that has a core uncertainty form, and return `value`, `std_dev` and `gradient`. Plain calls do not change.
 - **C library:** `_propagate` exports (value, std_dev, optional corr, notes, optional gradient) in the optional uncertainty header, for every function that has a Rust `_propagate` form.
 
 - C# and .NET: the NuGet package `RiceMath.FluidNetwork` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64, so no other file is needed. A workflow builds and tests the package on each platform and publishes it from a `v*` tag.
