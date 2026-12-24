@@ -2398,3 +2398,253 @@ test pcg_matches_the_dense_solver_and_rejects_bad_input ... ok
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
    Doc-tests ricemath_fluid_network
+
+running 131 tests
+test src/controls.rs - controls::Condition (line 158) ... ok
+test src/batch.rs - batch::batch_kernel (line 51) ... ok
+test src/batch.rs - batch::minor_loss_batch (line 114) ... ok
+test src/controls.rs - controls::Cmp (line 24) ... ok
+test src/batch.rs - batch::reynolds_batch (line 77) ... ok
+test src/controls.rs - controls::Controls (line 261) ... ok
+test src/controls.rs - controls::Controls<'a,T>::apply_pressure (line 481) ... ok
+test src/controls.rs - controls::ControlBuffers (line 677) ... ok
+test src/controls.rs - controls::Controls<'a,T>::apply_rules (line 560) ... ok
+test src/controls.rs - controls::Controls<'a,T>::new (line 293) ... ok
+test src/controls.rs - controls::Controls<'a,T>::apply_time (line 442) ... ok
+test src/controls.rs - controls::Controls<'a,T>::solve (line 617) ... ok
+test src/controls.rs - controls::LinkAction (line 80) ... ok
+test src/controls.rs - controls::Join (line 210) ... ok
+test src/controls.rs - controls::LinkCommand (line 63) ... ok
+test src/controls.rs - controls::LinkState (line 48) ... ok
+test src/controls.rs - controls::Premise (line 224) ... ok
+test src/controls.rs - controls::SimpleControl (line 142) ... ok
+test src/controls.rs - controls::Trigger (line 111) ... ok
+test src/controls.rs - controls::Rule (line 240) ... ok
+test src/darcy.rs - darcy::colebrook_friction_factor (line 274) ... ok
+test src/darcy.rs - darcy::churchill_friction_factor (line 334) ... ok
+test src/darcy.rs - darcy::darcy_weisbach_loss (line 213) ... ok
+test src/darcy.rs - darcy::reynolds (line 74) ... ok
+test src/darcy.rs - darcy::haaland_friction_factor (line 368) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::colebrook_friction_factor_propagate (line 245) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::churchill_friction_factor_propagate (line 332) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::churchill_friction_factor_u (line 287) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::colebrook_friction_factor_u (line 203) ... ok
+test src/darcy.rs - darcy::darcy_friction_factor (line 163) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::darcy_friction_factor_propagate (line 161) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::darcy_friction_factor_u (line 116) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::darcy_weisbach_loss_propagate (line 518) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::reynolds_u (line 28) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::darcy_weisbach_loss_u (line 461) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::haaland_friction_factor_propagate (line 419) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::haaland_friction_factor_u (line 374) ... ok
+test src/darcy/uncertain_u.rs - darcy::uncertain_u::reynolds_propagate (line 74) ... ok
+test src/demand.rs - demand::emitter_flow (line 66) ... ok
+test src/demand.rs - demand::pressure_demand (line 122) ... ok
+test src/demand/uncertain_u.rs - demand::uncertain_u::emitter_flow_u (line 88) ... ok
+test src/demand/uncertain_u.rs - demand::uncertain_u::emitter_flow_propagate (line 131) ... ok
+test src/demand/uncertain_u.rs - demand::uncertain_u::pressure_demand_propagate (line 347) ... ok
+test src/eps.rs - eps::eps_run (line 216) ... ok
+test src/demand/uncertain_u.rs - demand::uncertain_u::pressure_demand_u (line 286) ... ok
+test src/eps_curve.rs - eps_curve::eps_run_curve_euler (line 48) ... ok
+test src/eps_curve.rs - eps_curve::eps_run_curve_trap (line 110) ... ok
+test src/gga.rs - gga::gga_solve (line 182) ... ok
+test src/headloss.rs - headloss::hazen_williams_loss (line 118) ... ok
+test src/headloss/uncertain_u.rs - headloss::uncertain_u::hazen_williams_loss_u (line 140) ... ok
+test src/headloss.rs - headloss::hazen_williams_resistance (line 70) ... ok
+test src/headloss/uncertain_u.rs - headloss::uncertain_u::hazen_williams_resistance_propagate (line 99) ... ok
+test src/headloss/uncertain_u.rs - headloss::uncertain_u::hazen_williams_loss_propagate (line 190) ... ok
+test src/headloss/uncertain_u.rs - headloss::uncertain_u::hazen_williams_resistance_u (line 54) ... ok
+test src/inp.rs - inp::flow_unit_factor (line 338) ... ok
+test src/inp.rs - inp::inp_counts (line 147) ... ok
+test src/inp.rs - inp::inp_read (line 258) ... ok
+test src/inp_sections.rs - inp_sections::inp_curve_read (line 125) ... ok
+test src/inp_sections.rs - inp_sections::inp_convert_si (line 498) ... ok
+test src/inp_sections.rs - inp_sections::inp_length_factor (line 444) ... ok
+test src/inp_sections.rs - inp_sections::inp_diameter_factor (line 471) ... ok
+test src/inp_sections.rs - inp_sections::inp_pattern_read (line 82) ... ok
+test src/inp_sections.rs - inp_sections::inp_pump_read (line 181) ... ok
+test src/inp_sections.rs - inp_sections::inp_times_read (line 383) ... ok
+test src/inp_sections.rs - inp_sections::inp_write (line 602) ... ok
+test src/inp_sections.rs - inp_sections::inp_valve_read (line 273) ... ok
+test src/law.rs - law::pipe_loss (line 89) ... ok
+test src/law_variants.rs - law_variants::darcy_weisbach_loss_cw (line 70) ... ok
+test src/law_variants.rs - law_variants::darcy_weisbach_loss_cw_propagate (line 302) ... ok
+test src/law_variants.rs - law_variants::darcy_weisbach_loss_cw_u (line 245) ... ok
+test src/law_variants.rs - law_variants::hazen_williams_loss_rhw (line 24) ... ok
+test src/law_variants.rs - law_variants::hazen_williams_loss_rhw_u (line 143) ... ok
+test src/law_variants.rs - law_variants::hazen_williams_loss_rhw_propagate (line 194) ... ok
+test src/lib.rs - (line 17) ... ok
+test src/lib.rs - (line 36) ... ok
+test src/linalg.rs - linalg::ldlt_solve (line 54) ... ok
+test src/manning.rs - manning::manning_loss (line 62) ... ok
+test src/manning/uncertain_u.rs - manning::uncertain_u::manning_loss_propagate (line 80) ... ok
+test src/manning/uncertain_u.rs - manning::uncertain_u::manning_loss_u (line 29) ... ok
+test src/minor.rs - minor::minor_loss (line 59) ... ok
+test src/minor/uncertain_u.rs - minor::uncertain_u::minor_loss_propagate (line 116) ... ok
+test src/model.rs - model::Network<'_,T>::check (line 177) ... ok
+test src/minor/uncertain_u.rs - minor::uncertain_u::minor_loss_u (line 73) ... ok
+test src/model.rs - model::Network<'_,T>::nodes (line 137) ... ok
+test src/model.rs - model::Options<T>::check (line 286) ... ok
+test src/model.rs - model::Options<T>::standard (line 252) ... ok
+test src/model.rs - model::Tank<T>::check (line 88) ... ok
+test src/model.rs - model::check_slices (line 372) ... ok
+test src/model.rs - model::work_len (line 331) ... ok
+test src/pump.rs - pump::pump_curve_one_point (line 95) ... ok
+test src/pump.rs - pump::pump_curve_three_points (line 147) ... ok
+test src/pump/uncertain_u.rs - pump::uncertain_u::pump_curve_one_point_propagate (line 91) ... ok
+test src/pump.rs - pump::pump_flow_at_head (line 247) ... ok
+test src/pump.rs - pump::pump_gain (line 197) ... ok
+test src/pump/uncertain_u.rs - pump::uncertain_u::pump_curve_one_point_u (line 46) ... ok
+test src/quality.rs - quality::bulk_decay (line 23) ... ok
+test src/quality.rs - quality::node_mix (line 88) ... ok
+test src/quality.rs - quality::tank_cmix_step (line 201) ... ok
+test src/quality.rs - quality::pipe_step_outlet_lag (line 130) ... ok
+test src/quality.rs - quality::tank_fifo_outflow (line 275) ... ok
+test src/quality.rs - quality::tank_lifo_outflow (line 304) ... ok
+test src/quality.rs - quality::pipe_travel_time (line 168) ... ok
+test src/quality.rs - quality::wall_rate_first_order (line 56) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::bulk_decay_propagate (line 241) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::pipe_step_outlet_lag_u (line 447) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::bulk_decay_u (line 198) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::pipe_step_outlet_lag_propagate (line 504) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::pipe_travel_time_propagate (line 407) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::pipe_travel_time_u (line 364) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::tank_cmix_step_propagate (line 604) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::tank_cmix_step_u (line 544) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::wall_rate_first_order_propagate (line 324) ... ok
+test src/quality/uncertain_u.rs - quality::uncertain_u::wall_rate_first_order_u (line 281) ... ok
+test src/tank.rs - tank::curve_tank_fill_time (line 435) ... ok
+test src/sparse.rs - sparse::sparse_pcg_solve (line 85) ... ok
+test src/tank.rs - tank::curve_tank_level (line 377) ... ok
+test src/tank.rs - tank::curve_tank_step (line 464) ... ok
+test src/tank.rs - tank::curve_tank_volume (line 351) ... ok
+test src/tank.rs - tank::tank_area (line 114) ... ok
+test src/tank.rs - tank::pattern_factor (line 264) ... ok
+test src/tank.rs - tank::tank_step (line 209) ... ok
+test src/tank.rs - tank::tank_fill_time (line 400) ... ok
+test src/tank_event.rs - tank_event::tank_event_time_lin (line 37) ... ok
+test src/uncertain.rs - uncertain::Measured<T>::exact (line 72) ... ok
+test src/tank_event.rs - tank_event::curve_tank_event_time_lin (line 75) ... ok
+test src/tank.rs - tank::tank_volume (line 159) ... ok
+test src/uncertain.rs - uncertain::Measured<T>::new (line 37) ... ok
+test src/uncertain.rs - uncertain::Output<Propagated<T,N>>::into_uncertain (line 220) ... ok
+test src/uncertain.rs - uncertain::Output<R>::available (line 171) ... ok
+test src/uncertain.rs - uncertain::Output<R>::is_available (line 196) ... ok
+test src/tank_event.rs - tank_event::event_step (line 109) ... ok
+
+test result: ok. 131 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+all doctests ran in 1.60s; merged doctests compilation took 1.57s
+
+== cargo doc, warnings are errors
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/target/doc/ricemath_fluid_network/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/fluid-network	4.797s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/fluid-network	0.008s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/fluid-network	2.165s
+?   	ricemath.com/fluid-network/internal/fixture	[no test files]
+
+== Ada: gprbuild
+
+== Ada: gnatformat
+
+== Ada: gnatcheck
+SKIPPED: gnatcheck
+
+== Ada: gnatprove
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+Success: all checks proved (31 checks).
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/target/ada/obj/gnatprove/gnatprove.out
+
+== Ada: AUnit tests for Float and Long_Float
+SKIPPED: AUnit
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+1183 checks
+uncertain abi ok
+propagate ok
+measured ok
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== R: C lint of the .Call wrappers (r/src)
+
+== R: install the package, replay the fixtures, run the example of r/README.md
+* installing *source* package ‘ricemathfluidnetwork’ ...
+** this is package ‘ricemathfluidnetwork’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+gcc -I"/usr/share/R/include" -DNDEBUG -I"/home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/capi/include"      -fpic  -g -O2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -fdebug-prefix-map=/build/r-base-gvLXiX/r-base-4.5.2=/usr/src/r-base-4.5.2-1ubuntu2 -Wdate-time -D_FORTIFY_SOURCE=3  -c wrap.c -o wrap.o
+gcc -shared -L/usr/lib/R/lib -Wl,-Bsymbolic-functions -Wl,--package-metadata=%7B%22type%22:%22deb%22%2C%22os%22:%22ubuntu%22%2C%22name%22:%22r-base%22%2C%22version%22:%224.5.2-1ubuntu2%22%2C%22architecture%22:%22amd64%22%7D -flto=auto -ffat-lto-objects -Wl,-z,relro -o ricemathfluidnetwork.so wrap.o /home/kevin/.cache/skybuild-keeper-runs/run-156332-549dc16d1d994cb99d75df235b6adc9a/demand-ee8cf76650d14d7c97444b110ec16372-20261224-001417/work/target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm -L/usr/lib/R/lib -lR
+installing to /tmp/skybuild-worker-demand-ee8cf76650d14d7c97444b110ec16372/tmp.Qp0pos6Y14/lib/00LOCK-src/00new/ricemathfluidnetwork/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathfluidnetwork)
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 28 ]
+
+== Fortran: the module is generated from the C header
+
+== Fortran: build the package, replay the fixtures, run the example of fortran/README.md
+ + mkdir -p build/dependencies
+[  0%]      ricemath_fluidnetwork.f90
+[ 16%]      ricemath_fluidnetwork.f90  done.
+[ 16%]     libricemath_fluidnetwork.a
+[ 33%]     libricemath_fluidnetwork.a  done.
+[ 33%]                     readme.f90
+[ 50%]                     readme.f90  done.
+[ 50%]                     replay.f90
+[ 66%]                     replay.f90  done.
+[ 66%]                         readme
+[ 83%]                         readme  done.
+[ 83%]                         replay
+[100%]                         replay  done.
+[100%] Project compiled successfully.
+ replay: ok
+Project is up to date
+
+== Python: wheel build, install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+    Finished `release` profile [optimized] target(s) in 0.04s
+📦 Including files matching "pyrmathfluidnetwork/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathfluidnetwork-0.1.2-cp311-abi3-linux_x86_64.whl
