@@ -31,13 +31,30 @@ Prebuilt archives are on the releases page: https://github.com/ricemath/ricemath
 
 Each archive is named `ricemath-fluid-network-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
 
-These targets are supported:
+The normal archive comes first in the table. It runs on every processor of its target, and it is the one to use.
+
+| Archive name ends in | Target | Processor level | Note |
+| --- | --- | --- | --- |
+| `<target>` | each of the 6 targets below | baseline | Normal archive. Recommended. |
+| `x86_64-unknown-linux-gnu-x86-64-v3` | Linux x86-64 | x86-64-v3 | Fixed level build, built with fused multiply-add off. |
+| `x86_64-unknown-linux-gnu-x86-64-v4` | Linux x86-64 | x86-64-v4 | Fixed level build, built with fused multiply-add off. |
+| `x86_64-pc-windows-msvc-x86-64-v3` | Windows x86-64 | x86-64-v3 | Fixed level build, built with fused multiply-add off. |
+| `x86_64-pc-windows-msvc-x86-64-v4` | Windows x86-64 | x86-64-v4 | Fixed level build, built with fused multiply-add off. |
+
+The 6 baseline targets are:
 
 - `x86_64-unknown-linux-gnu`
 - `aarch64-unknown-linux-gnu`
 - `x86_64-apple-darwin`
 - `aarch64-apple-darwin`
 - `x86_64-pc-windows-msvc`
+- `aarch64-pc-windows-msvc`
+
+A level archive is named `ricemath-fluid-network-capi-<version>-<target>-<level>`. Each level build is replayed against the baseline results before it is packed. If the build machine has no x86-64-v4 processor, the archive is built and not run, and the release text says so.
+
+To see the level of a processor on Linux, run `/lib64/ld-linux-x86-64.so.2 --help`. The list at the end shows the levels that are supported, for example `x86-64-v3 (supported, searched)`.
+
+A program stops on a processor below the level of its archive. Use the baseline archive when you do not know the processor.
 
 Each archive holds `include/ricemath_fluidnetwork.h`, the shared and static libraries in `lib/`, and the licence files.
 
