@@ -140,3 +140,28 @@ err=<nil> q=0 dq=0
 true true
 q | invalid input q: must be finite
 ```
+
+## Uncertainty
+
+Each power-law head loss function has a form with a `U` suffix and a form with a `Propagate`
+suffix: `HazenWilliamsResistance`, `HazenWilliamsLoss`, `HazenWilliamsLossRhw`, `ManningLoss`
+and `MinorLoss`. The `U` form takes a `Measured` (a value and its standard deviation) for each
+input. The `Propagate` form takes slices and an optional correlation matrix, and also gives the
+gradient. The plain calls do not change: their signatures, results and speed are the same as
+before, and they do not call the code of the `U` forms.
+
+The two calls below have the same inputs. The first is the plain call; the second is the `U` call
+with a standard deviation of 0 for each input. The value of the second has the same bits as the
+plain result, and its standard deviation is 0.
+
+```go
+plain, _ := fluidnetwork.MinorLoss(0.05, 0.3, 1.5)
+u, _ := fluidnetwork.MinorLossU(
+	fluidnetwork.ExactMeasured(0.05), fluidnetwork.ExactMeasured(0.3), fluidnetwork.ExactMeasured(1.5))
+fmt.Println(plain[0] == u[0].Value, u[0].StdDev)
+```
+
+An output that has no standard deviation (for example the slope at a flow of 0) has a reason in
+`Err` and NaN in `Value` and `StdDev`. The Rust functions of the same names give the same errors,
+warnings and unavailable outputs. The table `tests/data/uncertain_reference.tsv` is replayed by
+`go/uncertain_reference_test.go`; the module keeps a byte-identical copy in `go/testdata/data/`.
