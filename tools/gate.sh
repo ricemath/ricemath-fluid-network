@@ -460,6 +460,8 @@ python3 -I tools/gen_capi.py --check
 python3 -I tools/gen_keep.py --check
 step "C library: each function in scope has an uncertainty form"
 python3 -I tools/check_uncertain_scope.py
+step "Excel XLL: each function with an uncertainty form has a _U worksheet function"
+cargo test --offline --locked $J --test xll_coverage
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
 mkdir -p target/capi
