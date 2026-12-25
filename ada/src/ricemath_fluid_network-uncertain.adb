@@ -1039,7 +1039,7 @@ is
                 (One_Base,
                  [Q, H],
                  [Flow.Std_Dev, Head.Std_Dev],
-                 Grads (2 * K .. 2 * K + 1),
+                 [0 => Grads (2 * K), 1 => Grads (2 * K + 1)],
                  "11",
                  Corr,
                  Linked);
