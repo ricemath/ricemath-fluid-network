@@ -76,6 +76,29 @@ is
                  when others => raise Program_Error));
       end;
    end Evaluate;
+   type Id_Ptr is access Id_Array;
+   type Junction_Ptr is access Junction_Array;
+   type Fixed_Ptr is access Fixed_Head_Array;
+   type Tank_Ptr is access Tank_Array;
+   type Pipe_Ptr is access Pipe_Array;
+   --  Tables on the heap: the test needs access values of a named type.
+   function Make (NJ, NR, NT, NP : Natural) return Inp_Tables;
+   function Make (NJ, NR, NT, NP : Natural) return Inp_Tables is
+      JI : constant Id_Ptr := new Id_Array (0 .. NJ - 1);
+      RI : constant Id_Ptr := new Id_Array (0 .. NR - 1);
+      TI : constant Id_Ptr := new Id_Array (0 .. NT - 1);
+      PI : constant Id_Ptr := new Id_Array (0 .. NP - 1);
+      J  : constant Junction_Ptr :=
+        new Junction_Array'(0 .. NJ - 1 => (0.0, 0.0));
+      R  : constant Fixed_Ptr :=
+        new Fixed_Head_Array'(0 .. NR - 1 => (Head => 0.0));
+      T  : constant Tank_Ptr :=
+        new Tank_Array'(0 .. NT - 1 => (0.0, 0.0, 0.0, 0.0, 0.0));
+      P  : constant Pipe_Ptr :=
+        new Pipe_Array'(0 .. NP - 1 => (0, 0, 0.0, 0.0, 0.0, 0.0, True));
+   begin
+      return (JI, RI, TI, PI, J, R, T, P);
+   end Make;
    function Pick
      (Tables : Inp_Tables; Options : Inp_Options; Kind, I : Natural)
       return Real;
@@ -119,21 +142,12 @@ is
          return (Parse, C.Error);
       end if;
       declare
-         JI : aliased Id_Array (0 .. C.Value.Junctions - 1);
-         RI : aliased Id_Array (0 .. C.Value.Reservoirs - 1);
-         TI : aliased Id_Array (0 .. C.Value.Tanks - 1);
-         PI : aliased Id_Array (0 .. C.Value.Pipes - 1);
-         J  : aliased Junction_Array (0 .. C.Value.Junctions - 1) :=
-           [others => (0.0, 0.0)];
-         R  : aliased Fixed_Head_Array (0 .. C.Value.Reservoirs - 1) :=
-           [others => (Head => 0.0)];
-         T  : aliased Tank_Array (0 .. C.Value.Tanks - 1) :=
-           [others => (0.0, 0.0, 0.0, 0.0, 0.0)];
-         P  : aliased Pipe_Array (0 .. C.Value.Pipes - 1) :=
-           [others => (0, 0, 0.0, 0.0, 0.0, 0.0, True)];
          Tables : Inp_Tables :=
-           (JI'Access, RI'Access, TI'Access, PI'Access, J'Access, R'Access,
-            T'Access, P'Access);
+           Make
+             (C.Value.Junctions,
+              C.Value.Reservoirs,
+              C.Value.Tanks,
+              C.Value.Pipes);
          Item   : constant Input.Option_Result := Input.Read (Text, Tables);
       begin
          if Item.Kind /= Success then
@@ -269,21 +283,8 @@ is
    procedure Read_Checks;
    procedure Read_Checks is
       Text  : constant String := "[JUNCTIONS]" & ASCII.LF & "j 1" & ASCII.LF;
-      JI    : aliased Id_Array (0 .. 0);
-      RI    : aliased Id_Array (1 .. 0);
-      TI    : aliased Id_Array (1 .. 0);
-      PI    : aliased Id_Array (1 .. 0);
-      J     : aliased Junction_Array (0 .. 0) := [others => (0.0, 0.0)];
-      R     : aliased Fixed_Head_Array (1 .. 0);
-      T     : aliased Tank_Array (1 .. 0);
-      P     : aliased Pipe_Array (1 .. 0);
-      Short : aliased Id_Array (1 .. 0);
-      Good  : Inp_Tables :=
-        (JI'Access, RI'Access, TI'Access, PI'Access, J'Access, R'Access,
-         T'Access, P'Access);
-      Wrong : Inp_Tables :=
-        (Short'Access, RI'Access, TI'Access, PI'Access, J'Access, R'Access,
-         T'Access, P'Access);
+      Good  : Inp_Tables := Make (1, 0, 0, 0);
+      Wrong : Inp_Tables := Make (0, 0, 0, 0);
    begin
       --  Given a valid file, when read, then the options are the defaults.
       declare
@@ -292,7 +293,7 @@ is
          Assert
            (Item.Kind = Success
             and then Item.Value = (GPM, Hazen_Williams)
-            and then J (0).Elevation = 1.0,
+            and then Good.Junctions (0).Elevation = 1.0,
             "read defaults");
       end;
       --  Given a table with the wrong length, when read, then it is refused.
