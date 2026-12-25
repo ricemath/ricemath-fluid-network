@@ -1,4 +1,5 @@
 # Water quality, law variants and tank events: each function against its defining relation, and one rejected input.
+root <- Sys.getenv("RICEMATH_FLUIDNETWORK_ROOT")
 header_functions <- function(root) {
   text <- paste(readLines(file.path(root, "capi", "include", "ricemath_fluidnetwork.h")), collapse = "\n")
   found <- regmatches(text, gregexpr("rm_fluidnetwork_[a-z0-9_]+\\(", text))[[1]]
@@ -63,8 +64,12 @@ test_that("the rounded and Colebrook-White losses give a value and a derivative"
   expect_error(darcy_weisbach_loss_cw(0.05, 100, -0.3, 1e-4, 1e-6), class = "ricemath_error")
 })
 test_that("the new functions take an uncertain value", {
-  u <- structure(list(nominal = 2, std_dev = 0.1), class = "uncertain")
-  expect_equal(bulk_decay(u, 0.5, 3), bulk_decay(2, 0.5, 3))
+  u <- structure(2, class = c("meas", "uncertain"))
+  nominal.meas <- function(x) unclass(x)
+  std_dev.meas <- function(x) 0.1
+  registerS3method("nominal", "meas", nominal.meas, envir = asNamespace("ricemathfluidnetwork"))
+  registerS3method("std_dev", "meas", std_dev.meas, envir = asNamespace("ricemathfluidnetwork"))
+  expect_equal(unclass(bulk_decay(u, 0.5, 3)), bulk_decay(2, 0.5, 3))
   expect_length(hazen_williams_loss_rhw(0.05, 100, 0.3, u), 2L)
 })
 test_that("event_step and the event times of LIN tanks", {
