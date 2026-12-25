@@ -2,14 +2,24 @@
 //! against the static library, runs it and compares the output with the `text` block after it.
 //! The gate builds `target/release` before it runs the tests.
 
+#[cfg(all(unix, not(target_env = "musl")))]
 use std::fs;
+#[cfg(all(unix, not(target_env = "musl")))]
 use std::path::PathBuf;
-use std::process::Command;
+#[cfg(all(unix, not(target_env = "musl")))]
+mod tool_present;
 
+#[cfg(all(unix, not(target_env = "musl")))]
+use std::process::Command;
+#[cfg(all(unix, not(target_env = "musl")))]
+use tool_present::tool_present;
+
+#[cfg(all(unix, not(target_env = "musl")))]
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
+#[cfg(all(unix, not(target_env = "musl")))]
 fn blocks(page: &str) -> Vec<(String, String)> {
     let mut found = Vec::new();
     let mut lines = page.lines();
@@ -28,7 +38,11 @@ fn blocks(page: &str) -> Vec<(String, String)> {
 }
 
 #[test]
+#[cfg(all(unix, not(target_env = "musl")))]
 fn given_each_c_example_when_run_then_output_equals_the_page_block() {
+    if !tool_present("cc", "--version") {
+        return;
+    }
     let page = fs::read_to_string(root().join("docs/c-api.md")).expect("docs/c-api.md");
     let examples = blocks(&page);
     assert!(examples.len() >= 25, "only {} examples", examples.len());

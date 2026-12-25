@@ -1,13 +1,24 @@
 //! Builds and runs the C99 propagation test against the release static library.
 
-use std::process::Command;
+#[cfg(all(unix, not(target_env = "musl")))]
+mod tool_present;
 
+#[cfg(all(unix, not(target_env = "musl")))]
+use std::process::Command;
+#[cfg(all(unix, not(target_env = "musl")))]
+use tool_present::tool_present;
+
+#[cfg(all(unix, not(target_env = "musl")))]
 fn root() -> String {
     format!("{}/..", env!("CARGO_MANIFEST_DIR"))
 }
 
 #[test]
+#[cfg(all(unix, not(target_env = "musl")))]
 fn c99_propagation_checks_pass() {
+    if !tool_present("cc", "--version") {
+        return;
+    }
     let build = Command::new(env!("CARGO"))
         .args([
             "build",

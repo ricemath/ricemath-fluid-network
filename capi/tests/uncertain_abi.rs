@@ -1,6 +1,12 @@
 //! Checks the optional uncertainty header, its note text export and its packaging.
 
+#[cfg(all(unix, not(target_env = "musl")))]
+mod tool_present;
+
+#[cfg(all(unix, not(target_env = "musl")))]
 use std::process::Command;
+#[cfg(all(unix, not(target_env = "musl")))]
+use tool_present::tool_present;
 
 fn root() -> String {
     format!("{}/..", env!("CARGO_MANIFEST_DIR"))
@@ -18,7 +24,14 @@ fn plain_header_has_no_uncertainty_declarations() {
 }
 
 #[test]
+#[cfg(all(unix, not(target_env = "musl")))]
 fn both_headers_compile_in_either_order_in_c_and_cpp() {
+    if !tool_present("cc", "--version") {
+        return;
+    }
+    if !tool_present("c++", "--version") {
+        return;
+    }
     let dir = format!("{}/../target/capi-abi-test", env!("CARGO_MANIFEST_DIR"));
     std::fs::create_dir_all(&dir).unwrap();
     let other = "#ifndef RM_MEASURED_DEFINED\n#define RM_MEASURED_DEFINED\ntypedef struct { double value, std_dev; } rm_measured;\n#endif\n";
