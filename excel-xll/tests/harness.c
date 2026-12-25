@@ -214,11 +214,11 @@ static double curve_step(HMODULE dll, const char *name, double level, double dt,
     const double full[] = {4, 0, 0, 2, 10, 3, 30, 6, 45}; const double shorter[] = {2, 0, 0, 5, 9};
     const double *tail = good ? full : shorter; size_t tail_n = good ? sizeof full/sizeof full[0] : sizeof shorter/sizeof shorter[0];
     for (size_t i = 0; i < tail_n; ++i) { model[m++] = tail[i]; }
-    double options[] = {1e-12, 100}; double work[70] = {64}; work[65] = 1; work[68] = 2;
+    double options[] = {1e-12, 100}; double work[71] = {64}; work[65] = 1; work[68] = 2;
     double out[] = {1, 0, 2, 0, 0, 0, 0};
     XLOPER12 *storage[4] = {NULL, NULL, NULL, NULL}; XLOPER12 q[4];
     q[0] = replay_range(model, m, &storage[0]); q[1] = replay_range(options, 2, &storage[1]);
-    q[2] = replay_range(work, 70, &storage[2]); q[3] = replay_range(out, 7, &storage[3]);
+    q[2] = replay_range(work, 71, &storage[2]); q[3] = replay_range(out, 7, &storage[3]);
     XLOPER12 *(WINAPI *p)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *) = NULL;
     load(dll, name, (void *)&p, sizeof p);
     double level_out = -1;
