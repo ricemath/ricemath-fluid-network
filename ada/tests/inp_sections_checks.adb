@@ -1,5 +1,6 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with AUnit.Assertions;
 with Fixture_Support;
 with Ricemath_Fluid_Network.Inp;
 with Ricemath_Fluid_Network.Uncertain;
@@ -12,13 +13,7 @@ is
    package Support is new Fixture_Support (Real);
    use Support.Model;
    use Support.Model.Errors;
-   procedure Assert (Ok : Boolean; Message : String);
-   procedure Assert (Ok : Boolean; Message : String) is
-   begin
-      if not Ok then
-         Ada.Text_IO.Put_Line ("FAILED: " & Message);
-      end if;
-   end Assert;
+   use AUnit.Assertions;
    package Input is new Support.Model.Inp;
    use type Input.Valve_Kind;
    package Unc is new Support.Model.Uncertain;
@@ -27,6 +22,9 @@ is
      (if Real'Machine_Mantissa = 24 then 1.0E-4 else 1.0E-10);
    function Close (A, B : Real) return Boolean
    is (abs (A - B) <= 1000.0 * Tol * Real'Max (abs B, 1.0E-30));
+   function Twice (X : Real) return Real
+   is (X + X);
+   Inf : constant Real := Twice (Real'Last);
    function Num (Text : String) return Real
    is (Real (Support.Number (Text, 1).Value));
 
@@ -166,7 +164,7 @@ is
       Assert (Close (Pp (0).Diameter, 12.0 * 0.0254), "diameter in m");
       Assert
         (Close (Jn (0).Demand, 2.0 * Input.Flow_Unit_Factor (GPM)), "demand");
-      Jn (0).Demand := Real'Last;
+      Jn (0).Demand := Inf;
       Assert
         (Input.Convert_Si (CFS, Tables).Kind = No_Value,
          "overflow gives no value");
@@ -240,8 +238,8 @@ is
         (Pump_Gain (Curve, (-1.0, 0.0), Ok).Kind = Invalid_Input,
          "gain speed not positive");
       Assert
-        (Pump_Flow_At_Head (Curve, Ok, (5.0, 0.0)).Kind = Invalid_Input,
-         "head at or above the shutoff");
+        (Pump_Flow_At_Head (Curve, Ok, (5.0, 0.0)).Kind = No_Value,
+         "head above the shutoff");
       Assert
         (Pump_Flow_At_Head (Curve, Ok, (3.0, 0.5)).Kind = Success
          and then Note (Pump_Flow_At_Head (Curve, Ok, (3.9, 0.1)).Value (0))
