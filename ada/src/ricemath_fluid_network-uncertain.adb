@@ -1066,28 +1066,28 @@ is
    is (Pump_One (Flow, Head, Corr, True));
 
    function Gain
-     (Curve : Measured_Triple;
+     (Curve    : Measured_Triple;
       Speed, Q : Measured;
-      Corr   : Matrix;
-      Linked : Boolean) return Output_Result;
+      Corr     : Matrix;
+      Linked   : Boolean) return Output_Result;
    function Gain
-     (Curve : Measured_Triple;
+     (Curve    : Measured_Triple;
       Speed, Q : Measured;
-      Corr   : Matrix;
-      Linked : Boolean) return Output_Result
+      Corr     : Matrix;
+      Linked   : Boolean) return Output_Result
    is
-      Base  : constant Pair_Result :=
+      Base : constant Pair_Result :=
         Pmp.Pump_Gain
           ([Curve (0).Value, Curve (1).Value, Curve (2).Value],
            Speed.Value,
            Q.Value);
-      Sd    : constant Real_Array :=
+      Sd   : constant Real_Array :=
         [Curve (0).Std_Dev,
          Curve (1).Std_Dev,
          Curve (2).Std_Dev,
          Speed.Std_Dev,
          Q.Std_Dev];
-      X     : constant Real_Array :=
+      X    : constant Real_Array :=
         [Curve (0).Value,
          Curve (1).Value,
          Curve (2).Value,
@@ -1150,15 +1150,15 @@ is
    is (Gain (Curve, Speed, Q, Corr, True));
 
    function Inverse
-     (Curve  : Measured_Triple;
+     (Curve       : Measured_Triple;
       Speed, Head : Measured;
-      Corr   : Matrix;
-      Linked : Boolean) return Output_Result;
+      Corr        : Matrix;
+      Linked      : Boolean) return Output_Result;
    function Inverse
-     (Curve  : Measured_Triple;
+     (Curve       : Measured_Triple;
       Speed, Head : Measured;
-      Corr   : Matrix;
-      Linked : Boolean) return Output_Result
+      Corr        : Matrix;
+      Linked      : Boolean) return Output_Result
    is
       Base : constant Pair_Result :=
         Pmp.Pump_Flow_At_Head
@@ -1189,18 +1189,17 @@ is
          return Overflow;
       end if;
       declare
-         A     : constant Real := X (0);
-         B     : constant Real := X (1);
-         E     : constant Real := X (2);
-         V     : constant Real := X (3);
-         Q     : constant Real := Base.Value (0);
-         G     : constant Real := Base.Value (1);
-         D     : constant Real := V * V * A - X (4);
-         Dd    : constant Real_Array :=
-           [V * V, Zero, Zero, Two * V * A, -One];
-         Ln_R  : constant Real := Ln (V) - Ln (Q);
-         Rows  : Real_Array (0 .. 9);
-         Near  : Natural := First_Near (X, Sd, "11111");
+         A    : constant Real := X (0);
+         B    : constant Real := X (1);
+         E    : constant Real := X (2);
+         V    : constant Real := X (3);
+         Q    : constant Real := Base.Value (0);
+         G    : constant Real := Base.Value (1);
+         D    : constant Real := V * V * A - X (4);
+         Dd   : constant Real_Array := [V * V, Zero, Zero, Two * V * A, -One];
+         Ln_R : constant Real := Ln (V) - Ln (Q);
+         Rows : Real_Array (0 .. 9);
+         Near : Natural := First_Near (X, Sd, "11111");
       begin
          for I in 0 .. 4 loop
             declare
@@ -1209,13 +1208,13 @@ is
                Dl : constant Real := (if I = 2 then One / E else Zero);
             begin
                case I is
-                  when 1 =>
+                  when 1      =>
                      Dq := Dq - Q / (E * B);
 
-                  when 2 =>
+                  when 2      =>
                      Dq := Dq + Q * Ln_R / E;
 
-                  when 3 =>
+                  when 3      =>
                      Dq := Dq - Q * (Two - E) / (E * V);
 
                   when others =>

@@ -16,7 +16,7 @@ is
       when Constraint_Error =>
          Ok := False;
    end Scale;
-   Ok : Boolean := True;
+   Ok   : Boolean := True;
 begin
    for J of Tables.Junctions.all loop
       Scale (J.Elevation, Len, Ok);

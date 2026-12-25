@@ -319,5 +319,6 @@ is
      (Options : Inp_Options;
       Tables  : Inp_Tables;
       Text    : String;
-      Item    : in out String) return Natural_Result is separate;
+      Item    : in out String) return Natural_Result
+   is separate;
 end Ricemath_Fluid_Network.Inp;

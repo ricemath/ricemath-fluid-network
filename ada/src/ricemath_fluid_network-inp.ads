@@ -55,10 +55,10 @@ package Ricemath_Fluid_Network.Inp with SPARK_Mode => Off is
    function Pump_Read (Text : String; Index : Natural) return Pump_Result;
    type Valve_Kind is (PRV, PSV, PBV, FCV, TCV, GPV);
    type Inp_Valve is record
-      Found                          : Boolean := False;
-      Id, Node1, Node2               : Text_Slice;
-      Diameter, Setting, Minor_Loss  : Real := 0.0;
-      Kind                           : Valve_Kind := PRV;
+      Found                         : Boolean := False;
+      Id, Node1, Node2              : Text_Slice;
+      Diameter, Setting, Minor_Loss : Real := 0.0;
+      Kind                          : Valve_Kind := PRV;
    end record;
    package Valve_Results is new Results (Inp_Valve);
    subtype Valve_Result is Valve_Results.Result;

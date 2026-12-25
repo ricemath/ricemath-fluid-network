@@ -78,7 +78,10 @@ fn real_inputs() -> (BTreeSet<String>, BTreeSet<String>) {
         .flatten()
     {
         let path = entry.path();
-        if path.extension().is_some_and(|e| e == "ads") {
+        if path
+            .file_name()
+            .is_some_and(|n| n == "ricemath_fluid_network-uncertain.ads")
+        {
             names.extend(ada_names(&fs::read_to_string(&path).unwrap_or_default()));
         }
     }

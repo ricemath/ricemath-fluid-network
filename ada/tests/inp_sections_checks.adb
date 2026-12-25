@@ -53,10 +53,16 @@ is
    procedure Pumps;
    procedure Pumps is
       Text : constant String :=
-        "[PUMPS]" & ASCII.LF
-        & "PU1 A B HEAD C1 SPEED 0.9" & ASCII.LF
-        & "PU2 B C power 20" & ASCII.LF
-        & "[BAD]" & ASCII.LF & "x y z" & ASCII.LF;
+        "[PUMPS]"
+        & ASCII.LF
+        & "PU1 A B HEAD C1 SPEED 0.9"
+        & ASCII.LF
+        & "PU2 B C power 20"
+        & ASCII.LF
+        & "[BAD]"
+        & ASCII.LF
+        & "x y z"
+        & ASCII.LF;
       R1   : constant Input.Pump_Result := Input.Pump_Read (Text, 0);
       R2   : constant Input.Pump_Result := Input.Pump_Read (Text, 1);
       R3   : constant Input.Pump_Result := Input.Pump_Read (Text, 2);
@@ -94,9 +100,12 @@ is
    procedure Valves;
    procedure Valves is
       Text : constant String :=
-        "[VALVES]" & ASCII.LF
-        & "V1 A B 300 PRV 40" & ASCII.LF
-        & "V2 B C 100 tcv 2 0.5" & ASCII.LF;
+        "[VALVES]"
+        & ASCII.LF
+        & "V1 A B 300 PRV 40"
+        & ASCII.LF
+        & "V2 B C 100 tcv 2 0.5"
+        & ASCII.LF;
       V1   : constant Input.Valve_Result := Input.Valve_Read (Text, 0);
       V2   : constant Input.Valve_Result := Input.Valve_Read (Text, 1);
       V3   : constant Input.Valve_Result := Input.Valve_Read (Text, 2);
@@ -125,11 +134,11 @@ is
 
    procedure Convert_And_Write;
    procedure Convert_And_Write is
-      Text   : constant String := "J1 R1 T1 P1";
-      Buf    : String (1 .. 400) := [others => ' '];
-      Tiny   : String (1 .. 10);
-      Out_1  : Input.Natural_Result;
-      Fault  : Support.Model.Error_Status;
+      Text  : constant String := "J1 R1 T1 P1";
+      Buf   : String (1 .. 400) := [others => ' '];
+      Tiny  : String (1 .. 10);
+      Out_1 : Input.Natural_Result;
+      Fault : Support.Model.Error_Status;
    begin
       Out_1 := Input.Write ((GPM, Hazen_Williams), Tables, Text, Buf);
       Assert (Out_1.Kind = Success, "write ok");
@@ -185,13 +194,13 @@ is
          begin
             if Line'Length > 0 and then Line (Line'First) /= '#' then
                declare
-                  C : constant Support.Fields.Vector :=
+                  C     : constant Support.Fields.Vector :=
                     Support.Split (Line, ASCII.HT);
-                  X : constant Support.Fields.Vector :=
+                  X     : constant Support.Fields.Vector :=
                     Support.Split (C.Element (3), ',');
-                  D : constant Support.Fields.Vector :=
+                  D     : constant Support.Fields.Vector :=
                     Support.Split (C.Element (4), ',');
-                  K : constant Natural := Natural'Value (C.Element (2));
+                  K     : constant Natural := Natural'Value (C.Element (2));
                   Curve : constant Measured_Triple :=
                     [Exact (Num (X.Element (1))),
                      Exact (Num (X.Element (2))),

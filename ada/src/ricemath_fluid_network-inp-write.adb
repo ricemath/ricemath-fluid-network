@@ -14,8 +14,7 @@ is
    N_R     : constant Natural := Tables.Reservoirs'Length;
    N_T     : constant Natural := Tables.Tanks'Length;
    Bad     : constant Natural_Result :=
-     (Invalid_Input,
-      (Invalid_Input, Slice_Reason'Access, Tables_Name'Access));
+     (Invalid_Input, (Invalid_Input, Slice_Reason'Access, Tables_Name'Access));
    Too_Big : constant Natural_Result :=
      (Invalid_Input, (Invalid_Input, Short_Reason'Access, Out_Name'Access));
 
@@ -80,9 +79,9 @@ begin
      or else not Ids_Ok (Tables.Reservoir_Ids.all)
      or else not Ids_Ok (Tables.Tank_Ids.all)
      or else not Ids_Ok (Tables.Pipe_Ids.all)
-     or else
-       (for some P of Tables.Pipes.all =>
-          P.Start >= N_J + N_R + N_T or else P.End_Node >= N_J + N_R + N_T)
+     or else (for some P of Tables.Pipes.all =>
+                P.Start >= N_J + N_R + N_T
+                or else P.End_Node >= N_J + N_R + N_T)
    then
       return Bad;
    end if;
