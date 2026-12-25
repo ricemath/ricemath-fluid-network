@@ -154,18 +154,26 @@ static const uint8_t *bytes_at(Call *c, size_t k) {
     for (size_t i = 0; i < c->n[k]; ++i) { size_t v = 0; if (!count_value(c->x[k][i],&v) || v > 255) { c->ok = 0; break; } bytes[i] = (uint8_t)v; } return bytes;
 }
 /* Tables as one number range: four counts, then per table (with ids: id offset, id length for each row, then) the rows. */
+static int read_rows(Reader *r, size_t i, size_t n, void *data, size_t width) {
+    if (i == 3) { RmPipe *p = data; for (size_t j = 0; j < n; ++j) { if (!read_pipe(r,p+j)) { return 0; } } return 1; }
+    const double *a = take(r,n*width); if (a == NULL && n != 0) { return 0; }
+    if (a != NULL) { memcpy(data,a,n*width*sizeof(double)); } return 1;
+}
+static int read_ids(Reader *r, RmText *ids, size_t n, const uint8_t *text, size_t text_len) {
+    for (size_t j = 0; j < n; ++j) {
+        size_t off = take_count(r); size_t len = take_count(r);
+        if (!r->ok || off > text_len || len > text_len - off) { return 0; } ids[j] = (RmText){text + off,len};
+    }
+    return 1;
+}
 static int read_tables(Call *c, Reader *r, const uint8_t *text, size_t text_len, RmInpTables *t, int with_ids) {
-    const size_t widths[] = {2,1,5}; size_t sizes[4]; RmText *ids[4]; void *data[4]; size_t total = 0;
+    const size_t widths[] = {2,1,5,0}; size_t sizes[4]; RmText *ids[4]; void *data[4]; size_t total = 0;
     for (size_t i = 0; i < 4; ++i) { sizes[i] = take_count(r); total += sizes[i]; }
     if (!r->ok || total > 2048) { return 0; }
     for (size_t i = 0; i < 4; ++i) {
         ids[i] = owned(c,sizes[i],sizeof(RmText)); data[i] = owned(c,sizes[i],i < 3 ? widths[i]*sizeof(double) : sizeof(RmPipe)); if (!c->ok) { return 0; }
-        for (size_t j = 0; with_ids != 0 && j < sizes[i]; ++j) {
-            size_t off = take_count(r); size_t len = take_count(r);
-            if (!r->ok || off > text_len || len > text_len - off) { return 0; } ids[i][j] = (RmText){text + off,len};
-        }
-        if (i < 3) { const double *a = take(r,sizes[i]*widths[i]); if (a == NULL && sizes[i] != 0) { return 0; } if (a != NULL) { memcpy(data[i],a,sizes[i]*widths[i]*sizeof(double)); } }
-        else { RmPipe *p = data[i]; for (size_t j = 0; j < sizes[i]; ++j) { if (!read_pipe(r,p+j)) { return 0; } } }
+        if (with_ids != 0 && !read_ids(r,ids[i],sizes[i],text,text_len)) { return 0; }
+        if (!read_rows(r,i,sizes[i],data[i],widths[i])) { return 0; }
     }
     *t = (RmInpTables){{ids[0],sizes[0]},{data[0],sizes[0]},{ids[1],sizes[1]},{data[1],sizes[1]},{ids[2],sizes[2]},{data[2],sizes[2]},{ids[3],sizes[3]},{data[3],sizes[3]},scratch(c,total)};
     return c->ok;
