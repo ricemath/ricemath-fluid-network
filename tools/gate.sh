@@ -146,7 +146,7 @@ if "publish" not in jobs:
     fail("job publish is missing")
 # A job whose artifacts are all named extra- is not published; publish need not wait for it.
 def extra_only(body):
-    names = re.findall(r"^\s+name:\s*(\S+)\s*$", "\n".join(body), re.M)
+    names = re.findall(r"^\s+name:\s*(\S+)", "\n".join(body), re.M)
     uploads = [n for n in names if n.startswith(("wheels-", "extra-"))]
     return bool(uploads) and all(n.startswith("extra-") for n in uploads)
 
