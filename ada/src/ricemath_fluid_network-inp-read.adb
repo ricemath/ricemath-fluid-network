@@ -1,13 +1,11 @@
 separate (Ricemath_Fluid_Network.Inp)
-function Read
-  (Text : String; Tables : in out Inp_Tables) return Option_Result
+function Read (Text : String; Tables : in out Inp_Tables) return Option_Result
 is
    type Word_Array is array (1 .. 8) of Text_Slice;
-   Counted : constant Count_Result := Counts (Text);
-   Bad     : constant Option_Result :=
-     (Invalid_Input,
-      (Invalid_Input, Slice_Reason'Access, Tables_Name'Access));
-   Found   : Inp_Options;
+   Counted    : constant Count_Result := Counts (Text);
+   Bad        : constant Option_Result :=
+     (Invalid_Input, (Invalid_Input, Slice_Reason'Access, Tables_Name'Access));
+   Found      : Inp_Options;
    J, R, T, P : Natural := 0;
 
    function Same (Word : Text_Slice; Id : Text_Slice) return Boolean
@@ -18,8 +16,7 @@ is
 
    procedure Split
      (Data : Text_Slice; Count : out Natural; W : out Word_Array);
-   procedure Split
-     (Data : Text_Slice; Count : out Natural; W : out Word_Array)
+   procedure Split (Data : Text_Slice; Count : out Natural; W : out Word_Array)
    is
       Pos : Natural := Data.First;
    begin
@@ -42,8 +39,7 @@ is
      (Word  : Text_Slice;
       Value : out Real;
       Fault : out Error_Status;
-      Line  : Positive)
-   is
+      Line  : Positive) is
    begin
       if Word.Last < Word.First then
          Value := 0.0;
@@ -55,8 +51,7 @@ is
 
    function Option_Row
      (Line : Positive; Data : Text_Slice) return Error_Status;
-   function Option_Row
-     (Line : Positive; Data : Text_Slice) return Error_Status
+   function Option_Row (Line : Positive; Data : Text_Slice) return Error_Status
    is
       W : Word_Array;
       N : Natural;
@@ -72,8 +67,7 @@ is
             end loop;
          end if;
          return (Parse, Option_Reason'Access, Line);
-      elsif W (1).Last >= W (1).First and then Upper (W (1)) = "HEADLOSS"
-      then
+      elsif W (1).Last >= W (1).First and then Upper (W (1)) = "HEADLOSS" then
          if W (2).Last >= W (2).First then
             declare
                Code : constant String := Upper (W (2));
@@ -100,7 +94,7 @@ is
    function Node_Row
      (Line : Positive; Section : Natural; W : Word_Array) return Error_Status
    is
-      Fault : Error_Status := (Kind => Success);
+      Fault         : Error_Status := (Kind => Success);
       A, B, C, D, E : Real := 0.0;
    begin
       Num (W (2), A, Fault, Line);

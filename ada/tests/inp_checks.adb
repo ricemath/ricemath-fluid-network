@@ -104,8 +104,7 @@ is
       return Real;
    function Pick
      (Tables : Inp_Tables; Options : Inp_Options; Kind, I : Natural)
-      return Real
-   is
+      return Real is
    begin
       return
         (case Kind is
@@ -299,8 +298,7 @@ is
          Item : constant Input.Option_Result := Input.Read (Text, Wrong);
       begin
          Assert
-           (Item.Kind = Invalid_Input
-            and then Item.Error.Name.all = "tables",
+           (Item.Kind = Invalid_Input and then Item.Error.Name.all = "tables",
             "read length");
       end;
    end Read_Checks;
