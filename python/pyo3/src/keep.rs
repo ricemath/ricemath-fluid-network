@@ -33,7 +33,7 @@ pub(crate) static KEEP: [AtomicPtr<()>; 144] = [
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_manning_loss_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_minor_loss_f32_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_minor_loss_u as *mut ()),
-    AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_note_text as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::rm_fluid_network_note_text as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pipe_step_outlet_lag_f32_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pipe_step_outlet_lag_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pipe_travel_time_f32_u as *mut ()),

@@ -23,7 +23,7 @@ def names(headers: list[str]) -> list[str]:
 
 def path(name: str) -> str:
     """Return the Rust path of an exported function in the capi crate."""
-    if name.startswith("rm_fluid_network_"):
+    if name.startswith("rm_fluid_network_") and name.endswith(("_u", "_f32_u")):
         return f"{CRATE}::measured::exports::{name}"
     if name.endswith(("_propagate", "_propagate_f32")):
         return f"{CRATE}::uncertain::exports::{name}"

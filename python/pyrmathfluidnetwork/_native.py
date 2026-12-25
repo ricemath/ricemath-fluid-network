@@ -2,6 +2,7 @@
 """Self-contained ctypes declarations in C export order; no native state is shared."""
 
 import ctypes as ct
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -181,8 +182,17 @@ for _row in _DECLARATIONS.strip().splitlines():
         )
 
 
+def _module_file() -> Path | None:
+    """Return the file of the pyo3 module without importing it (it exports the C functions)."""
+    try:
+        spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    except (ImportError, ValueError):
+        return None
+    return Path(spec.origin).resolve() if spec is not None and spec.origin else None
+
+
 def load() -> ct.CDLL:
-    """Load an explicit path, otherwise the installed library, otherwise the repository build.
+    """Load an explicit path, else the installed library, the repository build, the pyo3 module file.
 
     Raises:
         LibraryNotFoundError: The selected library cannot be opened.
@@ -200,12 +210,15 @@ def load() -> ct.CDLL:
         selected = Path(explicit).resolve()
     else:
         selected = installed if installed.is_file() else default
+    module = _module_file()
+    if not explicit and not selected.is_file() and module is not None:
+        selected = module
     try:
         library = ct.CDLL(str(selected))
     except OSError as error:
         message = (
             f"RICEMATH_FLUID_NETWORK_LIB={explicit!r}; installed library: {installed}; "
-            f"repository library: {default}"
+            f"repository library: {default}; pyo3 module file: {module}"
         )
         raise LibraryNotFoundError(message) from error
     for name, (result, arguments) in PROTOTYPES.items():
