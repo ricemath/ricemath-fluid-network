@@ -71,13 +71,13 @@ func TestPowerGroupGradients(t *testing.T) {
 		e := 1e-6 * x[i]
 		hi[i] += e
 		lo[i] -= e
-		a, err := HazenWilliamsLoss(hi[0], hi[1], hi[2], hi[3])
-		if err != nil {
-			t.Fatal(err)
+		a, errA := HazenWilliamsLoss(hi[0], hi[1], hi[2], hi[3])
+		if errA != nil {
+			t.Fatal(errA)
 		}
-		b, err := HazenWilliamsLoss(lo[0], lo[1], lo[2], lo[3])
-		if err != nil {
-			t.Fatal(err)
+		b, errB := HazenWilliamsLoss(lo[0], lo[1], lo[2], lo[3])
+		if errB != nil {
+			t.Fatal(errB)
 		}
 		want := (a[0] - b[0]) / (2 * e)
 		if math.Abs(p[0].Gradient[i]-want) > 1e-6*math.Abs(want) {
