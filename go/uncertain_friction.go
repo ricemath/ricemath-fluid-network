@@ -320,7 +320,7 @@ type lossPipeState struct {
 	dre, dk                     []float64
 }
 
-func lossGradients(fds *[3]fd, p lossPipeState) (hg, gg [3][]float64) {
+func lossGradients(fds *[3]fd, p *lossPipeState) (hg, gg [3][]float64) {
 	for k, f := range fds {
 		fx := make([]float64, 5)
 		for i := range fx {
@@ -396,7 +396,7 @@ func lossCore[T Float](plain [2]T, x, sd []T, corr [][]T, cw, full bool) ([2]Pro
 		u := neighbourUnavailable[T]("q")
 		return pairOutputs(u, u)
 	}
-	hgs, ggs := lossGradients(&sides.fds, lossPipeState{q: q, aq: aq, sg: sg, length: length, d: d, re: re, w: w, dre: dre, dk: dk})
+	hgs, ggs := lossGradients(&sides.fds, &lossPipeState{q: q, aq: aq, sg: sg, length: length, d: d, re: re, w: w, dre: dre, dk: dk})
 	a := combine(plain[0], s, r, hgs[:sides.n], w*q*q*sides.df, "q", full)
 	b := combine(plain[1], s, r, ggs[:sides.n], w*aq*sides.dg, "q", full)
 	return pairOutputs(a, b)

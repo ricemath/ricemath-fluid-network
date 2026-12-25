@@ -280,9 +280,9 @@ func TestUncertainFrictionSeamAndNearLimit(t *testing.T) {
 			return HaalandFrictionFactorPropagate([]float64{1e5, 0.99}, []float64{0, 0.1}, nil)
 		},
 	} {
-		p, err := call()
-		if err != nil || p.Warning == nil || p.Warning.Input != "rel_roughness" {
-			t.Fatalf("%s limit: %v %v", name, p, err)
+		p, cerr := call()
+		if cerr != nil || p.Warning == nil || p.Warning.Input != "rel_roughness" {
+			t.Fatalf("%s limit: %v %v", name, p, cerr)
 		}
 	}
 	cb, err := ColebrookFrictionFactorPropagate([]float64{1e5, 0.99}, []float64{0, 0.1}, nil)
