@@ -1182,4 +1182,248 @@ is
            Dt.Std_Dev],
           Corr,
           True));
+
+   function Valid_Low (V, Sd : Real) return Boolean
+   is (Sd > Zero and then V - Two * Sd < Zero);
+
+   --  Pressure_Demand. A region is the value and gradient of [q, slope].
+   type Region is record
+      V : Real_Array (0 .. 1);
+      G : Matrix (0 .. 1, 0 .. 4);
+   end record;
+   type Region_List is array (Natural range 0 .. 2) of Region;
+
+   function Ln0 (X : Real) return Real
+   is (if X > Zero then Ln (X) else Real'Invalid_Value);
+
+   --  The middle region (p_min < p < p_required) at pressure P.
+   function Demand_Mid (R, G, Pmin, Pre, P : Real) return Region;
+   function Demand_Mid (R, G, Pmin, Pre, P : Real) return Region is
+      W      : constant Real := Pre - Pmin;
+      X      : constant Real := (P - Pmin) / W;
+      T      : constant Real := Pow0 (X, G - One);
+      T2     : constant Real := Pow0 (X, G - Two);
+      Q      : constant Real := Mul (R, Mul (T, X));
+      Slope  : constant Real := Mul (Mul (G, R), T) / W;
+      Lx     : constant Real := Ln0 (X);
+      Dx     : constant Real_Array (0 .. 4) :=
+        [Zero, (X - One) / W, -X / W, One / W, Zero];
+      Dw     : constant Real_Array (0 .. 4) :=
+        [Zero, One / (W * W), -One / (W * W), Zero, Zero];
+      Result : Region;
+   begin
+      Result.V := [Q, Slope];
+      for I in 0 .. 4 loop
+         Result.G (0, I) := Mul (Mul (G, R), Mul (T, Dx (I)));
+         Result.G (1, I) :=
+           Mul (Mul (G * (G - One), R), Mul (T2, Dx (I))) / W
+           + Mul (Mul (G, R), Mul (T, Dw (I)));
+      end loop;
+      Result.G (0, 0) := Result.G (0, 0) + Pow0 (X, G);
+      Result.G (1, 0) := Result.G (1, 0) + Mul (G, T) / W;
+      Result.G (0, 4) := Result.G (0, 4) + Mul (Q, Lx);
+      Result.G (1, 4) :=
+        Result.G (1, 4) + Mul (Mul (R, T) / W, One + G * Lx);
+      return Result;
+   end Demand_Mid;
+
+   function Row_Of (Item : Region; K : Natural) return Real_Array is
+      Result : Real_Array (0 .. 4);
+   begin
+      for I in Result'Range loop
+         Result (I) := Item.G (K, I);
+      end loop;
+      return Result;
+   end Row_Of;
+
+   function Sigma_Diff
+     (Sd : Real_Array; Corr : Matrix; Linked : Boolean; A, B : Natural)
+      return Real
+   is
+      Rho : constant Real := (if Linked then Corr (A, B) else Zero);
+      Var : constant Real :=
+        Sd (A) * Sd (A) + Sd (B) * Sd (B) - Two * Rho * Sd (A) * Sd (B);
+   begin
+      return (if Var > Zero then Sqrt (Var) else Zero);
+   end Sigma_Diff;
+
+   --  Output K of Pressure_Demand from the regions that are near.
+   procedure Demand_Output
+     (Value   : Real;
+      Sigma   : Real_Array;
+      Sides   : Region_List;
+      Count   : Positive;
+      K       : Natural;
+      Step    : Real;
+      Seam    : Natural;
+      Warn    : Natural;
+      Corr    : Matrix;
+      Linked  : Boolean;
+      Result  : out Output;
+      Ok      : out Boolean);
+   procedure Demand_Output
+     (Value   : Real;
+      Sigma   : Real_Array;
+      Sides   : Region_List;
+      Count   : Positive;
+      K       : Natural;
+      Step    : Real;
+      Seam    : Natural;
+      Warn    : Natural;
+      Corr    : Matrix;
+      Linked  : Boolean;
+      Result  : out Output;
+      Ok      : out Boolean)
+   is
+      Best : Natural := 0;
+      Top  : Real := Zero;
+   begin
+      for S in 0 .. Count - 1 loop
+         declare
+            G : constant Real_Array := Row_Of (Sides (S), K);
+            V : constant Real :=
+              (if Linked then Variance (G, Sigma, Corr) else Variance (G, Sigma));
+         begin
+            for I in G'Range loop
+               if (Sigma (I) > Zero or else Linked)
+                 and then not Is_Finite (G (I))
+               then
+                  Ok := True;
+                  Result := Unavailable_Output (I + 1);
+                  return;
+               end if;
+            end loop;
+            if Sqrt (V) > Top then
+               Top := Sqrt (V);
+               Best := S;
+            end if;
+         end;
+      end loop;
+      declare
+         G : constant Real_Array := Row_Of (Sides (Best), K);
+      begin
+         Combine
+           (Value, Sigma, G, G, Count > 1, Step, Seam, Corr, Linked, Warn,
+            Result, Ok);
+      end;
+   end Demand_Output;
+
+   function Demand
+     (X, Sd : Real_Array; Corr : Matrix; Linked : Boolean)
+      return Output_Result;
+   function Demand
+     (X, Sd : Real_Array; Corr : Matrix; Linked : Boolean)
+      return Output_Result
+   is
+      Base     : constant Pair_Result :=
+        Dem.Pressure_Demand (X (0), X (1), X (2), X (3), X (4));
+      Req      : constant Real := X (0);
+      Pmin     : constant Real := X (1);
+      Pre      : constant Real := X (2);
+      P        : constant Real := X (3);
+      Near_Min : Boolean;
+      Near_Max : Boolean;
+      Warn     : Natural := 0;
+      Low      : Region;
+      High     : Region;
+      Mid      : Region;
+      Pick     : Region_List;
+      Count    : Positive := 1;
+      Nominal  : Natural;
+      Result   : Output_Pair;
+      Ok       : Boolean;
+      Step     : Real_Array (0 .. 1) := [Zero, Zero];
+      Seam     : Natural;
+   begin
+      if not (for all I in 0 .. 4 => Sd (I) >= Zero and then Is_Finite (Sd (I)))
+      then
+         return (Kind => Errors.Invalid_Input, Error => Std_Error);
+      elsif Base.Kind = Errors.Invalid_Input then
+         return (Kind => Errors.Invalid_Input, Error => Base.Error);
+      elsif Base.Kind /= Errors.Success then
+         return Overflow;
+      end if;
+      declare
+         Sm : constant Real := Sigma_Diff (Sd, Corr, Linked, 3, 1);
+         Sx : constant Real := Sigma_Diff (Sd, Corr, Linked, 3, 2);
+      begin
+         Near_Min := Sm > Zero and then abs (P - Pmin) <= Two * Sm;
+         Near_Max := Sx > Zero and then abs (P - Pre) <= Two * Sx;
+      end;
+      Low.V := [Zero, Zero];
+      Low.G := [others => [others => Zero]];
+      High := Low;
+      High.V := [Req, Zero];
+      High.G (0, 0) := One;
+      Mid := Demand_Mid (Req, X (4), Pmin, Pre, Real'Min (Real'Max (P, Pmin), Pre));
+      Nominal := (if P <= Pmin then 0 elsif P >= Pre then 2 else 1);
+      Pick (0) := (case Nominal is when 0 => Low, when 1 => Mid, when others => High);
+      for Kind in 0 .. 2 loop
+         if Kind /= Nominal
+           and then (case Kind is
+                       when 0 => Near_Min,
+                       when 1 => Near_Min or else Near_Max,
+                       when others => Near_Max)
+         then
+            Pick (Count) :=
+              (case Kind is when 0 => Low, when 1 => Mid, when others => High);
+            Count := Count + 1;
+         end if;
+      end loop;
+      if Near_Min then
+         for K in 0 .. 1 loop
+            Step (K) :=
+              Real'Max (Step (K), abs (Demand_Mid (Req, X (4), Pmin, Pre, Pmin).V (K)));
+         end loop;
+      end if;
+      if Near_Max then
+         for K in 0 .. 1 loop
+            Step (K) :=
+              Real'Max
+                (Step (K),
+                 abs (High.V (K)
+                      - Demand_Mid (Req, X (4), Pmin, Pre, Pre).V (K)));
+         end loop;
+      end if;
+      Seam := (if Near_Min then 2 else 3);
+      if Valid_Low (Req, Sd (0)) then
+         Warn := 1;
+      elsif Valid_Low (X (4), Sd (4)) then
+         Warn := 5;
+      end if;
+      for K in 0 .. 1 loop
+         Demand_Output
+           (Base.Value (K), Sd, Pick, Count, K, Step (K), Seam, Warn, Corr,
+            Linked, Result (K), Ok);
+         if not Ok then
+            return Overflow;
+         end if;
+      end loop;
+      return (Kind => Errors.Success, Value => Result);
+   exception
+      when Constraint_Error =>
+         return Overflow;
+   end Demand;
+
+   function Pressure_Demand
+     (Required, P_Min, P_Required, Pressure, Exponent : Measured)
+      return Output_Result
+   is (Demand
+         ([Required.Value, P_Min.Value, P_Required.Value, Pressure.Value,
+           Exponent.Value],
+          [Required.Std_Dev, P_Min.Std_Dev, P_Required.Std_Dev,
+           Pressure.Std_Dev, Exponent.Std_Dev],
+          [[Zero]],
+          False));
+
+   function Pressure_Demand
+     (Required, P_Min, P_Required, Pressure, Exponent : Measured;
+      Corr : Matrix) return Output_Result
+   is (Demand
+         ([Required.Value, P_Min.Value, P_Required.Value, Pressure.Value,
+           Exponent.Value],
+          [Required.Std_Dev, P_Min.Std_Dev, P_Required.Std_Dev,
+           Pressure.Std_Dev, Exponent.Std_Dev],
+          Corr,
+          True));
 end Ricemath_Fluid_Network.Uncertain;

@@ -110,4 +110,17 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
       return Single_Result;
    --  Every input has the limit 0. Near Inflow = Outflow the output has the
    --  Near_Limit note (input 4) when no other note is set.
+   function Pressure_Demand
+     (Required, P_Min, P_Required, Pressure, Exponent : Measured)
+      return Output_Result;
+   function Pressure_Demand
+     (Required, P_Min, P_Required, Pressure, Exponent : Measured;
+      Corr : Matrix) return Output_Result;
+   --  [q, dq/dp]. Near p_min or p_required the sides of the seam are
+   --  combined (seam: input 2 or 3); a jump gives an unavailable output.
+   --  Required and Exponent have the limit 0; the others have none.
+   --  Not written (no plain Ada form to share bits with): reynolds,
+   --  darcy_friction_factor, churchill_friction_factor,
+   --  colebrook_friction_factor, haaland_friction_factor,
+   --  darcy_weisbach_loss, darcy_weisbach_loss_cw.
 end Ricemath_Fluid_Network.Uncertain;
