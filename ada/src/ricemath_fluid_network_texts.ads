@@ -8,6 +8,10 @@ is
    Number_Reason       : aliased constant String := "bad number";
    Unit_Reason         : aliased constant String := "unknown time unit";
    Short_Reason        : aliased constant String := "too short";
+   Keyword_Reason      : aliased constant String := "unknown keyword";
+   Valve_Reason        : aliased constant String := "unknown valve type";
+   Slice_Reason        : aliased constant String := "incorrect slice";
+   Tables_Name         : aliased constant String := "tables";
    Std_Dev_Name        : aliased constant String := "std_dev";
    Out_Name            : aliased constant String := "out";
    --  Library-level error strings can be used by every generic instance.
