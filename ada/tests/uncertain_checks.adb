@@ -31,6 +31,7 @@ is
 
    --  Given the reference rows of the first-half functions, when the forms
    --  run with exact inputs, then the gradients agree with the file.
+   procedure Reference;
    procedure Reference is
       use Ada.Text_IO;
       File  : File_Type;
@@ -100,10 +101,13 @@ is
       Assert (Rows >= 12, "reference rows read");
    end Reference;
 
+   procedure Part1;
    procedure Part1 is
-      Plain_R : constant Scalar_Result := Hw.Hazen_Williams_Resistance (100.0, 0.3, 120.0);
+      Plain_R : constant Scalar_Result :=
+        Hw.Hazen_Williams_Resistance (100.0, 0.3, 120.0);
       Unc_R   : constant Single_Result :=
-        Hazen_Williams_Resistance ((100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
+        Hazen_Williams_Resistance
+          ((100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
       Corr_R  : constant Single_Result :=
         Hazen_Williams_Resistance
           ((100.0, 1.0), (0.3, 0.003), (120.0, 2.0),
@@ -137,7 +141,8 @@ is
          G : constant Real_Array := Gradient (Corr_R.Value (0));
          S : constant Real_Array := [1.0, 0.003, 2.0];
          V : constant Real :=
-           Variance (G, S, [[1.0, 0.0, 0.0], [0.0, 1.0, 0.9], [0.0, 0.9, 1.0]]);
+           Variance
+             (G, S, [[1.0, 0.0, 0.0], [0.0, 1.0, 0.9], [0.0, 0.9, 1.0]]);
       begin
          Assert
            (Close (Std_Dev (Corr_R.Value (0)), Sqrt (V)), "variance formula");
