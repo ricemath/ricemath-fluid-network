@@ -6,7 +6,9 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **Ada:** the generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload with `Measured` inputs (and an optional correlation matrix) for each function with a C uncertainty form that has a plain Ada form. `tests/ada_uncertain_coverage.rs`, run by `tools/gate.sh`, fails when a function with a `_u` or `_propagate` form has no overload and no reason. Seven functions have no Ada form because the plain Ada function is missing (see `docs/ada.md`). Plain calls do not change.
 - **Python:** the release workflow builds a source package (it installs with no built C library) and wheels for free-threaded Python 3.14t; both are build artifacts named `extra-...` and are not on PyPI yet.
+- **Excel XLL:** new `_U` worksheet functions `BULK_DECAY_U`, `PIPE_TRAVEL_TIME_U` and `PIPE_STEP_OUTLET_LAG_U`.
 - **C#:** each method in scope has an overload with the same name that takes one `Measured(value, stdDev)` for each input and gives `Uncertain` results with `Value`, `StdDev`, `Gradient` and `Warnings`. The methods with the ending `Propagate` take spans and a correlation matrix. Plain calls do not change.
 - **C library:** the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 (Linux and Windows); the baseline archives stay the normal choice.
 - **MATLAB and Octave:** the wrappers accept a scalar struct with `value` and `std_dev` for any real input of a function that has a core uncertainty form, and return `value`, `std_dev` and `gradient`. Plain calls do not change.

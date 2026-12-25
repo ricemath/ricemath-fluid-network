@@ -6,7 +6,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// A pointer to each exported C function, so that the linker keeps the exports.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 144] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 152] = [
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_bulk_decay_f32_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_bulk_decay_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_churchill_friction_factor_f32_u as *mut ()),
@@ -42,6 +42,10 @@ pub(crate) static KEEP: [AtomicPtr<()>; 144] = [
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pressure_demand_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pump_curve_one_point_f32_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pump_curve_one_point_u as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pump_flow_at_head_f32_u as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pump_flow_at_head_u as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pump_gain_f32_u as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_pump_gain_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_reynolds_f32_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_reynolds_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_tank_cmix_step_f32_u as *mut ()),
@@ -131,7 +135,11 @@ pub(crate) static KEEP: [AtomicPtr<()>; 144] = [
     AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_pump_curve_one_point_propagate_f32 as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_pump_curve_three_points_f32 as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_pump_flow_at_head_f32 as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_pump_flow_at_head_propagate as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_pump_flow_at_head_propagate_f32 as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_pump_gain_f32 as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_pump_gain_propagate as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_pump_gain_propagate_f32 as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_reynolds_f32 as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_reynolds_propagate as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_reynolds_propagate_f32 as *mut ()),
