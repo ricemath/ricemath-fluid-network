@@ -649,6 +649,19 @@ The generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload 
 
 These C functions with a `_u` or `_propagate` form have no Ada overload: reynolds, darcy_friction_factor, churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor, darcy_weisbach_loss, darcy_weisbach_loss_cw. Reason: the plain function is not in the Ada package (see the line above), and the value of an uncertain result must have the bits of the plain result. A task must port each plain function first.
 
+Plain call and uncertain call of `Minor_Loss`. The plain call is unchanged. The uncertain call takes a `Measured` (value, standard deviation) for each input, and the value of its first output has the bits of the plain result. The other functions of the list follow the same pattern.
+
+```ada
+package Unc is new Fluid.Uncertain;
+--  plain call
+R : constant Fluid.Pair_Result := Fit.Minor_Loss (0.05, 0.2, 1.5);
+--  uncertain call: Q = 0.05 +/- 0.001 m^3/s, other inputs exact
+U : constant Unc.Output_Result :=
+  Unc.Minor_Loss ((0.05, 0.001), Unc.Exact (0.2), Unc.Exact (1.5));
+```
+
+The coverage test `tests/ada_uncertain_coverage.rs` (run by `tools/gate.sh`) reads the C header and `ada/src`. It fails when a function with a `_u` or `_propagate` form has no same-name overload and no reason in its list.
+
 ## Example
 
 The program `ada/examples/example.adb` uses the code of `ada/examples/docs_example.adb`. The first part gives the head loss of a pipe. The second part shows an error. An AUnit test keeps the code and the output in this page equal to the files.
