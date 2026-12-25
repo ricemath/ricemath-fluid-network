@@ -4,6 +4,7 @@
 import os
 import subprocess
 import sys
+import sysconfig
 from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
@@ -34,9 +35,11 @@ def test_four_threads_equal_one_thread() -> None:
 def test_import_keeps_the_gil_off() -> None:
     """Given the GIL is off before the import, when the package loads, then it stays off."""
     env = {k: v for k, v in os.environ.items() if k != "PYTHON_GIL"}
+    if sysconfig.get_config_var("Py_GIL_DISABLED"):
+        env["PYTHON_GIL"] = "0"  # Only a free-threaded build accepts this setting.
     done = subprocess.run(
         [sys.executable, "-c", PROBE],
-        env={**env, "PYTHON_GIL": "0"},
+        env=env,
         capture_output=True,
         text=True,
         check=True,

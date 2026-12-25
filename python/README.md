@@ -18,6 +18,12 @@ The package needs Python 3.11 or newer. One wheel serves every CPython from 3.11
 - macOS x86_64 and arm64
 - Windows AMD64
 
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows with CPython 3.11 or newer | wheel (abi3) | on PyPI |
+| Other systems that have Rust (for example FreeBSD, riscv64 or ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t (Linux, macOS, Windows) | wheel (free-threaded) | built in the release workflow, not on PyPI yet |
+
 A wheel has no runtime dependency. Use this line to import the package:
 
 ```python

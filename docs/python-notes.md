@@ -178,3 +178,9 @@ print(fn.InvalidInputError.__module__)
 
 The tests replay the reference fixtures in `f32` and `f64`.
 Each result equals the bits of the native Rust run.
+
+## Source package and free-threaded Python
+
+The job `sdist` of `wheels.yml` builds a source package with `maturin sdist`; it holds the Rust sources and no built C library, because the pyo3 module links the C functions and the ctypes layer loads them from the module file as its last step.
+The job `freethreaded` builds a wheel for Python 3.14t with `--no-default-features --features free-threaded`, because the abi3 wheels cannot load there.
+Both jobs upload artifacts with names that start with `extra-`, so the job `publish` does not take them.
