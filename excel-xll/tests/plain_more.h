@@ -109,7 +109,7 @@ static void pm_controls(HMODULE dll) {
     memcpy(after + 1, links, sizeof links);
     PM_CHECK(rm_fluidnetwork_controls_apply_pressure(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
     pm_same(at_pressure(&e, &f, &s, &r, &h, &l), after, 3); pm_fails(at_pressure(&e, &f, &s, &r, &h, &f));
-    double next[2]; PM_CHECK(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, 100, links, next, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
+    double next[2] = {links[0], links[1]}; PM_CHECK(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, 100, links, next, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
     double rule_out[3] = {(double)changed, next[0], next[1]}; pm_same(at_rules(&e, &f, &s, &r, &h, &l, 100.0), rule_out, 3); pm_fails(at_rules(&e, &f, &s, &r, &h, &f, 100.0));
 }
 static void plain_more(HMODULE dll) { pm_quality(dll); pm_read(dll); pm_tables(dll); pm_controls(dll); }

@@ -226,6 +226,7 @@ static int32_t controls_pressure(Call *c) {
 }
 static int32_t controls_rules(Call *c) {
     size_t changed = 0; size_t n = c->n[5]; double *next = owned(c,n,sizeof(double)); if (n > 16000 || next == NULL) { return 1; }
+    memcpy(next,c->x[5],n*sizeof(double));
     int32_t code = rm_fluidnetwork_controls_apply_rules(CONTROLS_HEAD,c->x[4],c->n[4],c->s[0],c->x[5],next,n,scratch(c,n+c->n[0]+c->n[1]+c->n[2]+c->n[3]),&changed,NULL);
     return c->ok ? controls_out(c,code,changed,next,n) : 1;
 }
