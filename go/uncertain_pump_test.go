@@ -41,22 +41,28 @@ func TestUncertainPumpForms(t *testing.T) {
 	m := func(v float64) Measured[float64] { return Measured[float64]{Value: v, StdDev: 0.01} }
 	curve := [3]Measured[float64]{m(4), m(1), m(2)}
 	g, err := PumpGainU(curve, m(1), m(1))
-	plain, _ := PumpGain([3]float64{4, 1, 2}, 1, 1)
+	plain, perr := PumpGain([3]float64{4, 1, 2}, 1, 1)
+	if perr != nil {
+		t.Fatal(perr)
+	}
 	if err != nil || g[0].Value != plain[0] || !(g[0].StdDev > 0) || math.IsNaN(g[1].StdDev) {
 		t.Fatalf("gain %v %v", g, err)
 	}
 	q, err := PumpFlowAtHeadU(curve, m(1), m(3))
-	pq, _ := PumpFlowAtHead([3]float64{4, 1, 2}, 1, 3)
+	pq, perr := PumpFlowAtHead([3]float64{4, 1, 2}, 1, 3)
+	if perr != nil {
+		t.Fatal(perr)
+	}
 	if err != nil || q[0].Value != pq[0] || !(q[0].StdDev > 0) {
 		t.Fatalf("flow %v %v", q, err)
 	}
-	if _, err := PumpFlowAtHeadU(curve, m(1), m(5)); err == nil {
+	if _, serr := PumpFlowAtHeadU(curve, m(1), m(5)); serr == nil {
 		t.Fatal("shutoff accepted")
 	}
-	if _, err := PumpGainU(curve, m(1), m(-1)); err == nil {
+	if _, nerr := PumpGainU(curve, m(1), m(-1)); nerr == nil {
 		t.Fatal("negative q accepted")
 	}
-	if _, err := PumpGainPropagate([]float64{4, 1, 2, 1}, []float64{0, 0, 0, 0}, nil); err == nil {
+	if _, lerr := PumpGainPropagate([]float64{4, 1, 2, 1}, []float64{0, 0, 0, 0}, nil); lerr == nil {
 		t.Fatal("short input accepted")
 	}
 	p, err := PumpFlowAtHeadPropagate([]float64{4, 1, 2, 1, 3.99}, []float64{0, 0, 0, 0, 0.1}, nil)

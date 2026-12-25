@@ -66,18 +66,30 @@ func qualityFormCases() []formCase {
 // Scenario: U forms give the bits of the plain result, the plain errors pass through.
 func TestUncertainQualityUForms(t *testing.T) {
 	b, err := BulkDecayU(mex(2.5), mex(1e-4), mex(3600))
-	pb, _ := BulkDecay(2.5, 1e-4, 3600)
+	pb, perr := BulkDecay(2.5, 1e-4, 3600)
+	if perr != nil {
+		t.Fatal(perr)
+	}
 	if err != nil || b.Value != pb || b.StdDev != 0 {
 		t.Fatalf("bulk: %v %v", b, err)
 	}
-	m, _ := NewMeasured(0.05, 0.001)
+	m, merr := NewMeasured(0.05, 0.001)
+	if merr != nil {
+		t.Fatal(merr)
+	}
 	pu, err := PumpCurveOnePointU(m, mex(30))
-	pp, _ := PumpCurveOnePoint(0.05, 30.0)
+	pp, perr := PumpCurveOnePoint(0.05, 30.0)
+	if perr != nil {
+		t.Fatal(perr)
+	}
 	if err != nil || pu[0].Value != pp[0] || pu[1].Value != pp[1] || pu[2].Value != pp[2] || pu[2].StdDev != 0 || pu[1].StdDev <= 0 {
 		t.Fatalf("pump: %v %v", pu, err)
 	}
 	c, err := DarcyWeisbachLossCwU(mex(0.1), mex(500), mex(0.3), mex(1e-4), mex(1e-6))
-	pc, _ := DarcyWeisbachLossCw(0.1, 500.0, 0.3, 1e-4, 1e-6)
+	pc, perr := DarcyWeisbachLossCw(0.1, 500.0, 0.3, 1e-4, 1e-6)
+	if perr != nil {
+		t.Fatal(perr)
+	}
 	if err != nil || c[0].Value != pc[0] || c[1].Value != pc[1] {
 		t.Fatalf("cw: %v %v", c, err)
 	}
@@ -105,7 +117,10 @@ func TestUncertainQualityUFormsOthers(t *testing.T) {
 		t.Fatalf("length: %v", err)
 	}
 	f32, err := BulkDecayU(ExactMeasured(float32(2.5)), ExactMeasured(float32(1e-4)), ExactMeasured(float32(3600)))
-	pf32, _ := BulkDecay(float32(2.5), float32(1e-4), float32(3600))
+	pf32, perr := BulkDecay(float32(2.5), float32(1e-4), float32(3600))
+	if perr != nil {
+		t.Fatal(perr)
+	}
 	if err != nil || f32.Value != pf32 {
 		t.Fatalf("f32: %v %v", f32, err)
 	}
