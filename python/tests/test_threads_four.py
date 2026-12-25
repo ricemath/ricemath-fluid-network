@@ -38,10 +38,7 @@ def test_import_keeps_the_gil_off() -> None:
     if sysconfig.get_config_var("Py_GIL_DISABLED"):
         env["PYTHON_GIL"] = "0"  # Only a free-threaded build accepts this setting.
     done = subprocess.run(
-        # argv[0] is a label; executable selects the current interpreter; stdin holds the code.
-        args=["/python", "-"],
-        input=PROBE,
-        executable=sys.executable,
+        [sys.executable, "-c", PROBE],
         env=env,
         capture_output=True,
         text=True,
