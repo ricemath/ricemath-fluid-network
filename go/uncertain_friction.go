@@ -147,16 +147,17 @@ func makeFrictionSides(cw bool, re, rel, lo, hi float64) (frictionSides, bool) {
 	out := frictionSides{fds: [3]fd{first, first, first}, n: 1}
 	var present [3]bool
 	for i, seam := range frictKnots {
-		if lo <= seam && seam <= hi {
-			a, okA := frictionSide(cw, i, seam, rel)
-			b, okB := frictionSide(cw, i+1, seam, rel)
-			if !okA || !okB {
-				return frictionSides{}, false
-			}
-			out.df = math.Max(out.df, math.Abs(a.f-b.f))
-			out.dg = math.Max(out.dg, math.Abs((2*a.f+seam*a.re)-(2*b.f+seam*b.re)))
-			present[i], present[i+1] = true, true
+		if lo > seam || seam > hi {
+			continue
 		}
+		a, okA := frictionSide(cw, i, seam, rel)
+		b, okB := frictionSide(cw, i+1, seam, rel)
+		if !okA || !okB {
+			return frictionSides{}, false
+		}
+		out.df = math.Max(out.df, math.Abs(a.f-b.f))
+		out.dg = math.Max(out.dg, math.Abs((2*a.f+seam*a.re)-(2*b.f+seam*b.re)))
+		present[i], present[i+1] = true, true
 	}
 	for k := 0; k < 3; k++ {
 		if k == kind || !present[k] {
