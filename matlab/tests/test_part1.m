@@ -12,6 +12,8 @@ function test_part1()
     catalogue = catalogue(~cellfun(@(name) ~isempty(regexp(name, '_f32$|^error_', 'once')), ...
                                    catalogue));
     bound = ricemath_fluidnetwork_mex('functions');
+    % Each name here has a reason: the gateway has no marshalling for the id tables of
+    % inp_read, inp_counts and inp_write, and eps_run and sparse_pcg_solve take model records.
     missing = {'eps_run'; 'inp_counts'; 'inp_read'; 'sparse_pcg_solve'; 'inp_write'};
     assert(sort(setdiff(catalogue(:), bound(:))), sort(missing));
     seen = {};
