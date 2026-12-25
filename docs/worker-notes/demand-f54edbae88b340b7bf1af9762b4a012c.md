@@ -1,1 +1,2 @@
 Start: check pump_flow_at_head/pump_gain uncertainty forms vs scope page; add gate check if missing.
+- 2026-12-25T06:47:34Z launcher: no commit for 61 s; 92 s elapsed. Files changed so far: docs/worker-notes/demand-f54edbae88b340b7bf1af9762b4a012c.md.
