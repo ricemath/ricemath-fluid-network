@@ -106,7 +106,7 @@ eps_run_curve <- function(w, junctions, reservoirs, tanks, pipes, curves, patter
   j <- table_of(junctions, JUNCTION)
   p <- table_of(pipes, PIPE)
   counts <- vapply(curves, function(x) as.double(NROW(x) * (length(x) > 0L)), double(1))
-  values <- unlist(lapply(curves, function(x) as.double(t(table_of(x, c("level", "volume"))))), use.names = FALSE)
+  values <- unlist(lapply(curves, function(x) as.double(t(matrix(table_of(x, c("level", "volume")), ncol = 2L)))), use.names = FALSE)
   v <- check(.Call(w, j, nums(reservoirs), table_of(tanks, TANK), p, nums(pattern),
                    law_code(law), num(viscosity), num(pattern_step), num(hydraulic_step), num(steps),
                    num(tolerance), num(max_iterations), counts, as.double(values)))
