@@ -217,6 +217,18 @@ C#: `double TankVolume(in Tank tank, double level)`; `float TankVolume(in TankF3
 
 Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch eps_run gga_solve inp_read force_scalar_kernel
 
+### inp_pump_read
+
+**In plain words:** Reads one pump of the PUMPS section of a network file.
+
+C#: `InpPump? InpPumpRead(ReadOnlySpan<byte> text, nuint index)` and `InpPumpReadF32`. The result is `null` when the section has no such pump. The text fields are copies.
+
+### inp_valve_read
+
+**In plain words:** Reads one valve of the VALVES section of a network file.
+
+C#: `InpValve? InpValveRead(ReadOnlySpan<byte> text, nuint index)` and `InpValveReadF32`. The result is `null` when the section has no such valve. The kind codes are 0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV and 5 GPV.
+
 ## Numbers with an uncertainty
 
 Plain calls do not change: same name, same arguments, same result and same error messages. This section is for a
@@ -265,8 +277,6 @@ These functions of the C library have no C# method in this release. Each line gi
 - `inp_read`: it fills caller tables with a scratch buffer of a size that the C library does not give
 - `inp_convert_si`: it changes caller tables with a scratch buffer of a size that the C library does not give
 - `inp_write`: it reads caller tables with a scratch buffer of a size that the C library does not give
-- `inp_pump_read`: its result holds text that points into the input
-- `inp_valve_read`: its result holds text that points into the input
 - `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give
 - `sparse_pcg_solve`: it needs sparse tables and a scratch buffer of a size that the C library does not give
 - `error_kind`: it works on a C status code; C# gives the error kind as an enum

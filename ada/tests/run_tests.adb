@@ -11,6 +11,7 @@ with Fixture_Checks;
 with Demand_Checks;
 with Model_Checks;
 with Headloss_Checks;
+with Darcy_Checks;
 with Minor_Manning_Checks;
 with Inp_Checks;
 with Inp_Sections_Checks;
@@ -113,6 +114,13 @@ procedure Run_Tests with SPARK_Mode => Off is
       begin
          Headloss_F32.Run;
          Headloss_F64.Run;
+      end;
+      declare
+         package Darcy_F32 is new Darcy_Checks (Float);
+         package Darcy_F64 is new Darcy_Checks (Long_Float);
+      begin
+         Darcy_F32.Run;
+         Darcy_F64.Run;
       end;
       declare
          package Minman_F32 is new Minor_Manning_Checks (Float);

@@ -6,6 +6,9 @@ is
    Before_Reason       : aliased constant String := "data before section";
    Few_Reason          : aliased constant String := "too few fields";
    Number_Reason       : aliased constant String := "bad number";
+   Option_Reason       : aliased constant String := "unknown option value";
+   Status_Reason       : aliased constant String := "bad status";
+   Node_Reason_Unknown : aliased constant String := "unknown node";
    Unit_Reason         : aliased constant String := "unknown time unit";
    Short_Reason        : aliased constant String := "too short";
    Keyword_Reason      : aliased constant String := "unknown keyword";
@@ -139,4 +142,14 @@ is
      "row_ptr[n] finite values, positive diagonals";
    X_Reason            : aliased constant String :=
      "n finite values; work 4 n; tol > 0; max_iter >= 1";
+   Re_Name             : aliased constant String := "re";
+   Rel_Name            : aliased constant String := "rel_roughness";
+   Rough_Name          : aliased constant String := "roughness";
+   Visc_Name           : aliased constant String := "viscosity";
+   Re_Reason           : aliased constant String :=
+     "must be finite and at least 4000";
+   Unit_Range_Reason   : aliased constant String :=
+     "must be finite and in [0, 1]";
+   Haaland_Reason      : aliased constant String :=
+     "Haaland inverse square root must be positive";
 end Ricemath_Fluid_Network_Texts;

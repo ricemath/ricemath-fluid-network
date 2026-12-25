@@ -35,6 +35,22 @@ SPECIAL = {
     "tank_fifo_outflow": ["volumes", "concs", "out_volume"],
     "tank_lifo_outflow": ["volumes", "concs", "out_volume"],
 }
+HAND = {
+    "controls_apply_time": (["elevations", "fixed", "simple", "rules", "previous", "time", "links"],
+                            ("result.changed flag and result.links, one [open setting] row per "
+                             "link; previous is [] when absent")),
+    "controls_apply_pressure": (["elevations", "fixed", "simple", "rules", "heads", "links"],
+                                "result.changed flag and result.links"),
+    "controls_apply_rules": (["elevations", "fixed", "simple", "rules", "heads", "time", "links"],
+                             "result.changed flag and result.next; links is not changed"),
+    "inp_times_read": (["text"], "result.duration, hydraulic_step, pattern_step in s"),
+    "inp_pattern_read": (["text", "id"], "column of multipliers"),
+    "inp_curve_read": (["text", "id"], "N-by-2 matrix of points"),
+    "inp_pump_read": (["text", "index"], "struct; found is 0 when the pump is absent"),
+    "inp_valve_read": (["text", "index"], "struct; kind 0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV, 5 GPV"),
+    "inp_convert_si": (["units", "tables"], ("tables with junctions N-by-2, reservoirs N-by-1, "
+                        "tanks N-by-5 and pipes N-by-7, converted to SI")),
+}
 PAIRED = {"node_mix", "tank_fifo_outflow", "tank_lifo_outflow"}
 
 
@@ -262,6 +278,21 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     exports = set(re.findall(r"int32_t rm_fluidnetwork_(\w+)\(", header))
     for name, signature in re.findall(r"int32_t rm_fluidnetwork_(\w+)\(([^;]+)\);", header):
         if name.endswith("_f32") or name.startswith("error_") or name in SPECIAL:
+            continue
+        if name in HAND:
+            args, output = HAND[name]
+            lines = [f"function [result, err] = {name}({', '.join(args)})",
+                     (f"% {name.upper()} C library call on text or tables, "
+                      "in the units of the file."),
+                     f"% Usage: result = ricemath.fluidnetwork.{name}({', '.join(args)})",
+                     f"% Output: {output}.",
+                     "% Errors: one output throws ricemath:fluidnetwork:<C kind>.",
+                     "% Two outputs return [] and err. Single inputs give single numbers.",
+                     f"% {COPYRIGHT}"]
+            lines.extend(output_call(f"'{name}', {{{', '.join(args)}}}, true"))
+            lines.extend(["end", ""])
+            files[f"+ricemath/+fluidnetwork/{name}.m"] = "\n".join(lines)
+            bound.append(name)
             continue
         if name not in BOUND:
             skipped.append(name)

@@ -198,6 +198,17 @@ Words to know:
 | [`pump_gain`](#pump_gain) | Tells you how much head a pump adds at a given flow and speed. |
 | [`emitter_flow`](#emitter_flow) | Tells you how much water leaves through an emitter, such as a nozzle or a leak, at a given pressure. |
 | [`pressure_demand`](#pressure_demand) | Tells you how much water a node can give when the pressure is low. |
+| `bulk_decay` | Gives the concentration after a first-order decay in the bulk water, in mg/L. |
+| `wall_rate_first_order` | Gives the first-order wall reaction rate with mass transfer, in 1/s. |
+| `node_mix` | Gives the flow-weighted concentration at a node. |
+| `pipe_travel_time` | Gives the time that water needs to pass along a pipe, in s. |
+| `pipe_step_outlet_lag` | Gives the concentration at a pipe outlet after a step change at the inlet, with the LAG method. |
+| `tank_cmix_step` | Gives the concentration in a complete-mix tank after one step. |
+| `tank_fifo_outflow` | Gives the concentration of the water that leaves a FIFO tank. |
+| `tank_lifo_outflow` | Gives the concentration of the water that leaves a LIFO tank. |
+| `tank_event_time_lin` | Gives the time in a step at which a round tank reaches a level. |
+| `curve_tank_event_time_lin` | Gives the time in a step at which a tank with a level-volume curve reaches a level. |
+| `event_step` | Gives a step that ends at an event. |
 | `controls_apply_time` | Checks the simple controls and the rules at a time and changes the open state and settings of links. See docs/expansion/x30-pumps-and-valves-in-the-solv.md. |
 | `controls_apply_pressure` | Checks the simple controls and the rules against junction heads and changes links. |
 | `controls_apply_rules` | Checks the rules against heads and time and changes links. |

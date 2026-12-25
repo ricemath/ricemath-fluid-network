@@ -122,7 +122,7 @@ function [result, err] = slice_call(name, args)
             end
             narrow = narrow || any(cellfun(@(v) isa(v, 'single'), struct2cell(args{index})));
             args{index} = structfun(@real_array, args{index}, 'UniformOutput', false);
-        elseif ~isa(args{index}, 'function_handle')
+        elseif ~isa(args{index}, 'function_handle') && ~ischar(args{index})
             args{index} = real_array(args{index});
         end
     end
@@ -135,7 +135,7 @@ function [result, err] = slice_call(name, args)
     pending();
     if narrow
         if isstruct(result)
-            result = structfun(@single, result, 'UniformOutput', false);
+            result = structfun(@single_field, result, 'UniformOutput', false);
         else
             result = single(result);
         end
