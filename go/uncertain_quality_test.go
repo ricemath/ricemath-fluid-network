@@ -69,7 +69,7 @@ func TestUncertainQualityUForms(t *testing.T) {
 	m, _ := NewMeasured(0.05, 0.001)
 	pu, err := PumpCurveOnePointU(m, mex(30))
 	pp, _ := PumpCurveOnePoint(0.05, 30.0)
-	if err != nil || pu[0].Value != pp[0] || pu[1].Value != pp[1] || pu[2].Value != pp[2] || pu[2].StdDev != 0 || pu[0].StdDev <= 0 {
+	if err != nil || pu[0].Value != pp[0] || pu[1].Value != pp[1] || pu[2].Value != pp[2] || pu[2].StdDev != 0 || pu[1].StdDev <= 0 {
 		t.Fatalf("pump: %v %v", pu, err)
 	}
 	c, err := DarcyWeisbachLossCwU(mex(0.1), mex(500), mex(0.3), mex(1e-4), mex(1e-6))
