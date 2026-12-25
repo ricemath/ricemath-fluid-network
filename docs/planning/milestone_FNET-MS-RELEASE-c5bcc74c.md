@@ -1,0 +1,37 @@
+# Milestone FNET-MS-RELEASE-c5bcc74c: Release: the next version
+
+- FNET-CSHARP-1-BINDING-TESTS-AND-PAGE | fluidnetwork: C# binding in csharp/ over the C library, with replay tests and the user page | 3c93ad89fb20c900afdab21740696d721674b01c
+  - FNET-JAVA-2-JAR-WITH-LIBRARIES-AND-MAVEN-WORKFLOW | fluidnetwork: Java jar with the C library for each platform, and the Maven Central workflow | ae650866630fdea8ea6eca36f8f7fc9458d4205b
+    - FNET-JAVA-1-BINDING-TESTS-AND-PAGE | fluidnetwork: Java binding in java/ over the C library, with replay tests and the user page | 2cc1b6ee06d47221976bc4d7e6187b86862c0a3d
+    - FNET-PLATFORM-TEMPLATE | ricemath-fluid-network: own platform workflows for Linux, macOS, Windows (Intel and ARM) and Python wheels, from the template | e050d008d86ed897ae867ed29321e0cec841092e
+- FNET-CSHARP-2-NUGET-PACKAGE-AND-WORKFLOW | fluidnetwork: NuGet package with the C library for each platform, and its publish workflow | 2b456f7aae3b83398df0137c45bcae179c6ec1ec
+- FNET-UNCERTAIN-03-C-ABI | fluidnetwork: C functions with _u for numbers with an uncertainty | none (closed without a recorded merge)
+  - FNET-UNCERTAIN-02-PART-2-RUST-U-FUNCTIONS | fluidnetwork: Rust functions with _u take and return numbers with an uncertainty (part 2 of 2) | 097becb86a206b48b863d348d0853fdeb7610e35
+    - FNET-UNCERTAIN-02-RUST-U-FUNCTIONS | fluidnetwork: Rust functions with _u take and return numbers with an uncertainty (part 1 of 2) | fe3b7901c9e79c805f3cc0ab36679c6311c2a4b9
+      - FNET-UNCERTAIN-01-PLAIN-CALLS-PINNED | fluidnetwork: a test pins the plain signatures and results, and a table lists the functions, limits and seams for uncertain numbers | fe4cf89e041a89d63c6e7d47e789e06b5b6d80f2
+  - FNET-UNCERTAIN-03-C-ABI-1 | fluidnetwork: Add the optional C uncertainty header and shared ABI | 1e52b75885cd5ab17b1c05a18af01b4b1c727f8a
+  - FNET-UNCERTAIN-03-C-ABI-2 | fluidnetwork: Export correlated C propagation for every in-scope function | 9a77395aad2fad61bd1407f882124205cea2b522
+  - FNET-UNCERTAIN-03-C-ABI-3 | fluidnetwork: Add measured C calls, examples and final compatibility checks | d1dba1b284312b27bbe79f2e5f4b4697eff87e92
+- FNET-UNCERTAIN-04-PYTHON-AND-R | fluidnetwork: Python and R functions accept uncertain numbers under the same name | none (closed without a recorded merge)
+  - FNET-UNCERTAIN-04-PYTHON-AND-R-1 | fluidnetwork: Support uncertain scalar inputs in the Python binding | 35d5555f037961034cd698f134260df9d5cd53d7
+  - FNET-UNCERTAIN-04-PYTHON-AND-R-2 | fluidnetwork: Support uncertain scalar inputs in the R binding | 034ac97aed2dfe8eed77ccc2ddc0b2da2cc9bf35
+  - FNET-UNCERTAIN-04-PYTHON-AND-R-3 | fluidnetwork: Document both calling styles and verify the complete offline gate | a6171d410d4af0bc5cb5c07a85928a6828418b6d
+- FNET-UNCERTAIN-05-JAVASCRIPT-PERL-MATLAB | fluidnetwork: JavaScript, Perl and MATLAB functions accept uncertain numbers under the same name | none (closed without a recorded merge)
+  - FNET-UNCERTAIN-05-JAVASCRIPT-PERL-MATLAB-1 | fluidnetwork: Accept measured inputs through the existing JavaScript and WebAssembly functions | aa71b6c7bcb451175d65a6212fb073787f853f0a
+  - FNET-UNCERTAIN-05-JAVASCRIPT-PERL-MATLAB-2 | fluidnetwork: Accept measured inputs through the existing Perl functions | d0a55031d346d4af5823d3731762f94880a895db
+  - FNET-UNCERTAIN-05-JAVASCRIPT-PERL-MATLAB-3 | fluidnetwork: Accept measured inputs through MATLAB MEX and verify all available bindings | d00745ca52facadb02e69d8bac97babe69fd6a18
+- FNET-UNCERTAIN-06-ADA-FORTRAN-COBOL | fluidnetwork: Ada and Fortran accept uncertain numbers under the same name, COBOL has _u calls | none (closed without a recorded merge)
+  - FNET-UNCERTAIN-06-ADA-FORTRAN-COBOL-1 | fluidnetwork: Add measured overloads and output notes to Ada | 6ab46e7f9e6cde8472c2c26c0009fbd79ddb7ffe
+  - FNET-UNCERTAIN-06-ADA-FORTRAN-COBOL-2 | fluidnetwork: Add measured generic interfaces and output notes to Fortran | ad0c691c042aac3a99bc18f61e951cc1bd5f76f5
+  - FNET-UNCERTAIN-06-ADA-FORTRAN-COBOL-3 | fluidnetwork: Add COBOL -U calls and verify all available bindings | b421c3cb8574906f05e607b0e27f0d17b126de7a
+- FNET-UNCERTAIN-07-GO | fluidnetwork: Go functions with the suffix U take and return numbers with an uncertainty | none (closed without a recorded merge)
+  - FNET-UNCERTAIN-07-GO-1 | fluidnetwork: Add native Go uncertainty types and propagation rules | 1e0e3c4f9d7cb4f4a51490587a433dd672dad027
+  - FNET-UNCERTAIN-07-GO-2 | fluidnetwork: Port all in-scope Go U and Propagate functions | e09d7cf2920e46c0da7a05a2217194a624198003
+  - FNET-UNCERTAIN-07-GO-3 | fluidnetwork: Verify Go reference parity and document uncertain calls | 035a60b58baacb5884eb102b9ed760d12434c382
+- FNET-UNCERTAIN-08-EXCEL | fluidnetwork: Excel functions with _U take values and standard deviations from cells | c52776911e60952e35ea85a76746b447c7f7a490
+- FNET-UNCERTAIN-09-JAVA | fluidnetwork: Java methods accept uncertain numbers under the same name | none (closed without a recorded merge)
+  - FNET-UNCERTAIN-09-JAVA-1 | fluidnetwork: Add Java measured numbers, uncertainty results and binding errors | 9148eab993fff0bc9eda96c44016af5c1d4eee2c
+  - FNET-UNCERTAIN-09-JAVA-2 | fluidnetwork: Connect all in-scope Java overloads to C uncertainty propagation | b6740d279a3fac561c24d2e219640d0233b7456e
+  - FNET-UNCERTAIN-09-JAVA-3 | fluidnetwork: Document the Java calls and verify the complete uncertainty binding | 8e21f70c5982831b3927768d2973c1cb7d7113f2
+- FNET-UNCERTAIN-10-USER-DOCUMENTATION | fluidnetwork: user pages explain numbers with an uncertainty and that plain calls do not change | c7f9eff123715fcbfa1f9452a3e52c56d121eea6
+- FNET-UNCERTAIN-11-CSHARP | fluidnetwork: C# methods accept uncertain numbers under the same name | c8f7c568bc1a646f85ed7f659b7552b005d07f42
