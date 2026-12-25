@@ -195,7 +195,7 @@ def _module_file() -> Path | None:
 
 
 def load() -> ct.CDLL:
-    """Load an explicit path, else the installed library, the repository build, the pyo3 module file.
+    """Load an explicit path, else the installed library, the repository build, or the pyo3 file.
 
     Raises:
         LibraryNotFoundError: The selected library cannot be opened.
