@@ -11,7 +11,7 @@ It uses the Hazen-Williams, Darcy-Weisbach and Chezy-Manning head loss methods a
 
 For Perl, install [Math::RiceMath::FluidNetwork](docs/perl.md) with `cpanm Math::RiceMath::FluidNetwork`.
 
-For Ada, add the [ricemath_fluid_network](docs/ada.md) crate with `alr with ricemath_fluid_network`.
+For Ada, the [ricemath_fluid_network](docs/ada.md) crate is not in the Alire index yet. Build it from the source: the page has the steps.
 
 Run this command in your project folder:
 

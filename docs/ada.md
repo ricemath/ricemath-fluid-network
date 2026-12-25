@@ -8,10 +8,17 @@ This library calculates how water moves in a network of pipes. Think of the wate
 
 ## Install
 
-With Alire, add the crate to your project:
+The crate `ricemath_fluid_network` is not in the Alire index today. Use a copy of this repository. Then add the crate to your project with the path of the copy:
 
 ```text
-alr with ricemath_fluid_network
+git clone https://github.com/ricemath/ricemath-fluid-network
+alr with ricemath_fluid_network --use=<path of the copy>/ada
+```
+
+Or build with the project file `ada/ricemath_fluid_network.gpr` and `gprbuild`:
+
+```text
+gprbuild -P <path of the copy>/ada/ricemath_fluid_network.gpr
 ```
 
 From a clone of the repository:
