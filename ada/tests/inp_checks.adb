@@ -133,7 +133,8 @@ is
    function Evaluate_Read (Row : Fixture_Row) return Scalar_Result;
    function Evaluate_Read (Row : Fixture_Row) return Scalar_Result is
       A     : constant Fields.Vector := Split (Row.Data (2), ',');
-      Text  : constant String := Source (Natural (Number (A (1), Row.Line).Value));
+      Code  : constant Natural := Natural (Number (A (1), Row.Line).Value);
+      Text  : constant String := Source (Code);
       Kind  : constant Natural := Natural (Number (A (2), Row.Line).Value);
       Index : constant Natural := Natural (Number (A (3), Row.Line).Value);
       C     : constant Input.Count_Result := Input.Counts (Text);
