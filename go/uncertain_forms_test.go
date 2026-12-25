@@ -31,66 +31,96 @@ func plain2(a [2]float64, err error) ([]float64, error) { return a[:], err }
 
 func formCases() []formCase {
 	return []formCase{
-		{"reynolds", []float64{0.05, 0.2, 1e-6},
+		{
+			"reynolds",
+			[]float64{0.05, 0.2, 1e-6},
 			func(x []float64) ([]float64, error) { v, e := Reynolds(x[0], x[1], x[2]); return []float64{v}, e },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return one(ReynoldsPropagate(x, sd, c))
-			}},
-		{"darcy_laminar", []float64{1200, 0.002},
+			},
+		},
+		{
+			"darcy_laminar",
+			[]float64{1200, 0.002},
 			func(x []float64) ([]float64, error) { v, e := DarcyFrictionFactor(x[0], x[1]); return []float64{v}, e },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return one(DarcyFrictionFactorPropagate(x, sd, c))
-			}},
-		{"darcy_transition", []float64{3000, 0.002},
+			},
+		},
+		{
+			"darcy_transition",
+			[]float64{3000, 0.002},
 			func(x []float64) ([]float64, error) { v, e := DarcyFrictionFactor(x[0], x[1]); return []float64{v}, e },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return one(DarcyFrictionFactorPropagate(x, sd, c))
-			}},
-		{"darcy_turbulent", []float64{1e5, 0.001},
+			},
+		},
+		{
+			"darcy_turbulent",
+			[]float64{1e5, 0.001},
 			func(x []float64) ([]float64, error) { v, e := DarcyFrictionFactor(x[0], x[1]); return []float64{v}, e },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return one(DarcyFrictionFactorPropagate(x, sd, c))
-			}},
-		{"colebrook", []float64{1e5, 0.001},
+			},
+		},
+		{
+			"colebrook",
+			[]float64{1e5, 0.001},
 			func(x []float64) ([]float64, error) { return plain2(ColebrookFrictionFactor(x[0], x[1])) },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return slice2(ColebrookFrictionFactorPropagate(x, sd, c))
-			}},
-		{"churchill", []float64{1e5, 0.001},
+			},
+		},
+		{
+			"churchill",
+			[]float64{1e5, 0.001},
 			func(x []float64) ([]float64, error) {
 				v, e := ChurchillFrictionFactor(x[0], x[1])
 				return []float64{v}, e
 			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return one(ChurchillFrictionFactorPropagate(x, sd, c))
-			}},
-		{"haaland", []float64{1e5, 0.001},
+			},
+		},
+		{
+			"haaland",
+			[]float64{1e5, 0.001},
 			func(x []float64) ([]float64, error) {
 				v, e := HaalandFrictionFactor(x[0], x[1])
 				return []float64{v}, e
 			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return one(HaalandFrictionFactorPropagate(x, sd, c))
-			}},
-		{"darcy_weisbach_loss", []float64{0.1, 500, 0.3, 1e-4, 1e-6},
+			},
+		},
+		{
+			"darcy_weisbach_loss",
+			[]float64{0.1, 500, 0.3, 1e-4, 1e-6},
 			func(x []float64) ([]float64, error) {
 				return plain2(DarcyWeisbachLoss(x[0], x[1], x[2], x[3], x[4]))
 			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return slice2(DarcyWeisbachLossPropagate(x, sd, c))
-			}},
-		{"emitter_flow", []float64{0.001, 0.5, 25},
+			},
+		},
+		{
+			"emitter_flow",
+			[]float64{0.001, 0.5, 25},
 			func(x []float64) ([]float64, error) { return plain2(EmitterFlow(x[0], x[1], x[2])) },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return slice2(EmitterFlowPropagate(x, sd, c))
-			}},
-		{"pressure_demand", []float64{0.01, 0, 20, 10, 1.5},
+			},
+		},
+		{
+			"pressure_demand",
+			[]float64{0.01, 0, 20, 10, 1.5},
 			func(x []float64) ([]float64, error) {
 				return plain2(PressureDemand(x[0], x[1], x[2], x[3], x[4]))
 			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return slice2(PressureDemandPropagate(x, sd, c))
-			}},
+			},
+		},
 	}
 }
 
