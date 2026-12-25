@@ -39,6 +39,8 @@
        01 TANK-OUT2.
           05 TANK-OUT2-V COMP-2 OCCURS 2 TIMES.
        01 OUT1           COMP-2.
+       01 LC             COMP-2 OCCURS 8 TIMES.
+       01 NC             BINARY-DOUBLE UNSIGNED OCCURS 8 TIMES.
        01 WS-N           BINARY-DOUBLE UNSIGNED.
        01 NEXT-I        BINARY-LONG.
        01 GOT            COMP-2.
@@ -272,24 +274,30 @@
        DIRECT-CHECKS.
       * event_step: an event inside the step shortens it; none keeps it.
            MOVE "event_step" TO LBL
+           MOVE 10.0 TO LC(1)
+           MOVE 4.0 TO LC(2)
            CALL "rm_fluidnetwork_event_step" USING
-               BY VALUE 10.0 BY VALUE 4.0 BY VALUE 1
+               BY VALUE LC(1) BY VALUE LC(2) BY VALUE 1
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
            MOVE OUT1 TO GOT
            MOVE 4.0 TO WANT
            PERFORM COMPARE-VALUES
+           MOVE 10.0 TO LC(1)
+           MOVE 4.0 TO LC(2)
            CALL "rm_fluidnetwork_event_step" USING
-               BY VALUE 10.0 BY VALUE 4.0 BY VALUE 0
+               BY VALUE LC(1) BY VALUE LC(2) BY VALUE 0
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
            MOVE OUT1 TO GOT
            MOVE 10.0 TO WANT
            PERFORM COMPARE-VALUES
+           MOVE -1.0 TO LC(1)
+           MOVE 4.0 TO LC(2)
            CALL "rm_fluidnetwork_event_step" USING
-               BY VALUE -1.0 BY VALUE 4.0 BY VALUE 1
+               BY VALUE LC(1) BY VALUE LC(2) BY VALUE 1
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
@@ -301,8 +309,9 @@
            MOVE 0.5 TO VEC-B-V(1)
            MOVE 1.5 TO VEC-B-V(2)
            MOVE 0.1 TO VEC-B-V(3)
+           MOVE 3 TO NC(1)
            CALL "rm_fluidnetwork_node_mix" USING
-               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE NC(1)
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
@@ -311,42 +320,51 @@
                + VEC-A-V(2) * VEC-B-V(2) + VEC-A-V(3) * VEC-B-V(3))
                / (VEC-A-V(1) + VEC-A-V(2) + VEC-A-V(3))
            PERFORM COMPARE-VALUES
+           MOVE 0 TO NC(1)
            CALL "rm_fluidnetwork_node_mix" USING
-               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 0
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE NC(1)
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
       * tank_fifo_outflow: the oldest layer leaves first (layer 1).
            MOVE "tank_fifo_outflow" TO LBL
+           MOVE 3 TO NC(1)
+           MOVE 1.5 TO LC(2)
            CALL "rm_fluidnetwork_tank_fifo_outflow" USING
-               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
-               BY VALUE 1.5
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE NC(1)
+               BY VALUE LC(2)
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
            MOVE OUT1 TO GOT
            MOVE VEC-B-V(1) TO WANT
            PERFORM COMPARE-VALUES
+           MOVE 3 TO NC(1)
+           MOVE -1.0 TO LC(2)
            CALL "rm_fluidnetwork_tank_fifo_outflow" USING
-               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
-               BY VALUE -1.0
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE NC(1)
+               BY VALUE LC(2)
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
       * tank_lifo_outflow: the newest layer leaves first (layer 3).
            MOVE "tank_lifo_outflow" TO LBL
+           MOVE 3 TO NC(1)
+           MOVE 1.5 TO LC(2)
            CALL "rm_fluidnetwork_tank_lifo_outflow" USING
-               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
-               BY VALUE 1.5
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE NC(1)
+               BY VALUE LC(2)
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
            MOVE OUT1 TO GOT
            MOVE VEC-B-V(3) TO WANT
            PERFORM COMPARE-VALUES
+           MOVE 3 TO NC(1)
+           MOVE -1.0 TO LC(2)
            CALL "rm_fluidnetwork_tank_lifo_outflow" USING
-               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
-               BY VALUE -1.0
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE NC(1)
+               BY VALUE LC(2)
                BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
@@ -357,19 +375,25 @@
            MOVE 0.5 TO RM-TANK-MIN-LEVEL
            MOVE 4.0 TO RM-TANK-MAX-LEVEL
            MOVE 2.0 TO RM-TANK-DIAMETER
+           MOVE 2.0 TO LC(1)
+           MOVE 3.0 TO LC(2)
+           MOVE 0.5 TO LC(3)
            CALL "rm_fluidnetwork_tank_event_time_lin" USING
-               BY REFERENCE RM-TANK BY VALUE 2.0 BY VALUE 3.0
-               BY VALUE 0.5
+               BY REFERENCE RM-TANK BY VALUE LC(1) BY VALUE LC(2)
+               BY VALUE LC(3)
                BY REFERENCE TANK-OUT2 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
            MOVE TANK-OUT2-V(1) TO GOT
-           COMPUTE WANT = 3.14159265358979323846 * 2.0 * 2.0 / 4.0
+           COMPUTE WANT = FUNCTION PI * 2.0 * 2.0 / 4.0
                * (3.0 - 2.0) / 0.5
            PERFORM COMPARE-VALUES
+           MOVE 2.0 TO LC(1)
+           MOVE 9.0 TO LC(2)
+           MOVE 0.5 TO LC(3)
            CALL "rm_fluidnetwork_tank_event_time_lin" USING
-               BY REFERENCE RM-TANK BY VALUE 2.0 BY VALUE 9.0
-               BY VALUE 0.5
+               BY REFERENCE RM-TANK BY VALUE LC(1) BY VALUE LC(2)
+               BY VALUE LC(3)
                BY REFERENCE TANK-OUT2 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
@@ -379,18 +403,26 @@
            MOVE 2.0 TO CURVE2-V(2)
            MOVE 3.0 TO CURVE2-V(3)
            MOVE 6.0 TO CURVE2-V(4)
+           MOVE 2 TO NC(1)
+           MOVE 1.5 TO LC(2)
+           MOVE 2.5 TO LC(3)
+           MOVE 0.5 TO LC(4)
            CALL "rm_fluidnetwork_curve_tank_event_time_lin" USING
-               BY REFERENCE CURVE2 BY VALUE 2 BY VALUE 1.5
-               BY VALUE 2.5 BY VALUE 0.5
+               BY REFERENCE CURVE2 BY VALUE NC(1) BY VALUE LC(2)
+               BY VALUE LC(3) BY VALUE LC(4)
                BY REFERENCE TANK-OUT2 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
            MOVE TANK-OUT2-V(1) TO GOT
            COMPUTE WANT = 2.0 * (2.5 - 1.5) / 0.5
            PERFORM COMPARE-VALUES
+           MOVE 1 TO NC(1)
+           MOVE 1.5 TO LC(2)
+           MOVE 2.5 TO LC(3)
+           MOVE 0.5 TO LC(4)
            CALL "rm_fluidnetwork_curve_tank_event_time_lin" USING
-               BY REFERENCE CURVE2 BY VALUE 1 BY VALUE 1.5
-               BY VALUE 2.5 BY VALUE 0.5
+               BY REFERENCE CURVE2 BY VALUE NC(1) BY VALUE LC(2)
+               BY VALUE LC(3) BY VALUE LC(4)
                BY REFERENCE TANK-OUT2 BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
@@ -442,10 +474,11 @@
            PERFORM LOAD-INP-TEXT
            MOVE "P1" TO ID-TEXT
            MOVE 2 TO ID-LEN
+           MOVE 8 TO NC(1)
            CALL "rm_fluidnetwork_inp_pattern_read" USING
                BY REFERENCE TXT BY VALUE TXT-LEN
                BY REFERENCE ID-TEXT BY VALUE ID-LEN
-               BY REFERENCE PAT BY VALUE 8 BY REFERENCE CNT
+               BY REFERENCE PAT BY VALUE NC(1) BY REFERENCE CNT
                BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
@@ -455,20 +488,22 @@
            MOVE PAT-V(2) TO GOT
            MOVE 1.5 TO WANT
            PERFORM COMPARE-VALUES
+           MOVE 2 TO NC(1)
            CALL "rm_fluidnetwork_inp_pattern_read" USING
                BY REFERENCE TXT BY VALUE TXT-LEN
                BY REFERENCE ID-TEXT BY VALUE ID-LEN
-               BY REFERENCE PAT BY VALUE 2 BY REFERENCE CNT
+               BY REFERENCE PAT BY VALUE NC(1) BY REFERENCE CNT
                BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
       * inp_curve_read: pairs of x and y.
            MOVE "inp_curve_read" TO LBL
            MOVE "C1" TO ID-TEXT
+           MOVE 2 TO NC(1)
            CALL "rm_fluidnetwork_inp_curve_read" USING
                BY REFERENCE TXT BY VALUE TXT-LEN
                BY REFERENCE ID-TEXT BY VALUE ID-LEN
-               BY REFERENCE CURVE2 BY VALUE 2 BY REFERENCE CNT
+               BY REFERENCE CURVE2 BY VALUE NC(1) BY REFERENCE CNT
                BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-OK
@@ -478,10 +513,11 @@
            MOVE CURVE2-V(4) TO GOT
            MOVE 8.0 TO WANT
            PERFORM COMPARE-VALUES
+           MOVE 1 TO NC(1)
            CALL "rm_fluidnetwork_inp_curve_read" USING
                BY REFERENCE TXT BY VALUE TXT-LEN
                BY REFERENCE ID-TEXT BY VALUE ID-LEN
-               BY REFERENCE CURVE2 BY VALUE 1 BY REFERENCE CNT
+               BY REFERENCE CURVE2 BY VALUE NC(1) BY REFERENCE CNT
                BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
@@ -498,17 +534,18 @@
            MOVE TIMES-HYDRAULIC TO GOT
            MOVE 3600.0 TO WANT
            PERFORM COMPARE-VALUES
-           MOVE 8 TO TXT-LEN
-           MOVE "[TIMES]" TO TXT
-           MOVE X"0A" TO TXT(8:1)
-           MOVE 0 TO TXT-LEN
+           MOVE SPACES TO TXT
+           STRING "[TIMES]" X"0A" "Duration abc" X"0A"
+               DELIMITED BY SIZE INTO TXT
+           MOVE 20 TO TXT-LEN
            CALL "rm_fluidnetwork_inp_times_read" USING
                BY REFERENCE TXT BY VALUE TXT-LEN
                BY REFERENCE TIMES-OUT BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            ADD 1 TO CHECKS
-           IF WS-RC = 0
-               DISPLAY "inp_times_read: empty text read"
+           IF FUNCTION MOD(WS-RC, 256) NOT = RM-FLUIDNETWORK-PARSE
+               ADD 1 TO FAULTS
+               DISPLAY "FAULT no parse error for inp_times_read"
            END-IF
            .
 
