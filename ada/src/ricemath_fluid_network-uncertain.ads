@@ -103,6 +103,21 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
      (Flow, Head : Measured; Corr : Matrix) return Output_Triple_Result;
    --  [h0, r, c]. The exponent is a constant: its Std_Dev is 0. Both inputs
    --  have the limit 0.
+   type Measured_Triple is array (Natural range 0 .. 2) of Measured;
+   function Pump_Gain
+     (Curve : Measured_Triple; Speed, Q : Measured) return Output_Result;
+   function Pump_Gain
+     (Curve : Measured_Triple; Speed, Q : Measured; Corr : Matrix)
+      return Output_Result;
+   --  [h, dh/dq] of the plain Pump_Gain. Inputs in call order: h0, r, c,
+   --  speed, q (Corr is 5 by 5). Every input has the limit 0.
+   function Pump_Flow_At_Head
+     (Curve : Measured_Triple; Speed, Head : Measured) return Output_Result;
+   function Pump_Flow_At_Head
+     (Curve : Measured_Triple; Speed, Head : Measured; Corr : Matrix)
+      return Output_Result;
+   --  [q, dq/dh]. Inputs: h0, r, c, speed, head. A head within two Std_Dev
+   --  of the shutoff s^2 h0 gives the note Near_Limit (input 5).
    function Tank_Cmix_Step
      (Volume, Conc, C_In, Inflow, Outflow, Dt : Measured) return Single_Result;
    function Tank_Cmix_Step

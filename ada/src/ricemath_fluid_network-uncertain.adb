@@ -1065,6 +1065,198 @@ is
      (Flow, Head : Measured; Corr : Matrix) return Output_Triple_Result
    is (Pump_One (Flow, Head, Corr, True));
 
+   function Gain
+     (Curve : Measured_Triple;
+      Speed, Q : Measured;
+      Corr   : Matrix;
+      Linked : Boolean) return Output_Result;
+   function Gain
+     (Curve : Measured_Triple;
+      Speed, Q : Measured;
+      Corr   : Matrix;
+      Linked : Boolean) return Output_Result
+   is
+      Base  : constant Pair_Result :=
+        Pmp.Pump_Gain
+          ([Curve (0).Value, Curve (1).Value, Curve (2).Value],
+           Speed.Value,
+           Q.Value);
+      Sd    : constant Real_Array :=
+        [Curve (0).Std_Dev,
+         Curve (1).Std_Dev,
+         Curve (2).Std_Dev,
+         Speed.Std_Dev,
+         Q.Std_Dev];
+      X     : constant Real_Array :=
+        [Curve (0).Value,
+         Curve (1).Value,
+         Curve (2).Value,
+         Speed.Value,
+         Q.Value];
+   begin
+      for I in Sd'Range loop
+         if not (Is_Finite (Sd (I)) and then Sd (I) >= Zero) then
+            return (Kind => Errors.Invalid_Input, Error => Std_Error);
+         end if;
+      end loop;
+      if Base.Kind = Errors.Invalid_Input then
+         return (Kind => Errors.Invalid_Input, Error => Base.Error);
+      elsif Base.Kind /= Errors.Success then
+         return Overflow;
+      end if;
+      declare
+         A     : constant Real := X (0);
+         B     : constant Real := X (1);
+         E     : constant Real := X (2);
+         V     : constant Real := X (3);
+         F     : constant Real := X (4);
+         U     : constant Real := Powf (V, Two - E);
+         Qe    : constant Real := Powf (F, E);
+         Qe1   : constant Real := Powf (F, E - One);
+         Ratio : constant Real := Ln (F) - Ln (V);
+         Vp    : constant Real := Powf (V, One - E);
+      begin
+         return
+           Build
+             (Values => [Base.Value (0), Base.Value (1)],
+              Sigma  => Sd,
+              Rows   =>
+                [V * V,
+                 -(U * Qe),
+                 -(B * U * (Qe * Ratio)),
+                 Two * V * A - B * (Two - E) * Vp * Qe,
+                 -(B * E * U * Qe1),
+                 Zero,
+                 -(E * U * Qe1),
+                 -(B * U * (Qe1 * (One + E * Ratio))),
+                 -(B * E * (Two - E) * Vp * Qe1),
+                 -(E * (E - One) * (B * U) * Powf (F, E - Two))],
+              Corr   => Corr,
+              Linked => Linked,
+              Near   => First_Near (X, Sd, "11111"));
+      end;
+   exception
+      when Constraint_Error =>
+         return Overflow;
+   end Gain;
+
+   function Pump_Gain
+     (Curve : Measured_Triple; Speed, Q : Measured) return Output_Result
+   is (Gain (Curve, Speed, Q, [[Zero]], False));
+
+   function Pump_Gain
+     (Curve : Measured_Triple; Speed, Q : Measured; Corr : Matrix)
+      return Output_Result
+   is (Gain (Curve, Speed, Q, Corr, True));
+
+   function Inverse
+     (Curve  : Measured_Triple;
+      Speed, Head : Measured;
+      Corr   : Matrix;
+      Linked : Boolean) return Output_Result;
+   function Inverse
+     (Curve  : Measured_Triple;
+      Speed, Head : Measured;
+      Corr   : Matrix;
+      Linked : Boolean) return Output_Result
+   is
+      Base : constant Pair_Result :=
+        Pmp.Pump_Flow_At_Head
+          ([Curve (0).Value, Curve (1).Value, Curve (2).Value],
+           Speed.Value,
+           Head.Value);
+      Sd   : constant Real_Array :=
+        [Curve (0).Std_Dev,
+         Curve (1).Std_Dev,
+         Curve (2).Std_Dev,
+         Speed.Std_Dev,
+         Head.Std_Dev];
+      X    : constant Real_Array :=
+        [Curve (0).Value,
+         Curve (1).Value,
+         Curve (2).Value,
+         Speed.Value,
+         Head.Value];
+   begin
+      for I in Sd'Range loop
+         if not (Is_Finite (Sd (I)) and then Sd (I) >= Zero) then
+            return (Kind => Errors.Invalid_Input, Error => Std_Error);
+         end if;
+      end loop;
+      if Base.Kind = Errors.Invalid_Input then
+         return (Kind => Errors.Invalid_Input, Error => Base.Error);
+      elsif Base.Kind /= Errors.Success then
+         return Overflow;
+      end if;
+      declare
+         A     : constant Real := X (0);
+         B     : constant Real := X (1);
+         E     : constant Real := X (2);
+         V     : constant Real := X (3);
+         Q     : constant Real := Base.Value (0);
+         G     : constant Real := Base.Value (1);
+         D     : constant Real := V * V * A - X (4);
+         Dd    : constant Real_Array :=
+           [V * V, Zero, Zero, Two * V * A, -One];
+         Ln_R  : constant Real := Ln (V) - Ln (Q);
+         Rows  : Real_Array (0 .. 9);
+         Near  : Natural := First_Near (X, Sd, "11111");
+      begin
+         for I in 0 .. 4 loop
+            declare
+               Di : constant Real := Dd (I);
+               Dq : Real := Q * Di / (E * D);
+               Dl : constant Real := (if I = 2 then One / E else Zero);
+            begin
+               case I is
+                  when 1 =>
+                     Dq := Dq - Q / (E * B);
+
+                  when 2 =>
+                     Dq := Dq + Q * Ln_R / E;
+
+                  when 3 =>
+                     Dq := Dq - Q * (Two - E) / (E * V);
+
+                  when others =>
+                     null;
+               end case;
+               Rows (I) := Dq;
+               Rows (5 + I) := G * (Dq / Q - Dl - Di / D);
+            end;
+         end loop;
+         if Near = 0 then
+            declare
+               Sd_D : constant Real := Sqrt (Variance (Dd, Sd));
+            begin
+               if Sd_D > Zero and then D <= Two * Sd_D then
+                  Near := 5;
+               end if;
+            end;
+         end if;
+         return
+           Build
+             (Values => [Q, G],
+              Sigma  => Sd,
+              Rows   => Rows,
+              Corr   => Corr,
+              Linked => Linked,
+              Near   => Near);
+      end;
+   exception
+      when Constraint_Error =>
+         return Overflow;
+   end Inverse;
+
+   function Pump_Flow_At_Head
+     (Curve : Measured_Triple; Speed, Head : Measured) return Output_Result
+   is (Inverse (Curve, Speed, Head, [[Zero]], False));
+
+   function Pump_Flow_At_Head
+     (Curve : Measured_Triple; Speed, Head : Measured; Corr : Matrix)
+      return Output_Result
+   is (Inverse (Curve, Speed, Head, Corr, True));
+
    --  Gradient of the outflow concentration: with b = inflow dt / v,
    --  x = (inflow - outflow) dt / v and w (x) = ln (1 + x) / x the ratio is
    --  exp (-b w (x)); the formula is analytic across inflow = outflow.
