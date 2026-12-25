@@ -107,8 +107,7 @@ text_bytes <- function(text) {
 inp_counts <- function(text) {
   stats::setNames(check(.Call(w_inp_counts, text_bytes(text))), c("junctions", "reservoirs", "tanks", "pipes"))
 }
-inp_read <- function(text) {
-  v <- check(.Call(w_inp_read, text_bytes(text)))
+inp_tables <- function(v) {
   frame <- function(x, columns, ids) {
     data.frame(id = ids, matrix(x, ncol = length(columns), dimnames = list(NULL, columns)))
   }
@@ -118,6 +117,7 @@ inp_read <- function(text) {
        pipes = frame(v$pipes, PIPE, v$pipe_ids),
        units = v$units, headloss = v$headloss)
 }
+inp_read <- function(text) inp_tables(check(.Call(w_inp_read, text_bytes(text))))
 
 # Water quality and law variants. A number input may be an uncertain value (see uncertain_call()).
 bulk_decay <- function(c0, k, time) {
@@ -198,4 +198,17 @@ inp_pattern_read <- function(text, id) check(.Call(w_inp_pattern_read, text_byte
 inp_curve_read <- function(text, id) {
   m <- check(.Call(w_inp_curve_read, text_bytes(text), charToRaw(enc2utf8(id))))
   matrix(m, ncol = 2L, dimnames = list(NULL, CURVE))
+}
+# The tables of the file in SI units (the units of the file are read first).
+inp_convert_si <- function(text) inp_tables(check(.Call(w_inp_convert_si, text_bytes(text))))
+# Text of the six core sections from the list that inp_read gives. The result is one character string.
+inp_write <- function(model) {
+  need <- c("junctions", "reservoirs", "tanks", "pipes", "units", "headloss")
+  if (!is.list(model) || !all(need %in% names(model))) stop("model must be the list of inp_read")
+  raw <- check(.Call(w_inp_write, as.character(model$junctions$id), table_of(model$junctions[JUNCTION], JUNCTION),
+                     as.character(model$reservoirs$id), nums(model$reservoirs$head),
+                     as.character(model$tanks$id), table_of(model$tanks[TANK], TANK),
+                     as.character(model$pipes$id), table_of(model$pipes[PIPE], PIPE),
+                     as.integer(num(model$units)), as.integer(num(model$headloss))))
+  rawToChar(raw)
 }

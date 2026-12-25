@@ -270,13 +270,12 @@ static SEXP ids_of(const RmText *t, size_t n) {
     return s;
 }
 /* Tables as column-major vectors; node numbers from 1. */
-static SEXP w_inp_read(SEXP text) {
-    Detail d = {0};
+static int32_t read_tables(SEXP text, RmInpTables *out, RmInpOptions *opt, Detail *d) {
     RmInpCounts n = {0, 0, 0, 0};
     const uint8_t *bytes = RAW(text);
     size_t len = (size_t)XLENGTH(text);
-    int32_t c = rm_fluidnetwork_inp_counts(bytes, len, &n, &d);
-    if (c != RM_FLUIDNETWORK_OK) return result(c, &d, R_NilValue);
+    int32_t c = rm_fluidnetwork_inp_counts(bytes, len, &n, d);
+    if (c != RM_FLUIDNETWORK_OK) return c;
     size_t nj = n.junctions, nr = n.reservoirs, nt = n.tanks, np = n.pipes;
     RmInpTables tb;
     tb.junction_ids.data = zeros(nj, sizeof(RmText)); tb.junction_ids.len = nj;
@@ -289,9 +288,15 @@ static SEXP w_inp_read(SEXP text) {
     tb.pipes.data = zeros(np, sizeof(RmPipe)); tb.pipes.len = np;
     tb.scratch.len = 256 * (nj + nr + nt + np + 1) + 1024;
     tb.scratch.data = zeros(tb.scratch.len, 1);
-    RmInpOptions opt = {0, 0};
-    c = rm_fluidnetwork_inp_read(bytes, len, tb, &opt, &d);
-    if (c != RM_FLUIDNETWORK_OK) return result(c, &d, R_NilValue);
+    c = rm_fluidnetwork_inp_read(bytes, len, tb, opt, d);
+    *out = tb;
+    return c;
+}
+static SEXP tables_value(const RmInpTables *tbp, const RmInpOptions *optp, int32_t c, Detail *dp) {
+    RmInpTables tb = *tbp;
+    RmInpOptions opt = *optp;
+    Detail d = *dp;
+    size_t nj = tb.junctions.len, nr = tb.reservoirs.len, nt = tb.tanks.len, np = tb.pipes.len;
     const char *names[] = {"junction_ids", "junctions", "reservoir_ids", "reservoirs", "tank_ids", "tanks",
                            "pipe_ids", "pipes", "units", "headloss", ""};
     SEXP v = PROTECT(Rf_mkNamed(VECSXP, names));
@@ -318,6 +323,67 @@ static SEXP w_inp_read(SEXP text) {
     SET_VECTOR_ELT(v, 8, Rf_ScalarInteger(opt.units));
     SET_VECTOR_ELT(v, 9, Rf_ScalarInteger(opt.headloss));
     SEXP out = result(c, &d, v);
+    UNPROTECT(1);
+    return out;
+}
+static SEXP w_inp_read(SEXP text) {
+    Detail d = {0};
+    RmInpTables tb;
+    RmInpOptions opt = {0, 0};
+    int32_t c = read_tables(text, &tb, &opt, &d);
+    if (c != RM_FLUIDNETWORK_OK) return result(c, &d, R_NilValue);
+    return tables_value(&tb, &opt, c, &d);
+}
+/* Read the text, convert the tables in place to SI with the units of the file, and give the same list. */
+static SEXP w_inp_convert_si(SEXP text) {
+    Detail d = {0};
+    RmInpTables tb;
+    RmInpOptions opt = {0, 0};
+    int32_t c = read_tables(text, &tb, &opt, &d);
+    if (c == RM_FLUIDNETWORK_OK) c = rm_fluidnetwork_inp_convert_si(opt.units, tb, &d);
+    if (c != RM_FLUIDNETWORK_OK) return result(c, &d, R_NilValue);
+    return tables_value(&tb, &opt, c, &d);
+}
+/* inp_write: the list of inp_read (ids and column-major tables, node numbers from 1) goes back to text. */
+static RmText *texts_of(SEXP ids, size_t n) {
+    if (TYPEOF(ids) != STRSXP || (size_t)XLENGTH(ids) != n) Rf_error("internal: ids do not match the table");
+    RmText *t = zeros(n, sizeof *t);
+    for (size_t i = 0; i < n; i++) {
+        const char *ch = Rf_translateCharUTF8(STRING_ELT(ids, (R_xlen_t)i));
+        t[i].data = (const uint8_t *)ch;
+        t[i].len = strlen(ch);
+    }
+    return t;
+}
+static SEXP w_inp_write(SEXP junction_ids, SEXP junctions, SEXP reservoir_ids, SEXP reservoirs, SEXP tank_ids,
+                        SEXP tanks, SEXP pipe_ids, SEXP pipes, SEXP units, SEXP headloss) {
+    Detail d = {0};
+    size_t nj, np;
+    RmJunction *jv = junctions_of(junctions, &nj);
+    RmPipe *pv = pipes_of(pipes, &np);
+    size_t nr = (size_t)XLENGTH(reservoirs), nt = (size_t)XLENGTH(tanks) / 5;
+    const double *rh = vec(reservoirs, (R_xlen_t)nr), *tv = vec(tanks, (R_xlen_t)(nt * 5));
+    RmFixedHead *rf = zeros(nr, sizeof *rf);
+    for (size_t i = 0; i < nr; i++) rf[i].head = rh[i];
+    RmTank *tk = zeros(nt, sizeof *tk);
+    for (size_t i = 0; i < nt; i++) tk[i] = tank_of(tv, nt, i);
+    RmInpTables tb;
+    tb.junction_ids.data = texts_of(junction_ids, nj); tb.junction_ids.len = nj;
+    tb.junctions.data = jv; tb.junctions.len = nj;
+    tb.reservoir_ids.data = texts_of(reservoir_ids, nr); tb.reservoir_ids.len = nr;
+    tb.reservoirs.data = rf; tb.reservoirs.len = nr;
+    tb.tank_ids.data = texts_of(tank_ids, nt); tb.tank_ids.len = nt;
+    tb.tanks.data = tk; tb.tanks.len = nt;
+    tb.pipe_ids.data = texts_of(pipe_ids, np); tb.pipe_ids.len = np;
+    tb.pipes.data = pv; tb.pipes.len = np;
+    tb.scratch.len = 0; tb.scratch.data = NULL;
+    RmInpOptions opt = {Rf_asInteger(units), Rf_asInteger(headloss)};
+    size_t cap = 1024 + 256 * (nj + nr + nt + np), written = 0;
+    uint8_t *buf = zeros(cap, 1);
+    int32_t c = rm_fluidnetwork_inp_write(opt, tb, buf, cap, &written, &d);
+    SEXP raw = PROTECT(Rf_allocVector(RAWSXP, (R_xlen_t)written));
+    if (written > 0) memcpy(RAW(raw), buf, written);
+    SEXP out = result(c, &d, raw);
     UNPROTECT(1);
     return out;
 }
@@ -482,6 +548,7 @@ static const R_CallMethodDef calls[] = {
     E(curve_tank_fill_time, 3), E(curve_tank_step, 4), E(check_slices, 6), E(ldlt_solve, 2), E(gga_solve, 8),
     E(bulk_decay, 3), E(wall_rate_first_order, 3), E(pipe_travel_time, 3), E(hazen_williams_loss_rhw, 4), E(darcy_weisbach_loss_cw, 5), E(pipe_step_outlet_lag, 5), E(tank_cmix_step, 6), E(node_mix, 2), E(tank_fifo_outflow, 3), E(tank_lifo_outflow, 3), E(event_step, 3), E(tank_event_time_lin, 4), E(curve_tank_event_time_lin, 4), E(inp_diameter_factor, 1), E(inp_length_factor, 1), E(inp_times_read, 1),
     E(inp_pump_read, 2), E(inp_valve_read, 2), E(inp_pattern_read, 2), E(inp_curve_read, 2),
+    E(inp_convert_si, 1), E(inp_write, 10),
     E(eps_run, 12), E(inp_counts, 1), E(inp_read, 1), E(propagate, 4), E(version, 0), {NULL, NULL, 0}};
 void R_init_ricemathfluidnetwork(DllInfo *dll) {
     R_registerRoutines(dll, NULL, calls, NULL, NULL);
