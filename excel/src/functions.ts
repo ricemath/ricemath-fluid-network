@@ -388,3 +388,87 @@ export const inp_times_read = (text: string): Range =>
     const t = engine().f64.inpTimesRead(list([Array.from(new TextEncoder().encode(text))]));
     return [[t.duration, t.hydraulicStep, t.patternStep]];
   });
+/** Mix flows at a node by flow weight.
+ * @customfunction NODE_MIX
+ * @param flows Finite flows >= 0, m^3/s, with a positive sum.
+ * @param concs Finite concentrations, mg/L, one per flow.
+ * @returns Flow-weighted concentration, mg/L. */
+export const node_mix = (flows: Range, concs: Range): number =>
+  call(() => engine().f64.nodeMix(list(flows), list(concs)));
+/** Give the outflow concentration of a tank that empties first in, first out.
+ * @customfunction TANK_FIFO_OUTFLOW
+ * @param volumes Finite volumes >= 0, m^3, oldest first.
+ * @param concs Finite concentrations, mg/L, one per volume.
+ * @param out_volume Finite outflow volume >= 0, m^3, not above the sum of volumes.
+ * @returns Outflow concentration, mg/L. */
+export const tank_fifo_outflow = (volumes: Range, concs: Range, out_volume: number): number =>
+  call(() => engine().f64.tankFifoOutflow(list(volumes), list(concs), out_volume));
+/** Give the outflow concentration of a tank that empties last in, first out.
+ * @customfunction TANK_LIFO_OUTFLOW
+ * @param volumes Finite volumes >= 0, m^3, oldest first.
+ * @param concs Finite concentrations, mg/L, one per volume.
+ * @param out_volume Finite outflow volume >= 0, m^3, not above the sum of volumes.
+ * @returns Outflow concentration, mg/L. */
+export const tank_lifo_outflow = (volumes: Range, concs: Range, out_volume: number): number =>
+  call(() => engine().f64.tankLifoOutflow(list(volumes), list(concs), out_volume));
+/** Shorten a time step at a tank event.
+ * @customfunction EVENT_STEP
+ * @param dt Finite time step > 0, s.
+ * @param event Finite time to the event >= 0, s; ignored when has_event is 0.
+ * @param has_event 1 when an event exists, else 0.
+ * @returns Step, s. */
+export const event_step = (dt: number, event: number, has_event: number): number =>
+  call(() => engine().f64.eventStep(dt, event, has_event));
+
+type Cells = (string | number)[][];
+function bytesOf(text: string): number[] {
+  return list([Array.from(new TextEncoder().encode(text))]);
+}
+function slice(text: string, at: number, len: number): string {
+  return new TextDecoder().decode(new TextEncoder().encode(text).slice(at, at + len));
+}
+/** Read the multipliers of one pattern of input text.
+ * @customfunction INP_PATTERN_READ
+ * @param text Input text in file units; the patterns section.
+ * @param id Pattern name.
+ * @param capacity Whole number of multipliers that the result can hold, dimensionless.
+ * @returns Column of multipliers, dimensionless. */
+export const inp_pattern_read = (text: string, id: string, capacity: number): Range =>
+  call(() => {
+    const v = engine().f64.inpPatternRead(
+      bytesOf(text),
+      bytesOf(id),
+      count(capacity, "capacity"),
+    ).values;
+    return v.slice(1, 1 + (v[0] ?? 0)).map((m): number[] => [m]);
+  });
+/** Read one pump of input text.
+ * @customfunction INP_PUMP_READ
+ * @param text Input text in file units; the pumps section.
+ * @param index Whole row number of the pump, from 0.
+ * @returns One row [found 0/1, id, node 1, node 2, curve, power kW or 0, speed]. */
+export const inp_pump_read = (text: string, index: number): Cells =>
+  call(() => {
+    const v = engine().f64.inpPumpRead(bytesOf(text), count(index, "index")).values;
+    const s = (k: number): string => slice(text, v[k] ?? 0, v[k + 1] ?? 0);
+    return [[v[0] ?? 0, s(1), s(3), s(5), s(7), v[10] ?? 0, v[11] ?? 0]];
+  });
+/** Read one valve of input text.
+ * @customfunction INP_VALVE_READ
+ * @param text Input text in file units; the valves section.
+ * @param index Whole row number of the valve, from 0.
+ * @returns One row [found 0/1, id, node 1, node 2, kind 0..5 (PRV, PSV, PBV, FCV, TCV, GPV), diameter, setting, minor loss]. */
+export const inp_valve_read = (text: string, index: number): Cells =>
+  call(() => {
+    const v = engine().f64.inpValveRead(bytesOf(text), count(index, "index")).values;
+    const s = (k: number): string => slice(text, v[k] ?? 0, v[k + 1] ?? 0);
+    return [[v[0] ?? 0, s(1), s(3), s(5), v[7] ?? 0, v[8] ?? 0, v[9] ?? 0, v[10] ?? 0]];
+  });
+/** Write the six core sections of input text again.
+ * @customfunction INP_WRITE
+ * @param text Input text in file units.
+ * @returns The six core sections as text. */
+export const inp_write = (text: string): string =>
+  call(() =>
+    String.fromCharCode(...engine().f64.inpWrite(bytesOf(text)).values),
+  );

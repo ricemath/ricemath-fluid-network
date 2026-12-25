@@ -1031,6 +1031,208 @@
       }
     },
     {
+      "id": "NODE_MIX",
+      "name": "NODE_MIX",
+      "description": "Mix flows at a node by flow weight.",
+      "parameters": [
+        {
+          "name": "flows",
+          "description": "Finite flows >= 0, m^3/s, with a positive sum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "concs",
+          "description": "Finite concentrations, mg/L, one per flow.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_FIFO_OUTFLOW",
+      "name": "TANK_FIFO_OUTFLOW",
+      "description": "Give the outflow concentration of a tank that empties first in, first out.",
+      "parameters": [
+        {
+          "name": "volumes",
+          "description": "Finite volumes >= 0, m^3, oldest first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "concs",
+          "description": "Finite concentrations, mg/L, one per volume.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out_volume",
+          "description": "Finite outflow volume >= 0, m^3, not above the sum of volumes.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_LIFO_OUTFLOW",
+      "name": "TANK_LIFO_OUTFLOW",
+      "description": "Give the outflow concentration of a tank that empties last in, first out.",
+      "parameters": [
+        {
+          "name": "volumes",
+          "description": "Finite volumes >= 0, m^3, oldest first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "concs",
+          "description": "Finite concentrations, mg/L, one per volume.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out_volume",
+          "description": "Finite outflow volume >= 0, m^3, not above the sum of volumes.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EVENT_STEP",
+      "name": "EVENT_STEP",
+      "description": "Shorten a time step at a tank event.",
+      "parameters": [
+        {
+          "name": "dt",
+          "description": "Finite time step > 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "event",
+          "description": "Finite time to the event >= 0, s; ignored when has_event is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "has_event",
+          "description": "1 when an event exists, else 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "INP_PATTERN_READ",
+      "name": "INP_PATTERN_READ",
+      "description": "Read the multipliers of one pattern of input text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; the patterns section.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "id",
+          "description": "Pattern name.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "capacity",
+          "description": "Whole number of multipliers that the result can hold, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INP_PUMP_READ",
+      "name": "INP_PUMP_READ",
+      "description": "Read one pump of input text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; the pumps section.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "index",
+          "description": "Whole row number of the pump, from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INP_VALVE_READ",
+      "name": "INP_VALVE_READ",
+      "description": "Read one valve of input text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; the valves section.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "index",
+          "description": "Whole row number of the valve, from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INP_WRITE",
+      "name": "INP_WRITE",
+      "description": "Write the six core sections of input text again.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "REYNOLDS_U",
       "name": "REYNOLDS_U",
       "description": "Calculate the Reynolds number with uncertainty.",
