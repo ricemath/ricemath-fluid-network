@@ -30,6 +30,7 @@ fn read(path: &Path) -> Result<String, String> {
 fn lint_tables(text: &str) -> Result<&str, String> {
     text.find("[workspace.lints.rust]")
         .and_then(|start| text.get(start..))
+        .map(|tail| tail.split("\n[[").next().unwrap_or(tail))
         .ok_or_else(|| "no [workspace.lints.rust] table".to_owned())
 }
 
@@ -97,7 +98,10 @@ fn pyo3_manifest_settings() -> Outcome {
         .is_some_and(|v| {
             v.split('.').count() == 3 && v.split('.').all(|p| p.parse::<u32>().is_ok())
         });
-    if !pinned || !pyo3.contains("\"abi3-py311\"") || !pyo3.contains("\"extension-module\"") {
+    if !pinned
+        || !manifest.contains("abi3 = [\"pyo3/abi3-py311\"]")
+        || !pyo3.contains("\"extension-module\"")
+    {
         return Err(format!("pyo3 is not pinned with the features: {pyo3}"));
     }
     if lint_tables(&manifest)? != lint_tables(&root)? {
