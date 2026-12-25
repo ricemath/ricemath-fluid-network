@@ -11,6 +11,17 @@ package Ricemath_Fluid_Network.Inp with SPARK_Mode => Off is
    --  ft = 0.3048 m, US gal = 0.003785411784 m^3,
    --  imperial gal = 0.00454609 m^3; day = 86400 s. No errors.
    function Flow_Unit_Factor (Units : Flow_Units) return Real;
+   package Option_Results is new Results (Inp_Options);
+   subtype Option_Result is Option_Results.Result;
+   --  Reads junctions, reservoirs, tanks and pipes into Tables, in the file
+   --  units, and returns the options (GPM and H-W when missing). Each table
+   --  must have the length of Counts, else Invalid_Input tables. Pass 1
+   --  reads all sections but PIPES, pass 2 reads PIPES, so a pipe may name
+   --  a node of a later section. Ids are ranges of Text. Parse: bad number,
+   --  too few fields, bad status, unknown option value, unknown node. A
+   --  failed read can leave the tables partly written.
+   function Read
+     (Text : String; Tables : in out Inp_Tables) return Option_Result;
    --  Section readers of docs/expansion/x32-remaining-inp-sections-pumps.md.
    package Natural_Results is new Results (Natural);
    subtype Natural_Result is Natural_Results.Result;

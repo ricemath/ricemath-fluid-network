@@ -17,16 +17,8 @@ const C_ONLY: &str = "C accessor for error codes and the version string; the Ada
     the type Status_Kind, the function Text and the constant Version";
 
 /// Functions with no Ada subprogram, each with its reason.
-const NO_ADA_FORM: [(&str, &str); 13] = [
-    ("reynolds", SEPARATE_ROW),
-    ("darcy_friction_factor", SEPARATE_ROW),
-    ("churchill_friction_factor", SEPARATE_ROW),
-    ("colebrook_friction_factor", SEPARATE_ROW),
-    ("haaland_friction_factor", SEPARATE_ROW),
-    ("darcy_weisbach_loss", SEPARATE_ROW),
-    ("darcy_weisbach_loss_cw", SEPARATE_ROW),
+const NO_ADA_FORM: [(&str, &str); 5] = [
     ("pipe_loss", SEPARATE_ROW),
-    ("inp_read", SEPARATE_ROW),
     ("gga_solve", SEPARATE_ROW),
     ("error_kind", C_ONLY),
     ("error_kind_name", C_ONLY),
@@ -123,8 +115,16 @@ fn coverage_fails_on_removal() {
         ("inp_valve_read", "valve_read"),
         ("inp_convert_si", "convert_si"),
         ("inp_write", "write"),
+        ("inp_read", "read"),
         ("pump_gain", "pump_gain"),
         ("pump_flow_at_head", "pump_flow_at_head"),
+        ("reynolds", "reynolds"),
+        ("darcy_friction_factor", "darcy_friction_factor"),
+        ("churchill_friction_factor", "churchill_friction_factor"),
+        ("colebrook_friction_factor", "colebrook_friction_factor"),
+        ("haaland_friction_factor", "haaland_friction_factor"),
+        ("darcy_weisbach_loss", "darcy_weisbach_loss"),
+        ("darcy_weisbach_loss_cw", "darcy_weisbach_loss_cw"),
     ] {
         let (bases, mut names) = real_inputs();
         assert!(bases.contains(c_name), "{c_name} is not in the header");
