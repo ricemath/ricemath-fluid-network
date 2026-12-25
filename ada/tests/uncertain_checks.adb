@@ -434,19 +434,19 @@ is
    --  correlation changes the deviation, and a near-limit input is noted.
    procedure Part4;
    procedure Part4 is
-      Pp    : constant Triples.Result := Pmp.Pump_Curve_One_Point (0.05, 30.0);
-      Pu    : constant Triple_Result :=
+      Pp   : constant Triples.Result := Pmp.Pump_Curve_One_Point (0.05, 30.0);
+      Pu   : constant Output_Triple_Result :=
         Pump_Curve_One_Point ((0.05, 0.001), (30.0, 0.5));
-      Pc    : constant Triple_Result :=
+      Pc   : constant Output_Triple_Result :=
         Pump_Curve_One_Point
           ((0.05, 0.001), (30.0, 0.5), [[1.0, 1.0], [1.0, 1.0]]);
-      Pn    : constant Triple_Result :=
+      Pn   : constant Output_Triple_Result :=
         Pump_Curve_One_Point ((0.05, 0.03), (30.0, 0.5));
-      Pbad  : constant Triple_Result :=
+      Pbad : constant Output_Triple_Result :=
         Pump_Curve_One_Point ((0.05, -1.0), (30.0, 0.5));
-      Tp    : constant Scalar_Result :=
+      Tp   : constant Scalar_Result :=
         Qual.Tank_Cmix_Step (100.0, 2.0, 1.0, 0.5, 0.3, 60.0);
-      Tu    : constant Single_Result :=
+      Tu   : constant Single_Result :=
         Tank_Cmix_Step
           ((100.0, 1.0),
            (2.0, 0.1),
@@ -454,7 +454,7 @@ is
            (0.5, 0.01),
            (0.3, 0.01),
            (60.0, 1.0));
-      Tn    : constant Single_Result :=
+      Tn   : constant Single_Result :=
         Tank_Cmix_Step
           ((100.0, 1.0),
            (2.0, 0.1),
@@ -462,7 +462,7 @@ is
            (0.4, 0.01),
            (0.4, 0.01),
            (60.0, 1.0));
-      Tc    : constant Single_Result :=
+      Tc   : constant Single_Result :=
         Tank_Cmix_Step
           ((100.0, 1.0),
            (2.0, 0.1),
@@ -476,10 +476,10 @@ is
             [0.0, 0.0, 0.0, 1.0, -1.0, 0.0],
             [0.0, 0.0, 0.0, -1.0, 1.0, 0.0],
             [0.0, 0.0, 0.0, 0.0, 0.0, 1.0]]);
-      Step  : constant Real := 1.0E-3;
-      Up    : constant Scalar_Result :=
+      Step : constant Real := 1.0E-3;
+      Up   : constant Scalar_Result :=
         Qual.Tank_Cmix_Step (100.0, 2.0, 1.0, 0.5 + Step, 0.3, 60.0);
-      Down  : constant Scalar_Result :=
+      Down : constant Scalar_Result :=
         Qual.Tank_Cmix_Step (100.0, 2.0, 1.0, 0.5 - Step, 0.3, 60.0);
    begin
       Assert
@@ -509,7 +509,8 @@ is
                      (Up.Value - Down.Value) / (Two_Step (Step))),
          "tank value and inflow gradient");
       Assert
-        (Tn.Kind = Success and then Image (Tn.Value (0)) = "near_limit: input 4",
+        (Tn.Kind = Success
+         and then Image (Tn.Value (0)) = "near_limit: input 4",
          "tank inflow equals outflow");
       Assert
         (Tc.Kind = Success

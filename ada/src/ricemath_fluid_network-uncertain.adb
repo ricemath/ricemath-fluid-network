@@ -1004,10 +1004,10 @@ is
 
    function Pump_One
      (Flow, Head : Measured; Corr : Matrix; Linked : Boolean)
-      return Triple_Result;
+      return Output_Triple_Result;
    function Pump_One
      (Flow, Head : Measured; Corr : Matrix; Linked : Boolean)
-      return Triple_Result
+      return Output_Triple_Result
    is
       Base   : constant Triples.Result :=
         Pmp.Pump_Curve_One_Point (Flow.Value, Head.Value);
@@ -1023,14 +1023,17 @@ is
       end if;
       for K in 0 .. 2 loop
          declare
+            Item     : constant Real :=
+              (if Base.Kind = Errors.Success then Base.Value (K) else Zero);
             One_Base : constant Scalar_Result :=
-              (if Base.Kind = Errors.Success
-               then (Kind => Errors.Success, Value => Base.Value (K))
-               elsif Base.Kind = Errors.Invalid_Input
-               then (Kind => Errors.Invalid_Input, Error => Base.Error)
-               else
-                 (Kind  => Errors.No_Value,
-                  Error => (Errors.No_Value, Overflow_Reason'Access)));
+              (case Base.Kind is
+                 when Errors.Success       =>
+                   (Kind => Errors.Success, Value => Item),
+                 when Errors.Invalid_Input =>
+                   (Kind => Errors.Invalid_Input, Error => Base.Error),
+                 when others               =>
+                   (Kind  => Errors.No_Value,
+                    Error => (Errors.No_Value, Overflow_Reason'Access)));
             Single   : constant Single_Result :=
               Single_Out
                 (One_Base,
@@ -1041,8 +1044,12 @@ is
                  Corr,
                  Linked);
          begin
-            if Single.Kind /= Errors.Success then
-               return (Kind => Single.Kind, Error => Single.Error);
+            if Single.Kind = Errors.Invalid_Input then
+               return (Kind => Errors.Invalid_Input, Error => Single.Error);
+            elsif Single.Kind /= Errors.Success then
+               return
+                 (Kind  => Errors.No_Value,
+                  Error => (Errors.No_Value, Overflow_Reason'Access));
             end if;
             Result (K) := Single.Value (0);
          end;
@@ -1050,11 +1057,12 @@ is
       return (Kind => Errors.Success, Value => Result);
    end Pump_One;
 
-   function Pump_Curve_One_Point (Flow, Head : Measured) return Triple_Result
+   function Pump_Curve_One_Point
+     (Flow, Head : Measured) return Output_Triple_Result
    is (Pump_One (Flow, Head, [[Zero]], False));
 
    function Pump_Curve_One_Point
-     (Flow, Head : Measured; Corr : Matrix) return Triple_Result
+     (Flow, Head : Measured; Corr : Matrix) return Output_Triple_Result
    is (Pump_One (Flow, Head, Corr, True));
 
    --  Gradient of the outflow concentration: with b = inflow dt / v,
