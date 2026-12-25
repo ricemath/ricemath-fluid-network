@@ -35,6 +35,7 @@ sub loader {
         record_class( "Options$type", $type => 'tolerance', size_t => 'max_iterations' ); record_class( "Law$type", sint32 => 'kind', $type => 'viscosity' );
         record_class( "EpsModel$type", ( map { ( opaque => $_, size_t => "${_}_len" ) } qw(junctions reservoirs tanks pipes) ), sint32 => 'law_kind', $type => 'law_viscosity',
             opaque => 'pattern', size_t => 'pattern_len', $type => 'pattern_step', $type => 'hydraulic_step', size_t => 'steps' );
+        record_class( "EpsCurves$type", opaque => 'counts', size_t => 'counts_len', opaque => 'values', size_t => 'values_len' );
         record_class( "EpsBuffers$type", opaque => 'work', size_t => 'work_len', opaque => 'scratch', size_t => 'scratch_len' );
         record_class( "EpsResults$type", map { ( opaque => $_, size_t => "${_}_len" ) } qw(heads flows levels) );
         record_class( "Stats$type", size_t => 'iterations', $type => 'change', ( $type eq 'float' && $ffi->sizeof('size_t') == 8 ? ( uint32 => '_pad' ) : () ) );
@@ -112,7 +113,12 @@ sub eps_call {
     }
     my $pattern = $m->{pattern} // []; my $bytes = pack $pack, @{$pattern}; my $steps = $m->{steps} // 0;
     @f{qw(law_kind law_viscosity pattern pattern_len pattern_step hydraulic_step steps)} = ( $m->{law}{kind}, $m->{law}{viscosity}, buffer( $bytes, $keep ), scalar @{$pattern}, $m->{pattern_step}, $m->{hydraulic_step}, $steps );
-    my $scratch = "\0" x ( ( 256 + 8 * ( $steps + 1 ) ) * $count ); my %b = ( scratch => buffer( $scratch, $keep ), scratch_len => length $scratch );
+    my $curves = $v->{curves}; my $extra = 0;
+    if ( defined $curves ) {
+        my @counts = map { scalar @{$_} } @{$curves}; my @flat = map { @{$_} } map { @{$_} } @{$curves}; $extra = 32 * ( 1 + @counts ) + 16 * ( @flat / 2 );
+        $curves = record_class("EpsCurves$type")->new( counts => buffer( pack( 'Q*', @counts ), $keep ), counts_len => scalar @counts, values => buffer( pack( $pack, @flat ), $keep ), values_len => scalar @flat );
+    }
+    my $scratch = "\0" x ( ( 256 + 8 * ( $steps + 1 ) ) * $count + $extra ); my %b = ( scratch => buffer( $scratch, $keep ), scratch_len => length $scratch );
     my %r; my @parts = ( [ \%b, $v->{buffers}, 'work' ], [ \%r, $v->{results}, qw(heads flows levels) ] );
     for my $part (@parts) {
         my ( $target, $source, @fields ) = @{$part};
@@ -120,13 +126,13 @@ sub eps_call {
             my $array = $source->{$field}; my $data = pack $pack, @{$array}; $target->{$field} = buffer( $data, $keep ); $target->{"${field}_len"} = scalar @{$array}; push @{$updates}, [ $array, $keep->[-1] ];
         }
     }
-    push @{$types}, map { 'record(' . record_class("$_$type") . ')' } qw(EpsModel Options EpsBuffers EpsResults);
-    push @{$call}, record_class("EpsModel$type")->new(%f), record_class("Options$type")->new( %{ $v->{options} } ), record_class("EpsBuffers$type")->new(%b), record_class("EpsResults$type")->new(%r);
+    push @{$types}, map { 'record(' . record_class("$_$type") . ')' } 'EpsModel', ( defined $curves ? 'EpsCurves' : () ), qw(Options EpsBuffers EpsResults);
+    push @{$call}, record_class("EpsModel$type")->new(%f), ( defined $curves ? $curves : () ), record_class("Options$type")->new( %{ $v->{options} } ), record_class("EpsBuffers$type")->new(%b), record_class("EpsResults$type")->new(%r);
     return;
 }
 sub complex_call {
     my ( $context, @values ) = @_; my ( $args, $mode, $type, $pack, $types, $call, $keep, $updates ) = @{$context}; my ( $out, $exception ); my %v; @v{ split /[ ]/msx, $args } = @values;
-        if ( $mode eq 'eps' ) { eps_call( [ $type, $pack, $types, $call, $keep, $updates ], \%v ); return ( undef, undef ); }
+        if ( $mode eq 'eps' || $mode eq 'epscurve' ) { eps_call( [ $type, $pack, $types, $call, $keep, $updates ], \%v ); return ( undef, undef ); }
         if ( exists $v{text} ) {
             my $bytes = encode( 'UTF-8', $v{text} ); push @{$types}, 'opaque', 'size_t'; push @{$call}, buffer( $bytes, $keep ), length($bytes);
             if ( $mode eq 'read' ) {
