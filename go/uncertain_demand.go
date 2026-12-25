@@ -144,15 +144,7 @@ func demandCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T], er
 	mid := func(at float64) ([2]float64, [2][]float64) { return demandMid(req, g, pmin, pre, at) }
 	_, midG := mid(math.Min(math.Max(p, pmin), pre))
 	regions := demandRegions(p, pmin, pre, nearMin, nearMax)
-	pick := func(k int) [2][]float64 {
-		switch k {
-		case 0:
-			return low
-		case 1:
-			return midG
-		}
-		return highG
-	}
+	pick := demandPick(low, midG, highG)
 	step, seam := demandSteps(nearMin, nearMax, high, mid, pmin, pre)
 	var out [2]Propagated[T]
 	for k := range out {
@@ -216,4 +208,17 @@ func demandRegions(p, pmin, pre float64, nearMin, nearMax bool) []int {
 		}
 	}
 	return regions
+}
+
+// demandPick gives the gradients of the region k.
+func demandPick(low, mid, high [2][]float64) func(int) [2][]float64 {
+	return func(k int) [2][]float64 {
+		switch k {
+		case 0:
+			return low
+		case 1:
+			return mid
+		}
+		return high
+	}
 }
