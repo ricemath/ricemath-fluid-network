@@ -112,6 +112,8 @@ Each C name is `rm_fluidnetwork_` plus the name of the Rust function. The `_f32`
 | [`rm_fluidnetwork_curve_tank_step`](#curve_tank_step) | Gives the level of a tank with a volume curve after one time step. |
 | [`rm_fluidnetwork_pattern_factor`](#pattern_factor) | Tells you the demand multiplier for a time, from a pattern that repeats. |
 | [`rm_fluidnetwork_gga_solve`](#gga_solve) | Finds the head at each junction and the flow in each pipe of a network, for one moment in time. |
+| [`rm_fluidnetwork_eps_run_curve_euler`](#eps_run_curve_euler) | Runs a network through time with tank volume curves and the Euler level step. |
+| [`rm_fluidnetwork_eps_run_curve_trap`](#eps_run_curve_trap) | Runs a network through time with tank volume curves and the trapezoidal level step. |
 | [`rm_fluidnetwork_eps_run`](#eps_run) | Runs a network through time and gives the heads, flows and tank levels at each step. |
 | [`rm_fluidnetwork_inp_counts`](#inp_counts) | Counts the nodes and pipes in the text of a network file. |
 | [`rm_fluidnetwork_inp_read`](#inp_read) | Reads a network from the text of a network file into your buffers. |
@@ -965,6 +967,26 @@ code 0 factor 1
 - **Errors:** the return value is not `RM_FLUIDNETWORK_OK`. Cause: A tank, the network, the pattern, a step, `steps`, the options or a buffer length is not valid. It also fails when the solve of a step fails, or when a time, demand, tank head or inflow is not finite. After an error the arrays hold partial values. Correct the input at the position that `detail` names. A NULL pointer gives `RM_FLUIDNETWORK_NULL_POINTER`.
 - **Example:** none yet. This function needs lists that the caller builds.
 - **Method:** For each step it sets the demands from the pattern, solves the network with `gga_solve`, and moves each tank with the rule of `tank_step`.
+
+### `eps_run_curve_euler`
+
+- **In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume, and the level moves with the explicit Euler step.
+
+- **Call:** `int32_t rm_fluidnetwork_eps_run_curve_euler(RmEpsModel model, RmEpsCurves curves, RmOptions options, RmEpsBuffers buffers, RmEpsResults results, RmFluidnetworkErrorDetail *detail);` The twin `rm_fluidnetwork_eps_run_curve_euler_f32` has the same arguments with `float` in place of `double`.
+- **Inputs:** As for `eps_run`, and `curves`. `curves.counts` has one value for each tank: the number of points of its curve, or 0 for a round tank. `curves.values` holds the points of all tanks in tank order, as `level, volume` pairs, so its length is twice the sum of the counts. A curve has at least 2 points, in m and m^3, not negative and strictly increasing, and it covers the level limits of its tank. The scratch bytes also hold the copy of the curves, so make them larger than for `eps_run`. The work buffer needs `work_len` values plus one value for each junction and each pipe for the trapezoidal step.
+- **Result:** The heads, flows and tank levels for every step, in your arrays. The function returns the status code. The arrays change only on success.
+- **Errors:** the return value is not `RM_FLUIDNETWORK_OK`. Cause: `curves` is not valid (the counts do not match the tanks or the values, or a curve does not cover the level limits), or an error of `eps_run`. A NULL pointer gives `RM_FLUIDNETWORK_NULL_POINTER`.
+- **Method:** The Euler or Heun level step on the extended period run. These functions take plain numbers only; there is no uncertain form.
+
+### `eps_run_curve_trap`
+
+- **In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume, and the level moves with the trapezoidal (Heun) step, which solves the network twice in each step.
+
+- **Call:** `int32_t rm_fluidnetwork_eps_run_curve_trap(RmEpsModel model, RmEpsCurves curves, RmOptions options, RmEpsBuffers buffers, RmEpsResults results, RmFluidnetworkErrorDetail *detail);` The twin `rm_fluidnetwork_eps_run_curve_trap_f32` has the same arguments with `float` in place of `double`.
+- **Inputs:** As for `eps_run`, and `curves`. `curves.counts` has one value for each tank: the number of points of its curve, or 0 for a round tank. `curves.values` holds the points of all tanks in tank order, as `level, volume` pairs, so its length is twice the sum of the counts. A curve has at least 2 points, in m and m^3, not negative and strictly increasing, and it covers the level limits of its tank. The scratch bytes also hold the copy of the curves, so make them larger than for `eps_run`. The work buffer needs `work_len` values plus one value for each junction and each pipe for the trapezoidal step.
+- **Result:** The heads, flows and tank levels for every step, in your arrays. The function returns the status code. The arrays change only on success.
+- **Errors:** the return value is not `RM_FLUIDNETWORK_OK`. Cause: `curves` is not valid (the counts do not match the tanks or the values, or a curve does not cover the level limits), or an error of `eps_run`. A NULL pointer gives `RM_FLUIDNETWORK_NULL_POINTER`.
+- **Method:** The Euler or Heun level step on the extended period run. These functions take plain numbers only; there is no uncertain form.
 
 ### `inp_counts`
 

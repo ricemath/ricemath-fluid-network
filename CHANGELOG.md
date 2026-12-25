@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **C and Python:** new `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves), with `_f32` twins. The other languages do not have them yet.
 - **Ada:** the generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload with `Measured` inputs (and an optional correlation matrix) for each function with a C uncertainty form that has a plain Ada form. `tests/ada_uncertain_coverage.rs`, run by `tools/gate.sh`, fails when a function with a `_u` or `_propagate` form has no overload and no reason. Seven functions have no Ada form because the plain Ada function is missing (see `docs/ada.md`). Plain calls do not change.
 - **Python:** the release workflow builds a source package (it installs with no built C library) and wheels for free-threaded Python 3.14t; both are build artifacts named `extra-...` and are not on PyPI yet.
 - **Excel XLL:** new `_U` worksheet functions `BULK_DECAY_U`, `PIPE_TRAVEL_TIME_U`, `PIPE_STEP_OUTLET_LAG_U`, `WALL_RATE_FIRST_ORDER_U` and `TANK_CMIX_STEP_U`, `PUMP_GAIN_U` and `PUMP_FLOW_AT_HEAD_U`. The gate has a coverage test (`tests/xll_coverage.rs`) that reads the C header and fails when a function with an uncertainty form has no `_U` function in the XLL.
