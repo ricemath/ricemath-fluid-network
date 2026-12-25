@@ -9,7 +9,11 @@ header_functions <- function(root) {
 # Names the package does not export, each with its reason.
 NOT_EXPORTED <- c(
   error_kind = "reads an error code; the package gives the kind in the ricemath_error condition",
-  error_kind_name = "reads an error code; the package gives the kind in the ricemath_error condition"
+  error_kind_name = "reads an error code; the package gives the kind in the ricemath_error condition",
+  controls_apply_pressure = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
+  controls_apply_rules = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
+  controls_apply_time = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
+  sparse_pcg_solve = "OPEN: takes a callback-free sparse matrix in caller buffers; the R form is still to be designed"
 )
 missing_functions <- function(names, exported, allowed = names(NOT_EXPORTED)) {
   setdiff(names, c(exported, allowed))
