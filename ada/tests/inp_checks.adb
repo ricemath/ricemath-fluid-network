@@ -76,6 +76,72 @@ is
                  when others => raise Program_Error));
       end;
    end Evaluate;
+   function Pick
+     (Tables : Inp_Tables; Options : Inp_Options; Kind, I : Natural)
+      return Real;
+   function Pick
+     (Tables : Inp_Tables; Options : Inp_Options; Kind, I : Natural)
+      return Real
+   is
+      J : Junction renames Tables.Junctions (I);
+      T : Tank renames Tables.Tanks (I);
+      P : Pipe renames Tables.Pipes (I);
+   begin
+      return
+        (case Kind is
+           when 0      => J.Elevation,
+           when 1      => J.Demand,
+           when 2      => Tables.Reservoirs (I).Head,
+           when 3      => T.Elevation,
+           when 4      => T.Init_Level,
+           when 5      => T.Min_Level,
+           when 6      => T.Max_Level,
+           when 7      => T.Diameter,
+           when 8      => Real (P.Start),
+           when 9      => Real (P.End_Node),
+           when 10     => P.Length,
+           when 11     => P.Diameter,
+           when 12     => P.Roughness,
+           when 13     => P.Minor_Loss,
+           when 14     => (if P.Open then 1.0 else 0.0),
+           when 15     => Real (Flow_Units'Pos (Options.Units)),
+           when others => Real (Headloss_Formula'Pos (Options.Headloss)));
+   end Pick;
+   function Evaluate_Read (Row : Fixture_Row) return Scalar_Result;
+   function Evaluate_Read (Row : Fixture_Row) return Scalar_Result is
+      A     : constant Fields.Vector := Split (Row.Data (2), ',');
+      Text  : constant String := Source (Natural (Number (A (1), Row.Line).Value));
+      Kind  : constant Natural := Natural (Number (A (2), Row.Line).Value);
+      Index : constant Natural := Natural (Number (A (3), Row.Line).Value);
+      C     : constant Input.Count_Result := Input.Counts (Text);
+   begin
+      if C.Kind /= Success then
+         return (Parse, C.Error);
+      end if;
+      declare
+         JI : aliased Id_Array (0 .. C.Value.Junctions - 1);
+         RI : aliased Id_Array (0 .. C.Value.Reservoirs - 1);
+         TI : aliased Id_Array (0 .. C.Value.Tanks - 1);
+         PI : aliased Id_Array (0 .. C.Value.Pipes - 1);
+         J  : aliased Junction_Array (0 .. C.Value.Junctions - 1) :=
+           [others => (0.0, 0.0)];
+         R  : aliased Fixed_Head_Array (0 .. C.Value.Reservoirs - 1) :=
+           [others => (Head => 0.0)];
+         T  : aliased Tank_Array (0 .. C.Value.Tanks - 1) :=
+           [others => (0.0, 0.0, 0.0, 0.0, 0.0)];
+         P  : aliased Pipe_Array (0 .. C.Value.Pipes - 1) :=
+           [others => (0, 0, 0.0, 0.0, 0.0, 0.0, True)];
+         Tables : Inp_Tables :=
+           (JI'Access, RI'Access, TI'Access, PI'Access, J'Access, R'Access,
+            T'Access, P'Access);
+         Item   : constant Input.Option_Result := Input.Read (Text, Tables);
+      begin
+         if Item.Kind /= Success then
+            return (Parse, Item.Error);
+         end if;
+         return (Success, Pick (Tables, Item.Value, Kind, Index));
+      end;
+   end Evaluate_Read;
    procedure Syntax_Checks;
    procedure Syntax_Checks is
       LF   : constant String := [ASCII.LF];
@@ -200,6 +266,45 @@ is
             "diameter factor");
       end loop;
    end Section_Checks;
+   procedure Read_Checks;
+   procedure Read_Checks is
+      Text  : constant String := "[JUNCTIONS]" & ASCII.LF & "j 1" & ASCII.LF;
+      JI    : aliased Id_Array (0 .. 0);
+      RI    : aliased Id_Array (1 .. 0);
+      TI    : aliased Id_Array (1 .. 0);
+      PI    : aliased Id_Array (1 .. 0);
+      J     : aliased Junction_Array (0 .. 0) := [others => (0.0, 0.0)];
+      R     : aliased Fixed_Head_Array (1 .. 0);
+      T     : aliased Tank_Array (1 .. 0);
+      P     : aliased Pipe_Array (1 .. 0);
+      Short : aliased Id_Array (1 .. 0);
+      Good  : Inp_Tables :=
+        (JI'Access, RI'Access, TI'Access, PI'Access, J'Access, R'Access,
+         T'Access, P'Access);
+      Wrong : Inp_Tables :=
+        (Short'Access, RI'Access, TI'Access, PI'Access, J'Access, R'Access,
+         T'Access, P'Access);
+   begin
+      --  Given a valid file, when read, then the options are the defaults.
+      declare
+         Item : constant Input.Option_Result := Input.Read (Text, Good);
+      begin
+         Assert
+           (Item.Kind = Success
+            and then Item.Value = (GPM, Hazen_Williams)
+            and then J (0).Elevation = 1.0,
+            "read defaults");
+      end;
+      --  Given a table with the wrong length, when read, then it is refused.
+      declare
+         Item : constant Input.Option_Result := Input.Read (Text, Wrong);
+      begin
+         Assert
+           (Item.Kind = Invalid_Input
+            and then Item.Error.Name.all = "tables",
+            "read length");
+      end;
+   end Read_Checks;
    procedure Run is
    begin
       --  Given generated rows, when replayed, then bounds and errors match.
@@ -208,7 +313,10 @@ is
       Assert
         (Replay (Table, "flow_unit_factor", Evaluate'Access) = 11,
          "unit rows");
+      Assert
+        (Replay (Table, "inp_read", Evaluate_Read'Access) = 60, "read rows");
       Syntax_Checks;
       Section_Checks;
+      Read_Checks;
    end Run;
 end Inp_Checks;
