@@ -1,5 +1,6 @@
 with Ricemath_Fluid_Network.Demand;
 with Ricemath_Fluid_Network.Headloss;
+with Ricemath_Fluid_Network.Law_Variants;
 with Ricemath_Fluid_Network.Manning;
 with Ricemath_Fluid_Network.Minor;
 with Ricemath_Fluid_Network.Quality;
@@ -12,6 +13,7 @@ is
    package Plain is new Ricemath_Fluid_Network.Minor;
    package Dem is new Ricemath_Fluid_Network.Demand;
    package Hw is new Ricemath_Fluid_Network.Headloss;
+   package Lawv is new Ricemath_Fluid_Network.Law_Variants;
    package Man is new Ricemath_Fluid_Network.Manning;
    package Qual is new Ricemath_Fluid_Network.Quality;
    use Ricemath_Fluid_Network_Texts;
@@ -881,4 +883,121 @@ is
           Manning_Exps,
           Corr,
           True));
+
+   Rhw_Exps : constant Real_Array (0 .. 3) :=
+     [Real (1.852), One, -Real (4.87), -Real (1.852)];
+
+   function Hazen_Williams_Loss_Rhw
+     (Q, Length, Diameter, C : Measured) return Output_Result
+   is (Power_Pair
+         (Lawv.Hazen_Williams_Loss_Rhw
+            (Q.Value, Length.Value, Diameter.Value, C.Value),
+          [Q.Value, Length.Value, Diameter.Value, C.Value],
+          [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, C.Std_Dev],
+          Rhw_Exps,
+          [[Zero]],
+          False));
+
+   function Hazen_Williams_Loss_Rhw
+     (Q, Length, Diameter, C : Measured; Corr : Matrix) return Output_Result
+   is (Power_Pair
+         (Lawv.Hazen_Williams_Loss_Rhw
+            (Q.Value, Length.Value, Diameter.Value, C.Value),
+          [Q.Value, Length.Value, Diameter.Value, C.Value],
+          [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, C.Std_Dev],
+          Rhw_Exps,
+          Corr,
+          True));
+
+   function Lag
+     (Co, Cn, K, Tt, T : Measured; Corr : Matrix; Linked : Boolean)
+      return Single_Result;
+   function Lag
+     (Co, Cn, K, Tt, T : Measured; Corr : Matrix; Linked : Boolean)
+      return Single_Result
+   is
+      Base  : constant Scalar_Result :=
+        Qual.Pipe_Step_Outlet_Lag
+          (Co.Value, Cn.Value, K.Value, Tt.Value, T.Value);
+      Sigma : constant Real_Array :=
+        [Co.Std_Dev, Cn.Std_Dev, K.Std_Dev, Tt.Std_Dev, T.Std_Dev];
+      Vals  : constant Real_Array :=
+        [Co.Value, Cn.Value, K.Value, Tt.Value, T.Value];
+      Out_1 : Output;
+      Ok    : Boolean;
+   begin
+      for I in Sigma'Range loop
+         if not (Is_Finite (Sigma (I)) and then Sigma (I) >= Zero) then
+            return (Kind => Errors.Invalid_Input, Error => Std_Error);
+         end if;
+      end loop;
+      if Base.Kind = Errors.Invalid_Input then
+         return (Kind => Errors.Invalid_Input, Error => Base.Error);
+      elsif Base.Kind /= Errors.Success then
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+      end if;
+      declare
+         function Ex (A : Real) return Real
+         is (Exp (-(K.Value * A)));
+         Left   : constant Real_Array (0 .. 4) :=
+           [Ex (T.Value),
+            Zero,
+            -(T.Value * Co.Value * Ex (T.Value)),
+            Zero,
+            -(K.Value * Co.Value * Ex (T.Value))];
+         Right  : constant Real_Array (0 .. 4) :=
+           [Zero,
+            Ex (Tt.Value),
+            -(Tt.Value * Cn.Value * Ex (Tt.Value)),
+            -(K.Value * Cn.Value * Ex (Tt.Value)),
+            Zero];
+         Rho    : constant Real :=
+           (if Linked then Corr (Corr'First (1) + 3, Corr'First (2) + 4)
+            else Zero);
+         Var_D  : constant Real :=
+           Sigma (3) * Sigma (3)
+           + Sigma (4) * Sigma (4)
+           - Two * Sigma (3) * Sigma (4) * Rho;
+         Sd_D   : constant Real := Sqrt (if Var_D > Zero then Var_D else Zero);
+         D      : constant Real := T.Value - Tt.Value;
+         Near   : constant Boolean := Sd_D > Zero and then abs D <= Two * Sd_D;
+         Early  : constant Boolean := T.Value < Tt.Value;
+      begin
+         Combine
+           (Base.Value,
+            Sigma,
+            (if Early then Left else Right),
+            (if Early then Right else Left),
+            Near,
+            abs (Cn.Value - Co.Value) * Ex (Tt.Value),
+            5,
+            Corr,
+            Linked,
+            First_Near (Vals, Sigma, "11011"),
+            Out_1,
+            Ok);
+      end;
+      if not Ok then
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+      end if;
+      return (Kind => Errors.Success, Value => [0 => Out_1]);
+   exception
+      when Constraint_Error =>
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+   end Lag;
+
+   function Pipe_Step_Outlet_Lag
+     (C_Old, C_New, K, Travel_Time, Time : Measured) return Single_Result
+   is (Lag (C_Old, C_New, K, Travel_Time, Time, [[Zero]], False));
+
+   function Pipe_Step_Outlet_Lag
+     (C_Old, C_New, K, Travel_Time, Time : Measured; Corr : Matrix)
+      return Single_Result
+   is (Lag (C_Old, C_New, K, Travel_Time, Time, Corr, True));
 end Ricemath_Fluid_Network.Uncertain;

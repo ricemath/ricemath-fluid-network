@@ -83,4 +83,15 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
    function Pipe_Travel_Time
      (Length, Diameter, Flow : Measured; Corr : Matrix) return Single_Result;
    --  One output each. Every input has the limit 0.
+   function Hazen_Williams_Loss_Rhw
+     (Q, Length, Diameter, C : Measured) return Output_Result;
+   function Hazen_Williams_Loss_Rhw
+     (Q, Length, Diameter, C : Measured; Corr : Matrix) return Output_Result;
+   --  The rounded form: [h, dh/dq], same seam rule as Hazen_Williams_Loss.
+   function Pipe_Step_Outlet_Lag
+     (C_Old, C_New, K, Travel_Time, Time : Measured) return Single_Result;
+   function Pipe_Step_Outlet_Lag
+     (C_Old, C_New, K, Travel_Time, Time : Measured; Corr : Matrix)
+      return Single_Result;
+   --  Near Time = Travel_Time the two sides are combined (seam: input 5).
 end Ricemath_Fluid_Network.Uncertain;
