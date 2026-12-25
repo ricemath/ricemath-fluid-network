@@ -208,8 +208,8 @@ static int replay(HMODULE dll, const char *path) {
 #include "plain_more.h"
 /* One step of the network of tests/eps_curve.rs through a curve run; returns the new level, or -1 for an error cell. */
 static double curve_step(HMODULE dll, const char *name, double level, double dt, int good) {
-    double model[64]; size_t m = 0;
-    const double head[] = {1, 0, 0, 1, 60, 1, 40, level, 0, 6, 3, 2, 1, 0, 400, 0.3, 120, 0, 1, 0, 2, 400, 0.3, 120, 0, 1, 0, 0, 1, dt, dt, 1};
+    double model[80]; size_t m = 0;
+    const double head[] = {1, 0, 0, 1, 60, 1, 40, level, 0, 6, 3, 2, 1, 0, 400, 0.3, 120, 0, 1, 0, 2, 400, 0.3, 120, 0, 1, 0, 1e-6, 1, 1, dt, dt, 1};
     for (size_t i = 0; i < sizeof head/sizeof head[0]; ++i) { model[m++] = head[i]; }
     const double full[] = {4, 0, 0, 2, 10, 3, 30, 6, 45}; const double shorter[] = {2, 0, 0, 5, 9};
     const double *tail = good ? full : shorter; size_t tail_n = good ? sizeof full/sizeof full[0] : sizeof shorter/sizeof shorter[0];
@@ -303,6 +303,6 @@ int main(int argc, char **argv) {
     u_edges(dll); u_new(dll); check(argc >= 5); if (argc >= 5) { check(u_table(dll,argv[4]) == 0); }
     check(argc >= 6); if (argc >= 6) { curve_runs(dll,argv[5]); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 75 registrations and 53 UDFs and 22 _U UDFs, %d failures\n", failures);
+    (void)printf("XLL: 77 registrations and 55 UDFs and 22 _U UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
 }
