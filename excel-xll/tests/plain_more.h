@@ -11,6 +11,7 @@ typedef XLOPER12 *(WINAPI *FnQ)(XLOPER12 *);
 typedef XLOPER12 *(WINAPI *FnCT)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double);
 typedef XLOPER12 *(WINAPI *FnCP)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *FnCR)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
+#define PM_CHECK(x) do { int pm_ok = (x) ? 1 : 0; if (!pm_ok) { (void)fprintf(stderr, "plain_more line %d\n", __LINE__); } check(pm_ok); } while (0)
 #define PM_LOAD(type, dll, name) pm_load_##type(dll, name)
 #define PM_LOADER(type) static type pm_load_##type(HMODULE dll, const char *name) { type f = NULL; load(dll, name, (void *)&f, sizeof f); return f; }
 PM_LOADER(FnDDD) PM_LOADER(FnD) PM_LOADER(FnQQ) PM_LOADER(FnQQD) PM_LOADER(FnQD) PM_LOADER(FnQ) PM_LOADER(FnCT) PM_LOADER(FnCP) PM_LOADER(FnCR)
@@ -25,10 +26,10 @@ static XLOPER12 pm_text(const char *s, XCHAR *buf) {
 }
 static void pm_same(const XLOPER12 *v, const double *expected, size_t n) {
     if (n == 1 && v != NULL && v->xltype == xltypeNum) {
-        uint64_t x = 0; uint64_t y = 0; memcpy(&x, &v->val.num, 8); memcpy(&y, expected, 8); check(x == y);
+        uint64_t x = 0; uint64_t y = 0; memcpy(&x, &v->val.num, 8); memcpy(&y, expected, 8); PM_CHECK(x == y);
     } else { bits(v, expected, n); }
 }
-static void pm_fails(const XLOPER12 *v) { check(v != NULL && v->xltype == xltypeErr); }
+static void pm_fails(const XLOPER12 *v) { PM_CHECK(v != NULL && v->xltype == xltypeErr); }
 static void pm_quality(HMODULE dll) {
     FnDDD step = PM_LOAD(FnDDD, dll, "xll_event_step"); FnQQ mix = PM_LOAD(FnQQ, dll, "xll_node_mix"); FnQQD fifo = PM_LOAD(FnQQD, dll, "xll_tank_fifo_outflow"); FnQQD lifo = PM_LOAD(FnQQD, dll, "xll_tank_lifo_outflow");
     FnD length = PM_LOAD(FnD, dll, "xll_inp_length_factor"); FnD diameter = PM_LOAD(FnD, dll, "xll_inp_diameter_factor");
@@ -36,15 +37,15 @@ static void pm_quality(HMODULE dll) {
     double v = 0; double flows[] = {1, 2, 3}; double concs[] = {10, 20, 30}; double volumes[] = {5, 5, 4}; double short_list[] = {10, 20};
     XLOPER12 c1[3]; XLOPER12 c2[3]; XLOPER12 c3[3]; XLOPER12 c4[2];
     XLOPER12 f = pm_range(flows, 3, c1); XLOPER12 c = pm_range(concs, 3, c2); XLOPER12 vol = pm_range(volumes, 3, c3); XLOPER12 shorter = pm_range(short_list, 2, c4);
-    check(rm_fluidnetwork_event_step(10, 4, 1, &v, NULL) == 0); pm_same(step(10.0, 4.0, 1.0), &v, 1);
-    check(rm_fluidnetwork_event_step(10, 4, 0, &v, NULL) == 0); pm_same(step(10.0, 4.0, 0.0), &v, 1);
+    PM_CHECK(rm_fluidnetwork_event_step(10, 4, 1, &v, NULL) == 0); pm_same(step(10.0, 4.0, 1.0), &v, 1);
+    PM_CHECK(rm_fluidnetwork_event_step(10, 4, 0, &v, NULL) == 0); pm_same(step(10.0, 4.0, 0.0), &v, 1);
     pm_fails(step(10.0, 4.0, 2.0)); pm_fails(step(-1.0, 4.0, 1.0));
-    check(rm_fluidnetwork_node_mix(flows, concs, 3, &v, NULL) == 0); pm_same(mix(&f, &c), &v, 1); pm_fails(mix(&f, &shorter));
-    check(rm_fluidnetwork_tank_fifo_outflow(volumes, concs, 3, 7, &v, NULL) == 0); pm_same(fifo(&vol, &c, 7.0), &v, 1); pm_fails(fifo(&vol, &shorter, 7.0)); pm_fails(fifo(&vol, &c, -1.0));
-    check(rm_fluidnetwork_tank_lifo_outflow(volumes, concs, 3, 7, &v, NULL) == 0); pm_same(lifo(&vol, &c, 7.0), &v, 1); pm_fails(lifo(&vol, &shorter, 7.0)); pm_fails(lifo(&vol, &c, -1.0));
+    PM_CHECK(rm_fluidnetwork_node_mix(flows, concs, 3, &v, NULL) == 0); pm_same(mix(&f, &c), &v, 1); pm_fails(mix(&f, &shorter));
+    PM_CHECK(rm_fluidnetwork_tank_fifo_outflow(volumes, concs, 3, 7, &v, NULL) == 0); pm_same(fifo(&vol, &c, 7.0), &v, 1); pm_fails(fifo(&vol, &shorter, 7.0)); pm_fails(fifo(&vol, &c, -1.0));
+    PM_CHECK(rm_fluidnetwork_tank_lifo_outflow(volumes, concs, 3, 7, &v, NULL) == 0); pm_same(lifo(&vol, &c, 7.0), &v, 1); pm_fails(lifo(&vol, &shorter, 7.0)); pm_fails(lifo(&vol, &c, -1.0));
     for (int u = 0; u < 10; ++u) {
-        check(rm_fluidnetwork_inp_length_factor(u, &v, NULL) == 0); pm_same(length((double)u), &v, 1);
-        check(rm_fluidnetwork_inp_diameter_factor(u, &v, NULL) == 0); pm_same(diameter((double)u), &v, 1);
+        PM_CHECK(rm_fluidnetwork_inp_length_factor(u, &v, NULL) == 0); pm_same(length((double)u), &v, 1);
+        PM_CHECK(rm_fluidnetwork_inp_diameter_factor(u, &v, NULL) == 0); pm_same(diameter((double)u), &v, 1);
     }
     pm_fails(length(10.0)); pm_fails(diameter(-1.0));
 }
@@ -53,17 +54,17 @@ static void pm_read(HMODULE dll) {
     FnQ times = PM_LOAD(FnQ, dll, "xll_inp_times_read"); FnQQ pattern = PM_LOAD(FnQQ, dll, "xll_inp_pattern_read"); FnQD pump = PM_LOAD(FnQD, dll, "xll_inp_pump_read"); FnQD valve = PM_LOAD(FnQD, dll, "xll_inp_valve_read");
     if (times == NULL || pattern == NULL || pump == NULL || valve == NULL) { return; }
     const uint8_t *text = (const uint8_t *)pm_inp; size_t len = strlen(pm_inp);
-    XCHAR *wide = malloc((len + 1) * sizeof *wide); XCHAR id_buf[8]; XCHAR bad_buf[8]; if (wide == NULL || len > 254) { check(len <= 254 && wide != NULL); free(wide); return; }
+    XCHAR *wide = malloc((len + 1) * sizeof *wide); XCHAR id_buf[8]; XCHAR bad_buf[8]; if (wide == NULL || len > 254) { PM_CHECK(len <= 254 && wide != NULL); free(wide); return; }
     XLOPER12 t = pm_text(pm_inp, wide); XLOPER12 id = pm_text("P1", id_buf); XLOPER12 missing = pm_text("ZZ", bad_buf);
-    RmInpTimes rt = {0}; check(rm_fluidnetwork_inp_times_read(text, len, &rt, NULL) == 0);
+    RmInpTimes rt = {0}; PM_CHECK(rm_fluidnetwork_inp_times_read(text, len, &rt, NULL) == 0);
     double times_expected[] = {rt.duration, rt.hydraulic_step, rt.pattern_step}; pm_same(times(&t), times_expected, 3);
-    double mult[16]; size_t count = 0; check(rm_fluidnetwork_inp_pattern_read(text, len, (const uint8_t *)"P1", 2, mult, 16, &count, NULL) == 0 && count == 3);
-    pm_same(pattern(&t, &id), mult, count); check(rm_fluidnetwork_inp_pattern_read(text, len, (const uint8_t *)"ZZ", 2, mult, 16, &count, NULL) != 0); pm_fails(pattern(&t, &missing));
-    RmInpPump rp = {0}; check(rm_fluidnetwork_inp_pump_read(text, len, 0, &rp, NULL) == 0 && rp.found == 1);
+    double mult[16]; size_t count = 0; PM_CHECK(rm_fluidnetwork_inp_pattern_read(text, len, (const uint8_t *)"P1", 2, mult, 16, &count, NULL) == 0 && count == 3);
+    pm_same(pattern(&t, &id), mult, count); PM_CHECK(rm_fluidnetwork_inp_pattern_read(text, len, (const uint8_t *)"ZZ", 2, mult, 16, &count, NULL) != 0); pm_fails(pattern(&t, &missing));
+    RmInpPump rp = {0}; PM_CHECK(rm_fluidnetwork_inp_pump_read(text, len, 0, &rp, NULL) == 0 && rp.found == 1);
     double pe[] = {1, (double)(rp.id.data - text), (double)rp.id.len, (double)(rp.node1.data - text), (double)rp.node1.len, (double)(rp.node2.data - text), (double)rp.node2.len,
                    (double)(rp.curve.data - text), (double)rp.curve.len, (double)rp.has_power, rp.power, rp.speed};
     pm_same(pump(&t, 0.0), pe, 12); pm_fails(pump(&t, -1.0)); pm_fails(pump(&id, 0.0));
-    RmInpValve rv = {0}; check(rm_fluidnetwork_inp_valve_read(text, len, 0, &rv, NULL) == 0 && rv.found == 1);
+    RmInpValve rv = {0}; PM_CHECK(rm_fluidnetwork_inp_valve_read(text, len, 0, &rv, NULL) == 0 && rv.found == 1);
     double ve[] = {1, (double)(rv.id.data - text), (double)rv.id.len, (double)(rv.node1.data - text), (double)rv.node1.len, (double)(rv.node2.data - text), (double)rv.node2.len,
                    rv.diameter, (double)rv.kind, rv.setting, rv.minor_loss};
     pm_same(valve(&t, 0.0), ve, 11); pm_fails(valve(&t, 0.5));
@@ -80,11 +81,11 @@ static void pm_tables(HMODULE dll) {
     RmInpTables t = {{&ids[0], 1}, {j, 1}, {&ids[1], 1}, {fx, 1}, {&ids[2], 1}, {tk, 1}, {&ids[3], 1}, {pp, 1}, {scratch, sizeof scratch}};
     XLOPER12 cells[40]; XLOPER12 r = pm_range(bare, 19, cells); XLOPER12 cells_w[40]; XLOPER12 rw = pm_range(with_ids, 29, cells_w);
     uint8_t text[4096]; size_t written = 0; double expected_text[4096];
-    check(rm_fluidnetwork_inp_write((RmInpOptions){0, 0}, t, text, sizeof text, &written, NULL) == 0);
+    PM_CHECK(rm_fluidnetwork_inp_write((RmInpOptions){0, 0}, t, text, sizeof text, &written, NULL) == 0);
     for (size_t i = 0; i < written; ++i) { expected_text[i] = text[i]; }
     XCHAR ids_buf[8]; XLOPER12 id_text = pm_text("ABCD", ids_buf);
     pm_same(write(&id_text, &rw), expected_text, written); pm_fails(write(&id_text, &r)); pm_fails(write(&r, &rw));
-    check(rm_fluidnetwork_inp_convert_si(0, t, NULL) == 0);
+    PM_CHECK(rm_fluidnetwork_inp_convert_si(0, t, NULL) == 0);
     double expected[19] = {1, 1, 1, 1, j[0].elevation, j[0].demand, fx[0].head, tk[0].elevation, tk[0].init_level, tk[0].min_level, tk[0].max_level, tk[0].diameter,
                            (double)pp[0].start, (double)pp[0].end, pp[0].length, pp[0].diameter, pp[0].roughness, pp[0].minor_loss, (double)pp[0].open};
     pm_same(convert(&r, 0.0), expected, 19); pm_fails(convert(&r, 10.0)); pm_fails(convert(&r, -1.0));
@@ -98,12 +99,12 @@ static void pm_controls(HMODULE dll) {
     XLOPER12 ce[2]; XLOPER12 cf[1]; XLOPER12 cs[7]; XLOPER12 cr[1]; XLOPER12 ch[3]; XLOPER12 cl[2];
     XLOPER12 e = pm_range(elev, 2, ce); XLOPER12 f = pm_range(fixed, 1, cf); XLOPER12 s = pm_range(simple, 7, cs); XLOPER12 r = pm_range(rules, 1, cr); XLOPER12 h = pm_range(heads, 3, ch); XLOPER12 l = pm_range(links, 2, cl);
     double after[3] = {0, 1, 1}; memcpy(after + 1, links, sizeof links);
-    check(rm_fluidnetwork_controls_apply_time(elev, 2, fixed, 1, simple, 7, rules, 1, 0, 0, 100, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
+    PM_CHECK(rm_fluidnetwork_controls_apply_time(elev, 2, fixed, 1, simple, 7, rules, 1, 0, 0, 100, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
     pm_same(at_time(&e, &f, &s, &r, &l, 0.0, 0.0, 100.0), after, 3); pm_fails(at_time(&e, &f, &s, &r, &l, 0.0, 2.0, 100.0));
     memcpy(after + 1, links, sizeof links);
-    check(rm_fluidnetwork_controls_apply_pressure(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 3, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
+    PM_CHECK(rm_fluidnetwork_controls_apply_pressure(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 3, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
     pm_same(at_pressure(&e, &f, &s, &r, &h, &l), after, 3); pm_fails(at_pressure(&e, &f, &s, &r, &h, &e));
-    double next[2]; check(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 3, 100, links, next, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
+    double next[2]; PM_CHECK(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 3, 100, links, next, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
     double rule_out[3] = {(double)changed, next[0], next[1]}; pm_same(at_rules(&e, &f, &s, &r, &h, &l, 100.0), rule_out, 3); pm_fails(at_rules(&e, &f, &s, &r, &h, &e, 100.0));
 }
 static void plain_more(HMODULE dll) { pm_quality(dll); pm_read(dll); pm_tables(dll); pm_controls(dll); }
