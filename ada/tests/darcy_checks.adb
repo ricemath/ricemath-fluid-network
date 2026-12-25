@@ -62,11 +62,11 @@ is
       if Name = "reynolds" then
          return Fric.Reynolds (V (1), V (2), V (3));
       elsif Name = "darcy_friction_factor" then
-         return Fric.Friction_Factor (V (1), V (2));
+         return Fric.Darcy_Friction_Factor (V (1), V (2));
       elsif Name = "darcy_weisbach_loss" then
          return
            Pick
-             (Fric.Weisbach_Loss (V (2), V (3), V (4), V (5), V (6)),
+             (Fric.Darcy_Weisbach_Loss (V (2), V (3), V (4), V (5), V (6)),
               Natural (V (1)));
       elsif Name = "colebrook_friction_factor" then
          return
@@ -105,7 +105,7 @@ is
       Factor                   : Scalar_Result;
    begin
       --  Given Re = 1000, then the laminar factor is 0.064.
-      Factor := Fric.Friction_Factor (1000.0, 0.0);
+      Factor := Fric.Darcy_Friction_Factor (1000.0, 0.0);
       Near (Factor.Value, 0.064);
       --  Given q and -q, then the CW loss is odd and the slope is even.
       for Q of Real_Array'[0.1, 0.5, 2.0] loop
@@ -120,12 +120,12 @@ is
       --  Given laminar flow, then CW and Swamee-Jain losses are equal.
       Laminar :=
         Variants.Darcy_Weisbach_Loss_Cw (1.0E-5, 80.0, 0.2, 1.0E-4, 1.0E-6);
-      Dw := Fric.Weisbach_Loss (1.0E-5, 80.0, 0.2, 1.0E-4, 1.0E-6);
+      Dw := Fric.Darcy_Weisbach_Loss (1.0E-5, 80.0, 0.2, 1.0E-4, 1.0E-6);
       Assert (Laminar.Value = Dw.Value, "laminar equal");
       --  Given a turbulent flow, then CW and Swamee-Jain are within 5 %.
       Laminar :=
         Variants.Darcy_Weisbach_Loss_Cw (0.1, 500.0, 0.3, 1.0E-4, 1.0E-6);
-      Dw := Fric.Weisbach_Loss (0.1, 500.0, 0.3, 1.0E-4, 1.0E-6);
+      Dw := Fric.Darcy_Weisbach_Loss (0.1, 500.0, 0.3, 1.0E-4, 1.0E-6);
       Assert
         (abs (Laminar.Value (0) - Dw.Value (0)) < 0.05 * Dw.Value (0),
          "cw near sj");
@@ -137,10 +137,11 @@ is
       Bad (Fric.Reynolds (Nan, 0.1, 1.0E-6), "q");
       Bad (Fric.Reynolds (1.0, 0.0, 1.0E-6), "diameter");
       Bad (Fric.Reynolds (1.0, 0.1, 0.0), "viscosity");
-      Bad (Fric.Friction_Factor (0.0, 0.0), "re");
-      Bad (Fric.Friction_Factor (1.0E5, -1.0E-4), "rel_roughness");
-      Bad (Fric.Weisbach_Loss (Nan, 1.0, 0.1, 0.0, 1.0E-6), "q");
-      Bad (Fric.Weisbach_Loss (1.0, 1.0, 0.1, -1.0, 1.0E-6), "roughness");
+      Bad (Fric.Darcy_Friction_Factor (0.0, 0.0), "re");
+      Bad (Fric.Darcy_Friction_Factor (1.0E5, -1.0E-4), "rel_roughness");
+      Bad (Fric.Darcy_Weisbach_Loss (Nan, 1.0, 0.1, 0.0, 1.0E-6), "q");
+      Bad
+        (Fric.Darcy_Weisbach_Loss (1.0, 1.0, 0.1, -1.0, 1.0E-6), "roughness");
       Bad (Fric.Colebrook_Friction_Factor (3999.0, 0.0), "re");
       Bad (Fric.Colebrook_Friction_Factor (5000.0, 2.0), "rel_roughness");
       Bad (Fric.Churchill_Friction_Factor (0.0, 0.0), "re");

@@ -17,14 +17,7 @@ const C_ONLY: &str = "C accessor for error codes and the version string; the Ada
     the type Status_Kind, the function Text and the constant Version";
 
 /// Functions with no Ada subprogram, each with its reason.
-const NO_ADA_FORM: [(&str, &str); 13] = [
-    ("reynolds", SEPARATE_ROW),
-    ("darcy_friction_factor", SEPARATE_ROW),
-    ("churchill_friction_factor", SEPARATE_ROW),
-    ("colebrook_friction_factor", SEPARATE_ROW),
-    ("haaland_friction_factor", SEPARATE_ROW),
-    ("darcy_weisbach_loss", SEPARATE_ROW),
-    ("darcy_weisbach_loss_cw", SEPARATE_ROW),
+const NO_ADA_FORM: [(&str, &str); 6] = [
     ("pipe_loss", SEPARATE_ROW),
     ("inp_read", SEPARATE_ROW),
     ("gga_solve", SEPARATE_ROW),

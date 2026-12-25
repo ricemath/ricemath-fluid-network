@@ -92,7 +92,9 @@ is
            / Knot;
       end if;
    end Friction;
-   function Friction_Factor (Re, Rel_Roughness : Real) return Scalar_Result is
+   function Darcy_Friction_Factor
+     (Re, Rel_Roughness : Real) return Scalar_Result
+   is
       F, S : Real;
    begin
       if not Check.Positive (Re) then
@@ -105,8 +107,8 @@ is
    exception
       when Constraint_Error =>
          return Overflow_Scalar;
-   end Friction_Factor;
-   function Weisbach_Loss
+   end Darcy_Friction_Factor;
+   function Darcy_Weisbach_Loss
      (Q, Length, Diameter, Roughness, Viscosity : Real) return Pair_Result
    is
       Re                  : Scalar_Result;
@@ -141,7 +143,7 @@ is
    exception
       when Constraint_Error =>
          return Overflow_Pair;
-   end Weisbach_Loss;
+   end Darcy_Weisbach_Loss;
    function Colebrook_Friction_Factor
      (Re, Rel_Roughness : Real) return Pair_Result
    is

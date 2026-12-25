@@ -7,11 +7,12 @@ package Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
    --  Darcy factor: 64 / Re up to 2000, Swamee-Jain from 4000, a cubic
    --  Hermite blend between. Invalid_Input in order: re (> 0), rel_roughness
    --  (>= 0, both finite). No_Value: the result is not finite.
-   function Friction_Factor (Re, Rel_Roughness : Real) return Scalar_Result;
+   function Darcy_Friction_Factor
+     (Re, Rel_Roughness : Real) return Scalar_Result;
    --  [h, dh/dq] of Darcy-Weisbach with the Swamee-Jain factor. Invalid_Input
    --  in order: finite q, length, diameter (> 0), roughness (>= 0),
    --  viscosity (> 0). No_Value: either result is not finite.
-   function Weisbach_Loss
+   function Darcy_Weisbach_Loss
      (Q, Length, Diameter, Roughness, Viscosity : Real) return Pair_Result;
    --  [f, df/dRe] of Colebrook-White by Newton steps on 1 / sqrt (f).
    --  Invalid_Input: re finite and >= 4000, then rel_roughness in [0, 1].
