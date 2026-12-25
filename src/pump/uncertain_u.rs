@@ -1,6 +1,6 @@
 //! The `_u` and `_propagate` forms of the functions of this module (re-exported by the module).
 
-use super::{Float, pump_curve_one_point};
+use super::{Float, pump_curve_one_point, pump_flow_at_head, pump_gain};
 
 use crate::uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, Warning};
 use crate::uncertain::{at, combine, corr_f64, mul, pair, pair_u, put, specs};
@@ -120,7 +120,7 @@ fn gain_core<T: Float>(
     full: bool,
 ) -> Result<[Output<Propagated<T, 5>>; 2], UncertainError> {
     let [h0, r, c, speed, q] = x;
-    let [ph, pg] = super::pump_gain([h0, r, c], speed, q)?;
+    let [ph, pg] = pump_gain([h0, r, c], speed, q)?;
     let s = specs(GAIN_NAMES, &x, &sd, [0.0; 5])?;
     let m = corr_f64(corr)?;
     let (a, b, e, v, f) = (
@@ -247,7 +247,7 @@ fn inverse_core<T: Float>(
     full: bool,
 ) -> Result<[Output<Propagated<T, 5>>; 2], UncertainError> {
     let [h0, r, c, speed, head] = x;
-    let [pq, pg] = super::pump_flow_at_head([h0, r, c], speed, head)?;
+    let [pq, pg] = pump_flow_at_head([h0, r, c], speed, head)?;
     let s = specs(INVERSE_NAMES, &x, &sd, [0.0; 5])?;
     let m = corr_f64(corr)?;
     let (a, b, e, v) = (at(&s, 0).x, at(&s, 1).x, at(&s, 2).x, at(&s, 3).x);
