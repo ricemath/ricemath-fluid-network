@@ -746,3 +746,9 @@ In Java the same method name takes one `Measured` for each input and gives an `U
 The guide [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md) has a worked example, the warnings, the unavailable outputs and the linked inputs.
 
 The full table of limits and seams is in `docs/uncertainty-scope.md`.
+
+## Excel XLL and COBOL
+
+The Excel XLL has a worksheet function for each function of the C library, with these exceptions. `gga_solve` needs a C callback. `sparse_pcg_solve` needs index arrays and work buffers that a worksheet range does not hold. `error_kind`, `error_kind_name` and `version` give library information and are not calculations. The five water quality functions with an uncertainty form are in the XLL as `_U` functions. The page [docs/excel-xll.md](excel-xll.md) lists each function and the layout of its ranges.
+
+A COBOL program can call each function of the C library with `CALL`, with these exceptions. `gga_solve` needs a C callback. `eps_run`, `inp_convert_si`, `inp_write`, `pipe_loss`, `inp_read` and `check_slices` take C structures by value, which a COBOL `CALL` cannot pass. `sparse_pcg_solve` needs index arrays of C size_t pairs. `error_kind`, `error_kind_name` and `version` give library information. The program `cobol/test/plain_more.cob` calls the other functions that `replay.cob` and the `-U` entries do not cover. The page [cobol/README.md](../../cobol/README.md) has the list.

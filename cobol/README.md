@@ -84,3 +84,9 @@ The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-flu
 ## Functions
 
 The entries ending in `-U` exist for: `reynolds`, `darcy_friction_factor`, `colebrook_friction_factor`, `churchill_friction_factor`, `haaland_friction_factor`, `darcy_weisbach_loss`, `emitter_flow`, `pressure_demand`, `hazen_williams_resistance`, `hazen_williams_loss`, `manning_loss`, `minor_loss`, `pump_curve_one_point`, `pump_gain`, `pump_flow_at_head`, `bulk_decay`, `wall_rate_first_order`, `pipe_travel_time`, `pipe_step_outlet_lag`, `tank_cmix_step`, `hazen_williams_loss_rhw` and `darcy_weisbach_loss_cw`. The paragraph name is `RM-` plus the function name in capitals with hyphens, plus `-U`.
+
+## Functions without a `-U` entry
+
+The program `cobol/test/plain_more.cob` calls these functions and checks the results: `event_step`, `node_mix`, `tank_fifo_outflow`, `tank_lifo_outflow`, `tank_fill_time`, `tank_event_time_lin`, `curve_tank_volume`, `curve_tank_level`, `curve_tank_fill_time`, `curve_tank_step`, `curve_tank_event_time_lin`, `controls_apply_time`, `controls_apply_pressure`, `controls_apply_rules`, `inp_length_factor`, `inp_diameter_factor`, `inp_pattern_read`, `inp_curve_read`, `inp_times_read`, `inp_pump_read`, `inp_valve_read`, `inp_counts`, `work_len` and `ldlt_solve`. It gives one invalid input to each. The copybook `RMTYPES.cpy` has the layouts `RM-INP-PUMP` and `RM-INP-VALVE`. Text arguments are data: pass the address of a text field and its length in bytes.
+
+COBOL cannot offer these functions. `gga_solve` needs a C callback. `eps_run`, `inp_convert_si`, `inp_write`, `pipe_loss`, `inp_read` and `check_slices` take C structures by value, and a COBOL `CALL` cannot pass them. `sparse_pcg_solve` needs index arrays of C size_t pairs. `error_kind`, `error_kind_name` and `version` give library information.
