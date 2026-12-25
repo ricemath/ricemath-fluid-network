@@ -94,9 +94,14 @@ static void u_new_one(HMODULE dll, const char *name, const double *x, size_t n, 
     const XLOPER12 *c = r->val.array.lparray;
     double both[10] = {0}; double out_v = 0; double out_s = 0; int32_t note = 0; double grad[5] = {0};
     for (size_t i = 0; i < n; ++i) { both[i] = x[i]; both[n + i] = u[i]; }
-    int32_t code = strcmp(name, "bulk_decay") == 0 ? rm_fluidnetwork_bulk_decay_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL)
-        : strcmp(name, "pipe_travel_time") == 0 ? rm_fluidnetwork_pipe_travel_time_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL)
-        : rm_fluidnetwork_pipe_step_outlet_lag_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
+    int32_t code = 0;
+    if (strcmp(name, "bulk_decay") == 0) {
+        code = rm_fluidnetwork_bulk_decay_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
+    } else if (strcmp(name, "pipe_travel_time") == 0) {
+        code = rm_fluidnetwork_pipe_travel_time_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
+    } else {
+        code = rm_fluidnetwork_pipe_step_outlet_lag_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
+    }
     double variance = 0; for (size_t i = 0; i < n; ++i) { variance += grad[i] * grad[i] * u[i] * u[i]; }
     check(code == 0 && variance > 0);
     check(c[0].xltype == xltypeNum && same_bits(c[0].val.num, plain) && same_bits(c[0].val.num, out_v));
