@@ -118,6 +118,13 @@ fn coverage_fails_on_removal() {
         ("inp_write", "write"),
         ("pump_gain", "pump_gain"),
         ("pump_flow_at_head", "pump_flow_at_head"),
+        ("reynolds", "reynolds"),
+        ("darcy_friction_factor", "darcy_friction_factor"),
+        ("churchill_friction_factor", "churchill_friction_factor"),
+        ("colebrook_friction_factor", "colebrook_friction_factor"),
+        ("haaland_friction_factor", "haaland_friction_factor"),
+        ("darcy_weisbach_loss", "darcy_weisbach_loss"),
+        ("darcy_weisbach_loss_cw", "darcy_weisbach_loss_cw"),
     ] {
         let (bases, mut names) = real_inputs();
         assert!(bases.contains(c_name), "{c_name} is not in the header");
