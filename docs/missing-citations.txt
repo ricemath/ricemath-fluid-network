@@ -21,7 +21,6 @@ darcy_weisbach_loss_u	same as darcy_weisbach_loss, which is in the gap list
 eps_run	no source was read and no derivation is written
 eps_run_curve_euler	no source was read and no derivation is written
 eps_run_curve_trap	no source was read and no derivation is written
-force_scalar_kernel	next part
 gga_solve	method of a paper that nobody here read
 haaland_friction_factor	formula of a paper that nobody here read
 haaland_friction_factor_propagate	same as haaland_friction_factor, which is in the gap list

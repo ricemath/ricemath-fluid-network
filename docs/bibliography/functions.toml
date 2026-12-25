@@ -507,3 +507,7 @@ of = "wall_rate_first_order"
 ["wall_rate_first_order_u"]
 kind = "same-as"
 of = "wall_rate_first_order"
+
+["force_scalar_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#force_scalar_kernel"

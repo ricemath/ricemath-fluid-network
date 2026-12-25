@@ -716,7 +716,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Uncertain form:** none. This function takes plain numbers only.
 
-**Sources:** in the gap list; sources and method not written yet.
+**Sources:** defined or derived in the method section.
 
 ### reynolds_batch
 
