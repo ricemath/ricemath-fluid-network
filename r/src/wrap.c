@@ -365,25 +365,25 @@ P4(hazen_williams_loss_rhw) P5(darcy_weisbach_loss_cw)
 static SEXP w_pipe_step_outlet_lag(SEXP a, SEXP b, SEXP k, SEXP tt, SEXP t) {
     SCALAR(a, rm_fluidnetwork_pipe_step_outlet_lag(num(a), num(b), num(k), num(tt), num(t), &o, &d));
 }
-static SEXP w_tank_cmix_step(SEXP v, SEXP c, SEXP ci, SEXP qi, SEXP qo, SEXP dt) {
-    SCALAR(a, rm_fluidnetwork_tank_cmix_step(num(v), num(c), num(ci), num(qi), num(qo), num(dt), &o, &d));
+static SEXP w_tank_cmix_step(SEXP vol, SEXP cc, SEXP ci, SEXP qi, SEXP qo, SEXP dt) {
+    SCALAR(a, rm_fluidnetwork_tank_cmix_step(num(vol), num(cc), num(ci), num(qi), num(qo), num(dt), &o, &d));
 }
-static SEXP w_node_mix(SEXP f, SEXP c) {
-    const double *a = vec(f, -1), *b = vec(c, -1);
+static SEXP w_node_mix(SEXP f, SEXP cs) {
+    const double *a = vec(f, -1), *b = vec(cs, -1);
     size_t n = (size_t)XLENGTH(f);
-    if ((size_t)XLENGTH(c) != n) Rf_error("flows and concs need one length");
+    if ((size_t)XLENGTH(cs) != n) Rf_error("flows and concs need one length");
     SCALAR(a, rm_fluidnetwork_node_mix(a, b, n, &o, &d));
 }
-static SEXP w_tank_fifo_outflow(SEXP f, SEXP c, SEXP ov) {
-    const double *a = vec(f, -1), *b = vec(c, -1);
+static SEXP w_tank_fifo_outflow(SEXP f, SEXP cs, SEXP ov) {
+    const double *a = vec(f, -1), *b = vec(cs, -1);
     size_t n = (size_t)XLENGTH(f);
-    if ((size_t)XLENGTH(c) != n) Rf_error("volumes and concs need one length");
+    if ((size_t)XLENGTH(cs) != n) Rf_error("volumes and concs need one length");
     SCALAR(a, rm_fluidnetwork_tank_fifo_outflow(a, b, n, num(ov), &o, &d));
 }
-static SEXP w_tank_lifo_outflow(SEXP f, SEXP c, SEXP ov) {
-    const double *a = vec(f, -1), *b = vec(c, -1);
+static SEXP w_tank_lifo_outflow(SEXP f, SEXP cs, SEXP ov) {
+    const double *a = vec(f, -1), *b = vec(cs, -1);
     size_t n = (size_t)XLENGTH(f);
-    if ((size_t)XLENGTH(c) != n) Rf_error("volumes and concs need one length");
+    if ((size_t)XLENGTH(cs) != n) Rf_error("volumes and concs need one length");
     SCALAR(a, rm_fluidnetwork_tank_lifo_outflow(a, b, n, num(ov), &o, &d));
 }
 static SEXP w_event_step(SEXP dt, SEXP ev, SEXP has) {
