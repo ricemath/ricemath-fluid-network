@@ -143,12 +143,13 @@ q | invalid input q: must be finite
 
 ## Uncertainty
 
-Each power-law head loss function has a form with a `U` suffix and a form with a `Propagate`
-suffix: `HazenWilliamsResistance`, `HazenWilliamsLoss`, `HazenWilliamsLossRhw`, `ManningLoss`
-and `MinorLoss`. The `U` form takes a `Measured` (a value and its standard deviation) for each
-input. The `Propagate` form takes slices and an optional correlation matrix, and also gives the
-gradient. The plain calls do not change: their signatures, results and speed are the same as
-before, and they do not call the code of the `U` forms.
+Each function that has an uncertainty form in the C header has a form with a `U` suffix and a form
+with a `Propagate` suffix: `BulkDecay`, `ChurchillFrictionFactor`, `ColebrookFrictionFactor`, `DarcyFrictionFactor`, `DarcyWeisbachLoss`, `DarcyWeisbachLossCw`, `EmitterFlow`, `HaalandFrictionFactor`, `HazenWilliamsLoss`, `HazenWilliamsLossRhw`, `HazenWilliamsResistance`, `ManningLoss`, `MinorLoss`, `PipeStepOutletLag`, `PipeTravelTime`, `PressureDemand`, `PumpCurveOnePoint`, `PumpFlowAtHead`, `PumpGain`, `Reynolds`, `TankCmixStep`, `WallRateFirstOrder`. The `U` form takes a `Measured` (a value and its standard
+deviation) for each input. The `Propagate` form takes slices and an optional correlation matrix,
+and also gives the gradient. The plain calls do not change: their signatures, results and speed
+are the same as before, and they do not call the code of the `U` forms. `PumpGain` and
+`PumpFlowAtHead` take the curve as three `Measured` values, then the speed and the flow or head;
+their `Propagate` slices are in the order curve entry 0, 1, 2, speed, flow or head.
 
 The two calls below have the same inputs. The first is the plain call; the second is the `U` call
 with a standard deviation of 0 for each input. The value of the second has the same bits as the
@@ -159,6 +160,18 @@ plain, _ := fluidnetwork.MinorLoss(0.05, 0.3, 1.5)
 u, _ := fluidnetwork.MinorLossU(
 	fluidnetwork.ExactMeasured(0.05), fluidnetwork.ExactMeasured(0.3), fluidnetwork.ExactMeasured(1.5))
 fmt.Println(plain[0] == u[0].Value, u[0].StdDev)
+```
+
+A pump example, with a plain call and a call with an uncertain flow (test numbers). The value of the
+second call has the bits of the first; its standard deviation comes from the flow.
+
+```go
+plain, _ := fluidnetwork.PumpGain([3]float64{4, 1, 2}, 1, 1)
+flow, _ := fluidnetwork.NewMeasured(1.0, 0.01)
+curve := [3]fluidnetwork.Measured[float64]{
+	fluidnetwork.ExactMeasured(4.0), fluidnetwork.ExactMeasured(1.0), fluidnetwork.ExactMeasured(2.0)}
+u, _ := fluidnetwork.PumpGainU(curve, fluidnetwork.ExactMeasured(1.0), flow)
+fmt.Println(plain[0] == u[0].Value, u[0].StdDev > 0)
 ```
 
 An output that has no standard deviation (for example the slope at a flow of 0) has a reason in
