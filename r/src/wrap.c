@@ -355,6 +355,57 @@ static SEXP w_propagate(SEXP which, SEXP nominal, SEXP sd, SEXP corr) {
     UNPROTECT(1);
     return out;
 }
+
+/* Water quality, law variants and tank events (plain numbers). */
+S3(bulk_decay) S3(wall_rate_first_order) S3(pipe_travel_time)
+P4(hazen_williams_loss_rhw) P5(darcy_weisbach_loss_cw)
+static SEXP w_pipe_step_outlet_lag(SEXP a, SEXP b, SEXP k, SEXP tt, SEXP t) {
+    SCALAR(a, rm_fluidnetwork_pipe_step_outlet_lag(num(a), num(b), num(k), num(tt), num(t), &o, &d));
+}
+static SEXP w_tank_cmix_step(SEXP v, SEXP c, SEXP ci, SEXP qi, SEXP qo, SEXP dt) {
+    SCALAR(a, rm_fluidnetwork_tank_cmix_step(num(v), num(c), num(ci), num(qi), num(qo), num(dt), &o, &d));
+}
+static SEXP w_node_mix(SEXP f, SEXP c) {
+    const double *a = vec(f, -1), *b = vec(c, -1);
+    size_t n = (size_t)XLENGTH(f);
+    if ((size_t)XLENGTH(c) != n) Rf_error("flows and concs need one length");
+    SCALAR(a, rm_fluidnetwork_node_mix(a, b, n, &o, &d));
+}
+static SEXP w_tank_fifo_outflow(SEXP f, SEXP c, SEXP ov) {
+    const double *a = vec(f, -1), *b = vec(c, -1);
+    size_t n = (size_t)XLENGTH(f);
+    if ((size_t)XLENGTH(c) != n) Rf_error("volumes and concs need one length");
+    SCALAR(a, rm_fluidnetwork_tank_fifo_outflow(a, b, n, num(ov), &o, &d));
+}
+static SEXP w_tank_lifo_outflow(SEXP f, SEXP c, SEXP ov) {
+    const double *a = vec(f, -1), *b = vec(c, -1);
+    size_t n = (size_t)XLENGTH(f);
+    if ((size_t)XLENGTH(c) != n) Rf_error("volumes and concs need one length");
+    SCALAR(a, rm_fluidnetwork_tank_lifo_outflow(a, b, n, num(ov), &o, &d));
+}
+static SEXP w_event_step(SEXP dt, SEXP ev, SEXP has) {
+    SCALAR(a, rm_fluidnetwork_event_step(num(dt), num(ev), Rf_asInteger(has), &o, &d));
+}
+static SEXP w_tank_event_time_lin(SEXP t, SEXP level, SEXP target, SEXP inflow) {
+    TANK;
+    ARRAY(2, rm_fluidnetwork_tank_event_time_lin(&tk, num(level), num(target), num(inflow), (double (*)[2])&o, &d));
+}
+static SEXP w_curve_tank_event_time_lin(SEXP m, SEXP level, SEXP target, SEXP inflow) {
+    CURVE;
+    ARRAY(2, rm_fluidnetwork_curve_tank_event_time_lin(cv, n, num(level), num(target), num(inflow), (double (*)[2])&o, &d));
+}
+static SEXP w_inp_diameter_factor(SEXP u) { SCALAR(a, rm_fluidnetwork_inp_diameter_factor(Rf_asInteger(u), &o, &d)); }
+static SEXP w_inp_length_factor(SEXP u) { SCALAR(a, rm_fluidnetwork_inp_length_factor(Rf_asInteger(u), &o, &d)); }
+static SEXP w_inp_times_read(SEXP text) {
+    const double *unused = NULL;
+    (void)unused;
+    if (TYPEOF(text) != RAWSXP) Rf_error("internal: text must be raw");
+    Detail d = {0};
+    RmInpTimes t = {0};
+    int32_t c = rm_fluidnetwork_inp_times_read(RAW(text), (size_t)XLENGTH(text), &t, &d);
+    double v[3] = {t.duration, t.hydraulic_step, t.pattern_step};
+    return result(c, &d, reals(v, 3));
+}
 static SEXP w_version(void) { return Rf_mkString(rm_fluidnetwork_version()); }
 
 #define E(f, n) {"w_" #f, (DL_FUNC)(void (*)(void))&w_##f, n}
@@ -366,6 +417,7 @@ static const R_CallMethodDef calls[] = {
     E(pump_curve_three_points, 1), E(pump_gain, 3), E(pump_flow_at_head, 3), E(tank_area, 1), E(tank_volume, 2),
     E(tank_step, 4), E(tank_fill_time, 3), E(pattern_factor, 3), E(curve_tank_volume, 2), E(curve_tank_level, 2),
     E(curve_tank_fill_time, 3), E(curve_tank_step, 4), E(check_slices, 6), E(ldlt_solve, 2), E(gga_solve, 8),
+    E(bulk_decay, 3), E(wall_rate_first_order, 3), E(pipe_travel_time, 3), E(hazen_williams_loss_rhw, 4), E(darcy_weisbach_loss_cw, 5), E(pipe_step_outlet_lag, 5), E(tank_cmix_step, 6), E(node_mix, 2), E(tank_fifo_outflow, 3), E(tank_lifo_outflow, 3), E(event_step, 3), E(tank_event_time_lin, 4), E(curve_tank_event_time_lin, 4), E(inp_diameter_factor, 1), E(inp_length_factor, 1), E(inp_times_read, 1),
     E(eps_run, 12), E(inp_counts, 1), E(inp_read, 1), E(propagate, 4), E(version, 0), {NULL, NULL, 0}};
 void R_init_ricemathfluidnetwork(DllInfo *dll) {
     R_registerRoutines(dll, NULL, calls, NULL, NULL);
