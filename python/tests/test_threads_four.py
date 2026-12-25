@@ -45,6 +45,8 @@ def test_import_keeps_the_gil_off() -> None:
         receiver, sender = context.Pipe(duplex=False)
         child = context.Process(target=probe, args=(sender,))
         child.start()
+        sender.close()  # With the parent copy closed, a dead child ends recv with EOFError.
+        assert receiver.poll(60), "probe child sent no result in 60 s"
         before, after = receiver.recv()
         child.join(timeout=60)
     finally:
