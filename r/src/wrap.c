@@ -237,7 +237,8 @@ static SEXP run_eps(SEXP j, SEXP res, SEXP tanks, SEXP pipes, SEXP pattern, SEXP
     int32_t c = rm_fluidnetwork_work_len(nj, np, &wl, &d);
     if (c != RM_FLUIDNETWORK_OK) return result(c, &d, R_NilValue);
     RmEpsBuffers b;
-    b.work.data = zeros(wl, 8); b.work.len = wl;
+    size_t extra = mode == 2 ? nj + np : 0;
+    b.work.data = zeros(wl + extra, 8); b.work.len = wl + extra;
     b.scratch.len = 256 * (nj + nr + nt + np + 1) + 8 * (npat + nh + nq + nl) + 1024;
     b.scratch.data = zeros(b.scratch.len, 1);
     SEXP heads = PROTECT(reals(zeros(nh, 8), nh)), flows = PROTECT(reals(zeros(nq, 8), nq));
