@@ -252,8 +252,6 @@ These functions of the C library have no C# method in this release. Each line gi
 - `inp_read`: it fills caller tables with a scratch buffer of a size that the C library does not give
 - `inp_convert_si`: it changes caller tables with a scratch buffer of a size that the C library does not give
 - `inp_write`: it reads caller tables with a scratch buffer of a size that the C library does not give
-- `inp_pump_read`: its result holds text that points into the input
-- `inp_valve_read`: its result holds text that points into the input
 - `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give
 - `sparse_pcg_solve`: it needs sparse tables and a scratch buffer of a size that the C library does not give
 - `error_kind`: it works on a C status code; C# gives the error kind as an enum
