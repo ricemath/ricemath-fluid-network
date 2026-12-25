@@ -34,8 +34,8 @@ is
    procedure Reference;
    procedure Reference is
       use Ada.Text_IO;
-      File  : File_Type;
-      Rows  : Natural := 0;
+      File : File_Type;
+      Rows : Natural := 0;
    begin
       Open (File, In_File, "tests/data/uncertain_reference.tsv");
       while not End_Of_File (File) loop
@@ -44,13 +44,13 @@ is
          begin
             if Line'Length > 0 and then Line (Line'First) /= '#' then
                declare
-                  C : constant Support.Fields.Vector :=
+                  C    : constant Support.Fields.Vector :=
                     Support.Split (Line, ASCII.HT);
-                  X : constant Support.Fields.Vector :=
+                  X    : constant Support.Fields.Vector :=
                     Support.Split (C.Element (3), ',');
-                  D : constant Support.Fields.Vector :=
+                  D    : constant Support.Fields.Vector :=
                     Support.Split (C.Element (4), ',');
-                  K : constant Natural := Natural'Value (C.Element (2));
+                  K    : constant Natural := Natural'Value (C.Element (2));
                   Okay : Boolean := False;
                begin
                   if C.Element (1) = "hazen_williams_resistance" then
@@ -62,11 +62,13 @@ is
                              Exact (Num (X.Element (3))));
                         G : constant Real_Array :=
                           (if R.Kind = Success
-                           then Gradient (R.Value (0)) else [0.0]);
+                           then Gradient (R.Value (0))
+                           else [0.0]);
                      begin
                         Okay := R.Kind = Success and then G'Length = 3;
                         for I in 1 .. 3 loop
-                           Okay := Okay
+                           Okay :=
+                             Okay
                              and then Close (G (I - 1), Num (D.Element (I)));
                         end loop;
                         Rows := Rows + 1;
@@ -80,11 +82,13 @@ is
                              Exact (Num (X.Element (3))));
                         G : constant Real_Array :=
                           (if R.Kind = Success
-                           then Gradient (R.Value (K)) else [0.0]);
+                           then Gradient (R.Value (K))
+                           else [0.0]);
                      begin
                         Okay := R.Kind = Success and then G'Length = 3;
                         for I in 1 .. 3 loop
-                           Okay := Okay
+                           Okay :=
+                             Okay
                              and then Close (G (I - 1), Num (D.Element (I)));
                         end loop;
                         Rows := Rows + 1;
@@ -106,11 +110,12 @@ is
       Plain_R : constant Scalar_Result :=
         Hw.Hazen_Williams_Resistance (100.0, 0.3, 120.0);
       Unc_R   : constant Single_Result :=
-        Hazen_Williams_Resistance
-          ((100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
+        Hazen_Williams_Resistance ((100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
       Corr_R  : constant Single_Result :=
         Hazen_Williams_Resistance
-          ((100.0, 1.0), (0.3, 0.003), (120.0, 2.0),
+          ((100.0, 1.0),
+           (0.3, 0.003),
+           (120.0, 2.0),
            [[1.0, 0.0, 0.0], [0.0, 1.0, 0.9], [0.0, 0.9, 1.0]]);
       Plain_E : constant Pair_Result := Dem.Emitter_Flow (0.5, 1.5, 20.0);
       Unc_E   : constant Output_Result :=
@@ -124,17 +129,20 @@ is
    begin
       --  Given the plain call, then the value has its bits.
       Assert
-        (Unc_R.Kind = Success and then Plain_R.Kind = Success
+        (Unc_R.Kind = Success
+         and then Plain_R.Kind = Success
          and then Value (Unc_R.Value (0)) = Plain_R.Value,
          "resistance bits");
       Assert
-        (Unc_E.Kind = Success and then Plain_E.Kind = Success
+        (Unc_E.Kind = Success
+         and then Plain_E.Kind = Success
          and then Value (Unc_E.Value (0)) = Plain_E.Value (0)
          and then Value (Unc_E.Value (1)) = Plain_E.Value (1),
          "emitter bits");
       --  Given correlated diameter and c, then the full matrix is used.
       Assert
-        (Corr_R.Kind = Success and then Unc_R.Kind = Success
+        (Corr_R.Kind = Success
+         and then Unc_R.Kind = Success
          and then Std_Dev (Corr_R.Value (0)) /= Std_Dev (Unc_R.Value (0)),
          "resistance correlation");
       declare

@@ -174,17 +174,17 @@ is
          end if;
       end loop;
       V1 :=
-        (if Linked
-         then Variance (G1, Sigma, Corr)
-         else Variance (G1, Sigma));
+        (if Linked then Variance (G1, Sigma, Corr) else Variance (G1, Sigma));
       if Two_Sides then
          V2 :=
            (if Linked
             then Variance (G2, Sigma, Corr)
             else Variance (G2, Sigma));
       end if;
-      if not Is_Finite (V1) or else not Is_Finite (V2)
-        or else V1 < Zero or else V2 < Zero
+      if not Is_Finite (V1)
+        or else not Is_Finite (V2)
+        or else V1 < Zero
+        or else V2 < Zero
       then
          Ok := False;
          return;
@@ -246,8 +246,19 @@ is
             for I in G'Range loop
                G (I) := Rows (N * Row + I);
             end loop;
-            Combine (Values (Row), Sigma, G, G, False, Zero, 0, Corr,
-                     Linked, Near, Result (Row), Ok);
+            Combine
+              (Values (Row),
+               Sigma,
+               G,
+               G,
+               False,
+               Zero,
+               0,
+               Corr,
+               Linked,
+               Near,
+               Result (Row),
+               Ok);
             if not Ok or else not Is_Finite (Values (Row)) then
                return Overflow;
             end if;
@@ -328,9 +339,12 @@ is
    --  Power of a number that may be 0: 0 for a positive power, 1 for 0.
    --  A negative power of 0 is not finite; it is NaN here.
    function Pow0 (Base, Power : Real) return Real
-   is (if Base > Zero then Powf (Base, Power)
-       elsif Power > Zero then Zero
-       elsif Power = Zero then 1.0
+   is (if Base > Zero
+       then Powf (Base, Power)
+       elsif Power > Zero
+       then Zero
+       elsif Power = Zero
+       then 1.0
        else Real'Invalid_Value);
 
    --  A product where a zero factor gives zero.
@@ -341,17 +355,16 @@ is
      (C, E, P : Measured; Corr : Matrix; Linked : Boolean)
       return Output_Result;
    function Emitter
-     (C, E, P : Measured; Corr : Matrix; Linked : Boolean)
-      return Output_Result
+     (C, E, P : Measured; Corr : Matrix; Linked : Boolean) return Output_Result
    is
       Base   : constant Pair_Result :=
         Dem.Emitter_Flow (C.Value, E.Value, P.Value);
       Sigma  : constant Real_Array := [C.Std_Dev, E.Std_Dev, P.Std_Dev];
-      Near  : constant Boolean :=
+      Near   : constant Boolean :=
         P.Std_Dev > Zero and then abs P.Value <= Two * P.Std_Dev;
-      Warn  : Natural := 0;
+      Warn   : Natural := 0;
       Result : Output_Pair;
-      Ok    : Boolean;
+      Ok     : Boolean;
 
       --  Gradients above the seam, for pressure Pr >= 0: row 0 of q, row 1
       --  of the slope.
@@ -365,13 +378,17 @@ is
          Lg : constant Real := (if Pr = Zero then Zero else Ln (Pr));
       begin
          if Row = 0 then
-            G := [(if Pr = Zero then Zero else Powf (Pr, Ex)),
-                  (if Pr = Zero then Zero else Q * Lg), S];
+            G :=
+              [(if Pr = Zero then Zero else Powf (Pr, Ex)),
+               (if Pr = Zero then Zero else Q * Lg),
+               S];
          else
-            G := [Mul (Ex, T),
-                  (if Pr = Zero then Mul (C.Value * T, Real'Invalid_Value)
-                   else Mul (C.Value * T, One + Ex * Lg)),
-                  Mul (Mul (Ex * (Ex - One), C.Value), Pow0 (Pr, Ex - Two))];
+            G :=
+              [Mul (Ex, T),
+               (if Pr = Zero
+                then Mul (C.Value * T, Real'Invalid_Value)
+                else Mul (C.Value * T, One + Ex * Lg)),
+               Mul (Mul (Ex * (Ex - One), C.Value), Pow0 (Pr, Ex - Two))];
          end if;
       end Right;
    begin
@@ -396,7 +413,8 @@ is
             if Near then
                Right (Zero, Row, Seam_Q);
                Seam_V :=
-                 (if Row = 0 then Zero
+                 (if Row = 0
+                  then Zero
                   else
                     Mul (Mul (E.Value, C.Value), Pow0 (Zero, E.Value - One)));
                Step := abs Seam_V;
@@ -404,11 +422,33 @@ is
                   Other := Seam_Q;
                end if;
                Warn := 0;
-               Combine (Base.Value (Row), Sigma, Nominal, Other, True, Step, 3,
-                        Corr, Linked, Warn, Result (Row), Ok);
+               Combine
+                 (Base.Value (Row),
+                  Sigma,
+                  Nominal,
+                  Other,
+                  True,
+                  Step,
+                  3,
+                  Corr,
+                  Linked,
+                  Warn,
+                  Result (Row),
+                  Ok);
             else
-               Combine (Base.Value (Row), Sigma, Nominal, Nominal, False, Zero,
-                        3, Corr, Linked, 0, Result (Row), Ok);
+               Combine
+                 (Base.Value (Row),
+                  Sigma,
+                  Nominal,
+                  Nominal,
+                  False,
+                  Zero,
+                  3,
+                  Corr,
+                  Linked,
+                  0,
+                  Result (Row),
+                  Ok);
             end if;
             if not Ok then
                return Overflow;
@@ -434,8 +474,7 @@ is
      (L, D, C : Measured; Corr : Matrix; Linked : Boolean)
       return Single_Result;
    function Resistance
-     (L, D, C : Measured; Corr : Matrix; Linked : Boolean)
-      return Single_Result
+     (L, D, C : Measured; Corr : Matrix; Linked : Boolean) return Single_Result
    is
       Base  : constant Scalar_Result :=
         Hw.Hazen_Williams_Resistance (L.Value, D.Value, C.Value);
@@ -469,8 +508,8 @@ is
             R * (-Hw_Exponent * (Two + Hw_Radius_Exponent)) / D.Value,
             R * (-Hw_Exponent) / C.Value];
       begin
-         Combine (R, Sigma, G, G, False, Zero, 0, Corr, Linked, Warn,
-                  Out_1, Ok);
+         Combine
+           (R, Sigma, G, G, False, Zero, 0, Corr, Linked, Warn, Out_1, Ok);
          if not Ok then
             return
               (Kind  => Errors.No_Value,
