@@ -254,6 +254,13 @@ ADAPTER(controls_apply_rules,1,1,controls_rules(c))
 ADAPTER(node_mix,c->n[0] == c->n[1],1,rm_fluidnetwork_node_mix(c->x[0],c->x[1],c->n[0],c->v,NULL))
 ADAPTER(tank_fifo_outflow,c->n[0] == c->n[1],1,rm_fluidnetwork_tank_fifo_outflow(c->x[0],c->x[1],c->n[0],c->s[0],c->v,NULL))
 ADAPTER(tank_lifo_outflow,c->n[0] == c->n[1],1,rm_fluidnetwork_tank_lifo_outflow(c->x[0],c->x[1],c->n[0],c->s[0],c->v,NULL))
+static int32_t read_curve(Call *c) {
+    const uint8_t *text = input_bytes(c); const uint8_t *id = bytes_at(c,1); size_t count = 0; if (!c->ok) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_curve_read(text,c->n[0],id,c->n[1],(double (*)[2])c->v,8192,&count,NULL); c->len = 2*count; return code;
+}
+ADAPTER(inp_curve_read,1,1,read_curve(c))
+ADAPTER(tank_event_time_lin,TANK_VALID,2,rm_fluidnetwork_tank_event_time_lin(&TANK_VALUE,c->s[0],c->s[1],c->s[2],(double (*)[2])c->v,NULL))
+ADAPTER(curve_tank_event_time_lin,c->n[0]%2 == 0,2,rm_fluidnetwork_curve_tank_event_time_lin(CURVE,c->n[0]/2,c->s[0],c->s[1],c->s[2],(double (*)[2])c->v,NULL))
 ADAPTER(check_slices,1,0,check_network(c))
 ADAPTER(eps_run,1,1,run_eps(c))
 ADAPTER(inp_counts,1,4,count_inp(c))

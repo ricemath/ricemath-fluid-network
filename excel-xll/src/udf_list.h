@@ -90,3 +90,6 @@ UDF(inp_write, INP_WRITE, QQ, "UTF-8 text or byte range of the IDs, then counts,
 UDF(controls_apply_time, CONTROLS_APPLY_TIME, CT, "Elevations, fixed heads, simple controls, rules, link states (open, setting pairs); previous time, has_previous 0 or 1, time (s); changed flag, then link states.")
 UDF(controls_apply_pressure, CONTROLS_APPLY_PRESSURE, CP, "Elevations, fixed heads, simple controls, rules, heads (m), link states; changed flag, then link states.")
 UDF(controls_apply_rules, CONTROLS_APPLY_RULES, CR, "Elevations, fixed heads, simple controls, rules, heads (m), link states; time (s); changed flag, then new link states.")
+UDF(tank_event_time_lin, TANK_EVENT_TIME_LIN, QBBB, "Tank [elevation,initial,min,max,diameter] (m), level (m), target level (m), inflow (m^3/s); time (s), event flag 0 or 1.")
+UDF(curve_tank_event_time_lin, CURVE_TANK_EVENT_TIME_LIN, QBBB, "Level (m), volume (m^3) pairs, level (m), target level (m), inflow (m^3/s); time (s), event flag 0 or 1.")
+UDF(inp_curve_read, INP_CURVE_READ, TT, "UTF-8 text or byte range, curve ID text; the level or flow, value pairs of the curve.")
