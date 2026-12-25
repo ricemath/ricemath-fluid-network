@@ -106,7 +106,8 @@ pub use manning::{manning_loss, manning_loss_propagate, manning_loss_u};
 pub use minor::{minor_loss, minor_loss_propagate, minor_loss_u};
 pub use pump::{
     pump_curve_one_point, pump_curve_one_point_propagate, pump_curve_one_point_u,
-    pump_curve_three_points, pump_gain,
+    pump_curve_three_points, pump_flow_at_head_propagate, pump_flow_at_head_u, pump_gain,
+    pump_gain_propagate, pump_gain_u,
 };
 #[cfg(feature = "simd")]
 #[doc(hidden)]
