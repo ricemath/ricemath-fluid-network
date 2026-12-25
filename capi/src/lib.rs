@@ -377,6 +377,7 @@ macro_rules! abi {
     (model, $t:ty) => { RmEpsModel<$t> };
     (buffers, $t:ty) => { RmEpsBuffers<$t> };
     (results, $t:ty) => { RmEpsResults<$t> };
+    (curves, $t:ty) => { RmEpsCurves<$t> };
     (count, $t:ty) => { *mut usize };
     (counts, $t:ty) => { *mut RmInpCounts };
     (parsed, $t:ty) => { *mut RmInpOptions };
@@ -414,6 +415,7 @@ macro_rules! null {
     (model, $v:ident) => { $v.junctions.data.is_null() || $v.reservoirs.data.is_null() || $v.tanks.data.is_null() || $v.pipes.data.is_null() || $v.pattern.data.is_null() };
     (buffers, $v:ident) => { $v.work.data.is_null() || $v.scratch.data.is_null() };
     (results, $v:ident) => { $v.heads.data.is_null() || $v.flows.data.is_null() || $v.levels.data.is_null() };
+    (curves, $v:ident) => { $v.counts.data.is_null() || $v.values.data.is_null() };
     ($kind:ident, $v:ident) => { $v.is_null() };
 }
 #[rustfmt::skip]
@@ -425,6 +427,7 @@ macro_rules! names {
     (model, $v:ident) => { &["model", "junctions", "reservoirs", "tanks", "pipes", "pattern", "pattern_step", "hydraulic_step", "steps"] };
     (buffers, $v:ident) => { &["buffers", "work"] };
     (results, $v:ident) => { &["results", "heads", "flows", "levels"] };
+    (curves, $v:ident) => { &["curves", "counts", "values"] };
     ($kind:ident, $value:ident) => { &[stringify!($value)] };
 }
 macro_rules! export {
@@ -559,6 +562,8 @@ mirror!(RmLaw<T> { kind: i32, viscosity: T });
 mirror!(RmEpsModel<T> { junctions: RmSlice<RmJunction<T>>, reservoirs: RmSlice<RmFixedHead<T>>, tanks: RmSlice<RmTank<T>>, pipes: RmSlice<RmPipe<T>>, law: RmLaw<T>, pattern: RmSlice<T>, pattern_step: T, hydraulic_step: T, steps: usize });
 mirror!(RmEpsBuffers<T> { work: RmSlice<T>, scratch: RmSlice<u8> });
 mirror!(RmEpsResults<T> { heads: RmSlice<T>, flows: RmSlice<T>, levels: RmSlice<T> });
+// One curve for each tank: `counts[i]` is the number of points of tank i (0 means a round tank); `values` holds all points as level, volume pairs, in tank order.
+mirror!(RmEpsCurves<T> { counts: RmSlice<usize>, values: RmSlice<T> });
 unsafe fn value<T: Copy>(p: *const T) -> T {
     // SAFETY: the export checked null; the caller provides aligned initialized storage.
     unsafe { p.read() }
@@ -626,6 +631,54 @@ export!("Extended-period run; scratch holds model copies, staged results and the
     let hs = arena.take(results.heads.len, Float::ZERO)?; let qs = arena.take(results.flows.len, Float::ZERO)?; let ls = arena.take(results.levels.len, Float::ZERO)?;
     let work = borrow!(mut buffers.work.data, buffers.work.len);
     fluid::eps_run(&core, &fluid::Options { tolerance: options.tolerance, max_iterations: options.max_iterations }, fluid::EpsBuffers { work, junctions: j, fixed: f }, fluid::EpsResults { heads: hs, flows: qs, levels: ls })?;
+    borrow!(mut results.heads.data, results.heads.len).copy_from_slice(hs);
+    borrow!(mut results.flows.data, results.flows.len).copy_from_slice(qs);
+    borrow!(mut results.levels.data, results.levels.len).copy_from_slice(ls);
+    Ok(())
+});
+export!("Extended-period run with tank volume curves and explicit Euler level steps; curves holds one point count for each tank and all level, volume pairs; scratch also holds the curve copies; results change only on success, work may change on failure.", rm_fluidnetwork_eps_run_curve_euler, rm_fluidnetwork_eps_run_curve_euler_f32, (model: model, curves: curves, options: options, buffers: buffers, results: results), {
+    let mut arena = Arena { rest: borrow!(mut buffers.scratch.data, buffers.scratch.len) };
+    // SAFETY: nested pointers checked by the export; scratch is disjoint caller storage.
+    let core = unsafe { eps_model(model, &mut arena) }?;
+    let j = arena.take(core.junctions.len(), fluid::Junction { elevation: Float::ZERO, demand: Float::ZERO })?;
+    let f = arena.take(core.reservoirs.len().saturating_add(core.tanks.len()), fluid::FixedHead { head: Float::ZERO })?;
+    let hs = arena.take(results.heads.len, Float::ZERO)?; let qs = arena.take(results.flows.len, Float::ZERO)?; let ls = arena.take(results.levels.len, Float::ZERO)?;
+    let (cp, cl, vp, vl) = (curves.counts.data.cast_const(), curves.counts.len, curves.values.data.cast_const(), curves.values.len);
+    let counts = borrow!(cp, cl);
+    let values = borrow!(vp, vl);
+    let total = counts.iter().try_fold(0_usize, |a, c| a.checked_add(*c)).filter(|n| n.checked_mul(2) == Some(values.len())).ok_or(input_error("curves", "counts must add up to half the values"))?;
+    let pairs = arena.take(total, [Float::ZERO; 2])?;
+    for (pair, v) in pairs.iter_mut().zip(values.chunks_exact(2)) { *pair = [v[0], v[1]]; }
+    let empty: &[[_; 2]] = &pairs[..0];
+    let table = arena.take(counts.len(), empty)?;
+    let mut from = 0;
+    for (slot, count) in table.iter_mut().zip(counts) { *slot = &pairs[from..from + *count]; from += *count; }
+    let work = borrow!(mut buffers.work.data, buffers.work.len);
+    fluid::eps_curve::eps_run_curve_euler(&core, table, &fluid::Options { tolerance: options.tolerance, max_iterations: options.max_iterations }, fluid::EpsBuffers { work, junctions: j, fixed: f }, fluid::EpsResults { heads: hs, flows: qs, levels: ls })?;
+    borrow!(mut results.heads.data, results.heads.len).copy_from_slice(hs);
+    borrow!(mut results.flows.data, results.flows.len).copy_from_slice(qs);
+    borrow!(mut results.levels.data, results.levels.len).copy_from_slice(ls);
+    Ok(())
+});
+export!("Extended-period run with tank volume curves and trapezoidal level steps; arguments as the Euler run; work needs the extra junction and pipe values.", rm_fluidnetwork_eps_run_curve_trap, rm_fluidnetwork_eps_run_curve_trap_f32, (model: model, curves: curves, options: options, buffers: buffers, results: results), {
+    let mut arena = Arena { rest: borrow!(mut buffers.scratch.data, buffers.scratch.len) };
+    // SAFETY: nested pointers checked by the export; scratch is disjoint caller storage.
+    let core = unsafe { eps_model(model, &mut arena) }?;
+    let j = arena.take(core.junctions.len(), fluid::Junction { elevation: Float::ZERO, demand: Float::ZERO })?;
+    let f = arena.take(core.reservoirs.len().saturating_add(core.tanks.len()), fluid::FixedHead { head: Float::ZERO })?;
+    let hs = arena.take(results.heads.len, Float::ZERO)?; let qs = arena.take(results.flows.len, Float::ZERO)?; let ls = arena.take(results.levels.len, Float::ZERO)?;
+    let (cp, cl, vp, vl) = (curves.counts.data.cast_const(), curves.counts.len, curves.values.data.cast_const(), curves.values.len);
+    let counts = borrow!(cp, cl);
+    let values = borrow!(vp, vl);
+    let total = counts.iter().try_fold(0_usize, |a, c| a.checked_add(*c)).filter(|n| n.checked_mul(2) == Some(values.len())).ok_or(input_error("curves", "counts must add up to half the values"))?;
+    let pairs = arena.take(total, [Float::ZERO; 2])?;
+    for (pair, v) in pairs.iter_mut().zip(values.chunks_exact(2)) { *pair = [v[0], v[1]]; }
+    let empty: &[[_; 2]] = &pairs[..0];
+    let table = arena.take(counts.len(), empty)?;
+    let mut from = 0;
+    for (slot, count) in table.iter_mut().zip(counts) { *slot = &pairs[from..from + *count]; from += *count; }
+    let work = borrow!(mut buffers.work.data, buffers.work.len);
+    fluid::eps_curve::eps_run_curve_trap(&core, table, &fluid::Options { tolerance: options.tolerance, max_iterations: options.max_iterations }, fluid::EpsBuffers { work, junctions: j, fixed: f }, fluid::EpsResults { heads: hs, flows: qs, levels: ls })?;
     borrow!(mut results.heads.data, results.heads.len).copy_from_slice(hs);
     borrow!(mut results.flows.data, results.flows.len).copy_from_slice(qs);
     borrow!(mut results.levels.data, results.levels.len).copy_from_slice(ls);

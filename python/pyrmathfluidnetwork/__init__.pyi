@@ -45,6 +45,12 @@ def curve_tank_step(curve: Curve, level: float, inflow: float, dt: float) -> flo
 def eps_run(
     model: object, options: object, buffers: object, results: object
 ) -> None: ...
+def eps_run_curve_euler(
+    model: object, curves: object, options: object, buffers: object, results: object
+) -> None: ...
+def eps_run_curve_trap(
+    model: object, curves: object, options: object, buffers: object, results: object
+) -> None: ...
 
 pipe_loss_f32 = pipe_loss
 pump_curve_three_points_f32 = pump_curve_three_points
@@ -60,6 +66,8 @@ tank_fill_time_f32 = tank_fill_time
 curve_tank_fill_time_f32 = curve_tank_fill_time
 curve_tank_step_f32 = curve_tank_step
 eps_run_f32 = eps_run
+eps_run_curve_euler_f32 = eps_run_curve_euler
+eps_run_curve_trap_f32 = eps_run_curve_trap
 
 def sparse_pcg_solve(
     row_ptr: Sequence[int],

@@ -65,6 +65,8 @@ Slice_RmPipe data=*Pipe len=z
 EpsModel junctions=Slice_RmJunction reservoirs=Slice_RmFixedHead tanks=Slice_RmTank \
 pipes=Slice_RmPipe law=Law pattern=Slice pattern_step=d hydraulic_step=d steps=z
 Slice_u8 data=*b len=z
+Slice_z data=*z len=z
+EpsCurves counts=Slice_z values=Slice
 EpsBuffers work=Slice scratch=Slice_u8
 EpsResults heads=Slice flows=Slice levels=Slice
 Network junctions=Slice_RmJunction fixed=Slice_RmFixedHead pipes=Slice_RmPipe scratch=Slice_u8
@@ -132,6 +134,8 @@ tank_fill_time i *Tank d d *d *FluidnetworkErrorDetail
 curve_tank_fill_time i *2:d z d d *d *FluidnetworkErrorDetail
 curve_tank_step i *2:d z d d d *d *FluidnetworkErrorDetail
 eps_run i EpsModel Options EpsBuffers EpsResults *FluidnetworkErrorDetail
+eps_run_curve_euler i EpsModel EpsCurves Options EpsBuffers EpsResults *FluidnetworkErrorDetail
+eps_run_curve_trap i EpsModel EpsCurves Options EpsBuffers EpsResults *FluidnetworkErrorDetail
 controls_apply_time i *d z *d z *d z *d z d i d *d z Slice_u8 *z *FluidnetworkErrorDetail
 controls_apply_pressure i *d z *d z *d z *d z *d z *d z Slice_u8 *z *FluidnetworkErrorDetail
 controls_apply_rules i *d z *d z *d z *d z *d z d *d *d z Slice_u8 *z *FluidnetworkErrorDetail

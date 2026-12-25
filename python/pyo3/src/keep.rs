@@ -6,7 +6,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// A pointer to each exported C function, so that the linker keeps the exports.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 152] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 154] = [
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_bulk_decay_f32_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_bulk_decay_u as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::measured::exports::rm_fluid_network_churchill_friction_factor_f32_u as *mut ()),
@@ -82,6 +82,8 @@ pub(crate) static KEEP: [AtomicPtr<()>; 152] = [
     AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_emitter_flow_f32 as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_emitter_flow_propagate as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::uncertain::exports::rm_fluidnetwork_emitter_flow_propagate_f32 as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_eps_run_curve_euler_f32 as *mut ()),
+    AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_eps_run_curve_trap_f32 as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_eps_run_f32 as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_error_kind as *mut ()),
     AtomicPtr::new(ricemath_fluid_network_capi::rm_fluidnetwork_error_kind_name as *mut ()),
