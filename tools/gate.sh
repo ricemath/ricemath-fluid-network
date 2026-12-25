@@ -250,7 +250,7 @@ ALLOWED = (
     "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
     "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
 )
-FOLDERS = ("src/", "tests/", "examples/")
+FOLDERS = ("src/", "tests/", "examples/", "benches/")
 # The extra paths of the Cargo.toml `include` list: files that a test or the build reads.
 EXTRA = ()
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
