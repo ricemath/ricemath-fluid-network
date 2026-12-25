@@ -182,6 +182,9 @@ for _row in _DECLARATIONS.strip().splitlines():
         )
 
 
+LOADED: list[Path] = []  # The file that load() opened (one entry), for checks and diagnostics.
+
+
 def _module_file() -> Path | None:
     """Return the file of the pyo3 module without importing it (it exports the C functions)."""
     try:
@@ -215,6 +218,7 @@ def load() -> ct.CDLL:
         selected = module
     try:
         library = ct.CDLL(str(selected))
+        LOADED.append(selected)
     except OSError as error:
         message = (
             f"RICEMATH_FLUID_NETWORK_LIB={explicit!r}; installed library: {installed}; "
