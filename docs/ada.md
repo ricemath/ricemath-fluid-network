@@ -646,7 +646,7 @@ function Run (Model : Eps_Model; Opts : Options; Buffers : Eps_Buffers; Results 
 E : constant Fluid.Error_Status := Run (Model, Nets.Standard, Buffers, Results);
 ```
 
-Not in this language: darcy_friction_factor, darcy_weisbach_loss, reynolds, gga_solve, inp_read, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
+Not in this language: gga_solve, inp_read, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
 
 The functions in the line above are in the other languages. They are not in the Ada package yet.
 
@@ -749,11 +749,181 @@ function Write
 R : constant Fluid.Natural_Result := Inp.Write (Options, Tables, Text, Buffer);
 ```
 
+### Reynolds
+
+**In plain words:** Tells you if the flow in a full pipe is smooth or turbulent. A small value means smooth flow. A large value means turbulent flow.
+
+**Package:** `Ricemath_Fluid_Network.Darcy`
+
+**Ada call:**
+
+```ada
+function Reynolds (Q, Diameter, Viscosity : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Q` in m^3/s, `Diameter` in m, `Viscosity` in m^2/s. `Q` must be finite. The others must be finite and greater than 0.
+
+**Result:** `Scalar_Result`: the Reynolds number, no unit.
+
+**Errors:** `Invalid_Input` for q, diameter, viscosity in this order. `No_Value` if the result is not finite.
+
+**Example:**
+
+```ada
+Re : constant Fluid.Scalar_Result := Fric.Reynolds (0.05, 0.2, 1.0E-6);
+```
+
+### Darcy_Friction_Factor
+
+**In plain words:** Tells you how much the pipe wall resists the flow. You need it when you want the friction factor alone, before you compute a loss.
+
+**Package:** `Ricemath_Fluid_Network.Darcy`
+
+**Ada call:**
+
+```ada
+function Darcy_Friction_Factor (Re, Rel_Roughness : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Re` has no unit and must be finite and greater than 0. `Rel_Roughness` is roughness divided by diameter and must be finite and not less than 0. The factor is 64 / Re up to Re 2000, Swamee-Jain from Re 4000, and a smooth blend between.
+
+**Result:** `Scalar_Result`: the Darcy friction factor.
+
+**Errors:** `Invalid_Input` for re, then rel_roughness. `No_Value` if the result is not finite.
+
+**Example:**
+
+```ada
+F : constant Fluid.Scalar_Result := Fric.Darcy_Friction_Factor (1.0E5, 1.0E-4);
+```
+
+### Darcy_Weisbach_Loss
+
+**In plain words:** Tells you how much head the water loses in a pipe, when you know the wall roughness in m and the viscosity of the water. Use it when the water is not cold clean water, or when the flow is very slow.
+
+**Package:** `Ricemath_Fluid_Network.Darcy`
+
+**Ada call:**
+
+```ada
+function Darcy_Weisbach_Loss
+  (Q, Length, Diameter, Roughness, Viscosity : Real) return Pair_Result;
+```
+
+**Units and limits:** `Q` in m^3/s, `Length`, `Diameter` and `Roughness` in m, `Viscosity` in m^2/s. `Q` must be finite. `Length`, `Diameter` and `Viscosity` must be finite and greater than 0. `Roughness` must be finite and not less than 0.
+
+**Result:** `Pair_Result`: head loss in m and its slope in m per (m^3/s).
+
+**Errors:** `Invalid_Input` for q, length, diameter, roughness, viscosity in this order. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Fric.Darcy_Weisbach_Loss (0.05, 100.0, 0.2, 1.0E-4, 1.0E-6);
+```
+
+### Darcy_Weisbach_Loss_Cw
+
+**In plain words:** Tells you how much head the water loses in a pipe, with the exact Colebrook-White friction factor.
+
+**Package:** `Ricemath_Fluid_Network.Law_Variants`
+
+**Ada call:**
+
+```ada
+function Darcy_Weisbach_Loss_Cw
+  (Q, Length, Diameter, Roughness, Viscosity : Real) return Pair_Result;
+```
+
+**Units and limits:** Same units and limits as `Darcy_Weisbach_Loss`. The friction factor is Colebrook-White from Re 4000, a straight line between Re 2000 and 4000, and 64 / Re below.
+
+**Result:** `Pair_Result`: head loss in m and its slope in m per (m^3/s).
+
+**Errors:** `Invalid_Input` for q, length, diameter, roughness, viscosity in this order. `No_Convergence` if the Colebrook steps do not finish. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+R : constant Fluid.Pair_Result := Var.Darcy_Weisbach_Loss_Cw (0.1, 500.0, 0.3, 1.0E-4, 1.0E-6);
+```
+
+### Colebrook_Friction_Factor
+
+**In plain words:** Gives the friction factor for turbulent flow by the Colebrook-White equation, and its slope.
+
+**Package:** `Ricemath_Fluid_Network.Darcy`
+
+**Ada call:**
+
+```ada
+function Colebrook_Friction_Factor (Re, Rel_Roughness : Real) return Pair_Result;
+```
+
+**Units and limits:** `Re` must be finite and at least 4000. `Rel_Roughness` must be finite and in [0, 1].
+
+**Result:** `Pair_Result`: the factor and its slope with respect to Re.
+
+**Errors:** `Invalid_Input` for re, then rel_roughness. `No_Convergence` after 30 steps. `No_Value` if a result is not finite.
+
+**Example:**
+
+```ada
+F : constant Fluid.Pair_Result := Fric.Colebrook_Friction_Factor (1.0E5, 0.0);
+```
+
+### Churchill_Friction_Factor
+
+**In plain words:** Gives the friction factor for any flow by the Churchill formula.
+
+**Package:** `Ricemath_Fluid_Network.Darcy`
+
+**Ada call:**
+
+```ada
+function Churchill_Friction_Factor (Re, Rel_Roughness : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Re` must be finite and greater than 0. `Rel_Roughness` must be finite and in [0, 1].
+
+**Result:** `Scalar_Result`: the Darcy friction factor.
+
+**Errors:** `Invalid_Input` for re, then rel_roughness. `No_Value` if the result is not finite.
+
+**Example:**
+
+```ada
+F : constant Fluid.Scalar_Result := Fric.Churchill_Friction_Factor (1.0E5, 1.0E-4);
+```
+
+### Haaland_Friction_Factor
+
+**In plain words:** Gives the friction factor for turbulent flow by the Haaland formula.
+
+**Package:** `Ricemath_Fluid_Network.Darcy`
+
+**Ada call:**
+
+```ada
+function Haaland_Friction_Factor (Re, Rel_Roughness : Real) return Scalar_Result;
+```
+
+**Units and limits:** `Re` must be finite and greater than 0. `Rel_Roughness` must be finite and in [0, 1].
+
+**Result:** `Scalar_Result`: the Darcy friction factor.
+
+**Errors:** `Invalid_Input` for re, then rel_roughness. `No_Value` if the inverse square root is not positive or the result is not finite.
+
+**Example:**
+
+```ada
+F : constant Fluid.Scalar_Result := Fric.Haaland_Friction_Factor (1.0E5, 1.0E-4);
+```
+
 ## Uncertain forms
 
 The generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload with a `Measured` (value and standard deviation) for each input, and an optional correlation matrix, for these functions: minor_loss, emitter_flow, pressure_demand, hazen_williams_resistance, hazen_williams_loss, hazen_williams_loss_rhw, manning_loss, bulk_decay, wall_rate_first_order, pipe_travel_time, pipe_step_outlet_lag, pump_curve_one_point, pump_gain, pump_flow_at_head, tank_cmix_step.
 
-These C functions with a `_u` or `_propagate` form have no Ada overload: reynolds, darcy_friction_factor, churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor, darcy_weisbach_loss, darcy_weisbach_loss_cw. Reason: the plain function is not in the Ada package (see the line above), and the value of an uncertain result must have the bits of the plain result. A task must port each plain function first.
+These C functions with a `_u` or `_propagate` form have no Ada overload: reynolds, darcy_friction_factor, churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor, darcy_weisbach_loss, darcy_weisbach_loss_cw. Reason: the plain functions are now in the Ada packages `Darcy` and `Law_Variants`. The uncertain overloads are a separate task row, because the value of an uncertain result must have the bits of the plain result.
 
 Plain call and uncertain call of `Minor_Loss`. The plain call is unchanged. The uncertain call takes a `Measured` (value, standard deviation) for each input, and the value of its first output has the bits of the plain result. The other functions of the list follow the same pattern.
 
