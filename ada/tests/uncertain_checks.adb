@@ -518,6 +518,123 @@ is
          "tank correlation");
    end Part4;
 
+   --  Given Pressure_Demand with measured inputs (feature: ada_uncertain_part2,
+   --  scenarios: value bits equal, correlated case, seam and near limit),
+   --  then the forms follow the plain call and the rules of the core.
+   procedure Part5;
+   procedure Part5 is
+      Plain_D : constant Pair_Result :=
+        Dem.Pressure_Demand (0.01, 5.0, 25.0, 15.0, 1.5);
+      Up      : constant Real := 1.0E-3;
+      Exact_D : constant Output_Result :=
+        Pressure_Demand
+          (Exact (0.01), Exact (5.0), Exact (25.0), Exact (15.0), Exact (1.5));
+      Pu      : constant Output_Result :=
+        Pressure_Demand
+          (Exact (0.01), Exact (5.0), Exact (25.0), (15.0, 0.5), Exact (1.5));
+      Free    : constant Output_Result :=
+        Pressure_Demand
+          (Exact (0.01), (5.0, 0.5), Exact (25.0), (15.0, 0.5), Exact (1.5));
+      Linked  : constant Output_Result :=
+        Pressure_Demand
+          (Exact (0.01),
+           (5.0, 0.5),
+           Exact (25.0),
+           (15.0, 0.5),
+           Exact (1.5),
+           [[1.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 1.0]]);
+      Low     : constant Output_Result :=
+        Pressure_Demand
+          (Exact (0.01), Exact (5.0), Exact (25.0), (5.5, 0.5), Exact (1.5));
+      High    : constant Output_Result :=
+        Pressure_Demand
+          (Exact (0.01), Exact (5.0), Exact (25.0), (24.5, 0.5), Exact (1.5));
+      Expo    : constant Output_Result :=
+        Pressure_Demand
+          (Exact (0.01), Exact (5.0), Exact (25.0), Exact (15.0), (0.5, 0.3));
+      Bad     : constant Output_Result :=
+        Pressure_Demand
+          (Exact (0.01), Exact (5.0), Exact (25.0), (15.0, -1.0), Exact (1.5));
+      Hi_Req  : constant Pair_Result :=
+        Dem.Pressure_Demand (0.01 + Up, 5.0, 25.0, 15.0, 1.5);
+      Lo_Req  : constant Pair_Result :=
+        Dem.Pressure_Demand (0.01 - Up, 5.0, 25.0, 15.0, 1.5);
+      Hi_Exp  : constant Pair_Result :=
+        Dem.Pressure_Demand (0.01, 5.0, 25.0, 15.0, 1.5 + Up);
+      Lo_Exp  : constant Pair_Result :=
+        Dem.Pressure_Demand (0.01, 5.0, 25.0, 15.0, 1.5 - Up);
+      Gq      : constant Real_Array :=
+        (if Pu.Kind = Success then Gradient (Pu.Value (0)) else [0.0]);
+      Gl      : constant Real_Array :=
+        (if Linked.Kind = Success then Gradient (Linked.Value (0)) else [0.0]);
+      Ge      : constant Real_Array :=
+        (if Expo.Kind = Success then Gradient (Expo.Value (0)) else [0.0]);
+      Gx      : constant Real_Array :=
+        (if Exact_D.Kind = Success
+         then Gradient (Exact_D.Value (0))
+         else [0.0]);
+      Cov     : Real;
+   begin
+      Assert (Plain_D.Kind = Success, "pressure demand plain");
+      --  Value bits equal the plain result.
+      Assert
+        (Exact_D.Kind = Success
+         and then Value (Exact_D.Value (0)) = Plain_D.Value (0)
+         and then Value (Exact_D.Value (1)) = Plain_D.Value (1)
+         and then Std_Dev (Exact_D.Value (0)) = 0.0
+         and then Note (Exact_D.Value (0)) = None,
+         "pressure demand exact");
+      --  The slope is the gradient of q by pressure, and s = |g| sigma.
+      Assert
+        (Pu.Kind = Success
+         and then Gq'Length = 5
+         and then Close (Gq (3), Plain_D.Value (1))
+         and then Close (Std_Dev (Pu.Value (0)), Plain_D.Value (1) * 0.5),
+         "pressure demand slope");
+      --  The other gradient terms agree with differences of the plain call.
+      Assert
+        (Gx'Length = 5
+         and then abs (Gx (0)
+                       - (Hi_Req.Value (0) - Lo_Req.Value (0)) / (Two * Up))
+                  <= 1.0E-6 * abs Gx (0)
+         and then abs (Gx (4)
+                       - (Hi_Exp.Value (0) - Lo_Exp.Value (0)) / (Two * Up))
+                  <= 1.0E-4 * abs Gx (4),
+         "pressure demand gradient");
+      --  Given a correlation, the variance has the covariance term.
+      Cov := Std_Dev (Linked.Value (0))**2;
+      Assert
+        (Linked.Kind = Success
+         and then Free.Kind = Success
+         and then Gl'Length = 5
+         and then abs (Cov - ((Gl (1) + Gl (3)) * 0.5)**2) <= 1.0E-9 * Cov
+         and then Std_Dev (Linked.Value (0)) /= Std_Dev (Free.Value (0)),
+         "pressure demand correlation");
+      --  Near a seam the near_limit note names the seam input.
+      Assert
+        (Low.Kind = Success
+         and then Note (Low.Value (0)) = Near_Limit
+         and then Input_Position (Low.Value (0)) = 2
+         and then High.Kind = Success
+         and then Note (High.Value (0)) = Near_Limit
+         and then Input_Position (High.Value (0)) = 3,
+         "pressure demand seam");
+      --  Near the limit 0 of the exponent the note names input 5.
+      Assert
+        (Expo.Kind = Success
+         and then Ge'Length = 5
+         and then Note (Expo.Value (0)) = Near_Limit
+         and then Input_Position (Expo.Value (0)) = 5,
+         "pressure demand near limit");
+      Assert
+        (Bad.Kind = Invalid_Input and then Bad.Error.Name.all = "std_dev",
+         "pressure demand bad std_dev");
+   end Part5;
+
    procedure Run is
       Ref       : constant Pair_Result := Plain.Minor_Loss (0.05, 0.2, 2.0);
       Exact_Out : constant Output_Result :=
@@ -587,6 +704,7 @@ is
       Part2;
       Part3;
       Part4;
+      Part5;
       Reference;
    end Run;
 end Uncertain_Checks;
