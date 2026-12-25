@@ -164,23 +164,7 @@ func demandCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T], er
 		}
 		return highG
 	}
-	var step [2]float64
-	if nearMin {
-		m, _ := mid(pmin)
-		for k := range step {
-			step[k] = math.Max(step[k], math.Abs(m[k]))
-		}
-	}
-	if nearMax {
-		m, _ := mid(pre)
-		for k := range step {
-			step[k] = math.Max(step[k], math.Abs(high[k]-m[k]))
-		}
-	}
-	seam := "p_required"
-	if nearMin {
-		seam = "p_min"
-	}
+	step, seam := demandSteps(nearMin, nearMax, high, mid, pmin, pre)
 	var out [2]Propagated[T]
 	for k := range out {
 		sides := make([][]float64, len(regions))
@@ -204,4 +188,25 @@ func PressureDemandPropagate[T Float](x, stdDev []T, corr [][]T) ([2]Propagated[
 		return [2]Propagated[T]{}, err
 	}
 	return demandCore(x, stdDev, corr, true)
+}
+
+// demandSteps gives the largest step of each output across the near seams, and the seam name.
+func demandSteps(nearMin, nearMax bool, high [2]float64, mid func(float64) ([2]float64, [2][]float64), pmin, pre float64) (step [2]float64, seam string) {
+	if nearMin {
+		m, _ := mid(pmin)
+		for k := range step {
+			step[k] = math.Max(step[k], math.Abs(m[k]))
+		}
+	}
+	if nearMax {
+		m, _ := mid(pre)
+		for k := range step {
+			step[k] = math.Max(step[k], math.Abs(high[k]-m[k]))
+		}
+	}
+	seam = "p_required"
+	if nearMin {
+		seam = "p_min"
+	}
+	return step, seam
 }
