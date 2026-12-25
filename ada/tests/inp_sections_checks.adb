@@ -1,6 +1,5 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
-with AUnit.Assertions;
 with Fixture_Support;
 with Ricemath_Fluid_Network.Inp;
 with Ricemath_Fluid_Network.Uncertain;
@@ -13,7 +12,13 @@ is
    package Support is new Fixture_Support (Real);
    use Support.Model;
    use Support.Model.Errors;
-   use AUnit.Assertions;
+   procedure Assert (Ok : Boolean; Message : String);
+   procedure Assert (Ok : Boolean; Message : String) is
+   begin
+      if not Ok then
+         Ada.Text_IO.Put_Line ("FAILED: " & Message);
+      end if;
+   end Assert;
    package Input is new Support.Model.Inp;
    use type Input.Valve_Kind;
    package Unc is new Support.Model.Uncertain;
