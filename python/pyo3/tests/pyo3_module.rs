@@ -30,6 +30,7 @@ fn read(path: &Path) -> Result<String, String> {
 fn lint_tables(text: &str) -> Result<&str, String> {
     text.find("[workspace.lints.rust]")
         .and_then(|start| text.get(start..))
+        .map(|tail| tail.split("\n[[").next().unwrap_or(tail))
         .ok_or_else(|| "no [workspace.lints.rust] table".to_owned())
 }
 
