@@ -64,13 +64,12 @@ func TestUncertainRemainingListIsEmpty(t *testing.T) {
 	}
 }
 
-// TestUncertainExclusionsHaveReason pins the functions that have no form: the Rust core and the C header
-// have no uncertain form of pump_gain and pump_flow_at_head, so Go has none (a form would have no rule to match).
+// TestUncertainExclusionsHaveReason: the list of functions that have no Go form is empty. Pump gain and
+// pump flow at a head have C forms, so they have Go forms (checked by TestUncertainRemainingListIsEmpty).
 func TestUncertainExclusionsHaveReason(t *testing.T) {
-	header := string(repoFile(t, "capi/include/ricemath_fluid_network_uncertain.h"))
-	for _, n := range []string{"pump_gain", "pump_flow_at_head"} {
-		if strings.Contains(header, n) {
-			t.Errorf("%s now has a C form: write the Go form", n)
+	for _, n := range []string{"PumpGainU", "PumpGainPropagate", "PumpFlowAtHeadU", "PumpFlowAtHeadPropagate"} {
+		if !strings.Contains(string(repoFile(t, "go/uncertain_pump.go")), "func "+n+"[") {
+			t.Errorf("%s is missing", n)
 		}
 	}
 }
