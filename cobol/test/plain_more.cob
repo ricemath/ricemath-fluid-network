@@ -127,6 +127,7 @@
            END-IF
            PERFORM DIRECT-CHECKS
            PERFORM CONTROLS-CHECKS
+           PERFORM PUMP-VALVE-CHECKS
            DISPLAY "checks: " CHECKS " faults: " FAULTS
            IF FAULTS > 0
                DISPLAY "PLAINMORE FAILED"
@@ -708,6 +709,73 @@
                BY REFERENCE CT-CHANGED BY REFERENCE RM-DETAIL
                RETURNING WS-RC
            PERFORM EXPECT-INVALID
+           .
+
+       PUMP-VALVE-CHECKS.
+           MOVE SPACES TO TXT
+           STRING "[PUMPS]" X"0A" "A N1 N2 head C1" X"0A"
+               "B N2 N3 power 7.5 speed 0.8" X"0A"
+               "[VALVES]" X"0A" "V1 A B 300 prv 40" X"0A"
+               "V2 B C 200 TCV 2.5 0.3" X"0A"
+               DELIMITED BY SIZE INTO TXT
+           MOVE 0 TO TXT-LEN
+           INSPECT TXT TALLYING TXT-LEN FOR CHARACTERS
+               BEFORE INITIAL "   "
+           MOVE "inp_pump_read" TO LBL
+           MOVE 1 TO NC(1)
+           CALL "rm_fluidnetwork_inp_pump_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN BY VALUE NC(1)
+               BY REFERENCE RM-INP-PUMP BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE RM-INP-PUMP-HAS-POWER TO GOT
+           MOVE 1 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE RM-INP-PUMP-POWER TO GOT
+           MOVE 7.5 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE RM-INP-PUMP-SPEED TO GOT
+           MOVE 0.8 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE 5 TO NC(1)
+           CALL "rm_fluidnetwork_inp_pump_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN BY VALUE NC(1)
+               BY REFERENCE RM-INP-PUMP BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE RM-INP-PUMP-FOUND TO GOT
+           MOVE 0 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE "inp_valve_read" TO LBL
+           MOVE 1 TO NC(1)
+           CALL "rm_fluidnetwork_inp_valve_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN BY VALUE NC(1)
+               BY REFERENCE RM-INP-VALVE BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE RM-INP-VALVE-DIAMETER TO GOT
+           MOVE 200.0 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE RM-INP-VALVE-KIND TO GOT
+           MOVE 4 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE RM-INP-VALVE-MINOR-LOSS TO GOT
+           MOVE 0.3 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE SPACES TO TXT
+           STRING "[VALVES]" X"0A" "V3 B C 1 XXX 1" X"0A"
+               DELIMITED BY SIZE INTO TXT
+           MOVE 0 TO NC(1)
+           MOVE 30 TO TXT-LEN
+           CALL "rm_fluidnetwork_inp_valve_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN BY VALUE NC(1)
+               BY REFERENCE RM-INP-VALVE BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           ADD 1 TO CHECKS
+           IF WS-RC = 0
+               ADD 1 TO FAULTS
+               DISPLAY "FAULT no error for inp_valve_read"
+           END-IF
            .
 
        LOAD-INP-TEXT.
