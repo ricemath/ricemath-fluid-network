@@ -121,6 +121,13 @@ static int replay_parts(unsigned fn, const double *a, size_t n, size_t ends[4]) 
     }
     return ends[0] <= ends[1] && ends[1] <= ends[2] && ends[2] <= n;
 }
+#define CALL_EVENT CALL_PAIR3
+#define CALL_T1 CALL_Q1
+#define CALL_TB CALL_QB
+#define CALL_TT CALL_SOLVE
+#define CALL_CT p(&q[0],&q[1],&q[2],&q[3],&q[0],a[0],a[0],a[0])
+#define CALL_CP p(&q[0],&q[1],&q[2],&q[3],&q[0],&q[1])
+#define CALL_CR p(&q[0],&q[1],&q[2],&q[3],&q[0],&q[1],a[0])
 #define CALL_PAIR3 p(a[0],a[1],a[2])
 #define CALL_PAIR5 p(a[0],a[1],a[2],a[3],a[4])
 #define CALL_SOLVE p(&q[0],&q[1])

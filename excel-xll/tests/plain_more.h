@@ -2,8 +2,18 @@
  * for bit with the same call of the C library; one invalid input for each gives a worksheet error. */
 #ifndef FLUIDNETWORK_XLL_TEST_PLAIN_MORE_H
 #define FLUIDNETWORK_XLL_TEST_PLAIN_MORE_H
-typedef XLOPER12 *(WINAPI *Fn)();
-static Fn pm_load(HMODULE dll, const char *name) { Fn f = NULL; load(dll, name, (void *)&f, sizeof f); check(f != NULL); return f; }
+typedef XLOPER12 *(WINAPI *FnDDD)(double, double, double);
+typedef XLOPER12 *(WINAPI *FnD)(double);
+typedef XLOPER12 *(WINAPI *FnQQ)(XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *FnQQD)(XLOPER12 *, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *FnQD)(XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *FnQ)(XLOPER12 *);
+typedef XLOPER12 *(WINAPI *FnCT)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double);
+typedef XLOPER12 *(WINAPI *FnCP)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *FnCR)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
+#define PM_LOAD(type, dll, name) pm_load_##type(dll, name)
+#define PM_LOADER(type) static type pm_load_##type(HMODULE dll, const char *name) { type f = NULL; load(dll, name, (void *)&f, sizeof f); return f; }
+PM_LOADER(FnDDD) PM_LOADER(FnD) PM_LOADER(FnQQ) PM_LOADER(FnQQD) PM_LOADER(FnQD) PM_LOADER(FnQ) PM_LOADER(FnCT) PM_LOADER(FnCP) PM_LOADER(FnCR)
 static XLOPER12 pm_range(const double *a, size_t n, XLOPER12 *cells) {
     for (size_t i = 0; i < n; ++i) { cells[i] = (XLOPER12){.val.num = a[i], .xltype = xltypeNum}; }
     return (XLOPER12){.val.array = {cells, 1, (int32_t)n}, .xltype = xltypeMulti};
@@ -20,8 +30,8 @@ static void pm_same(const XLOPER12 *v, const double *expected, size_t n) {
 }
 static void pm_fails(const XLOPER12 *v) { check(v != NULL && v->xltype == xltypeErr); }
 static void pm_quality(HMODULE dll) {
-    Fn step = pm_load(dll, "xll_event_step"); Fn mix = pm_load(dll, "xll_node_mix"); Fn fifo = pm_load(dll, "xll_tank_fifo_outflow"); Fn lifo = pm_load(dll, "xll_tank_lifo_outflow");
-    Fn length = pm_load(dll, "xll_inp_length_factor"); Fn diameter = pm_load(dll, "xll_inp_diameter_factor");
+    FnDDD step = PM_LOAD(FnDDD, dll, "xll_event_step"); FnQQ mix = PM_LOAD(FnQQ, dll, "xll_node_mix"); FnQQD fifo = PM_LOAD(FnQQD, dll, "xll_tank_fifo_outflow"); FnQQD lifo = PM_LOAD(FnQQD, dll, "xll_tank_lifo_outflow");
+    FnD length = PM_LOAD(FnD, dll, "xll_inp_length_factor"); FnD diameter = PM_LOAD(FnD, dll, "xll_inp_diameter_factor");
     if (step == NULL || mix == NULL || fifo == NULL || lifo == NULL || length == NULL || diameter == NULL) { return; }
     double v = 0; double flows[] = {1, 2, 3}; double concs[] = {10, 20, 30}; double volumes[] = {5, 5, 4}; double short_list[] = {10, 20};
     XLOPER12 c1[3]; XLOPER12 c2[3]; XLOPER12 c3[3]; XLOPER12 c4[2];
@@ -40,7 +50,7 @@ static void pm_quality(HMODULE dll) {
 }
 static const char pm_inp[] = "[TIMES]\nDuration 24:00\nHydraulic Timestep 1:00\nPattern Timestep 2:00\n\n[PATTERNS]\nP1 1.0 0.5 2.0\n\n[PUMPS]\nPU1 N1 N2 HEAD C1\n\n[VALVES]\nV1 N2 N3 300 PRV 40 0\n";
 static void pm_read(HMODULE dll) {
-    Fn times = pm_load(dll, "xll_inp_times_read"); Fn pattern = pm_load(dll, "xll_inp_pattern_read"); Fn pump = pm_load(dll, "xll_inp_pump_read"); Fn valve = pm_load(dll, "xll_inp_valve_read");
+    FnQ times = PM_LOAD(FnQ, dll, "xll_inp_times_read"); FnQQ pattern = PM_LOAD(FnQQ, dll, "xll_inp_pattern_read"); FnQD pump = PM_LOAD(FnQD, dll, "xll_inp_pump_read"); FnQD valve = PM_LOAD(FnQD, dll, "xll_inp_valve_read");
     if (times == NULL || pattern == NULL || pump == NULL || valve == NULL) { return; }
     const uint8_t *text = (const uint8_t *)pm_inp; size_t len = strlen(pm_inp);
     XCHAR *wide = malloc((len + 1) * sizeof *wide); XCHAR id_buf[8]; XCHAR bad_buf[8]; if (wide == NULL || len > 254) { check(len <= 254 && wide != NULL); free(wide); return; }
@@ -60,7 +70,7 @@ static void pm_read(HMODULE dll) {
     free(wide);
 }
 static void pm_tables(HMODULE dll) {
-    Fn convert = pm_load(dll, "xll_inp_convert_si"); Fn write = pm_load(dll, "xll_inp_write");
+    FnQD convert = PM_LOAD(FnQD, dll, "xll_inp_convert_si"); FnQQ write = PM_LOAD(FnQQ, dll, "xll_inp_write");
     if (convert == NULL || write == NULL) { return; }
     /* One junction, one reservoir, one tank, one pipe; the ids are the letters of "ABCD". */
     const double bare[] = {1, 1, 1, 1, 10, 5, 20, 1, 5, 12, 6, 4, 0, 1, 100, 0.3, 120, 0, 1};
@@ -80,7 +90,7 @@ static void pm_tables(HMODULE dll) {
     pm_same(convert(&r, 0.0), expected, 19); pm_fails(convert(&r, 10.0)); pm_fails(convert(&r, -1.0));
 }
 static void pm_controls(HMODULE dll) {
-    Fn at_time = pm_load(dll, "xll_controls_apply_time"); Fn at_pressure = pm_load(dll, "xll_controls_apply_pressure"); Fn at_rules = pm_load(dll, "xll_controls_apply_rules");
+    FnCT at_time = PM_LOAD(FnCT, dll, "xll_controls_apply_time"); FnCP at_pressure = PM_LOAD(FnCP, dll, "xll_controls_apply_pressure"); FnCR at_rules = PM_LOAD(FnCR, dll, "xll_controls_apply_rules");
     if (at_time == NULL || at_pressure == NULL || at_rules == NULL) { return; }
     /* Two junctions, one fixed head, one link; one simple control closes link 0 at time 100; no rules. */
     const double elev[] = {0, 0}; const double fixed[] = {50}; const double simple[] = {0, 1, 0, 2, 0, 0, 100}; const double rules[] = {0}; const double heads[] = {30, 20, 50};
