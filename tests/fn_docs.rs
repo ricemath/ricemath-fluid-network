@@ -1,7 +1,12 @@
 //! Given Rust source, when the documentation checker runs, then required sections are enforced.
 
+#![cfg(unix)]
+
+mod tool_present;
+
 use std::io::Write;
 use std::process::{Command, Stdio};
+use tool_present::tool_present;
 
 const CHECKER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_fn_docs.py");
 const SECTIONS: &str =
@@ -35,6 +40,9 @@ fn diagnostics(source: &str) -> String {
 
 #[test]
 fn missing_sections_report_function_line_and_each_heading() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let errors = diagnostics("\npub fn missing() {}\n");
     assert!(errors.contains("src/probe.rs:2"));
     for heading in ["# Usage", "# Examples", "# See also"] {
@@ -50,6 +58,9 @@ fn missing_sections_report_function_line_and_each_heading() {
 
 #[test]
 fn result_returns_require_errors_even_across_lines_and_attributes() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let source = format!(
         "{SECTIONS}#[must_use]\n#[cfg_attr(\n test, inline\n)]\npub fn checked<T: Fn() -> Result<(), E>>(\n f: T,\n) -> core::result::Result<(), E>\nwhere T: Copy {{ todo!() }}"
     );
@@ -63,6 +74,9 @@ fn result_returns_require_errors_even_across_lines_and_attributes() {
 
 #[test]
 fn comments_literals_and_restricted_functions_are_not_public_functions() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let source = r####"
 //! pub fn module_example() {}
 // pub fn comment() {}
@@ -80,6 +94,9 @@ fn private() {}
 
 #[test]
 fn methods_and_qualified_functions_keep_their_own_docs() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let source = format!(
         "impl Example {{\n{SECTIONS}pub const fn complete() -> usize {{ 0 }}\npub async fn missing() {{}}\n}}"
     );
@@ -93,6 +110,9 @@ fn methods_and_qualified_functions_keep_their_own_docs() {
 
 #[test]
 fn fenced_headings_and_docs_of_other_items_do_not_satisfy_sections() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let fenced =
         "/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn missing() {}";
     assert!(diagnostics(fenced).contains("# Usage"));
@@ -102,18 +122,24 @@ fn fenced_headings_and_docs_of_other_items_do_not_satisfy_sections() {
 
 #[test]
 fn crate_passes_checker_and_gate_enforces_docs() {
+    let gate = include_str!("../tools/gate.sh");
+    assert!(gate.contains("python3 -I tools/lint/check_fn_docs.py"));
+    assert!(gate.contains("RUSTDOCFLAGS=\"-D warnings\" cargo doc"));
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", CHECKER])
         .output()
         .expect("run documentation checker on crate");
     assert!(output.status.success(), "{output:?}");
-    let gate = include_str!("../tools/gate.sh");
-    assert!(gate.contains("python3 -I tools/lint/check_fn_docs.py"));
-    assert!(gate.contains("RUSTDOCFLAGS=\"-D warnings\" cargo doc"));
 }
 
 #[test]
 fn cli_rejects_missing_sections_in_nested_source_files() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = Command::new("python3")
         .args([
             "-I",

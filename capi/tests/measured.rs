@@ -1,7 +1,13 @@
 //! Builds and runs the C99 measured-call test and example, and checks the headers, the page and
 //! the packaging of the measured calls.
 
+#[cfg(all(unix, not(target_env = "musl")))]
+mod tool_present;
+
+#[cfg(all(unix, not(target_env = "musl")))]
 use std::process::Command;
+#[cfg(all(unix, not(target_env = "musl")))]
+use tool_present::tool_present;
 
 fn root() -> String {
     format!("{}/..", env!("CARGO_MANIFEST_DIR"))
@@ -11,6 +17,7 @@ fn read(path: &str) -> String {
     std::fs::read_to_string(format!("{}/{path}", root())).unwrap_or_default()
 }
 
+#[cfg(all(unix, not(target_env = "musl")))]
 /// Builds the release library and one C source; the text is empty on success, else the reason.
 fn build(source: &str, exe: &str) -> String {
     let dir = format!("{}/target/capi-measured-test", root());
@@ -44,6 +51,7 @@ fn build(source: &str, exe: &str) -> String {
     }
 }
 
+#[cfg(all(unix, not(target_env = "musl")))]
 fn run(exe: &str, args: &[String]) -> (bool, String) {
     let path = format!("{}/target/capi-measured-test/{exe}", root());
     match Command::new(path).args(args).output() {
@@ -56,7 +64,11 @@ fn run(exe: &str, args: &[String]) -> (bool, String) {
 }
 
 #[test]
+#[cfg(all(unix, not(target_env = "musl")))]
 fn c99_measured_checks_pass() {
+    if !tool_present("cc", "--version") {
+        return;
+    }
     assert_eq!(build("capi/tests/measured.c", "measured"), "");
     let data = format!("{}/tests/data/uncertain_reference.tsv", root());
     let (ok, text) = run("measured", &[data]);
@@ -107,7 +119,11 @@ fn plain_header_is_unchanged_by_the_measured_calls() {
 }
 
 #[test]
+#[cfg(all(unix, not(target_env = "musl")))]
 fn example_output_equals_the_page_block() {
+    if !tool_present("cc", "--version") {
+        return;
+    }
     assert_eq!(build("capi/examples/measured.c", "example"), "");
     let (ok, got) = run("example", &[]);
     assert!(ok, "{got}");
