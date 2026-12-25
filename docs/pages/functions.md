@@ -561,6 +561,8 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **Uncertain form:** none. This function takes plain numbers only.
 
+**Sources:** no source is named. Gap: no source was read and no derivation is written.
+
 ### eps_run_curve_trap
 
 **In plain words:** Runs a network through time like [eps_run](#eps_run), but each tank can have a table of level and volume. The level moves with the trapezoidal level step, which solves the network twice in each step.
@@ -576,6 +578,8 @@ These functions read a network from the text of an EPANET-style input file (an `
 **Errors:** `curves` is not valid, or an error of [eps_run](#eps_run).
 
 **Uncertain form:** none. This function takes plain numbers only.
+
+**Sources:** no source is named. Gap: no source was read and no derivation is written.
 
 ### inp_counts
 
