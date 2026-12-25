@@ -193,6 +193,7 @@ def self_test() -> None:
     gone = "### NewGamma\n\n**In plain words:** Two.\n\n"
     skipped = good.replace(gone, "Not in this language: Gamma\n\n")
     assert check_page("p.md", skipped, canon, funcs) == []
+    assert "cobol/README.md" in PAGES
     print("check_pages self-test: ok")
 
 
