@@ -105,6 +105,10 @@ is
       Check_Function (Text, Pre & "tank_ops.ads", "Curve_Tank_Fill_Time");
       Check_Function (Text, Pre & "tank_ops.ads", "Curve_Tank_Step");
       Check_Function (Text, Pre & "inp.ads", "Flow_Unit_Factor");
+      Check_Function (Text, Pre & "inp.ads", "Pump_Read");
+      Check_Function (Text, Pre & "inp.ads", "Valve_Read");
+      Check_Function (Text, Pre & "inp.ads", "Convert_Si");
+      Check_Function (Text, Pre & "inp.ads", "Write");
       Check_Function (Text, Pre & "linalg.ads", "Ldlt_Solve");
       Check_Function (Text, Pre & "model.ads", "Work_Len");
       Check_Function (Text, Pre & "model.ads", "Check_Slices");

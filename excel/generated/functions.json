@@ -1031,6 +1031,453 @@
       }
     },
     {
+      "id": "NODE_MIX",
+      "name": "NODE_MIX",
+      "description": "Mix flows at a node by flow weight.",
+      "parameters": [
+        {
+          "name": "flows",
+          "description": "Finite flows >= 0, m^3/s, with a positive sum.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "concs",
+          "description": "Finite concentrations, mg/L, one per flow.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_FIFO_OUTFLOW",
+      "name": "TANK_FIFO_OUTFLOW",
+      "description": "Give the outflow concentration of a tank that empties first in, first out.",
+      "parameters": [
+        {
+          "name": "volumes",
+          "description": "Finite volumes >= 0, m^3, oldest first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "concs",
+          "description": "Finite concentrations, mg/L, one per volume.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out_volume",
+          "description": "Finite outflow volume >= 0, m^3, not above the sum of volumes.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_LIFO_OUTFLOW",
+      "name": "TANK_LIFO_OUTFLOW",
+      "description": "Give the outflow concentration of a tank that empties last in, first out.",
+      "parameters": [
+        {
+          "name": "volumes",
+          "description": "Finite volumes >= 0, m^3, oldest first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "concs",
+          "description": "Finite concentrations, mg/L, one per volume.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out_volume",
+          "description": "Finite outflow volume >= 0, m^3, not above the sum of volumes.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EVENT_STEP",
+      "name": "EVENT_STEP",
+      "description": "Shorten a time step at a tank event.",
+      "parameters": [
+        {
+          "name": "dt",
+          "description": "Finite time step > 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "event",
+          "description": "Finite time to the event >= 0, s; ignored when has_event is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "has_event",
+          "description": "1 when an event exists, else 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "INP_PATTERN_READ",
+      "name": "INP_PATTERN_READ",
+      "description": "Read the multipliers of one pattern of input text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; the patterns section.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "id",
+          "description": "Pattern name.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "capacity",
+          "description": "Whole number of multipliers that the result can hold, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INP_PUMP_READ",
+      "name": "INP_PUMP_READ",
+      "description": "Read one pump of input text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; the pumps section.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "index",
+          "description": "Whole row number of the pump, from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INP_VALVE_READ",
+      "name": "INP_VALVE_READ",
+      "description": "Read one valve of input text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; the valves section.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "index",
+          "description": "Whole row number of the valve, from 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INP_WRITE",
+      "name": "INP_WRITE",
+      "description": "Write the six core sections of input text again.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BULK_DECAY",
+      "name": "BULK_DECAY",
+      "description": "Decay a concentration by a first-order bulk rate.",
+      "parameters": [
+        {
+          "name": "c0",
+          "description": "Finite concentration >= 0, mg/L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Finite rate, 1/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "time",
+          "description": "Finite time >= 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "WALL_RATE_FIRST_ORDER",
+      "name": "WALL_RATE_FIRST_ORDER",
+      "description": "Give the first-order wall rate with mass transfer.",
+      "parameters": [
+        {
+          "name": "kw",
+          "description": "Finite wall rate coefficient, m/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kf",
+          "description": "Finite mass transfer coefficient > 0, m/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "radius",
+          "description": "Finite pipe radius > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PIPE_TRAVEL_TIME",
+      "name": "PIPE_TRAVEL_TIME",
+      "description": "Give the travel time in a pipe.",
+      "parameters": [
+        {
+          "name": "length",
+          "description": "Finite length > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diameter",
+          "description": "Finite diameter > 0, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "flow",
+          "description": "Finite flow > 0, m^3/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PIPE_STEP_OUTLET_LAG",
+      "name": "PIPE_STEP_OUTLET_LAG",
+      "description": "Give the pipe outlet concentration after a step change, with lag.",
+      "parameters": [
+        {
+          "name": "c_old",
+          "description": "Finite old concentration >= 0, mg/L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c_new",
+          "description": "Finite new concentration >= 0, mg/L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Finite rate, 1/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "travel_time",
+          "description": "Finite travel time >= 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "time",
+          "description": "Finite time >= 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_CMIX_STEP",
+      "name": "TANK_CMIX_STEP",
+      "description": "Step a complete-mix tank concentration.",
+      "parameters": [
+        {
+          "name": "volume",
+          "description": "Finite volume > 0, m^3.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "conc",
+          "description": "Finite concentration >= 0, mg/L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c_in",
+          "description": "Finite inflow concentration >= 0, mg/L.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "inflow",
+          "description": "Finite inflow >= 0, m^3/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "outflow",
+          "description": "Finite outflow >= 0, m^3/s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dt",
+          "description": "Finite time step >= 0, s.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANK_EVENT_TIME_LIN",
+      "name": "TANK_EVENT_TIME_LIN",
+      "description": "Give the time to a level in a tank with linear volume.",
+      "parameters": [
+        {
+          "name": "tank",
+          "description": "[elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "level",
+          "description": "Finite level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "target",
+          "description": "Finite target level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "inflow",
+          "description": "Finite inflow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CURVE_TANK_EVENT_TIME_LIN",
+      "name": "CURVE_TANK_EVENT_TIME_LIN",
+      "description": "Give the time to a level in a volume-curve tank with linear volume.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "level",
+          "description": "Finite level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "target",
+          "description": "Finite target level within tank limits, m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "inflow",
+          "description": "Finite inflow, m^3/s, either sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "REYNOLDS_U",
       "name": "REYNOLDS_U",
       "description": "Calculate the Reynolds number with uncertainty.",

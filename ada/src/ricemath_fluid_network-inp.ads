@@ -37,6 +37,50 @@ package Ricemath_Fluid_Network.Inp with SPARK_Mode => Off is
    function Length_Factor (Units : Flow_Units) return Real;
    --  m per file pipe diameter unit: 0.0254 for US units, else 0.001.
    function Diameter_Factor (Units : Flow_Units) return Real;
+   --  Pump and valve rows, unit conversion and writer of
+   --  docs/expansion/x32-remaining-inp-sections-pumps.md. A Text_Slice is a
+   --  range of the caller text; an empty slice (Last < First) is absent.
+   type Inp_Pump is record
+      Found                   : Boolean := False;
+      Id, Node1, Node2, Curve : Text_Slice;
+      Has_Power               : Boolean := False;
+      Power, Speed            : Real := 0.0;
+   end record;
+   package Pump_Results is new Results (Inp_Pump);
+   subtype Pump_Result is Pump_Results.Result;
+   --  Pump at zero-based Index of [PUMPS]: id node1 node2 [HEAD c] [POWER p]
+   --  [SPEED s]. Found is False when there are fewer pumps. Speed is 1 when
+   --  missing. Parse: too few fields, a keyword without value, an unknown
+   --  keyword, a bad number.
+   function Pump_Read (Text : String; Index : Natural) return Pump_Result;
+   type Valve_Kind is (PRV, PSV, PBV, FCV, TCV, GPV);
+   type Inp_Valve is record
+      Found                         : Boolean := False;
+      Id, Node1, Node2              : Text_Slice;
+      Diameter, Setting, Minor_Loss : Real := 0.0;
+      Kind                          : Valve_Kind := PRV;
+   end record;
+   package Valve_Results is new Results (Inp_Valve);
+   subtype Valve_Result is Valve_Results.Result;
+   --  Valve at zero-based Index of [VALVES]: id node1 node2 diameter type
+   --  setting [minor_loss]. Minor_Loss is 0 when missing. Parse: too few
+   --  fields, a bad number, an unknown type (not case sensitive).
+   function Valve_Read (Text : String; Index : Natural) return Valve_Result;
+   --  Converts the tables from file units to SI in place (lengths, tank
+   --  levels and diameters, pipe diameters, demands). No_Value when a result
+   --  is not finite in Real; the tables are then partly converted.
+   function Convert_Si
+     (Units : Flow_Units; Tables : in out Inp_Tables) return Error_Status;
+   --  Writes the six core sections as text into Item and returns the
+   --  length. Ids are ranges of Text. Numbers are the shortest decimal that
+   --  reads back to the same Real. Invalid_Input tables: unequal id and
+   --  value lengths, a pipe node index out of range, an id that cannot be
+   --  read back. Invalid_Input out: Item is too short.
+   function Write
+     (Options : Inp_Options;
+      Tables  : Inp_Tables;
+      Text    : String;
+      Item    : in out String) return Natural_Result;
 private
    --  The reader can reuse this traversal for both parsing passes.
    function Visit

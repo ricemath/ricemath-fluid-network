@@ -25,7 +25,14 @@ PROPAGATED <- list(
   hazen_williams_loss = c("q", "length", "diameter", "c"),
   manning_loss = c("q", "length", "diameter", "n"),
   minor_loss = c("q", "diameter", "k"),
-  pump_curve_one_point = c("flow", "head")
+  pump_curve_one_point = c("flow", "head"),
+  bulk_decay = c("c0", "k", "time"),
+  wall_rate_first_order = c("kw", "kf", "radius"),
+  pipe_travel_time = c("length", "diameter", "flow"),
+  pipe_step_outlet_lag = c("c_old", "c_new", "k", "travel_time", "time"),
+  tank_cmix_step = c("volume", "conc", "c_in", "inflow", "outflow", "dt"),
+  hazen_williams_loss_rhw = c("q", "length", "diameter", "c"),
+  darcy_weisbach_loss_cw = c("q", "length", "diameter", "roughness", "viscosity")
 )
 NOTE_NEAR_LIMIT <- 1L
 NOTE_UNAVAILABLE <- 2L

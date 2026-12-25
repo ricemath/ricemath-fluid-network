@@ -643,9 +643,108 @@ Not in this language: darcy_friction_factor, darcy_weisbach_loss, reynolds, gga_
 
 The functions in the line above are in the other languages. They are not in the Ada package yet.
 
+### Pump_Read
+
+**In plain words:** Reads one pump from the `[PUMPS]` section of a network file. Use it to get the two nodes of the pump, the name of its head curve, its power and its speed.
+
+**Package:** `Ricemath_Fluid_Network.Inp`
+
+**Ada call:**
+
+```ada
+function Pump_Read (Text : String; Index : Natural) return Pump_Result;
+```
+
+**Units and limits:** `Index` counts from 0. `Found` is `False` when the file has fewer pumps. `Speed` is 1 when the row has no `SPEED`. The words `HEAD`, `POWER` and `SPEED` can be in any case.
+
+**Result:** `Pump_Result`: ranges of `Text` for the id, the two nodes and the curve (an empty range when there is no curve), the power and the speed.
+
+**Errors:** `Parse` with the line number for too few fields, a keyword without a value, an unknown keyword or a bad number.
+
+**Example:**
+
+```ada
+R : constant Inp.Pump_Result := Inp.Pump_Read (Text, 0);
+```
+
+### Valve_Read
+
+**In plain words:** Reads one valve from the `[VALVES]` section of a network file. Use it to get the nodes, the type, the size and the setting of the valve.
+
+**Package:** `Ricemath_Fluid_Network.Inp`
+
+**Ada call:**
+
+```ada
+function Valve_Read (Text : String; Index : Natural) return Valve_Result;
+```
+
+**Units and limits:** `Index` counts from 0. The type is PRV, PSV, PBV, FCV, TCV or GPV, in any case. `Minor_Loss` is 0 when the row has no value. The diameter and the setting keep the unit of the file.
+
+**Result:** `Valve_Result`: ranges of `Text` for the id and the two nodes, the diameter, the type, the setting and the minor loss.
+
+**Errors:** `Parse` with the line number for too few fields, a bad number or an unknown type.
+
+**Example:**
+
+```ada
+R : constant Inp.Valve_Result := Inp.Valve_Read (Text, 0);
+```
+
+### Convert_Si
+
+**In plain words:** Changes the numbers of a network that you read from a file to SI units (metres and m^3/s). Use it after you read the tables and before you solve the network.
+
+**Package:** `Ricemath_Fluid_Network.Inp`
+
+**Ada call:**
+
+```ada
+function Convert_Si
+  (Units : Flow_Units; Tables : in out Inp_Tables) return Error_Status;
+```
+
+**Units and limits:** Lengths, elevations, heads and tank levels are multiplied by `Length_Factor`. Tank and pipe diameters use `Length_Factor` and `Diameter_Factor` as in the Rust function. Demands use `Flow_Unit_Factor`.
+
+**Result:** `Error_Status`: `Success` when all values are converted.
+
+**Errors:** `No_Value` when a result is not finite. The tables are then partly converted.
+
+**Example:**
+
+```ada
+E : constant Fluid.Error_Status := Inp.Convert_Si (Fluid.GPM, Tables);
+```
+
+### Write
+
+**In plain words:** Writes a network as the text of a network file. Use it to save a network that you made or changed.
+
+**Package:** `Ricemath_Fluid_Network.Inp`
+
+**Ada call:**
+
+```ada
+function Write
+  (Options : Inp_Options; Tables : Inp_Tables;
+   Text : String; Item : in out String) return Natural_Result;
+```
+
+**Units and limits:** The ids are ranges of `Text`. Values are written in the units they have. Each number is the shortest decimal that reads back to the same value. The sections are JUNCTIONS, RESERVOIRS, TANKS, PIPES and OPTIONS, then END. An id must not hold a space, a tab, `;` or `[`.
+
+**Result:** `Natural_Result`: the number of characters written at the start of `Item`.
+
+**Errors:** `Invalid_Input` named `tables` for id lists that do not match the value lists, a pipe node out of range or an id that cannot be read back. `Invalid_Input` named `out` when `Item` is too short.
+
+**Example:**
+
+```ada
+R : constant Fluid.Natural_Result := Inp.Write (Options, Tables, Text, Buffer);
+```
+
 ## Uncertain forms
 
-The generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload with a `Measured` (value and standard deviation) for each input, and an optional correlation matrix, for these functions: minor_loss, emitter_flow, pressure_demand, hazen_williams_resistance, hazen_williams_loss, hazen_williams_loss_rhw, manning_loss, bulk_decay, wall_rate_first_order, pipe_travel_time, pipe_step_outlet_lag, pump_curve_one_point, tank_cmix_step.
+The generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload with a `Measured` (value and standard deviation) for each input, and an optional correlation matrix, for these functions: minor_loss, emitter_flow, pressure_demand, hazen_williams_resistance, hazen_williams_loss, hazen_williams_loss_rhw, manning_loss, bulk_decay, wall_rate_first_order, pipe_travel_time, pipe_step_outlet_lag, pump_curve_one_point, pump_gain, pump_flow_at_head, tank_cmix_step.
 
 These C functions with a `_u` or `_propagate` form have no Ada overload: reynolds, darcy_friction_factor, churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor, darcy_weisbach_loss, darcy_weisbach_loss_cw. Reason: the plain function is not in the Ada package (see the line above), and the value of an uncertain result must have the bits of the plain result. A task must port each plain function first.
 
