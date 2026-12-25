@@ -13,8 +13,6 @@ is
    package Geometry is new Ricemath_Fluid_Network.Model;
    use Ricemath_Fluid_Network_Texts;
    use type Errors.Status_Kind;
-   Rough_Name : aliased constant String := "roughness";
-   Visc_Name  : aliased constant String := "viscosity";
    function Hazen_Williams_Loss_Rhw
      (Q, Length, Diameter, C : Real) return Pair_Result
    is
@@ -60,8 +58,7 @@ is
       elsif not Check.Positive (Diameter) then
          return Check.Invalid (Diameter_Name'Access, Positive_Reason'Access);
       elsif not Check.Non_Negative (Roughness) then
-         return
-           Check.Invalid (Rough_Name'Access, Non_Negative_Reason'Access);
+         return Check.Invalid (Rough_Name'Access, Non_Negative_Reason'Access);
       elsif not Check.Positive (Viscosity) then
          return Check.Invalid (Visc_Name'Access, Positive_Reason'Access);
       end if;
@@ -86,8 +83,7 @@ is
          F := Fac.Value (0);
          S := Fac.Value (1);
       else
-         Hi_F :=
-           Friction.Colebrook_Friction_Factor (Hi, Roughness / Diameter);
+         Hi_F := Friction.Colebrook_Friction_Factor (Hi, Roughness / Diameter);
          if Hi_F.Kind /= Errors.Success then
             return Hi_F;
          end if;

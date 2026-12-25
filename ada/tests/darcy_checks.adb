@@ -42,14 +42,16 @@ is
            when Negative_Infinity => -Inf,
            when Missing           => 0.0);
    end Value;
-   function Pick (Item : Pair_Result; Entry_Index : Natural) return Scalar_Result;
-   function Pick (Item : Pair_Result; Entry_Index : Natural) return Scalar_Result
+   function Pick
+     (Item : Pair_Result; Entry_Index : Natural) return Scalar_Result;
+   function Pick
+     (Item : Pair_Result; Entry_Index : Natural) return Scalar_Result
    is (case Item.Kind is
-         when Success       => (Success, Item.Value (Entry_Index)),
-         when Invalid_Input => (Invalid_Input, Item.Error),
-         when No_Value      => (No_Value, Item.Error),
+         when Success        => (Success, Item.Value (Entry_Index)),
+         when Invalid_Input  => (Invalid_Input, Item.Error),
+         when No_Value       => (No_Value, Item.Error),
          when No_Convergence => (No_Convergence, Item.Error),
-         when others        => raise Program_Error);
+         when others         => raise Program_Error);
    function Evaluate (Row : Fixture_Row) return Scalar_Result;
    function Evaluate (Row : Fixture_Row) return Scalar_Result is
       A    : constant Fields.Vector := Split (Row.Data (2), ',');
@@ -68,7 +70,8 @@ is
               Natural (V (1)));
       elsif Name = "colebrook_friction_factor" then
          return
-           Pick (Fric.Colebrook_Friction_Factor (V (2), V (3)), Natural (V (1)));
+           Pick
+             (Fric.Colebrook_Friction_Factor (V (2), V (3)), Natural (V (1)));
       elsif Name = "churchill_friction_factor" then
          return Fric.Churchill_Friction_Factor (V (1), V (2));
       end if;
@@ -106,7 +109,8 @@ is
       Near (Factor.Value, 0.064);
       --  Given q and -q, then the CW loss is odd and the slope is even.
       for Q of Real_Array'[0.1, 0.5, 2.0] loop
-         Plus := Variants.Darcy_Weisbach_Loss_Cw (Q, 500.0, 0.3, 1.0E-4, 1.0E-6);
+         Plus :=
+           Variants.Darcy_Weisbach_Loss_Cw (Q, 500.0, 0.3, 1.0E-4, 1.0E-6);
          Minus :=
            Variants.Darcy_Weisbach_Loss_Cw (-Q, 500.0, 0.3, 1.0E-4, 1.0E-6);
          Assert (Plus.Kind = Success, "cw success");
@@ -119,9 +123,12 @@ is
       Dw := Fric.Weisbach_Loss (1.0E-5, 80.0, 0.2, 1.0E-4, 1.0E-6);
       Assert (Laminar.Value = Dw.Value, "laminar equal");
       --  Given a turbulent flow, then CW and Swamee-Jain are within 5 %.
-      Laminar := Variants.Darcy_Weisbach_Loss_Cw (0.1, 500.0, 0.3, 1.0E-4, 1.0E-6);
+      Laminar :=
+        Variants.Darcy_Weisbach_Loss_Cw (0.1, 500.0, 0.3, 1.0E-4, 1.0E-6);
       Dw := Fric.Weisbach_Loss (0.1, 500.0, 0.3, 1.0E-4, 1.0E-6);
-      Assert (abs (Laminar.Value (0) - Dw.Value (0)) < 0.05 * Dw.Value (0), "cw near sj");
+      Assert
+        (abs (Laminar.Value (0) - Dw.Value (0)) < 0.05 * Dw.Value (0),
+         "cw near sj");
    end Properties;
    procedure Errors_Check;
    procedure Errors_Check is
@@ -140,8 +147,11 @@ is
       Bad (Fric.Churchill_Friction_Factor (5000.0, 1.5), "rel_roughness");
       Bad (Fric.Haaland_Friction_Factor (Inf, 0.0), "re");
       Bad (Fric.Haaland_Friction_Factor (5000.0, -0.1), "rel_roughness");
-      Bad (Variants.Darcy_Weisbach_Loss_Cw (1.0, 1.0, 1.0, 0.0, 0.0), "viscosity");
-      Bad (Variants.Darcy_Weisbach_Loss_Cw (1.0, 0.0, 1.0, 0.0, 1.0), "length");
+      Bad
+        (Variants.Darcy_Weisbach_Loss_Cw (1.0, 1.0, 1.0, 0.0, 0.0),
+         "viscosity");
+      Bad
+        (Variants.Darcy_Weisbach_Loss_Cw (1.0, 0.0, 1.0, 0.0, 1.0), "length");
       R := Variants.Darcy_Weisbach_Loss_Cw (Nan, 1.0, 1.0, 0.0, 1.0);
       Bad (R, "q");
    end Errors_Check;

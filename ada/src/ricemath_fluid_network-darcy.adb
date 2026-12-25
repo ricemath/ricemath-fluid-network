@@ -2,23 +2,16 @@ with Ricemath_Fluid_Network.Checks;
 with Ricemath_Fluid_Network.Model;
 with Ricemath_Fluid_Network_Texts;
 
-package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
+package body Ricemath_Fluid_Network.Darcy
+  with SPARK_Mode => Off
+is
    --  Float arithmetic keeps Rust order; native powers can raise overflow.
    pragma Validity_Checks (Off);
    package Check is new Ricemath_Fluid_Network.Checks;
    package Geometry is new Ricemath_Fluid_Network.Model;
    use Ricemath_Fluid_Network_Texts;
    use type Errors.Status_Kind;
-   Ln_10        : constant Real := From_F64 (2.302_585_092_994_045_7);
-   Re_Name      : aliased constant String := "re";
-   Rel_Name     : aliased constant String := "rel_roughness";
-   Rough_Name   : aliased constant String := "roughness";
-   Visc_Name    : aliased constant String := "viscosity";
-   Re_Reason    : aliased constant String :=
-     "must be finite and at least 4000";
-   Unit_Reason  : aliased constant String := "must be finite and in [0, 1]";
-   Haaland_Text : aliased constant String :=
-     "Haaland inverse square root must be positive";
+   Ln_10 : constant Real := From_F64 (2.302_585_092_994_045_7);
    function Fail_Scalar
      (Name, Reason : not null Errors.Text_Access) return Scalar_Result
    is (Kind  => Errors.Invalid_Input,
@@ -65,12 +58,12 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
    --  Friction with its exact slope, including the Hermite transition.
    procedure Friction (Re, Rel : Real; F, S : out Real);
    procedure Friction (Re, Rel : Real; F, S : out Real) is
-      Knot                    : constant Real := From_F64 (2000.0);
-      F0                      : constant Real := From_F64 (0.032);
-      M0                      : constant Real := -F0;
-      Three                   : constant Real := From_F64 (3.0);
-      Four                    : constant Real := From_F64 (4.0);
-      Six                     : constant Real := From_F64 (6.0);
+      Knot                  : constant Real := From_F64 (2000.0);
+      F0                    : constant Real := From_F64 (0.032);
+      M0                    : constant Real := -F0;
+      Three                 : constant Real := From_F64 (3.0);
+      Four                  : constant Real := From_F64 (4.0);
+      Six                   : constant Real := From_F64 (6.0);
       F1, S1, M1, X, X2, X3 : Real;
    begin
       if Re <= Knot then
@@ -85,12 +78,14 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
          X2 := X * X;
          X3 := X2 * X;
          F :=
-           (Two * X3 - Three * X2 + One) * F0
+           (Two * X3 - Three * X2 + One)
+           * F0
            + (X3 - Two * X2 + X) * M0
            + (Three * X2 - Two * X3) * F1
            + (X3 - X2) * M1;
          S :=
-           ((Six * X2 - Six * X) * F0
+           ((Six * X2 - Six * X)
+            * F0
             + (Three * X2 - Four * X + One) * M0
             + (Six * X - Six * X2) * F1
             + (Three * X2 - Two * X) * M1)
@@ -114,7 +109,7 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
    function Weisbach_Loss
      (Q, Length, Diameter, Roughness, Viscosity : Real) return Pair_Result
    is
-      Re           : Scalar_Result;
+      Re                  : Scalar_Result;
       W, A, G, F, S, V, H : Real;
    begin
       if not Is_Finite (Q) then
@@ -124,8 +119,7 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
       elsif not Check.Positive (Diameter) then
          return Check.Invalid (Diameter_Name'Access, Positive_Reason'Access);
       elsif not Check.Non_Negative (Roughness) then
-         return
-           Check.Invalid (Rough_Name'Access, Non_Negative_Reason'Access);
+         return Check.Invalid (Rough_Name'Access, Non_Negative_Reason'Access);
       elsif not Check.Positive (Viscosity) then
          return Check.Invalid (Visc_Name'Access, Positive_Reason'Access);
       end if;
@@ -151,16 +145,17 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
    function Colebrook_Friction_Factor
      (Re, Rel_Roughness : Real) return Pair_Result
    is
-      A_Coef : constant Real := Rel_Roughness / From_F64 (3.7);
-      B_Coef : Real;
-      A      : constant Real := Two / Ln_10;
+      A_Coef                    : constant Real :=
+        Rel_Roughness / From_F64 (3.7);
+      B_Coef                    : Real;
+      A                         : constant Real := Two / Ln_10;
       F0, S0, Y, W, Step, Limit : Real;
-      Done   : Boolean := False;
+      Done                      : Boolean := False;
    begin
       if not (Is_Finite (Re) and then Re >= From_F64 (4000.0)) then
          return Check.Invalid (Re_Name'Access, Re_Reason'Access);
       elsif not Unit_Range (Rel_Roughness) then
-         return Check.Invalid (Rel_Name'Access, Unit_Reason'Access);
+         return Check.Invalid (Rel_Name'Access, Unit_Range_Reason'Access);
       end if;
       B_Coef := From_F64 (2.51) / Re;
       Turbulent (Re, Rel_Roughness, F0, S0);
@@ -195,12 +190,13 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
    is (if not Check.Positive (Re)
        then Fail_Scalar (Re_Name'Access, Positive_Reason'Access)
        elsif not Unit_Range (Rel)
-       then Fail_Scalar (Rel_Name'Access, Unit_Reason'Access)
+       then Fail_Scalar (Rel_Name'Access, Unit_Range_Reason'Access)
        else (Kind => Errors.Success, Value => Zero));
    function Churchill_Friction_Factor
      (Re, Rel_Roughness : Real) return Scalar_Result
    is
-      Check_In : constant Scalar_Result := Explicit_Inputs (Re, Rel_Roughness);
+      Check_In                  : constant Scalar_Result :=
+        Explicit_Inputs (Re, Rel_Roughness);
       W, A, B, M, S, V, U, H, L : Real;
    begin
       if Check_In.Kind /= Errors.Success then
@@ -231,8 +227,7 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
       end if;
       return
         Scalar
-          (From_F64 (8.0)
-           * Exp ((H + Ln_1p (Exp (L - H))) / From_F64 (12.0)));
+          (From_F64 (8.0) * Exp ((H + Ln_1p (Exp (L - H))) / From_F64 (12.0)));
    exception
       when Constraint_Error =>
          return Overflow_Scalar;
@@ -241,7 +236,7 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
      (Re, Rel_Roughness : Real) return Scalar_Result
    is
       Check_In : constant Scalar_Result := Explicit_Inputs (Re, Rel_Roughness);
-      T : Real;
+      T        : Real;
    begin
       if Check_In.Kind /= Errors.Success then
          return Check_In;
@@ -254,7 +249,7 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
       if T <= Zero then
          return
            (Kind  => Errors.No_Value,
-            Error => (Errors.No_Value, Haaland_Text'Access));
+            Error => (Errors.No_Value, Haaland_Reason'Access));
       end if;
       return Scalar (One / (T * T));
    exception
