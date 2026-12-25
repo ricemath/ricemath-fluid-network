@@ -8,6 +8,7 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
    package Check is new Ricemath_Fluid_Network.Checks;
    package Geometry is new Ricemath_Fluid_Network.Model;
    use Ricemath_Fluid_Network_Texts;
+   use type Errors.Status_Kind;
    Ln_10        : constant Real := From_F64 (2.302_585_092_994_045_7);
    Re_Name      : aliased constant String := "re";
    Rel_Name     : aliased constant String := "rel_roughness";
@@ -229,7 +230,9 @@ package body Ricemath_Fluid_Network.Darcy with SPARK_Mode => Off is
          L := U;
       end if;
       return
-        Scalar (From_F64 (8.0) * Exp ((H + Ln_1p (Exp (L - H))) / From_F64 (12.0)));
+        Scalar
+          (From_F64 (8.0)
+           * Exp ((H + Ln_1p (Exp (L - H))) / From_F64 (12.0)));
    exception
       when Constraint_Error =>
          return Overflow_Scalar;
