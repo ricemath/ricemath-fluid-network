@@ -111,10 +111,10 @@ static int32_t run_eps(Call *c, int mode) {
     RmOptions options = {take_number(&opt),0}; options.max_iterations = take_count(&opt);
     size_t *counts = NULL; double *values = NULL; size_t nvalues = 0;
     if (mode != 0) {
-        counts = owned(c,m.tanks.len,sizeof *counts); values = owned(c,r.n/2,2*sizeof(double));
+        counts = owned(c,m.tanks.len,sizeof *counts); values = owned(c,r.n/2+1,2*sizeof(double));
         for (size_t i = 0; counts != NULL && values != NULL && r.ok && i < m.tanks.len; ++i) {
             counts[i] = take_count(&r); double *pairs = take(&r,2*counts[i]);
-            if (pairs != NULL && 2*counts[i] <= r.n + 2*counts[i] && nvalues + 2*counts[i] <= r.n/2*2 + nvalues) { memcpy(values+nvalues,pairs,2*counts[i]*sizeof(double)); nvalues += 2*counts[i]; }
+            if (pairs != NULL) { memcpy(values+nvalues,pairs,2*counts[i]*sizeof(double)); nvalues += 2*counts[i]; }
         }
     }
     RmSlice work = list(&b); size_t nj = 0; size_t nf = 0; (void)records(c,&b,2,&nj); (void)records(c,&b,1,&nf);
