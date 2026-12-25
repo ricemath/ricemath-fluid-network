@@ -144,7 +144,14 @@ for line in lines:
 
 if "publish" not in jobs:
     fail("job publish is missing")
-build_jobs = [name for name in jobs if name != "publish"]
+# A job whose artifacts are all named extra- is not published; publish need not wait for it.
+def extra_only(body):
+    names = re.findall(r"^\s+name:\s*(\S+)\s*$", "\n".join(body), re.M)
+    uploads = [n for n in names if n.startswith(("wheels-", "extra-"))]
+    return bool(uploads) and all(n.startswith("extra-") for n in uploads)
+
+
+build_jobs = [name for name in jobs if name != "publish" and not extra_only(jobs[name])]
 if not build_jobs:
     fail("no build job before publish")
 publish = "\n".join(jobs["publish"])
@@ -450,6 +457,7 @@ fi
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
+python3 -I tools/gen_keep.py --check
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
 mkdir -p target/capi
@@ -531,6 +539,41 @@ command -v cobc >/dev/null 2>&1 || fail "required tool cobc is not installed"
 mkdir -p target/cobol
 cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/uncertain cobol/test/uncertain.cob \
   target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
+step "Python: source package holds the Rust sources and no built library; install and replay"
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
+# A stale built library of an earlier run must not enter the source package.
+python3 -I -c 'import shutil; shutil.rmtree("python/pyrmathfluidnetwork/_lib", ignore_errors=True)'
+python3 -I -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
+mkdir -p target/sdist
+(cd python && maturin sdist --out ../target/sdist)
+python3 -I - <<'PY_SDIST'
+import glob
+import sys
+import tarfile
+
+archives = glob.glob("target/sdist/*.tar.gz")
+if len(archives) != 1:
+    sys.exit(f"sdist: expected one archive, found {archives}")
+with tarfile.open(archives[0]) as tar:
+    names = [name.split("/", 1)[1] for name in tar.getnames() if "/" in name]
+banned = (".so", ".dylib", ".dll", ".a", ".lib", ".pyd")
+bad = [name for name in names if name.endswith(banned)]
+if bad:
+    sys.exit(f"sdist: built files in the source package: {bad}")
+for need in ("Cargo.toml", "Cargo.lock", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
+             "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
+             "python/pyo3/src/keep.rs", "LICENSE-MIT", "LICENSE-APACHE"):
+    if need not in names:
+        sys.exit(f"sdist: missing {need}")
+print(f"sdist: ok, {len(names)} files, no built library")
+PY_SDIST
+cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/sdist/fixture_results.tsv
+sdist_start=$SECONDS
+bash tools/python/sdist_install_check.sh target/sdist target/sdist/fixture_results.tsv
+[ "$((SECONDS - sdist_start))" -lt 120 ] || fail "the source package install check took more than 2 minutes"
+step "Python: pyo3 module checks for free-threaded Python with the normal Python"
+(cd python/pyo3 && cargo check --offline --locked --no-default-features --features free-threaded)
+
 step "Python: wheel build, install and replay"
 # The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.
 # The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
@@ -554,7 +597,7 @@ cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example
   && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH RICEMATH_FLUID_NETWORK_RESULTS="$PWD/fixture_results.tsv" \
   PYRMATHFLUIDNETWORK_WHEEL="$PWD/../../${wheels[0]}" PYRMATHFLUIDNETWORK_ROOT="$PWD/../.." \
   ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
-  ../../python/tests/test_replay.py ../../python/tests/test_bdd_pyo3_wheel.py)
+  ../../python/tests/test_replay.py ../../python/tests/test_bdd_pyo3_wheel.py ../../python/tests/test_threads_four.py)
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm
