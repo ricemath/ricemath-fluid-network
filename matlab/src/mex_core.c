@@ -134,6 +134,43 @@ static void report_status(int32_t status, const RmFluidnetworkErrorDetail *detai
     }
     check_status(status, detail);
 }
+/* Copy a MATLAB char row to a NUL-ended byte string; the caller frees it. */
+static char *text_copy(const mxArray *arg, size_t *length) {
+    if (!mxIsChar(arg) || mxGetNumberOfDimensions(arg) != 2 || mxGetM(arg) > 1) { bad_input(); }
+    const size_t size = mxGetNumberOfElements(arg) + 1;
+    char *buffer = mxCalloc(size, 1);
+    if (mxGetString(arg, buffer, (mwSize)size) != 0) { bad_input(); }
+    *length = strlen(buffer);
+    return buffer;
+}
+static mxArray *text_value(RmText text) {
+    char *buffer = mxCalloc(text.len + 1, 1);
+    if (text.len != 0) { (void)memcpy(buffer, text.data, text.len); }
+    mxArray *value = mxCreateString(buffer);
+    mxFree(buffer);
+    return value;
+}
+static double widen_value(double value) { return value; }
+static double widen_value_f32(float value) { return (double)value; }
+static double narrow_value(double value) { return value; }
+static float narrow_value_f32(double value) { return (float)value; }
+#define HT double
+#define SUF
+#include "mex_hand.h"
+#undef HT
+#undef SUF
+#define HT float
+#define SUF _f32
+#include "mex_hand.h"
+#undef HT
+#undef SUF
+#define HAND(name) {#name, 0, adapt_##name, adapt_##name##_f32}
+static const SliceEntry hand_entries[] = {
+    HAND(controls_apply_time), HAND(controls_apply_pressure), HAND(controls_apply_rules),
+    HAND(inp_times_read), HAND(inp_pattern_read), HAND(inp_curve_read), HAND(inp_pump_read),
+    HAND(inp_valve_read), HAND(inp_convert_si),
+};
+static const int hand_inputs[] = {7, 6, 7, 1, 2, 2, 2, 2, 2};
 #define MEASURED_MAX_IN 6
 #define MEASURED_MAX_OUT 3
 typedef struct { double value[MEASURED_MAX_OUT]; double std_dev[MEASURED_MAX_OUT];
@@ -259,6 +296,35 @@ static void evaluate_measured(mxArray **output, mxArray **err, int nrhs, const m
     report_status(status, &detail, &produced, err);
     *output = produced == NULL ? empty_matrix() : produced;
 }
+static bool run_hand(const char *name, mxArray **output, mxArray **err, int nrhs,
+                     const mxArray **prhs) {
+    for (size_t i = 0; i < sizeof(hand_entries) / sizeof(hand_entries[0]); ++i) {
+        if (strcmp(name, hand_entries[i].name) == 0) {
+            SliceEntry entry = hand_entries[i];
+            entry.inputs = hand_inputs[i];
+            evaluate_slice(&entry, output, err, nrhs, prhs);
+            return true;
+        }
+    }
+    return false;
+}
+static mxArray *list_functions(void) {
+    const size_t count = sizeof(entries) / sizeof(entries[0]);
+    const size_t slices = sizeof(slice_entries) / sizeof(slice_entries[0]);
+    const size_t hands = sizeof(hand_entries) / sizeof(hand_entries[0]);
+    mxArray *list = mxCreateCellMatrix((mwSize)(count + slices + hands + 1), 1);
+    mxSetCell(list, 0, mxCreateString("version"));
+    for (size_t i = 0; i < count; ++i) {
+        mxSetCell(list, (mwIndex)(i + 1), mxCreateString(entries[i].name));
+    }
+    for (size_t i = 0; i < slices; ++i) {
+        mxSetCell(list, (mwIndex)(count + i + 1), mxCreateString(slice_entries[i].name));
+    }
+    for (size_t i = 0; i < hands; ++i) {
+        mxSetCell(list, (mwIndex)(count + slices + i + 1), mxCreateString(hand_entries[i].name));
+    }
+    return list;
+}
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[100];
     if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
@@ -276,14 +342,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     const size_t count = sizeof(entries) / sizeof(entries[0]);
     const size_t slices = sizeof(slice_entries) / sizeof(slice_entries[0]);
     if (strcmp(name, "functions") == 0 && nrhs == 1) {
-        plhs[0] = mxCreateCellMatrix((mwSize)(count + slices + 1), 1);
-        mxSetCell(plhs[0], 0, mxCreateString("version"));
-        for (size_t i = 0; i < count; ++i) {
-            mxSetCell(plhs[0], (mwIndex)(i + 1), mxCreateString(entries[i].name));
-        }
-        for (size_t i = 0; i < slices; ++i) {
-            mxSetCell(plhs[0], (mwIndex)(count + i + 1), mxCreateString(slice_entries[i].name));
-        }
+        plhs[0] = list_functions();
         clear_error(err);
         return;
     }
@@ -294,6 +353,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
             return;
         }
     }
+    if (run_hand(name, &plhs[0], err, nrhs, prhs)) { return; }
     for (size_t i = 0; i < count; ++i) {
         if (strcmp(name, entries[i].name) == 0) {
             evaluate(&entries[i], &plhs[0], err, nrhs, prhs);
