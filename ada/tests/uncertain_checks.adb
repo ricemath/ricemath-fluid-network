@@ -122,7 +122,7 @@ is
       Bad_E   : constant Output_Result :=
         Emitter_Flow (Exact (0.5), Exact (1.5), (20.0, -1.0));
    begin
-      --  Given the plain call, then the value has the bits of the plain result.
+      --  Given the plain call, then the value has its bits.
       Assert
         (Unc_R.Kind = Success and then Plain_R.Kind = Success
          and then Value (Unc_R.Value (0)) = Plain_R.Value,
