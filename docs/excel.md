@@ -1038,7 +1038,7 @@ The first formula spills one row: value, standard deviation, note. The second sp
 | `FLUIDNETWORK.PRESSURE_DEMAND_U` | required, p_min, p_required, pressure, exponent | flow, slope |
 | `FLUIDNETWORK.PUMP_CURVE_ONE_POINT_U` | flow, head | h0, r, c |
 
-The XLL add-in has the same twins, with the same arguments and rows; see [the XLL page](excel-xll.md). A function that Excel does not have today has no `_U` twin here: `bulk_decay`, `wall_rate_first_order`, `pipe_travel_time`, `pipe_step_outlet_lag` and `tank_cmix_step`. They are in the Rust library and the other languages.
+The XLL add-in has the same twins and also `BULK_DECAY_U`, `PIPE_TRAVEL_TIME_U`, `PIPE_STEP_OUTLET_LAG_U`, `WALL_RATE_FIRST_ORDER_U` and `TANK_CMIX_STEP_U`, with the same arguments and rows; see [the XLL page](excel-xll.md). A function that Excel does not have today has no `_U` twin here: `bulk_decay`, `wall_rate_first_order`, `pipe_travel_time`, `pipe_step_outlet_lag` and `tank_cmix_step`. They are in the Rust library and the other languages.
 
 ## Release notes
 
