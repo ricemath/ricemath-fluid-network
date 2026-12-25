@@ -1,5 +1,4 @@
 //! Coverage of the Excel XLL `_U` worksheet functions against the C header.
-//! Coverage of the Excel XLL `_U` worksheet functions against the C header.
 
 use std::collections::BTreeSet;
 use std::fs;
