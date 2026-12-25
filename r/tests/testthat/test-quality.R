@@ -146,7 +146,7 @@ test_that("inp_convert_si converts with the length factor of the units of the fi
 curve_step <- function(level, dt, trap, curve = rbind(c(0, 0), c(2, 10), c(3, 30), c(6, 45))) {
   f <- if (trap) eps_run_curve_trap else eps_run_curve_euler
   f(junctions = rbind(c(0, 0)), reservoirs = 60, tanks = rbind(c(40, level, 0, 6, 3)),
-    pipes = rbind(c(1, 0, 400, 0.3, 120, 0, 1), c(0, 2, 400, 0.3, 120, 0, 1)), curves = list(curve),
+    pipes = rbind(c(2, 1, 400, 0.3, 120, 0, 1), c(1, 3, 400, 0.3, 120, 0, 1)), curves = list(curve),
     pattern = 1, pattern_step = dt, hydraulic_step = dt, steps = 1, tolerance = 1e-12)
 }
 test_that("the curve runs agree with the reference data", {
@@ -154,8 +154,8 @@ test_that("the curve runs agree with the reference data", {
   ref <- read.table(file.path(root, "tests", "data", "eps_curve.tsv"), header = TRUE, sep = "\t", comment.char = "#")
   expect_equal(nrow(ref), 4)
   for (i in seq_len(nrow(ref))) {
-    expect_equal(curve_step(ref$level[i], ref$dt[i], FALSE)$levels[1, 2], ref$euler[i], tolerance = 1e-8)
-    expect_equal(curve_step(ref$level[i], ref$dt[i], TRUE)$levels[1, 2], ref$trapezoidal[i], tolerance = 1e-8)
+    expect_equal(curve_step(ref$level[i], ref$dt[i], FALSE)$levels[2, 1], ref$euler[i], tolerance = 1e-8)
+    expect_equal(curve_step(ref$level[i], ref$dt[i], TRUE)$levels[2, 1], ref$trapezoidal[i], tolerance = 1e-8)
   }
 })
 test_that("a curve that misses the tank limits gives the usual error", {
