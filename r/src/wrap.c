@@ -376,7 +376,8 @@ static SEXP w_inp_write(SEXP junction_ids, SEXP junctions, SEXP reservoir_ids, S
     tb.tanks.data = tk; tb.tanks.len = nt;
     tb.pipe_ids.data = texts_of(pipe_ids, np); tb.pipe_ids.len = np;
     tb.pipes.data = pv; tb.pipes.len = np;
-    tb.scratch.len = 0; tb.scratch.data = NULL;
+    tb.scratch.len = 256 * (nj + nr + nt + np + 1) + 1024;
+    tb.scratch.data = zeros(tb.scratch.len, 1);
     RmInpOptions opt = {Rf_asInteger(units), Rf_asInteger(headloss)};
     size_t cap = 1024 + 256 * (nj + nr + nt + np), written = 0;
     uint8_t *buf = zeros(cap, 1);

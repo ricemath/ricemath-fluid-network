@@ -118,3 +118,23 @@ test_that("pattern and curve rows are read by id", {
   expect_equal(unname(m), rbind(c(0, 30), c(10, 20.5)))
   expect_error(inp_curve_read("[CURVES]\nC1 5", "C1"), class = "ricemath_error")
 })
+
+NET <- "[JUNCTIONS]\nJ1 10.5 3\nJ2 8 0\n[RESERVOIRS]\nR1 50\n[TANKS]\nT1 12 3 1 6 20\n[PIPES]\nP1 R1 J1 1000 12 100 0.25 OPEN\nP2 J1 J2 500.5 8 120 0 CLOSED\nP3 J2 T1 10 6 90\n[OPTIONS]\nUNITS LPS\nHEADLOSS D-W\n[END]\n"
+test_that("inp_write gives text that inp_read reads back", {
+  model <- inp_read(NET)
+  text <- inp_write(model)
+  expect_type(text, "character")
+  expect_identical(inp_read(text), model)
+  broken <- model
+  broken$units <- 99
+  expect_error(inp_write(broken), class = "ricemath_error")
+  expect_error(inp_write(list()))
+})
+test_that("inp_convert_si converts with the length factor of the units of the file", {
+  gpm <- sub("UNITS LPS", "UNITS GPM", NET, fixed = TRUE)
+  raw <- inp_read(gpm)
+  si <- inp_convert_si(gpm)
+  expect_equal(si$pipes$length, raw$pipes$length * inp_length_factor("GPM"))
+  expect_equal(si$pipes$diameter, raw$pipes$diameter * inp_diameter_factor("GPM"))
+  expect_error(inp_convert_si("[PIPES]\nx\n"), class = "ricemath_error")
+})
