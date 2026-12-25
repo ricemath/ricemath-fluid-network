@@ -99,6 +99,32 @@ eps_run <- function(junctions, reservoirs, tanks, pipes, pattern, pattern_step, 
   by_step <- function(x, rows) matrix(x, nrow = rows, ncol = length(x) %/% max(rows, 1), byrow = TRUE)
   list(heads = by_step(v$heads, steps), flows = by_step(v$flows, steps), levels = by_step(v$levels, steps + 1))
 }
+# Curves: a list with one table (columns level, volume) per tank; an empty table is a round tank.
+eps_run_curve <- function(w, junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step, hydraulic_step,
+                          steps, law, viscosity, tolerance, max_iterations) {
+  if (!is.list(curves)) stop("curves must be a list with one table for each tank")
+  j <- table_of(junctions, JUNCTION)
+  p <- table_of(pipes, PIPE)
+  counts <- vapply(curves, function(x) as.double(NROW(x) * (length(x) > 0L)), double(1))
+  values <- unlist(lapply(curves, function(x) as.double(t(table_of(x, c("level", "volume"))))), use.names = FALSE)
+  v <- check(.Call(w, j, nums(reservoirs), table_of(tanks, TANK), p, nums(pattern),
+                   law_code(law), num(viscosity), num(pattern_step), num(hydraulic_step), num(steps),
+                   num(tolerance), num(max_iterations), counts, as.double(values)))
+  by_step <- function(x, rows) matrix(x, nrow = rows, ncol = length(x) %/% max(rows, 1), byrow = TRUE)
+  list(heads = by_step(v$heads, steps), flows = by_step(v$flows, steps), levels = by_step(v$levels, steps + 1))
+}
+eps_run_curve_euler <- function(junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step, hydraulic_step,
+                                steps, law = "hazen_williams", viscosity = 1e-6, tolerance = 1e-8,
+                                max_iterations = 100) {
+  eps_run_curve(w_eps_run_curve_euler, junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step,
+                hydraulic_step, steps, law, viscosity, tolerance, max_iterations)
+}
+eps_run_curve_trap <- function(junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step, hydraulic_step,
+                               steps, law = "hazen_williams", viscosity = 1e-6, tolerance = 1e-8,
+                               max_iterations = 100) {
+  eps_run_curve(w_eps_run_curve_trap, junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step,
+                hydraulic_step, steps, law, viscosity, tolerance, max_iterations)
+}
 text_bytes <- function(text) {
   if (is.raw(text)) return(text)
   if (!is.character(text)) stop("text must be character or raw")
