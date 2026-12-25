@@ -12,8 +12,8 @@ DATA = Path(__file__).resolve().parents[2] / "tests" / "data" / "eps_curve.tsv"
 CURVE = [0.0, 0.0, 2.0, 10.0, 3.0, 30.0, 6.0, 45.0]
 ROWS = [
     [float(v) for v in line.split("\t")]
-    for line in DATA.read_text().splitlines()[2:]
-    if not line.startswith("#")
+    for line in DATA.read_text().splitlines()
+    if not line.startswith(("#", "level"))
 ]
 
 
