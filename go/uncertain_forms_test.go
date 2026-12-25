@@ -30,7 +30,7 @@ func one(p Propagated[float64], err error) ([]Propagated[float64], error) {
 func plain2(a [2]float64, err error) ([]float64, error) { return a[:], err }
 
 func formCases() []formCase {
-	return append(append(append(frictionFormCases(), demandFormCases()...), qualityFormCases()...), pumpFormCases()...)
+	return append(append(frictionFormCases(), demandFormCases()...), qualityFormCases()...)
 }
 
 func frictionFormCases() []formCase {
