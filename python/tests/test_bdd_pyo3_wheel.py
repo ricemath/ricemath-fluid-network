@@ -175,9 +175,11 @@ def test_maturin_settings() -> None:
     maturin = project["tool"]["maturin"]
     assert maturin["bindings"] == "pyo3"
     assert maturin["module-name"] == "pyrmathfluidnetwork._native_pyo3"
-    assert "pyo3/abi3-py311" in maturin["features"]
+    assert "features" not in maturin
     cargo = tomllib.loads((root() / "python" / "pyo3" / "Cargo.toml").read_text())
-    assert "abi3-py311" in cargo["dependencies"]["pyo3"]["features"]
+    assert cargo["features"]["default"] == ["abi3"]
+    assert cargo["features"]["abi3"] == ["pyo3/abi3-py311"]
+    assert cargo["features"]["free-threaded"] == []
 
 
 def test_workflow_builds_without_publish() -> None:
@@ -190,7 +192,7 @@ def test_workflow_builds_without_publish() -> None:
     assert matrix == PLATFORMS
     assert "maturin" in text
     assert not any("publish" in str(step).lower() for step in job["steps"])
-    assert set(workflow["jobs"]) == {"wheels", "publish"}
+    assert set(workflow["jobs"]) == {"wheels", "sdist", "freethreaded", "publish"}
     assert workflow["jobs"]["publish"]["needs"] == "wheels"
 
 

@@ -104,6 +104,7 @@ version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-fluid-network",
+ "ricemath-fluid-network-capi",
 ]
 
 [[package]]
@@ -120,6 +121,13 @@ name = "ricemath-fluid-network"
 version = "0.1.2"
 dependencies = [
  "libm",
+]
+
+[[package]]
+name = "ricemath-fluid-network-capi"
+version = "0.1.2"
+dependencies = [
+ "ricemath-fluid-network",
 ]
 
 [[package]]
