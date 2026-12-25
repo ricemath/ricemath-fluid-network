@@ -469,9 +469,7 @@ export const inp_valve_read = (text: string, index: number): Cells =>
  * @param text Input text in file units.
  * @returns The six core sections as text. */
 export const inp_write = (text: string): string =>
-  call(() =>
-    String.fromCharCode(...engine().f64.inpWrite(bytesOf(text)).values),
-  );
+  call(() => String.fromCharCode(...engine().f64.inpWrite(bytesOf(text)).values));
 /** Decay a concentration by a first-order bulk rate.
  * @customfunction BULK_DECAY
  * @param c0 Finite concentration >= 0, mg/L.
@@ -535,8 +533,12 @@ export const tank_cmix_step = (
  * @param target Finite target level within tank limits, m.
  * @param inflow Finite inflow, m^3/s, either sign.
  * @returns One row [time s, found 1 or 0]. */
-export const tank_event_time_lin = (tank: Range, level: number, target: number, inflow: number): Range =>
-  call(() => row(engine().f64.tankEventTimeLin(tank, level, target, inflow)));
+export const tank_event_time_lin = (
+  tank: Range,
+  level: number,
+  target: number,
+  inflow: number,
+): Range => call(() => row(engine().f64.tankEventTimeLin(tank, level, target, inflow)));
 /** Give the time to a level in a volume-curve tank with linear volume.
  * @customfunction CURVE_TANK_EVENT_TIME_LIN
  * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
@@ -544,5 +546,10 @@ export const tank_event_time_lin = (tank: Range, level: number, target: number, 
  * @param target Finite target level within tank limits, m.
  * @param inflow Finite inflow, m^3/s, either sign.
  * @returns One row [time s, found 1 or 0]. */
-export const curve_tank_event_time_lin = (curve: Range, level: number, target: number, inflow: number): Range =>
+export const curve_tank_event_time_lin = (
+  curve: Range,
+  level: number,
+  target: number,
+  inflow: number,
+): Range =>
   call(() => row(engine().f64.curveTankEventTimeLin(curveSlots(curve), level, target, inflow)));
