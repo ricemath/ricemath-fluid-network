@@ -1,5 +1,5 @@
 //! Coverage of the Excel XLL `_U` worksheet functions against the C header.
-//! Scenarios: tests/features/xll_coverage.feature.
+//! Coverage of the Excel XLL `_U` worksheet functions against the C header.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -65,11 +65,11 @@ fn removed_form_fails_the_test() {
     let dir = std::env::temp_dir().join(format!("xll_coverage_{}", std::process::id()));
     assert!(fs::create_dir_all(&dir).is_ok());
     let copy = dir.join("udf_u_list.h");
-    let cut: String = LIST
+    let kept: Vec<&str> = LIST
         .lines()
         .filter(|l| !l.starts_with("UDFU(pump_gain,"))
-        .map(|l| format!("{l}\n"))
         .collect();
+    let cut = kept.join("\n");
     assert!(fs::write(&copy, &cut).is_ok());
     let read = fs::read_to_string(&copy).unwrap_or_default();
     let lost = uncovered(HEADER, &read, EXEMPT);
@@ -90,5 +90,8 @@ fn exemptions_have_reasons() {
 #[test]
 fn gate_runs_the_coverage_test() {
     assert!(GATE.contains("--test xll_coverage"));
-    assert!(GATE.trim_end().ends_with("GATE GREEN\n'"), "last gate line");
+    assert!(
+        GATE.trim_end().ends_with("GATE GREEN\\n'"),
+        "last gate line"
+    );
 }
