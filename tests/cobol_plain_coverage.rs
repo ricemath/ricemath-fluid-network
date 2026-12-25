@@ -11,16 +11,46 @@ const GATE: &str = include_str!("../tools/gate.sh");
 
 /// Header functions that COBOL cannot call, each with the reason.
 const EXEMPT: &[(&str, &str)] = &[
-    ("gga_solve", "it needs a C callback, which a COBOL program cannot give, and it takes C structs by value"),
-    ("eps_run", "it takes four C structs by value, which a COBOL CALL cannot pass"),
-    ("inp_convert_si", "it takes a C struct of slices by value, which a COBOL CALL cannot pass"),
-    ("inp_write", "it takes two C structs by value, which a COBOL CALL cannot pass"),
-    ("pipe_loss", "it takes a C struct (RmLaw) by value, which a COBOL CALL cannot pass"),
-    ("inp_read", "it takes a C struct of slices by value, which a COBOL CALL cannot pass"),
-    ("check_slices", "it takes a C struct of slices by value, which a COBOL CALL cannot pass"),
-    ("sparse_pcg_solve", "it needs a C callback or index arrays of C size_t pairs that a COBOL table does not give"),
-    ("error_kind", "library information about an error code, not a calculation"),
-    ("error_kind_name", "library information about an error code, not a calculation"),
+    (
+        "gga_solve",
+        "it needs a C callback, which a COBOL program cannot give, and it takes C structs by value",
+    ),
+    (
+        "eps_run",
+        "it takes four C structs by value, which a COBOL CALL cannot pass",
+    ),
+    (
+        "inp_convert_si",
+        "it takes a C struct of slices by value, which a COBOL CALL cannot pass",
+    ),
+    (
+        "inp_write",
+        "it takes two C structs by value, which a COBOL CALL cannot pass",
+    ),
+    (
+        "pipe_loss",
+        "it takes a C struct (RmLaw) by value, which a COBOL CALL cannot pass",
+    ),
+    (
+        "inp_read",
+        "it takes a C struct of slices by value, which a COBOL CALL cannot pass",
+    ),
+    (
+        "check_slices",
+        "it takes a C struct of slices by value, which a COBOL CALL cannot pass",
+    ),
+    (
+        "sparse_pcg_solve",
+        "it needs a C callback or index arrays of C size_t pairs that a COBOL table does not give",
+    ),
+    (
+        "error_kind",
+        "library information about an error code, not a calculation",
+    ),
+    (
+        "error_kind_name",
+        "library information about an error code, not a calculation",
+    ),
     ("version", "library information, not a calculation"),
 ];
 
@@ -45,7 +75,10 @@ fn uncovered(header: &str, programs: &[&str], exempt: &[(&str, &str)]) -> Vec<St
         .filter(|n| {
             let call = format!("\"rm_fluidnetwork_{n}\"");
             let twin = format!("\"rm_fluidnetwork_{n}_propagate\"");
-            !programs.iter().any(|p| p.contains(&call) || p.contains(&twin)) && !exempt.iter().any(|(e, _)| e == n)
+            !programs
+                .iter()
+                .any(|p| p.contains(&call) || p.contains(&twin))
+                && !exempt.iter().any(|(e, _)| e == n)
         })
         .collect()
 }
@@ -64,7 +97,10 @@ fn removed_function_fails_the_test_and_is_named() {
     let dir = std::env::temp_dir().join(format!("cobol_plain_coverage_{}", std::process::id()));
     assert!(fs::create_dir_all(&dir).is_ok());
     let copy = dir.join("plain_more.cob");
-    let kept: Vec<&str> = MORE.lines().filter(|l| !l.contains("\"rm_fluidnetwork_node_mix\"")).collect();
+    let kept: Vec<&str> = MORE
+        .lines()
+        .filter(|l| !l.contains("\"rm_fluidnetwork_node_mix\""))
+        .collect();
     assert!(fs::write(&copy, kept.join("\n")).is_ok());
     let read = fs::read_to_string(&copy).unwrap_or_default();
     let lost = uncovered(HEADER, &[REPLAY, &read, UNCERTAIN], EXEMPT);

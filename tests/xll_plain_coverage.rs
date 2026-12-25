@@ -10,10 +10,22 @@ const GATE: &str = include_str!("../tools/gate.sh");
 
 /// Header functions with no worksheet function of their own name, each with the reason.
 const EXEMPT: &[(&str, &str)] = &[
-    ("gga_solve", "it needs a C callback, which a worksheet cell cannot give"),
-    ("sparse_pcg_solve", "it needs index arrays of whole numbers and work buffers, which a worksheet range does not hold"),
-    ("error_kind", "library information about an error code, not a calculation"),
-    ("error_kind_name", "library information about an error code, not a calculation"),
+    (
+        "gga_solve",
+        "it needs a C callback, which a worksheet cell cannot give",
+    ),
+    (
+        "sparse_pcg_solve",
+        "it needs index arrays of whole numbers and work buffers, which a worksheet range does not hold",
+    ),
+    (
+        "error_kind",
+        "library information about an error code, not a calculation",
+    ),
+    (
+        "error_kind_name",
+        "library information about an error code, not a calculation",
+    ),
     ("version", "library information, not a calculation"),
 ];
 
@@ -56,7 +68,10 @@ fn uncovered(header: &str, list: &str, list_u: &str, exempt: &[(&str, &str)]) ->
 #[test]
 fn every_plain_function_is_covered() {
     assert!(header_names(HEADER).len() >= 60);
-    assert_eq!(uncovered(HEADER, LIST, LIST_U, EXEMPT), Vec::<String>::new());
+    assert_eq!(
+        uncovered(HEADER, LIST, LIST_U, EXEMPT),
+        Vec::<String>::new()
+    );
 }
 
 #[test]
@@ -64,7 +79,10 @@ fn removed_function_fails_the_test_and_is_named() {
     let dir = std::env::temp_dir().join(format!("xll_plain_coverage_{}", std::process::id()));
     assert!(fs::create_dir_all(&dir).is_ok());
     let copy = dir.join("udf_list.h");
-    let kept: Vec<&str> = LIST.lines().filter(|l| !l.starts_with("UDF(node_mix,")).collect();
+    let kept: Vec<&str> = LIST
+        .lines()
+        .filter(|l| !l.starts_with("UDF(node_mix,"))
+        .collect();
     assert!(fs::write(&copy, kept.join("\n")).is_ok());
     let read = fs::read_to_string(&copy).unwrap_or_default();
     let lost = uncovered(HEADER, &read, LIST_U, EXEMPT);
