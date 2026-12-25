@@ -13,3 +13,6 @@ UDFU(minor_loss, MINOR_LOSS, 3, 2, "q,diameter,k", "Minor loss and slope with un
 UDFU(pump_curve_one_point, PUMP_CURVE_ONE_POINT, 2, 3, "flow,head", "Pump curve h0, r, c with uncertainty: flow, head, then one standard deviation each; rows value, std_dev, note.")
 UDFU(hazen_williams_loss_rhw, HAZEN_WILLIAMS_LOSS_RHW, 4, 2, "q,length,diameter,c", "Rounded Hazen-Williams loss and slope with uncertainty: q, length, diameter, c, then one standard deviation each; rows value, std_dev, note.")
 UDFU(darcy_weisbach_loss_cw, DARCY_WEISBACH_LOSS_CW, 5, 2, "q,length,diameter,roughness,viscosity", "Colebrook-White loss and slope with uncertainty: q, length, diameter, roughness, viscosity, then one standard deviation each; rows value, std_dev, note.")
+UDFU(bulk_decay, BULK_DECAY, 3, 1, "c0,k,time", "Bulk decay concentration with uncertainty: c0, k, time, then one standard deviation each; rows value, std_dev, note.")
+UDFU(pipe_travel_time, PIPE_TRAVEL_TIME, 3, 1, "length,diameter,flow", "Pipe travel time with uncertainty: length, diameter, flow, then one standard deviation each; rows value, std_dev, note.")
+UDFU(pipe_step_outlet_lag, PIPE_STEP_OUTLET_LAG, 5, 1, "c_old,c_new,k,travel_time,time", "Pipe outlet concentration after a step (lag) with uncertainty: c_old, c_new, k, travel_time, time, then one standard deviation each; rows value, std_dev, note.")
