@@ -25,9 +25,11 @@ fn header_names(header: &str) -> BTreeSet<String> {
         if !header.contains(&format!("{word}(")) {
             continue;
         }
+        // The first suffix that matches wins; the `_f32` form counts with its f64 form.
         for suffix in ["_propagate_f32", "_propagate", "_f32_u", "_u"] {
             if let Some(name) = rest.strip_suffix(suffix) {
                 out.insert(name.to_owned());
+                break;
             }
         }
     }

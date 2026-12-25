@@ -12,7 +12,9 @@ func pumpFormCases() []formCase {
 		{
 			"pump_gain",
 			[]float64{4, 1, 2, 1.1, 1.3},
-			func(x []float64) ([]float64, error) { return plain2(PumpGain([3]float64{x[0], x[1], x[2]}, x[3], x[4])) },
+			func(x []float64) ([]float64, error) {
+				return plain2(PumpGain([3]float64{x[0], x[1], x[2]}, x[3], x[4]))
+			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				p, e := PumpGainPropagate(x, sd, c)
 				return p[:], e
