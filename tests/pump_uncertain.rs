@@ -142,7 +142,12 @@ fn gradients_match_the_reference_rows() {
                 "{line}: {a} {b}"
             );
         }
-        let xf = x.map(|v| v as f32);
+        let xf: [f32; 5] = c[2]
+            .split(',')
+            .map(|v| v.parse().unwrap())
+            .collect::<Vec<f32>>()
+            .try_into()
+            .unwrap();
         let outf = if c[0] == "pump_gain" {
             pump_gain_propagate(xf, [0.0; 5], None)
         } else {
