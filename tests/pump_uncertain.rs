@@ -117,3 +117,45 @@ fn plain_errors_pass_through() {
     assert!(pump_flow_at_head_propagate([40.0, 900.0, 1.8, 1.0, 40.0], [0.0; 5], None).is_err());
     assert!(pump_gain_propagate([40.0, 900.0, 1.8, 1.0, -1.0], [0.0; 5], None).is_err());
 }
+
+/// Replays `tests/data/pump_uncertain_reference.tsv` (mpmath, `tools/oracle/pump_uncertain_reference.py`).
+#[test]
+fn gradients_match_the_reference_rows() {
+    let text = include_str!("data/pump_uncertain_reference.tsv");
+    let mut rows = 0;
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let c: Vec<&str> = line.split('\t').collect();
+        let list = |s: &str| -> Vec<f64> { s.split(',').map(|v| v.parse().unwrap()).collect() };
+        let (x, g) = (list(c[2]), list(c[3]));
+        let x: [f64; 5] = x.try_into().unwrap();
+        let k: usize = c[1].parse().unwrap();
+        let out = if c[0] == "pump_gain" {
+            pump_gain_propagate(x, [0.0; 5], None)
+        } else {
+            pump_flow_at_head_propagate(x, [0.0; 5], None)
+        }
+        .unwrap();
+        let got = out[k].available().unwrap().gradient;
+        for (a, b) in got.iter().zip(&g) {
+            assert!(
+                (a - b).abs() <= 1e-9 * b.abs().max(1e-3) + 1e-12,
+                "{line}: {a} {b}"
+            );
+        }
+        let xf = x.map(|v| v as f32);
+        let outf = if c[0] == "pump_gain" {
+            pump_gain_propagate(xf, [0.0; 5], None)
+        } else {
+            pump_flow_at_head_propagate(xf, [0.0; 5], None)
+        }
+        .unwrap();
+        for (a, b) in outf[k].available().unwrap().gradient.iter().zip(&g) {
+            assert!(
+                (f64::from(*a) - b).abs() <= 2e-3 * b.abs().max(1e-2),
+                "{line}: f32 {a} {b}"
+            );
+        }
+        rows += 1;
+    }
+    assert_eq!(rows, 48);
+}
