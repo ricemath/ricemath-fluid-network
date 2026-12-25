@@ -19,6 +19,8 @@
 \alias{ldlt_solve}
 \alias{gga_solve}
 \alias{eps_run}
+\alias{eps_run_curve_euler}
+\alias{eps_run_curve_trap}
 \alias{inp_counts}
 \alias{inp_read}
 \alias{emitter_flow}
@@ -57,6 +59,8 @@ check_slices(junctions, fixed, pipes, work_len, heads_len, flows_len)
 ldlt_solve(a, b)
 gga_solve(junctions, fixed, pipes, law = "hazen_williams", viscosity = 1e-6, loss = NULL, tolerance = 1e-8, max_iterations = 100)
 eps_run(junctions, reservoirs, tanks, pipes, pattern, pattern_step, hydraulic_step, steps, law = "hazen_williams", viscosity = 1e-6, tolerance = 1e-8, max_iterations = 100)
+eps_run_curve_euler(junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step, hydraulic_step, steps, law = "hazen_williams", viscosity = 1e-6, tolerance = 1e-8, max_iterations = 100)
+eps_run_curve_trap(junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step, hydraulic_step, steps, law = "hazen_williams", viscosity = 1e-6, tolerance = 1e-8, max_iterations = 100)
 inp_counts(text)
 inp_read(text)
 emitter_flow(coefficient, exponent, pressure)
