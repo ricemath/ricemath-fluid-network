@@ -177,17 +177,26 @@ func TestUncertainRustParityWarningsAndUnavailable(t *testing.T) {
 // with exact inputs; the value has the plain bits and the std_dev is 0.
 func TestUncertainEveryGoFormHasPlainValue(t *testing.T) {
 	q, l, d, c := 0.04, 90.0, 0.25, 120.0
-	rhw, _ := HazenWilliamsLossRhw(q, l, d, c)
+	rhw, err := HazenWilliamsLossRhw(q, l, d, c)
+	if err != nil {
+		t.Fatal(err)
+	}
 	pr, err := HazenWilliamsLossRhwPropagate([]float64{q, l, d, c}, make([]float64, 4), nil)
 	if err != nil || pr[0].Value != rhw[0] || pr[1].Value != rhw[1] || pr[0].StdDev != 0 {
 		t.Fatalf("rhw %v %v", pr, err)
 	}
-	ml, _ := MinorLoss(q, d, 2)
+	ml, err := MinorLoss(q, d, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
 	pm, err := MinorLossPropagate([]float64{q, d, 2}, make([]float64, 3), nil)
 	if err != nil || pm[0].Value != ml[0] || pm[1].Value != ml[1] || len(pm[0].Gradient) != 3 {
 		t.Fatalf("minor %v %v", pm, err)
 	}
-	hr, _ := HazenWilliamsResistance(l, d, c)
+	hr, err := HazenWilliamsResistance(l, d, c)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ph, err := HazenWilliamsResistancePropagate([]float64{l, d, c}, make([]float64, 3), nil)
 	if err != nil || ph.Value != hr || len(ph.Gradient) != 3 {
 		t.Fatalf("resistance %v %v", ph, err)
@@ -214,7 +223,10 @@ func TestDocsGoUncertaintySection(t *testing.T) {
 			t.Fatalf("the uncertainty section has no %q", want)
 		}
 	}
-	plainCall, _ := MinorLoss(0.05, 0.3, 1.5)
+	plainCall, err := MinorLoss(0.05, 0.3, 1.5)
+	if err != nil {
+		t.Fatal(err)
+	}
 	u, err := MinorLossU(mex(0.05), mex(0.3), mex(1.5))
 	if err != nil || plainCall[0] != u[0].Value || u[0].StdDev != 0 {
 		t.Fatalf("documented calls differ: %v %v %v", plainCall, u, err)
