@@ -227,8 +227,8 @@ static int32_t controls_pressure(Call *c) {
 static int32_t controls_rules(Call *c) {
     size_t changed = 0; size_t n = c->n[5]; double *next = owned(c,n,sizeof(double)); if (n > 16000 || next == NULL) { return 1; }
     memcpy(next,c->x[5],n*sizeof(double));
-    int32_t code = rm_fluidnetwork_controls_apply_rules(CONTROLS_HEAD,c->x[4],c->n[4],c->s[0],c->x[5],next,n,scratch(c,1023),&changed,NULL);
-    (void)fprintf(stderr,"rules code %d t %g n %d %d %d %d %d %d heads %g links %g\n",(int)code,c->s[0],(int)c->n[0],(int)c->n[1],(int)c->n[2],(int)c->n[3],(int)c->n[4],(int)c->n[5],c->x[4][0],c->x[5][0]);
+    RmFluidnetworkErrorDetail det = {0}; int32_t code = rm_fluidnetwork_controls_apply_rules(CONTROLS_HEAD,c->x[4],c->n[4],c->s[0],c->x[5],next,n,scratch(c,1023),&changed,&det);
+    (void)fprintf(stderr,"rules code %d field %s reason %s\n",(int)code,det.field,det.reason);
     return c->ok ? controls_out(c,code,changed,next,n) : 1;
 }
 typedef int32_t (*Adapter)(Call *);
