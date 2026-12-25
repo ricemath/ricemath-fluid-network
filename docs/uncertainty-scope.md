@@ -137,3 +137,5 @@ Other places read in `src/` with no value step: the argument order of the terms 
 the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input
 domain, where the function returns an error and no value: `haaland_friction_factor` (inverse square root not positive) and
 `pump_flow_at_head` (head at or above the shutoff). Near the shutoff the flow tends to 0, so the value has no step there.
+
+The Excel XLL has a `_U` twin for each function above that has a C uncertainty form; `tests/xll_coverage.rs` checks this in the gate.
