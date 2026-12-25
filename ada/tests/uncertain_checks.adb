@@ -518,9 +518,8 @@ is
          "tank correlation");
    end Part4;
 
-   --  Given Pressure_Demand with measured inputs (feature: ada_uncertain_part2,
-   --  scenarios: value bits equal, correlated case, seam and near limit),
-   --  then the forms follow the plain call and the rules of the core.
+   --  Given Pressure_Demand with measured inputs, then value bits, the
+   --  correlated variance, the seam rule and near_limit follow the core.
    procedure Part5;
    procedure Part5 is
       Plain_D : constant Pair_Result :=
