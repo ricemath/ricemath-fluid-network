@@ -113,7 +113,7 @@ static int32_t run_eps(Call *c, int mode) {
     if (mode != 0) {
         counts = owned(c,m.tanks.len,sizeof *counts); values = owned(c,r.n/2+1,2*sizeof(double));
         for (size_t i = 0; counts != NULL && values != NULL && r.ok && i < m.tanks.len; ++i) {
-            counts[i] = take_count(&r); double *pairs = take(&r,2*counts[i]);
+            counts[i] = take_count(&r); const double *pairs = take(&r,2*counts[i]);
             if (pairs != NULL) { memcpy(values+nvalues,pairs,2*counts[i]*sizeof(double)); nvalues += 2*counts[i]; }
         }
     }
