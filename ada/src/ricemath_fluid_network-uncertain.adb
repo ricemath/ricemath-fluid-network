@@ -135,6 +135,18 @@ is
       Linked    : Boolean;
       Warn_In   : Natural;
       Result    : out Output;
+      Ok        : out Boolean);
+   procedure Combine
+     (Value     : Real;
+      Sigma     : Real_Array;
+      G1, G2    : Real_Array;
+      Two_Sides : Boolean;
+      Step      : Real;
+      Seam      : Natural;
+      Corr      : Matrix;
+      Linked    : Boolean;
+      Warn_In   : Natural;
+      Result    : out Output;
       Ok        : out Boolean)
    is
       N      : constant Natural := Sigma'Length;
@@ -161,9 +173,15 @@ is
             return;
          end if;
       end loop;
-      V1 := (if Linked then Variance (G1, Sigma, Corr) else Variance (G1, Sigma));
+      V1 :=
+        (if Linked
+         then Variance (G1, Sigma, Corr)
+         else Variance (G1, Sigma));
       if Two_Sides then
-         V2 := (if Linked then Variance (G2, Sigma, Corr) else Variance (G2, Sigma));
+         V2 :=
+           (if Linked
+            then Variance (G2, Sigma, Corr)
+            else Variance (G2, Sigma));
       end if;
       if not Is_Finite (V1) or else not Is_Finite (V2)
         or else V1 < Zero or else V2 < Zero
@@ -326,8 +344,9 @@ is
      (C, E, P : Measured; Corr : Matrix; Linked : Boolean)
       return Output_Result
    is
-      Base : constant Pair_Result := Dem.Emitter_Flow (C.Value, E.Value, P.Value);
-      Sigma : constant Real_Array := [C.Std_Dev, E.Std_Dev, P.Std_Dev];
+      Base   : constant Pair_Result :=
+        Dem.Emitter_Flow (C.Value, E.Value, P.Value);
+      Sigma  : constant Real_Array := [C.Std_Dev, E.Std_Dev, P.Std_Dev];
       Near  : constant Boolean :=
         P.Std_Dev > Zero and then abs P.Value <= Two * P.Std_Dev;
       Warn  : Natural := 0;
@@ -336,11 +355,13 @@ is
 
       --  Gradients above the seam, for pressure Pr >= 0: row 0 of q, row 1
       --  of the slope.
+      procedure Right (Pr : Real; Row : Natural; G : out Real_Array);
       procedure Right (Pr : Real; Row : Natural; G : out Real_Array) is
          Ex : constant Real := E.Value;
          T  : constant Real := Pow0 (Pr, Ex - One);
          S  : constant Real := Mul (Mul (Ex, C.Value), T);
-         Q  : constant Real := (if Pr = Zero then Zero else C.Value * (T * Pr));
+         Q  : constant Real :=
+           (if Pr = Zero then Zero else C.Value * (T * Pr));
          Lg : constant Real := (if Pr = Zero then Zero else Ln (Pr));
       begin
          if Row = 0 then
@@ -376,7 +397,8 @@ is
                Right (Zero, Row, Seam_Q);
                Seam_V :=
                  (if Row = 0 then Zero
-                  else Mul (Mul (E.Value, C.Value), Pow0 (Zero, E.Value - One)));
+                  else
+                    Mul (Mul (E.Value, C.Value), Pow0 (Zero, E.Value - One)));
                Step := abs Seam_V;
                if P.Value <= Zero then
                   Other := Seam_Q;
