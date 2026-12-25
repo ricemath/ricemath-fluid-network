@@ -120,6 +120,8 @@ pub mod exports {
     measured!("Manning loss and derivative with measured inputs.", rm_fluid_network_manning_loss_u, rm_fluid_network_manning_loss_f32_u, 4, 2, [q, length, diameter, n], fluid::manning_loss_propagate);
     measured!("Minor loss and derivative with measured inputs.", rm_fluid_network_minor_loss_u, rm_fluid_network_minor_loss_f32_u, 3, 2, [q, diameter, k], fluid::minor_loss_propagate);
     measured!("One-point pump curve with measured inputs.", rm_fluid_network_pump_curve_one_point_u, rm_fluid_network_pump_curve_one_point_f32_u, 2, 3, [flow, head], fluid::pump_curve_one_point_propagate);
+    measured!("Pump gain and slope with measured inputs.", rm_fluid_network_pump_gain_u, rm_fluid_network_pump_gain_f32_u, 5, 2, [h0, r, c, speed, q], fluid::pump_gain_propagate);
+    measured!("Pump flow at a head and slope with measured inputs.", rm_fluid_network_pump_flow_at_head_u, rm_fluid_network_pump_flow_at_head_f32_u, 5, 2, [h0, r, c, speed, head], fluid::pump::pump_flow_at_head_propagate);
     measured!("Bulk decay with measured inputs.", rm_fluid_network_bulk_decay_u, rm_fluid_network_bulk_decay_f32_u, 3, 1, [c0, k, time], one!(fluid::quality::bulk_decay_propagate));
     measured!("First-order wall rate with measured inputs.", rm_fluid_network_wall_rate_first_order_u, rm_fluid_network_wall_rate_first_order_f32_u, 3, 1, [kw, kf, radius], one!(fluid::quality::wall_rate_first_order_propagate));
     measured!("Pipe travel time with measured inputs.", rm_fluid_network_pipe_travel_time_u, rm_fluid_network_pipe_travel_time_f32_u, 3, 1, [length, diameter, flow], one!(fluid::quality::pipe_travel_time_propagate));

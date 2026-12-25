@@ -369,6 +369,8 @@ module ricemath_fluidnetwork
   character(len=24), parameter :: rm_fluidnetwork_manning_loss_inputs(4) = [character(len=24) :: 'q', 'length', 'diameter', 'n']
   character(len=24), parameter :: rm_fluidnetwork_minor_loss_inputs(3) = [character(len=24) :: 'q', 'diameter', 'k']
   character(len=24), parameter :: rm_fluidnetwork_pump_curve_one_point_inputs(2) = [character(len=24) :: 'flow', 'head']
+  character(len=24), parameter :: rm_fluidnetwork_pump_gain_inputs(3) = [character(len=24) :: 'curve', 'speed', 'q']
+  character(len=24), parameter :: rm_fluidnetwork_pump_flow_at_head_inputs(3) = [character(len=24) :: 'curve', 'speed', 'head']
   character(len=24), parameter :: rm_fluidnetwork_bulk_decay_inputs(3) = [character(len=24) :: 'c0', 'k', 'time']
   character(len=24), parameter :: rm_fluidnetwork_wall_rate_first_order_inputs(3) = [character(len=24) :: 'kw', 'kf', 'radius']
   character(len=24), parameter :: rm_fluidnetwork_pipe_travel_time_inputs(3) = [character(len=24) :: 'length', 'diameter', 'flow']
@@ -2761,6 +2763,54 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_pump_curve_one_point_propagate_f32
+    function rm_fluidnetwork_pump_gain_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+        out_grad, detail) &
+        result(status) bind(c, name='rm_fluidnetwork_pump_gain_propagate')
+      import
+      real(c_double), intent(in) :: value(*), std_dev(*)
+      type(c_ptr), value :: corr
+      real(c_double), intent(inout) :: out_value(*), out_std_dev(*)
+      integer(c_int32_t), intent(inout) :: out_note(*)
+      type(c_ptr), value :: out_grad
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pump_gain_propagate
+    function rm_fluidnetwork_pump_gain_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
+        out_grad, detail) &
+        result(status) bind(c, name='rm_fluidnetwork_pump_gain_propagate_f32')
+      import
+      real(c_float), intent(in) :: value(*), std_dev(*)
+      type(c_ptr), value :: corr
+      real(c_float), intent(inout) :: out_value(*), out_std_dev(*)
+      integer(c_int32_t), intent(inout) :: out_note(*)
+      type(c_ptr), value :: out_grad
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pump_gain_propagate_f32
+    function rm_fluidnetwork_pump_flow_at_head_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
+        out_grad, detail) &
+        result(status) bind(c, name='rm_fluidnetwork_pump_flow_at_head_propagate')
+      import
+      real(c_double), intent(in) :: value(*), std_dev(*)
+      type(c_ptr), value :: corr
+      real(c_double), intent(inout) :: out_value(*), out_std_dev(*)
+      integer(c_int32_t), intent(inout) :: out_note(*)
+      type(c_ptr), value :: out_grad
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pump_flow_at_head_propagate
+    function rm_fluidnetwork_pump_flow_at_head_propagate_f32(value, std_dev, corr, out_value, out_std_dev, out_note, &
+        out_grad, detail) &
+        result(status) bind(c, name='rm_fluidnetwork_pump_flow_at_head_propagate_f32')
+      import
+      real(c_float), intent(in) :: value(*), std_dev(*)
+      type(c_ptr), value :: corr
+      real(c_float), intent(inout) :: out_value(*), out_std_dev(*)
+      integer(c_int32_t), intent(inout) :: out_note(*)
+      type(c_ptr), value :: out_grad
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_pump_flow_at_head_propagate_f32
     function rm_fluidnetwork_bulk_decay_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, &
         out_grad, detail) &
         result(status) bind(c, name='rm_fluidnetwork_bulk_decay_propagate')
@@ -3065,6 +3115,26 @@ module ricemath_fluidnetwork
     procedure rm_fluidnetwork_pump_curve_one_point_f32
     module procedure rm_fluidnetwork_pump_curve_one_point_f32_measured
   end interface rm_fluidnetwork_pump_curve_one_point_f32
+
+  interface rm_fluidnetwork_pump_gain
+    procedure rm_fluidnetwork_pump_gain
+    module procedure rm_fluidnetwork_pump_gain_measured
+  end interface rm_fluidnetwork_pump_gain
+
+  interface rm_fluidnetwork_pump_gain_f32
+    procedure rm_fluidnetwork_pump_gain_f32
+    module procedure rm_fluidnetwork_pump_gain_f32_measured
+  end interface rm_fluidnetwork_pump_gain_f32
+
+  interface rm_fluidnetwork_pump_flow_at_head
+    procedure rm_fluidnetwork_pump_flow_at_head
+    module procedure rm_fluidnetwork_pump_flow_at_head_measured
+  end interface rm_fluidnetwork_pump_flow_at_head
+
+  interface rm_fluidnetwork_pump_flow_at_head_f32
+    procedure rm_fluidnetwork_pump_flow_at_head_f32
+    module procedure rm_fluidnetwork_pump_flow_at_head_f32_measured
+  end interface rm_fluidnetwork_pump_flow_at_head_f32
 
   interface rm_fluidnetwork_bulk_decay
     procedure rm_fluidnetwork_bulk_decay
@@ -4307,6 +4377,186 @@ contains
       end do
     end if
   end function rm_fluidnetwork_pump_curve_one_point_f32_measured
+
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pump_gain_propagate.
+  function rm_fluidnetwork_pump_gain_measured(curve, speed, q, out, detail, corr, grad) result(status)
+    type(RmMeasured), intent(in) :: curve, speed, q
+    type(RmMeasuredOut), intent(inout) :: out(2)
+    type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+    real(c_double), intent(in), optional :: corr(:,:)
+    real(c_double), intent(inout), optional :: grad(:,:)
+    integer(c_int32_t) :: status
+    real(c_double) :: v(3), s(3), ov(2), os(2)
+    real(c_double), target :: cm(9), g(6)
+    integer(c_int32_t) :: on(2)
+    type(c_ptr) :: cp
+    integer :: i, j
+    status = RM_FLUIDNETWORK_INVALID_INPUT
+    if (present(grad)) then
+      if (size(grad, 1) /= 2 .or. size(grad, 2) /= 3) return
+    end if
+    cp = c_null_ptr
+    if (present(corr)) then
+      if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) return
+      do i = 1, 3
+        do j = 1, 3
+          cm((i - 1)*3 + j) = corr(i, j)
+        end do
+      end do
+      cp = c_loc(cm)
+    end if
+    v = [curve%value, speed%value, q%value]
+    s = [curve%std_dev, speed%std_dev, q%std_dev]
+    status = rm_fluidnetwork_pump_gain_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    if (status /= RM_FLUIDNETWORK_OK) return
+    do i = 1, 2
+      out(i)%value = ov(i)
+      out(i)%std_dev = os(i)
+      out(i)%note = on(i)
+    end do
+    if (present(grad)) then
+      do i = 1, 2
+        do j = 1, 3
+          grad(i, j) = g((i - 1)*3 + j)
+        end do
+      end do
+    end if
+  end function rm_fluidnetwork_pump_gain_measured
+
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pump_gain_propagate_f32.
+  function rm_fluidnetwork_pump_gain_f32_measured(curve, speed, q, out, detail, corr, grad) result(status)
+    type(RmMeasured_f32), intent(in) :: curve, speed, q
+    type(RmMeasuredOut_f32), intent(inout) :: out(2)
+    type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+    real(c_float), intent(in), optional :: corr(:,:)
+    real(c_float), intent(inout), optional :: grad(:,:)
+    integer(c_int32_t) :: status
+    real(c_float) :: v(3), s(3), ov(2), os(2)
+    real(c_float), target :: cm(9), g(6)
+    integer(c_int32_t) :: on(2)
+    type(c_ptr) :: cp
+    integer :: i, j
+    status = RM_FLUIDNETWORK_INVALID_INPUT
+    if (present(grad)) then
+      if (size(grad, 1) /= 2 .or. size(grad, 2) /= 3) return
+    end if
+    cp = c_null_ptr
+    if (present(corr)) then
+      if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) return
+      do i = 1, 3
+        do j = 1, 3
+          cm((i - 1)*3 + j) = corr(i, j)
+        end do
+      end do
+      cp = c_loc(cm)
+    end if
+    v = [curve%value, speed%value, q%value]
+    s = [curve%std_dev, speed%std_dev, q%std_dev]
+    status = rm_fluidnetwork_pump_gain_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
+    if (status /= RM_FLUIDNETWORK_OK) return
+    do i = 1, 2
+      out(i)%value = ov(i)
+      out(i)%std_dev = os(i)
+      out(i)%note = on(i)
+    end do
+    if (present(grad)) then
+      do i = 1, 2
+        do j = 1, 3
+          grad(i, j) = g((i - 1)*3 + j)
+        end do
+      end do
+    end if
+  end function rm_fluidnetwork_pump_gain_f32_measured
+
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pump_flow_at_head_propagate.
+  function rm_fluidnetwork_pump_flow_at_head_measured(curve, speed, head, out, detail, corr, grad) result(status)
+    type(RmMeasured), intent(in) :: curve, speed, head
+    type(RmMeasuredOut), intent(inout) :: out(2)
+    type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+    real(c_double), intent(in), optional :: corr(:,:)
+    real(c_double), intent(inout), optional :: grad(:,:)
+    integer(c_int32_t) :: status
+    real(c_double) :: v(3), s(3), ov(2), os(2)
+    real(c_double), target :: cm(9), g(6)
+    integer(c_int32_t) :: on(2)
+    type(c_ptr) :: cp
+    integer :: i, j
+    status = RM_FLUIDNETWORK_INVALID_INPUT
+    if (present(grad)) then
+      if (size(grad, 1) /= 2 .or. size(grad, 2) /= 3) return
+    end if
+    cp = c_null_ptr
+    if (present(corr)) then
+      if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) return
+      do i = 1, 3
+        do j = 1, 3
+          cm((i - 1)*3 + j) = corr(i, j)
+        end do
+      end do
+      cp = c_loc(cm)
+    end if
+    v = [curve%value, speed%value, head%value]
+    s = [curve%std_dev, speed%std_dev, head%std_dev]
+    status = rm_fluidnetwork_pump_flow_at_head_propagate(v, s, cp, ov, os, on, c_loc(g), detail)
+    if (status /= RM_FLUIDNETWORK_OK) return
+    do i = 1, 2
+      out(i)%value = ov(i)
+      out(i)%std_dev = os(i)
+      out(i)%note = on(i)
+    end do
+    if (present(grad)) then
+      do i = 1, 2
+        do j = 1, 3
+          grad(i, j) = g((i - 1)*3 + j)
+        end do
+      end do
+    end if
+  end function rm_fluidnetwork_pump_flow_at_head_measured
+
+  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_pump_flow_at_head_propagate_f32.
+  function rm_fluidnetwork_pump_flow_at_head_f32_measured(curve, speed, head, out, detail, corr, grad) result(status)
+    type(RmMeasured_f32), intent(in) :: curve, speed, head
+    type(RmMeasuredOut_f32), intent(inout) :: out(2)
+    type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+    real(c_float), intent(in), optional :: corr(:,:)
+    real(c_float), intent(inout), optional :: grad(:,:)
+    integer(c_int32_t) :: status
+    real(c_float) :: v(3), s(3), ov(2), os(2)
+    real(c_float), target :: cm(9), g(6)
+    integer(c_int32_t) :: on(2)
+    type(c_ptr) :: cp
+    integer :: i, j
+    status = RM_FLUIDNETWORK_INVALID_INPUT
+    if (present(grad)) then
+      if (size(grad, 1) /= 2 .or. size(grad, 2) /= 3) return
+    end if
+    cp = c_null_ptr
+    if (present(corr)) then
+      if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) return
+      do i = 1, 3
+        do j = 1, 3
+          cm((i - 1)*3 + j) = corr(i, j)
+        end do
+      end do
+      cp = c_loc(cm)
+    end if
+    v = [curve%value, speed%value, head%value]
+    s = [curve%std_dev, speed%std_dev, head%std_dev]
+    status = rm_fluidnetwork_pump_flow_at_head_propagate_f32(v, s, cp, ov, os, on, c_loc(g), detail)
+    if (status /= RM_FLUIDNETWORK_OK) return
+    do i = 1, 2
+      out(i)%value = ov(i)
+      out(i)%std_dev = os(i)
+      out(i)%note = on(i)
+    end do
+    if (present(grad)) then
+      do i = 1, 2
+        do j = 1, 3
+          grad(i, j) = g((i - 1)*3 + j)
+        end do
+      end do
+    end if
+  end function rm_fluidnetwork_pump_flow_at_head_f32_measured
 
   !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. Calls rm_fluidnetwork_bulk_decay_propagate.
   function rm_fluidnetwork_bulk_decay_measured(c0, k, time, out, detail, corr, grad) result(status)

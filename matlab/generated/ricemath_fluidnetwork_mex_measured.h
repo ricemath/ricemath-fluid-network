@@ -13,6 +13,8 @@ static const MeasuredEntry measured_entries[] = {
     {"manning_loss", "q length diameter n", 4, 2, rm_fluidnetwork_manning_loss_propagate, rm_fluidnetwork_manning_loss_propagate_f32},
     {"minor_loss", "q diameter k", 3, 2, rm_fluidnetwork_minor_loss_propagate, rm_fluidnetwork_minor_loss_propagate_f32},
     {"pump_curve_one_point", "flow head", 2, 3, rm_fluidnetwork_pump_curve_one_point_propagate, rm_fluidnetwork_pump_curve_one_point_propagate_f32},
+    {"pump_gain", "h0 r c speed q", 5, 2, rm_fluidnetwork_pump_gain_propagate, rm_fluidnetwork_pump_gain_propagate_f32},
+    {"pump_flow_at_head", "h0 r c speed head", 5, 2, rm_fluidnetwork_pump_flow_at_head_propagate, rm_fluidnetwork_pump_flow_at_head_propagate_f32},
     {"bulk_decay", "c0 k time", 3, 1, rm_fluidnetwork_bulk_decay_propagate, rm_fluidnetwork_bulk_decay_propagate_f32},
     {"wall_rate_first_order", "kw kf radius", 3, 1, rm_fluidnetwork_wall_rate_first_order_propagate, rm_fluidnetwork_wall_rate_first_order_propagate_f32},
     {"pipe_travel_time", "length diameter flow", 3, 1, rm_fluidnetwork_pipe_travel_time_propagate, rm_fluidnetwork_pipe_travel_time_propagate_f32},
