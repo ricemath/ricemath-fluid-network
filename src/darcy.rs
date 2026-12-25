@@ -90,7 +90,7 @@ use crate::model::{GRAVITY, area};
 /// - [`darcy_friction_factor`]: takes this number as `re`.
 /// - [`darcy_weisbach_loss`]: computes it itself.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/darcy.md#reynolds
 pub fn reynolds<T: Float>(q: T, diameter: T, viscosity: T) -> Result<T, Error> {
     check_finite("q", q)?;
@@ -238,7 +238,7 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 /// - [`manning_loss`](crate::manning_loss): law with a Manning n.
 /// - [`darcy_friction_factor`]: the factor alone.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/darcy.md#darcy_weisbach_loss
 /// - Gap: textbook formula; no source was read.
 pub fn darcy_weisbach_loss<T: Float>(

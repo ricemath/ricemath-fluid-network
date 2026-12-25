@@ -416,7 +416,7 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **Method:** Pi times the diameter squared, divided by 4.
 
-**Sources:** this function is in the gap list; its sources and method are not written yet.
+**Sources:** in the gap list; sources and method not written yet.
 
 ### tank_volume
 
@@ -438,7 +438,7 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **Method:** The area times the level.
 
-**Sources:** this function is in the gap list; its sources and method are not written yet.
+**Sources:** in the gap list; sources and method not written yet.
 
 ### tank_step
 
@@ -462,7 +462,7 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **Method:** The level changes by the inflow times `dt`, divided by the area. Then the level is cut to the limits.
 
-**Sources:** this function is in the gap list; its sources and method are not written yet.
+**Sources:** in the gap list; sources and method not written yet.
 
 ### pattern_factor
 
@@ -485,7 +485,7 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **Method:** It counts how many steps have passed and takes that value of the list. The list starts again at its end.
 
-**Sources:** this function is in the gap list; its sources and method are not written yet.
+**Sources:** in the gap list; sources and method not written yet.
 
 ## Network solves
 
@@ -716,7 +716,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Uncertain form:** none. This function takes plain numbers only.
 
-**Sources:** this function is in the gap list; its sources and method are not written yet.
+**Sources:** in the gap list; sources and method not written yet.
 
 ### reynolds_batch
 

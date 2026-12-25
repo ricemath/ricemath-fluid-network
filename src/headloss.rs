@@ -85,7 +85,7 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
 ///
 /// - [`hazen_williams_loss`]: loss and slope at a flow.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/headloss.md#hazen_williams_resistance
 /// - Gap: textbook formula; no source was read.
 pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
@@ -145,7 +145,7 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 /// - [`manning_loss`](crate::manning_loss): Manning n law.
 /// - [`pipe_loss`](crate::pipe_loss): any law plus minor loss.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/headloss.md#hazen_williams_loss
 /// - Gap: textbook formula; no source was read.
 pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Result<[T; 2], Error> {

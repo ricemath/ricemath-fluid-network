@@ -471,7 +471,7 @@ fn is_us(units: FlowUnits) -> bool {
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/inp_sections.md#inp_length_factor
 #[must_use]
 pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T {
@@ -500,7 +500,7 @@ pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T {
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/inp_sections.md#inp_diameter_factor
 #[must_use]
 pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T {
@@ -534,7 +534,7 @@ pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T {
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/inp_sections.md#inp_convert_si
 pub fn inp_convert_si<T: Float>(
     units: FlowUnits,

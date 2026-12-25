@@ -81,7 +81,7 @@ use crate::float::Float;
 ///
 /// - [`pressure_demand`]: zero below a minimum, capped at the required demand.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/demand.md#emitter_flow
 pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Result<[T; 2], Error> {
     check_non_negative("coefficient", coefficient)?;

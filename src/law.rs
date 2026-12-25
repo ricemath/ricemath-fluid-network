@@ -112,7 +112,7 @@ pub enum Law<T> {
 /// - [`minor_loss`]: fitting loss only.
 /// - [`gga_solve`](crate::gga_solve): solves a network with such losses.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/law.md#pipe_loss
 pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], Error> {
     if let Law::DarcyWeisbach { viscosity } = law {

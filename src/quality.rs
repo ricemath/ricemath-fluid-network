@@ -32,7 +32,7 @@ use crate::float::Float;
 /// # See also
 /// [`wall_rate_first_order`].
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/quality.md#bulk_decay
 pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
     check_non_negative("c0", c0)?;
@@ -66,7 +66,7 @@ pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
 /// # See also
 /// [`bulk_decay`].
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/quality.md#wall_rate_first_order
 /// - Gap: no source was read and no derivation is written.
 pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Error> {
@@ -102,7 +102,7 @@ pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Err
 /// # See also
 /// [`tank_cmix_step`].
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/quality.md#node_mix
 pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
     if flows.len() != concs.len() || flows.is_empty() {
@@ -148,7 +148,7 @@ pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
 /// # See also
 /// [`pipe_travel_time`].
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/quality.md#pipe_step_outlet_lag
 /// - Gap: no source was read and no derivation is written.
 pub fn pipe_step_outlet_lag<T: Float>(
@@ -189,7 +189,7 @@ pub fn pipe_step_outlet_lag<T: Float>(
 /// # See also
 /// [`pipe_step_outlet_lag`].
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/quality.md#pipe_travel_time
 pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, Error> {
     check_positive("length", length)?;
@@ -227,7 +227,7 @@ pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, 
 /// # See also
 /// [`tank_fifo_outflow`].
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/quality.md#tank_cmix_step
 pub fn tank_cmix_step<T: Float>(
     volume: T,
@@ -302,7 +302,7 @@ fn draw<'a, T: Float + 'a>(
 /// # See also
 /// [`tank_lifo_outflow`].
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/quality.md#tank_fifo_outflow
 pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {
@@ -334,7 +334,7 @@ pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
 /// # See also
 /// [`tank_fifo_outflow`].
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/quality.md#tank_lifo_outflow
 pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {

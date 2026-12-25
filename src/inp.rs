@@ -154,7 +154,7 @@ fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Pa
 /// # See also
 /// - [`inp_read`]: parses the values into slices.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/inp.md#inp_counts
 pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
     let mut counts = [0; 4];
@@ -352,7 +352,7 @@ pub fn inp_read<'a, T: Float>(
 /// # See also
 /// - [`inp_read`]: gives the file units.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/inp.md#flow_unit_factor
 #[must_use]
 pub fn flow_unit_factor<T: Float>(units: FlowUnits) -> T {

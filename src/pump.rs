@@ -111,7 +111,7 @@ fn check_points<T: Float>(points: [[T; 2]; 3]) -> Result<(), Error> {
 ///
 /// [`pump_curve_three_points`]: fit three supplied points; [`pump_gain`]: evaluate the curve.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/pump.md#pump_curve_one_point
 pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error> {
     check_positive("flow", flow)?;
@@ -166,7 +166,7 @@ pub fn pump_curve_one_point<T: Float>(flow: T, head: T) -> Result<[T; 3], Error>
 ///
 /// [`pump_curve_one_point`]: fit one design point; [`pump_gain`]: evaluate the curve.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/pump.md#pump_curve_three_points
 pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], Error> {
     check_points(points)?;
@@ -217,7 +217,7 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 ///
 /// [`pump_curve_one_point`]: build a quadratic; [`pump_curve_three_points`]: fit an exponent.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/pump.md#pump_gain
 /// - Gap: textbook formula; no source was read.
 pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error> {
@@ -271,7 +271,7 @@ pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Erro
 ///
 /// [`pump_gain`]: evaluate the head gain and its flow derivative.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/pump.md#pump_flow_at_head
 pub fn pump_flow_at_head<T: Float>(curve: [T; 3], speed: T, head: T) -> Result<[T; 2], Error> {
     let [shutoff, coefficient, exponent] = curve;

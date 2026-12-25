@@ -98,7 +98,7 @@ impl<T: Float> Tank<T> {
     ///
     /// [`crate::tank_area`]: checked area; [`crate::tank_step`]: checked level update.
     /// # References
-    /// - No outside source: the method is defined or derived in the method section.
+    /// - No outside source: defined or derived in the method section.
     /// - Method: docs/methods/model.md#tankcheck
     pub fn check(&self) -> Result<(), Error> {
         check_finite("elevation", self.elevation)?;
@@ -149,7 +149,7 @@ impl<T: Float> Network<'_, T> {
     ///
     /// [`Network::check`]: validate model data; [`work_len`]: required scratch length.
     /// # References
-    /// - No outside source: the method is defined or derived in the method section.
+    /// - No outside source: defined or derived in the method section.
     /// - Method: docs/methods/model.md#networknodes
     #[must_use]
     pub fn nodes(&self) -> usize {
@@ -196,7 +196,7 @@ impl<T: Float> Network<'_, T> {
     ///
     /// [`check_slices`]: check buffer sizes; [`crate::gga_solve`]: solve and test connectivity.
     /// # References
-    /// - No outside source: the method is defined or derived in the method section.
+    /// - No outside source: defined or derived in the method section.
     /// - Method: docs/methods/model.md#networkcheck
     pub fn check(&self) -> Result<(), Error> {
         let finite = |v: T| v.is_finite();
@@ -269,7 +269,7 @@ impl<T: Float> Options<T> {
     ///
     /// [`Options::check`]: validate custom options; [`crate::gga_solve`]: use the options.
     /// # References
-    /// - No outside source: the method is defined or derived in the method section.
+    /// - No outside source: defined or derived in the method section.
     /// - Method: docs/methods/model.md#optionsstandard
     #[must_use]
     pub fn standard() -> Self {
@@ -305,7 +305,7 @@ impl<T: Float> Options<T> {
     ///
     /// [`Options::standard`]: type-specific defaults; [`crate::gga_solve`]: iterative solve.
     /// # References
-    /// - No outside source: the method is defined or derived in the method section.
+    /// - No outside source: defined or derived in the method section.
     /// - Method: docs/methods/model.md#optionscheck
     pub fn check(&self) -> Result<(), Error> {
         if check_positive("options", self.tolerance).is_ok() && self.max_iterations > 0 {
@@ -357,7 +357,7 @@ pub struct Stats<T> {
 ///
 /// [`check_slices`]: validate buffer sizes; [`crate::gga_solve`]: consume scratch storage.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/model.md#work_len
 #[must_use]
 pub fn work_len(junctions: usize, pipes: usize) -> usize {
@@ -408,7 +408,7 @@ pub fn work_len(junctions: usize, pipes: usize) -> usize {
 ///
 /// [`work_len`]: scratch length; [`Network::check`]: model data validation.
 /// # References
-/// - No outside source: the method is defined or derived in the method section.
+/// - No outside source: defined or derived in the method section.
 /// - Method: docs/methods/model.md#check_slices
 pub fn check_slices<T: Float>(
     net: &Network<'_, T>,
