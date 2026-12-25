@@ -118,11 +118,11 @@ static void pm_events(HMODULE dll) {
     FnQDDD tank_event = PM_LOAD(FnQDDD, dll, "xll_tank_event_time_lin"); FnQDDD curve_event = PM_LOAD(FnQDDD, dll, "xll_curve_tank_event_time_lin");
     FnQQ curve_read = PM_LOAD(FnQQ, dll, "xll_inp_curve_read");
     if (tank_event == NULL || curve_event == NULL || curve_read == NULL) { return; }
-    const double tank[] = {0, 2, 1, 5, 10}; const double curve[] = {0, 0, 2, 100, 4, 250}; double out[2];
+    const double tank[] = {0, 2, 1, 5, 10}; const RmTank tank_c = {0, 2, 1, 5, 10}; double curve[] = {0, 0, 2, 100, 4, 250}; double out[2];
     XLOPER12 ct[5]; XLOPER12 cc[6]; XLOPER12 t = pm_range(tank, 5, ct); XLOPER12 c = pm_range(curve, 6, cc); XLOPER12 short_tank = pm_range(tank, 4, ct);
-    PM_CHECK(rm_fluidnetwork_tank_event_time_lin((const RmTank *)tank, 2, 4, 0.01, &out, NULL) == 0); pm_same(tank_event(&t, 2.0, 4.0, 0.01), out, 2);
+    PM_CHECK(rm_fluidnetwork_tank_event_time_lin(&tank_c, 2, 4, 0.01, &out, NULL) == 0); pm_same(tank_event(&t, 2.0, 4.0, 0.01), out, 2);
     pm_fails(tank_event(&short_tank, 2.0, 4.0, 0.01)); pm_fails(tank_event(&t, 2.0, 4.0, HUGE_VAL));
-    PM_CHECK(rm_fluidnetwork_curve_tank_event_time_lin((const double (*)[2])curve, 3, 1, 3, 0.5, &out, NULL) == 0); pm_same(curve_event(&c, 1.0, 3.0, 0.5), out, 2);
+    PM_CHECK(rm_fluidnetwork_curve_tank_event_time_lin((double (*)[2])curve, 3, 1, 3, 0.5, &out, NULL) == 0); pm_same(curve_event(&c, 1.0, 3.0, 0.5), out, 2);
     pm_fails(curve_event(&short_tank, 1.0, 3.0, 0.5)); pm_fails(curve_event(&c, 1.0, 3.0, HUGE_VAL));
     static const char inp[] = "[CURVES]\nC1 0 0\nC1 10 20\n"; XCHAR wide[64]; XCHAR id_buf[8]; XLOPER12 text = pm_text(inp, wide); XLOPER12 id = pm_text("C1", id_buf);
     double pairs[8][2]; size_t count = 0; PM_CHECK(rm_fluidnetwork_inp_curve_read((const uint8_t *)inp, strlen(inp), (const uint8_t *)"C1", 2, pairs, 8, &count, NULL) == 0 && count == 2);
