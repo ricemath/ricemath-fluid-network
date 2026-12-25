@@ -140,6 +140,21 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 | `FLUIDNETWORK.INP_LENGTH_FACTOR` | units | [INP_LENGTH_FACTOR](#inp_length_factor) |
 | `FLUIDNETWORK.INP_DIAMETER_FACTOR` | units | [INP_DIAMETER_FACTOR](#inp_diameter_factor) |
 | `FLUIDNETWORK.INP_TIMES_READ` | text | [INP_TIMES_READ](#inp_times_read) |
+| `FLUIDNETWORK.NODE_MIX` | flows, concs | [NODE_MIX](#node_mix) |
+| `FLUIDNETWORK.TANK_FIFO_OUTFLOW` | volumes, concs, out_volume | [TANK_FIFO_OUTFLOW](#tank_fifo_outflow) |
+| `FLUIDNETWORK.TANK_LIFO_OUTFLOW` | volumes, concs, out_volume | [TANK_LIFO_OUTFLOW](#tank_lifo_outflow) |
+| `FLUIDNETWORK.EVENT_STEP` | dt, event, has_event | [EVENT_STEP](#event_step) |
+| `FLUIDNETWORK.INP_PATTERN_READ` | text, id, capacity | [INP_PATTERN_READ](#inp_pattern_read) |
+| `FLUIDNETWORK.INP_PUMP_READ` | text, index | [INP_PUMP_READ](#inp_pump_read) |
+| `FLUIDNETWORK.INP_VALVE_READ` | text, index | [INP_VALVE_READ](#inp_valve_read) |
+| `FLUIDNETWORK.INP_WRITE` | text | [INP_WRITE](#inp_write) |
+| `FLUIDNETWORK.BULK_DECAY` | c0, k, time | [BULK_DECAY](#bulk_decay) |
+| `FLUIDNETWORK.WALL_RATE_FIRST_ORDER` | kw, kf, radius | [WALL_RATE_FIRST_ORDER](#wall_rate_first_order) |
+| `FLUIDNETWORK.PIPE_TRAVEL_TIME` | length, diameter, flow | [PIPE_TRAVEL_TIME](#pipe_travel_time) |
+| `FLUIDNETWORK.PIPE_STEP_OUTLET_LAG` | c_old, c_new, k, travel_time, time | [PIPE_STEP_OUTLET_LAG](#pipe_step_outlet_lag) |
+| `FLUIDNETWORK.TANK_CMIX_STEP` | volume, conc, c_in, inflow, outflow, dt | [TANK_CMIX_STEP](#tank_cmix_step) |
+| `FLUIDNETWORK.TANK_EVENT_TIME_LIN` | tank, level, target, inflow | [TANK_EVENT_TIME_LIN](#tank_event_time_lin) |
+| `FLUIDNETWORK.CURVE_TANK_EVENT_TIME_LIN` | curve, level, target, inflow | [CURVE_TANK_EVENT_TIME_LIN](#curve_tank_event_time_lin) |
 | `FLUIDNETWORK.FLOW_UNIT_FACTOR` | units | [FLOW_UNIT_FACTOR](#flow_unit_factor) |
 | `FLUIDNETWORK.MANNING_LOSS` | q, length, diameter, n | [MANNING_LOSS](#manning_loss) |
 | `FLUIDNETWORK.HAZEN_WILLIAMS_LOSS_RHW` | q, length, diameter, c | [HAZEN_WILLIAMS_LOSS_RHW](#hazen_williams_loss_rhw) |
@@ -527,6 +542,186 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
   This page shows no printed result for this function. The formula above is the one to type.
 
 - **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `NODE_MIX`
+
+- **In plain words:** Mixes flows at a node and gives the concentration, weighted by flow.
+
+- **Call:** `=FLUIDNETWORK.NODE_MIX(flows, concs)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `TANK_FIFO_OUTFLOW`
+
+- **In plain words:** Gives the concentration of the water that leaves a tank that empties first in, first out.
+
+- **Call:** `=FLUIDNETWORK.TANK_FIFO_OUTFLOW(volumes, concs, out_volume)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `TANK_LIFO_OUTFLOW`
+
+- **In plain words:** Gives the concentration of the water that leaves a tank that empties last in, first out.
+
+- **Call:** `=FLUIDNETWORK.TANK_LIFO_OUTFLOW(volumes, concs, out_volume)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `EVENT_STEP`
+
+- **In plain words:** Shortens a time step when a tank event comes before the end of the step.
+
+- **Call:** `=FLUIDNETWORK.EVENT_STEP(dt, event, has_event)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `INP_PATTERN_READ`
+
+- **In plain words:** Reads the multipliers of one pattern from the text of a network file.
+
+- **Call:** `=FLUIDNETWORK.INP_PATTERN_READ(text, id, capacity)`
+- **Result:** A row or a column that spills into the neighbour cells.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `INP_PUMP_READ`
+
+- **In plain words:** Reads one pump from the text of a network file.
+
+- **Call:** `=FLUIDNETWORK.INP_PUMP_READ(text, index)`
+- **Result:** A row or a column that spills into the neighbour cells.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `INP_VALVE_READ`
+
+- **In plain words:** Reads one valve from the text of a network file.
+
+- **Call:** `=FLUIDNETWORK.INP_VALVE_READ(text, index)`
+- **Result:** A row or a column that spills into the neighbour cells.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `INP_WRITE`
+
+- **In plain words:** Writes the six core sections of a network file as text.
+
+- **Call:** `=FLUIDNETWORK.INP_WRITE(text)`
+- **Result:** The text of the sections.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `BULK_DECAY`
+
+- **In plain words:** Gives the concentration after a first-order decay in the water.
+
+- **Call:** `=FLUIDNETWORK.BULK_DECAY(c0, k, time)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `WALL_RATE_FIRST_ORDER`
+
+- **In plain words:** Gives the first-order rate of the reaction at the pipe wall, with mass transfer.
+
+- **Call:** `=FLUIDNETWORK.WALL_RATE_FIRST_ORDER(kw, kf, radius)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `PIPE_TRAVEL_TIME`
+
+- **In plain words:** Gives the time that the water needs to flow through a pipe.
+
+- **Call:** `=FLUIDNETWORK.PIPE_TRAVEL_TIME(length, diameter, flow)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `PIPE_STEP_OUTLET_LAG`
+
+- **In plain words:** Gives the concentration at the pipe outlet after a step change at the inlet.
+
+- **Call:** `=FLUIDNETWORK.PIPE_STEP_OUTLET_LAG(c_old, c_new, k, travel_time, time)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `TANK_CMIX_STEP`
+
+- **In plain words:** Gives the concentration of a completely mixed tank after one time step.
+
+- **Call:** `=FLUIDNETWORK.TANK_CMIX_STEP(volume, conc, c_in, inflow, outflow, dt)`
+- **Result:** One number.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `TANK_EVENT_TIME_LIN`
+
+- **In plain words:** Gives the time until the level of a tank reaches a target, with a linear change of volume.
+
+- **Call:** `=FLUIDNETWORK.TANK_EVENT_TIME_LIN(tank, level, target, inflow)`
+- **Result:** A row or a column that spills into the neighbour cells.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `CURVE_TANK_EVENT_TIME_LIN`
+
+- **In plain words:** Gives the time until the level of a volume-curve tank reaches a target, with a linear change of volume.
+
+- **Call:** `=FLUIDNETWORK.CURVE_TANK_EVENT_TIME_LIN(curve, level, target, inflow)`
+- **Result:** A row or a column that spills into the neighbour cells.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
 
 ### `INP_READ`
 

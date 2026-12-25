@@ -9,13 +9,9 @@ const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
 assert.ok(path, "RICEMATH_FLUID_NETWORK_WASM must name the wasm module");
 const loaded = await load(await readFile(path));
 setEngine(loaded);
-const text = (s: string): number[] => {
-  const a = Array.from(new TextEncoder().encode(s));
-  return [a.length, ...a];
-};
 
 await test("Given flows and volumes, when the mixing functions run, then they equal the wasm results", (): void => {
-  assert.equal(functions.node_mix([[2, 1, 3]], [[2, 2, 6]]), loaded.f64.nodeMix([2, 1, 3], [2, 2, 6]));
+  assert.equal(functions.node_mix([[1, 3]], [[2, 6]]), loaded.f64.nodeMix([2, 1, 3], [2, 2, 6]));
   assert.equal(functions.tank_fifo_outflow([[5, 5]], [[1, 9]], 5), 1);
   assert.equal(functions.tank_lifo_outflow([[5, 5]], [[1, 9]], 5), 9);
   assert.equal(functions.event_step(60, 20, 1), 20);
@@ -54,7 +50,6 @@ await test("Given input text, when the readers and the writer run, then rows and
   const net = "[JUNCTIONS]\nJ1 10.5 3\n[RESERVOIRS]\nR1 50\n[PIPES]\nP1 R1 J1 1000 12 100 0.25 OPEN\n[END]\n";
   const written = functions.inp_write(net);
   assert.equal(functions.inp_write(written), written);
-  assert.deepEqual(text("x").length, 2);
 });
 await test("Given the C header, when a function is missing in excel/, then the coverage test names it", async (): Promise<void> => {
   const header = await readFile(new URL("../../capi/include/ricemath_fluidnetwork.h", import.meta.url), "utf8");
