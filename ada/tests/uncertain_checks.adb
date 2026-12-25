@@ -3,6 +3,7 @@ with AUnit.Assertions;
 with Fixture_Support;
 with Ricemath_Fluid_Network.Demand;
 with Ricemath_Fluid_Network.Headloss;
+with Ricemath_Fluid_Network.Law_Variants;
 with Ricemath_Fluid_Network.Manning;
 with Ricemath_Fluid_Network.Minor;
 with Ricemath_Fluid_Network.Quality;
@@ -20,6 +21,7 @@ is
    package Plain is new Support.Model.Minor;
    package Dem is new Support.Model.Demand;
    package Hw is new Support.Model.Headloss;
+   package Lawv is new Support.Model.Law_Variants;
    package Man is new Support.Model.Manning;
    package Qual is new Support.Model.Quality;
    package Unc is new Support.Model.Uncertain;
@@ -309,6 +311,102 @@ is
          "bulk decay bad std_dev");
    end Part2;
 
+   --  Given the third batch (rounded Hazen-Williams, outlet lag), when the
+   --  forms run, then bits, correlation, seam and near limit are as stated.
+   procedure Part3;
+   procedure Part3 is
+      Q     : constant Measured := (0.05, 0.001);
+      P_R   : constant Pair_Result :=
+        Lawv.Hazen_Williams_Loss_Rhw (0.05, 100.0, 0.3, 120.0);
+      U_R   : constant Output_Result :=
+        Hazen_Williams_Loss_Rhw (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
+      Cr    : constant Matrix (0 .. 3, 0 .. 3) :=
+        [[1.0, 0.0, 0.0, 0.0],
+         [0.0, 1.0, 0.5, 0.0],
+         [0.0, 0.5, 1.0, 0.0],
+         [0.0, 0.0, 0.0, 1.0]];
+      C_R   : constant Output_Result :=
+        Hazen_Williams_Loss_Rhw
+          (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0), Cr);
+      S_R   : constant Output_Result :=
+        Hazen_Williams_Loss_Rhw
+          ((0.001, 0.01), (100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
+      P_L   : constant Scalar_Result :=
+        Qual.Pipe_Step_Outlet_Lag (2.0, 1.0, 0.00001, 100.0, 50.0);
+      U_L   : constant Single_Result :=
+        Pipe_Step_Outlet_Lag
+          ((2.0, 0.1), (1.0, 0.1), (0.00001, 0.000001), (100.0, 1.0),
+           (50.0, 1.0));
+      Rho   : constant Matrix (0 .. 4, 0 .. 4) :=
+        [[1.0, 0.0, 0.0, 0.0, 0.0],
+         [0.0, 1.0, 0.0, 0.0, 0.0],
+         [0.0, 0.0, 1.0, 0.0, 0.0],
+         [0.0, 0.0, 0.0, 1.0, 0.9],
+         [0.0, 0.0, 0.0, 0.9, 1.0]];
+      C_L   : constant Single_Result :=
+        Pipe_Step_Outlet_Lag
+          ((2.0, 0.1), (1.0, 0.1), (0.00001, 0.000001), (100.0, 1.0),
+           (50.0, 1.0), Rho);
+      Seam  : constant Single_Result :=
+        Pipe_Step_Outlet_Lag
+          ((2.0, 0.1), (1.0, 0.1), (0.00001, 0.000001), (100.0, 1.0),
+           (100.5, 1.0));
+      Lim   : constant Single_Result :=
+        Pipe_Step_Outlet_Lag
+          ((2.0, 0.1), (1.0, 0.1), (0.00001, 0.000001), (1.0, 1.0),
+           (50.0, 1.0));
+      Bad   : constant Single_Result :=
+        Pipe_Step_Outlet_Lag
+          (Exact (2.0), Exact (1.0), Exact (0.00001), Exact (100.0),
+           (50.0, -1.0));
+   begin
+      Assert
+        (U_R.Kind = Success
+         and then Value (U_R.Value (0)) = P_R.Value (0)
+         and then Value (U_R.Value (1)) = P_R.Value (1),
+         "rhw bits");
+      Assert
+        (C_R.Kind = Success
+         and then Close
+                    (Std_Dev (C_R.Value (0)),
+                     Sqrt
+                       (Variance
+                          (Gradient (C_R.Value (0)),
+                           [0.001, 1.0, 0.003, 2.0],
+                           Cr)))
+         and then Std_Dev (C_R.Value (0)) /= Std_Dev (U_R.Value (0)),
+         "rhw correlation");
+      Assert
+        (S_R.Kind = Success
+         and then Note (S_R.Value (0)) = Near_Limit
+         and then Note (S_R.Value (1)) = Unavailable,
+         "rhw seam");
+      Assert
+        (U_L.Kind = Success
+         and then Value (U_L.Value (0)) = P_L.Value
+         and then Note (U_L.Value (0)) = None,
+         "lag bits");
+      Assert
+        (C_L.Kind = Success
+         and then Std_Dev (C_L.Value (0)) /= Std_Dev (U_L.Value (0)),
+         "lag correlation");
+      --  Given time near the travel time, then the sides are combined or the
+      --  output is unavailable named input 5; never a silent plain result.
+      Assert
+        (Seam.Kind = Success
+         and then (Note (Seam.Value (0)) = Unavailable
+                   or else Input_Position (Seam.Value (0)) = 5),
+         "lag seam");
+      Assert
+        (Lim.Kind = Success
+         and then Note (Lim.Value (0)) = Near_Limit
+         and then Input_Position (Lim.Value (0)) = 4,
+         "lag near limit");
+      Assert
+        (Bad.Kind = Invalid_Input and then Bad.Error.Name.all = "std_dev",
+         "lag bad std_dev");
+   end Part3;
+
    procedure Run is
       Ref       : constant Pair_Result := Plain.Minor_Loss (0.05, 0.2, 2.0);
       Exact_Out : constant Output_Result :=
@@ -376,6 +474,7 @@ is
          "unavailable image");
       Part1;
       Part2;
+      Part3;
       Reference;
    end Run;
 end Uncertain_Checks;
