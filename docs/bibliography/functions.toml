@@ -1,0 +1,281 @@
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#batch_kernel"
+
+["reynolds"]
+kind = "definition"
+method = "docs/methods/darcy.md#reynolds"
+
+["pipe_travel_time"]
+kind = "definition"
+method = "docs/methods/quality.md#pipe_travel_time"
+
+["node_mix"]
+kind = "definition"
+method = "docs/methods/quality.md#node_mix"
+
+["flow_unit_factor"]
+kind = "definition"
+method = "docs/methods/inp.md#flow_unit_factor"
+
+["inp_counts"]
+kind = "definition"
+method = "docs/methods/inp.md#inp_counts"
+
+["inp_length_factor"]
+kind = "definition"
+method = "docs/methods/inp_sections.md#inp_length_factor"
+
+["inp_diameter_factor"]
+kind = "definition"
+method = "docs/methods/inp_sections.md#inp_diameter_factor"
+
+["inp_convert_si"]
+kind = "definition"
+method = "docs/methods/inp_sections.md#inp_convert_si"
+
+["work_len"]
+kind = "definition"
+method = "docs/methods/model.md#work_len"
+
+["Network::nodes"]
+kind = "definition"
+method = "docs/methods/model.md#networknodes"
+
+["Tank::check"]
+kind = "definition"
+method = "docs/methods/model.md#tankcheck"
+
+["Network::check"]
+kind = "definition"
+method = "docs/methods/model.md#networkcheck"
+
+["Options::standard"]
+kind = "definition"
+method = "docs/methods/model.md#optionsstandard"
+
+["Options::check"]
+kind = "definition"
+method = "docs/methods/model.md#optionscheck"
+
+["check_slices"]
+kind = "definition"
+method = "docs/methods/model.md#check_slices"
+
+["pipe_loss"]
+kind = "definition"
+method = "docs/methods/law.md#pipe_loss"
+
+["minor_loss"]
+kind = "definition"
+method = "docs/methods/minor.md#minor_loss"
+
+["emitter_flow"]
+kind = "definition"
+method = "docs/methods/demand.md#emitter_flow"
+
+["pump_curve_one_point"]
+kind = "definition"
+method = "docs/methods/pump.md#pump_curve_one_point"
+
+["tank_fifo_outflow"]
+kind = "definition"
+method = "docs/methods/quality.md#tank_fifo_outflow"
+
+["tank_lifo_outflow"]
+kind = "definition"
+method = "docs/methods/quality.md#tank_lifo_outflow"
+
+["bulk_decay"]
+kind = "derived"
+method = "docs/methods/quality.md#bulk_decay"
+
+["tank_cmix_step"]
+kind = "derived"
+method = "docs/methods/quality.md#tank_cmix_step"
+
+["pump_curve_three_points"]
+kind = "derived"
+method = "docs/methods/pump.md#pump_curve_three_points"
+
+["pump_flow_at_head"]
+kind = "derived"
+method = "docs/methods/pump.md#pump_flow_at_head"
+
+["darcy_friction_factor"]
+kind = "published"
+method = "docs/methods/darcy.md#darcy_friction_factor"
+
+refs = [{ work = "swamee1976", locator = "missing", read = "none", role = "formula" }]
+
+["colebrook_friction_factor"]
+kind = "published"
+method = "docs/methods/darcy.md#colebrook_friction_factor"
+
+refs = [{ work = "colebrook1939", locator = "missing", read = "none", role = "formula" }]
+
+["churchill_friction_factor"]
+kind = "published"
+method = "docs/methods/darcy.md#churchill_friction_factor"
+
+refs = [{ work = "churchill1977b", locator = "missing", read = "none", role = "formula" }]
+
+["haaland_friction_factor"]
+kind = "published"
+method = "docs/methods/darcy.md#haaland_friction_factor"
+
+refs = [{ work = "haaland1983", locator = "missing", read = "none", role = "formula" }]
+
+["pressure_demand"]
+kind = "published"
+method = "docs/methods/demand.md#pressure_demand"
+
+refs = [{ work = "wagner1988", locator = "missing", read = "none", role = "formula" }]
+
+["gga_solve"]
+kind = "published"
+method = "docs/methods/gga.md#gga_solve"
+
+refs = [{ work = "todini1988", locator = "missing", read = "none", role = "algorithm" }]
+
+["inp_read"]
+kind = "published"
+method = "docs/methods/inp.md#inp_read"
+
+refs = [{ work = "epanet2manual", locator = "missing", read = "none", role = "algorithm" }]
+
+["inp_pattern_read"]
+kind = "published"
+method = "docs/methods/inp_sections.md#inp_pattern_read"
+
+refs = [{ work = "epanet2manual", locator = "missing", read = "none", role = "algorithm" }]
+
+["inp_curve_read"]
+kind = "published"
+method = "docs/methods/inp_sections.md#inp_curve_read"
+
+refs = [{ work = "epanet2manual", locator = "missing", read = "none", role = "algorithm" }]
+
+["inp_pump_read"]
+kind = "published"
+method = "docs/methods/inp_sections.md#inp_pump_read"
+
+refs = [{ work = "epanet2manual", locator = "missing", read = "none", role = "algorithm" }]
+
+["inp_valve_read"]
+kind = "published"
+method = "docs/methods/inp_sections.md#inp_valve_read"
+
+refs = [{ work = "epanet2manual", locator = "missing", read = "none", role = "algorithm" }]
+
+["inp_times_read"]
+kind = "published"
+method = "docs/methods/inp_sections.md#inp_times_read"
+
+refs = [{ work = "epanet2manual", locator = "missing", read = "none", role = "algorithm" }]
+
+["inp_write"]
+kind = "published"
+method = "docs/methods/inp_sections.md#inp_write"
+
+refs = [{ work = "epanet2manual", locator = "missing", read = "none", role = "algorithm" }]
+
+["darcy_weisbach_loss"]
+kind = "textbook"
+method = "docs/methods/darcy.md#darcy_weisbach_loss"
+
+["hazen_williams_resistance"]
+kind = "textbook"
+method = "docs/methods/headloss.md#hazen_williams_resistance"
+
+["hazen_williams_loss"]
+kind = "textbook"
+method = "docs/methods/headloss.md#hazen_williams_loss"
+
+["hazen_williams_loss_rhw"]
+kind = "textbook"
+method = "docs/methods/law_variants.md#hazen_williams_loss_rhw"
+
+["darcy_weisbach_loss_cw"]
+kind = "textbook"
+method = "docs/methods/law_variants.md#darcy_weisbach_loss_cw"
+
+["manning_loss"]
+kind = "textbook"
+method = "docs/methods/manning.md#manning_loss"
+
+["pump_gain"]
+kind = "textbook"
+method = "docs/methods/pump.md#pump_gain"
+
+["Controls::new"]
+kind = "algorithm"
+method = "docs/methods/controls.md#controlsnew"
+
+["Controls::apply_time"]
+kind = "algorithm"
+method = "docs/methods/controls.md#controlsapply_time"
+
+["Controls::apply_pressure"]
+kind = "algorithm"
+method = "docs/methods/controls.md#controlsapply_pressure"
+
+["Controls::apply_rules"]
+kind = "algorithm"
+method = "docs/methods/controls.md#controlsapply_rules"
+
+["Controls::solve"]
+kind = "algorithm"
+method = "docs/methods/controls.md#controlssolve"
+
+["wall_rate_first_order"]
+kind = "algorithm"
+method = "docs/methods/quality.md#wall_rate_first_order"
+
+["pipe_step_outlet_lag"]
+kind = "algorithm"
+method = "docs/methods/quality.md#pipe_step_outlet_lag"
+
+["eps_run"]
+kind = "algorithm"
+method = "docs/methods/eps.md#eps_run"
+
+["eps_run_curve_euler"]
+kind = "algorithm"
+method = "docs/methods/eps_curve.md#eps_run_curve_euler"
+
+["eps_run_curve_trap"]
+kind = "algorithm"
+method = "docs/methods/eps_curve.md#eps_run_curve_trap"
+
+["ldlt_solve"]
+kind = "algorithm"
+method = "docs/methods/linalg.md#ldlt_solve"
+
+["sparse_pcg_solve"]
+kind = "algorithm"
+method = "docs/methods/sparse.md#sparse_pcg_solve"
+
+["reynolds_batch"]
+kind = "same-as"
+of = "reynolds"
+
+["minor_loss_batch"]
+kind = "same-as"
+of = "minor_loss"
+
+["hazen_williams_loss_rhw_u"]
+kind = "same-as"
+of = "hazen_williams_loss_rhw"
+
+["hazen_williams_loss_rhw_propagate"]
+kind = "same-as"
+of = "hazen_williams_loss_rhw"
+
+["darcy_weisbach_loss_cw_u"]
+kind = "same-as"
+of = "darcy_weisbach_loss_cw"
+
+["darcy_weisbach_loss_cw_propagate"]
+kind = "same-as"
+of = "darcy_weisbach_loss_cw"

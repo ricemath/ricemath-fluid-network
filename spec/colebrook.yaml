@@ -13,6 +13,7 @@ citations:
   - source: "Colebrook (1939), the friction factor law of turbulent flow in pipes; written from the formula; no source text was read"
     locator: "missing"
     read: none
+    work: colebrook1939
 validation:
   - route: O
     what: "mpmath.findroot at 60 digits, the slope by mpmath.diff; the bound k (eps scale + tiny); the error rows (InvalidInput with its name)"

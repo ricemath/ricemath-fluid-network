@@ -30,22 +30,28 @@ def slug(heading: str) -> str:
     return re.sub(r"[^a-z0-9_ -]", "", heading.lower()).replace(" ", "-")
 
 
+def walk(path: Path):
+    """Yield (name, line index) of each public function of a source file."""
+    impl = None
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
+        if line.startswith("}"):
+            impl = None
+        m = re.match(r"impl(?:<.*?>)?\s+(?:.*\sfor\s+)?([A-Za-z_]\w*)", line)
+        if m:
+            impl = m.group(1)
+        m = re.match(r"(\s*)pub fn (\w+)", line)
+        if m:
+            name = m.group(2) if not m.group(1) else (f"{impl}::{m.group(2)}" if impl else None)
+            if name:
+                yield name, i
+
+
 def scan_public(root: Path) -> dict[str, Path]:
     """Return each public function of src/ as `name` or `Type::method`, with its file."""
     found: dict[str, Path] = {}
     for path in sorted((root / "src").rglob("*.rs")):
-        impl = None
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.startswith("}"):
-                impl = None
-            m = re.match(r"impl(?:<.*?>)?\s+(?:.*\sfor\s+)?([A-Za-z_]\w*)", line)
-            if m:
-                impl = m.group(1)
-            m = re.match(r"(\s*)pub fn (\w+)", line)
-            if m:
-                name = m.group(2) if not m.group(1) else (f"{impl}::{m.group(2)}" if impl else None)
-                if name:
-                    found.setdefault(name, path)
+        for name, _ in walk(path):
+            found.setdefault(name, path)
     return found
 
 
@@ -262,8 +268,7 @@ def gen_source(root: Path, d: dict, public: dict[str, Path]) -> dict[str, str]:
     for p, names in byfile.items():
         lines = p.read_text(encoding="utf-8").split("\n")
         for n in names:
-            fn = n.split("::")[-1]
-            idx = [k for k, ln in enumerate(lines) if re.match(rf"\s*pub fn {fn}\b", ln)]
+            idx = [k for name, k in walk(p) if name == n]
             if not idx:
                 continue
             i = idx[0]
