@@ -134,11 +134,10 @@ static void u_pump_one(HMODULE dll, const char *name, const double *x, const dou
     }
 }
 static void u_pump(HMODULE dll) {
-    const double curve[3] = {30, 2000, 2};
-    double plain[2] = {0}; double table[1][3] = {{30, 2000, 2}};
-    const double gain[5] = {curve[0], curve[1], curve[2], 1.0, 0.05};
+    double plain[2] = {0}; const double table[1][3] = {{30, 2000, 2}};
+    const double gain[5] = {30, 2000, 2, 1.0, 0.05};
     check(rm_fluidnetwork_pump_gain(table, gain[3], gain[4], &plain, NULL) == 0); u_pump_one(dll, "pump_gain", gain, plain);
-    const double flow[5] = {curve[0], curve[1], curve[2], 1.0, 20};
+    const double flow[5] = {30, 2000, 2, 1.0, 20};
     check(rm_fluidnetwork_pump_flow_at_head(table, flow[3], flow[4], &plain, NULL) == 0); u_pump_one(dll, "pump_flow_at_head", flow, plain);
 }
 static void u_new(HMODULE dll) {
