@@ -282,7 +282,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         if name in HAND:
             args, output = HAND[name]
             lines = [f"function [result, err] = {name}({', '.join(args)})",
-                     f"% {name.upper()} C library call on text or tables, in the units of the file.",
+                     (f"% {name.upper()} C library call on text or tables, "
+                      "in the units of the file."),
                      f"% Usage: result = ricemath.fluidnetwork.{name}({', '.join(args)})",
                      f"% Output: {output}.",
                      "% Errors: one output throws ricemath:fluidnetwork:<C kind>.",
