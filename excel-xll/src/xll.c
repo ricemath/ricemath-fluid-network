@@ -76,7 +76,7 @@ static XLOPER12 *solve(XLOPER12 *a, XLOPER12 *b) {
  * steps. Buffers contain counted work, junction and fixed records; results contain
  * counted heads, counted flows, then levels. All ranges are copied row by row. */
 typedef struct { double *p; size_t n; int ok; } Reader;
-typedef struct { double *x[4]; size_t n[4]; double s[3]; double v[16384]; size_t len; void *owned[16]; size_t used; int ok; } Call;
+typedef struct { double *x[8]; size_t n[8]; double s[3]; double v[16384]; size_t len; void *owned[16]; size_t used; int ok; } Call;
 static void *owned(Call *c, size_t n, size_t width) {
     if (c->used == 16 || n > 1048576 || width > 1048576 || n > 16777216 / width) { c->ok = 0; return NULL; }
     void *p = calloc(n == 0 ? 1 : n,width); if (p == NULL) { c->ok = 0; } c->owned[c->used++] = p; return p;
@@ -148,18 +148,111 @@ static int text_range(XLOPER12 *v, double **out, size_t *n) {
     (void)WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,v->val.str+1,len,text_bytes,bytes,NULL,NULL); *n=(size_t)bytes;
     for (size_t i = 0; i < *n; ++i) { (*out)[i]=(unsigned char)text_bytes[i]; } free(text_bytes); return 1;
 }
+
+static const uint8_t *bytes_at(Call *c, size_t k) {
+    uint8_t *bytes = owned(c,c->n[k],1); if (bytes == NULL) { return NULL; }
+    for (size_t i = 0; i < c->n[k]; ++i) { size_t v = 0; if (!count_value(c->x[k][i],&v) || v > 255) { c->ok = 0; break; } bytes[i] = (uint8_t)v; } return bytes;
+}
+/* Tables as one number range: four counts, then per table (with ids: id offset, id length for each row, then) the rows. */
+static int read_tables(Call *c, Reader *r, const uint8_t *text, size_t text_len, RmInpTables *t, int with_ids) {
+    const size_t widths[] = {2,1,5}; size_t sizes[4]; RmText *ids[4]; void *data[4]; size_t total = 0;
+    for (size_t i = 0; i < 4; ++i) { sizes[i] = take_count(r); total += sizes[i]; }
+    if (!r->ok || total > 2048) { return 0; }
+    for (size_t i = 0; i < 4; ++i) {
+        ids[i] = owned(c,sizes[i],sizeof(RmText)); data[i] = owned(c,sizes[i],i < 3 ? widths[i]*sizeof(double) : sizeof(RmPipe)); if (!c->ok) { return 0; }
+        for (size_t j = 0; with_ids != 0 && j < sizes[i]; ++j) {
+            size_t off = take_count(r); size_t len = take_count(r);
+            if (!r->ok || off > text_len || len > text_len - off) { return 0; } ids[i][j] = (RmText){text + off,len};
+        }
+        if (i < 3) { const double *a = take(r,sizes[i]*widths[i]); if (a == NULL && sizes[i] != 0) { return 0; } if (a != NULL) { memcpy(data[i],a,sizes[i]*widths[i]*sizeof(double)); } }
+        else { RmPipe *p = data[i]; for (size_t j = 0; j < sizes[i]; ++j) { if (!read_pipe(r,p+j)) { return 0; } } }
+    }
+    *t = (RmInpTables){{ids[0],sizes[0]},{data[0],sizes[0]},{ids[1],sizes[1]},{data[1],sizes[1]},{ids[2],sizes[2]},{data[2],sizes[2]},{ids[3],sizes[3]},{data[3],sizes[3]},scratch(c,total)};
+    return c->ok;
+}
+static int32_t convert_inp(Call *c) {
+    size_t units = 0; Reader r = {c->x[0],c->n[0],1}; RmInpTables t = {0};
+    if (!count_value(c->s[0],&units) || units > 9 || !read_tables(c,&r,NULL,0,&t,0) || r.n != 0) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_convert_si((int32_t)units,t,NULL); if (code != 0) { return code; }
+    c->len = 0; c->v[c->len++] = (double)t.junctions.len; c->v[c->len++] = (double)t.reservoirs.len; c->v[c->len++] = (double)t.tanks.len; c->v[c->len++] = (double)t.pipes.len;
+    const RmJunction *j = t.junctions.data; for (size_t i = 0; i < t.junctions.len; ++i) { c->v[c->len++] = j[i].elevation; c->v[c->len++] = j[i].demand; }
+    const RmFixedHead *f = t.reservoirs.data; for (size_t i = 0; i < t.reservoirs.len; ++i) { c->v[c->len++] = f[i].head; }
+    const RmTank *k = t.tanks.data; for (size_t i = 0; i < t.tanks.len; ++i) { c->v[c->len++] = k[i].elevation; c->v[c->len++] = k[i].init_level; c->v[c->len++] = k[i].min_level; c->v[c->len++] = k[i].max_level; c->v[c->len++] = k[i].diameter; }
+    const RmPipe *p = t.pipes.data; for (size_t i = 0; i < t.pipes.len; ++i) { c->v[c->len++] = (double)p[i].start; c->v[c->len++] = (double)p[i].end; c->v[c->len++] = p[i].length; c->v[c->len++] = p[i].diameter; c->v[c->len++] = p[i].roughness; c->v[c->len++] = p[i].minor_loss; c->v[c->len++] = (double)p[i].open; }
+    return 0;
+}
+static int32_t write_inp(Call *c) {
+    const uint8_t *text = input_bytes(c); Reader r = {c->x[1],c->n[1],1}; RmInpTables t = {0}; uint8_t out[16384]; size_t written = 0;
+    if (!c->ok || !read_tables(c,&r,text,c->n[0],&t,1)) { return 1; }
+    RmInpOptions options = {(int32_t)take_count(&r),(int32_t)take_count(&r)}; if (!r.ok || r.n != 0) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_write(options,t,out,sizeof out,&written,NULL); if (code != 0) { return code; }
+    for (size_t i = 0; i < written; ++i) { c->v[i] = out[i]; } c->len = written; return 0;
+}
+static int32_t read_pattern(Call *c) {
+    const uint8_t *text = input_bytes(c); const uint8_t *id = bytes_at(c,1); size_t count = 0; if (!c->ok) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_pattern_read(text,c->n[0],id,c->n[1],c->v,16384,&count,NULL); c->len = count; return code;
+}
+static int32_t read_times(Call *c) {
+    const uint8_t *text = input_bytes(c); RmInpTimes t = {0}; if (!c->ok) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_times_read(text,c->n[0],&t,NULL); c->v[0] = t.duration; c->v[1] = t.hydraulic_step; c->v[2] = t.pattern_step; c->len = 3; return code;
+}
+static void put_text(Call *c, RmText t, const uint8_t *base) { c->v[c->len++] = t.data == NULL ? 0 : (double)(t.data - base); c->v[c->len++] = (double)t.len; }
+static int32_t read_pump(Call *c) {
+    const uint8_t *text = input_bytes(c); size_t index = 0; RmInpPump p = {0}; if (!c->ok || !count_value(c->s[0],&index)) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_pump_read(text,c->n[0],index,&p,NULL); if (code != 0) { return code; }
+    c->len = 0; c->v[c->len++] = (double)p.found; put_text(c,p.id,text); put_text(c,p.node1,text); put_text(c,p.node2,text); put_text(c,p.curve,text);
+    c->v[c->len++] = (double)p.has_power; c->v[c->len++] = p.power; c->v[c->len++] = p.speed; return 0;
+}
+static int32_t read_valve(Call *c) {
+    const uint8_t *text = input_bytes(c); size_t index = 0; RmInpValve p = {0}; if (!c->ok || !count_value(c->s[0],&index)) { return 1; }
+    int32_t code = rm_fluidnetwork_inp_valve_read(text,c->n[0],index,&p,NULL); if (code != 0) { return code; }
+    c->len = 0; c->v[c->len++] = (double)p.found; put_text(c,p.id,text); put_text(c,p.node1,text); put_text(c,p.node2,text);
+    c->v[c->len++] = p.diameter; c->v[c->len++] = (double)p.kind; c->v[c->len++] = p.setting; c->v[c->len++] = p.minor_loss; return 0;
+}
+/* Controls: ranges are elevations, fixed heads, simple controls, rules, (heads), link states. Result: changed flag, then link states. */
+static int32_t controls_out(Call *c, int32_t code, size_t changed, const double *links, size_t n) {
+    if (code != 0) { return code; } c->v[0] = (double)changed; memcpy(c->v+1,links,n*sizeof(double)); c->len = n+1; return 0;
+}
+#define CONTROLS_HEAD c->x[0],c->n[0],c->x[1],c->n[1],c->x[2],c->n[2],c->x[3],c->n[3]
+static int32_t controls_time(Call *c) {
+    size_t has = 0; size_t changed = 0; size_t n = c->n[4]; if (!count_value(c->s[1],&has) || has > 1 || n > 16000) { return 1; }
+    int32_t code = rm_fluidnetwork_controls_apply_time(CONTROLS_HEAD,c->s[0],(int32_t)has,c->s[2],c->x[4],n,scratch(c,n+c->n[0]+c->n[1]+c->n[2]+c->n[3]),&changed,NULL);
+    return c->ok ? controls_out(c,code,changed,c->x[4],n) : 1;
+}
+static int32_t controls_pressure(Call *c) {
+    size_t changed = 0; size_t n = c->n[5]; if (n > 16000) { return 1; }
+    int32_t code = rm_fluidnetwork_controls_apply_pressure(CONTROLS_HEAD,c->x[4],c->n[4],c->x[5],n,scratch(c,n+c->n[0]+c->n[1]+c->n[2]+c->n[3]),&changed,NULL);
+    return c->ok ? controls_out(c,code,changed,c->x[5],n) : 1;
+}
+static int32_t controls_rules(Call *c) {
+    size_t changed = 0; size_t n = c->n[5]; double *next = owned(c,n,sizeof(double)); if (n > 16000 || next == NULL) { return 1; }
+    int32_t code = rm_fluidnetwork_controls_apply_rules(CONTROLS_HEAD,c->x[4],c->n[4],c->s[0],c->x[5],next,n,scratch(c,n+c->n[0]+c->n[1]+c->n[2]+c->n[3]),&changed,NULL);
+    return c->ok ? controls_out(c,code,changed,next,n) : 1;
+}
 typedef int32_t (*Adapter)(Call *);
 static XLOPER12 *apply(Adapter adapter, XLOPER12 **inputs, size_t n, const double scalars[3], int is_text) {
     Call c = {.s={scalars[0],scalars[1],scalars[2]},.len=1,.ok=1};
-    for (size_t i = 0; i < n; ++i) { if (!(is_text != 0 && i == 0 ? text_range(inputs[i],&c.x[i],&c.n[i]) : range(inputs[i],&c.x[i],&c.n[i]))) { c.ok=0; break; } }
+    for (size_t i = 0; i < n; ++i) { if (!((is_text == 2 || (is_text != 0 && i == 0)) ? text_range(inputs[i],&c.x[i],&c.n[i]) : range(inputs[i],&c.x[i],&c.n[i]))) { c.ok=0; break; } }
     XLOPER12 *out = error_result(xlerrNum);
     if (c.ok) { int32_t code = adapter(&c); if (code != 0) { out=status_result(code); } else if (c.len <= 1) { result=(XLOPER12){.val.num=c.len == 0 ? 0 : c.v[0],.xltype=xltypeNum}; out=&result; } else { out=values(c.v,c.len,0); } }
-    for (size_t i = 0; i < 4; ++i) { free(c.x[i]); } for (size_t i = 0; i < c.used; ++i) { free(c.owned[i]); } return out;
+    for (size_t i = 0; i < 8; ++i) { free(c.x[i]); } for (size_t i = 0; i < c.used; ++i) { free(c.owned[i]); } return out;
 }
 #define ADAPTER(fn, valid, length, expression) static int32_t adapt_##fn(Call *c) { if (!(valid)) { return 1; } c->len=length; return (expression); }
 #define TANK_VALID (c->n[0] == 5)
 #define TANK_VALUE ((RmTank){c->x[0][0],c->x[0][1],c->x[0][2],c->x[0][3],c->x[0][4]})
 #define CURVE ((const double (*)[2])c->x[0])
+ADAPTER(inp_convert_si,1,1,convert_inp(c))
+ADAPTER(inp_write,1,1,write_inp(c))
+ADAPTER(inp_pattern_read,1,1,read_pattern(c))
+ADAPTER(inp_times_read,1,3,read_times(c))
+ADAPTER(inp_pump_read,1,1,read_pump(c))
+ADAPTER(inp_valve_read,1,1,read_valve(c))
+ADAPTER(controls_apply_time,1,1,controls_time(c))
+ADAPTER(controls_apply_pressure,1,1,controls_pressure(c))
+ADAPTER(controls_apply_rules,1,1,controls_rules(c))
+ADAPTER(node_mix,c->n[0] == c->n[1],1,rm_fluidnetwork_node_mix(c->x[0],c->x[1],c->n[0],c->v,NULL))
+ADAPTER(tank_fifo_outflow,c->n[0] == c->n[1],1,rm_fluidnetwork_tank_fifo_outflow(c->x[0],c->x[1],c->n[0],c->s[0],c->v,NULL))
+ADAPTER(tank_lifo_outflow,c->n[0] == c->n[1],1,rm_fluidnetwork_tank_lifo_outflow(c->x[0],c->x[1],c->n[0],c->s[0],c->v,NULL))
 ADAPTER(check_slices,1,0,check_network(c))
 ADAPTER(eps_run,1,1,run_eps(c))
 ADAPTER(inp_counts,1,4,count_inp(c))
@@ -196,6 +289,13 @@ static int32_t adapt_pipe_loss(Call *c) {
 #define BODY_Q4(fn) return apply(adapt_##fn,(XLOPER12 *[]){a,b,c,d},4,(double[3]){0},0);
 #define BODY_PAIR3(fn) double v[2]; int32_t code = rm_fluidnetwork_##fn(a,b,c,&v,NULL); return code == 0 ? values(v,2,0) : status_result(code);
 #define BODY_PAIR5(fn) double v[2]; int32_t code = rm_fluidnetwork_##fn(a,b,c,d,e,&v,NULL); return code == 0 ? values(v,2,0) : status_result(code);
+#define BODY_EVENT(fn) double v=0; size_t has=0; if (!count_value(c,&has) || has > 1) { return error_result(xlerrNum); } int32_t code=rm_fluidnetwork_##fn(a,b,(int32_t)has,&v,NULL); if (code != 0) { return status_result(code); } result=(XLOPER12){.val.num=v,.xltype=xltypeNum}; return &result;
+#define BODY_T1(fn) return apply(adapt_##fn,(XLOPER12 *[]){a},1,(double[3]){0},1);
+#define BODY_TB(fn) return apply(adapt_##fn,(XLOPER12 *[]){a},1,(double[3]){b,0,0},1);
+#define BODY_TT(fn) return apply(adapt_##fn,(XLOPER12 *[]){a,b},2,(double[3]){0},2);
+#define BODY_CT(fn) return apply(adapt_##fn,(XLOPER12 *[]){a,b,c,d,e},5,(double[3]){f,g,h},0);
+#define BODY_CP(fn) return apply(adapt_##fn,(XLOPER12 *[]){a,b,c,d,e,f},6,(double[3]){0},0);
+#define BODY_CR(fn) return apply(adapt_##fn,(XLOPER12 *[]){a,b,c,d,e,f},6,(double[3]){g,0,0},0);
 #define BODY_SOLVE(fn) return solve(a,b);
 #define BODY_COUNTS(fn) return counts(a,b);
 #define UDF(fn, id, shape, help) XLL_EXPORT XllResult WINAPI xll_##fn(PARAM_##shape) { BODY_##shape(fn) }

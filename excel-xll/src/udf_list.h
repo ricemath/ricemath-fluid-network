@@ -13,6 +13,20 @@
 #define PARAM_QQB XLOPER12 *a, XLOPER12 *b, double c
 #define PARAM_QQ PARAM_SOLVE
 #define PARAM_Q4 XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d
+#define PARAM_EVENT PARAM_PAIR3
+#define PARAM_T1 PARAM_Q1
+#define PARAM_TB PARAM_QB
+#define PARAM_TT PARAM_QQ
+#define PARAM_CT XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, XLOPER12 *e, double f, double g, double h
+#define PARAM_CP XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, XLOPER12 *e, XLOPER12 *f
+#define PARAM_CR XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, XLOPER12 *e, XLOPER12 *f, double g
+#define TYPE_EVENT "QBBB$"
+#define TYPE_T1 TYPE_Q1
+#define TYPE_TB TYPE_QB
+#define TYPE_TT TYPE_QQ
+#define TYPE_CT "QQQQQQBBB$"
+#define TYPE_CP "QQQQQQQ$"
+#define TYPE_CR "QQQQQQQB$"
 #define TYPE_S1 "QB$"
 #define TYPE_S2 "QBB$"
 #define TYPE_S3 "QBBB$"
@@ -61,3 +75,18 @@ UDF(curve_tank_step, CURVE_TANK_STEP, QBBB, "Level (m), volume (m^3) pairs, leve
 UDF(eps_run, EPS_RUN, Q4, "Packed model (SI), options [tolerance,iterations], work buffers, result buffers; heads (m), flows (m^3/s), levels (m).")
 UDF(hazen_williams_loss_rhw, HAZEN_WILLIAMS_LOSS_RHW, P4, "Loss (m), derivative, rounded form; flow (m^3/s), length, diameter (m), coefficient.")
 UDF(darcy_weisbach_loss_cw, DARCY_WEISBACH_LOSS_CW, PAIR5, "Loss (m), derivative, Colebrook-White; flow (m^3/s), length, diameter, roughness (m), viscosity (m^2/s).")
+UDF(event_step, EVENT_STEP, EVENT, "Shortened step (s); step (s), event time (s), has_event 0 or 1.")
+UDF(node_mix, NODE_MIX, QQ, "Flow-weighted concentration at a node; flows range, concentrations range of the same length.")
+UDF(tank_fifo_outflow, TANK_FIFO_OUTFLOW, QQB, "FIFO tank outflow concentration; volumes range, concentrations range, outflow volume.")
+UDF(tank_lifo_outflow, TANK_LIFO_OUTFLOW, QQB, "LIFO tank outflow concentration; volumes range, concentrations range, outflow volume.")
+UDF(inp_length_factor, INP_LENGTH_FACTOR, S1, "Length factor (m per file unit); flow unit integer code 0..9.")
+UDF(inp_diameter_factor, INP_DIAMETER_FACTOR, S1, "Pipe diameter factor (m per file unit); flow unit integer code 0..9.")
+UDF(inp_times_read, INP_TIMES_READ, T1, "UTF-8 text or byte range; duration, hydraulic step, pattern step (s).")
+UDF(inp_pattern_read, INP_PATTERN_READ, TT, "UTF-8 text or byte range, pattern ID text; the multipliers (dimensionless).")
+UDF(inp_pump_read, INP_PUMP_READ, TB, "UTF-8 text or byte range, pump index; found, then id, node1, node2, curve as byte offset and length, has_power, power, speed.")
+UDF(inp_valve_read, INP_VALVE_READ, TB, "UTF-8 text or byte range, valve index; found, then id, node1, node2 as byte offset and length, diameter, kind, setting, minor loss.")
+UDF(inp_convert_si, INP_CONVERT_SI, QB, "Counts and records of the four tables as one range (junctions, reservoirs, tanks, pipes), flow unit code 0..9; the same layout in SI.")
+UDF(inp_write, INP_WRITE, QQ, "UTF-8 text or byte range of the IDs, then counts, id offset and length with records, units, headloss; the INP text as byte values.")
+UDF(controls_apply_time, CONTROLS_APPLY_TIME, CT, "Elevations, fixed heads, simple controls, rules, link states (open, setting pairs); previous time, has_previous 0 or 1, time (s); changed flag, then link states.")
+UDF(controls_apply_pressure, CONTROLS_APPLY_PRESSURE, CP, "Elevations, fixed heads, simple controls, rules, heads (m), link states; changed flag, then link states.")
+UDF(controls_apply_rules, CONTROLS_APPLY_RULES, CR, "Elevations, fixed heads, simple controls, rules, heads (m), link states; time (s); changed flag, then new link states.")
