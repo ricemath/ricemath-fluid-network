@@ -3,12 +3,13 @@ use strict;
 use warnings;
 use Test2::V0;
 use Math::RiceMath::FluidNetwork ();
+use Carp qw(croak);
 
 plan skip_all => 'native library not found'
     if !eval { Math::RiceMath::FluidNetwork::library_path(); 1 };
 
 my $pm = 'Math::RiceMath::FluidNetwork';
-sub fn { my ($name) = @_; return $pm->can($name) || die "missing $name"; }
+sub fn { my ($name) = @_; return $pm->can($name) || croak "missing $name"; }
 sub close_to { my ( $got, $want, $label ) = @_; return ok( abs( $got - $want ) <= 1e-9 * abs($want), $label ) || diag("$got vs $want"); }
 
 # Test numbers. Expected values are the closed forms of tests/quality.rs and tests/tank_event.rs.
