@@ -1,10 +1,12 @@
 //! Given lint attributes, when checked, then only source directives affect the baseline.
 
+#![cfg(unix)]
+
 mod tool_present;
 
 use std::io::Write;
-use tool_present::tool_present;
 use std::process::{Command, Stdio};
+use tool_present::tool_present;
 
 const CHECKER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_lints.py");
 

@@ -1,9 +1,14 @@
 //! The gate check of the scope page against the C header: it passes on the files of the
 //! repository and fails when a form is removed.
 
+#![cfg(unix)]
+
+mod tool_present;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
+use tool_present::tool_present;
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -23,6 +28,9 @@ fn run(page: &str, header: &str) -> (bool, String) {
 
 #[test]
 fn passes_on_the_repository_files_and_fails_when_a_form_is_removed() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let page = root().join("docs/uncertainty-scope.md");
     let header = root().join("capi/include/ricemath_fluid_network_uncertain.h");
     let (ok, err) = run(page.to_str().unwrap(), header.to_str().unwrap());
