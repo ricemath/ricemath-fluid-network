@@ -139,7 +139,7 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
 ///
 /// - [`emitter_flow`]: no cap on the flow.
 /// # References
-/// - Wagner (1988), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Wagner et al. (1988), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
 /// - Method: docs/methods/demand.md#pressure_demand
 /// - Gap: formula of a paper that nobody here read.
 pub fn pressure_demand<T: Float>(

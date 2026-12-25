@@ -211,9 +211,10 @@ def cite(w: dict) -> str:
 
 
 def short(key: str, w: dict) -> str:
-    """Short form: first author family name and year."""
-    first = (w.get("authors") or [key])[0].split(",")[0].title()
-    return f"{first} ({w.get('year', '')})"
+    """Short form: family names of the authors and the year."""
+    fam = [x.split(",")[0].title() for x in (w.get("authors") or [key])]
+    who = fam[0] if len(fam) == 1 else (f"{fam[0]} and {fam[1]}" if len(fam) == 2 else f"{fam[0]} et al.")
+    return f"{who} ({w.get('year', '')})"
 
 
 def users(funcs: dict) -> dict[str, list[str]]:
@@ -311,17 +312,22 @@ def generate(root: Path) -> dict[str, str]:
         text = fp.read_text(encoding="utf-8").split("\n")
         res: list[str] = []
         current = None
-        for k, ln in enumerate(text):
-            if ln.startswith("Sources: "):
+
+        def flush() -> None:
+            if current:
+                while res and not res[-1].strip():
+                    res.pop()
+                res.extend(["", _sources_line(root, d, current), ""])
+
+        for ln in text:
+            if ln.startswith("**Sources:**"):
                 continue
             m = re.match(r"###\s+(\w+)\s*$", ln)
-            if m or ln.startswith("#"):
-                if current:
-                    res += _sources_line(d, current)
+            if ln.startswith("#"):
+                flush()
                 current = m.group(1) if m else None
             res.append(ln)
-        if current:
-            res += _sources_line(d, current)
+        flush()
         out["docs/pages/functions.md"] = "\n".join(res)
     rp = root / "README.md"
     if rp.is_file() and MARK[0] in rp.read_text(encoding="utf-8"):
@@ -336,16 +342,19 @@ def generate(root: Path) -> dict[str, str]:
     return out
 
 
-def _sources_line(d: dict, name: str) -> list[str]:
-    """The Sources line that follows a function section of the user page, or nothing."""
+def _sources_line(root: Path, d: dict, name: str) -> str:
+    """The Sources line that ends a function section of the user page ("" when no entry)."""
     e = entry_of(d["funcs"], name)
     if e is None:
-        return []
+        return "**Sources:** this function is in the gap list; its sources and method are not written yet."
     if e.get("kind") == "same-as":
-        return ["Sources: same method as " + e.get("of", "") + ".", ""]
-    bits = [short(r.get("work", ""), d["works"].get(r.get("work"), {})) + " (" + r.get("read", "none") + ")"
+        return f"**Sources:** same method as `{e.get('of', '')}`."
+    bits = [short(r.get("work", ""), d["works"].get(r.get("work"), {})) + " (" + READ_WORDS.get(r.get("read"), "") + ")"
             for r in e.get("refs", [])]
-    return ["Sources: " + ("; ".join(bits) or "defined or derived in the method section") + ".", ""]
+    done = complete(root, d["funcs"], name)
+    text = "; ".join(bits) or ("defined or derived in the method section" if done else "no source is named")
+    gap = "" if done else f" Gap: {d['gaps'].get(name, 'not complete')}."
+    return f"**Sources:** {text}.{gap}"
 
 
 def main(argv: list[str]) -> int:

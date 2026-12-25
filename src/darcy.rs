@@ -181,7 +181,7 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
 /// - [`reynolds`]: gives `re` from a flow.
 /// - [`darcy_weisbach_loss`]: applies the factor to a pipe.
 /// # References
-/// - Swamee (1976), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Swamee and Jain (1976), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
 /// - Method: docs/methods/darcy.md#darcy_friction_factor
 /// - Gap: formula of a paper that nobody here read.
 pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {

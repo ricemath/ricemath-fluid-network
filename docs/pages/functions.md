@@ -101,8 +101,7 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **Method:** One formula with the Hazen-Williams constant and the pipe size.
 
-
-Sources: defined or derived in the method section.
+**Sources:** no source is named. Gap: textbook formula; no source was read.
 
 ### hazen_williams_loss
 
@@ -126,8 +125,7 @@ Sources: defined or derived in the method section.
 
 **Method:** The Hazen-Williams power law of the flow, with its exact slope.
 
-
-Sources: defined or derived in the method section.
+**Sources:** no source is named. Gap: textbook formula; no source was read.
 
 ### reynolds
 
@@ -150,8 +148,7 @@ Sources: defined or derived in the method section.
 
 **Method:** Flow speed times diameter, divided by the viscosity.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### darcy_friction_factor
 
@@ -175,8 +172,7 @@ Sources: defined or derived in the method section.
 
 **Method:** A straight formula for smooth flow, the Swamee-Jain formula for turbulent flow, and a smooth blend between them.
 
-
-Sources: Swamee (1976) (none).
+**Sources:** Swamee and Jain (1976) (not read by the authors; the formula is used as published elsewhere). Gap: formula of a paper that nobody here read.
 
 ### darcy_weisbach_loss
 
@@ -201,8 +197,7 @@ Sources: Swamee (1976) (none).
 
 **Method:** The Darcy-Weisbach formula with the friction factor of `darcy_friction_factor`.
 
-
-Sources: defined or derived in the method section.
+**Sources:** no source is named. Gap: textbook formula; no source was read.
 
 ### manning_loss
 
@@ -226,8 +221,7 @@ Sources: defined or derived in the method section.
 
 **Method:** The Manning formula for a pipe that is full.
 
-
-Sources: defined or derived in the method section.
+**Sources:** no source is named. Gap: textbook formula; no source was read.
 
 ### minor_loss
 
@@ -250,8 +244,7 @@ Sources: defined or derived in the method section.
 
 **Method:** The loss is `k` times the velocity head of the flow.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### pipe_loss
 
@@ -274,8 +267,7 @@ Sources: defined or derived in the method section.
 
 **Method:** The chosen law gives the main loss. The loss of the fittings is added when `minor_loss` is more than 0.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ## Pumps
 
@@ -303,8 +295,7 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 
 **Method:** The head at no flow is 4/3 of the design head. The head falls to 0 at twice the design flow.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### pump_curve_three_points
 
@@ -325,8 +316,7 @@ Sources: defined or derived in the method section.
 
 **Method:** It solves for the drop factor and the exponent so that the curve goes through the three points.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### pump_gain
 
@@ -349,8 +339,7 @@ Sources: defined or derived in the method section.
 
 **Method:** The curve at full speed, scaled with the pump affinity laws.
 
-
-Sources: defined or derived in the method section.
+**Sources:** no source is named. Gap: textbook formula; no source was read.
 
 ## Demand
 
@@ -377,8 +366,7 @@ Demand is the water that leaves the network at a node. These functions find the 
 
 **Method:** A power law of the pressure head.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### pressure_demand
 
@@ -403,8 +391,7 @@ Sources: defined or derived in the method section.
 
 **Method:** Between the two limits the flow is the full demand times a power of the share of the pressure range.
 
-
-Sources: Wagner (1988) (none).
+**Sources:** Wagner et al. (1988) (not read by the authors; the formula is used as published elsewhere). Gap: formula of a paper that nobody here read.
 
 ## Tanks and patterns
 
@@ -429,6 +416,8 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **Method:** Pi times the diameter squared, divided by 4.
 
+**Sources:** this function is in the gap list; its sources and method are not written yet.
+
 ### tank_volume
 
 **In plain words:** Tells you how much water a round tank holds at a given level.
@@ -448,6 +437,8 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 **It fails when:** A field of the tank is out of range. It also fails when `level` is not finite or is outside the limits, or when the volume is not finite.
 
 **Method:** The area times the level.
+
+**Sources:** this function is in the gap list; its sources and method are not written yet.
 
 ### tank_step
 
@@ -471,6 +462,8 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 
 **Method:** The level changes by the inflow times `dt`, divided by the area. Then the level is cut to the limits.
 
+**Sources:** this function is in the gap list; its sources and method are not written yet.
+
 ### pattern_factor
 
 **In plain words:** Tells you the demand multiplier for a time, from a pattern that repeats. For example, it can give a high value in the morning and a low value at night.
@@ -491,6 +484,8 @@ A tank stores water. A pattern is a list of numbers that repeats and changes the
 **It fails when:** `factors` is empty or holds a bad value. It also fails when `step` is not finite or is not more than 0, when `time` is not finite or is below 0, or when the result is not finite.
 
 **Method:** It counts how many steps have passed and takes that value of the list. The list starts again at its end.
+
+**Sources:** this function is in the gap list; its sources and method are not written yet.
 
 ## Network solves
 
@@ -518,8 +513,7 @@ These functions find the flows and heads in a whole network of pipes. You give t
 
 **Method:** The global gradient method: it guesses the flows and improves them in rounds until the change is small.
 
-
-Sources: Todini (1988) (none).
+**Sources:** Todini and Pilati (1988) (not read by the authors; the formula is used as published elsewhere). Gap: method of a paper that nobody here read.
 
 ### eps_run
 
@@ -545,8 +539,7 @@ Sources: Todini (1988) (none).
 
 **Method:** For each step it sets the demands from the pattern, solves the network with `gga_solve`, and moves each tank with the rule of `tank_step`.
 
-
-Sources: defined or derived in the method section.
+**Sources:** no source is named. Gap: no source was read and no derivation is written.
 
 ## Reading a network file
 
@@ -571,8 +564,7 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **Method:** It scans the lines of the core sections and counts the data lines.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### inp_read
 
@@ -594,8 +586,7 @@ Sources: defined or derived in the method section.
 
 **Method:** It reads the lines of each section in turn and fills the buffers.
 
-
-Sources: Rossman (2020) (none).
+**Sources:** Rossman (2020) (not read by the authors; the formula is used as published elsewhere). Gap: the format subset is written from memory; EPANET manual not read.
 
 ### flow_unit_factor
 
@@ -616,8 +607,7 @@ Sources: Rossman (2020) (none).
 
 **Method:** A fixed table of exact unit definitions.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ## More functions
 
@@ -671,8 +661,7 @@ The solve functions use buffers that you own. These two functions help you size 
 
 **Method:** The number of junctions squared, plus the number of junctions, plus two times the number of pipes.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### check_slices
 
@@ -703,8 +692,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### batch_kernel
 
@@ -716,8 +704,7 @@ Sources: defined or derived in the method section.
 
 **Uncertain form:** none. This function takes plain numbers only.
 
-
-Sources: defined or derived in the method section.
+**Sources:** defined or derived in the method section.
 
 ### force_scalar_kernel
 
@@ -729,6 +716,8 @@ Sources: defined or derived in the method section.
 
 **Uncertain form:** none. This function takes plain numbers only.
 
+**Sources:** this function is in the gap list; its sources and method are not written yet.
+
 ### reynolds_batch
 
 **In plain words:** Calculate a Reynolds number for each flow, diameter and viscosity in slices. Pass a mutable slice of `Result<T, Error>`. Units and input rules follow `reynolds`.
@@ -739,8 +728,7 @@ Sources: defined or derived in the method section.
 
 **Uncertain form:** none. This function takes plain numbers only.
 
-
-Sources: same method as reynolds.
+**Sources:** same method as `reynolds`.
 
 ### minor_loss_batch
 
@@ -754,8 +742,7 @@ Both batch functions are in the Rust library only. All slices must have the same
 
 **Uncertain form:** none. This function takes plain numbers only.
 
-
-Sources: same method as minor_loss.
+**Sources:** same method as `minor_loss`.
 
 ## Numbers with an uncertainty
 
