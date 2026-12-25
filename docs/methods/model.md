@@ -10,7 +10,7 @@ Returns the number of junctions plus the number of fixed-head nodes.
 
 ## Network::check
 
-Checks in order: each junction has a finite elevation and demand; at least one fixed-head node and each head finite; at least one pipe, and each pipe has start and end less than the node count and different, with length, diameter and roughness finite (and the sign rules in the code). The first fault returns an error that names the field.
+Checks in this order and returns an error at the first fault. (1) `junctions`: each elevation and demand finite. (2) `fixed`: at least one fixed-head node, each head finite. (3) `pipes`: at least one pipe; each pipe has `start` and `end` less than the node count and different; `length`, `diameter` and `roughness` finite and > 0; `minor_loss` finite and >= 0.
 
 ## Options::standard
 
@@ -22,7 +22,7 @@ Checks the options: tolerance finite and > 0, max_iterations > 0. The error name
 
 ## work_len
 
-Returns the length of the `work` slice for a solve with the given junction and pipe counts. It is a fixed count of values for each junction, each pipe and each matrix entry, as the function states.
+Returns `junctions * (junctions + 1) + 2 * pipes`: the dense matrix (junctions squared), the forcing vector (junctions) and two vectors of one value for each pipe. The counts must be small enough that this fits in `usize`; the function does not check it.
 
 ## check_slices
 

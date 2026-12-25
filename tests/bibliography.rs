@@ -11,7 +11,8 @@ use std::process::Command;
 use tool_present::tool_present;
 
 const TOOL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/bibliography.py");
-const SRC: &str = "pub fn alpha(x: f64) -> f64 {\n    x\n}\n\npub fn beta(x: f64) -> f64 {\n    x\n}\n";
+const SRC: &str =
+    "pub fn alpha(x: f64) -> f64 {\n    x\n}\n\npub fn beta(x: f64) -> f64 {\n    x\n}\n";
 const WORKS: &str = "[smith1999]\nkind = \"paper\"\nauthors = [\"Smith, A.\"]\ntitle = \"T\"\nyear = 1999\nchecked = \"no\"\n";
 const METHODS: &str = "# Methods: m\n\n## alpha\n\nBody.\n";
 
@@ -40,7 +41,10 @@ impl Sample {
             .arg(&self.root)
             .output()
             .expect("run the tool");
-        (out.status.success(), String::from_utf8(out.stdout).expect("UTF-8"))
+        (
+            out.status.success(),
+            String::from_utf8(out.stdout).expect("UTF-8"),
+        )
     }
 
     /// Write the generated files, then check.
@@ -70,7 +74,10 @@ fn expect_fail(name: &str, files: &[(&str, &str)], needle: &str) {
     }
     let (ok, text) = Sample::new(name, files).check();
     assert!(!ok, "{name}: the check passed: {text}");
-    assert!(text.contains(needle), "{name}: missing {needle:?} in {text}");
+    assert!(
+        text.contains(needle),
+        "{name}: missing {needle:?} in {text}"
+    );
 }
 
 #[test]
@@ -107,7 +114,11 @@ fn a_gap_name_not_in_first_gaps_fails() {
     let files = base(&funcs, "", "");
     let mut files = files;
     files[3] = ("docs/missing-citations.txt", "zeta\twhy\n");
-    expect_fail("notfirst", &files, "zeta: gap name is not in first-gaps.txt");
+    expect_fail(
+        "notfirst",
+        &files,
+        "zeta: gap name is not in first-gaps.txt",
+    );
 }
 
 #[test]
@@ -123,7 +134,11 @@ fn a_complete_function_in_the_gap_list_fails() {
 #[test]
 fn a_name_that_is_not_in_src_fails() {
     let funcs = format!("{ALPHA}\n{BETA_SAME}\n[\"gamma\"]\nkind = \"same-as\"\nof = \"alpha\"\n");
-    expect_fail("noname", &base(&funcs, "", ""), "gamma: no such public function");
+    expect_fail(
+        "noname",
+        &base(&funcs, "", ""),
+        "gamma: no such public function",
+    );
 }
 
 #[test]
@@ -131,7 +146,11 @@ fn a_ref_with_no_work_fails() {
     let funcs = format!(
         "{BETA_SAME}\n[\"alpha\"]\nkind = \"published\"\nmethod = \"docs/methods/m.md#alpha\"\nrefs = [{{ work = \"nobody2000\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }}]\n"
     );
-    expect_fail("nowork", &base(&funcs, "", ""), "ref names no work: nobody2000");
+    expect_fail(
+        "nowork",
+        &base(&funcs, "", ""),
+        "ref names no work: nobody2000",
+    );
 }
 
 #[test]

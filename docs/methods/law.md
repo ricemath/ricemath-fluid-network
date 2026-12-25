@@ -2,4 +2,4 @@
 
 ## pipe_loss
 
-h = h_major + h_minor, and dh/dq = dh_major/dq + dh_minor/dq. The major loss comes from the law chosen in `law` (`hazen_williams_loss`, `darcy_weisbach_loss`, `manning_loss`), the minor loss from `minor_loss` when the field `minor_loss` of the pipe is more than 0. This is the definition of the total loss of a pipe in this crate. Errors are those of the chosen law.
+h = h_major + h_minor, dh/dq = dh_major/dq + dh_minor/dq. Steps: check (in this order) the viscosity of `DarcyWeisbach`; `length`, `diameter` and `roughness` > 0 and `minor_loss` >= 0; q finite. The major loss comes from the law: `HazenWilliams` gives `hazen_williams_loss`, `DarcyWeisbach { viscosity }` gives `darcy_weisbach_loss`, `ChezyManning` gives `manning_loss`. When `minor_loss > 0`, `minor_loss` is added to h and to the slope. A result that is not finite gives `NoValue`. This is the definition of the total loss of a pipe in this crate.

@@ -20,4 +20,4 @@ Evaluates every rule on the states `links`, the junction heads `heads` (m) and t
 
 ## Controls::solve
 
-Solves the network with `gga_solve`, applies the node controls, and solves again until no link changes. It sets `pipes[k].open` from link `k` before each solve. The loop has a fixed bound on the number of passes; the bound is in the code of this function.
+Repeats up to `options.max_iterations` passes: set `pipes[k].open` from link `k`; solve with `gga_solve`; call `apply_pressure`; if no link changed, return the `Stats` of that solve. After the last pass with a change, the error is `NoConvergence`. The slice `links` must hold at least one state for each pipe.

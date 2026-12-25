@@ -10,8 +10,8 @@ Derivation. The curve is h = h0 - r q^c through (0, h0), (q1, h1), (q2, h2). Fro
 
 ## pump_gain
 
-h(q, s) = s^2 h(q/s, 1) = s^2 (h0 - r (q/s)^c) for speed ratio s; the slope follows by the chain rule: dh/dq = -s r c (q/s)^(c-1) ... as the code evaluates it. Range: h0 > 0, r >= 0, c > 0, s > 0, q >= 0. The affinity laws are textbook; nobody here read a source; gap.
+With curve [h0, r, c] and speed ratio s: h = s^2 h0 - r s^(2-c) q^c, which is s^2 (h0 - r (q/s)^c) (the affinity laws applied to the power-law curve); the slope is dh/dq = -c r s^(2-c) q^(c-1). Range: h0 > 0, r >= 0, c > 0, s > 0, q >= 0 (all finite). `NoValue` when a result is not finite (the slope at q = 0 when c < 1). The affinity laws are textbook; nobody here read a source; gap.
 
 ## pump_flow_at_head
 
-Derivation. Start from the curve of `pump_gain`: H = s^2 (h0 - r (q/s)^c). Solve for q: (q/s)^c = (h0 - H/s^2)/r, so q = s ((h0 - H/s^2)/r)^(1/c). The slope: dq/dH = -(1/c) (s/ s^2) (1/r) ((h0 - H/s^2)/r)^(1/c - 1). It exists only for H < s^2 h0 (below shutoff): at or above shutoff the function returns `NoValue`. Range: head finite and >= 0, others as `pump_gain`.
+Derivation. Start from the curve of `pump_gain`: H = s^2 h0 - r s^(2-c) q^c. Then q^c = (s^2 h0 - H)/(r s^(2-c)); with d = s^2 h0 - H, q = (d/(r s^(2-c)))^(1/c). Differentiate q^c with respect to H: c q^(c-1) dq/dH = -1/(r s^(2-c)), so dq/dH = -q/(c d), using q^c = d/(r s^(2-c)). The code does the same: it returns `NoValue` when d <= 0 (head at or above shutoff). Range: h0 > 0, r > 0, c > 0, s > 0, head >= 0.

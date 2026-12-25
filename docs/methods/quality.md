@@ -14,7 +14,7 @@ c = sum(flow_i c_i) / sum(flow_i): the flow-weighted mean. Flows in m^3/s, finit
 
 ## pipe_step_outlet_lag
 
-Plug-flow (Lagrangian) outlet concentration after a step at the inlet: water leaves the pipe unchanged except for the decay with rate k during the travel time. The code selects between the old and the new inlet concentration by comparing `time` with the travel time. No source was read; gap.
+Plug flow: water that is at the outlet at `time` entered `travel_time` earlier. If `time < travel_time`, the outlet still holds old water: the result is `bulk_decay(c_old, k, time)`. Otherwise the new inlet concentration has arrived: the result is `bulk_decay(c_new, k, travel_time)`. Range: travel_time > 0, time >= 0. No source was read; gap.
 
 ## pipe_travel_time
 
@@ -22,7 +22,7 @@ t = L A / Q, A = pi d^2/4. Units: L and d in m, Q in m^3/s, t in s. All finite a
 
 ## tank_cmix_step
 
-Derivation. Complete mix: V dc/dt = Qin cin - Qout c with V constant (the volume change is in the code's mass balance). With V constant and Qin = Qout = Q, dc/dt = (Q/V)(cin - c); the solution is c = cin + (c0 - cin) exp(-Q dt/V). For unequal flows the volume V(t) = V0 + (Qin - Qout) t and the same separation of variables gives the exact solution that the code evaluates. Units: mg/L, m^3, m^3/s, s.
+Derivation. A mixed tank with volume V(t) = V0 + (Qin - Qout) t and mass V c obeys d(V c)/dt = Qin cin - Qout c. Expand the left side with dV/dt = Qin - Qout: V dc/dt = Qin (cin - c). With net = Qin - Qout different from 0, change the variable to V: dc/dV = (Qin/net)(cin - c)/V, so (c - cin) = (c0 - cin)(V0/V)^(Qin/net). When net = 0, V is constant and c - cin = (c0 - cin) exp(-Qin dt/V0). The code evaluates these two forms, with V = V0 + net dt, which must be > 0. Units: mg/L, m^3, m^3/s, s. Range: volume > 0; concentrations, flows and dt >= 0.
 
 ## tank_fifo_outflow
 
