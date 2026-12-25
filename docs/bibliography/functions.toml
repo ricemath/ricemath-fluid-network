@@ -279,3 +279,71 @@ of = "darcy_weisbach_loss_cw"
 ["darcy_weisbach_loss_cw_propagate"]
 kind = "same-as"
 of = "darcy_weisbach_loss_cw"
+
+["tank_area"]
+kind = "definition"
+method = "docs/methods/tank.md#tank_area"
+
+["tank_volume"]
+kind = "definition"
+method = "docs/methods/tank.md#tank_volume"
+
+["tank_step"]
+kind = "derived"
+method = "docs/methods/tank.md#tank_step"
+
+["pattern_factor"]
+kind = "definition"
+method = "docs/methods/tank.md#pattern_factor"
+
+["curve_tank_volume"]
+kind = "derived"
+method = "docs/methods/tank.md#curve_tank_volume"
+
+["curve_tank_level"]
+kind = "derived"
+method = "docs/methods/tank.md#curve_tank_level"
+
+["tank_fill_time"]
+kind = "derived"
+method = "docs/methods/tank.md#tank_fill_time"
+
+["curve_tank_fill_time"]
+kind = "derived"
+method = "docs/methods/tank.md#curve_tank_fill_time"
+
+["curve_tank_step"]
+kind = "derived"
+method = "docs/methods/tank.md#curve_tank_step"
+
+["tank_event_time_lin"]
+kind = "derived"
+method = "docs/methods/tank_event.md#tank_event_time_lin"
+
+["curve_tank_event_time_lin"]
+kind = "derived"
+method = "docs/methods/tank_event.md#curve_tank_event_time_lin"
+
+["event_step"]
+kind = "definition"
+method = "docs/methods/tank_event.md#event_step"
+
+["Measured::new"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Measured::new"
+
+["Measured::exact"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Measured::exact"
+
+["Output::available"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Output::available"
+
+["Output::is_available"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Output::is_available"
+
+["Output::into_uncertain"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Output::into_uncertain"
