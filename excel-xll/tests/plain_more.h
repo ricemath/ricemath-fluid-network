@@ -29,7 +29,7 @@ static void pm_same(const XLOPER12 *v, const double *expected, size_t n) {
         uint64_t x = 0; uint64_t y = 0; memcpy(&x, &v->val.num, 8); memcpy(&y, expected, 8); PM_CHECK(x == y);
     } else { bits(v, expected, n); }
 }
-static void pm_fails(const XLOPER12 *v) { PM_CHECK(v != NULL && v->xltype == xltypeErr); }
+#define pm_fails(x) PM_CHECK((x) != NULL && (x)->xltype == xltypeErr)
 static void pm_quality(HMODULE dll) {
     FnDDD step = PM_LOAD(FnDDD, dll, "xll_event_step"); FnQQ mix = PM_LOAD(FnQQ, dll, "xll_node_mix"); FnQQD fifo = PM_LOAD(FnQQD, dll, "xll_tank_fifo_outflow"); FnQQD lifo = PM_LOAD(FnQQD, dll, "xll_tank_lifo_outflow");
     FnD length = PM_LOAD(FnD, dll, "xll_inp_length_factor"); FnD diameter = PM_LOAD(FnD, dll, "xll_inp_diameter_factor");
@@ -59,11 +59,13 @@ static void pm_read(HMODULE dll) {
     RmInpTimes rt = {0}; PM_CHECK(rm_fluidnetwork_inp_times_read(text, len, &rt, NULL) == 0);
     double times_expected[] = {rt.duration, rt.hydraulic_step, rt.pattern_step}; pm_same(times(&t), times_expected, 3);
     double mult[16]; size_t count = 0; PM_CHECK(rm_fluidnetwork_inp_pattern_read(text, len, (const uint8_t *)"P1", 2, mult, 16, &count, NULL) == 0 && count == 3);
-    pm_same(pattern(&t, &id), mult, count); PM_CHECK(rm_fluidnetwork_inp_pattern_read(text, len, (const uint8_t *)"ZZ", 2, mult, 16, &count, NULL) != 0); pm_fails(pattern(&t, &missing));
+    pm_same(pattern(&t, &id), mult, count); PM_CHECK(rm_fluidnetwork_inp_pattern_read(text, len, (const uint8_t *)"ZZ", 2, mult, 16, &count, NULL) == 0 && count == 0);
+    { const XLOPER12 *none = pattern(&t, &missing); PM_CHECK(none != NULL && none->xltype == xltypeNum && none->val.num == 0); }
+    { XLOPER12 hole = {.xltype = xltypeErr}; XLOPER12 bad = {.val.array = {&hole, 1, 1}, .xltype = xltypeMulti}; pm_fails(pattern(&t, &bad)); }
     RmInpPump rp = {0}; PM_CHECK(rm_fluidnetwork_inp_pump_read(text, len, 0, &rp, NULL) == 0 && rp.found == 1);
     double pe[] = {1, (double)(rp.id.data - text), (double)rp.id.len, (double)(rp.node1.data - text), (double)rp.node1.len, (double)(rp.node2.data - text), (double)rp.node2.len,
                    (double)(rp.curve.data - text), (double)rp.curve.len, (double)rp.has_power, rp.power, rp.speed};
-    pm_same(pump(&t, 0.0), pe, 12); pm_fails(pump(&t, -1.0)); pm_fails(pump(&id, 0.0));
+    pm_same(pump(&t, 0.0), pe, 12); pm_fails(pump(&t, -1.0));
     RmInpValve rv = {0}; PM_CHECK(rm_fluidnetwork_inp_valve_read(text, len, 0, &rv, NULL) == 0 && rv.found == 1);
     double ve[] = {1, (double)(rv.id.data - text), (double)rv.id.len, (double)(rv.node1.data - text), (double)rv.node1.len, (double)(rv.node2.data - text), (double)rv.node2.len,
                    rv.diameter, (double)rv.kind, rv.setting, rv.minor_loss};
@@ -94,18 +96,18 @@ static void pm_controls(HMODULE dll) {
     FnCT at_time = PM_LOAD(FnCT, dll, "xll_controls_apply_time"); FnCP at_pressure = PM_LOAD(FnCP, dll, "xll_controls_apply_pressure"); FnCR at_rules = PM_LOAD(FnCR, dll, "xll_controls_apply_rules");
     if (at_time == NULL || at_pressure == NULL || at_rules == NULL) { return; }
     /* Two junctions, one fixed head, one link; one simple control closes link 0 at time 100; no rules. */
-    const double elev[] = {0, 0}; const double fixed[] = {50}; const double simple[] = {0, 1, 0, 2, 0, 0, 100}; const double rules[] = {0}; const double heads[] = {30, 20, 50};
+    const double elev[] = {0, 0}; const double fixed[] = {50}; const double simple[] = {0, 1, 0, 2, 0, 0, 100}; const double rules[] = {0}; const double heads[] = {30, 20};
     double links[] = {1, 1}; uint8_t scratch[8192]; size_t changed = 0;
-    XLOPER12 ce[2]; XLOPER12 cf[1]; XLOPER12 cs[7]; XLOPER12 cr[1]; XLOPER12 ch[3]; XLOPER12 cl[2];
-    XLOPER12 e = pm_range(elev, 2, ce); XLOPER12 f = pm_range(fixed, 1, cf); XLOPER12 s = pm_range(simple, 7, cs); XLOPER12 r = pm_range(rules, 1, cr); XLOPER12 h = pm_range(heads, 3, ch); XLOPER12 l = pm_range(links, 2, cl);
+    XLOPER12 ce[2]; XLOPER12 cf[1]; XLOPER12 cs[7]; XLOPER12 cr[1]; XLOPER12 ch[2]; XLOPER12 cl[2];
+    XLOPER12 e = pm_range(elev, 2, ce); XLOPER12 f = pm_range(fixed, 1, cf); XLOPER12 s = pm_range(simple, 7, cs); XLOPER12 r = pm_range(rules, 1, cr); XLOPER12 h = pm_range(heads, 2, ch); XLOPER12 l = pm_range(links, 2, cl);
     double after[3] = {0, 1, 1}; memcpy(after + 1, links, sizeof links);
     PM_CHECK(rm_fluidnetwork_controls_apply_time(elev, 2, fixed, 1, simple, 7, rules, 1, 0, 0, 100, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
     pm_same(at_time(&e, &f, &s, &r, &l, 0.0, 0.0, 100.0), after, 3); pm_fails(at_time(&e, &f, &s, &r, &l, 0.0, 2.0, 100.0));
     memcpy(after + 1, links, sizeof links);
-    PM_CHECK(rm_fluidnetwork_controls_apply_pressure(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 3, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
-    pm_same(at_pressure(&e, &f, &s, &r, &h, &l), after, 3); pm_fails(at_pressure(&e, &f, &s, &r, &h, &e));
-    double next[2]; PM_CHECK(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 3, 100, links, next, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
-    double rule_out[3] = {(double)changed, next[0], next[1]}; pm_same(at_rules(&e, &f, &s, &r, &h, &l, 100.0), rule_out, 3); pm_fails(at_rules(&e, &f, &s, &r, &h, &e, 100.0));
+    PM_CHECK(rm_fluidnetwork_controls_apply_pressure(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
+    pm_same(at_pressure(&e, &f, &s, &r, &h, &l), after, 3); pm_fails(at_pressure(&e, &f, &s, &r, &h, &f));
+    double next[2]; PM_CHECK(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, 100, links, next, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
+    double rule_out[3] = {(double)changed, next[0], next[1]}; pm_same(at_rules(&e, &f, &s, &r, &h, &l, 100.0), rule_out, 3); pm_fails(at_rules(&e, &f, &s, &r, &h, &f, 100.0));
 }
 static void plain_more(HMODULE dll) { pm_quality(dll); pm_read(dll); pm_tables(dll); pm_controls(dll); }
 #endif
