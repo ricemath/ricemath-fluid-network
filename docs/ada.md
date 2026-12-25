@@ -646,7 +646,7 @@ function Run (Model : Eps_Model; Opts : Options; Buffers : Eps_Buffers; Results 
 E : constant Fluid.Error_Status := Run (Model, Nets.Standard, Buffers, Results);
 ```
 
-Not in this language: gga_solve, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
+Not in this language: gga_solve, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel, eps_run_curve_euler, eps_run_curve_trap
 
 The functions in the line above are in the other languages. They are not in the Ada package yet.
 
