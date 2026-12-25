@@ -11,27 +11,42 @@ func mex(v float64) Measured[float64] { return ExactMeasured(v) }
 // Scenario Nominal bit equality (power-law group): test numbers only.
 func TestPowerGroupNominalBits(t *testing.T) {
 	q, l, d, c := 0.05, 120.0, 0.3, 110.0
-	hw, _ := HazenWilliamsLoss(q, l, d, c)
+	hw, err := HazenWilliamsLoss(q, l, d, c)
+	if err != nil {
+		t.Fatal(err)
+	}
 	u, err := HazenWilliamsLossU(mex(q), mex(l), mex(d), mex(c))
 	if err != nil || math.Float64bits(u[0].Value) != math.Float64bits(hw[0]) || u[0].StdDev != 0 || u[1].StdDev != 0 {
 		t.Fatalf("hw %v %v", u, err)
 	}
-	rhw, _ := HazenWilliamsLossRhw(q, l, d, c)
+	rhw, err := HazenWilliamsLossRhw(q, l, d, c)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ur, err := HazenWilliamsLossRhwU(mex(q), mex(l), mex(d), mex(c))
 	if err != nil || ur[0].Value != rhw[0] || ur[1].Value != rhw[1] {
 		t.Fatalf("rhw %v %v", ur, err)
 	}
-	mn, _ := ManningLoss(q, l, d, 0.012)
+	mn, err := ManningLoss(q, l, d, 0.012)
+	if err != nil {
+		t.Fatal(err)
+	}
 	um, err := ManningLossU(mex(q), mex(l), mex(d), mex(0.012))
 	if err != nil || um[0].Value != mn[0] || um[1].StdDev != 0 {
 		t.Fatalf("manning %v %v", um, err)
 	}
-	ml, _ := MinorLoss(q, d, 1.5)
+	ml, err := MinorLoss(q, d, 1.5)
+	if err != nil {
+		t.Fatal(err)
+	}
 	uml, err := MinorLossU(mex(q), mex(d), mex(1.5))
 	if err != nil || uml[0].Value != ml[0] || uml[1].Value != ml[1] {
 		t.Fatalf("minor %v %v", uml, err)
 	}
-	r, _ := HazenWilliamsResistance(l, d, c)
+	r, err := HazenWilliamsResistance(l, d, c)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ures, err := HazenWilliamsResistanceU(mex(l), mex(d), mex(c))
 	if err != nil || ures.Value != r || ures.StdDev != 0 {
 		t.Fatalf("resistance %v %v", ures, err)
@@ -51,8 +66,14 @@ func TestPowerGroupGradients(t *testing.T) {
 		e := 1e-6 * x[i]
 		hi[i] += e
 		lo[i] -= e
-		a, _ := HazenWilliamsLoss(hi[0], hi[1], hi[2], hi[3])
-		b, _ := HazenWilliamsLoss(lo[0], lo[1], lo[2], lo[3])
+		a, err := HazenWilliamsLoss(hi[0], hi[1], hi[2], hi[3])
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := HazenWilliamsLoss(lo[0], lo[1], lo[2], lo[3])
+		if err != nil {
+			t.Fatal(err)
+		}
 		want := (a[0] - b[0]) / (2 * e)
 		if math.Abs(p[0].Gradient[i]-want) > 1e-6*math.Abs(want) {
 			t.Fatalf("input %d gradient %v want %v", i, p[0].Gradient[i], want)

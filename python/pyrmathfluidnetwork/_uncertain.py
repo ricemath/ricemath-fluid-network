@@ -99,10 +99,10 @@ def _correlation(first: Dynamic, second: Dynamic, sd: tuple[float, float]) -> fl
         return 1.0
     method: Dynamic = getattr(first, "correlation", None)
     if callable(method):
-        return float(cast(float, method(second)))
+        return float(cast("float", method(second)))
     method = getattr(first, "covariance", None)
     if callable(method):
-        return float(cast(float, method(second))) / (sd[0] * sd[1])
+        return float(cast("float", method(second))) / (sd[0] * sd[1])
     return 0.0
 
 
