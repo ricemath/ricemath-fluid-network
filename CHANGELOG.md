@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **Ada:** new packages `Darcy` (`Reynolds`, `Darcy_Friction_Factor`, `Darcy_Weisbach_Loss`, `Colebrook_Friction_Factor`, `Churchill_Friction_Factor`, `Haaland_Friction_Factor`) and `Law_Variants.Darcy_Weisbach_Loss_Cw`, with fixture replay in Float and Long_Float. `Inp.Read` (`inp_read`) is new too. The uncertain forms of the Darcy functions are not in Ada yet.
 - **MATLAB:** adds `controls_apply_time`, `controls_apply_pressure`, `controls_apply_rules`, `inp_times_read`, `inp_pattern_read`, `inp_curve_read`, `inp_pump_read`, `inp_valve_read` and `inp_convert_si`. `inp_write` stays out, with the reason on the MATLAB page.
 - **Perl, Java and C#:** Perl adds the 11 water quality and tank event functions (five with uncertain inputs). Java adds `controlsApplyTime`, `controlsApplyPressure`, `controlsApplyRules`, `inpPumpRead` and `inpValveRead`. C# adds `InpPumpRead` and `InpValveRead`. A coverage test of each folder reads the C header.
 - **R and Excel:** R adds 20 functions (water quality, rounded Hazen-Williams, Colebrook-White, LIN tank event times, INP readers, `inp_convert_si`, `inp_write`), seven of them with uncertain inputs. Excel adds 15 functions (`NODE_MIX`, `TANK_FIFO_OUTFLOW`, `TANK_LIFO_OUTFLOW`, `EVENT_STEP`, the INP pump, valve and pattern readers, `INP_WRITE`, and the water quality and event time functions). The control functions are still open.

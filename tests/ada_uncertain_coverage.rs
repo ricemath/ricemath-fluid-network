@@ -20,8 +20,9 @@ const NO_ADA_FORM: [(&str, &str); 7] = [
     ("darcy_weisbach_loss_cw", PLAIN_MISSING),
 ];
 
-const PLAIN_MISSING: &str = "the Ada package has no plain form of this function, and an uncertain \
-    result must have the bits of the plain result (docs/ada.md, section Uncertain forms)";
+const PLAIN_MISSING: &str = "the Ada package has the plain form (package `Darcy`, `Law_Variants`), but the \
+    uncertain overload is a separate task row: it must give the bits of the plain result \
+    (docs/ada.md, section Uncertain forms)";
 
 /// Base names of the functions with a `_u` or `_propagate` form in the header text.
 fn header_bases(text: &str) -> BTreeSet<String> {
