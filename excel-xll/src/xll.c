@@ -104,18 +104,27 @@ static int32_t check_network(Call *c) {
     c->len = 0; if (!c->ok || !r.ok || r.n != 0) { return 1; }
     return rm_fluidnetwork_check_slices(net,c->x[1],c->n[1],c->x[2],c->n[2],c->x[3],c->n[3],NULL);
 }
-static int32_t run_eps(Call *c) {
+static int32_t run_eps(Call *c, int mode) {
     Reader r = {c->x[0],c->n[0],1}; Reader b = {c->x[2],c->n[2],1}; Reader out = {c->x[3],c->n[3],1}; Reader opt = {c->x[1],c->n[1],1}; RmEpsModel m = {0};
     m.junctions.data = records(c,&r,2,&m.junctions.len); m.reservoirs.data = records(c,&r,1,&m.reservoirs.len); m.tanks.data = records(c,&r,5,&m.tanks.len); m.pipes = pipes(c,&r);
     size_t kind = take_count(&r); m.law = (RmLaw){kind <= 2 ? (int32_t)kind : -1,take_number(&r)}; m.pattern = list(&r); m.pattern_step = take_number(&r); m.hydraulic_step = take_number(&r); m.steps = take_count(&r);
     RmOptions options = {take_number(&opt),0}; options.max_iterations = take_count(&opt);
+    size_t *counts = NULL; double *values = NULL; size_t nvalues = 0;
+    if (mode != 0) {
+        counts = owned(c,m.tanks.len,sizeof *counts); values = owned(c,r.n/2,2*sizeof(double));
+        for (size_t i = 0; counts != NULL && values != NULL && r.ok && i < m.tanks.len; ++i) {
+            counts[i] = take_count(&r); double *pairs = take(&r,2*counts[i]);
+            if (pairs != NULL && 2*counts[i] <= r.n + 2*counts[i] && nvalues + 2*counts[i] <= r.n/2*2 + nvalues) { memcpy(values+nvalues,pairs,2*counts[i]*sizeof(double)); nvalues += 2*counts[i]; }
+        }
+    }
     RmSlice work = list(&b); size_t nj = 0; size_t nf = 0; (void)records(c,&b,2,&nj); (void)records(c,&b,1,&nf);
     RmEpsResults results = {list(&out),{0},{0}}; results.flows = list(&out); results.levels = (RmSlice){out.p,out.n};
     c->len = results.heads.len+results.flows.len+results.levels.len;
     RmEpsBuffers buffers = {work,scratch(c,m.junctions.len+m.reservoirs.len+m.tanks.len+m.pipes.len+c->len+work.len)};
     if (!c->ok || !r.ok || r.n != 0 || !opt.ok || opt.n != 0 || !b.ok || b.n != 0 || !out.ok || c->len > 16384) { return 1; }
     if (nj < m.junctions.len || nf < m.reservoirs.len+m.tanks.len) { return 1; }
-    int32_t code = rm_fluidnetwork_eps_run(m,options,buffers,results,NULL);
+    RmEpsCurves curves = {{counts,m.tanks.len},{values,nvalues}};
+    int32_t code = mode == 0 ? rm_fluidnetwork_eps_run(m,options,buffers,results,NULL) : mode == 1 ? rm_fluidnetwork_eps_run_curve_euler(m,curves,options,buffers,results,NULL) : rm_fluidnetwork_eps_run_curve_trap(m,curves,options,buffers,results,NULL);
     if (code == 0) { memcpy(c->v,results.heads.data,results.heads.len*sizeof(double)); memcpy(c->v+results.heads.len,results.flows.data,results.flows.len*sizeof(double)); memcpy(c->v+results.heads.len+results.flows.len,results.levels.data,results.levels.len*sizeof(double)); } return code;
 }
 static uint8_t *input_bytes(Call *c) {
@@ -270,7 +279,9 @@ ADAPTER(inp_curve_read,1,1,read_curve(c))
 ADAPTER(tank_event_time_lin,TANK_VALID,2,rm_fluidnetwork_tank_event_time_lin(&TANK_VALUE,c->s[0],c->s[1],c->s[2],(double (*)[2])c->v,NULL))
 ADAPTER(curve_tank_event_time_lin,c->n[0]%2 == 0,2,rm_fluidnetwork_curve_tank_event_time_lin(CURVE,c->n[0]/2,c->s[0],c->s[1],c->s[2],(double (*)[2])c->v,NULL))
 ADAPTER(check_slices,1,0,check_network(c))
-ADAPTER(eps_run,1,1,run_eps(c))
+ADAPTER(eps_run,1,1,run_eps(c,0))
+ADAPTER(eps_run_curve_euler,1,1,run_eps(c,1))
+ADAPTER(eps_run_curve_trap,1,1,run_eps(c,2))
 ADAPTER(inp_counts,1,4,count_inp(c))
 ADAPTER(inp_read,1,1,read_inp(c))
 ADAPTER(pump_curve_three_points,c->n[0] == 6,3,rm_fluidnetwork_pump_curve_three_points((const double (*)[3][2])c->x[0],(double (*)[3])c->v,NULL))

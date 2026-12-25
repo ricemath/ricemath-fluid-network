@@ -73,6 +73,8 @@ UDF(tank_fill_time, TANK_FILL_TIME, QBB, "Tank [elevation,initial,min,max,diamet
 UDF(curve_tank_fill_time, CURVE_TANK_FILL_TIME, QBB, "Level (m), volume (m^3) pairs, level (m), inflow (m^3/s); time (s).")
 UDF(curve_tank_step, CURVE_TANK_STEP, QBBB, "Level (m), volume (m^3) pairs, level (m), inflow (m^3/s), dt (s); level (m).")
 UDF(eps_run, EPS_RUN, Q4, "Packed model (SI), options [tolerance,iterations], work buffers, result buffers; heads (m), flows (m^3/s), levels (m).")
+UDF(eps_run_curve_euler, EPS_RUN_CURVE_EULER, Q4, "As EPS_RUN with Euler level steps; the model ends with one counted table of level (m), volume (m^3) pairs for each tank.")
+UDF(eps_run_curve_trap, EPS_RUN_CURVE_TRAP, Q4, "As EPS_RUN with trapezoidal level steps; work also holds junction and pipe counts of extra values; curves as EPS_RUN_CURVE_EULER.")
 UDF(hazen_williams_loss_rhw, HAZEN_WILLIAMS_LOSS_RHW, P4, "Loss (m), derivative, rounded form; flow (m^3/s), length, diameter (m), coefficient.")
 UDF(darcy_weisbach_loss_cw, DARCY_WEISBACH_LOSS_CW, PAIR5, "Loss (m), derivative, Colebrook-White; flow (m^3/s), length, diameter, roughness (m), viscosity (m^2/s).")
 UDF(event_step, EVENT_STEP, EVENT, "Shortened step (s); step (s), event time (s), has_event 0 or 1.")
