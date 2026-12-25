@@ -205,6 +205,36 @@ Java: `double tankStep(Tank tank, double level, double inflow, double dt)`; `flo
 
 Java: `double tankVolume(Tank tank, double level)`; `float tankVolume(Tank tank, float level)`
 
+### controls_apply_time
+
+**In plain words:** Checks the simple controls and the rules at a time and changes the open state and settings of links.
+
+Java: `boolean controlsApplyTime(double[] elevations, double[] fixed, double[] simple, double[] rules, double previous, boolean hasPrevious, double time, double[] links)`; the `float` form takes `float` arrays and values. `links` holds an open flag and a setting for each link and changes only when the call succeeds. The result is true when a link changed.
+
+### controls_apply_pressure
+
+**In plain words:** Checks the simple controls and the rules against junction heads and changes links.
+
+Java: `boolean controlsApplyPressure(double[] elevations, double[] fixed, double[] simple, double[] rules, double[] heads, double[] links)`; the `float` form takes `float` arrays.
+
+### controls_apply_rules
+
+**In plain words:** Checks the rules against heads and time and changes links.
+
+Java: `boolean controlsApplyRules(double[] elevations, double[] fixed, double[] simple, double[] rules, double[] heads, double time, double[] links, double[] next)`; the `float` form takes `float` arrays and values. `links` is read and `next` receives the new pairs.
+
+### inp_pump_read
+
+**In plain words:** Reads one pump of the PUMPS section of a network file.
+
+Java: `Optional<InpPump> inpPumpRead(String text, long index)` and `inpPumpReadF32`. The result is empty when the section has no such pump. The text fields are copies.
+
+### inp_valve_read
+
+**In plain words:** Reads one valve of the VALVES section of a network file.
+
+Java: `Optional<InpValve> inpValveRead(String text, long index)` and `inpValveReadF32`. The result is empty when the section has no such valve. The kind codes are 0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV and 5 GPV.
+
 Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch eps_run gga_solve inp_read force_scalar_kernel
 
 ## Functions that cannot be called

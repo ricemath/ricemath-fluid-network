@@ -565,6 +565,27 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **Method:** A fixed table of exact unit definitions.
 
+## More functions
+
+These functions have a line here and the full text on the page of each language.
+
+- `bulk_decay`: Gives the concentration after a first-order decay in the bulk water, in mg/L.
+- `wall_rate_first_order`: Gives the first-order wall reaction rate with mass transfer, in 1/s.
+- `node_mix`: Gives the flow-weighted concentration at a node.
+- `pipe_travel_time`: Gives the time that water needs to pass along a pipe, in s.
+- `pipe_step_outlet_lag`: Gives the concentration at a pipe outlet after a step change at the inlet, with the LAG method.
+- `tank_cmix_step`: Gives the concentration in a complete-mix tank after one step.
+- `tank_fifo_outflow`: Gives the concentration of the water that leaves a FIFO tank.
+- `tank_lifo_outflow`: Gives the concentration of the water that leaves a LIFO tank.
+- `tank_event_time_lin`: Gives the time in a step at which a round tank reaches a level.
+- `curve_tank_event_time_lin`: Gives the time in a step at which a tank with a level-volume curve reaches a level.
+- `event_step`: Gives a step that ends at an event.
+- `controls_apply_time`: Checks the simple controls and the rules at a time and changes the open state and settings of links.
+- `controls_apply_pressure`: Checks the simple controls and the rules against junction heads and changes links.
+- `controls_apply_rules`: Checks the rules against heads and time and changes links.
+- `inp_pump_read`: Reads one pump of the PUMPS section of a network file.
+- `inp_valve_read`: Reads one valve of the VALVES section of a network file.
+
 ## Buffer sizes
 
 The solve functions use buffers that you own. These two functions help you size and check them.
