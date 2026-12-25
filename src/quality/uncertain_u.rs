@@ -209,6 +209,8 @@ fn core_tank_cmix_step<T: Float>(
 /// # See also
 ///
 /// - [`bulk_decay`]: the plain call.
+/// # References
+/// - Same method as `bulk_decay`.
 pub fn bulk_decay_u<T: Float>(
     c0: Measured<T>,
     k: Measured<T>,
@@ -252,6 +254,8 @@ pub fn bulk_decay_u<T: Float>(
 /// # See also
 ///
 /// - [`bulk_decay`]: the plain call.
+/// # References
+/// - Same method as `bulk_decay`.
 pub fn bulk_decay_propagate<T: Float>(
     x: [T; 3],
     std_dev: [T; 3],
@@ -292,6 +296,8 @@ pub fn bulk_decay_propagate<T: Float>(
 /// # See also
 ///
 /// - [`wall_rate_first_order`]: the plain call.
+/// # References
+/// - Same method as `wall_rate_first_order`.
 pub fn wall_rate_first_order_u<T: Float>(
     kw: Measured<T>,
     kf: Measured<T>,
@@ -335,6 +341,8 @@ pub fn wall_rate_first_order_u<T: Float>(
 /// # See also
 ///
 /// - [`wall_rate_first_order`]: the plain call.
+/// # References
+/// - Same method as `wall_rate_first_order`.
 pub fn wall_rate_first_order_propagate<T: Float>(
     x: [T; 3],
     std_dev: [T; 3],
@@ -375,6 +383,8 @@ pub fn wall_rate_first_order_propagate<T: Float>(
 /// # See also
 ///
 /// - [`pipe_travel_time`]: the plain call.
+/// # References
+/// - Same method as `pipe_travel_time`.
 pub fn pipe_travel_time_u<T: Float>(
     length: Measured<T>,
     diameter: Measured<T>,
@@ -418,6 +428,8 @@ pub fn pipe_travel_time_u<T: Float>(
 /// # See also
 ///
 /// - [`pipe_travel_time`]: the plain call.
+/// # References
+/// - Same method as `pipe_travel_time`.
 pub fn pipe_travel_time_propagate<T: Float>(
     x: [T; 3],
     std_dev: [T; 3],
@@ -458,6 +470,8 @@ pub fn pipe_travel_time_propagate<T: Float>(
 /// # See also
 ///
 /// - [`pipe_step_outlet_lag`]: the plain call.
+/// # References
+/// - Same method as `pipe_step_outlet_lag`.
 pub fn pipe_step_outlet_lag_u<T: Float>(
     c_old: Measured<T>,
     c_new: Measured<T>,
@@ -515,6 +529,8 @@ pub fn pipe_step_outlet_lag_u<T: Float>(
 /// # See also
 ///
 /// - [`pipe_step_outlet_lag`]: the plain call.
+/// # References
+/// - Same method as `pipe_step_outlet_lag`.
 pub fn pipe_step_outlet_lag_propagate<T: Float>(
     x: [T; 5],
     std_dev: [T; 5],
@@ -555,6 +571,8 @@ pub fn pipe_step_outlet_lag_propagate<T: Float>(
 /// # See also
 ///
 /// - [`tank_cmix_step`]: the plain call.
+/// # References
+/// - Same method as `tank_cmix_step`.
 pub fn tank_cmix_step_u<T: Float>(
     volume: Measured<T>,
     conc: Measured<T>,
@@ -615,6 +633,8 @@ pub fn tank_cmix_step_u<T: Float>(
 /// # See also
 ///
 /// - [`tank_cmix_step`]: the plain call.
+/// # References
+/// - Same method as `tank_cmix_step`.
 pub fn tank_cmix_step_propagate<T: Float>(
     x: [T; 6],
     std_dev: [T; 6],

@@ -330,20 +330,180 @@ method = "docs/methods/tank_event.md#event_step"
 
 ["Measured::new"]
 kind = "definition"
-method = "docs/methods/uncertain.md#Measured::new"
+method = "docs/methods/uncertain.md#measurednew"
 
 ["Measured::exact"]
 kind = "definition"
-method = "docs/methods/uncertain.md#Measured::exact"
+method = "docs/methods/uncertain.md#measuredexact"
 
 ["Output::available"]
 kind = "definition"
-method = "docs/methods/uncertain.md#Output::available"
+method = "docs/methods/uncertain.md#outputavailable"
 
 ["Output::is_available"]
 kind = "definition"
-method = "docs/methods/uncertain.md#Output::is_available"
+method = "docs/methods/uncertain.md#outputis_available"
 
 ["Output::into_uncertain"]
 kind = "definition"
-method = "docs/methods/uncertain.md#Output::into_uncertain"
+method = "docs/methods/uncertain.md#outputinto_uncertain"
+
+["bulk_decay_propagate"]
+kind = "same-as"
+of = "bulk_decay"
+
+["bulk_decay_u"]
+kind = "same-as"
+of = "bulk_decay"
+
+["churchill_friction_factor_propagate"]
+kind = "same-as"
+of = "churchill_friction_factor"
+
+["churchill_friction_factor_u"]
+kind = "same-as"
+of = "churchill_friction_factor"
+
+["colebrook_friction_factor_propagate"]
+kind = "same-as"
+of = "colebrook_friction_factor"
+
+["colebrook_friction_factor_u"]
+kind = "same-as"
+of = "colebrook_friction_factor"
+
+["darcy_friction_factor_propagate"]
+kind = "same-as"
+of = "darcy_friction_factor"
+
+["darcy_friction_factor_u"]
+kind = "same-as"
+of = "darcy_friction_factor"
+
+["darcy_weisbach_loss_propagate"]
+kind = "same-as"
+of = "darcy_weisbach_loss"
+
+["darcy_weisbach_loss_u"]
+kind = "same-as"
+of = "darcy_weisbach_loss"
+
+["emitter_flow_propagate"]
+kind = "same-as"
+of = "emitter_flow"
+
+["emitter_flow_u"]
+kind = "same-as"
+of = "emitter_flow"
+
+["haaland_friction_factor_propagate"]
+kind = "same-as"
+of = "haaland_friction_factor"
+
+["haaland_friction_factor_u"]
+kind = "same-as"
+of = "haaland_friction_factor"
+
+["hazen_williams_loss_propagate"]
+kind = "same-as"
+of = "hazen_williams_loss"
+
+["hazen_williams_loss_u"]
+kind = "same-as"
+of = "hazen_williams_loss"
+
+["hazen_williams_resistance_propagate"]
+kind = "same-as"
+of = "hazen_williams_resistance"
+
+["hazen_williams_resistance_u"]
+kind = "same-as"
+of = "hazen_williams_resistance"
+
+["manning_loss_propagate"]
+kind = "same-as"
+of = "manning_loss"
+
+["manning_loss_u"]
+kind = "same-as"
+of = "manning_loss"
+
+["minor_loss_propagate"]
+kind = "same-as"
+of = "minor_loss"
+
+["minor_loss_u"]
+kind = "same-as"
+of = "minor_loss"
+
+["pipe_step_outlet_lag_propagate"]
+kind = "same-as"
+of = "pipe_step_outlet_lag"
+
+["pipe_step_outlet_lag_u"]
+kind = "same-as"
+of = "pipe_step_outlet_lag"
+
+["pipe_travel_time_propagate"]
+kind = "same-as"
+of = "pipe_travel_time"
+
+["pipe_travel_time_u"]
+kind = "same-as"
+of = "pipe_travel_time"
+
+["pressure_demand_propagate"]
+kind = "same-as"
+of = "pressure_demand"
+
+["pressure_demand_u"]
+kind = "same-as"
+of = "pressure_demand"
+
+["pump_curve_one_point_propagate"]
+kind = "same-as"
+of = "pump_curve_one_point"
+
+["pump_curve_one_point_u"]
+kind = "same-as"
+of = "pump_curve_one_point"
+
+["pump_flow_at_head_propagate"]
+kind = "same-as"
+of = "pump_flow_at_head"
+
+["pump_flow_at_head_u"]
+kind = "same-as"
+of = "pump_flow_at_head"
+
+["pump_gain_propagate"]
+kind = "same-as"
+of = "pump_gain"
+
+["pump_gain_u"]
+kind = "same-as"
+of = "pump_gain"
+
+["reynolds_propagate"]
+kind = "same-as"
+of = "reynolds"
+
+["reynolds_u"]
+kind = "same-as"
+of = "reynolds"
+
+["tank_cmix_step_propagate"]
+kind = "same-as"
+of = "tank_cmix_step"
+
+["tank_cmix_step_u"]
+kind = "same-as"
+of = "tank_cmix_step"
+
+["wall_rate_first_order_propagate"]
+kind = "same-as"
+of = "wall_rate_first_order"
+
+["wall_rate_first_order_u"]
+kind = "same-as"
+of = "wall_rate_first_order"

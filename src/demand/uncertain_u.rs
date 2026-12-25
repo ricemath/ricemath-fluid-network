@@ -104,6 +104,8 @@ fn emitter_core<T: Float>(
 /// # See also
 ///
 /// - [`emitter_flow`]: the plain call.
+/// # References
+/// - Same method as `emitter_flow`.
 pub fn emitter_flow_u<T: Float>(
     coefficient: Measured<T>,
     exponent: Measured<T>,
@@ -142,6 +144,8 @@ pub fn emitter_flow_u<T: Float>(
 /// # See also
 ///
 /// - [`emitter_flow_u`]: one measured number for each input.
+/// # References
+/// - Same method as `emitter_flow`.
 pub fn emitter_flow_propagate<T: Float>(
     x: [T; 3],
     std_dev: [T; 3],
@@ -305,6 +309,8 @@ fn demand_core<T: Float>(
 /// # See also
 ///
 /// - [`pressure_demand`]: the plain call.
+/// # References
+/// - Same method as `pressure_demand`.
 pub fn pressure_demand_u<T: Float>(
     required: Measured<T>,
     p_min: Measured<T>,
@@ -360,6 +366,8 @@ pub fn pressure_demand_u<T: Float>(
 /// # See also
 ///
 /// - [`pressure_demand_u`]: one measured number for each input.
+/// # References
+/// - Same method as `pressure_demand`.
 pub fn pressure_demand_propagate<T: Float>(
     x: [T; 5],
     std_dev: [T; 5],

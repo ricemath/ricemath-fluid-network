@@ -1498,7 +1498,7 @@ No source paper or solver code was read. No design standard was read. The papers
 [NOTICE](https://github.com/ricemath/ricemath-fluid-network/blob/main/NOTICE) records third-party material used in design and validation.
 
 <!-- bibliography:start -->
-28 of 122 public functions have a complete source and method entry; the rest are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
+61 of 122 public functions have a complete source and method entry; the rest are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
 <!-- bibliography:end -->
 
 ### batch_kernel

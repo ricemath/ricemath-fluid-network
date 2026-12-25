@@ -41,6 +41,8 @@ const MANNING_EXPS: [f64; 4] = [2.0, 1.0, -16.0 / 3.0, 2.0];
 /// # See also
 ///
 /// - [`manning_loss`]: the plain call.
+/// # References
+/// - Same method as `manning_loss`.
 pub fn manning_loss_u<T: Float>(
     q: Measured<T>,
     length: Measured<T>,
@@ -91,6 +93,8 @@ pub fn manning_loss_u<T: Float>(
 /// # See also
 ///
 /// - [`manning_loss_u`]: one measured number for each input.
+/// # References
+/// - Same method as `manning_loss`.
 pub fn manning_loss_propagate<T: Float>(
     x: [T; 4],
     std_dev: [T; 4],

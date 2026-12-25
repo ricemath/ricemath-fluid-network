@@ -48,6 +48,9 @@ impl<T: Float> Measured<T> {
     ///
     /// [`UncertainError::InvalidStdDev`] when `std_dev` is negative, infinite or NaN;
     /// [`UncertainError::Plain`] when `value` is not finite.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/uncertain.md#measurednew`
     pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
         if !value.is_finite() {
             return Err(UncertainError::Plain(Error::InvalidInput {
@@ -77,6 +80,9 @@ impl<T: Float> Measured<T> {
     /// # See also
     ///
     /// - [`Measured::new`]: an input with an uncertainty.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/uncertain.md#measuredexact`
     #[must_use]
     pub fn exact(value: T) -> Self {
         Self {
@@ -177,6 +183,9 @@ impl<R> Output<R> {
     /// # See also
     ///
     /// - [`Output::is_available`]: the test only.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/uncertain.md#outputavailable`
     #[must_use]
     pub fn available(self) -> Option<R> {
         match self {
@@ -202,6 +211,9 @@ impl<R> Output<R> {
     /// # See also
     ///
     /// - [`Output::available`]: the result.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/uncertain.md#outputis_available`
     #[must_use]
     pub fn is_available(&self) -> bool {
         matches!(self, Self::Available(_))
@@ -226,6 +238,9 @@ impl<T: Float, const N: usize> Output<Propagated<T, N>> {
     /// # See also
     ///
     /// - [`Output::available`]: the result.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/uncertain.md#outputinto_uncertain`
     pub fn into_uncertain(self) -> Output<Uncertain<T>> {
         match self {
             Self::Available(p) => Output::Available(Uncertain {
