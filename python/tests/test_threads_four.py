@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Replay in four threads (same bits as one thread) and keep the GIL state across the import."""
 
+import multiprocessing
 import os
-import subprocess
-import sys
 import sysconfig
 from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
@@ -17,7 +16,7 @@ PROBE = (
     "before = check() if check else None\n"
     "import pyrmathfluidnetwork\n"
     "after = check() if check else None\n"
-    "print(before, after)\n"
+    "pipe.send((before, after))\n"
 )
 
 
@@ -34,17 +33,21 @@ def test_four_threads_equal_one_thread() -> None:
 
 def test_import_keeps_the_gil_off() -> None:
     """Given the GIL is off before the import, when the package loads, then it stays off."""
-    env = {k: v for k, v in os.environ.items() if k != "PYTHON_GIL"}
+    previous = os.environ.pop("PYTHON_GIL", None)
     if sysconfig.get_config_var("Py_GIL_DISABLED"):
-        env["PYTHON_GIL"] = "0"  # Only a free-threaded build accepts this setting.
-    done = subprocess.run(
-        [sys.executable, "-c", PROBE],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=60,
-    )
-    before, after = done.stdout.split()
-    if before == "False":
-        assert after == "False"
+        os.environ["PYTHON_GIL"] = "0"  # Only a free-threaded build accepts this setting.
+    try:
+        context = multiprocessing.get_context("spawn")
+        receiver, sender = context.Pipe(duplex=False)
+        child = context.Process(target=exec, args=(PROBE, {"pipe": sender}))
+        child.start()
+        sender.close()  # With the parent copy closed, a dead child ends recv with EOFError.
+        assert receiver.poll(60), "probe child sent no result in 60 s"
+        before, after = receiver.recv()
+        child.join(timeout=60)
+    finally:
+        os.environ.pop("PYTHON_GIL", None)
+        if previous is not None:
+            os.environ["PYTHON_GIL"] = previous
+    if before is False:
+        assert after is False

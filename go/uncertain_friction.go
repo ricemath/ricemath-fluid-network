@@ -147,32 +147,34 @@ func makeFrictionSides(cw bool, re, rel, lo, hi float64) (frictionSides, bool) {
 	out := frictionSides{fds: [3]fd{first, first, first}, n: 1}
 	var present [3]bool
 	for i, seam := range frictKnots {
-		if lo <= seam && seam <= hi {
-			a, okA := frictionSide(cw, i, seam, rel)
-			b, okB := frictionSide(cw, i+1, seam, rel)
-			if !okA || !okB {
-				return frictionSides{}, false
-			}
-			out.df = math.Max(out.df, math.Abs(a.f-b.f))
-			out.dg = math.Max(out.dg, math.Abs((2*a.f+seam*a.re)-(2*b.f+seam*b.re)))
-			present[i], present[i+1] = true, true
+		if lo > seam || seam > hi {
+			continue
 		}
+		a, okA := frictionSide(cw, i, seam, rel)
+		b, okB := frictionSide(cw, i+1, seam, rel)
+		if !okA || !okB {
+			return frictionSides{}, false
+		}
+		out.df = math.Max(out.df, math.Abs(a.f-b.f))
+		out.dg = math.Max(out.dg, math.Abs((2*a.f+seam*a.re)-(2*b.f+seam*b.re)))
+		present[i], present[i+1] = true, true
 	}
 	for k := 0; k < 3; k++ {
-		if k != kind && present[k] {
-			side, ok := frictionSide(cw, k, re, rel)
-			if !ok {
-				return frictionSides{}, false
-			}
-			out.fds[out.n] = side
-			out.n++
+		if k == kind || !present[k] {
+			continue
 		}
+		side, ok := frictionSide(cw, k, re, rel)
+		if !ok {
+			return frictionSides{}, false
+		}
+		out.fds[out.n] = side
+		out.n++
 	}
 	return out, true
 }
 
 func neighbourUnavailable[T Float](input string) Propagated[T] {
-	return unavailable[T]("the slope of a neighbouring side is not finite at this point", input)
+	return unavailable[T]("the slope of a neighboring side is not finite at this point", input)
 }
 
 func frictionCore[T Float](plain T, x, sd []T, corr [][]T, cw, full bool) (Propagated[T], error) {
@@ -318,7 +320,7 @@ type lossPipeState struct {
 	dre, dk                     []float64
 }
 
-func lossGradients(fds [3]fd, p lossPipeState) (hg, gg [3][]float64) {
+func lossGradients(fds *[3]fd, p lossPipeState) (hg, gg [3][]float64) {
 	for k, f := range fds {
 		fx := make([]float64, 5)
 		for i := range fx {
@@ -394,7 +396,7 @@ func lossCore[T Float](plain [2]T, x, sd []T, corr [][]T, cw, full bool) ([2]Pro
 		u := neighbourUnavailable[T]("q")
 		return pairOutputs(u, u)
 	}
-	hgs, ggs := lossGradients(sides.fds, lossPipeState{q: q, aq: aq, sg: sg, length: length, d: d, re: re, w: w, dre: dre, dk: dk})
+	hgs, ggs := lossGradients(&sides.fds, lossPipeState{q: q, aq: aq, sg: sg, length: length, d: d, re: re, w: w, dre: dre, dk: dk})
 	a := combine(plain[0], s, r, hgs[:sides.n], w*q*q*sides.df, "q", full)
 	b := combine(plain[1], s, r, ggs[:sides.n], w*aq*sides.dg, "q", full)
 	return pairOutputs(a, b)
