@@ -13,6 +13,7 @@ with Model_Checks;
 with Headloss_Checks;
 with Minor_Manning_Checks;
 with Inp_Checks;
+with Inp_Sections_Checks;
 with X33_Checks;
 with Quality_Checks;
 with Pump_Tank_Checks;
@@ -140,6 +141,13 @@ procedure Run_Tests with SPARK_Mode => Off is
       begin
          Inp_F32.Run;
          Inp_F64.Run;
+      end;
+      declare
+         package Sections_F32 is new Inp_Sections_Checks (Float);
+         package Sections_F64 is new Inp_Sections_Checks (Long_Float);
+      begin
+         Sections_F32.Run;
+         Sections_F64.Run;
       end;
       declare
          package Pump_F32 is new Pump_Tank_Checks (Float);
