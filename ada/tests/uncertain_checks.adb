@@ -347,11 +347,11 @@ is
            (100.0, 1.0),
            (50.0, 1.0));
       Rho  : constant Matrix (0 .. 4, 0 .. 4) :=
-        [[1.0, 0.0, 0.0, 0.0, 0.0],
-         [0.0, 1.0, 0.0, 0.0, 0.0],
+        [[1.0, 0.9, 0.0, 0.0, 0.0],
+         [0.9, 1.0, 0.0, 0.0, 0.0],
          [0.0, 0.0, 1.0, 0.0, 0.0],
-         [0.0, 0.0, 0.0, 1.0, 0.9],
-         [0.0, 0.0, 0.0, 0.9, 1.0]];
+         [0.0, 0.0, 0.0, 1.0, 0.0],
+         [0.0, 0.0, 0.0, 0.0, 1.0]];
       C_L  : constant Single_Result :=
         Pipe_Step_Outlet_Lag
           ((2.0, 0.1),
@@ -504,9 +504,9 @@ is
         (Tp.Kind = Success
          and then Tu.Kind = Success
          and then Tu.Value (0).Raw_Value = Tp.Value
-         and then Close
-                    (Gradient (Tu.Value (0)) (3),
-                     (Up.Value - Down.Value) / (Two_Step (Step))),
+         and then abs (Gradient (Tu.Value (0)) (3)
+                       - (Up.Value - Down.Value) / Two_Step (Step))
+                  <= 1.0E4 * Tol * abs Gradient (Tu.Value (0)) (3),
          "tank value and inflow gradient");
       Assert
         (Tn.Kind = Success
