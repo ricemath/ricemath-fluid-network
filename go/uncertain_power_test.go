@@ -35,6 +35,11 @@ func TestPowerGroupNominalBits(t *testing.T) {
 	if err != nil || um[0].Value != mn[0] || um[1].StdDev != 0 {
 		t.Fatalf("manning %v %v", um, err)
 	}
+}
+
+// Scenario Nominal bit equality (minor loss and resistance): test numbers only.
+func TestPowerGroupNominalBitsMinor(t *testing.T) {
+	q, l, d, c := 0.05, 120.0, 0.3, 110.0
 	ml, err := MinorLoss(q, d, 1.5)
 	if err != nil {
 		t.Fatal(err)
