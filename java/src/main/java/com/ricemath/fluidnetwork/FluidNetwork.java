@@ -1751,6 +1751,7 @@ public final class FluidNetwork {
             double minorLoss) {
     }
 
+    @SuppressWarnings("restricted") // The text points into the input that the call still owns.
     private static String textAt(MemorySegment record, long offset) {
         long length = record.get(ValueLayout.JAVA_LONG, offset + 8);
         if (length == 0) {
