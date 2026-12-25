@@ -25,19 +25,43 @@ sub rows {
 }
 
 my $curve = [ [ 0, 0 ], [ 2, 10 ], [ 3, 30 ], [ 6, 45 ] ];
-my $pipe  = { start => 1, end => 0, length => 400, diameter => 0.3, roughness => 120, minor_loss => 0, open => 1 };
+my $pipe  = {
+    start      => 1,
+    end        => 0,
+    length     => 400,
+    diameter   => 0.3,
+    roughness  => 120,
+    minor_loss => 0,
+    open       => 1
+};
 
 # One step: reservoir, pipe, junction, pipe, tank. Returns the new level.
 sub one_step {
     my ( $name, $level, $dt, $table ) = @_;
     my $model = {
-        junctions => [ { elevation => 0, demand => 0 } ], reservoirs => [ { head => 60 } ],
-        tanks     => [ { elevation => 40, init_level => $level, min_level => 0, max_level => 6, diameter => 3 } ],
-        pipes     => [ $pipe, { %{$pipe}, start => 0, end => 2 } ],
-        law => { kind => 0, viscosity => 1e-6 }, pattern => [1], pattern_step => $dt, hydraulic_step => $dt, steps => 1,
+        junctions  => [ { elevation => 0, demand => 0 } ],
+        reservoirs => [ { head      => 60 } ],
+        tanks      => [
+            {   elevation  => 40,
+                init_level => $level,
+                min_level  => 0,
+                max_level  => 6,
+                diameter   => 3
+            }
+        ],
+        pipes          => [ $pipe, { %{$pipe}, start => 0, end => 2 } ],
+        law            => { kind => 0, viscosity => 1e-6 },
+        pattern        => [1],
+        pattern_step   => $dt,
+        hydraulic_step => $dt,
+        steps          => 1,
     };
     my $results = { heads => [0], flows => [ 0, 0 ], levels => [ 0, 0 ] };
-    fn($name)->( $model, [$table], { tolerance => 1e-12, max_iterations => 100 }, { work => [ (0) x 32 ] }, $results );
+    fn($name)->(
+        $model, [$table],
+        { tolerance => 1e-12, max_iterations => 100 },
+        { work => [ (0) x 32 ] }, $results
+    );
     return $results->{levels}[1];
 }
 
@@ -48,9 +72,11 @@ for my $name (qw(eps_run_curve_euler eps_run_curve_trap)) {
     for my $row (@rows) {
         my $got  = one_step( $name, $row->[0], $row->[1], $curve );
         my $want = $row->[$column];
-        ok( abs( $got - $want ) <= 1e-8 * abs($want), "$name level $row->[0], step $row->[1]" ) || diag("$got vs $want");
+        ok( abs( $got - $want ) <= 1e-8 * abs($want), "$name level $row->[0], step $row->[1]" )
+            || diag("$got vs $want");
     }
-    # Given a curve that misses the tank limits, when the run is called, then the usual exception comes.
+
+# Given a curve that misses the tank limits, when the run is called, then the usual exception comes.
     for my $bad ( [ [ 0, 0 ], [ 5, 9 ] ], [ [ 0, 9 ], [ 6, 1 ] ] ) {
         ok( dies { one_step( $name, 2, 10, $bad ) }, "$name refuses a bad curve" );
     }
