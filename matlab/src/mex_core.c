@@ -150,6 +150,8 @@ static mxArray *text_value(RmText text) {
     mxFree(buffer);
     return value;
 }
+static double widen_value(double value) { return value; }
+static double widen_value_f32(float value) { return (double)value; }
 #define HT double
 #define SUF
 #include "mex_hand.h"
@@ -292,6 +294,18 @@ static void evaluate_measured(mxArray **output, mxArray **err, int nrhs, const m
     report_status(status, &detail, &produced, err);
     *output = produced == NULL ? empty_matrix() : produced;
 }
+static bool run_hand(const char *name, mxArray **output, mxArray **err, int nrhs,
+                     const mxArray **prhs) {
+    for (size_t i = 0; i < sizeof(hand_entries) / sizeof(hand_entries[0]); ++i) {
+        if (strcmp(name, hand_entries[i].name) == 0) {
+            SliceEntry entry = hand_entries[i];
+            entry.inputs = hand_inputs[i];
+            evaluate_slice(&entry, output, err, nrhs, prhs);
+            return true;
+        }
+    }
+    return false;
+}
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[100];
     if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
@@ -332,14 +346,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
             return;
         }
     }
-    for (size_t i = 0; i < sizeof(hand_entries) / sizeof(hand_entries[0]); ++i) {
-        if (strcmp(name, hand_entries[i].name) == 0) {
-            SliceEntry entry = hand_entries[i];
-            entry.inputs = hand_inputs[i];
-            evaluate_slice(&entry, &plhs[0], err, nrhs, prhs);
-            return;
-        }
-    }
+    if (run_hand(name, &plhs[0], err, nrhs, prhs)) { return; }
     for (size_t i = 0; i < count; ++i) {
         if (strcmp(name, entries[i].name) == 0) {
             evaluate(&entries[i], &plhs[0], err, nrhs, prhs);

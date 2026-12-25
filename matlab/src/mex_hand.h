@@ -3,18 +3,20 @@
 #define CAT_(a, b) a##b
 #define CAT2_(a, b) CAT_(a, b)
 #define S(name) CAT2_(name, SUF)
+/* Widen a value without a cast that is redundant for the double pass. */
+static double S(to_wide)(HT value) { return S(widen_value)(value); }
 static HT *S(take_matrix)(const mxArray *arg, size_t width, size_t *count) {
     *count = vector_count(arg, width);
     HT *values = mxCalloc(*count * width + 1, sizeof(HT));
     for (size_t k = 0; k < *count * width; ++k) {
-        values[k] = (HT)read_number(arg, width == 1 ? k : k / width + (k % width) * *count);
+        values[k] = S(from_wide)(read_number(arg, width == 1 ? k : k / width + (k % width) * *count);
     }
     return values;
 }
 static mxArray *S(put_matrix)(const HT *values, size_t count, size_t width) {
     mxArray *out = mxCreateDoubleMatrix((mwSize)count, (mwSize)width, mxREAL);
     for (size_t k = 0; k < count * width; ++k) {
-        ((double *)mxGetData(out))[k / width + (k % width) * count] = (double)values[k];
+        ((double *)mxGetData(out))[k / width + (k % width) * count] = S(to_wide)(values[k]);
     }
     return out;
 }
@@ -46,8 +48,8 @@ static int32_t S(adapt_controls_apply_time)(const mxArray **args, mxArray **resu
                                             RmFluidnetworkErrorDetail *detail) {
     S(Set) set = S(take_set)(args);
     const int32_t has_previous = mxGetNumberOfElements(args[4]) != 0;
-    const HT previous = has_previous ? (HT)scalar_number(args[4]) : (HT)0;
-    const HT time = (HT)scalar_number(args[5]);
+    const HT previous = has_previous ? S(from_wide)(scalar_number(args[4]) : (HT)0;
+    const HT time = S(from_wide)(scalar_number(args[5]);
     size_t n_links = 0;
     HT *links = S(take_matrix)(args[6], 2, &n_links);
     const size_t bytes = scratch_bytes(S(set_size)(&set, n_links)) + 1024;
@@ -83,7 +85,7 @@ static int32_t S(adapt_controls_apply_rules)(const mxArray **args, mxArray **res
     S(Set) set = S(take_set)(args);
     size_t n_heads = 0;
     HT *heads = S(take_matrix)(args[4], 1, &n_heads);
-    const HT time = (HT)scalar_number(args[5]);
+    const HT time = S(from_wide)(scalar_number(args[5]);
     size_t n_links = 0;
     HT *links = S(take_matrix)(args[6], 2, &n_links);
     HT *next = mxCalloc(2 * n_links + 1, sizeof(HT));
@@ -107,9 +109,9 @@ static int32_t S(adapt_inp_times_read)(const mxArray **args, mxArray **result,
                                                              detail);
     const char *names[] = {"duration", "hydraulic_step", "pattern_step"};
     *result = mxCreateStructMatrix(1, 1, 3, names);
-    mxSetField(*result, 0, "duration", mxCreateDoubleScalar((double)out.duration));
-    mxSetField(*result, 0, "hydraulic_step", mxCreateDoubleScalar((double)out.hydraulic_step));
-    mxSetField(*result, 0, "pattern_step", mxCreateDoubleScalar((double)out.pattern_step));
+    mxSetField(*result, 0, "duration", mxCreateDoubleScalar(S(to_wide)(out.duration)));
+    mxSetField(*result, 0, "hydraulic_step", mxCreateDoubleScalar(S(to_wide)(out.hydraulic_step)));
+    mxSetField(*result, 0, "pattern_step", mxCreateDoubleScalar(S(to_wide)(out.pattern_step)));
     mxFree(text);
     return status;
 }
@@ -154,14 +156,14 @@ static int32_t S(adapt_inp_pump_read)(const mxArray **args, mxArray **result,
     const char *names[] = {"found", "id", "node1", "node2", "curve", "has_power", "power",
                            "speed"};
     *result = mxCreateStructMatrix(1, 1, 8, names);
-    mxSetField(*result, 0, "found", mxCreateDoubleScalar((double)out.found));
+    mxSetField(*result, 0, "found", mxCreateDoubleScalar(S(to_wide)(out.found)));
     mxSetField(*result, 0, "id", text_value(out.id));
     mxSetField(*result, 0, "node1", text_value(out.node1));
     mxSetField(*result, 0, "node2", text_value(out.node2));
     mxSetField(*result, 0, "curve", text_value(out.curve));
-    mxSetField(*result, 0, "has_power", mxCreateDoubleScalar((double)out.has_power));
-    mxSetField(*result, 0, "power", mxCreateDoubleScalar((double)out.power));
-    mxSetField(*result, 0, "speed", mxCreateDoubleScalar((double)out.speed));
+    mxSetField(*result, 0, "has_power", mxCreateDoubleScalar(S(to_wide)(out.has_power)));
+    mxSetField(*result, 0, "power", mxCreateDoubleScalar(S(to_wide)(out.power)));
+    mxSetField(*result, 0, "speed", mxCreateDoubleScalar(S(to_wide)(out.speed)));
     mxFree(text);
     return status;
 }
@@ -176,14 +178,14 @@ static int32_t S(adapt_inp_valve_read)(const mxArray **args, mxArray **result,
     const char *names[] = {"found", "id", "node1", "node2", "diameter", "kind", "setting",
                            "minor_loss"};
     *result = mxCreateStructMatrix(1, 1, 8, names);
-    mxSetField(*result, 0, "found", mxCreateDoubleScalar((double)out.found));
+    mxSetField(*result, 0, "found", mxCreateDoubleScalar(S(to_wide)(out.found)));
     mxSetField(*result, 0, "id", text_value(out.id));
     mxSetField(*result, 0, "node1", text_value(out.node1));
     mxSetField(*result, 0, "node2", text_value(out.node2));
-    mxSetField(*result, 0, "diameter", mxCreateDoubleScalar((double)out.diameter));
-    mxSetField(*result, 0, "kind", mxCreateDoubleScalar((double)out.kind));
-    mxSetField(*result, 0, "setting", mxCreateDoubleScalar((double)out.setting));
-    mxSetField(*result, 0, "minor_loss", mxCreateDoubleScalar((double)out.minor_loss));
+    mxSetField(*result, 0, "diameter", mxCreateDoubleScalar(S(to_wide)(out.diameter)));
+    mxSetField(*result, 0, "kind", mxCreateDoubleScalar(S(to_wide)(out.kind)));
+    mxSetField(*result, 0, "setting", mxCreateDoubleScalar(S(to_wide)(out.setting)));
+    mxSetField(*result, 0, "minor_loss", mxCreateDoubleScalar(S(to_wide)(out.minor_loss)));
     mxFree(text);
     return status;
 }
@@ -211,10 +213,10 @@ static int32_t S(adapt_inp_convert_si)(const mxArray **args, mxArray **result,
         tanks[k].diameter = vt[5 * k + 4];
     }
     for (size_t k = 0; k < n_p; ++k) {
-        pipes[k].start = read_size_t((double)vp[7 * k]); pipes[k].end = read_size_t((double)vp[7 * k + 1]);
+        pipes[k].start = read_size_t(S(to_wide)(vp[7 * k])); pipes[k].end = read_size_t(S(to_wide)(vp[7 * k + 1]));
         pipes[k].length = vp[7 * k + 2]; pipes[k].diameter = vp[7 * k + 3];
         pipes[k].roughness = vp[7 * k + 4]; pipes[k].minor_loss = vp[7 * k + 5];
-        pipes[k].open = read_int32_t((double)vp[7 * k + 6]);
+        pipes[k].open = read_int32_t(S(to_wide)(vp[7 * k + 6]));
     }
     RmText *no_ids = mxCalloc(1, sizeof(*no_ids));
     const size_t bytes = scratch_bytes(n_j + n_r + n_t + n_p) * 4 + 1024;
