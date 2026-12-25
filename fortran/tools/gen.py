@@ -222,8 +222,10 @@ def measured_function(name: str, kind: str, suffix: str, names: list[str], n_out
     out_decl = "out" if n_out == 1 else f"out({n_out})"
     ins = ", ".join(names)
     lines = [
-        ("  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. "
-         f"Calls {base}_propagate{suffix}."),
+        (
+            "  !> Plain call with measured inputs: outputs, gradients grad(output, input), notes. "
+            f"Calls {base}_propagate{suffix}."
+        ),
         f"  function {name}_measured({args}) result(status)",
         f"    type(RmMeasured{suffix}), intent(in) :: {ins}",
         f"    type(RmMeasuredOut{suffix}), intent(inout) :: {out_decl}",
@@ -305,8 +307,10 @@ def render(header: str, uncertain: str) -> tuple[str, list[str], list[str]]:
     for name, (inputs, _, _) in plan.items():
         quoted = ", ".join(f"'{n}'" for n in inputs)
         out += [
-            (f"  character(len=24), parameter :: {name}_inputs({len(inputs)}) = "
-             f"[character(len=24) :: {quoted}]")
+            (
+                f"  character(len=24), parameter :: {name}_inputs({len(inputs)}) = "
+                f"[character(len=24) :: {quoted}]"
+            )
         ]
     out += ["", "  interface"]
     pattern = r"(int32_t |const char \*)(rm_fluidnetwork_\w+)\((.*?)\);"
