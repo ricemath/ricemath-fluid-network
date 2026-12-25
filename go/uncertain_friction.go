@@ -312,13 +312,13 @@ func colebrookCore[T Float](plain [2]T, x, sd []T, corr [][]T, full bool) ([2]Pr
 	return pairOutputs(a, b)
 }
 
-// lossPipe is the state of a pipe at the nominal point, for lossGradients.
-type lossPipe struct {
+// lossPipeState is the state of a pipe at the nominal point, for lossGradients.
+type lossPipeState struct {
 	q, aq, sg, length, d, re, w float64
 	dre, dk                     []float64
 }
 
-func lossGradients(fds [3]fd, p lossPipe) (hg, gg [3][]float64) {
+func lossGradients(fds [3]fd, p lossPipeState) (hg, gg [3][]float64) {
 	for k, f := range fds {
 		fx := make([]float64, 5)
 		for i := range fx {
@@ -394,7 +394,7 @@ func lossCore[T Float](plain [2]T, x, sd []T, corr [][]T, full bool) ([2]Propaga
 		u := neighbourUnavailable[T]("q")
 		return pairOutputs(u, u)
 	}
-	hgs, ggs := lossGradients(sides.fds, lossPipe{q: q, aq: aq, sg: sg, length: length, d: d, re: re, w: w, dre: dre, dk: dk})
+	hgs, ggs := lossGradients(sides.fds, lossPipeState{q: q, aq: aq, sg: sg, length: length, d: d, re: re, w: w, dre: dre, dk: dk})
 	a := combine(plain[0], s, r, hgs[:sides.n], w*q*q*sides.df, "q", full)
 	b := combine(plain[1], s, r, ggs[:sides.n], w*aq*sides.dg, "q", full)
 	return pairOutputs(a, b)
