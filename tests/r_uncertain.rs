@@ -25,7 +25,11 @@ fn every_feature_scenario_has_an_r_test() {
 #[test]
 fn every_scoped_function_reaches_the_c_propagation() {
     let r_code = include_str!("../r/R/uncertain.R");
-    let wrapper = include_str!("../r/R/simple.R");
+    let wrapper = format!(
+        "{}{}",
+        include_str!("../r/R/simple.R"),
+        include_str!("../r/R/other.R")
+    );
     let c_code = include_str!("../r/src/wrap.c");
     let namespace = include_str!("../r/NAMESPACE");
     for line in r_code

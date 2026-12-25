@@ -47,6 +47,10 @@ is
             then 8
             elsif Name = "TIMES"
             then 9
+            elsif Name = "PUMPS"
+            then 10
+            elsif Name = "VALVES"
+            then 11
             else 5);
       end;
       return (Kind => Success);
@@ -304,4 +308,17 @@ is
       return Natural_Result
    is separate;
    function Times_Read (Text : String) return Times_Result is separate;
+   function Pump_Read (Text : String; Index : Natural) return Pump_Result
+   is separate;
+   function Valve_Read (Text : String; Index : Natural) return Valve_Result
+   is separate;
+   function Convert_Si
+     (Units : Flow_Units; Tables : in out Inp_Tables) return Error_Status
+   is separate;
+   function Write
+     (Options : Inp_Options;
+      Tables  : Inp_Tables;
+      Text    : String;
+      Item    : in out String) return Natural_Result
+   is separate;
 end Ricemath_Fluid_Network.Inp;

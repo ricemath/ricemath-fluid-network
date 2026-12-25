@@ -10,8 +10,6 @@ type Binding = (...args: Input[]) => number | number[][] | boolean;
 const bindings = functions as unknown as Record<string, Binding>;
 const refs = await references();
 // X33: sparse_pcg_solve has no Excel function; the two new laws have no replay fixture yet; the XLL harness covers the first 34 functions only.
-// X31 water quality and tank events: wasm and C only; no Excel function or replay fixture yet.
-// X32 remaining .inp sections: wasm and C only; no Excel function or replay fixture yet.
 const x33Members = new Set([
   "sparse_pcg_solve",
   "hazen_williams_loss_rhw",
@@ -28,6 +26,7 @@ const x32Members = new Set([
   "inp_convert_si",
   "inp_write",
 ]);
+// X31 and X32 functions have no fixture rows (tests/fixtures holds none); excel/tests/x31.test.ts compares them with the wasm results.
 const x31Members = new Set([
   "bulk_decay",
   "wall_rate_first_order",

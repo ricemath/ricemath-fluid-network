@@ -313,7 +313,7 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 
 **Result:** A pair `[h, dh/dq]`: the head gain in m and its slope (never above 0).
 
-**Uncertain form:** the Rust library has no `_u` form of `pump_gain` in this release. It takes plain numbers only. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
+**Uncertain form:** `pump_gain_u` takes one `Measured` for each input, in the same order (`h0`, `r`, `c`, `speed`, `q`). Limits that give a `near_limit` warning: each input within 2 standard deviations of 0. Corners (a warning, and the larger +/- is given): none. Jumps (an output is unavailable): none. See [Numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
 
 **It fails when:** `curve`, `speed` or `q` is out of range. It also fails when a result is not finite (the slope at no flow when `c` is below 1).
 
