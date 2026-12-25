@@ -650,9 +650,9 @@ Not in this language: gga_solve, pipe_loss, batch_kernel, minor_loss_batch, reyn
 
 The functions in the line above are in the other languages. They are not in the Ada package yet.
 
-### Read
+### Inp_Read
 
-**In plain words:** Reads the junctions, reservoirs, tanks and pipes of a network file into your tables. Use it to load a network that you made in another tool.
+**In plain words:** Reads a network from the text of a network file into your buffers. Use it to load a network that you made in another tool.
 
 **Package:** `Ricemath_Fluid_Network.Inp`
 
