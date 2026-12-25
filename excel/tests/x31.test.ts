@@ -92,6 +92,8 @@ await test("Given the C header, when a function is missing in excel/, then the c
     controls_apply_time: "OPEN: needs caller buffers for the rule table",
     inp_convert_si: "OPEN: converts tables in place; no range form is designed",
     inp_curve_read: "OPEN: no range form is designed",
+    eps_run_curve_euler: "OPEN: needs a tank curve table; no range form is designed",
+    eps_run_curve_trap: "OPEN: needs a tank curve table; no range form is designed",
   };
   const names = [
     ...new Set(
