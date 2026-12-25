@@ -302,7 +302,7 @@ def users(funcs: dict) -> dict[str, list[str]]:
 
 def refs_text(root: Path, d: dict, name: str, indent: str) -> list[str]:
     """Return the `# References` rustdoc lines of a function."""
-    e = entry_of(d["funcs"], name)
+    e = entry_of(d["funcs"], name) or {}
     lines = [f"{indent}/// # References"]
     if e.get("kind") == "same-as":
         lines.append(f"{indent}/// - Same method as `{e.get('of')}`.")
@@ -347,7 +347,8 @@ def gen_source(root: Path, d: dict, public: dict[str, Path]) -> dict[str, str]:
         where = dict(reversed(list(walk(p))))
         for n in sorted((n for n in names if n in where), key=lambda n: -where[n]):
             i = where[n]
-            indent = re.match(r"\s*", lines[i]).group(0)
+            found = re.match(r"\s*", lines[i])
+            indent = found.group(0) if found else ""
             start, end = doc_block(lines, i)
             if start == end:
                 continue
