@@ -62,15 +62,39 @@ static void pm_read(HMODULE dll) {
 static void pm_tables(HMODULE dll) {
     Fn convert = pm_load(dll, "xll_inp_convert_si"); Fn write = pm_load(dll, "xll_inp_write");
     if (convert == NULL || write == NULL) { return; }
-    /* One junction, one reservoir, one tank, one pipe; ids "A", "B", "C", "D" at byte offsets 0..3. */
-    double packed[] = {1, 1, 1, 1, 0, 1, 10, 5, 1, 2, 3, 20, 1, 5, 12, 6, 0, 1, 2, 30, 0, 0, 1, 2, 100, 0.3, 120, 0, 1, 2, 3, 1, 2, 3, 4, 5, 6, 7, 8};
-    (void)packed;
-    double bare[] = {1, 1, 1, 1, 10, 5, 20, 1, 5, 12, 6, 0, 1, 2, 100, 0.3, 120, 0, 1};
-    RmJunction j[1] = {{10, 5}}; RmFixedHead fx[1] = {{20}}; RmTank tk[1] = {{1, 5, 12, 6, 0}}; RmPipe pp[1] = {{0, 1, 2, 100, 0.3, 120, 1}}; (void)pp;
-    (void)j; (void)fx; (void)tk;
-    XLOPER12 cells[40]; XLOPER12 r = pm_range(bare, sizeof bare / sizeof bare[0], cells);
-    pm_fails(convert(&r, 10.0)); pm_fails(convert(&r, -1.0));
-    XLOPER12 *out = convert(&r, 0.0); check(out != NULL && (out->xltype == xltypeMulti || out->xltype == xltypeErr));
-    XCHAR ids_buf[8]; XLOPER12 ids = pm_text("ABCD", ids_buf); XLOPER12 *w = write(&ids, &r); check(w != NULL);
+    /* One junction, one reservoir, one tank, one pipe; the ids are the letters of "ABCD". */
+    const double bare[] = {1, 1, 1, 1, 10, 5, 20, 1, 5, 12, 6, 4, 0, 1, 100, 0.3, 120, 0, 1};
+    const double with_ids[] = {1, 1, 1, 1, 0, 1, 10, 5, 1, 1, 20, 2, 1, 1, 5, 12, 6, 4, 3, 1, 0, 1, 100, 0.3, 120, 0, 1, 0, 0};
+    RmText ids[4] = {{(const uint8_t *)"A", 1}, {(const uint8_t *)"B", 1}, {(const uint8_t *)"C", 1}, {(const uint8_t *)"D", 1}};
+    RmJunction j[1] = {{10, 5}}; RmFixedHead fx[1] = {{20}}; RmTank tk[1] = {{1, 5, 12, 6, 4}}; RmPipe pp[1] = {{0, 1, 100, 0.3, 120, 0, 1}}; uint8_t scratch[4096];
+    RmInpTables t = {{&ids[0], 1}, {j, 1}, {&ids[1], 1}, {fx, 1}, {&ids[2], 1}, {tk, 1}, {&ids[3], 1}, {pp, 1}, {scratch, sizeof scratch}};
+    XLOPER12 cells[40]; XLOPER12 r = pm_range(bare, 19, cells); XLOPER12 cells_w[40]; XLOPER12 rw = pm_range(with_ids, 29, cells_w);
+    uint8_t text[4096]; size_t written = 0; double expected_text[4096];
+    check(rm_fluidnetwork_inp_write((RmInpOptions){0, 0}, t, text, sizeof text, &written, NULL) == 0);
+    for (size_t i = 0; i < written; ++i) { expected_text[i] = text[i]; }
+    XCHAR ids_buf[8]; XLOPER12 id_text = pm_text("ABCD", ids_buf);
+    pm_same(write(&id_text, &rw), expected_text, written); pm_fails(write(&id_text, &r)); pm_fails(write(&r, &rw));
+    check(rm_fluidnetwork_inp_convert_si(0, t, NULL) == 0);
+    double expected[19] = {1, 1, 1, 1, j[0].elevation, j[0].demand, fx[0].head, tk[0].elevation, tk[0].init_level, tk[0].min_level, tk[0].max_level, tk[0].diameter,
+                           (double)pp[0].start, (double)pp[0].end, pp[0].length, pp[0].diameter, pp[0].roughness, pp[0].minor_loss, (double)pp[0].open};
+    pm_same(convert(&r, 0.0), expected, 19); pm_fails(convert(&r, 10.0)); pm_fails(convert(&r, -1.0));
 }
+static void pm_controls(HMODULE dll) {
+    Fn at_time = pm_load(dll, "xll_controls_apply_time"); Fn at_pressure = pm_load(dll, "xll_controls_apply_pressure"); Fn at_rules = pm_load(dll, "xll_controls_apply_rules");
+    if (at_time == NULL || at_pressure == NULL || at_rules == NULL) { return; }
+    /* Two junctions, one fixed head, one link; one simple control closes link 0 at time 100; no rules. */
+    const double elev[] = {0, 0}; const double fixed[] = {50}; const double simple[] = {0, 1, 0, 2, 0, 0, 100}; const double rules[] = {0}; const double heads[] = {30, 20, 50};
+    double links[] = {1, 1}; uint8_t scratch[8192]; size_t changed = 0;
+    XLOPER12 ce[2]; XLOPER12 cf[1]; XLOPER12 cs[7]; XLOPER12 cr[1]; XLOPER12 ch[3]; XLOPER12 cl[2];
+    XLOPER12 e = pm_range(elev, 2, ce); XLOPER12 f = pm_range(fixed, 1, cf); XLOPER12 s = pm_range(simple, 7, cs); XLOPER12 r = pm_range(rules, 1, cr); XLOPER12 h = pm_range(heads, 3, ch); XLOPER12 l = pm_range(links, 2, cl);
+    double after[3] = {0, 1, 1}; memcpy(after + 1, links, sizeof links);
+    check(rm_fluidnetwork_controls_apply_time(elev, 2, fixed, 1, simple, 7, rules, 1, 0, 0, 100, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
+    pm_same(at_time(&e, &f, &s, &r, &l, 0.0, 0.0, 100.0), after, 3); pm_fails(at_time(&e, &f, &s, &r, &l, 0.0, 2.0, 100.0));
+    memcpy(after + 1, links, sizeof links);
+    check(rm_fluidnetwork_controls_apply_pressure(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 3, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
+    pm_same(at_pressure(&e, &f, &s, &r, &h, &l), after, 3); pm_fails(at_pressure(&e, &f, &s, &r, &h, &e));
+    double next[2]; check(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 3, 100, links, next, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
+    double rule_out[3] = {(double)changed, next[0], next[1]}; pm_same(at_rules(&e, &f, &s, &r, &h, &l, 100.0), rule_out, 3); pm_fails(at_rules(&e, &f, &s, &r, &h, &e, 100.0));
+}
+static void plain_more(HMODULE dll) { pm_quality(dll); pm_read(dll); pm_tables(dll); pm_controls(dll); }
 #endif

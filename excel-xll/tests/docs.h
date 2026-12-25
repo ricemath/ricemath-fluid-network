@@ -106,7 +106,7 @@ static int docs_check(HMODULE dll) {
     }
     int ok = docs_compare(file, expected);
     if (fclose(file) != 0) { ok = 0; }
-    if (ok) { (void)puts("XLL document: 33 function rows and example match"); }
+    if (ok) { (void)puts("XLL document: 50 function rows and example match"); }
     return ok;
 }
 #endif
