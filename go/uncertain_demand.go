@@ -143,18 +143,7 @@ func demandCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T], er
 	high := [2]float64{req, 0}
 	mid := func(at float64) ([2]float64, [2][]float64) { return demandMid(req, g, pmin, pre, at) }
 	_, midG := mid(math.Min(math.Max(p, pmin), pre))
-	nominal := 1
-	if p <= pmin {
-		nominal = 0
-	} else if p >= pre {
-		nominal = 2
-	}
-	regions := []int{nominal}
-	for k, want := range []bool{nearMin, nearMin || nearMax, nearMax} {
-		if want && k != nominal {
-			regions = append(regions, k)
-		}
-	}
+	regions := demandRegions(p, pmin, pre, nearMin, nearMax)
 	pick := func(k int) [2][]float64 {
 		switch k {
 		case 0:
@@ -209,4 +198,22 @@ func demandSteps(nearMin, nearMax bool, high [2]float64, mid func(float64) ([2]f
 		seam = "p_min"
 	}
 	return step, seam
+}
+
+// demandRegions lists the regions (0 low, 1 middle, 2 high): the nominal one first, then
+// the others that a near seam brings in.
+func demandRegions(p, pmin, pre float64, nearMin, nearMax bool) []int {
+	nominal := 1
+	if p <= pmin {
+		nominal = 0
+	} else if p >= pre {
+		nominal = 2
+	}
+	regions := []int{nominal}
+	for k, want := range []bool{nearMin, nearMin || nearMax, nearMax} {
+		if want && k != nominal {
+			regions = append(regions, k)
+		}
+	}
+	return regions
 }
