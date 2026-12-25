@@ -3,7 +3,8 @@
 The scope page is docs/uncertainty-scope.md. The C header is
 capi/include/ricemath_fluid_network_uncertain.h. A function is covered when the header
 declares rm_fluidnetwork_<name>_propagate (and _f32) and rm_fluid_network_<name>_u (and _f32_u).
-Optional arguments: the page and the header, for a test. Standard library only. Exit 1 with the missing names when a form is absent.
+Optional arguments: the page and the header, for a test.
+Standard library only. Exit 1 with the missing names when a form is absent.
 """
 
 import re
