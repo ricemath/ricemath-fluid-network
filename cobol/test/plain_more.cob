@@ -67,6 +67,30 @@
           05 VEC-B-V     COMP-2 OCCURS 3 TIMES.
        01 PAT.
           05 PAT-V       COMP-2 OCCURS 8 TIMES.
+       01 CT-ELEV.
+          05 CT-ELEV-V   COMP-2 OCCURS 2 TIMES.
+       01 CT-FIXED.
+          05 CT-FIXED-V  COMP-2 OCCURS 1 TIMES.
+       01 CT-SIMPLE.
+          05 CT-SIMPLE-V COMP-2 OCCURS 7 TIMES.
+       01 CT-RULES.
+          05 CT-RULES-V  COMP-2 OCCURS 1 TIMES.
+       01 CT-HEADS.
+          05 CT-HEADS-V  COMP-2 OCCURS 2 TIMES.
+       01 CT-LINKS.
+          05 CT-LINKS-V  COMP-2 OCCURS 2 TIMES.
+       01 CT-NEXT.
+          05 CT-NEXT-V   COMP-2 OCCURS 2 TIMES.
+       01 CT-SCRATCH     PIC X(8192).
+       01 CT-SCRATCH-LEN BINARY-DOUBLE UNSIGNED VALUE 8192.
+       01 CT-CHANGED     BINARY-DOUBLE UNSIGNED.
+       01 CT-PREVIOUS    COMP-2.
+       01 CT-TIME        COMP-2.
+       01 CT-HAS-PREV    BINARY-LONG.
+       01 CT-N1          BINARY-DOUBLE UNSIGNED VALUE 1.
+       01 CT-N2          BINARY-DOUBLE UNSIGNED VALUE 2.
+       01 CT-N7          BINARY-DOUBLE UNSIGNED VALUE 7.
+       01 CT-N0          BINARY-DOUBLE UNSIGNED VALUE 0.
        01 TIMES-OUT.
           05 TIMES-DURATION   COMP-2.
           05 TIMES-HYDRAULIC  COMP-2.
@@ -102,6 +126,7 @@
                ADD 1 TO FAULTS
            END-IF
            PERFORM DIRECT-CHECKS
+           PERFORM CONTROLS-CHECKS
            DISPLAY "checks: " CHECKS " faults: " FAULTS
            IF FAULTS > 0
                DISPLAY "PLAINMORE FAILED"
@@ -547,6 +572,142 @@
                ADD 1 TO FAULTS
                DISPLAY "FAULT no parse error for inp_times_read"
            END-IF
+           .
+
+      * Controls: one link (open 1, setting 1.0), two junctions at 10 m,
+      * one fixed head, one simple control and an empty rules stream.
+       CONTROLS-SETUP.
+           MOVE 10.0 TO CT-ELEV-V(1)
+           MOVE 10.0 TO CT-ELEV-V(2)
+           MOVE 50.0 TO CT-FIXED-V(1)
+           MOVE 0 TO CT-RULES-V(1)
+           MOVE 1 TO CT-LINKS-V(1)
+           MOVE 1.0 TO CT-LINKS-V(2)
+           MOVE 1 TO CT-NEXT-V(1)
+           MOVE 1.0 TO CT-NEXT-V(2)
+           MOVE 15.0 TO CT-HEADS-V(1)
+           MOVE 15.0 TO CT-HEADS-V(2)
+           MOVE 0 TO CT-SIMPLE-V(1)
+           MOVE 1 TO CT-SIMPLE-V(2)
+           MOVE 0 TO CT-SIMPLE-V(3)
+           .
+
+       CONTROLS-CHECKS.
+      * Close link 0 at time 100 (trigger 2).
+           PERFORM CONTROLS-SETUP
+           MOVE 2 TO CT-SIMPLE-V(4)
+           MOVE 0 TO CT-SIMPLE-V(5)
+           MOVE 0 TO CT-SIMPLE-V(6)
+           MOVE 100.0 TO CT-SIMPLE-V(7)
+           MOVE "controls_apply_time" TO LBL
+           MOVE 0 TO CT-PREVIOUS
+           MOVE 0 TO CT-HAS-PREV
+           MOVE 100.0 TO CT-TIME
+           CALL "rm_fluidnetwork_controls_apply_time" USING
+               BY REFERENCE CT-ELEV BY VALUE CT-N2
+               BY REFERENCE CT-FIXED BY VALUE CT-N1
+               BY REFERENCE CT-SIMPLE BY VALUE CT-N7
+               BY REFERENCE CT-RULES BY VALUE CT-N1
+               BY VALUE CT-PREVIOUS BY VALUE CT-HAS-PREV
+               BY VALUE CT-TIME
+               BY REFERENCE CT-LINKS BY VALUE CT-N1
+               BY REFERENCE CT-SCRATCH BY VALUE CT-SCRATCH-LEN
+               BY REFERENCE CT-CHANGED BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE CT-CHANGED TO GOT
+           MOVE 1 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE CT-LINKS-V(1) TO GOT
+           MOVE 0 TO WANT
+           PERFORM COMPARE-VALUES
+      * An invalid input: no link states.
+           PERFORM CONTROLS-SETUP
+           MOVE 2 TO CT-SIMPLE-V(4)
+           MOVE 100.0 TO CT-SIMPLE-V(7)
+           CALL "rm_fluidnetwork_controls_apply_time" USING
+               BY REFERENCE CT-ELEV BY VALUE CT-N2
+               BY REFERENCE CT-FIXED BY VALUE CT-N1
+               BY REFERENCE CT-SIMPLE BY VALUE CT-N7
+               BY REFERENCE CT-RULES BY VALUE CT-N1
+               BY VALUE CT-PREVIOUS BY VALUE CT-HAS-PREV
+               BY VALUE CT-TIME
+               BY REFERENCE CT-LINKS BY VALUE CT-N0
+               BY REFERENCE CT-SCRATCH BY VALUE CT-SCRATCH-LEN
+               BY REFERENCE CT-CHANGED BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * Close link 0 when the pressure at node 0 is below 30 m.
+           PERFORM CONTROLS-SETUP
+           MOVE 0 TO CT-SIMPLE-V(4)
+           MOVE 0 TO CT-SIMPLE-V(5)
+           MOVE 1 TO CT-SIMPLE-V(6)
+           MOVE 30.0 TO CT-SIMPLE-V(7)
+           MOVE "controls_apply_pressure" TO LBL
+           CALL "rm_fluidnetwork_controls_apply_pressure" USING
+               BY REFERENCE CT-ELEV BY VALUE CT-N2
+               BY REFERENCE CT-FIXED BY VALUE CT-N1
+               BY REFERENCE CT-SIMPLE BY VALUE CT-N7
+               BY REFERENCE CT-RULES BY VALUE CT-N1
+               BY REFERENCE CT-HEADS BY VALUE CT-N2
+               BY REFERENCE CT-LINKS BY VALUE CT-N1
+               BY REFERENCE CT-SCRATCH BY VALUE CT-SCRATCH-LEN
+               BY REFERENCE CT-CHANGED BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE CT-CHANGED TO GOT
+           MOVE 1 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE CT-LINKS-V(1) TO GOT
+           MOVE 0 TO WANT
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_controls_apply_pressure" USING
+               BY REFERENCE CT-ELEV BY VALUE CT-N2
+               BY REFERENCE CT-FIXED BY VALUE CT-N1
+               BY REFERENCE CT-SIMPLE BY VALUE CT-N7
+               BY REFERENCE CT-RULES BY VALUE CT-N1
+               BY REFERENCE CT-HEADS BY VALUE CT-N1
+               BY REFERENCE CT-LINKS BY VALUE CT-N1
+               BY REFERENCE CT-SCRATCH BY VALUE CT-SCRATCH-LEN
+               BY REFERENCE CT-CHANGED BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * apply_rules reads LINKS and writes NEXT; LINKS stays open.
+           PERFORM CONTROLS-SETUP
+           MOVE 0 TO CT-SIMPLE-V(4)
+           MOVE 0 TO CT-SIMPLE-V(5)
+           MOVE 1 TO CT-SIMPLE-V(6)
+           MOVE 30.0 TO CT-SIMPLE-V(7)
+           MOVE "controls_apply_rules" TO LBL
+           CALL "rm_fluidnetwork_controls_apply_rules" USING
+               BY REFERENCE CT-ELEV BY VALUE CT-N2
+               BY REFERENCE CT-FIXED BY VALUE CT-N1
+               BY REFERENCE CT-SIMPLE BY VALUE CT-N7
+               BY REFERENCE CT-RULES BY VALUE CT-N1
+               BY REFERENCE CT-HEADS BY VALUE CT-N2
+               BY VALUE CT-TIME
+               BY REFERENCE CT-LINKS BY REFERENCE CT-NEXT
+               BY VALUE CT-N1
+               BY REFERENCE CT-SCRATCH BY VALUE CT-SCRATCH-LEN
+               BY REFERENCE CT-CHANGED BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE CT-LINKS-V(1) TO GOT
+           MOVE 1 TO WANT
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_controls_apply_rules" USING
+               BY REFERENCE CT-ELEV BY VALUE CT-N2
+               BY REFERENCE CT-FIXED BY VALUE CT-N1
+               BY REFERENCE CT-SIMPLE BY VALUE CT-N7
+               BY REFERENCE CT-RULES BY VALUE CT-N1
+               BY REFERENCE CT-HEADS BY VALUE CT-N1
+               BY VALUE CT-TIME
+               BY REFERENCE CT-LINKS BY REFERENCE CT-NEXT
+               BY VALUE CT-N1
+               BY REFERENCE CT-SCRATCH BY VALUE CT-SCRATCH-LEN
+               BY REFERENCE CT-CHANGED BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
            .
 
        LOAD-INP-TEXT.
