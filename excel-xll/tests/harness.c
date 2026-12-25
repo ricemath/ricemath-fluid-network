@@ -301,6 +301,7 @@ int main(int argc, char **argv) {
     check(docs_check(dll));
     check(argc >= 3); if (argc >= 3) { check(replay(dll,argv[2]) == 0); }
     u_edges(dll); u_new(dll); check(argc >= 5); if (argc >= 5) { check(u_table(dll,argv[4]) == 0); }
+    check(argc >= 6); if (argc >= 6) { curve_runs(dll,argv[5]); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
     (void)printf("XLL: 75 registrations and 53 UDFs and 22 _U UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
