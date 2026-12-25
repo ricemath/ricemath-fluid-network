@@ -407,6 +407,68 @@ static SEXP w_inp_times_read(SEXP text) {
     double v[3] = {t.duration, t.hydraulic_step, t.pattern_step};
     return result(c, &d, reals(v, 3));
 }
+
+static SEXP text_of(RmText t) { return Rf_ScalarString(Rf_mkCharLenCE((const char *)t.data, (int)t.len, CE_UTF8)); }
+static SEXP w_inp_pump_read(SEXP text, SEXP index) {
+    if (TYPEOF(text) != RAWSXP) Rf_error("internal: text must be raw");
+    Detail d = {0};
+    RmInpPump p;
+    memset(&p, 0, sizeof p);
+    int32_t c = rm_fluidnetwork_inp_pump_read(RAW(text), (size_t)XLENGTH(text), count(index), &p, &d);
+    if (c != RM_FLUIDNETWORK_OK || !p.found) return result(c, &d, R_NilValue);
+    const char *names[] = {"id", "node1", "node2", "curve", "power", "speed", ""};
+    SEXP v = PROTECT(Rf_mkNamed(VECSXP, names));
+    SET_VECTOR_ELT(v, 0, text_of(p.id));
+    SET_VECTOR_ELT(v, 1, text_of(p.node1));
+    SET_VECTOR_ELT(v, 2, text_of(p.node2));
+    SET_VECTOR_ELT(v, 3, text_of(p.curve));
+    SET_VECTOR_ELT(v, 4, p.has_power ? Rf_ScalarReal(p.power) : R_NilValue);
+    SET_VECTOR_ELT(v, 5, Rf_ScalarReal(p.speed));
+    SEXP out = result(c, &d, v);
+    UNPROTECT(1);
+    return out;
+}
+static SEXP w_inp_valve_read(SEXP text, SEXP index) {
+    if (TYPEOF(text) != RAWSXP) Rf_error("internal: text must be raw");
+    Detail d = {0};
+    RmInpValve p;
+    memset(&p, 0, sizeof p);
+    int32_t c = rm_fluidnetwork_inp_valve_read(RAW(text), (size_t)XLENGTH(text), count(index), &p, &d);
+    if (c != RM_FLUIDNETWORK_OK || !p.found) return result(c, &d, R_NilValue);
+    const char *names[] = {"id", "node1", "node2", "diameter", "kind", "setting", "minor_loss", ""};
+    SEXP v = PROTECT(Rf_mkNamed(VECSXP, names));
+    SET_VECTOR_ELT(v, 0, text_of(p.id));
+    SET_VECTOR_ELT(v, 1, text_of(p.node1));
+    SET_VECTOR_ELT(v, 2, text_of(p.node2));
+    SET_VECTOR_ELT(v, 3, Rf_ScalarReal(p.diameter));
+    SET_VECTOR_ELT(v, 4, Rf_ScalarInteger(p.kind));
+    SET_VECTOR_ELT(v, 5, Rf_ScalarReal(p.setting));
+    SET_VECTOR_ELT(v, 6, Rf_ScalarReal(p.minor_loss));
+    SEXP out = result(c, &d, v);
+    UNPROTECT(1);
+    return out;
+}
+/* Pattern and curve points: the capacity is the length of the text, which bounds the number of points. */
+static SEXP w_inp_pattern_read(SEXP text, SEXP id) {
+    if (TYPEOF(text) != RAWSXP || TYPEOF(id) != RAWSXP) Rf_error("internal: text must be raw");
+    Detail d = {0};
+    size_t cap = (size_t)XLENGTH(text) + 1, got = 0;
+    double *buf = zeros(cap, sizeof(double));
+    int32_t c = rm_fluidnetwork_inp_pattern_read(RAW(text), (size_t)XLENGTH(text), RAW(id), (size_t)XLENGTH(id), buf, cap, &got, &d);
+    return result(c, &d, reals(buf, got));
+}
+static SEXP w_inp_curve_read(SEXP text, SEXP id) {
+    if (TYPEOF(text) != RAWSXP || TYPEOF(id) != RAWSXP) Rf_error("internal: text must be raw");
+    Detail d = {0};
+    size_t cap = (size_t)XLENGTH(text) + 1, got = 0;
+    double (*buf)[2] = zeros(cap, sizeof *buf);
+    int32_t c = rm_fluidnetwork_inp_curve_read(RAW(text), (size_t)XLENGTH(text), RAW(id), (size_t)XLENGTH(id), buf, cap, &got, &d);
+    SEXP m = PROTECT(Rf_allocVector(REALSXP, (R_xlen_t)(2 * got)));
+    for (size_t i = 0; i < got; i++) { REAL(m)[i] = buf[i][0]; REAL(m)[got + i] = buf[i][1]; }
+    SEXP out = result(c, &d, m);
+    UNPROTECT(1);
+    return out;
+}
 static SEXP w_version(void) { return Rf_mkString(rm_fluidnetwork_version()); }
 
 #define E(f, n) {"w_" #f, (DL_FUNC)(void (*)(void))&w_##f, n}
@@ -419,6 +481,7 @@ static const R_CallMethodDef calls[] = {
     E(tank_step, 4), E(tank_fill_time, 3), E(pattern_factor, 3), E(curve_tank_volume, 2), E(curve_tank_level, 2),
     E(curve_tank_fill_time, 3), E(curve_tank_step, 4), E(check_slices, 6), E(ldlt_solve, 2), E(gga_solve, 8),
     E(bulk_decay, 3), E(wall_rate_first_order, 3), E(pipe_travel_time, 3), E(hazen_williams_loss_rhw, 4), E(darcy_weisbach_loss_cw, 5), E(pipe_step_outlet_lag, 5), E(tank_cmix_step, 6), E(node_mix, 2), E(tank_fifo_outflow, 3), E(tank_lifo_outflow, 3), E(event_step, 3), E(tank_event_time_lin, 4), E(curve_tank_event_time_lin, 4), E(inp_diameter_factor, 1), E(inp_length_factor, 1), E(inp_times_read, 1),
+    E(inp_pump_read, 2), E(inp_valve_read, 2), E(inp_pattern_read, 2), E(inp_curve_read, 2),
     E(eps_run, 12), E(inp_counts, 1), E(inp_read, 1), E(propagate, 4), E(version, 0), {NULL, NULL, 0}};
 void R_init_ricemathfluidnetwork(DllInfo *dll) {
     R_registerRoutines(dll, NULL, calls, NULL, NULL);

@@ -96,3 +96,25 @@ test_that("the unit factors and TIMES", {
   expect_equal(unname(tm), c(7200, 1800, 3600))
   expect_error(inp_times_read("[TIMES]\nDuration x\n"), class = "ricemath_error")
 })
+
+test_that("pump and valve rows are read by position", {
+  text <- "[PUMPS]\nA N1 N2 head C1\nB N2 N3 power 7.5 speed 0.8\nC N1 N2 bogus 1"
+  a <- inp_pump_read(text, 1)
+  expect_identical(c(a$id, a$node2, a$curve), c("A", "N2", "C1"))
+  expect_equal(c(a$speed), 1)
+  expect_null(a$power)
+  b <- inp_pump_read(text, 2)
+  expect_equal(c(b$power, b$speed), c(7.5, 0.8))
+  expect_error(inp_pump_read(text, 3), class = "ricemath_error")
+  expect_null(inp_pump_read("[PUMPS]\nA N1 N2", 2))
+  v <- inp_valve_read("[VALVES]\nV1 A B 300 prv 40\nV2 B C 200 TCV 2.5 0.3\nV3 B C 1 XXX 1", 2)
+  expect_equal(c(v$kind, v$diameter, v$setting, v$minor_loss), c(4, 200, 2.5, 0.3))
+  expect_error(inp_valve_read("[VALVES]\nV A B 1 PRV", 1), class = "ricemath_error")
+})
+test_that("pattern and curve rows are read by id", {
+  expect_equal(inp_pattern_read("[PATTERNS]\nP1 1 2\nP1 3", "P1"), c(1, 2, 3))
+  expect_error(inp_pattern_read("[PATTERNS]\nP1 x", "P1"), class = "ricemath_error")
+  m <- inp_curve_read("[CURVES]\nC1\t0 30\nC2 1 1\nC1 10 20.5", "C1")
+  expect_equal(unname(m), rbind(c(0, 30), c(10, 20.5)))
+  expect_error(inp_curve_read("[CURVES]\nC1 5", "C1"), class = "ricemath_error")
+})

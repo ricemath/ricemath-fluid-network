@@ -187,3 +187,15 @@ inp_length_factor <- function(units) check(.Call(w_inp_length_factor, unit_code(
 inp_times_read <- function(text) {
   stats::setNames(check(.Call(w_inp_times_read, text_bytes(text))), c("duration", "hydraulic_step", "pattern_step"))
 }
+# Pump and valve rows: the n-th row (from 1) of PUMPS or VALVES; NULL when the file has no such row.
+inp_pump_read <- function(text, index = 1) {
+  check(.Call(w_inp_pump_read, text_bytes(text), num(index) - 1))
+}
+inp_valve_read <- function(text, index = 1) {
+  check(.Call(w_inp_valve_read, text_bytes(text), num(index) - 1))
+}
+inp_pattern_read <- function(text, id) check(.Call(w_inp_pattern_read, text_bytes(text), charToRaw(enc2utf8(id))))
+inp_curve_read <- function(text, id) {
+  m <- check(.Call(w_inp_curve_read, text_bytes(text), charToRaw(enc2utf8(id))))
+  matrix(m, ncol = 2L, dimnames = list(NULL, CURVE))
+}
