@@ -352,7 +352,7 @@ func lossGradients(fds [3]fd, p lossPipeState) (hg, gg [3][]float64) {
 	return hg, gg
 }
 
-func lossCore[T Float](plain [2]T, x, sd []T, corr [][]T, full bool) ([2]Propagated[T], error) {
+func lossCore[T Float](plain [2]T, x, sd []T, corr [][]T, cw, full bool) ([2]Propagated[T], error) {
 	s, err := makeSpecs(lossNames, x, sd, lossLo)
 	if err != nil {
 		return [2]Propagated[T]{}, err
@@ -389,7 +389,7 @@ func lossCore[T Float](plain [2]T, x, sd []T, corr [][]T, full bool) ([2]Propaga
 		b := combine(plain[1], s, r, [][]float64{gg}, 0, "q", full)
 		return pairOutputs(a, b)
 	}
-	sides, ok := makeFrictionSides(false, re, rel, loRe, hiRe)
+	sides, ok := makeFrictionSides(cw, re, rel, loRe, hiRe)
 	if !ok {
 		u := neighbourUnavailable[T]("q")
 		return pairOutputs(u, u)
@@ -521,7 +521,7 @@ func DarcyWeisbachLossU[T Float](q, length, diameter, roughness, viscosity Measu
 	if err != nil {
 		return [2]Uncertain[T]{}, err
 	}
-	return uncertainPair(lossCore(plain, x, sd, nil, false))
+	return uncertainPair(lossCore(plain, x, sd, nil, false, false))
 }
 
 // DarcyWeisbachLossPropagate gives the full gradients; corr nil means identity.
@@ -533,5 +533,5 @@ func DarcyWeisbachLossPropagate[T Float](x, stdDev []T, corr [][]T) ([2]Propagat
 	if err != nil {
 		return [2]Propagated[T]{}, err
 	}
-	return lossCore(plain, x, stdDev, corr, true)
+	return lossCore(plain, x, stdDev, corr, false, true)
 }
