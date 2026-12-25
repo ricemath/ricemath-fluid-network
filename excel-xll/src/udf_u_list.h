@@ -18,3 +18,5 @@ UDFU(pipe_travel_time, PIPE_TRAVEL_TIME, 3, 1, "length,diameter,flow", "Pipe tra
 UDFU(pipe_step_outlet_lag, PIPE_STEP_OUTLET_LAG, 5, 1, "c_old,c_new,k,travel_time,time", "Pipe outlet concentration after a step (lag) with uncertainty: c_old, c_new, k, travel_time, time, then one standard deviation each; rows value, std_dev, note.")
 UDFU(wall_rate_first_order, WALL_RATE_FIRST_ORDER, 3, 1, "kw,kf,radius", "First-order wall rate with uncertainty: kw, kf, radius, then one standard deviation each; rows value, std_dev, note.")
 UDFU(tank_cmix_step, TANK_CMIX_STEP, 6, 1, "volume,conc,c_in,inflow,outflow,dt", "Complete-mix tank step with uncertainty: volume, conc, c_in, inflow, outflow, dt, then one standard deviation each; rows value, std_dev, note.")
+UDFU(pump_gain, PUMP_GAIN, 5, 2, "h0,r,c,speed,q", "Pump gain and slope with uncertainty: h0, r, c, speed, q, then one standard deviation each; rows value, std_dev, note.")
+UDFU(pump_flow_at_head, PUMP_FLOW_AT_HEAD, 5, 2, "h0,r,c,speed,head", "Pump flow and slope at a head with uncertainty: h0, r, c, speed, head, then one standard deviation each; rows value, std_dev, note.")
