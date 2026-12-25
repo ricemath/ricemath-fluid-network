@@ -97,7 +97,7 @@ fn every_propagate_function_has_both_measured_forms_in_the_header() {
         }
         count += 1;
     }
-    assert_eq!(count, 20);
+    assert_eq!(count, 22);
 }
 
 #[test]

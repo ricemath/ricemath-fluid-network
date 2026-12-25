@@ -904,6 +904,96 @@
                  RETURNING RM-U-STATUS
               END-CALL
            END-IF.
+       RM-PUMP-GAIN-U.
+           IF RM-PUMP-GAIN-UD-USE-CORR
+              = 1
+              CALL
+                 "rm_fluidnetwork_pump_gain_propagate"
+                 USING
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-VALUE(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-STD-DEV(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-CORR(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-OUT-VALUE(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-OUT-STD-DEV(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-OUT-NOTE(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-GRAD(1)
+                 BY REFERENCE RM-DETAIL
+                 RETURNING RM-U-STATUS
+              END-CALL
+           ELSE
+              CALL
+                 "rm_fluidnetwork_pump_gain_propagate"
+                 USING
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-VALUE(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-STD-DEV(1)
+                 BY REFERENCE
+                    OMITTED
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-OUT-VALUE(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-OUT-STD-DEV(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-OUT-NOTE(1)
+                 BY REFERENCE
+                    RM-PUMP-GAIN-UD-GRAD(1)
+                 BY REFERENCE RM-DETAIL
+                 RETURNING RM-U-STATUS
+              END-CALL
+           END-IF.
+       RM-PUMP-FLOW-AT-HEAD-U.
+           IF RM-PUMP-FLOW-AT-HEAD-UD-USE-CORR
+              = 1
+              CALL
+                 "rm_fluidnetwork_pump_flow_at_head_propagate"
+                 USING
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-VALUE(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-STD-DEV(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-CORR(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-OUT-VALUE(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-OUT-STD-DEV(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-OUT-NOTE(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-GRAD(1)
+                 BY REFERENCE RM-DETAIL
+                 RETURNING RM-U-STATUS
+              END-CALL
+           ELSE
+              CALL
+                 "rm_fluidnetwork_pump_flow_at_head_propagate"
+                 USING
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-VALUE(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-STD-DEV(1)
+                 BY REFERENCE
+                    OMITTED
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-OUT-VALUE(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-OUT-STD-DEV(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-OUT-NOTE(1)
+                 BY REFERENCE
+                    RM-PUMP-FLOW-AT-HEAD-UD-GRAD(1)
+                 BY REFERENCE RM-DETAIL
+                 RETURNING RM-U-STATUS
+              END-CALL
+           END-IF.
        RM-NOTE-TEXT-U.
       * Fills RM-U-TEXT, RM-U-NOTE-KIND and RM-U-NOTE-INPUT from
       * RM-U-NOTE. The input is the position of the named input (1 up),

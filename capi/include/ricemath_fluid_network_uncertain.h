@@ -83,6 +83,12 @@ int32_t rm_fluidnetwork_minor_loss_propagate_f32(const float *value, const float
 /* One-point pump curve with propagated uncertainty (three outputs). Inputs: 2; outputs: 3; out_grad has 3 row(s) of 2. */
 int32_t rm_fluidnetwork_pump_curve_one_point_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_pump_curve_one_point_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, RmFluidnetworkErrorDetail *detail);
+/* Pump gain and slope with propagated uncertainty (two outputs). Inputs: 5; outputs: 2; out_grad has 2 row(s) of 5. */
+int32_t rm_fluidnetwork_pump_gain_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, RmFluidnetworkErrorDetail *detail);
+int32_t rm_fluidnetwork_pump_gain_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, RmFluidnetworkErrorDetail *detail);
+/* Pump flow at a head and slope with propagated uncertainty (two outputs). Inputs: 5; outputs: 2; out_grad has 2 row(s) of 5. */
+int32_t rm_fluidnetwork_pump_flow_at_head_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, RmFluidnetworkErrorDetail *detail);
+int32_t rm_fluidnetwork_pump_flow_at_head_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, RmFluidnetworkErrorDetail *detail);
 /* Bulk decay with propagated uncertainty. Inputs: 3; outputs: 1; out_grad has 1 row(s) of 3. */
 int32_t rm_fluidnetwork_bulk_decay_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluidnetwork_bulk_decay_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, RmFluidnetworkErrorDetail *detail);
@@ -151,6 +157,12 @@ int32_t rm_fluid_network_minor_loss_f32_u(rm_measured_f32 q, rm_measured_f32 dia
 /* One-point pump curve with measured inputs. Inputs: 2; outputs: 3. */
 int32_t rm_fluid_network_pump_curve_one_point_u(rm_measured flow, rm_measured head, rm_fluid_network_result3 *out, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluid_network_pump_curve_one_point_f32_u(rm_measured_f32 flow, rm_measured_f32 head, rm_fluid_network_result3_f32 *out, RmFluidnetworkErrorDetail *detail);
+/* Pump gain and slope with measured inputs. Inputs: 5; outputs: 2. */
+int32_t rm_fluid_network_pump_gain_u(rm_measured h0, rm_measured r, rm_measured c, rm_measured speed, rm_measured q, rm_fluid_network_result2 *out, RmFluidnetworkErrorDetail *detail);
+int32_t rm_fluid_network_pump_gain_f32_u(rm_measured_f32 h0, rm_measured_f32 r, rm_measured_f32 c, rm_measured_f32 speed, rm_measured_f32 q, rm_fluid_network_result2_f32 *out, RmFluidnetworkErrorDetail *detail);
+/* Pump flow at a head and slope with measured inputs. Inputs: 5; outputs: 2. */
+int32_t rm_fluid_network_pump_flow_at_head_u(rm_measured h0, rm_measured r, rm_measured c, rm_measured speed, rm_measured head, rm_fluid_network_result2 *out, RmFluidnetworkErrorDetail *detail);
+int32_t rm_fluid_network_pump_flow_at_head_f32_u(rm_measured_f32 h0, rm_measured_f32 r, rm_measured_f32 c, rm_measured_f32 speed, rm_measured_f32 head, rm_fluid_network_result2_f32 *out, RmFluidnetworkErrorDetail *detail);
 /* Bulk decay with measured inputs. Inputs: 3; outputs: 1. */
 int32_t rm_fluid_network_bulk_decay_u(rm_measured c0, rm_measured k, rm_measured time, rm_measured_out *out, RmFluidnetworkErrorDetail *detail);
 int32_t rm_fluid_network_bulk_decay_f32_u(rm_measured_f32 c0, rm_measured_f32 k, rm_measured_f32 time, rm_measured_out_f32 *out, RmFluidnetworkErrorDetail *detail);
