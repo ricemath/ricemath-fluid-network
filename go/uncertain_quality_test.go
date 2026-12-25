@@ -12,7 +12,8 @@ import (
 )
 
 func scalarCase(name string, x []float64, plain func(x []float64) (float64, error),
-	prop func(x, sd []float64, c [][]float64) (Propagated[float64], error)) formCase {
+	prop func(x, sd []float64, c [][]float64) (Propagated[float64], error),
+) formCase {
 	return formCase{
 		name, x,
 		func(x []float64) ([]float64, error) { v, e := plain(x); return []float64{v}, e },
@@ -35,7 +36,8 @@ func qualityFormCases() []formCase {
 		scalarCase("tank_cmix_step", []float64{100, 2, 0.5, 0.03, 0.01, 600},
 			func(x []float64) (float64, error) { return TankCmixStep(x[0], x[1], x[2], x[3], x[4], x[5]) }, TankCmixStepPropagate[float64]),
 		{
-			"pump_curve_one_point", []float64{0.05, 30},
+			"pump_curve_one_point",
+			[]float64{0.05, 30},
 			func(x []float64) ([]float64, error) { v, e := PumpCurveOnePoint(x[0], x[1]); return v[:], e },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				p, e := PumpCurveOnePointPropagate(x, sd, c)
@@ -43,14 +45,16 @@ func qualityFormCases() []formCase {
 			},
 		},
 		{
-			"darcy_weisbach_loss_cw_turbulent", []float64{0.1, 500, 0.3, 1e-4, 1e-6},
+			"darcy_weisbach_loss_cw_turbulent",
+			[]float64{0.1, 500, 0.3, 1e-4, 1e-6},
 			func(x []float64) ([]float64, error) { return plain2(DarcyWeisbachLossCw(x[0], x[1], x[2], x[3], x[4])) },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return slice2(DarcyWeisbachLossCwPropagate(x, sd, c))
 			},
 		},
 		{
-			"darcy_weisbach_loss_cw_laminar", []float64{0.0003, 500, 0.3, 1e-4, 1e-6},
+			"darcy_weisbach_loss_cw_laminar",
+			[]float64{0.0003, 500, 0.3, 1e-4, 1e-6},
 			func(x []float64) ([]float64, error) { return plain2(DarcyWeisbachLossCw(x[0], x[1], x[2], x[3], x[4])) },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return slice2(DarcyWeisbachLossCwPropagate(x, sd, c))

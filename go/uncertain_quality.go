@@ -22,7 +22,8 @@ var (
 // qualityOne prepares the inputs of one scalar function and gives its output
 // from the gradient (and the other sides) that grad computes.
 func qualityOne[T Float](plain T, names []string, lo []float64, x, sd []T, corr [][]T, full bool,
-	grad func(s []spec, r [][]float64) (sides [][]float64, step float64, seam string)) (Propagated[T], error) {
+	grad func(s []spec, r [][]float64) (sides [][]float64, step float64, seam string),
+) (Propagated[T], error) {
 	s, err := makeSpecs(names, x, sd, lo)
 	if err != nil {
 		return Propagated[T]{}, err
