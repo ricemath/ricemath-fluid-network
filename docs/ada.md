@@ -643,6 +643,12 @@ Not in this language: darcy_friction_factor, darcy_weisbach_loss, reynolds, gga_
 
 The functions in the line above are in the other languages. They are not in the Ada package yet.
 
+## Uncertain forms
+
+The generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload with a `Measured` (value and standard deviation) for each input, and an optional correlation matrix, for these functions: minor_loss, emitter_flow, pressure_demand, hazen_williams_resistance, hazen_williams_loss, hazen_williams_loss_rhw, manning_loss, bulk_decay, wall_rate_first_order, pipe_travel_time, pipe_step_outlet_lag, pump_curve_one_point, tank_cmix_step.
+
+These C functions with a `_u` or `_propagate` form have no Ada overload: reynolds, darcy_friction_factor, churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor, darcy_weisbach_loss, darcy_weisbach_loss_cw. Reason: the plain function is not in the Ada package (see the line above), and the value of an uncertain result must have the bits of the plain result. A task must port each plain function first.
+
 ## Example
 
 The program `ada/examples/example.adb` uses the code of `ada/examples/docs_example.adb`. The first part gives the head loss of a pipe. The second part shows an error. An AUnit test keeps the code and the output in this page equal to the files.
