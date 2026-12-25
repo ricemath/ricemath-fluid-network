@@ -24,11 +24,14 @@ static XLOPER12 pm_text(const char *s, XCHAR *buf) {
     for (size_t i = 0; i < n; ++i) { buf[i + 1] = (XCHAR)(unsigned char)s[i]; }
     return (XLOPER12){.val.str = buf, .xltype = xltypeStr};
 }
-static void pm_same(const XLOPER12 *v, const double *expected, size_t n) {
+static void pm_same_at(int line, const XLOPER12 *v, const double *expected, size_t n) {
+    int before = failures;
     if (n == 1 && v != NULL && v->xltype == xltypeNum) {
         uint64_t x = 0; uint64_t y = 0; memcpy(&x, &v->val.num, 8); memcpy(&y, expected, 8); PM_CHECK(x == y);
     } else { bits(v, expected, n); }
+    if (failures != before) { (void)fprintf(stderr, "plain_more value mismatch at line %d\n", line); }
 }
+#define pm_same(v, e, n) pm_same_at(__LINE__, v, e, n)
 #define pm_fails(x) PM_CHECK((x) != NULL && (x)->xltype == xltypeErr)
 static void pm_quality(HMODULE dll) {
     FnDDD step = PM_LOAD(FnDDD, dll, "xll_event_step"); FnQQ mix = PM_LOAD(FnQQ, dll, "xll_node_mix"); FnQQD fifo = PM_LOAD(FnQQD, dll, "xll_tank_fifo_outflow"); FnQQD lifo = PM_LOAD(FnQQD, dll, "xll_tank_lifo_outflow");
