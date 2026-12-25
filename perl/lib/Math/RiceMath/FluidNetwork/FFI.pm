@@ -2,7 +2,8 @@ package Math::RiceMath::FluidNetwork::FFI;
 #<<<
 use strict; use warnings; use File::Basename qw(dirname); use File::Spec (); use Encode qw(encode); use Carp qw(carp croak); use Scalar::Util qw(blessed looks_like_number); use Math::RiceMath::FluidNetwork::Error (); my ( $ffi, %layout );
 my %MEASURED = map { $_ => 1 } qw(emitter_flow pressure_demand reynolds darcy_friction_factor darcy_weisbach_loss colebrook_friction_factor churchill_friction_factor
-    haaland_friction_factor hazen_williams_resistance hazen_williams_loss hazen_williams_loss_rhw darcy_weisbach_loss_cw manning_loss minor_loss pump_curve_one_point);
+    haaland_friction_factor hazen_williams_resistance hazen_williams_loss hazen_williams_loss_rhw darcy_weisbach_loss_cw manning_loss minor_loss pump_curve_one_point
+    bulk_decay wall_rate_first_order pipe_travel_time pipe_step_outlet_lag tank_cmix_step);
 sub record_class {
     my ( $name, @fields ) = @_; my $class = __PACKAGE__ . '::' . $name;
     if (@fields) {
@@ -98,7 +99,7 @@ sub simple_args {
         } elsif ( ref $value eq 'ARRAY' ) {
             my $bytes = pack $pack, flat( @{$value} ); push @{$types}, 'opaque'; push @{$call}, buffer( $bytes, $keep );
             if ( $name =~ m{\A(?:pattern_factor|curve_tank)}msx ) { push @{$types}, 'size_t'; push @{$call}, scalar @{$value}; }
-        } else { push @{$types}, $name =~ m{\A(?:flow_unit_factor|inp_(?:length|diameter)_factor)\z}msx ? 'sint32' : $type; push @{$call}, $value; }
+        } else { push @{$types}, $name =~ m{\A(?:flow_unit_factor|inp_(?:length|diameter)_factor)\z}msx || $names[$index] eq 'has_event' ? 'sint32' : $type; push @{$call}, $value; }
     }
     return;
 }
@@ -221,6 +222,23 @@ sub section_call {
     }
     return \%result;
 }
+sub array_call {
+    my ( $name, $args, $single, @values ) = @_; my ( $api, $type, $pack ) = ( loader(), $single ? 'float' : 'double', $single ? 'f*' : 'd*' );
+    my ( @types, @call, @keep ); my @names = split /[ ]/msx, $args; my $length;
+    for my $index ( 0 .. $#values ) {
+        my $value = $values[$index];
+        if ( ref $value ne 'ARRAY' ) { push @types, $type; push @call, $value; next; }
+        bad_input( $names[$index], 'must have the same length as the first array' ) if defined $length && $length != @{$value};
+        $length = scalar @{$value}; push @types, 'opaque'; push @call, buffer( pack( $pack, @{$value} ), \@keep );
+        if ( $index < $#values && ref $values[ $index + 1 ] eq 'ARRAY' ) { next; }
+        push @types, 'size_t'; push @call, $length;
+    }
+    my $out = [0]; my $detail = record_class('Detail')->new;
+    push @types, "$type\[1]", 'record(' . record_class('Detail') . ')*'; push @call, $out, $detail;
+    my $status = $api->function( 'rm_fluidnetwork_' . $name . ( $single ? '_f32' : q{} ), \@types, 'sint32' )->call(@call);
+    Math::RiceMath::FluidNetwork::Error->throw( $status, $detail ) if $status;
+    return $out->[0];
+}
 sub bad_input {
     my ( $field, $reason ) = @_; my $class = 'Math::RiceMath::FluidNetwork::Error::InvalidInput';
     croak bless { status => 1, kind => 1, kind_name => 'invalid_input', field => $field, reason => $reason, position => undef, message => "invalid_input: $field: $reason" }, $class;
@@ -265,8 +283,9 @@ sub plain_invoke {
     return pcg_call( $name, $single, @values ) if $mode eq 'pcg';
     return controls_call( $name, $args, $single, @values ) if $mode eq 'controls';
     return section_call( $name, $single, @values ) if $mode eq 'section';
+    return array_call( $name, $args, $single, @values ) if $mode eq 'arrays';
     my $api = loader(); my $type = $single ? 'float' : 'double'; my $pack = $single ? 'f*' : 'd*'; my ( @types, @call, @keep, @updates, $out, $exception );
-    my %width = ( scalar => 1, size => 1, pair => 2, trio => 3 );
+    my %width = ( scalar => 1, size => 1, pair => 2, trio => 3, event => 2 );
     if ( $width{$mode} ) {
         my $output_type = $mode eq 'size' ? 'size_t' : $type;
         if ( $mode eq 'size' ) { @types = ('size_t') x @values; @call = @values; } else { simple_args( $name, $args, [ $type, $pack, \@types, \@call, \@keep ], @values ); }
@@ -285,7 +304,8 @@ sub plain_invoke {
     return result_value( $mode, $type, $out );
 }
 sub result_value {
-    my ( $mode, $type, $out ) = @_; return $mode eq 'pair' || $mode eq 'trio' ? $out : $out->[0] if ref $out eq 'ARRAY'; my %outputs = ( counts => 'Counts', read => 'Parsed', gga => "Stats$type" );
+    my ( $mode, $type, $out ) = @_; return $out->[1] ? $out->[0] : undef if $mode eq 'event';
+    return $mode eq 'pair' || $mode eq 'trio' ? $out : $out->[0] if ref $out eq 'ARRAY'; my %outputs = ( counts => 'Counts', read => 'Parsed', gga => "Stats$type" );
     return hash_record( $outputs{$mode}, $out ) if $out;
     return;
 }

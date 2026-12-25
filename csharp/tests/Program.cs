@@ -11,7 +11,7 @@ internal static partial class Program
     // Functions of the header that the binding does not wrap yet; the README names each one.
     private static readonly string[] Pending =
     [
-        "check_slices", "gga_solve", "inp_read", "eps_run", "inp_pump_read", "inp_valve_read",
+        "check_slices", "gga_solve", "inp_read", "eps_run",
         "inp_convert_si", "inp_write", "sparse_pcg_solve",
     ];
 
@@ -32,6 +32,7 @@ internal static partial class Program
         Run("threads", Threads);
         Run("slices", Slices);
         Run("uncertain", UncertainTests);
+        Run("inp", InpRecords);
         Console.WriteLine(failures == 0 ? "C# TESTS OK" : $"C# TESTS FAILED: {failures}");
         return failures == 0 ? 0 : 1;
     }
