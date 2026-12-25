@@ -55,9 +55,29 @@ C names below omit `rm_fluidnetwork_`.
 | `FLUIDNETWORK.CURVE_TANK_FILL_TIME` | level-volume pairs, level (m), net inflow (m^3/s) | `curve_tank_fill_time` |
 | `FLUIDNETWORK.CURVE_TANK_STEP` | level-volume pairs, level (m), net inflow (m^3/s), dt (s) | `curve_tank_step` |
 | `FLUIDNETWORK.EPS_RUN` | packed model, options [tolerance,max_iterations], work buffers, result buffers (layouts below) | `eps_run` |
+| `FLUIDNETWORK.EVENT_STEP` | step (s), event time (s), has_event (0 or 1) | `event_step` |
+| `FLUIDNETWORK.NODE_MIX` | flows range, concentrations range (same length) | `node_mix` |
+| `FLUIDNETWORK.TANK_FIFO_OUTFLOW` | volumes range, concentrations range, outflow volume | `tank_fifo_outflow` |
+| `FLUIDNETWORK.TANK_LIFO_OUTFLOW` | volumes range, concentrations range, outflow volume | `tank_lifo_outflow` |
+| `FLUIDNETWORK.INP_LENGTH_FACTOR` | flow unit code 0 to 9 | `inp_length_factor` |
+| `FLUIDNETWORK.INP_DIAMETER_FACTOR` | flow unit code 0 to 9 | `inp_diameter_factor` |
+| `FLUIDNETWORK.INP_TIMES_READ` | INP text or byte range | `inp_times_read` |
+| `FLUIDNETWORK.INP_PATTERN_READ` | INP text or byte range, pattern ID text | `inp_pattern_read` |
+| `FLUIDNETWORK.INP_PUMP_READ` | INP text or byte range, pump index | `inp_pump_read` |
+| `FLUIDNETWORK.INP_VALVE_READ` | INP text or byte range, valve index | `inp_valve_read` |
+| `FLUIDNETWORK.INP_CONVERT_SI` | table range (layout below), flow unit code 0 to 9 | `inp_convert_si` |
+| `FLUIDNETWORK.INP_WRITE` | ID text or byte range, table range with IDs (layout below) | `inp_write` |
+| `FLUIDNETWORK.CONTROLS_APPLY_TIME` | elevations, fixed heads, simple controls, rules, link states, previous time, has_previous (0 or 1), time (s) | `controls_apply_time` |
+| `FLUIDNETWORK.CONTROLS_APPLY_PRESSURE` | elevations, fixed heads, simple controls, rules, heads (m), link states | `controls_apply_pressure` |
+| `FLUIDNETWORK.CONTROLS_APPLY_RULES` | elevations, fixed heads, simple controls, rules, heads (m), link states, time (s) | `controls_apply_rules` |
+| `FLUIDNETWORK.TANK_EVENT_TIME_LIN` | tank, level (m), target level (m), net inflow (m^3/s) | `tank_event_time_lin` |
+| `FLUIDNETWORK.CURVE_TANK_EVENT_TIME_LIN` | level-volume pairs, level (m), target level (m), net inflow (m^3/s) | `curve_tank_event_time_lin` |
+| `FLUIDNETWORK.INP_CURVE_READ` | INP text or byte range, curve ID text | `inp_curve_read` |
 
 Counts/indices are dimensionless integers: `WORK_LEN` accepts counts/results through 9007199254740991;
 packed counts through 1048576, subject to allocation/solver limits. `gga_solve` needs a C callback and is not registered.
+
+The added functions give the answer of the C function of the same name. `INP_TIMES_READ` returns duration, hydraulic step and pattern step (s); `INP_PATTERN_READ` returns the multipliers; `INP_PUMP_READ` and `INP_VALVE_READ` return the found flag (0 or 1), then each text field as a byte offset and a length in the INP text, then the numbers of the record. A table range has the four counts (junctions, reservoirs, tanks, pipes), then the rows of each table in the order of the `INP_READ` result: for `INP_WRITE` each table first has an ID offset and ID length for each row (offsets are in the ID text), and the range ends with the units code and the headloss code. `INP_CONVERT_SI` uses the same layout without the IDs and returns the same layout in SI. Controls use the flat encoding of [x30](expansion/x30-pumps-and-valves-in-the-solv.md); each function returns the changed flag, then the link states. Not in the XLL: `gga_solve` (it needs a C callback), `sparse_pcg_solve` (it needs index arrays and work buffers that a worksheet range cannot hold), and `error_kind`, `error_kind_name` and `version` (library information, not a calculation). The `_U` twins serve `bulk_decay`, `pipe_travel_time`, `pipe_step_outlet_lag`, `wall_rate_first_order` and `tank_cmix_step`.
 
 Losses return [head (m), derivative (s/m^2)]; demands return [flow (m^3/s), derivative (m^2/s)].
 Pump curves return [h0 (m), r (m/(m^3/s)^c), c]; gain returns [head (m), derivative (s/m^2)],
