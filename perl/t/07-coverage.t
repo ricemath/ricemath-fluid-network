@@ -17,7 +17,7 @@ my %exception = (
         'needs a model with nested tables and tank curves; Perl has no curve table writer',
     eps_run_curve_trap =>
         'needs a model with nested tables and tank curves; Perl has no curve table writer',
-    inp_write      =>
+    inp_write =>
         'writes from C table records into a caller buffer; Perl has no table record writer',
 );
 
