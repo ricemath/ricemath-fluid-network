@@ -1,5 +1,5 @@
 //! Extended-period runs with tank volume curves through the C exports: the one-step reference
-//! data of tests/data/eps_curve.tsv, read in place, at the tolerance of tests/eps_curve.rs.
+//! data of `tests/data/eps_curve.tsv`, read in place, at the tolerance of `tests/eps_curve.rs`.
 use ricemath_fluid_network_capi as capi;
 
 type Run = unsafe extern "C" fn(
@@ -21,7 +21,7 @@ fn slice<T>(v: &mut [T]) -> capi::RmSlice<T> {
     }
 }
 
-/// One step of the tests/eps_curve.rs network; returns the code and the new level.
+/// One step of the `tests/eps_curve.rs` network; returns the code and the new level.
 fn one_step(run: Run, level: f64, dt: f64, counts: &mut [usize], curve: &mut [f64]) -> (i32, f64) {
     let mut junctions = [capi::RmJunction {
         elevation: 0.0,

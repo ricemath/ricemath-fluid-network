@@ -648,11 +648,15 @@ export!("Extended-period run with tank volume curves and explicit Euler level st
     let values = borrow!(vp, vl);
     let total = counts.iter().try_fold(0_usize, |a, c| a.checked_add(*c)).filter(|n| n.checked_mul(2) == Some(values.len())).ok_or(input_error("curves", "counts must add up to half the values"))?;
     let pairs = arena.take(total, [Float::ZERO; 2])?;
-    for (pair, v) in pairs.iter_mut().zip(values.chunks_exact(2)) { *pair = [v[0], v[1]]; }
-    let empty: &[[_; 2]] = &pairs[..0];
+    for (pair, v) in pairs.iter_mut().zip(values.chunks_exact(2)) { if let [x, y] = v { *pair = [*x, *y]; } }
+    let empty: &[[_; 2]] = &[];
     let table = arena.take(counts.len(), empty)?;
-    let mut from = 0;
-    for (slot, count) in table.iter_mut().zip(counts) { *slot = &pairs[from..from + *count]; from += *count; }
+    let mut rest: &[[_; 2]] = pairs;
+    for (slot, count) in table.iter_mut().zip(counts) {
+        let (head, tail) = rest.split_at_checked(*count).ok_or(input_error("curves", "counts must add up to half the values"))?;
+        *slot = head;
+        rest = tail;
+    }
     let work = borrow!(mut buffers.work.data, buffers.work.len);
     fluid::eps_curve::eps_run_curve_euler(&core, table, &fluid::Options { tolerance: options.tolerance, max_iterations: options.max_iterations }, fluid::EpsBuffers { work, junctions: j, fixed: f }, fluid::EpsResults { heads: hs, flows: qs, levels: ls })?;
     borrow!(mut results.heads.data, results.heads.len).copy_from_slice(hs);
@@ -672,11 +676,15 @@ export!("Extended-period run with tank volume curves and trapezoidal level steps
     let values = borrow!(vp, vl);
     let total = counts.iter().try_fold(0_usize, |a, c| a.checked_add(*c)).filter(|n| n.checked_mul(2) == Some(values.len())).ok_or(input_error("curves", "counts must add up to half the values"))?;
     let pairs = arena.take(total, [Float::ZERO; 2])?;
-    for (pair, v) in pairs.iter_mut().zip(values.chunks_exact(2)) { *pair = [v[0], v[1]]; }
-    let empty: &[[_; 2]] = &pairs[..0];
+    for (pair, v) in pairs.iter_mut().zip(values.chunks_exact(2)) { if let [x, y] = v { *pair = [*x, *y]; } }
+    let empty: &[[_; 2]] = &[];
     let table = arena.take(counts.len(), empty)?;
-    let mut from = 0;
-    for (slot, count) in table.iter_mut().zip(counts) { *slot = &pairs[from..from + *count]; from += *count; }
+    let mut rest: &[[_; 2]] = pairs;
+    for (slot, count) in table.iter_mut().zip(counts) {
+        let (head, tail) = rest.split_at_checked(*count).ok_or(input_error("curves", "counts must add up to half the values"))?;
+        *slot = head;
+        rest = tail;
+    }
     let work = borrow!(mut buffers.work.data, buffers.work.len);
     fluid::eps_curve::eps_run_curve_trap(&core, table, &fluid::Options { tolerance: options.tolerance, max_iterations: options.max_iterations }, fluid::EpsBuffers { work, junctions: j, fixed: f }, fluid::EpsResults { heads: hs, flows: qs, levels: ls })?;
     borrow!(mut results.heads.data, results.heads.len).copy_from_slice(hs);
