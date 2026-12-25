@@ -3,7 +3,9 @@ with AUnit.Assertions;
 with Fixture_Support;
 with Ricemath_Fluid_Network.Demand;
 with Ricemath_Fluid_Network.Headloss;
+with Ricemath_Fluid_Network.Manning;
 with Ricemath_Fluid_Network.Minor;
+with Ricemath_Fluid_Network.Quality;
 with Ricemath_Fluid_Network.Uncertain;
 
 package body Uncertain_Checks
@@ -18,6 +20,8 @@ is
    package Plain is new Support.Model.Minor;
    package Dem is new Support.Model.Demand;
    package Hw is new Support.Model.Headloss;
+   package Man is new Support.Model.Manning;
+   package Qual is new Support.Model.Quality;
    package Unc is new Support.Model.Uncertain;
    use Unc;
    Tol : constant Real :=
@@ -25,6 +29,8 @@ is
 
    function Close (A, B : Real) return Boolean
    is (abs (A - B) <= 1000.0 * Tol * Real'Max (abs B, 1.0E-30));
+
+   type Measured_4 is array (1 .. 4) of Measured;
 
    function Num (Text : String) return Real
    is (Real (Support.Number (Text, 1).Value));
@@ -93,6 +99,33 @@ is
                         end loop;
                         Rows := Rows + 1;
                      end;
+                  elsif C.Element (1) = "hazen_williams_loss"
+                    or else C.Element (1) = "manning_loss"
+                  then
+                     declare
+                        A : constant Measured_4 :=
+                          [Exact (Num (X.Element (1))),
+                           Exact (Num (X.Element (2))),
+                           Exact (Num (X.Element (3))),
+                           Exact (Num (X.Element (4)))];
+                        R : constant Output_Result :=
+                          (if C.Element (1) = "manning_loss"
+                           then Manning_Loss (A (1), A (2), A (3), A (4))
+                           else Hazen_Williams_Loss
+                                  (A (1), A (2), A (3), A (4)));
+                        G : constant Real_Array :=
+                          (if R.Kind = Success
+                           then Gradient (R.Value (K))
+                           else [0.0]);
+                     begin
+                        Okay := R.Kind = Success and then G'Length = 4;
+                        for I in 1 .. 4 loop
+                           Okay :=
+                             Okay
+                             and then Close (G (I - 1), Num (D.Element (I)));
+                        end loop;
+                        Rows := Rows + 1;
+                     end;
                   else
                      Okay := True;
                   end if;
@@ -102,7 +135,7 @@ is
          end;
       end loop;
       Close (File);
-      Assert (Rows >= 12, "reference rows read");
+      Assert (Rows >= 60, "reference rows read");
    end Reference;
 
    procedure Part1;
@@ -174,6 +207,108 @@ is
          "emitter bad std_dev");
    end Part1;
 
+   --  Given the second-half forms, when they run, then bits, correlation,
+   --  seam and near-limit rules hold.
+   procedure Part2;
+   procedure Part2 is
+      Q  : constant Measured := (0.05, 0.001);
+      Cr : constant Matrix :=
+        [[1.0, 0.0, 0.0, 0.0],
+         [0.0, 1.0, 0.0, 0.0],
+         [0.0, 0.0, 1.0, 0.8],
+         [0.0, 0.0, 0.8, 1.0]];
+      P_H : constant Pair_Result :=
+        Hw.Hazen_Williams_Loss (0.05, 100.0, 0.3, 120.0);
+      U_H : constant Output_Result :=
+        Hazen_Williams_Loss (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
+      C_H : constant Output_Result :=
+        Hazen_Williams_Loss
+          (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0), Cr);
+      S_H : constant Output_Result :=
+        Hazen_Williams_Loss
+          ((0.001, 0.01), (100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
+      L_H : constant Output_Result :=
+        Hazen_Williams_Loss (Q, (100.0, 1.0), (0.3, 0.2), (120.0, 2.0));
+      P_M : constant Pair_Result := Man.Manning_Loss (0.05, 100.0, 0.3, 0.013);
+      U_M : constant Output_Result :=
+        Manning_Loss (Q, (100.0, 1.0), (0.3, 0.003), (0.013, 0.001));
+      P_B : constant Scalar_Result := Qual.Bulk_Decay (2.0, 0.1, 5.0);
+      U_B : constant Single_Result :=
+        Bulk_Decay ((2.0, 0.1), (0.1, 0.01), (5.0, 0.5));
+      N_B : constant Single_Result :=
+        Bulk_Decay ((2.0, 0.1), (0.1, 0.01), (5.0, 4.0));
+      P_W : constant Scalar_Result := Qual.Wall_Rate_First_Order (0.3, 0.2, 0.1);
+      U_W : constant Single_Result :=
+        Wall_Rate_First_Order ((0.3, 0.01), (0.2, 0.01), (0.1, 0.001));
+      P_T : constant Scalar_Result := Qual.Pipe_Travel_Time (100.0, 0.3, 0.05);
+      U_T : constant Single_Result :=
+        Pipe_Travel_Time ((100.0, 1.0), (0.3, 0.003), (0.05, 0.001));
+      C_T : constant Single_Result :=
+        Pipe_Travel_Time
+          ((100.0, 1.0),
+           (0.3, 0.003),
+           (0.05, 0.001),
+           [[1.0, 0.0, 0.0], [0.0, 1.0, 0.7], [0.0, 0.7, 1.0]]);
+      Bad : constant Single_Result :=
+        Bulk_Decay (Exact (2.0), Exact (0.1), (5.0, -1.0));
+   begin
+      Assert
+        (U_H.Kind = Success
+         and then Value (U_H.Value (0)) = P_H.Value (0)
+         and then Value (U_H.Value (1)) = P_H.Value (1),
+         "hw loss bits");
+      Assert
+        (U_M.Kind = Success
+         and then Value (U_M.Value (0)) = P_M.Value (0)
+         and then Value (U_M.Value (1)) = P_M.Value (1),
+         "manning bits");
+      Assert
+        (U_B.Kind = Success and then Value (U_B.Value (0)) = P_B.Value,
+         "bulk decay bits");
+      Assert
+        (U_W.Kind = Success and then Value (U_W.Value (0)) = P_W.Value,
+         "wall rate bits");
+      Assert
+        (U_T.Kind = Success and then Value (U_T.Value (0)) = P_T.Value,
+         "travel time bits");
+      --  Given correlated inputs, then the variance has the full matrix.
+      Assert
+        (C_H.Kind = Success
+         and then Close
+                    (Std_Dev (C_H.Value (0)),
+                     Sqrt
+                       (Variance
+                          (Gradient (C_H.Value (0)),
+                           [0.001, 1.0, 0.003, 2.0],
+                           Cr)))
+         and then Std_Dev (C_H.Value (0)) /= Std_Dev (U_H.Value (0)),
+         "hw loss correlation");
+      Assert
+        (C_T.Kind = Success
+         and then Std_Dev (C_T.Value (0)) /= Std_Dev (U_T.Value (0)),
+         "travel time correlation");
+      --  Given q near 0, then the slope is unavailable and h is near_limit.
+      Assert
+        (S_H.Kind = Success
+         and then Note (S_H.Value (0)) = Near_Limit
+         and then Note (S_H.Value (1)) = Unavailable,
+         "hw loss seam");
+      --  Given a diameter near its limit, then near_limit names input 3.
+      Assert
+        (L_H.Kind = Success
+         and then Note (L_H.Value (0)) = Near_Limit
+         and then Input_Position (L_H.Value (0)) = 3,
+         "hw loss near limit");
+      Assert
+        (N_B.Kind = Success
+         and then Note (N_B.Value (0)) = Near_Limit
+         and then Input_Position (N_B.Value (0)) = 3,
+         "bulk decay near limit");
+      Assert
+        (Bad.Kind = Invalid_Input and then Bad.Error.Name.all = "std_dev",
+         "bulk decay bad std_dev");
+   end Part2;
+
    procedure Run is
       Ref       : constant Pair_Result := Plain.Minor_Loss (0.05, 0.2, 2.0);
       Exact_Out : constant Output_Result :=
@@ -240,6 +375,7 @@ is
         (Image (Unavailable_Output (1)) = "unavailable: input 1",
          "unavailable image");
       Part1;
+      Part2;
       Reference;
    end Run;
 end Uncertain_Checks;
