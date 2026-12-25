@@ -11,7 +11,8 @@ typedef XLOPER12 *(WINAPI *FnQ)(XLOPER12 *);
 typedef XLOPER12 *(WINAPI *FnCT)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double);
 typedef XLOPER12 *(WINAPI *FnCP)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *FnCR)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
-#define PM_CHECK(x) do { int pm_ok = (x) ? 1 : 0; if (!pm_ok) { (void)fprintf(stderr, "plain_more line %d\n", __LINE__); } check(pm_ok); } while (0)
+static void pm_check_at(int line, int ok) { if (!ok) { (void)fprintf(stderr, "plain_more line %d\n", line); } check(ok); }
+#define PM_CHECK(x) pm_check_at(__LINE__, (x) ? 1 : 0)
 #define PM_LOAD(type, dll, name) pm_load_##type(dll, name)
 #define PM_LOADER(type) static type pm_load_##type(HMODULE dll, const char *name) { type f = NULL; load(dll, name, (void *)&f, sizeof f); return f; }
 PM_LOADER(FnDDD) PM_LOADER(FnD) PM_LOADER(FnQQ) PM_LOADER(FnQQD) PM_LOADER(FnQD) PM_LOADER(FnQ) PM_LOADER(FnCT) PM_LOADER(FnCP) PM_LOADER(FnCR)
@@ -32,7 +33,8 @@ static void pm_same_at(int line, const XLOPER12 *v, const double *expected, size
     if (failures != before) { (void)fprintf(stderr, "plain_more value mismatch at line %d\n", line); }
 }
 #define pm_same(v, e, n) pm_same_at(__LINE__, v, e, n)
-#define pm_fails(x) PM_CHECK((x) != NULL && (x)->xltype == xltypeErr)
+static int pm_is_err(const XLOPER12 *x) { return x != NULL && x->xltype == xltypeErr; }
+#define pm_fails(x) PM_CHECK(pm_is_err(x))
 static void pm_quality(HMODULE dll) {
     FnDDD step = PM_LOAD(FnDDD, dll, "xll_event_step"); FnQQ mix = PM_LOAD(FnQQ, dll, "xll_node_mix"); FnQQD fifo = PM_LOAD(FnQQD, dll, "xll_tank_fifo_outflow"); FnQQD lifo = PM_LOAD(FnQQD, dll, "xll_tank_lifo_outflow");
     FnD length = PM_LOAD(FnD, dll, "xll_inp_length_factor"); FnD diameter = PM_LOAD(FnD, dll, "xll_inp_diameter_factor");
