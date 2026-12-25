@@ -554,6 +554,94 @@ Checks the simple controls and the rules of a set of links and changes their ope
 
 Single precision form of L</controls_apply_rules>. B<Call:> C<controls_apply_rules_f32(...)>. B<Inputs:> See L</controls_apply_rules>; floating inputs round to float32. B<Returns:> The same type. B<Errors:> See L</controls_apply_rules>. B<Example:> C<< my ($elevations, $fixed, $simple, $rules, $links, $next) = ([0], [50], [0, 1, 0, 0, 0, 0, 30, 1, 2, 5, 2, 0, 0, 10], [1, 3, 1, 1, 0, 0, 3, 0, 1, 0, 1, 1, 0], [1, 1, 1, 2], [0, 0, 0, 0]); my $changed = controls_apply_rules_f32($elevations, $fixed, $simple, $rules, [40], 10, $links, $next); >>
 
+=head2 bulk_decay
+
+Gives the concentration after a first-order decay in the bulk water, in mg/L. B<Call:> C<bulk_decay($c0, $k, $time)>. B<Inputs:> C<c0>: start concentration in mg/L. Finite and 0 or more. C<k>: decay rate in 1/s. Finite. C<time>: time in s. Finite and 0 or more. Each number input also takes C<{ value =E<gt> ..., std_dev =E<gt> ... }>; the result is then a hash with C<value>, C<std_dev> and C<gradient>. B<Returns:> The concentration in mg/L. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = bulk_decay(8, 0.2, 3); >>
+
+=head2 bulk_decay_f32
+
+Single precision form of L</bulk_decay>. B<Call:> C<bulk_decay_f32($c0, $k, $time)>. B<Inputs:> See L</bulk_decay>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</bulk_decay>. B<Example:> C<< my $r = bulk_decay_f32(8, 0.2, 3); >>
+
+=head2 wall_rate_first_order
+
+Gives the first-order wall reaction rate with mass transfer, in 1/s. B<Call:> C<wall_rate_first_order($kw, $kf, $radius)>. B<Inputs:> C<kw>: wall rate constant in m/s. C<kf>: mass transfer constant in m/s. Both finite and more than 0 together. C<radius>: pipe radius in m. Finite and more than 0. Each number input also takes C<{ value =E<gt> ..., std_dev =E<gt> ... }>; the result is then a hash with C<value>, C<std_dev> and C<gradient>. B<Returns:> The rate in 1/s. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = wall_rate_first_order(2e-6, 2e-6, 0.05); >>
+
+=head2 wall_rate_first_order_f32
+
+Single precision form of L</wall_rate_first_order>. B<Call:> C<wall_rate_first_order_f32($kw, $kf, $radius)>. B<Inputs:> See L</wall_rate_first_order>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</wall_rate_first_order>. B<Example:> C<< my $r = wall_rate_first_order_f32(2e-6, 2e-6, 0.05); >>
+
+=head2 node_mix
+
+Gives the flow-weighted concentration at a node. B<Call:> C<node_mix($flows, $concs)>. B<Inputs:> C<flows>: array ref of inflows in m^3/s. C<concs>: array ref of concentrations in mg/L. Both have the same length. The flows must not all be 0. B<Returns:> The mixed concentration in mg/L. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = node_mix([ 1, 3 ], [ 10, 20 ]); >>
+
+=head2 node_mix_f32
+
+Single precision form of L</node_mix>. B<Call:> C<node_mix_f32($flows, $concs)>. B<Inputs:> See L</node_mix>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</node_mix>. B<Example:> C<< my $r = node_mix_f32([ 1, 3 ], [ 10, 20 ]); >>
+
+=head2 pipe_travel_time
+
+Gives the time that water needs to pass along a pipe, in s. B<Call:> C<pipe_travel_time($length, $diameter, $flow)>. B<Inputs:> C<length>: pipe length in m. C<diameter>: pipe diameter in m. C<flow>: flow in m^3/s. All finite and more than 0. Each number input also takes C<{ value =E<gt> ..., std_dev =E<gt> ... }>; the result is then a hash with C<value>, C<std_dev> and C<gradient>. B<Returns:> The travel time in s. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = pipe_travel_time(200, 0.5, 0.05); >>
+
+=head2 pipe_travel_time_f32
+
+Single precision form of L</pipe_travel_time>. B<Call:> C<pipe_travel_time_f32($length, $diameter, $flow)>. B<Inputs:> See L</pipe_travel_time>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pipe_travel_time>. B<Example:> C<< my $r = pipe_travel_time_f32(200, 0.5, 0.05); >>
+
+=head2 pipe_step_outlet_lag
+
+Gives the concentration at a pipe outlet after a step change at the inlet, with the LAG method. B<Call:> C<pipe_step_outlet_lag($c_old, $c_new, $k, $travel_time, $time)>. B<Inputs:> C<c_old>, C<c_new>: concentrations in mg/L, 0 or more. C<k>: decay rate in 1/s. C<travel_time>: travel time in s, more than 0. C<time>: time in s, 0 or more. Each number input also takes C<{ value =E<gt> ..., std_dev =E<gt> ... }>; the result is then a hash with C<value>, C<std_dev> and C<gradient>. B<Returns:> The outlet concentration in mg/L. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = pipe_step_outlet_lag(0, 4, 0.001, 100, 200); >>
+
+=head2 pipe_step_outlet_lag_f32
+
+Single precision form of L</pipe_step_outlet_lag>. B<Call:> C<pipe_step_outlet_lag_f32($c_old, $c_new, $k, $travel_time, $time)>. B<Inputs:> See L</pipe_step_outlet_lag>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</pipe_step_outlet_lag>. B<Example:> C<< my $r = pipe_step_outlet_lag_f32(0, 4, 0.001, 100, 200); >>
+
+=head2 tank_cmix_step
+
+Gives the concentration in a complete-mix tank after one step. B<Call:> C<tank_cmix_step($volume, $conc, $c_in, $inflow, $outflow, $dt)>. B<Inputs:> C<volume>: start volume in m^3, more than 0. C<conc>: tank concentration in mg/L. C<c_in>: inflow concentration in mg/L. C<inflow>, C<outflow>: flows in m^3/s, 0 or more. C<dt>: step in s, more than 0. Each number input also takes C<{ value =E<gt> ..., std_dev =E<gt> ... }>; the result is then a hash with C<value>, C<std_dev> and C<gradient>. B<Returns:> The new concentration in mg/L. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = tank_cmix_step(50, 2, 10, 0.5, 0.5, 100); >>
+
+=head2 tank_cmix_step_f32
+
+Single precision form of L</tank_cmix_step>. B<Call:> C<tank_cmix_step_f32($volume, $conc, $c_in, $inflow, $outflow, $dt)>. B<Inputs:> See L</tank_cmix_step>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_cmix_step>. B<Example:> C<< my $r = tank_cmix_step_f32(50, 2, 10, 0.5, 0.5, 100); >>
+
+=head2 tank_fifo_outflow
+
+Gives the concentration of the water that leaves a FIFO tank. B<Call:> C<tank_fifo_outflow($volumes, $concs, $out_volume)>. B<Inputs:> C<volumes>: array ref of segment volumes in m^3, oldest first. C<concs>: array ref of concentrations in mg/L, same length. C<out_volume>: volume that leaves, in m^3. B<Returns:> The outflow concentration in mg/L. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = tank_fifo_outflow([ 10, 10 ], [ 1, 3 ], 15); >>
+
+=head2 tank_fifo_outflow_f32
+
+Single precision form of L</tank_fifo_outflow>. B<Call:> C<tank_fifo_outflow_f32($volumes, $concs, $out_volume)>. B<Inputs:> See L</tank_fifo_outflow>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_fifo_outflow>. B<Example:> C<< my $r = tank_fifo_outflow_f32([ 10, 10 ], [ 1, 3 ], 15); >>
+
+=head2 tank_lifo_outflow
+
+Gives the concentration of the water that leaves a LIFO tank. B<Call:> C<tank_lifo_outflow($volumes, $concs, $out_volume)>. B<Inputs:> C<volumes>: array ref of segment volumes in m^3, oldest first. C<concs>: array ref of concentrations in mg/L, same length. C<out_volume>: volume that leaves, in m^3. B<Returns:> The outflow concentration in mg/L. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = tank_lifo_outflow([ 10, 10 ], [ 1, 3 ], 15); >>
+
+=head2 tank_lifo_outflow_f32
+
+Single precision form of L</tank_lifo_outflow>. B<Call:> C<tank_lifo_outflow_f32($volumes, $concs, $out_volume)>. B<Inputs:> See L</tank_lifo_outflow>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_lifo_outflow>. B<Example:> C<< my $r = tank_lifo_outflow_f32([ 10, 10 ], [ 1, 3 ], 15); >>
+
+=head2 tank_event_time_lin
+
+Gives the time in a step at which a round tank reaches a level. B<Call:> C<tank_event_time_lin($tank, $level, $target, $inflow)>. B<Inputs:> C<tank>: the tank data, as for C<tank_area>. C<level>: present level in m. C<target>: level to reach in m. C<inflow>: net flow in m^3/s. B<Returns:> The time in s, or undef when the tank does not reach the level. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = tank_event_time_lin($tank, 2, 4, 0.01); >>
+
+=head2 tank_event_time_lin_f32
+
+Single precision form of L</tank_event_time_lin>. B<Call:> C<tank_event_time_lin_f32($tank, $level, $target, $inflow)>. B<Inputs:> See L</tank_event_time_lin>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_event_time_lin>. B<Example:> C<< my $r = tank_event_time_lin_f32($tank, 2, 4, 0.01); >>
+
+=head2 curve_tank_event_time_lin
+
+Gives the time in a step at which a tank with a level-volume curve reaches a level. B<Call:> C<curve_tank_event_time_lin($curve, $level, $target, $inflow)>. B<Inputs:> C<curve>: array ref of [level, volume] pairs. C<level>: present level in m. C<target>: level to reach in m. C<inflow>: net flow in m^3/s. B<Returns:> The time in s, or undef when the tank does not reach the level. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = curve_tank_event_time_lin([ [ 0, 0 ], [ 1, 2 ], [ 2, 8 ], [ 4, 32 ] ], 1, 2, 3); >>
+
+=head2 curve_tank_event_time_lin_f32
+
+Single precision form of L</curve_tank_event_time_lin>. B<Call:> C<curve_tank_event_time_lin_f32($curve, $level, $target, $inflow)>. B<Inputs:> See L</curve_tank_event_time_lin>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</curve_tank_event_time_lin>. B<Example:> C<< my $r = curve_tank_event_time_lin_f32([ [ 0, 0 ], [ 1, 2 ], [ 2, 8 ], [ 4, 32 ] ], 1, 2, 3); >>
+
+=head2 event_step
+
+Gives a step that ends at an event. B<Call:> C<event_step($dt, $event, $has_event)>. B<Inputs:> C<dt>: step in s, more than 0. C<event>: time to the event in s. C<has_event>: 1 when the event exists, else 0. Then C<event> is ignored. B<Returns:> The shortened step in s. B<Errors:> InvalidInput, NoValue. InvalidInput reports inputs outside the domains above. NoValue reports a nonfinite result. B<Example:> C<< my $r = event_step(10, 4, 1); >>
+
+=head2 event_step_f32
+
+Single precision form of L</event_step>. B<Call:> C<event_step_f32($dt, $event, $has_event)>. B<Inputs:> See L</event_step>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</event_step>. B<Example:> C<< my $r = event_step_f32(10, 4, 1); >>
+
 =head1 ERRORS
 
 Native failure throws a subclass of L<Math::RiceMath::FluidNetwork::Error>. The full class prefix is C<Math::RiceMath::FluidNetwork::Error::>.
