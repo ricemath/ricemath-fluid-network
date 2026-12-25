@@ -84,6 +84,10 @@ fn base<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
 /// # See also
 ///
 /// - [`hazen_williams_loss`]: loss and slope at a flow.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/headloss.md#hazen_williams_resistance`
+/// - Gap: textbook formula; no source was read.
 pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Result<T, Error> {
     let b = base(length, diameter, c)?;
     let [r] = values([length / b.powf(T::from_f64(HW_EXPONENT))])?;
@@ -140,6 +144,10 @@ pub fn hazen_williams_resistance<T: Float>(length: T, diameter: T, c: T) -> Resu
 /// - [`darcy_weisbach_loss`](crate::darcy_weisbach_loss): viscosity-based law.
 /// - [`manning_loss`](crate::manning_loss): Manning n law.
 /// - [`pipe_loss`](crate::pipe_loss): any law plus minor loss.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/headloss.md#hazen_williams_loss`
+/// - Gap: textbook formula; no source was read.
 pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     let b = base(length, diameter, c)?;

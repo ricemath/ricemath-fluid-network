@@ -300,6 +300,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// # See also
     ///
     /// - [`solve`](Self::solve): the related call.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/controls.md#controlsnew`
+    /// - Gap: no source was read and no derivation is written.
     pub fn new(
         junctions: &'a [Junction<T>],
         fixed: &'a [FixedHead<T>],
@@ -448,6 +452,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// # See also
     ///
     /// - [`apply_pressure`](Self::apply_pressure): the related call.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/controls.md#controlsapply_time`
+    /// - Gap: no source was read and no derivation is written.
     pub fn apply_time(
         &self,
         previous: Option<T>,
@@ -487,6 +495,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// # See also
     ///
     /// - [`apply_time`](Self::apply_time): the related call.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/controls.md#controlsapply_pressure`
+    /// - Gap: no source was read and no derivation is written.
     pub fn apply_pressure(&self, heads: &[T], links: &mut [LinkState<T>]) -> Result<bool, Error> {
         self.check_heads(heads)?;
         self.check_links("links", links.len())?;
@@ -566,6 +578,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// # See also
     ///
     /// - [`apply_time`](Self::apply_time): the related call.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/controls.md#controlsapply_rules`
+    /// - Gap: no source was read and no derivation is written.
     pub fn apply_rules(
         &self,
         heads: &[T],
@@ -634,6 +650,10 @@ impl<'a, T: Float> Controls<'a, T> {
     /// # See also
     ///
     /// - [`gga_solve`]: the solve without controls.
+    /// # References
+    /// - No outside source: defined or derived in the method section.
+    /// - Method: `docs/methods/controls.md#controlssolve`
+    /// - Gap: no source was read and no derivation is written.
     pub fn solve<F: FnMut(usize, T) -> Result<[T; 2], Error>>(
         &self,
         pipes: &mut [Pipe<T>],

@@ -76,6 +76,10 @@ fn check_curves<T: Float>(tanks: &[Tank<T>], curves: &[&[[T; 2]]]) -> Result<(),
 /// # See also
 ///
 /// [`eps_run_curve_trap`], [`eps_run`](crate::eps_run).
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/eps_curve.md#eps_run_curve_euler`
+/// - Gap: no source was read and no derivation is written.
 pub fn eps_run_curve_euler<T: Float>(
     model: &EpsModel<'_, T>,
     curves: &[&[[T; 2]]],
@@ -129,6 +133,10 @@ pub fn eps_run_curve_euler<T: Float>(
 /// # See also
 ///
 /// [`eps_run_curve_euler`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/eps_curve.md#eps_run_curve_trap`
+/// - Gap: no source was read and no derivation is written.
 pub fn eps_run_curve_trap<T: Float>(
     model: &EpsModel<'_, T>,
     curves: &[&[[T; 2]]],

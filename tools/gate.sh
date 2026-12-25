@@ -306,6 +306,9 @@ python3 -I tools/check_fixtures.py
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "bibliography register: sources and methods of public functions (standard-library check)"
+python3 -I tools/bibliography.py --check
+
 step "public functions have required rustdoc sections (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
 

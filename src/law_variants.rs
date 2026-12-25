@@ -33,6 +33,10 @@ use crate::model::area;
 /// equation](https://en.wikipedia.org/wiki/Hazen%E2%80%93Williams_equation).
 /// # See also
 /// - [`crate::hazen_williams_loss`]: exact exponents.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/law_variants.md#hazen_williams_loss_rhw`
+/// - Gap: textbook formula; no source was read.
 pub fn hazen_williams_loss_rhw<T: Float>(
     q: T,
     length: T,
@@ -78,6 +82,10 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 /// [Darcy-Weisbach equation](https://en.wikipedia.org/wiki/Darcy%E2%80%93Weisbach_equation).
 /// # See also
 /// - [`crate::darcy::colebrook_friction_factor`]: the friction factor.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/law_variants.md#darcy_weisbach_loss_cw`
+/// - Gap: textbook formula; no source was read.
 pub fn darcy_weisbach_loss_cw<T: Float>(
     q: T,
     length: T,
@@ -155,6 +163,8 @@ const RHW_EXPS: [f64; 4] = [1.852, 1.0, -4.87, -1.852];
 /// # See also
 ///
 /// - [`hazen_williams_loss_rhw`]: the plain call.
+/// # References
+/// - Same method as `hazen_williams_loss_rhw`.
 pub fn hazen_williams_loss_rhw_u<T: Float>(
     q: Measured<T>,
     length: Measured<T>,
@@ -206,6 +216,8 @@ pub fn hazen_williams_loss_rhw_u<T: Float>(
 /// # See also
 ///
 /// - [`hazen_williams_loss_rhw_u`]: one measured number for each input.
+/// # References
+/// - Same method as `hazen_williams_loss_rhw`.
 pub fn hazen_williams_loss_rhw_propagate<T: Float>(
     x: [T; 4],
     std_dev: [T; 4],
@@ -258,6 +270,8 @@ pub fn hazen_williams_loss_rhw_propagate<T: Float>(
 /// # See also
 ///
 /// - [`darcy_weisbach_loss_cw`]: the plain call.
+/// # References
+/// - Same method as `darcy_weisbach_loss_cw`.
 pub fn darcy_weisbach_loss_cw_u<T: Float>(
     q: Measured<T>,
     length: Measured<T>,
@@ -313,6 +327,8 @@ pub fn darcy_weisbach_loss_cw_u<T: Float>(
 /// # See also
 ///
 /// - [`darcy_weisbach_loss_cw_u`]: one measured number for each input.
+/// # References
+/// - Same method as `darcy_weisbach_loss_cw`.
 pub fn darcy_weisbach_loss_cw_propagate<T: Float>(
     x: [T; 5],
     std_dev: [T; 5],
