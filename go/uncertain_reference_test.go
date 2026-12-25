@@ -77,7 +77,7 @@ func TestUncertainReferenceReplay(t *testing.T) {
 			}
 			got, std = p[k].Gradient, p[k].StdDev
 		default:
-			// No Go uncertain form exists for this function (emitter_flow is not ported).
+			// emitter_flow is replayed by TestUncertainReferenceEmitterFlow.
 			skipped++
 			continue
 		}
