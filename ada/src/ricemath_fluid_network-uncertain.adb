@@ -941,29 +941,28 @@ is
       declare
          function Ex (A : Real) return Real
          is (Exp (-(K.Value * A)));
-         Left   : constant Real_Array (0 .. 4) :=
+         Left  : constant Real_Array (0 .. 4) :=
            [Ex (T.Value),
             Zero,
             -(T.Value * Co.Value * Ex (T.Value)),
             Zero,
             -(K.Value * Co.Value * Ex (T.Value))];
-         Right  : constant Real_Array (0 .. 4) :=
+         Right : constant Real_Array (0 .. 4) :=
            [Zero,
             Ex (Tt.Value),
             -(Tt.Value * Cn.Value * Ex (Tt.Value)),
             -(K.Value * Cn.Value * Ex (Tt.Value)),
             Zero];
-         Rho    : constant Real :=
-           (if Linked then Corr (3, 4)
-            else Zero);
-         Var_D  : constant Real :=
-           Sigma (3) * Sigma (3)
+         Rho   : constant Real := (if Linked then Corr (3, 4) else Zero);
+         Var_D : constant Real :=
+           Sigma (3)
+           * Sigma (3)
            + Sigma (4) * Sigma (4)
            - Two * Sigma (3) * Sigma (4) * Rho;
-         Sd_D   : constant Real := Sqrt (if Var_D > Zero then Var_D else Zero);
-         D      : constant Real := T.Value - Tt.Value;
-         Near   : constant Boolean := Sd_D > Zero and then abs D <= Two * Sd_D;
-         Early  : constant Boolean := T.Value < Tt.Value;
+         Sd_D  : constant Real := Sqrt (if Var_D > Zero then Var_D else Zero);
+         D     : constant Real := T.Value - Tt.Value;
+         Near  : constant Boolean := Sd_D > Zero and then abs D <= Two * Sd_D;
+         Early : constant Boolean := T.Value < Tt.Value;
       begin
          Combine
            (Base.Value,

@@ -315,49 +315,65 @@ is
    --  forms run, then bits, correlation, seam and near limit are as stated.
    procedure Part3;
    procedure Part3 is
-      Q     : constant Measured := (0.05, 0.001);
-      P_R   : constant Pair_Result :=
+      Q    : constant Measured := (0.05, 0.001);
+      P_R  : constant Pair_Result :=
         Lawv.Hazen_Williams_Loss_Rhw (0.05, 100.0, 0.3, 120.0);
-      U_R   : constant Output_Result :=
+      U_R  : constant Output_Result :=
         Hazen_Williams_Loss_Rhw (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
-      Cr    : constant Matrix (0 .. 3, 0 .. 3) :=
+      Cr   : constant Matrix (0 .. 3, 0 .. 3) :=
         [[1.0, 0.0, 0.0, 0.0],
          [0.0, 1.0, 0.5, 0.0],
          [0.0, 0.5, 1.0, 0.0],
          [0.0, 0.0, 0.0, 1.0]];
-      C_R   : constant Output_Result :=
+      C_R  : constant Output_Result :=
         Hazen_Williams_Loss_Rhw
           (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0), Cr);
-      S_R   : constant Output_Result :=
+      S_R  : constant Output_Result :=
         Hazen_Williams_Loss_Rhw
           ((0.001, 0.01), (100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
-      P_L   : constant Scalar_Result :=
+      P_L  : constant Scalar_Result :=
         Qual.Pipe_Step_Outlet_Lag (2.0, 1.0, 0.00001, 100.0, 50.0);
-      U_L   : constant Single_Result :=
+      U_L  : constant Single_Result :=
         Pipe_Step_Outlet_Lag
-          ((2.0, 0.1), (1.0, 0.1), (0.00001, 0.000001), (100.0, 1.0),
+          ((2.0, 0.1),
+           (1.0, 0.1),
+           (0.00001, 0.000001),
+           (100.0, 1.0),
            (50.0, 1.0));
-      Rho   : constant Matrix (0 .. 4, 0 .. 4) :=
+      Rho  : constant Matrix (0 .. 4, 0 .. 4) :=
         [[1.0, 0.0, 0.0, 0.0, 0.0],
          [0.0, 1.0, 0.0, 0.0, 0.0],
          [0.0, 0.0, 1.0, 0.0, 0.0],
          [0.0, 0.0, 0.0, 1.0, 0.9],
          [0.0, 0.0, 0.0, 0.9, 1.0]];
-      C_L   : constant Single_Result :=
+      C_L  : constant Single_Result :=
         Pipe_Step_Outlet_Lag
-          ((2.0, 0.1), (1.0, 0.1), (0.00001, 0.000001), (100.0, 1.0),
-           (50.0, 1.0), Rho);
-      Seam  : constant Single_Result :=
+          ((2.0, 0.1),
+           (1.0, 0.1),
+           (0.00001, 0.000001),
+           (100.0, 1.0),
+           (50.0, 1.0),
+           Rho);
+      Seam : constant Single_Result :=
         Pipe_Step_Outlet_Lag
-          ((2.0, 0.1), (1.0, 0.1), (0.00001, 0.000001), (100.0, 1.0),
+          ((2.0, 0.1),
+           (1.0, 0.1),
+           (0.00001, 0.000001),
+           (100.0, 1.0),
            (100.5, 1.0));
-      Lim   : constant Single_Result :=
+      Lim  : constant Single_Result :=
         Pipe_Step_Outlet_Lag
-          ((2.0, 0.1), (1.0, 0.1), (0.00001, 0.000001), (1.0, 1.0),
+          ((2.0, 0.1),
+           (1.0, 0.1),
+           (0.00001, 0.000001),
+           (1.0, 1.0),
            (50.0, 1.0));
-      Bad   : constant Single_Result :=
+      Bad  : constant Single_Result :=
         Pipe_Step_Outlet_Lag
-          (Exact (2.0), Exact (1.0), Exact (0.00001), Exact (100.0),
+          (Exact (2.0),
+           Exact (1.0),
+           Exact (0.00001),
+           Exact (100.0),
            (50.0, -1.0));
    begin
       Assert
