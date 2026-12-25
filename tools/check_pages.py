@@ -41,7 +41,7 @@ BANNED = _BAN.split("|")
 NOTES = "\n## Technical notes"
 _PG = (
     "README.md r/README.md python/README.md wasm/js/README.md go/README.md "
-    "fortran/README.md java/README.md csharp/README.md "
+    "fortran/README.md java/README.md csharp/README.md cobol/README.md "
     "docs/*.md docs/pages/*.md docs/guide/numbers-with-an-uncertainty.md"
 )
 PAGES = _PG.split()
@@ -193,6 +193,7 @@ def self_test() -> None:
     gone = "### NewGamma\n\n**In plain words:** Two.\n\n"
     skipped = good.replace(gone, "Not in this language: Gamma\n\n")
     assert check_page("p.md", skipped, canon, funcs) == []
+    assert "cobol/README.md" in PAGES
     print("check_pages self-test: ok")
 
 
