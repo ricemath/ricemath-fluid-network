@@ -54,8 +54,7 @@ fn go_source(dir: &Path) -> String {
         .filter_map(Result::ok)
         .map(|e| e.path())
         .filter(|p| {
-            p.extension().is_some_and(|e| e == "go")
-                && !p.to_string_lossy().ends_with("_test.go")
+            p.extension().is_some_and(|e| e == "go") && !p.to_string_lossy().ends_with("_test.go")
         })
         .collect();
     files.sort();
@@ -100,7 +99,10 @@ fn coverage_passes_now() {
 fn removed_form_fails_the_test() {
     let go = go_source(&go_dir());
     for func in ["ReynoldsPropagate", "PumpGainU", "TankCmixStepU"] {
-        let copy = go.replace(&format!("\nfunc {func}["), &format!("\nfunc removed{func}["));
+        let copy = go.replace(
+            &format!("\nfunc {func}["),
+            &format!("\nfunc removed{func}["),
+        );
         assert_eq!(missing(HEADER, &copy), vec![func.to_owned()]);
     }
 }
@@ -120,7 +122,10 @@ fn exclusions_have_reasons() {
 #[test]
 fn gate_runs_coverage_test() {
     assert!(GATE.contains("--test go_uncertainty_coverage"));
-    assert_eq!(GATE.trim_end().lines().last(), Some("printf '\\nGATE GREEN\\n'"));
+    assert_eq!(
+        GATE.trim_end().lines().last(),
+        Some("printf '\\nGATE GREEN\\n'")
+    );
 }
 
 // Scenario: user page is complete.
