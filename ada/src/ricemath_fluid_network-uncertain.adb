@@ -3,6 +3,7 @@ with Ricemath_Fluid_Network.Headloss;
 with Ricemath_Fluid_Network.Law_Variants;
 with Ricemath_Fluid_Network.Manning;
 with Ricemath_Fluid_Network.Minor;
+with Ricemath_Fluid_Network.Pump;
 with Ricemath_Fluid_Network.Quality;
 with Ricemath_Fluid_Network_Texts;
 
@@ -15,6 +16,7 @@ is
    package Hw is new Ricemath_Fluid_Network.Headloss;
    package Lawv is new Ricemath_Fluid_Network.Law_Variants;
    package Man is new Ricemath_Fluid_Network.Manning;
+   package Pmp is new Ricemath_Fluid_Network.Pump;
    package Qual is new Ricemath_Fluid_Network.Quality;
    use Ricemath_Fluid_Network_Texts;
    use type Errors.Status_Kind;
@@ -999,4 +1001,177 @@ is
      (C_Old, C_New, K, Travel_Time, Time : Measured; Corr : Matrix)
       return Single_Result
    is (Lag (C_Old, C_New, K, Travel_Time, Time, Corr, True));
+
+   function Pump_One
+     (Flow, Head : Measured; Corr : Matrix; Linked : Boolean)
+      return Triple_Result;
+   function Pump_One
+     (Flow, Head : Measured; Corr : Matrix; Linked : Boolean)
+      return Triple_Result
+   is
+      Base   : constant Triples.Result :=
+        Pmp.Pump_Curve_One_Point (Flow.Value, Head.Value);
+      Q      : constant Real := Flow.Value;
+      H      : constant Real := Head.Value;
+      C      : Real := Zero;
+      Grads  : Real_Array (0 .. 5) := [others => Zero];
+      Result : Output_Triple;
+   begin
+      if Base.Kind = Errors.Success then
+         C := Base.Value (1);
+         Grads := [Zero, 4.0 / 3.0, -Two * C / Q, C / H, Zero, Zero];
+      end if;
+      for K in 0 .. 2 loop
+         declare
+            One_Base : constant Scalar_Result :=
+              (if Base.Kind = Errors.Success
+               then (Kind => Errors.Success, Value => Base.Value (K))
+               elsif Base.Kind = Errors.Invalid_Input
+               then (Kind => Errors.Invalid_Input, Error => Base.Error)
+               else
+                 (Kind  => Errors.No_Value,
+                  Error => (Errors.No_Value, Overflow_Reason'Access)));
+            Single   : constant Single_Result :=
+              Single_Out
+                (One_Base,
+                 [Q, H],
+                 [Flow.Std_Dev, Head.Std_Dev],
+                 Grads (2 * K .. 2 * K + 1),
+                 "11",
+                 Corr,
+                 Linked);
+         begin
+            if Single.Kind /= Errors.Success then
+               return (Kind => Single.Kind, Error => Single.Error);
+            end if;
+            Result (K) := Single.Value (0);
+         end;
+      end loop;
+      return (Kind => Errors.Success, Value => Result);
+   end Pump_One;
+
+   function Pump_Curve_One_Point (Flow, Head : Measured) return Triple_Result
+   is (Pump_One (Flow, Head, [[Zero]], False));
+
+   function Pump_Curve_One_Point
+     (Flow, Head : Measured; Corr : Matrix) return Triple_Result
+   is (Pump_One (Flow, Head, Corr, True));
+
+   --  Gradient of the outflow concentration: with b = inflow dt / v,
+   --  x = (inflow - outflow) dt / v and w (x) = ln (1 + x) / x the ratio is
+   --  exp (-b w (x)); the formula is analytic across inflow = outflow.
+   function Cmix_Gradient (P : Real_Array) return Real_Array;
+   function Cmix_Gradient (P : Real_Array) return Real_Array is
+      V      : constant Real := P (0);
+      Inflow : constant Real := P (3);
+      Dt     : constant Real := P (5);
+      Net    : constant Real := Inflow - P (4);
+      Xx     : constant Real := Net * Dt / V;
+      Small  : constant Boolean := abs Xx < 1.0E-4;
+      W      : constant Real :=
+        (if Small
+         then One - Xx / Two + Xx * Xx / 3.0 - Xx * Xx * Xx / 4.0
+         else Ln_1p (Xx) / Xx);
+      Dw     : constant Real :=
+        (if Small
+         then -0.5 + Two * Xx / 3.0 - 0.75 * Xx * Xx
+         else (Xx / (One + Xx) - Ln_1p (Xx)) / (Xx * Xx));
+      B      : constant Real := Inflow * Dt / V;
+      Ratio  : constant Real := Exp (-(B * W));
+      Diff   : constant Real := P (1) - P (2);
+
+      function D_Ratio (Db, Dx : Real) return Real
+      is (-(Ratio * (W * Db + B * Dw * Dx)));
+   begin
+      return
+        [Diff * D_Ratio (-B / V, -Xx / V),
+         Ratio,
+         One - Ratio,
+         Diff * D_Ratio (Dt / V, Dt / V),
+         Diff * D_Ratio (Zero, -Dt / V),
+         Diff * D_Ratio (Inflow / V, Net / V)];
+   end Cmix_Gradient;
+
+   function Cmix
+     (X : Real_Array; Sd : Real_Array; Corr : Matrix; Linked : Boolean)
+      return Single_Result;
+   function Cmix
+     (X : Real_Array; Sd : Real_Array; Corr : Matrix; Linked : Boolean)
+      return Single_Result
+   is
+      Base : constant Scalar_Result :=
+        Qual.Tank_Cmix_Step (X (0), X (1), X (2), X (3), X (4), X (5));
+   begin
+      if Base.Kind /= Errors.Success then
+         return
+           Single_Out
+             (Base,
+              [Zero, Zero, Zero, Zero, Zero, Zero],
+              Sd,
+              [Zero, Zero, Zero, Zero, Zero, Zero],
+              "000000",
+              Corr,
+              Linked);
+      end if;
+      declare
+         Res   : Single_Result :=
+           Single_Out (Base, X, Sd, Cmix_Gradient (X), "111111", Corr, Linked);
+         Rho   : constant Real := (if Linked then Corr (3, 4) else Zero);
+         Var_N : constant Real :=
+           Sd (3) * Sd (3) + Sd (4) * Sd (4) - Two * Sd (3) * Sd (4) * Rho;
+         Sd_N  : constant Real := Sqrt (if Var_N > Zero then Var_N else Zero);
+      begin
+         if Res.Kind = Errors.Success
+           and then Sd_N > Zero
+           and then abs (X (3) - X (4)) <= Two * Sd_N
+           and then Res.Value (0).Kind = None
+         then
+            Res.Value (0).Kind := Near_Limit;
+            Res.Value (0).Pos := 4;
+         end if;
+         return Res;
+      end;
+   exception
+      when Constraint_Error =>
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+   end Cmix;
+
+   function Tank_Cmix_Step
+     (Volume, Conc, C_In, Inflow, Outflow, Dt : Measured) return Single_Result
+   is (Cmix
+         ([Volume.Value,
+           Conc.Value,
+           C_In.Value,
+           Inflow.Value,
+           Outflow.Value,
+           Dt.Value],
+          [Volume.Std_Dev,
+           Conc.Std_Dev,
+           C_In.Std_Dev,
+           Inflow.Std_Dev,
+           Outflow.Std_Dev,
+           Dt.Std_Dev],
+          [[Zero]],
+          False));
+
+   function Tank_Cmix_Step
+     (Volume, Conc, C_In, Inflow, Outflow, Dt : Measured; Corr : Matrix)
+      return Single_Result
+   is (Cmix
+         ([Volume.Value,
+           Conc.Value,
+           C_In.Value,
+           Inflow.Value,
+           Outflow.Value,
+           Dt.Value],
+          [Volume.Std_Dev,
+           Conc.Std_Dev,
+           C_In.Std_Dev,
+           Inflow.Std_Dev,
+           Outflow.Std_Dev,
+           Dt.Std_Dev],
+          Corr,
+          True));
 end Ricemath_Fluid_Network.Uncertain;

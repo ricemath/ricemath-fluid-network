@@ -41,6 +41,9 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
    type Output_Single is array (Natural range 0 .. 0) of Output;
    package Singles is new Results (Output_Single);
    subtype Single_Result is Singles.Result;
+   type Output_Triple is array (Natural range 0 .. 2) of Output;
+   package Triple_Outputs is new Results (Output_Triple);
+   subtype Triple_Result is Triple_Outputs.Result;
    function Minor_Loss (Q, Diameter, K : Measured) return Output_Result;
    function Minor_Loss
      (Q, Diameter, K : Measured; Corr : Matrix) return Output_Result;
@@ -94,4 +97,16 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
      (C_Old, C_New, K, Travel_Time, Time : Measured; Corr : Matrix)
       return Single_Result;
    --  Near Time = Travel_Time the two sides are combined (seam: input 5).
+   function Pump_Curve_One_Point (Flow, Head : Measured) return Triple_Result;
+   function Pump_Curve_One_Point
+     (Flow, Head : Measured; Corr : Matrix) return Triple_Result;
+   --  [h0, r, c]. The exponent is a constant: its Std_Dev is 0. Both inputs
+   --  have the limit 0.
+   function Tank_Cmix_Step
+     (Volume, Conc, C_In, Inflow, Outflow, Dt : Measured) return Single_Result;
+   function Tank_Cmix_Step
+     (Volume, Conc, C_In, Inflow, Outflow, Dt : Measured; Corr : Matrix)
+      return Single_Result;
+   --  Every input has the limit 0. Near Inflow = Outflow the output has the
+   --  Near_Limit note (input 4) when no other note is set.
 end Ricemath_Fluid_Network.Uncertain;

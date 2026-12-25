@@ -6,6 +6,7 @@ with Ricemath_Fluid_Network.Headloss;
 with Ricemath_Fluid_Network.Law_Variants;
 with Ricemath_Fluid_Network.Manning;
 with Ricemath_Fluid_Network.Minor;
+with Ricemath_Fluid_Network.Pump;
 with Ricemath_Fluid_Network.Quality;
 with Ricemath_Fluid_Network.Uncertain;
 
@@ -24,6 +25,8 @@ is
    package Lawv is new Support.Model.Law_Variants;
    package Man is new Support.Model.Manning;
    package Qual is new Support.Model.Quality;
+   package Pmp is new Support.Model.Pump;
+   package Triples renames Support.Model.Triples;
    package Unc is new Support.Model.Uncertain;
    use Unc;
    Tol : constant Real :=
@@ -33,6 +36,9 @@ is
    is (abs (A - B) <= 1000.0 * Tol * Real'Max (abs B, 1.0E-30));
 
    type Measured_4 is array (1 .. 4) of Measured;
+
+   function Two_Step (Step : Real) return Real
+   is (2.0 * Step);
 
    function Num (Text : String) return Real
    is (Real (Support.Number (Text, 1).Value));
@@ -423,6 +429,94 @@ is
          "lag bad std_dev");
    end Part3;
 
+   --  Given the pump and tank forms, when run, then values equal the plain
+   --  call, the gradient matches a central difference of the plain call, a
+   --  correlation changes the deviation, and a near-limit input is noted.
+   procedure Part4;
+   procedure Part4 is
+      Pp    : constant Triples.Result := Pmp.Pump_Curve_One_Point (0.05, 30.0);
+      Pu    : constant Triple_Result :=
+        Pump_Curve_One_Point ((0.05, 0.001), (30.0, 0.5));
+      Pc    : constant Triple_Result :=
+        Pump_Curve_One_Point
+          ((0.05, 0.001), (30.0, 0.5), [[1.0, 1.0], [1.0, 1.0]]);
+      Pn    : constant Triple_Result :=
+        Pump_Curve_One_Point ((0.05, 0.03), (30.0, 0.5));
+      Pbad  : constant Triple_Result :=
+        Pump_Curve_One_Point ((0.05, -1.0), (30.0, 0.5));
+      Tp    : constant Scalar_Result :=
+        Qual.Tank_Cmix_Step (100.0, 2.0, 1.0, 0.5, 0.3, 60.0);
+      Tu    : constant Single_Result :=
+        Tank_Cmix_Step
+          ((100.0, 1.0),
+           (2.0, 0.1),
+           (1.0, 0.1),
+           (0.5, 0.01),
+           (0.3, 0.01),
+           (60.0, 1.0));
+      Tn    : constant Single_Result :=
+        Tank_Cmix_Step
+          ((100.0, 1.0),
+           (2.0, 0.1),
+           (1.0, 0.1),
+           (0.4, 0.01),
+           (0.4, 0.01),
+           (60.0, 1.0));
+      Tc    : constant Single_Result :=
+        Tank_Cmix_Step
+          ((100.0, 1.0),
+           (2.0, 0.1),
+           (1.0, 0.1),
+           (0.5, 0.01),
+           (0.3, 0.01),
+           (60.0, 1.0),
+           [[1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0, -1.0, 0.0],
+            [0.0, 0.0, 0.0, -1.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0, 1.0]]);
+      Step  : constant Real := 1.0E-3;
+      Up    : constant Scalar_Result :=
+        Qual.Tank_Cmix_Step (100.0, 2.0, 1.0, 0.5 + Step, 0.3, 60.0);
+      Down  : constant Scalar_Result :=
+        Qual.Tank_Cmix_Step (100.0, 2.0, 1.0, 0.5 - Step, 0.3, 60.0);
+   begin
+      Assert
+        (Pp.Kind = Success
+         and then Pu.Kind = Success
+         and then Pu.Value (0).Raw_Value = Pp.Value (0)
+         and then Pu.Value (1).Raw_Value = Pp.Value (1)
+         and then Pu.Value (2).Raw_Value = Pp.Value (2)
+         and then Std_Dev (Pu.Value (2)) = 0.0
+         and then Std_Dev (Pu.Value (0)) > 0.0,
+         "pump values");
+      Assert
+        (Pc.Kind = Success
+         and then Std_Dev (Pc.Value (1)) /= Std_Dev (Pu.Value (1))
+         and then Gradient (Pu.Value (0)) = [0.0, 4.0 / 3.0],
+         "pump gradient and correlation");
+      Assert
+        (Pn.Kind = Success and then Note (Pn.Value (0)) = Near_Limit,
+         "pump near limit");
+      Assert (Pbad.Kind = Invalid_Input, "pump bad std_dev");
+      Assert
+        (Tp.Kind = Success
+         and then Tu.Kind = Success
+         and then Tu.Value (0).Raw_Value = Tp.Value
+         and then Close
+                    (Gradient (Tu.Value (0)) (3),
+                     (Up.Value - Down.Value) / (Two_Step (Step))),
+         "tank value and inflow gradient");
+      Assert
+        (Tn.Kind = Success and then Image (Tn.Value (0)) = "near_limit: input 4",
+         "tank inflow equals outflow");
+      Assert
+        (Tc.Kind = Success
+         and then Std_Dev (Tc.Value (0)) /= Std_Dev (Tu.Value (0)),
+         "tank correlation");
+   end Part4;
+
    procedure Run is
       Ref       : constant Pair_Result := Plain.Minor_Loss (0.05, 0.2, 2.0);
       Exact_Out : constant Output_Result :=
@@ -491,6 +585,7 @@ is
       Part1;
       Part2;
       Part3;
+      Part4;
       Reference;
    end Run;
 end Uncertain_Checks;
