@@ -646,9 +646,33 @@ function Run (Model : Eps_Model; Opts : Options; Buffers : Eps_Buffers; Results 
 E : constant Fluid.Error_Status := Run (Model, Nets.Standard, Buffers, Results);
 ```
 
-Not in this language: gga_solve, inp_read, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
+Not in this language: gga_solve, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
 
 The functions in the line above are in the other languages. They are not in the Ada package yet.
+
+### Read
+
+**In plain words:** Reads the junctions, reservoirs, tanks and pipes of a network file into your tables. Use it to load a network that you made in another tool.
+
+**Package:** `Ricemath_Fluid_Network.Inp`
+
+**Ada call:**
+
+```ada
+function Read (Text : String; Tables : in out Inp_Tables) return Option_Result;
+```
+
+**Units and limits:** Call `Counts` first and give tables of exactly those lengths. The values keep the units of the file. Use `Flow_Unit_Factor` on flows. The ids are ranges of `Text`. A pipe can name a node of a later section. The options are GPM and H-W when the file has none.
+
+**Result:** `Option_Result`: the flow units and the head loss formula of the file.
+
+**Errors:** `Invalid_Input` with the name `tables` when a table has the wrong length. `Parse` with the line number for too few fields, a bad number, a bad status, an unknown option value or an unknown node. After an error the tables can be partly written.
+
+**Example:**
+
+```ada
+Options : constant Inp.Option_Result := Inp.Read (Text, Tables);
+```
 
 ### Pump_Read
 

@@ -17,9 +17,8 @@ const C_ONLY: &str = "C accessor for error codes and the version string; the Ada
     the type Status_Kind, the function Text and the constant Version";
 
 /// Functions with no Ada subprogram, each with its reason.
-const NO_ADA_FORM: [(&str, &str); 6] = [
+const NO_ADA_FORM: [(&str, &str); 5] = [
     ("pipe_loss", SEPARATE_ROW),
-    ("inp_read", SEPARATE_ROW),
     ("gga_solve", SEPARATE_ROW),
     ("error_kind", C_ONLY),
     ("error_kind_name", C_ONLY),
@@ -116,6 +115,7 @@ fn coverage_fails_on_removal() {
         ("inp_valve_read", "valve_read"),
         ("inp_convert_si", "convert_si"),
         ("inp_write", "write"),
+        ("inp_read", "read"),
         ("pump_gain", "pump_gain"),
         ("pump_flow_at_head", "pump_flow_at_head"),
         ("reynolds", "reynolds"),
