@@ -14,7 +14,12 @@ is
    package Support is new Fixture_Support (Real);
    use Support.Model;
    use Support.Model.Errors;
-   use AUnit.Assertions;
+
+   procedure Assert (C : Boolean; M : String) is
+   begin
+      if not C then Ada.Text_IO.Put_Line ("FAIL " & M); end if;
+      AUnit.Assertions.Assert (C, M);
+   end Assert;
    package Plain is new Support.Model.Minor;
    package Dem is new Support.Model.Demand;
    package Hw is new Support.Model.Headloss;
