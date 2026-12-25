@@ -57,12 +57,18 @@ func formCases() []formCase {
 				return slice2(ColebrookFrictionFactorPropagate(x, sd, c))
 			}},
 		{"churchill", []float64{1e5, 0.001},
-			func(x []float64) ([]float64, error) { v, e := ChurchillFrictionFactor(x[0], x[1]); return []float64{v}, e },
+			func(x []float64) ([]float64, error) {
+				v, e := ChurchillFrictionFactor(x[0], x[1])
+				return []float64{v}, e
+			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return one(ChurchillFrictionFactorPropagate(x, sd, c))
 			}},
 		{"haaland", []float64{1e5, 0.001},
-			func(x []float64) ([]float64, error) { v, e := HaalandFrictionFactor(x[0], x[1]); return []float64{v}, e },
+			func(x []float64) ([]float64, error) {
+				v, e := HaalandFrictionFactor(x[0], x[1])
+				return []float64{v}, e
+			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
 				return one(HaalandFrictionFactorPropagate(x, sd, c))
 			}},
