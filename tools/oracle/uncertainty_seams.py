@@ -251,6 +251,15 @@ def main() -> None:
         (
             "",
             (
+                "Ada: the generic package `Ricemath_Fluid_Network.Uncertain` has a same-name "
+                "overload for each function of this table that has a plain Ada form. "
+                "The functions reynolds, darcy_friction_factor, churchill_friction_factor, "
+                "colebrook_friction_factor, haaland_friction_factor, darcy_weisbach_loss "
+                "and darcy_weisbach_loss_cw have none, because the plain Ada function is "
+                "missing. `tests/ada_uncertain_coverage.rs` checks this."
+            ),
+            "",
+            (
                 "Other places read in `src/` with no value step: the argument order of the terms "
                 "in "
                 "`churchill_friction_factor` (rounding only),"

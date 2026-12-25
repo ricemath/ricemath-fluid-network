@@ -131,6 +131,8 @@ so the limit on the step is 0.01 % of the result. A seam with step 0 and a slope
 | `pipe_step_outlet_lag` | time = travel_time (c_old 1, c_new 0.5, k 1e-5, travel 100 s) | -0.49950025 | -9.990005e-6 | 0.0 | jump |
 | `tank_cmix_step` | inflow - outflow = 0 (branch) against 1e-20 | -8.9461617e-24 | 0.0 | 0.0 | corner |
 
+Ada: the generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload for each function of this table that has a plain Ada form. The functions reynolds, darcy_friction_factor, churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor, darcy_weisbach_loss and darcy_weisbach_loss_cw have none, because the plain Ada function is missing. `tests/ada_uncertain_coverage.rs` checks this.
+
 Other places read in `src/` with no value step: the argument order of the terms in `churchill_friction_factor` (rounding only),
 the stop of the iteration in `colebrook_friction_factor` (an error, never a different formula), and the edge of the input
 domain, where the function returns an error and no value: `haaland_friction_factor` (inverse square root not positive) and
