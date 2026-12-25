@@ -464,6 +464,7 @@ step "C library: each function in scope has an uncertainty form"
 python3 -I tools/check_uncertain_scope.py
 step "Excel XLL: each function with an uncertainty form has a _U worksheet function"
 cargo test --offline --locked $J --test xll_coverage
+cargo test --offline --locked $J --test xll_plain_coverage
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
 mkdir -p target/capi
@@ -547,6 +548,10 @@ cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/uncertain cobol/test
   target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
 step "COBOL: build and run the examples of cobol/README.md"
 python3 -I cobol/tests/check_readme_examples.py
+step "COBOL: build and run cobol/test/plain_more.cob, and the plain coverage test"
+cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/plain_more cobol/test/plain_more.cob \
+  target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
+cargo test --test cobol_plain_coverage
 step "Python: source package holds the Rust sources and no built library; install and replay"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 # A stale built library of an earlier run must not enter the source package.

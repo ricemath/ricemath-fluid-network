@@ -121,6 +121,13 @@ static int replay_parts(unsigned fn, const double *a, size_t n, size_t ends[4]) 
     }
     return ends[0] <= ends[1] && ends[1] <= ends[2] && ends[2] <= n;
 }
+#define CALL_EVENT CALL_PAIR3
+#define CALL_T1 CALL_Q1
+#define CALL_TB CALL_QB
+#define CALL_TT CALL_SOLVE
+#define CALL_CT p(&q[0],&q[1],&q[2],&q[3],&q[0],a[0],a[0],a[0])
+#define CALL_CP p(&q[0],&q[1],&q[2],&q[3],&q[0],&q[1])
+#define CALL_CR p(&q[0],&q[1],&q[2],&q[3],&q[0],&q[1],a[0])
 #define CALL_PAIR3 p(a[0],a[1],a[2])
 #define CALL_PAIR5 p(a[0],a[1],a[2],a[3],a[4])
 #define CALL_SOLVE p(&q[0],&q[1])
@@ -198,6 +205,7 @@ static int replay(HMODULE dll, const char *path) {
 /* The fixed gate compiles only this harness translation unit. */
 #include "docs.h"
 #include "uncertain.h"
+#include "plain_more.h"
 static void new_edges(HMODULE dll) {
     XLOPER12 *(WINAPI *unit)(double) = NULL; XLOPER12 *(WINAPI *curve)(XLOPER12 *,double) = NULL; XLOPER12 *(WINAPI *count)(XLOPER12 *) = NULL;
     load(dll,"xll_flow_unit_factor",(void *)&unit,sizeof unit); load(dll,"xll_curve_tank_volume",(void *)&curve,sizeof curve); load(dll,"xll_inp_counts",(void *)&count,sizeof count);
@@ -222,7 +230,7 @@ int main(int argc, char **argv) {
     load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter); load(dll, "xll_pressure_demand", (void *)&pressure, sizeof pressure);
     load(dll, "xll_ldlt_solve", (void *)&solve, sizeof solve); load(dll, "xll_work_len", (void *)&work, sizeof work);
     if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
-    check(open_xll() == 1); check(registrations == 57);
+    check(open_xll() == 1); check(registrations == 75);
     for (size_t i = 0; i < sizeof seen/sizeof seen[0]; ++i) { check(seen[i] == 1); }
     double pair[2];
     check(rm_fluidnetwork_emitter_flow(0.2, 0.5, 9, &pair, NULL) == 0); bits(emitter(0.2, 0.5, 9), pair, 2);
@@ -256,11 +264,11 @@ int main(int argc, char **argv) {
         check(rm_fluidnetwork_darcy_weisbach_loss_cw(0.05, 100, 0.2, 0.0001, 1e-6, &pair, NULL) == 0); bits(cw(0.05, 100, 0.2, 0.0001, 1e-6), pair, 2);
         error_is(cw(0.05, 100, 0.2, 0.0001, -1), xlerrNum);
     }
-    new_edges(dll);
+    new_edges(dll); plain_more(dll);
     check(docs_check(dll));
     check(argc >= 3); if (argc >= 3) { check(replay(dll,argv[2]) == 0); }
     u_edges(dll); u_new(dll); check(argc >= 5); if (argc >= 5) { check(u_table(dll,argv[4]) == 0); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 57 registrations and 35 UDFs and 22 _U UDFs, %d failures\n", failures);
+    (void)printf("XLL: 75 registrations and 53 UDFs and 22 _U UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
 }
