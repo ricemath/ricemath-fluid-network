@@ -9,3 +9,4 @@ Start: check pump_flow_at_head/pump_gain uncertainty forms vs scope page; add ga
 - 2026-12-25T06:54:52Z launcher: no commit for 60 s; 529 s elapsed. Files changed so far: docs/worker-notes/demand-f54edbae88b340b7bf1af9762b4a012c.md.
 Added 4 pump names to go pendingGo; rerun gate
 - 2026-12-25T06:57:27Z launcher: no commit for 63 s; 684 s elapsed. Files changed so far: docs/worker-notes/demand-f54edbae88b340b7bf1af9762b4a012c.md, go/eps_test.go.
+- 2026-12-25T07:00:10Z launcher: no commit for 61 s; 848 s elapsed. Files changed so far: docs/worker-notes/demand-f54edbae88b340b7bf1af9762b4a012c.md, go/eps_test.go.
