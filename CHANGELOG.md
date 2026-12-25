@@ -26,6 +26,22 @@ This file lists what is new for a user of `ricemath-fluid-network`. The newest r
 - Perl, MATLAB and Octave, and Excel pages and code in this repository. They have no package registry. Build them from a checkout.
 - Plain-language function pages in `docs/pages/`.
 
+## Python 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+- JavaScript and TypeScript (npm) 0.1.2: 2026-12-17
+- Go 0.1.2: 2026-12-17
+- Perl (CPAN) 0.1.2: 2026-12-17
+- C library archives 0.1.2: 2026-12-17
+
+## Rust 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- New batch functions `reynolds_batch` and `minor_loss_batch` take slices and write a slice of results. Each lane has the same bits, or the same error, as the plain function. `batch_kernel` gives the name of the kernel. Slices of different lengths give the error `BatchError::Length`.
+- New feature `simd`, off by default. With it, the batch functions use AVX2 or NEON when the processor has it. The results are the same.
+- No change to the other functions or their results.
+
 ## Python 0.1.1 (2026-12-11)
 
 - First release of the Python package `pyrmathfluidnetwork` on PyPI.
