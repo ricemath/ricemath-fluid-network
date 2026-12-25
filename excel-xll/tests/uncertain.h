@@ -110,7 +110,39 @@ static void u_new_one(HMODULE dll, const char *name, const double *x, size_t n, 
     check(c[0].xltype == xltypeNum && same_bits(c[0].val.num, plain) && same_bits(c[0].val.num, out_v));
     check(c[1].xltype == xltypeNum && fabs(c[1].val.num - sqrt(variance)) <= 1e-9 * sqrt(variance));
 }
+/* The two pump _U forms (two outputs each): the first row has the bits of the plain call and a std_dev equal to the
+ * root sum of squares with the gradient of the C propagate call. */
+static void u_pump_one(HMODULE dll, const char *name, const double *x, const double *plain) {
+    char symbol[96]; (void)snprintf(symbol, sizeof symbol, "xll_%s_u", name);
+    FARPROC proc = GetProcAddress(dll, symbol); void *fn = NULL;
+    check(proc != NULL); if (proc == NULL) { return; } memcpy((void *)&fn, (const void *)&proc, sizeof fn);
+    double u[5] = {0}; for (size_t i = 0; i < 5; ++i) { u[i] = 0.01 * fabs(x[i]); }
+    const XLOPER12 *r = call_u_wide(fn, 5, x, u);
+    check(r != NULL && r->xltype == xltypeMulti && r->val.array.rows == 2 && r->val.array.columns == 3);
+    if (r == NULL || r->xltype != xltypeMulti) { return; }
+    const XLOPER12 *c = r->val.array.lparray;
+    double both[10] = {0}; double out_v[2] = {0}; double out_s[2] = {0}; int32_t note[2] = {0}; double grad[10] = {0};
+    for (size_t i = 0; i < 5; ++i) { both[i] = x[i]; both[5 + i] = u[i]; }
+    int32_t code = strcmp(name, "pump_gain") == 0
+        ? rm_fluidnetwork_pump_gain_propagate(both, both + 5, NULL, out_v, out_s, note, grad, NULL)
+        : rm_fluidnetwork_pump_flow_at_head_propagate(both, both + 5, NULL, out_v, out_s, note, grad, NULL);
+    check(code == 0);
+    for (size_t row = 0; row < 2; ++row) {
+        double variance = 0; for (size_t i = 0; i < 5; ++i) { variance += grad[row * 5 + i] * grad[row * 5 + i] * u[i] * u[i]; }
+        check(c[row * 3].xltype == xltypeNum && same_bits(c[row * 3].val.num, plain[row]) && same_bits(c[row * 3].val.num, out_v[row]));
+        check(c[row * 3 + 1].xltype == xltypeNum && fabs(c[row * 3 + 1].val.num - sqrt(variance)) <= 1e-9 * sqrt(variance));
+    }
+}
+static void u_pump(HMODULE dll) {
+    const double curve[3] = {30, 2000, 2};
+    double plain[2] = {0}; double table[1][3] = {{30, 2000, 2}};
+    const double gain[5] = {curve[0], curve[1], curve[2], 1.0, 0.05};
+    check(rm_fluidnetwork_pump_gain(table, gain[3], gain[4], &plain, NULL) == 0); u_pump_one(dll, "pump_gain", gain, plain);
+    const double flow[5] = {curve[0], curve[1], curve[2], 1.0, 20};
+    check(rm_fluidnetwork_pump_flow_at_head(table, flow[3], flow[4], &plain, NULL) == 0); u_pump_one(dll, "pump_flow_at_head", flow, plain);
+}
 static void u_new(HMODULE dll) {
+    u_pump(dll);
     double plain = 0;
     const double bd[3] = {2.5, 0.0002, 3600};
     check(rm_fluidnetwork_bulk_decay(bd[0], bd[1], bd[2], &plain, NULL) == 0); u_new_one(dll, "bulk_decay", bd, 3, plain);
