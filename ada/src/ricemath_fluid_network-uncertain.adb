@@ -540,8 +540,8 @@ is
    --  Mask, limit 0) and is within two Std_Dev of it; 0 if none.
    function First_Near
      (Vals, Sigma : Real_Array; Mask : String) return Natural;
-   function First_Near
-     (Vals, Sigma : Real_Array; Mask : String) return Natural is
+   function First_Near (Vals, Sigma : Real_Array; Mask : String) return Natural
+   is
    begin
       for I in Vals'Range loop
          if Mask (Mask'First + I - Vals'First) = '1'
@@ -612,9 +612,11 @@ is
             Error => (Errors.No_Value, Overflow_Reason'Access));
    end Single_Out;
 
-   function Decay (C0, K, T : Measured; Corr : Matrix; Linked : Boolean)
+   function Decay
+     (C0, K, T : Measured; Corr : Matrix; Linked : Boolean)
       return Single_Result;
-   function Decay (C0, K, T : Measured; Corr : Matrix; Linked : Boolean)
+   function Decay
+     (C0, K, T : Measured; Corr : Matrix; Linked : Boolean)
       return Single_Result
    is
       Base : constant Scalar_Result :=
@@ -659,8 +661,13 @@ is
       if Base.Kind /= Errors.Success then
          return
            Single_Out
-             (Base, [Zero, Zero, Zero], [Zero, Zero, Zero],
-              [Zero, Zero, Zero], "000", Corr, Linked);
+             (Base,
+              [Zero, Zero, Zero],
+              [Zero, Zero, Zero],
+              [Zero, Zero, Zero],
+              "000",
+              Corr,
+              Linked);
       end if;
       return
         Single_Out
@@ -692,8 +699,7 @@ is
      (L, D, F : Measured; Corr : Matrix; Linked : Boolean)
       return Single_Result;
    function Travel
-     (L, D, F : Measured; Corr : Matrix; Linked : Boolean)
-      return Single_Result
+     (L, D, F : Measured; Corr : Matrix; Linked : Boolean) return Single_Result
    is
       Base : constant Scalar_Result :=
         Qual.Pipe_Travel_Time (L.Value, D.Value, F.Value);
@@ -701,8 +707,13 @@ is
       if Base.Kind /= Errors.Success then
          return
            Single_Out
-             (Base, [Zero, Zero, Zero], [Zero, Zero, Zero],
-              [Zero, Zero, Zero], "000", Corr, Linked);
+             (Base,
+              [Zero, Zero, Zero],
+              [Zero, Zero, Zero],
+              [Zero, Zero, Zero],
+              "000",
+              Corr,
+              Linked);
       end if;
       return
         Single_Out
@@ -744,16 +755,16 @@ is
       Corr   : Matrix;
       Linked : Boolean) return Output_Result
    is
-      Result : Output_Pair;
-      Ok     : Boolean;
-      H      : constant Real := (if Base.Kind = Errors.Success
-                                 then Base.Value (0) else Zero);
-      Slope  : constant Real := (if Base.Kind = Errors.Success
-                                 then Base.Value (1) else Zero);
-      Q      : constant Real := X (0);
-      Near   : constant Boolean :=
+      Result        : Output_Pair;
+      Ok            : Boolean;
+      H             : constant Real :=
+        (if Base.Kind = Errors.Success then Base.Value (0) else Zero);
+      Slope         : constant Real :=
+        (if Base.Kind = Errors.Success then Base.Value (1) else Zero);
+      Q             : constant Real := X (0);
+      Near          : constant Boolean :=
         Sd (0) > Zero and then abs Q <= Two * Sd (0);
-      Warn   : constant Natural :=
+      Warn          : constant Natural :=
         First_Near (X (1 .. 3), Sd (1 .. 3), "111");
       GH, GG, Other : Real_Array (0 .. 3);
    begin
@@ -781,8 +792,18 @@ is
          Other (I) := -GH (I);
       end loop;
       Combine
-        (H, Sd, GH, Other, Near, Zero, 1, Corr, Linked,
-         (if Warn > 0 then Warn + 1 else 0), Result (0), Ok);
+        (H,
+         Sd,
+         GH,
+         Other,
+         Near,
+         Zero,
+         1,
+         Corr,
+         Linked,
+         (if Warn > 0 then Warn + 1 else 0),
+         Result (0),
+         Ok);
       if not Ok then
          return Overflow;
       end if;
@@ -790,8 +811,18 @@ is
          Result (1) := Unavailable_Output (1);
       else
          Combine
-           (Slope, Sd, GG, GG, False, Zero, 1, Corr, Linked,
-            (if Warn > 0 then Warn + 1 else 0), Result (1), Ok);
+           (Slope,
+            Sd,
+            GG,
+            GG,
+            False,
+            Zero,
+            1,
+            Corr,
+            Linked,
+            (if Warn > 0 then Warn + 1 else 0),
+            Result (1),
+            Ok);
          if not Ok then
             return Overflow;
          end if;
@@ -802,13 +833,12 @@ is
          return Overflow;
    end Power_Pair;
 
-   Hw_Exps : constant Real_Array (0 .. 3) :=
+   Hw_Exps      : constant Real_Array (0 .. 3) :=
      [Hw_Exponent,
       One,
       -Hw_Exponent * (Two + Hw_Radius_Exponent),
       -Hw_Exponent];
-   Manning_Exps : constant Real_Array (0 .. 3) :=
-     [Two, One, -16.0 / 3.0, Two];
+   Manning_Exps : constant Real_Array (0 .. 3) := [Two, One, -16.0 / 3.0, Two];
 
    function Hazen_Williams_Loss
      (Q, Length, Diameter, C : Measured) return Output_Result
@@ -817,7 +847,9 @@ is
             (Q.Value, Length.Value, Diameter.Value, C.Value),
           [Q.Value, Length.Value, Diameter.Value, C.Value],
           [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, C.Std_Dev],
-          Hw_Exps, [[Zero]], False));
+          Hw_Exps,
+          [[Zero]],
+          False));
 
    function Hazen_Williams_Loss
      (Q, Length, Diameter, C : Measured; Corr : Matrix) return Output_Result
@@ -826,7 +858,9 @@ is
             (Q.Value, Length.Value, Diameter.Value, C.Value),
           [Q.Value, Length.Value, Diameter.Value, C.Value],
           [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, C.Std_Dev],
-          Hw_Exps, Corr, True));
+          Hw_Exps,
+          Corr,
+          True));
 
    function Manning_Loss
      (Q, Length, Diameter, N : Measured) return Output_Result
@@ -834,7 +868,9 @@ is
          (Man.Manning_Loss (Q.Value, Length.Value, Diameter.Value, N.Value),
           [Q.Value, Length.Value, Diameter.Value, N.Value],
           [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, N.Std_Dev],
-          Manning_Exps, [[Zero]], False));
+          Manning_Exps,
+          [[Zero]],
+          False));
 
    function Manning_Loss
      (Q, Length, Diameter, N : Measured; Corr : Matrix) return Output_Result
@@ -842,5 +878,7 @@ is
          (Man.Manning_Loss (Q.Value, Length.Value, Diameter.Value, N.Value),
           [Q.Value, Length.Value, Diameter.Value, N.Value],
           [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, N.Std_Dev],
-          Manning_Exps, Corr, True));
+          Manning_Exps,
+          Corr,
+          True));
 end Ricemath_Fluid_Network.Uncertain;

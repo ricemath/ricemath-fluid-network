@@ -111,8 +111,8 @@ is
                         R : constant Output_Result :=
                           (if C.Element (1) = "manning_loss"
                            then Manning_Loss (A (1), A (2), A (3), A (4))
-                           else Hazen_Williams_Loss
-                                  (A (1), A (2), A (3), A (4)));
+                           else
+                             Hazen_Williams_Loss (A (1), A (2), A (3), A (4)));
                         G : constant Real_Array :=
                           (if R.Kind = Success
                            then Gradient (R.Value (K))
@@ -211,8 +211,8 @@ is
    --  seam and near-limit rules hold.
    procedure Part2;
    procedure Part2 is
-      Q  : constant Measured := (0.05, 0.001);
-      Cr : constant Matrix :=
+      Q   : constant Measured := (0.05, 0.001);
+      Cr  : constant Matrix :=
         [[1.0, 0.0, 0.0, 0.0],
          [0.0, 1.0, 0.0, 0.0],
          [0.0, 0.0, 1.0, 0.8],
@@ -222,8 +222,7 @@ is
       U_H : constant Output_Result :=
         Hazen_Williams_Loss (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
       C_H : constant Output_Result :=
-        Hazen_Williams_Loss
-          (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0), Cr);
+        Hazen_Williams_Loss (Q, (100.0, 1.0), (0.3, 0.003), (120.0, 2.0), Cr);
       S_H : constant Output_Result :=
         Hazen_Williams_Loss
           ((0.001, 0.01), (100.0, 1.0), (0.3, 0.003), (120.0, 2.0));
@@ -237,7 +236,8 @@ is
         Bulk_Decay ((2.0, 0.1), (0.1, 0.01), (5.0, 0.5));
       N_B : constant Single_Result :=
         Bulk_Decay ((2.0, 0.1), (0.1, 0.01), (5.0, 4.0));
-      P_W : constant Scalar_Result := Qual.Wall_Rate_First_Order (0.3, 0.2, 0.1);
+      P_W : constant Scalar_Result :=
+        Qual.Wall_Rate_First_Order (0.3, 0.2, 0.1);
       U_W : constant Single_Result :=
         Wall_Rate_First_Order ((0.3, 0.01), (0.2, 0.01), (0.1, 0.001));
       P_T : constant Scalar_Result := Qual.Pipe_Travel_Time (100.0, 0.3, 0.05);

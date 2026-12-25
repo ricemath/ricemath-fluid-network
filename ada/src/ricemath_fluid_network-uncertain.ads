@@ -62,8 +62,7 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
    function Hazen_Williams_Loss
      (Q, Length, Diameter, C : Measured) return Output_Result;
    function Hazen_Williams_Loss
-     (Q, Length, Diameter, C : Measured; Corr : Matrix)
-      return Output_Result;
+     (Q, Length, Diameter, C : Measured; Corr : Matrix) return Output_Result;
    function Manning_Loss
      (Q, Length, Diameter, N : Measured) return Output_Result;
    function Manning_Loss
