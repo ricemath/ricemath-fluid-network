@@ -13,7 +13,7 @@ plan skip_all => 'repository checkout required' if !-f $header;
 my %exception = (
     error_kind     => 'error helper of the C library; the Error classes carry the kind',
     inp_convert_si => 'works in place on C table records; Perl passes tables only through inp_read',
-    inp_write =>
+    inp_write      =>
         'writes from C table records into a caller buffer; Perl has no table record writer',
 );
 
