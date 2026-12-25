@@ -6,6 +6,9 @@ is
    Before_Reason       : aliased constant String := "data before section";
    Few_Reason          : aliased constant String := "too few fields";
    Number_Reason       : aliased constant String := "bad number";
+   Option_Reason       : aliased constant String := "unknown option value";
+   Status_Reason       : aliased constant String := "bad status";
+   Node_Reason_Unknown : aliased constant String := "unknown node";
    Unit_Reason         : aliased constant String := "unknown time unit";
    Short_Reason        : aliased constant String := "too short";
    Keyword_Reason      : aliased constant String := "unknown keyword";

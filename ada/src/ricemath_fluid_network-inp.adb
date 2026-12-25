@@ -299,6 +299,9 @@ is
          Fault := Bad_Number (Line);
       end if;
    end To_Real;
+   function Read
+     (Text : String; Tables : in out Inp_Tables) return Option_Result
+   is separate;
    function Pattern_Read
      (Text : String; Id : String; Values : in out Real_Array)
       return Natural_Result
