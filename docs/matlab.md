@@ -1068,7 +1068,7 @@ fprintf('%.12g\n', result);
 
 - **Method:** The function returns the version text of the core library.
 
-Not in this language: eps_run inp_counts inp_read
+Not in this language: eps_run inp_counts inp_read inp_write
 
 ### `bulk_decay`
 
@@ -1174,6 +1174,82 @@ Not in this language: eps_run inp_counts inp_read
 - **Errors:** The unit code is not valid. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
 - **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
 
+### `controls_apply_time`
+
+- **In plain words:** Applies the time controls of a network to the links.
+- **Call:** `ricemath.fluidnetwork.controls_apply_time(elevations, fixed, simple, rules, previous, time, links)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A struct. `changed` is 1 when a link changed, else 0. `links` has one row `[open setting]` for each link. The inputs `single` give `single` numbers. Give `previous` as `[]` when there is no earlier time.
+- **Errors:** An input has a wrong size or a value that is not valid. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x30-pumps-and-valves-in-the-solv.md`.
+
+### `controls_apply_pressure`
+
+- **In plain words:** Applies the pressure controls of a network to the links.
+- **Call:** `ricemath.fluidnetwork.controls_apply_pressure(elevations, fixed, simple, rules, heads, links)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A struct. `changed` is 1 when a link changed, else 0. `links` has one row `[open setting]` for each link. The inputs `single` give `single` numbers.
+- **Errors:** An input has a wrong size or a value that is not valid. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x30-pumps-and-valves-in-the-solv.md`.
+
+### `controls_apply_rules`
+
+- **In plain words:** Applies the rules of a network and writes the new link states to a second array.
+- **Call:** `ricemath.fluidnetwork.controls_apply_rules(elevations, fixed, simple, rules, heads, time, links)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A struct. `changed` is 1 when a link changed, else 0. `next` has one row `[open setting]` for each link. The input `links` does not change.
+- **Errors:** An input has a wrong size or a value that is not valid. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x30-pumps-and-valves-in-the-solv.md`.
+
+### `inp_times_read`
+
+- **In plain words:** Reads the `[TIMES]` section of an `.inp` text.
+- **Call:** `ricemath.fluidnetwork.inp_times_read(text)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A struct with `duration`, `hydraulic_step` and `pattern_step` in seconds.
+- **Errors:** The text has a row that is not valid. The call throws `ricemath:fluidnetwork:parse`. Correct the text and call again.
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `inp_pattern_read`
+
+- **In plain words:** Reads the multipliers of one pattern of an `.inp` text.
+- **Call:** `ricemath.fluidnetwork.inp_pattern_read(text, id)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A column of the multipliers.
+- **Errors:** The text has a row that is not valid. The call throws `ricemath:fluidnetwork:parse`. Correct the text and call again.
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `inp_curve_read`
+
+- **In plain words:** Reads the points of one curve of an `.inp` text.
+- **Call:** `ricemath.fluidnetwork.inp_curve_read(text, id)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A matrix with one row `[x y]` for each point.
+- **Errors:** The text has a row that is not valid. The call throws `ricemath:fluidnetwork:parse`. Correct the text and call again.
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `inp_pump_read`
+
+- **In plain words:** Reads one pump of the `[PUMPS]` section. The index starts at 0.
+- **Call:** `ricemath.fluidnetwork.inp_pump_read(text, index)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A struct with `found`, `id`, `node1`, `node2`, `curve`, `has_power`, `power` and `speed`. `found` is 0 when the pump is not there.
+- **Errors:** The text has a row that is not valid. The call throws `ricemath:fluidnetwork:parse`. Correct the text and call again.
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `inp_valve_read`
+
+- **In plain words:** Reads one valve of the `[VALVES]` section. The index starts at 0.
+- **Call:** `ricemath.fluidnetwork.inp_valve_read(text, index)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A struct with `found`, `id`, `node1`, `node2`, `diameter`, `kind` (0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV, 5 GPV), `setting` and `minor_loss`.
+- **Errors:** The text has a row that is not valid. The call throws `ricemath:fluidnetwork:parse`. Correct the text and call again.
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `inp_convert_si`
+
+- **In plain words:** Converts the tables of an `.inp` file to SI units.
+- **Call:** `ricemath.fluidnetwork.inp_convert_si(units, tables)`. With two outputs, `[result, err] = ...` gives the error as a struct.
+- **Result:** A struct with the converted matrices `junctions` (N by 2), `reservoirs` (N by 1), `tanks` (N by 5) and `pipes` (N by 7).
+- **Errors:** The unit code is not valid. The call throws `ricemath:fluidnetwork:invalid_input`. Correct the input and call again.
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `inp_write`
+
+This function is not in MATLAB. It writes text into a byte buffer from tables with ids. The MATLAB gateway has no marshalling for the id tables of an `.inp` file. The same holds for `inp_read` and `inp_counts`. Use the Rust or C library for these.
+
 ## Errors
 
 - With one output, a failed call throws an error. Its identifier is `ricemath:fluidnetwork:<kind>`. The kinds are `invalid_input`, `singular`, `no_convergence`, `no_value`, `parse`, `null_pointer`, `panic` and `unknown_error`. A bad shape or class also throws `invalid_input`. A bad result of a callback throws `ricemath:fluidnetwork:callback`.
@@ -1243,7 +1319,7 @@ is a function handle `[h, slope] = loss(pipe_index, q)` with a zero-based pipe i
 identifier. `ldlt_solve` takes a flattened row-major coefficient buffer `a` and vector `b`; the lower triangle is used. The result contains their updated
 copies.
 
-`eps_run`, `inp_counts`, `inp_read`, `error_kind`, and `error_kind_name` are not exposed as namespace functions. The first three are listed by the generator's
+`eps_run`, `inp_counts`, `inp_read`, `inp_write`, `error_kind`, and `error_kind_name` are not exposed as namespace functions. The first three are listed by the generator's
 `--list-skipped`; error helpers are used inside the gateway. See the [C API](c-api.md) for the complete C surface.
 
 With one output, `result = ricemath.fluidnetwork.reynolds(q, diameter, viscosity)` throws on failure. The identifier is `ricemath:fluidnetwork:<kind_name>`:

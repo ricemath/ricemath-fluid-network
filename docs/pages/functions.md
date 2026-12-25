@@ -585,6 +585,13 @@ These functions have a line here and the full text on the page of each language.
 - `controls_apply_rules`: Checks the rules against heads and time and changes links.
 - `inp_pump_read`: Reads one pump of the PUMPS section of a network file.
 - `inp_valve_read`: Reads one valve of the VALVES section of a network file.
+- `inp_times_read`: Reads the TIMES section of a network file, in seconds.
+- `inp_pattern_read`: Reads the multipliers of one pattern of a network file.
+- `inp_curve_read`: Reads the points of one curve of a network file.
+- `inp_convert_si`: Converts the tables of a network file to SI units.
+- `inp_write`: Writes the six core sections of a network as text.
+
+MATLAB has all of these except `inp_write`. The gateway of MATLAB has no way to pass the id tables that `inp_write` needs. The MATLAB page gives this reason.
 
 ## Buffer sizes
 
