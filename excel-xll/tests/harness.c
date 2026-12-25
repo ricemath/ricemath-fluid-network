@@ -222,7 +222,7 @@ int main(int argc, char **argv) {
     load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter); load(dll, "xll_pressure_demand", (void *)&pressure, sizeof pressure);
     load(dll, "xll_ldlt_solve", (void *)&solve, sizeof solve); load(dll, "xll_work_len", (void *)&work, sizeof work);
     if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
-    check(open_xll() == 1); check(registrations == 50);
+    check(open_xll() == 1); check(registrations == 53);
     for (size_t i = 0; i < sizeof seen/sizeof seen[0]; ++i) { check(seen[i] == 1); }
     double pair[2];
     check(rm_fluidnetwork_emitter_flow(0.2, 0.5, 9, &pair, NULL) == 0); bits(emitter(0.2, 0.5, 9), pair, 2);
@@ -259,8 +259,8 @@ int main(int argc, char **argv) {
     new_edges(dll);
     check(docs_check(dll));
     check(argc >= 3); if (argc >= 3) { check(replay(dll,argv[2]) == 0); }
-    u_edges(dll); check(argc >= 5); if (argc >= 5) { check(u_table(dll,argv[4]) == 0); }
+    u_edges(dll); u_new(dll); check(argc >= 5); if (argc >= 5) { check(u_table(dll,argv[4]) == 0); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 50 registrations and 35 UDFs and 15 _U UDFs, %d failures\n", failures);
+    (void)printf("XLL: 53 registrations and 35 UDFs and 18 _U UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
 }
