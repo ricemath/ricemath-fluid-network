@@ -57,7 +57,7 @@ impl core::error::Error for BatchError {}
 /// [`reynolds_batch`], [`minor_loss_batch`].
 /// # References
 /// - No outside source: defined or derived in the method section.
-/// - Method: docs/methods/batch.md#batch_kernel
+/// - Method: `docs/methods/batch.md#batch_kernel`
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]

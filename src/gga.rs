@@ -208,7 +208,7 @@ fn slopes<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
 /// - [`ldlt_solve`]: the linear solve inside.
 /// # References
 /// - Todini and Pilati (1988), algorithm; locator: missing; not read by the authors; the formula is used as published elsewhere.
-/// - Method: docs/methods/gga.md#gga_solve
+/// - Method: `docs/methods/gga.md#gga_solve`
 /// - Gap: method of a paper that nobody here read.
 pub fn gga_solve<T: Float, F: FnMut(usize, T) -> Result<[T; 2], Error>>(
     net: &Network<'_, T>,

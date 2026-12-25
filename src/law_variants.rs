@@ -35,7 +35,7 @@ use crate::model::area;
 /// - [`crate::hazen_williams_loss`]: exact exponents.
 /// # References
 /// - No outside source: defined or derived in the method section.
-/// - Method: docs/methods/law_variants.md#hazen_williams_loss_rhw
+/// - Method: `docs/methods/law_variants.md#hazen_williams_loss_rhw`
 /// - Gap: textbook formula; no source was read.
 pub fn hazen_williams_loss_rhw<T: Float>(
     q: T,
@@ -84,7 +84,7 @@ pub fn hazen_williams_loss_rhw<T: Float>(
 /// - [`crate::darcy::colebrook_friction_factor`]: the friction factor.
 /// # References
 /// - No outside source: defined or derived in the method section.
-/// - Method: docs/methods/law_variants.md#darcy_weisbach_loss_cw
+/// - Method: `docs/methods/law_variants.md#darcy_weisbach_loss_cw`
 /// - Gap: textbook formula; no source was read.
 pub fn darcy_weisbach_loss_cw<T: Float>(
     q: T,

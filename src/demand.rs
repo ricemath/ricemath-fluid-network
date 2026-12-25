@@ -82,7 +82,7 @@ use crate::float::Float;
 /// - [`pressure_demand`]: zero below a minimum, capped at the required demand.
 /// # References
 /// - No outside source: defined or derived in the method section.
-/// - Method: docs/methods/demand.md#emitter_flow
+/// - Method: `docs/methods/demand.md#emitter_flow`
 pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Result<[T; 2], Error> {
     check_non_negative("coefficient", coefficient)?;
     check_positive("exponent", exponent)?;
@@ -140,7 +140,7 @@ pub fn emitter_flow<T: Float>(coefficient: T, exponent: T, pressure: T) -> Resul
 /// - [`emitter_flow`]: no cap on the flow.
 /// # References
 /// - Wagner et al. (1988), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
-/// - Method: docs/methods/demand.md#pressure_demand
+/// - Method: `docs/methods/demand.md#pressure_demand`
 /// - Gap: formula of a paper that nobody here read.
 pub fn pressure_demand<T: Float>(
     required: T,

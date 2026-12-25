@@ -318,7 +318,7 @@ def refs_text(root: Path, d: dict, name: str, indent: str) -> list[str]:
         lines.append(
             f"{indent}/// - No outside source: defined or derived in the method section."
         )
-    lines.append(f"{indent}/// - Method: {e.get('method', '')}")
+    lines.append(f"{indent}/// - Method: `{e.get('method', '')}`")
     if not complete(root, d["funcs"], name):
         lines.append(f"{indent}/// - Gap: {d['gaps'].get(name, 'not complete')}.")
     return lines

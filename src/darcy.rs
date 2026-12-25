@@ -91,7 +91,7 @@ use crate::model::{GRAVITY, area};
 /// - [`darcy_weisbach_loss`]: computes it itself.
 /// # References
 /// - No outside source: defined or derived in the method section.
-/// - Method: docs/methods/darcy.md#reynolds
+/// - Method: `docs/methods/darcy.md#reynolds`
 pub fn reynolds<T: Float>(q: T, diameter: T, viscosity: T) -> Result<T, Error> {
     check_finite("q", q)?;
     check_positive("diameter", diameter)?;
@@ -182,7 +182,7 @@ fn friction<T: Float>(re: T, rel: T) -> (T, T) {
 /// - [`darcy_weisbach_loss`]: applies the factor to a pipe.
 /// # References
 /// - Swamee and Jain (1976), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
-/// - Method: docs/methods/darcy.md#darcy_friction_factor
+/// - Method: `docs/methods/darcy.md#darcy_friction_factor`
 /// - Gap: formula of a paper that nobody here read.
 pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
     check_positive("re", re)?;
@@ -239,7 +239,7 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 /// - [`darcy_friction_factor`]: the factor alone.
 /// # References
 /// - No outside source: defined or derived in the method section.
-/// - Method: docs/methods/darcy.md#darcy_weisbach_loss
+/// - Method: `docs/methods/darcy.md#darcy_weisbach_loss`
 /// - Gap: textbook formula; no source was read.
 pub fn darcy_weisbach_loss<T: Float>(
     q: T,
@@ -296,7 +296,7 @@ pub fn darcy_weisbach_loss<T: Float>(
 /// [`darcy_friction_factor`] for Swamee-Jain; [`darcy_weisbach_loss`] for pipe loss.
 /// # References
 /// - Colebrook (1939), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
-/// - Method: docs/methods/darcy.md#colebrook_friction_factor
+/// - Method: `docs/methods/darcy.md#colebrook_friction_factor`
 /// - Gap: formula of a paper that nobody here read.
 pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T; 2], Error> {
     if !(re.is_finite() && re >= T::from_f64(4000.0)) {
@@ -358,7 +358,7 @@ pub fn colebrook_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<[T
 /// [`haaland_friction_factor`], [`colebrook_friction_factor`].
 /// # References
 /// - Churchill (1977), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
-/// - Method: docs/methods/darcy.md#churchill_friction_factor
+/// - Method: `docs/methods/darcy.md#churchill_friction_factor`
 /// - Gap: formula of a paper that nobody here read.
 pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
     explicit_inputs(re, rel_roughness)?;
@@ -396,7 +396,7 @@ pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T,
 /// [`churchill_friction_factor`], [`colebrook_friction_factor`].
 /// # References
 /// - Haaland (1983), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
-/// - Method: docs/methods/darcy.md#haaland_friction_factor
+/// - Method: `docs/methods/darcy.md#haaland_friction_factor`
 /// - Gap: formula of a paper that nobody here read.
 pub fn haaland_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
     explicit_inputs(re, rel_roughness)?;

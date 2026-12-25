@@ -99,7 +99,7 @@ pub struct PcgStop<T> {
 /// - [`crate::linalg::ldlt_solve`]: dense direct solver.
 /// # References
 /// - No outside source: defined or derived in the method section.
-/// - Method: docs/methods/sparse.md#sparse_pcg_solve
+/// - Method: `docs/methods/sparse.md#sparse_pcg_solve`
 /// - Gap: no source was read and no derivation is written.
 pub fn sparse_pcg_solve<T: Float>(
     row_ptr: &[usize],

@@ -77,7 +77,7 @@ use crate::model::{GRAVITY, area};
 /// - [`pipe_loss`](crate::pipe_loss): adds this to a major loss law.
 /// # References
 /// - No outside source: defined or derived in the method section.
-/// - Method: docs/methods/minor.md#minor_loss
+/// - Method: `docs/methods/minor.md#minor_loss`
 pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     check_positive("diameter", diameter)?;
