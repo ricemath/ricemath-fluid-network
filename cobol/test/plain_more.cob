@@ -128,6 +128,7 @@
            PERFORM DIRECT-CHECKS
            PERFORM CONTROLS-CHECKS
            PERFORM PUMP-VALVE-CHECKS
+           PERFORM MISC-CHECKS
            DISPLAY "checks: " CHECKS " faults: " FAULTS
            IF FAULTS > 0
                DISPLAY "PLAINMORE FAILED"
@@ -196,6 +197,14 @@
                CALL "rm_fluidnetwork_curve_tank_fill_time" USING
                    BY REFERENCE CURVE2 BY VALUE WS-N BY VALUE A(NEXT-I)
                    BY VALUE A(NEXT-I + 1)
+                   BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+                   RETURNING WS-RC
+               MOVE OUT1 TO GOT
+           WHEN "curve_tank_step"
+               PERFORM LOAD-CURVE
+               CALL "rm_fluidnetwork_curve_tank_step" USING
+                   BY REFERENCE CURVE2 BY VALUE WS-N BY VALUE A(NEXT-I)
+                   BY VALUE A(NEXT-I + 1) BY VALUE A(NEXT-I + 2)
                    BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
                    RETURNING WS-RC
                MOVE OUT1 TO GOT
@@ -776,6 +785,84 @@
                ADD 1 TO FAULTS
                DISPLAY "FAULT no error for inp_valve_read"
            END-IF
+           .
+
+       MISC-CHECKS.
+      * work_len: the scratch length is a size_t; an overflow is an error.
+           MOVE "work_len" TO LBL
+           MOVE 3 TO NC(1)
+           MOVE 4 TO NC(2)
+           CALL "rm_fluidnetwork_work_len" USING
+               BY VALUE NC(1) BY VALUE NC(2)
+               BY REFERENCE CNT BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           ADD 1 TO CHECKS
+           IF CNT = 0
+               ADD 1 TO FAULTS
+               DISPLAY "FAULT work_len is 0"
+           END-IF
+           MOVE 18446744073709551615 TO NC(1)
+           CALL "rm_fluidnetwork_work_len" USING
+               BY VALUE NC(1) BY VALUE NC(2)
+               BY REFERENCE CNT BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * inp_counts: the sections give the counts.
+           MOVE "inp_counts" TO LBL
+           MOVE SPACES TO TXT
+           STRING "[JUNCTIONS]" X"0A" "J1 10 1" X"0A" "J2 11 1" X"0A"
+               "[RESERVOIRS]" X"0A" "R1 50" X"0A"
+               DELIMITED BY SIZE INTO TXT
+           MOVE 0 TO TXT-LEN
+           INSPECT TXT TALLYING TXT-LEN FOR CHARACTERS
+               BEFORE INITIAL "   "
+           CALL "rm_fluidnetwork_inp_counts" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN
+               BY REFERENCE RM-INP-COUNTS BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE RM-INP-COUNTS-JUNCTIONS TO GOT
+           MOVE 2 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE RM-INP-COUNTS-RESERVOIRS TO GOT
+           MOVE 1 TO WANT
+           PERFORM COMPARE-VALUES
+      * ldlt_solve: solve [4 1; 1 3] x = [1 2]; check the residual.
+           MOVE "ldlt_solve" TO LBL
+           MOVE 4.0 TO VEC-A-V(1)
+           MOVE 1.0 TO VEC-A-V(2)
+           MOVE 1.0 TO VEC-A-V(3)
+           MOVE 4.0 TO CURVE2-V(2)
+           MOVE 1.0 TO CURVE2-V(3)
+           MOVE 1.0 TO CURVE2-V(4)
+           MOVE 3.0 TO CURVE2-V(5)
+           MOVE 1.0 TO CURVE2-V(6)
+           MOVE 2.0 TO CURVE2-V(7)
+           MOVE 4 TO NC(1)
+           MOVE 2 TO NC(2)
+           MOVE 8192 TO NC(3)
+           CALL "rm_fluidnetwork_ldlt_solve" USING
+               BY REFERENCE CURVE2-V(2) BY VALUE NC(1)
+               BY REFERENCE CURVE2-V(6) BY VALUE NC(2)
+               BY REFERENCE CT-SCRATCH BY VALUE NC(3)
+               BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           COMPUTE GOT = 4.0 * CURVE2-V(6) + 1.0 * CURVE2-V(7)
+           MOVE 1.0 TO WANT
+           PERFORM COMPARE-VALUES
+           COMPUTE GOT = 1.0 * CURVE2-V(6) + 3.0 * CURVE2-V(7)
+           MOVE 2.0 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE 3 TO NC(2)
+           CALL "rm_fluidnetwork_ldlt_solve" USING
+               BY REFERENCE CURVE2-V(2) BY VALUE NC(1)
+               BY REFERENCE CURVE2-V(6) BY VALUE NC(2)
+               BY REFERENCE CT-SCRATCH BY VALUE NC(3)
+               BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
            .
 
        LOAD-INP-TEXT.

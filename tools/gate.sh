@@ -546,6 +546,10 @@ command -v cobc >/dev/null 2>&1 || fail "required tool cobc is not installed"
 mkdir -p target/cobol
 cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/uncertain cobol/test/uncertain.cob \
   target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
+step "COBOL: build and run cobol/test/plain_more.cob, and the plain coverage test"
+cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/plain_more cobol/test/plain_more.cob \
+  target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
+cargo test --test cobol_plain_coverage
 step "Python: source package holds the Rust sources and no built library; install and replay"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 # A stale built library of an earlier run must not enter the source package.
