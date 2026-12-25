@@ -76,4 +76,57 @@ static void u_edges(HMODULE dll) {
         check((c[5].xltype & 0xfffU) == xltypeStr && c[5].val.str[0] > 0);
     }
 }
+/* The three _U forms added for bulk_decay, pipe_travel_time and pipe_step_outlet_lag: value bits equal the plain
+ * call, std_dev equals the root sum of squares with the gradient of the C propagate call, a bad input is #NUM!. */
+typedef XLOPER12 *(WINAPI *UFn5)(double, double, double, double, double, double, double, double, double, double);
+typedef XLOPER12 *(WINAPI *UFn6)(double, double, double, double, double, double, double, double, double, double, double, double);
+static XLOPER12 *call_u_wide(void *fn, size_t n, const double *x, const double *u) {
+    if (n == 5) { UFn5 p = NULL; memcpy((void *)&p, (const void *)&fn, sizeof fn); return p == NULL ? NULL : p(x[0], x[1], x[2], x[3], x[4], u[0], u[1], u[2], u[3], u[4]); }
+    UFn6 p = NULL; memcpy((void *)&p, (const void *)&fn, sizeof fn);
+    return p == NULL || n != 6 ? NULL : p(x[0], x[1], x[2], x[3], x[4], x[5], u[0], u[1], u[2], u[3], u[4], u[5]);
+}
+static int32_t propagate_named(const char *name, const double *both, size_t n, double *v, double *s, int32_t *note, double *grad) {
+    const double *sd = both + n;
+    if (strcmp(name, "bulk_decay") == 0) { return rm_fluidnetwork_bulk_decay_propagate(both, sd, NULL, v, s, note, grad, NULL); }
+    if (strcmp(name, "wall_rate_first_order") == 0) { return rm_fluidnetwork_wall_rate_first_order_propagate(both, sd, NULL, v, s, note, grad, NULL); }
+    if (strcmp(name, "tank_cmix_step") == 0) { return rm_fluidnetwork_tank_cmix_step_propagate(both, sd, NULL, v, s, note, grad, NULL); }
+    if (strcmp(name, "pipe_travel_time") == 0) { return rm_fluidnetwork_pipe_travel_time_propagate(both, sd, NULL, v, s, note, grad, NULL); }
+    return rm_fluidnetwork_pipe_step_outlet_lag_propagate(both, sd, NULL, v, s, note, grad, NULL);
+}
+static void u_new_one(HMODULE dll, const char *name, const double *x, size_t n, double plain) {
+    char symbol[96]; (void)snprintf(symbol, sizeof symbol, "xll_%s_u", name);
+    FARPROC proc = GetProcAddress(dll, symbol); void *fn = NULL;
+    check(proc != NULL); if (proc == NULL) { return; } memcpy((void *)&fn, (const void *)&proc, sizeof fn);
+    double u[6] = {0}; for (size_t i = 0; i < n; ++i) { u[i] = 0.01 * fabs(x[i]); }
+    const XLOPER12 *r = n == 3 ? call_u(fn, n, x, u) : call_u_wide(fn, n, x, u);
+    check(r != NULL && r->xltype == xltypeMulti && r->val.array.rows == 1 && r->val.array.columns == 3);
+    if (r == NULL || r->xltype != xltypeMulti) { return; }
+    const XLOPER12 *c = r->val.array.lparray;
+    double both[12] = {0}; double out_v = 0; double out_s = 0; int32_t note = 0; double grad[6] = {0};
+    for (size_t i = 0; i < n; ++i) { both[i] = x[i]; both[n + i] = u[i]; }
+    int32_t code = propagate_named(name, both, n, &out_v, &out_s, &note, grad);
+    double variance = 0; for (size_t i = 0; i < n; ++i) { variance += grad[i] * grad[i] * u[i] * u[i]; }
+    check(code == 0 && variance > 0);
+    check(c[0].xltype == xltypeNum && same_bits(c[0].val.num, plain) && same_bits(c[0].val.num, out_v));
+    check(c[1].xltype == xltypeNum && fabs(c[1].val.num - sqrt(variance)) <= 1e-9 * sqrt(variance));
+}
+static void u_new(HMODULE dll) {
+    double plain = 0;
+    const double bd[3] = {2.5, 0.0002, 3600};
+    check(rm_fluidnetwork_bulk_decay(bd[0], bd[1], bd[2], &plain, NULL) == 0); u_new_one(dll, "bulk_decay", bd, 3, plain);
+    const double tt[3] = {120, 0.3, 0.05};
+    check(rm_fluidnetwork_pipe_travel_time(tt[0], tt[1], tt[2], &plain, NULL) == 0); u_new_one(dll, "pipe_travel_time", tt, 3, plain);
+    const double lag[5] = {1.0, 2.0, 0.0002, 600, 900};
+    check(rm_fluidnetwork_pipe_step_outlet_lag(lag[0], lag[1], lag[2], lag[3], lag[4], &plain, NULL) == 0); u_new_one(dll, "pipe_step_outlet_lag", lag, 5, plain);
+    const double wr[3] = {1.0e-5, 2.0e-6, 0.05};
+    check(rm_fluidnetwork_wall_rate_first_order(wr[0], wr[1], wr[2], &plain, NULL) == 0); u_new_one(dll, "wall_rate_first_order", wr, 3, plain);
+    const double tk[6] = {50, 1.0, 2.0, 0.02, 0.01, 60};
+    check(rm_fluidnetwork_tank_cmix_step(tk[0], tk[1], tk[2], tk[3], tk[4], tk[5], &plain, NULL) == 0); u_new_one(dll, "tank_cmix_step", tk, 6, plain);
+    XLOPER12 *(WINAPI *wall)(double, double, double, double, double, double) = NULL;
+    load(dll, "xll_wall_rate_first_order_u", (void *)&wall, sizeof wall);
+    check(wall != NULL); if (wall != NULL) { error_is(wall(1.0e-5, 0, 0.05, 0, 0, 0), xlerrNum); error_is(wall(1.0e-5, 2.0e-6, -0.05, 0, 0, 0), xlerrNum); }
+    XLOPER12 *(WINAPI *travel)(double, double, double, double, double, double) = NULL;
+    load(dll, "xll_pipe_travel_time_u", (void *)&travel, sizeof travel);
+    check(travel != NULL); if (travel != NULL) { error_is(travel(120, 0.3, 0, 0, 0, 0), xlerrNum); error_is(travel(120, -0.3, 0.05, 0, 0, 0), xlerrNum); }
+}
 #endif

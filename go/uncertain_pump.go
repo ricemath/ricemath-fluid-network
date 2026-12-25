@@ -1,23 +1,33 @@
 package fluidnetwork
 
+// Uncertain forms of PumpGain and PumpFlowAtHead (the Rust core's pump_gain_u and pump_flow_at_head_u).
+
 import "math"
 
 var (
-	pumpGainNames    = []string{"h0", "r", "c", "speed", "q"}
-	pumpInverseNames = []string{"h0", "r", "c", "speed", "head"}
-	pumpFiveLo       = []float64{0, 0, 0, 0, 0}
+	gainNames    = []string{"h0", "r", "c", "speed", "q"}
+	inverseNames = []string{"h0", "r", "c", "speed", "head"}
+	pump5Lo      = []float64{0, 0, 0, 0, 0}
 )
 
-func pumpGainCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T], error) {
-	ph, err := PumpGain([3]T{x[0], x[1], x[2]}, x[3], x[4])
+func pumpSpecs[T Float](names []string, x, sd []T, corr [][]T) ([]spec, [][]float64, error) {
+	s, err := makeSpecs(names, x, sd, pump5Lo)
+	if err != nil {
+		return nil, nil, err
+	}
+	r, err := makeCorr(corr, 5)
+	if err != nil {
+		return nil, nil, err
+	}
+	return s, r, nil
+}
+
+func gainCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T], error) {
+	plain, err := PumpGain([3]T{x[0], x[1], x[2]}, x[3], x[4])
 	if err != nil {
 		return [2]Propagated[T]{}, err
 	}
-	s, err := makeSpecs(pumpGainNames, x, sd, pumpFiveLo)
-	if err != nil {
-		return [2]Propagated[T]{}, err
-	}
-	m, err := makeCorr(corr, 5)
+	s, m, err := pumpSpecs(gainNames, x, sd, corr)
 	if err != nil {
 		return [2]Propagated[T]{}, err
 	}
@@ -40,26 +50,36 @@ func pumpGainCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T], 
 		-mulZero(mulZero(b*e*(2-e), math.Pow(v, 1-e)), qe1),
 		-mulZero(mulZero(e*(e-1), mulZero(b, u)), math.Pow(f, e-2)),
 	}
-	h := combine(ph[0], s, m, [][]float64{gh}, 0, "q", full)
-	g := combine(ph[1], s, m, [][]float64{gg}, 0, "q", full)
-	return pairOutputs(h, g)
+	return pairOutputs(
+		combine(plain[0], s, m, [][]float64{gh}, 0, "q", full),
+		combine(plain[1], s, m, [][]float64{gg}, 0, "q", full))
 }
 
-func pumpInverseCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T], error) {
-	pq, err := PumpFlowAtHead([3]T{x[0], x[1], x[2]}, x[3], x[4])
+// PumpGainU is PumpGain with a Measured for each curve entry, the speed and the flow.
+func PumpGainU[T Float](curve [3]Measured[T], speed, q Measured[T]) ([2]Uncertain[T], error) {
+	x, sd := fromMeasured(curve[0], curve[1], curve[2], speed, q)
+	return uncertainPair(gainCore(x, sd, nil, false))
+}
+
+// PumpGainPropagate gives the full gradients in the order h0, r, c, speed, q; corr nil means identity.
+func PumpGainPropagate[T Float](x, stdDev []T, corr [][]T) ([2]Propagated[T], error) {
+	if err := lawInputs(5, x, stdDev); err != nil {
+		return [2]Propagated[T]{}, err
+	}
+	return gainCore(x, stdDev, corr, true)
+}
+
+func inverseCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T], error) {
+	plain, err := PumpFlowAtHead([3]T{x[0], x[1], x[2]}, x[3], x[4])
 	if err != nil {
 		return [2]Propagated[T]{}, err
 	}
-	s, err := makeSpecs(pumpInverseNames, x, sd, pumpFiveLo)
-	if err != nil {
-		return [2]Propagated[T]{}, err
-	}
-	m, err := makeCorr(corr, 5)
+	s, m, err := pumpSpecs(inverseNames, x, sd, corr)
 	if err != nil {
 		return [2]Propagated[T]{}, err
 	}
 	a, b, e, v := s[0].x, s[1].x, s[2].x, s[3].x
-	q, g := float64(pq[0]), float64(pq[1])
+	q, g := float64(plain[0]), float64(plain[1])
 	d := v*v*a - s[4].x
 	dd := []float64{v * v, 0, 0, 2 * v * a, -1}
 	lnRatio := math.Log(v) - math.Log(q)
@@ -67,16 +87,14 @@ func pumpInverseCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T
 	gs := make([]float64, 5)
 	for i, di := range dd {
 		dq := q * di / (e * d)
-		extra := 0.0
 		switch i {
 		case 1:
-			extra = -q / (e * b)
+			dq += -q / (e * b)
 		case 2:
-			extra = q * lnRatio / e
+			dq += q * lnRatio / e
 		case 3:
-			extra = -q * (2 - e) / (e * v)
+			dq += -q * (2 - e) / (e * v)
 		}
-		dq += extra
 		dlnc := 0.0
 		if i == 2 {
 			dlnc = 1 / e
@@ -87,40 +105,26 @@ func pumpInverseCore[T Float](x, sd []T, corr [][]T, full bool) ([2]Propagated[T
 	// The distance to the shutoff, with its standard deviation.
 	sdD := math.Sqrt(variance(dd, s, m))
 	near := sdD > 0 && d <= 2*sdD
-	one := func(plain T, gr []float64) Propagated[T] {
-		out := combine(plain, s, m, [][]float64{gr}, 0, "head", full)
-		if out.Err == nil && near && out.Warning == nil {
-			out.Warning = nearLimit("head")
+	out := func(value T, gr []float64) Propagated[T] {
+		p := combine(value, s, m, [][]float64{gr}, 0, "head", full)
+		if p.Err == nil && near && p.Warning == nil {
+			p.Warning = nearLimit("head")
 		}
-		return out
+		return p
 	}
-	return pairOutputs(one(pq[0], gq), one(pq[1], gs))
-}
-
-// PumpGainU is PumpGain with a Measured for each curve entry, the speed and the flow.
-func PumpGainU[T Float](curve [3]Measured[T], speed, q Measured[T]) ([2]Uncertain[T], error) {
-	x, sd := fromMeasured(curve[0], curve[1], curve[2], speed, q)
-	return uncertainPair(pumpGainCore(x, sd, nil, false))
-}
-
-// PumpGainPropagate gives the full gradients, in the order h0, r, c, speed, q; corr nil means identity.
-func PumpGainPropagate[T Float](x, stdDev []T, corr [][]T) ([2]Propagated[T], error) {
-	if err := lawInputs(5, x, stdDev); err != nil {
-		return [2]Propagated[T]{}, err
-	}
-	return pumpGainCore(x, stdDev, corr, true)
+	return pairOutputs(out(plain[0], gq), out(plain[1], gs))
 }
 
 // PumpFlowAtHeadU is PumpFlowAtHead with a Measured for each curve entry, the speed and the head.
 func PumpFlowAtHeadU[T Float](curve [3]Measured[T], speed, head Measured[T]) ([2]Uncertain[T], error) {
 	x, sd := fromMeasured(curve[0], curve[1], curve[2], speed, head)
-	return uncertainPair(pumpInverseCore(x, sd, nil, false))
+	return uncertainPair(inverseCore(x, sd, nil, false))
 }
 
-// PumpFlowAtHeadPropagate gives the full gradients, in the order h0, r, c, speed, head; corr nil means identity.
+// PumpFlowAtHeadPropagate gives the full gradients in the order h0, r, c, speed, head; corr nil means identity.
 func PumpFlowAtHeadPropagate[T Float](x, stdDev []T, corr [][]T) ([2]Propagated[T], error) {
 	if err := lawInputs(5, x, stdDev); err != nil {
 		return [2]Propagated[T]{}, err
 	}
-	return pumpInverseCore(x, stdDev, corr, true)
+	return inverseCore(x, stdDev, corr, true)
 }

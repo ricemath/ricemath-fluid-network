@@ -64,12 +64,13 @@ func TestUncertainRemainingListIsEmpty(t *testing.T) {
 	}
 }
 
-// TestUncertainExclusionsHaveReason: the list of functions that have no Go form is empty. Pump gain and
-// pump flow at a head have C forms, so they have Go forms (checked by TestUncertainRemainingListIsEmpty).
+// TestUncertainExclusionsHaveReason pins that no function is left out: the C header has the uncertain
+// forms of pump_gain and pump_flow_at_head, and the Go forms exist (TestUncertainRemainingListIsEmpty).
 func TestUncertainExclusionsHaveReason(t *testing.T) {
-	for _, n := range []string{"PumpGainU", "PumpGainPropagate", "PumpFlowAtHeadU", "PumpFlowAtHeadPropagate"} {
-		if !strings.Contains(string(repoFile(t, "go/uncertain_pump.go")), "func "+n+"[") {
-			t.Errorf("%s is missing", n)
+	header := string(repoFile(t, "capi/include/ricemath_fluid_network_uncertain.h"))
+	for _, n := range []string{"pump_gain", "pump_flow_at_head"} {
+		if !strings.Contains(header, n) {
+			t.Errorf("%s lost its C form: remove the Go form", n)
 		}
 	}
 }

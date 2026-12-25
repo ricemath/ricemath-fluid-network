@@ -44,6 +44,8 @@ XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 #define UPARAM_3 UPARAM_2, double e, double f
 #define UPARAM_4 UPARAM_3, double g, double h
 #define UPARAM_5 UPARAM_4, double i, double j
+#define UPARAM_6 UPARAM_5, double k, double l, double o, double p
+#define UARGS_6 UARGS_5, k, l, o, p
 #define UARGS_2 a, b, c, d
 #define UARGS_3 UARGS_2, e, f
 #define UARGS_4 UARGS_3, g, h
@@ -52,6 +54,7 @@ XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 #define TYPE_U3 "QBBBBBB$"
 #define TYPE_U4 "QBBBBBBBB$"
 #define TYPE_U5 "QBBBBBBBBBB$"
+#define TYPE_U6 "QBBBBBBBBBBBB$"
 #define UDFU(fn, id, n, m, names, help) XLL_EXPORT XLOPER12 *WINAPI xll_##fn##_u(UPARAM_##n);
 #include "udf_u_list.h"
 #undef UDFU
