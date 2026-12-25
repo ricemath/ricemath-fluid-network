@@ -59,4 +59,29 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
    function Hazen_Williams_Resistance
      (Length, Diameter, C : Measured; Corr : Matrix) return Single_Result;
    --  One output: the resistance. Every input has the limit 0.
+   function Hazen_Williams_Loss
+     (Q, Length, Diameter, C : Measured) return Output_Result;
+   function Hazen_Williams_Loss
+     (Q, Length, Diameter, C : Measured; Corr : Matrix)
+      return Output_Result;
+   function Manning_Loss
+     (Q, Length, Diameter, N : Measured) return Output_Result;
+   function Manning_Loss
+     (Q, Length, Diameter, N : Measured; Corr : Matrix) return Output_Result;
+   --  [h, dh/dq]. Near q = 0 the two sides of the seam are combined (input 1
+   --  is q); the slope is then unavailable. Length, Diameter, C and N have
+   --  the limit 0.
+   function Bulk_Decay (C0, K, Time : Measured) return Single_Result;
+   function Bulk_Decay
+     (C0, K, Time : Measured; Corr : Matrix) return Single_Result;
+   --  C0 and Time have the limit 0; K has no limit.
+   function Wall_Rate_First_Order
+     (Kw, Kf, Radius : Measured) return Single_Result;
+   function Wall_Rate_First_Order
+     (Kw, Kf, Radius : Measured; Corr : Matrix) return Single_Result;
+   function Pipe_Travel_Time
+     (Length, Diameter, Flow : Measured) return Single_Result;
+   function Pipe_Travel_Time
+     (Length, Diameter, Flow : Measured; Corr : Matrix) return Single_Result;
+   --  One output each. Every input has the limit 0.
 end Ricemath_Fluid_Network.Uncertain;

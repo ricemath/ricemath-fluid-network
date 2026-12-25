@@ -1,6 +1,8 @@
 with Ricemath_Fluid_Network.Demand;
 with Ricemath_Fluid_Network.Headloss;
+with Ricemath_Fluid_Network.Manning;
 with Ricemath_Fluid_Network.Minor;
+with Ricemath_Fluid_Network.Quality;
 with Ricemath_Fluid_Network_Texts;
 
 package body Ricemath_Fluid_Network.Uncertain
@@ -10,6 +12,8 @@ is
    package Plain is new Ricemath_Fluid_Network.Minor;
    package Dem is new Ricemath_Fluid_Network.Demand;
    package Hw is new Ricemath_Fluid_Network.Headloss;
+   package Man is new Ricemath_Fluid_Network.Manning;
+   package Qual is new Ricemath_Fluid_Network.Quality;
    use Ricemath_Fluid_Network_Texts;
    use type Errors.Status_Kind;
 
@@ -531,4 +535,312 @@ is
    function Hazen_Williams_Resistance
      (Length, Diameter, C : Measured; Corr : Matrix) return Single_Result
    is (Resistance (Length, Diameter, C, Corr, True));
+
+   --  Position (one-based) of the first input that has a limit (a '1' in
+   --  Mask, limit 0) and is within two Std_Dev of it; 0 if none.
+   function First_Near
+     (Vals, Sigma : Real_Array; Mask : String) return Natural;
+   function First_Near
+     (Vals, Sigma : Real_Array; Mask : String) return Natural is
+   begin
+      for I in Vals'Range loop
+         if Mask (Mask'First + I - Vals'First) = '1'
+           and then Sigma (I) > Zero
+           and then Vals (I) - Two * Sigma (I) < Zero
+         then
+            return I - Vals'First + 1;
+         end if;
+      end loop;
+      return 0;
+   end First_Near;
+
+   function Single_Out
+     (Base   : Scalar_Result;
+      Vals   : Real_Array;
+      Sigma  : Real_Array;
+      G      : Real_Array;
+      Mask   : String;
+      Corr   : Matrix;
+      Linked : Boolean) return Single_Result;
+   function Single_Out
+     (Base   : Scalar_Result;
+      Vals   : Real_Array;
+      Sigma  : Real_Array;
+      G      : Real_Array;
+      Mask   : String;
+      Corr   : Matrix;
+      Linked : Boolean) return Single_Result
+   is
+      Out_1 : Output;
+      Ok    : Boolean;
+   begin
+      for I in Sigma'Range loop
+         if not (Is_Finite (Sigma (I)) and then Sigma (I) >= Zero) then
+            return (Kind => Errors.Invalid_Input, Error => Std_Error);
+         end if;
+      end loop;
+      if Base.Kind = Errors.Invalid_Input then
+         return (Kind => Errors.Invalid_Input, Error => Base.Error);
+      elsif Base.Kind /= Errors.Success then
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+      end if;
+      Combine
+        (Base.Value,
+         Sigma,
+         G,
+         G,
+         False,
+         Zero,
+         0,
+         Corr,
+         Linked,
+         First_Near (Vals, Sigma, Mask),
+         Out_1,
+         Ok);
+      if not Ok then
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+      end if;
+      return (Kind => Errors.Success, Value => [0 => Out_1]);
+   exception
+      when Constraint_Error =>
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+   end Single_Out;
+
+   function Decay (C0, K, T : Measured; Corr : Matrix; Linked : Boolean)
+      return Single_Result;
+   function Decay (C0, K, T : Measured; Corr : Matrix; Linked : Boolean)
+      return Single_Result
+   is
+      Base : constant Scalar_Result :=
+        Qual.Bulk_Decay (C0.Value, K.Value, T.Value);
+   begin
+      return
+        Single_Out
+          (Base,
+           [C0.Value, K.Value, T.Value],
+           [C0.Std_Dev, K.Std_Dev, T.Std_Dev],
+           [Exp (-(K.Value * T.Value)),
+            -(T.Value * Base.Value),
+            -(K.Value * Base.Value)],
+           "101",
+           Corr,
+           Linked);
+   exception
+      when Constraint_Error =>
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+   end Decay;
+
+   function Bulk_Decay (C0, K, Time : Measured) return Single_Result
+   is (Decay (C0, K, Time, [[Zero]], False));
+
+   function Bulk_Decay
+     (C0, K, Time : Measured; Corr : Matrix) return Single_Result
+   is (Decay (C0, K, Time, Corr, True));
+
+   function Wall
+     (Kw, Kf, R : Measured; Corr : Matrix; Linked : Boolean)
+      return Single_Result;
+   function Wall
+     (Kw, Kf, R : Measured; Corr : Matrix; Linked : Boolean)
+      return Single_Result
+   is
+      Base : constant Scalar_Result :=
+        Qual.Wall_Rate_First_Order (Kw.Value, Kf.Value, R.Value);
+      Sum  : constant Real := Kw.Value + Kf.Value;
+   begin
+      if Base.Kind /= Errors.Success then
+         return
+           Single_Out
+             (Base, [Zero, Zero, Zero], [Zero, Zero, Zero],
+              [Zero, Zero, Zero], "000", Corr, Linked);
+      end if;
+      return
+        Single_Out
+          (Base,
+           [Kw.Value, Kf.Value, R.Value],
+           [Kw.Std_Dev, Kf.Std_Dev, R.Std_Dev],
+           [Two * Kf.Value * Kf.Value / (R.Value * Sum * Sum),
+            Two * Kw.Value * Kw.Value / (R.Value * Sum * Sum),
+            -Base.Value / R.Value],
+           "111",
+           Corr,
+           Linked);
+   exception
+      when Constraint_Error =>
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+   end Wall;
+
+   function Wall_Rate_First_Order
+     (Kw, Kf, Radius : Measured) return Single_Result
+   is (Wall (Kw, Kf, Radius, [[Zero]], False));
+
+   function Wall_Rate_First_Order
+     (Kw, Kf, Radius : Measured; Corr : Matrix) return Single_Result
+   is (Wall (Kw, Kf, Radius, Corr, True));
+
+   function Travel
+     (L, D, F : Measured; Corr : Matrix; Linked : Boolean)
+      return Single_Result;
+   function Travel
+     (L, D, F : Measured; Corr : Matrix; Linked : Boolean)
+      return Single_Result
+   is
+      Base : constant Scalar_Result :=
+        Qual.Pipe_Travel_Time (L.Value, D.Value, F.Value);
+   begin
+      if Base.Kind /= Errors.Success then
+         return
+           Single_Out
+             (Base, [Zero, Zero, Zero], [Zero, Zero, Zero],
+              [Zero, Zero, Zero], "000", Corr, Linked);
+      end if;
+      return
+        Single_Out
+          (Base,
+           [L.Value, D.Value, F.Value],
+           [L.Std_Dev, D.Std_Dev, F.Std_Dev],
+           [Base.Value / L.Value,
+            Two * Base.Value / D.Value,
+            -Base.Value / F.Value],
+           "111",
+           Corr,
+           Linked);
+   exception
+      when Constraint_Error =>
+         return
+           (Kind  => Errors.No_Value,
+            Error => (Errors.No_Value, Overflow_Reason'Access));
+   end Travel;
+
+   function Pipe_Travel_Time
+     (Length, Diameter, Flow : Measured) return Single_Result
+   is (Travel (Length, Diameter, Flow, [[Zero]], False));
+
+   function Pipe_Travel_Time
+     (Length, Diameter, Flow : Measured; Corr : Matrix) return Single_Result
+   is (Travel (Length, Diameter, Flow, Corr, True));
+
+   --  Power law h = k |q|^e0 sign(q) x1^e1 x2^e2 x3^e3. Rows: [h, dh/dq].
+   function Power_Pair
+     (Base   : Pair_Result;
+      X, Sd  : Real_Array;
+      Exps   : Real_Array;
+      Corr   : Matrix;
+      Linked : Boolean) return Output_Result;
+   function Power_Pair
+     (Base   : Pair_Result;
+      X, Sd  : Real_Array;
+      Exps   : Real_Array;
+      Corr   : Matrix;
+      Linked : Boolean) return Output_Result
+   is
+      Result : Output_Pair;
+      Ok     : Boolean;
+      H      : constant Real := (if Base.Kind = Errors.Success
+                                 then Base.Value (0) else Zero);
+      Slope  : constant Real := (if Base.Kind = Errors.Success
+                                 then Base.Value (1) else Zero);
+      Q      : constant Real := X (0);
+      Near   : constant Boolean :=
+        Sd (0) > Zero and then abs Q <= Two * Sd (0);
+      Warn   : constant Natural :=
+        First_Near (X (1 .. 3), Sd (1 .. 3), "111");
+      GH, GG, Other : Real_Array (0 .. 3);
+   begin
+      for I in Sd'Range loop
+         if not (Is_Finite (Sd (I)) and then Sd (I) >= Zero) then
+            return (Kind => Errors.Invalid_Input, Error => Std_Error);
+         end if;
+      end loop;
+      if Base.Kind = Errors.Invalid_Input then
+         return (Kind => Errors.Invalid_Input, Error => Base.Error);
+      elsif Base.Kind /= Errors.Success then
+         return Overflow;
+      end if;
+      GH (0) := Slope;
+      GG (0) :=
+        (if Q = Zero
+         then Real'Invalid_Value
+         else (Exps (0) - One) * Slope / Q);
+      for I in 1 .. 3 loop
+         GH (I) := H * Exps (I) / X (I);
+         GG (I) := Slope * Exps (I) / X (I);
+      end loop;
+      Other := GH;
+      for I in 1 .. 3 loop
+         Other (I) := -GH (I);
+      end loop;
+      Combine
+        (H, Sd, GH, Other, Near, Zero, 1, Corr, Linked,
+         (if Warn > 0 then Warn + 1 else 0), Result (0), Ok);
+      if not Ok then
+         return Overflow;
+      end if;
+      if Near then
+         Result (1) := Unavailable_Output (1);
+      else
+         Combine
+           (Slope, Sd, GG, GG, False, Zero, 1, Corr, Linked,
+            (if Warn > 0 then Warn + 1 else 0), Result (1), Ok);
+         if not Ok then
+            return Overflow;
+         end if;
+      end if;
+      return (Kind => Errors.Success, Value => Result);
+   exception
+      when Constraint_Error =>
+         return Overflow;
+   end Power_Pair;
+
+   Hw_Exps : constant Real_Array (0 .. 3) :=
+     [Hw_Exponent,
+      One,
+      -Hw_Exponent * (Two + Hw_Radius_Exponent),
+      -Hw_Exponent];
+   Manning_Exps : constant Real_Array (0 .. 3) :=
+     [Two, One, -16.0 / 3.0, Two];
+
+   function Hazen_Williams_Loss
+     (Q, Length, Diameter, C : Measured) return Output_Result
+   is (Power_Pair
+         (Hw.Hazen_Williams_Loss
+            (Q.Value, Length.Value, Diameter.Value, C.Value),
+          [Q.Value, Length.Value, Diameter.Value, C.Value],
+          [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, C.Std_Dev],
+          Hw_Exps, [[Zero]], False));
+
+   function Hazen_Williams_Loss
+     (Q, Length, Diameter, C : Measured; Corr : Matrix) return Output_Result
+   is (Power_Pair
+         (Hw.Hazen_Williams_Loss
+            (Q.Value, Length.Value, Diameter.Value, C.Value),
+          [Q.Value, Length.Value, Diameter.Value, C.Value],
+          [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, C.Std_Dev],
+          Hw_Exps, Corr, True));
+
+   function Manning_Loss
+     (Q, Length, Diameter, N : Measured) return Output_Result
+   is (Power_Pair
+         (Man.Manning_Loss (Q.Value, Length.Value, Diameter.Value, N.Value),
+          [Q.Value, Length.Value, Diameter.Value, N.Value],
+          [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, N.Std_Dev],
+          Manning_Exps, [[Zero]], False));
+
+   function Manning_Loss
+     (Q, Length, Diameter, N : Measured; Corr : Matrix) return Output_Result
+   is (Power_Pair
+         (Man.Manning_Loss (Q.Value, Length.Value, Diameter.Value, N.Value),
+          [Q.Value, Length.Value, Diameter.Value, N.Value],
+          [Q.Std_Dev, Length.Std_Dev, Diameter.Std_Dev, N.Std_Dev],
+          Manning_Exps, Corr, True));
 end Ricemath_Fluid_Network.Uncertain;
