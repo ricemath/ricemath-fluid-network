@@ -325,6 +325,10 @@ func TestUncertainFormsUAndErrors(t *testing.T) {
 	if err != nil || u.StdDev <= 0 {
 		t.Fatalf("reynolds U sd: %v %v", u, err)
 	}
+}
+
+// Scenario U forms accept the plain inputs and bad sizes or matrices are refused.
+func TestUncertainFormsURefusals(t *testing.T) {
 	var ie *InvalidInputError
 	if _, e := DarcyFrictionFactorU(mex(-1), mex(0.001)); !errors.As(e, &ie) {
 		t.Fatalf("plain error: %v", e)
@@ -360,7 +364,10 @@ func TestUncertainFormsUAndErrors(t *testing.T) {
 	if _, e := ReynoldsPropagate([]float64{0.05, 0.2, 1e-6}, []float64{0, 0, 0}, bad); !errors.As(e, &ce) {
 		t.Fatalf("matrix: %v", e)
 	}
-	// float32 instantiation.
+}
+
+// Scenario the float32 instantiation of a U form has the plain value.
+func TestUncertainFormsUFloat32(t *testing.T) {
 	f32, err := DarcyFrictionFactorU(ExactMeasured(float32(1e5)), ExactMeasured(float32(0.001)))
 	pf32, perr32 := DarcyFrictionFactor(float32(1e5), float32(0.001))
 	if perr32 != nil {
