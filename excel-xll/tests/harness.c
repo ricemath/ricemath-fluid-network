@@ -231,8 +231,10 @@ static void curve_runs(HMODULE dll, const char *path) {
     FILE *f = fopen(path, "r"); unsigned rows = 0; char line[256];
     check(f != NULL); if (f == NULL) { return; }
     while (fgets(line, sizeof line, f) != NULL) {
-        double level, dt, euler, trap;
-        if (line[0] == '#' || sscanf(line, "%lf %lf %lf %lf", &level, &dt, &euler, &trap) != 4) { continue; }
+        double col[4] = {0, 0, 0, 0}; const char *cursor = line; int got = 0;
+        while (line[0] != '#' && got < 4) { char *end = NULL; col[got] = strtod(cursor, &end); if (end == cursor) { break; } cursor = end; ++got; }
+        if (got != 4) { continue; }
+        double level = col[0]; double dt = col[1]; double euler = col[2]; double trap = col[3];
         double e = curve_step(dll, "xll_eps_run_curve_euler", level, dt, 1); double t = curve_step(dll, "xll_eps_run_curve_trap", level, dt, 1);
         check(fabs(e - euler) <= 1e-8 * fabs(euler)); check(fabs(t - trap) <= 1e-8 * fabs(trap)); ++rows;
     }

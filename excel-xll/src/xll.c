@@ -124,7 +124,10 @@ static int32_t run_eps(Call *c, int mode) {
     if (!c->ok || !r.ok || r.n != 0 || !opt.ok || opt.n != 0 || !b.ok || b.n != 0 || !out.ok || c->len > 16384) { return 1; }
     if (nj < m.junctions.len || nf < m.reservoirs.len+m.tanks.len) { return 1; }
     RmEpsCurves curves = {{counts,m.tanks.len},{values,nvalues}};
-    int32_t code = mode == 0 ? rm_fluidnetwork_eps_run(m,options,buffers,results,NULL) : mode == 1 ? rm_fluidnetwork_eps_run_curve_euler(m,curves,options,buffers,results,NULL) : rm_fluidnetwork_eps_run_curve_trap(m,curves,options,buffers,results,NULL);
+    int32_t code = 0;
+    if (mode == 0) { code = rm_fluidnetwork_eps_run(m,options,buffers,results,NULL); }
+    else if (mode == 1) { code = rm_fluidnetwork_eps_run_curve_euler(m,curves,options,buffers,results,NULL); }
+    else { code = rm_fluidnetwork_eps_run_curve_trap(m,curves,options,buffers,results,NULL); }
     if (code == 0) { memcpy(c->v,results.heads.data,results.heads.len*sizeof(double)); memcpy(c->v+results.heads.len,results.flows.data,results.flows.len*sizeof(double)); memcpy(c->v+results.heads.len+results.flows.len,results.levels.data,results.levels.len*sizeof(double)); } return code;
 }
 static uint8_t *input_bytes(Call *c) {
