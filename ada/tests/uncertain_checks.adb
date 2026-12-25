@@ -14,13 +14,7 @@ is
    package Support is new Fixture_Support (Real);
    use Support.Model;
    use Support.Model.Errors;
-
-   procedure Assert (C : Boolean; M : String);
-   procedure Assert (C : Boolean; M : String) is
-   begin
-      if not C then Ada.Text_IO.Put_Line ("FAIL " & M); end if;
-      AUnit.Assertions.Assert (C, M);
-   end Assert;
+   use AUnit.Assertions;
    package Plain is new Support.Model.Minor;
    package Dem is new Support.Model.Demand;
    package Hw is new Support.Model.Headloss;
@@ -181,7 +175,7 @@ is
       Bad       : constant Output_Result :=
         Minor_Loss ((0.05, -1.0), Exact (0.2), Exact (2.0));
       Near      : constant Output_Result :=
-        Minor_Loss (Exact (0.05), (0.2, 0.05), Exact (2.0));
+        Minor_Loss (Exact (0.05), (0.2, 0.11), Exact (2.0));
       Linked    : constant Output_Result :=
         Minor_Loss
           ((0.05, 0.001),
