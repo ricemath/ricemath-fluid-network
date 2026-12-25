@@ -5,7 +5,8 @@ is
    type Word_Array is array (1 .. 8) of Text_Slice;
    Counted : constant Count_Result := Counts (Text);
    Bad     : constant Option_Result :=
-     (Invalid_Input, (Invalid_Input, Slice_Reason'Access, Tables_Name'Access));
+     (Invalid_Input,
+      (Invalid_Input, Slice_Reason'Access, Tables_Name'Access));
    Found   : Inp_Options;
    J, R, T, P : Natural := 0;
 
@@ -15,8 +16,10 @@ is
    function Upper (Word : Text_Slice) return String
    is (Ada.Characters.Handling.To_Upper (Text (Word.First .. Word.Last)));
 
-   procedure Split (Data : Text_Slice; Count : out Natural; W : out Word_Array);
-   procedure Split (Data : Text_Slice; Count : out Natural; W : out Word_Array)
+   procedure Split
+     (Data : Text_Slice; Count : out Natural; W : out Word_Array);
+   procedure Split
+     (Data : Text_Slice; Count : out Natural; W : out Word_Array)
    is
       Pos : Natural := Data.First;
    begin
@@ -31,9 +34,15 @@ is
 
    --  A word that is empty gives the number 0.
    procedure Num
-     (Word : Text_Slice; Value : out Real; Fault : out Error_Status; Line : Positive);
+     (Word  : Text_Slice;
+      Value : out Real;
+      Fault : out Error_Status;
+      Line  : Positive);
    procedure Num
-     (Word : Text_Slice; Value : out Real; Fault : out Error_Status; Line : Positive)
+     (Word  : Text_Slice;
+      Value : out Real;
+      Fault : out Error_Status;
+      Line  : Positive)
    is
    begin
       if Word.Last < Word.First then
@@ -44,14 +53,13 @@ is
       end if;
    end Num;
 
-   function Option_Row (Line : Positive; Data : Text_Slice) return Error_Status;
-   function Option_Row (Line : Positive; Data : Text_Slice) return Error_Status
+   function Option_Row
+     (Line : Positive; Data : Text_Slice) return Error_Status;
+   function Option_Row
+     (Line : Positive; Data : Text_Slice) return Error_Status
    is
-      W     : Word_Array;
-      Count : Natural;
-      Key   : String (1 .. 0);
-      pragma Unreferenced (Key, Count);
-      N     : Natural;
+      W : Word_Array;
+      N : Natural;
    begin
       Split (Data, N, W);
       if W (1).Last >= W (1).First and then Upper (W (1)) = "UNITS" then
@@ -64,7 +72,8 @@ is
             end loop;
          end if;
          return (Parse, Option_Reason'Access, Line);
-      elsif W (1).Last >= W (1).First and then Upper (W (1)) = "HEADLOSS" then
+      elsif W (1).Last >= W (1).First and then Upper (W (1)) = "HEADLOSS"
+      then
          if W (2).Last >= W (2).First then
             declare
                Code : constant String := Upper (W (2));
@@ -93,8 +102,6 @@ is
    is
       Fault : Error_Status := (Kind => Success);
       A, B, C, D, E : Real := 0.0;
-      F1, F2, F3, F4 : Error_Status := (Kind => Success);
-      pragma Unreferenced (F1, F2, F3, F4);
    begin
       Num (W (2), A, Fault, Line);
       if Fault.Kind /= Success then
@@ -153,8 +160,7 @@ is
       return Node_Row (Line, Section, W);
    end First_Row;
 
-   function Node_Index
-     (Id : Text_Slice) return Integer;
+   function Node_Index (Id : Text_Slice) return Integer;
    function Node_Index (Id : Text_Slice) return Integer is
       Base : Natural := 0;
    begin
