@@ -78,39 +78,33 @@ static void u_edges(HMODULE dll) {
 }
 /* The three _U forms added for bulk_decay, pipe_travel_time and pipe_step_outlet_lag: value bits equal the plain
  * call, std_dev equals the root sum of squares with the gradient of the C propagate call, a bad input is #NUM!. */
+typedef XLOPER12 *(WINAPI *UFn5)(double, double, double, double, double, double, double, double, double, double);
+typedef XLOPER12 *(WINAPI *UFn6)(double, double, double, double, double, double, double, double, double, double, double, double);
+static XLOPER12 *call_u_wide(void *fn, size_t n, const double *x, const double *u) {
+    if (n == 5) { UFn5 p = NULL; memcpy((void *)&p, (const void *)&fn, sizeof fn); return p == NULL ? NULL : p(x[0], x[1], x[2], x[3], x[4], u[0], u[1], u[2], u[3], u[4]); }
+    UFn6 p = NULL; memcpy((void *)&p, (const void *)&fn, sizeof fn);
+    return p == NULL || n != 6 ? NULL : p(x[0], x[1], x[2], x[3], x[4], x[5], u[0], u[1], u[2], u[3], u[4], u[5]);
+}
+static int32_t propagate_named(const char *name, const double *both, size_t n, double *v, double *s, int32_t *note, double *grad) {
+    const double *sd = both + n;
+    if (strcmp(name, "bulk_decay") == 0) { return rm_fluidnetwork_bulk_decay_propagate(both, sd, NULL, v, s, note, grad, NULL); }
+    if (strcmp(name, "wall_rate_first_order") == 0) { return rm_fluidnetwork_wall_rate_first_order_propagate(both, sd, NULL, v, s, note, grad, NULL); }
+    if (strcmp(name, "tank_cmix_step") == 0) { return rm_fluidnetwork_tank_cmix_step_propagate(both, sd, NULL, v, s, note, grad, NULL); }
+    if (strcmp(name, "pipe_travel_time") == 0) { return rm_fluidnetwork_pipe_travel_time_propagate(both, sd, NULL, v, s, note, grad, NULL); }
+    return rm_fluidnetwork_pipe_step_outlet_lag_propagate(both, sd, NULL, v, s, note, grad, NULL);
+}
 static void u_new_one(HMODULE dll, const char *name, const double *x, size_t n, double plain) {
     char symbol[96]; (void)snprintf(symbol, sizeof symbol, "xll_%s_u", name);
     FARPROC proc = GetProcAddress(dll, symbol); void *fn = NULL;
     check(proc != NULL); if (proc == NULL) { return; } memcpy((void *)&fn, (const void *)&proc, sizeof fn);
     double u[6] = {0}; for (size_t i = 0; i < n; ++i) { u[i] = 0.01 * fabs(x[i]); }
-    const XLOPER12 *r = n == 3 ? call_u(fn, n, x, u) : NULL;
-    if (n == 6) {
-        XLOPER12 *(WINAPI *p6)(double, double, double, double, double, double, double, double, double, double, double, double) = NULL;
-        memcpy((void *)&p6, (const void *)&fn, sizeof fn);
-        r = p6 == NULL ? NULL : p6(x[0], x[1], x[2], x[3], x[4], x[5], u[0], u[1], u[2], u[3], u[4], u[5]);
-    }
-    if (n == 5) {
-        XLOPER12 *(WINAPI *p5)(double, double, double, double, double, double, double, double, double, double) = NULL;
-        memcpy((void *)&p5, (const void *)&fn, sizeof fn);
-        r = p5 == NULL ? NULL : p5(x[0], x[1], x[2], x[3], x[4], u[0], u[1], u[2], u[3], u[4]);
-    }
+    const XLOPER12 *r = n == 3 ? call_u(fn, n, x, u) : call_u_wide(fn, n, x, u);
     check(r != NULL && r->xltype == xltypeMulti && r->val.array.rows == 1 && r->val.array.columns == 3);
     if (r == NULL || r->xltype != xltypeMulti) { return; }
     const XLOPER12 *c = r->val.array.lparray;
     double both[12] = {0}; double out_v = 0; double out_s = 0; int32_t note = 0; double grad[6] = {0};
     for (size_t i = 0; i < n; ++i) { both[i] = x[i]; both[n + i] = u[i]; }
-    int32_t code = 0;
-    if (strcmp(name, "bulk_decay") == 0) {
-        code = rm_fluidnetwork_bulk_decay_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
-    } else if (strcmp(name, "wall_rate_first_order") == 0) {
-        code = rm_fluidnetwork_wall_rate_first_order_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
-    } else if (strcmp(name, "tank_cmix_step") == 0) {
-        code = rm_fluidnetwork_tank_cmix_step_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
-    } else if (strcmp(name, "pipe_travel_time") == 0) {
-        code = rm_fluidnetwork_pipe_travel_time_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
-    } else {
-        code = rm_fluidnetwork_pipe_step_outlet_lag_propagate(both, both + n, NULL, &out_v, &out_s, &note, grad, NULL);
-    }
+    int32_t code = propagate_named(name, both, n, &out_v, &out_s, &note, grad);
     double variance = 0; for (size_t i = 0; i < n; ++i) { variance += grad[i] * grad[i] * u[i] * u[i]; }
     check(code == 0 && variance > 0);
     check(c[0].xltype == xltypeNum && same_bits(c[0].val.num, plain) && same_bits(c[0].val.num, out_v));
