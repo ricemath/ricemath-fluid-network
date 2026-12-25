@@ -41,11 +41,12 @@ law_code <- function(law) {
 
 version <- function() .Call(w_version)
 work_len <- function(junctions, pipes) check(.Call(w_work_len, num(junctions), num(pipes)))
-flow_unit_factor <- function(units) {
-  codes <- c("CFS", "GPM", "MGD", "IMGD", "AFD", "LPS", "LPM", "MLD", "CMH", "CMD")
-  if (is.character(units)) units <- match(match.arg(units, codes), codes) - 1L
-  check(.Call(w_flow_unit_factor, as.integer(num(units))))
+FLOW_UNITS <- c("CFS", "GPM", "MGD", "IMGD", "AFD", "LPS", "LPM", "MLD", "CMH", "CMD")
+unit_code <- function(units) {
+  if (is.character(units)) units <- match(match.arg(units, FLOW_UNITS), FLOW_UNITS) - 1L
+  as.integer(num(units))
 }
+flow_unit_factor <- function(units) check(.Call(w_flow_unit_factor, unit_code(units)))
 pipe_loss <- function(pipe, q, law = "hazen_williams", viscosity = 1e-6) {
   check(.Call(w_pipe_loss, law_code(law), num(viscosity), table_of(as.data.frame(as.list(pipe)), PIPE), num(q)))
 }
@@ -116,4 +117,73 @@ inp_read <- function(text) {
        tanks = frame(v$tanks, TANK, v$tank_ids),
        pipes = frame(v$pipes, PIPE, v$pipe_ids),
        units = v$units, headloss = v$headloss)
+}
+
+# Water quality and law variants. A number input may be an uncertain value (see uncertain_call()).
+bulk_decay <- function(c0, k, time) {
+  if (is.object(c0) || is.list(c0) || is.object(k) || is.list(k) || is.object(time) || is.list(time)) {
+    return(uncertain_call("bulk_decay", list(c0, k, time)))
+  }
+  check(.Call(w_bulk_decay, num(c0), num(k), num(time)))
+}
+wall_rate_first_order <- function(kw, kf, radius) {
+  if (is.object(kw) || is.list(kw) || is.object(kf) || is.list(kf) || is.object(radius) || is.list(radius)) {
+    return(uncertain_call("wall_rate_first_order", list(kw, kf, radius)))
+  }
+  check(.Call(w_wall_rate_first_order, num(kw), num(kf), num(radius)))
+}
+pipe_travel_time <- function(length, diameter, flow) {
+  if (is.object(length) || is.list(length) || is.object(diameter) || is.list(diameter) || is.object(flow) || is.list(flow)) {
+    return(uncertain_call("pipe_travel_time", list(length, diameter, flow)))
+  }
+  check(.Call(w_pipe_travel_time, num(length), num(diameter), num(flow)))
+}
+pipe_step_outlet_lag <- function(c_old, c_new, k, travel_time, time) {
+  if (is.object(c_old) || is.list(c_old) || is.object(c_new) || is.list(c_new) || is.object(k) || is.list(k) || is.object(travel_time) || is.list(travel_time) || is.object(time) || is.list(time)) {
+    return(uncertain_call("pipe_step_outlet_lag", list(c_old, c_new, k, travel_time, time)))
+  }
+  check(.Call(w_pipe_step_outlet_lag, num(c_old), num(c_new), num(k), num(travel_time), num(time)))
+}
+tank_cmix_step <- function(volume, conc, c_in, inflow, outflow, dt) {
+  if (is.object(volume) || is.list(volume) || is.object(conc) || is.list(conc) || is.object(c_in) || is.list(c_in) || is.object(inflow) || is.list(inflow) || is.object(outflow) || is.list(outflow) || is.object(dt) || is.list(dt)) {
+    return(uncertain_call("tank_cmix_step", list(volume, conc, c_in, inflow, outflow, dt)))
+  }
+  check(.Call(w_tank_cmix_step, num(volume), num(conc), num(c_in), num(inflow), num(outflow), num(dt)))
+}
+hazen_williams_loss_rhw <- function(q, length, diameter, c) {
+  if (is.object(q) || is.list(q) || is.object(length) || is.list(length) || is.object(diameter) || is.list(diameter) || is.object(c) || is.list(c)) {
+    return(uncertain_call("hazen_williams_loss_rhw", list(q, length, diameter, c)))
+  }
+  check(.Call(w_hazen_williams_loss_rhw, num(q), num(length), num(diameter), num(c)))
+}
+darcy_weisbach_loss_cw <- function(q, length, diameter, roughness, viscosity) {
+  if (is.object(q) || is.list(q) || is.object(length) || is.list(length) || is.object(diameter) || is.list(diameter) || is.object(roughness) || is.list(roughness) || is.object(viscosity) || is.list(viscosity)) {
+    return(uncertain_call("darcy_weisbach_loss_cw", list(q, length, diameter, roughness, viscosity)))
+  }
+  check(.Call(w_darcy_weisbach_loss_cw, num(q), num(length), num(diameter), num(roughness), num(viscosity)))
+}
+event_step <- function(dt, event = NULL) {
+  has <- !is.null(event)
+  check(.Call(w_event_step, num(dt), if (has) num(event) else 0, as.integer(has)))
+}
+node_mix <- function(flows, concs) check(.Call(w_node_mix, nums(flows), nums(concs)))
+tank_fifo_outflow <- function(volumes, concs, out_volume) {
+  check(.Call(w_tank_fifo_outflow, nums(volumes), nums(concs), num(out_volume)))
+}
+tank_lifo_outflow <- function(volumes, concs, out_volume) {
+  check(.Call(w_tank_lifo_outflow, nums(volumes), nums(concs), num(out_volume)))
+}
+# Both give NULL when no event exists, else the time in s.
+event_time_of <- function(v) if (v[2L] == 1) v[1L] else NULL
+tank_event_time_lin <- function(tank, level, target, inflow) {
+  event_time_of(check(.Call(w_tank_event_time_lin, tank_of(tank), num(level), num(target), num(inflow))))
+}
+curve_tank_event_time_lin <- function(curve, level, target, inflow) {
+  event_time_of(check(.Call(w_curve_tank_event_time_lin, table_of(curve, CURVE), num(level), num(target),
+                            num(inflow))))
+}
+inp_diameter_factor <- function(units) check(.Call(w_inp_diameter_factor, unit_code(units)))
+inp_length_factor <- function(units) check(.Call(w_inp_length_factor, unit_code(units)))
+inp_times_read <- function(text) {
+  stats::setNames(check(.Call(w_inp_times_read, text_bytes(text))), c("duration", "hydraulic_step", "pattern_step"))
 }

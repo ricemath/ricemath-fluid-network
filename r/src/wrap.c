@@ -331,7 +331,10 @@ static const PropEntry props[] = {
     PR(emitter_flow, 3, 2), PR(pressure_demand, 5, 2), PR(reynolds, 3, 1), PR(darcy_friction_factor, 2, 1),
     PR(darcy_weisbach_loss, 5, 2), PR(colebrook_friction_factor, 2, 2), PR(churchill_friction_factor, 2, 1),
     PR(haaland_friction_factor, 2, 1), PR(hazen_williams_resistance, 3, 1), PR(hazen_williams_loss, 4, 2),
-    PR(manning_loss, 4, 2), PR(minor_loss, 3, 2), PR(pump_curve_one_point, 2, 3)};
+    PR(manning_loss, 4, 2), PR(minor_loss, 3, 2), PR(pump_curve_one_point, 2, 3),
+    PR(bulk_decay, 3, 1), PR(wall_rate_first_order, 3, 1), PR(pipe_travel_time, 3, 1),
+    PR(pipe_step_outlet_lag, 5, 1), PR(tank_cmix_step, 6, 1), PR(hazen_williams_loss_rhw, 4, 2),
+    PR(darcy_weisbach_loss_cw, 5, 2)};
 static SEXP w_propagate(SEXP which, SEXP nominal, SEXP sd, SEXP corr) {
     int id = Rf_asInteger(which);
     if (id < 0 || (size_t)id >= sizeof props / sizeof props[0]) Rf_error("internal: unknown propagation function");
@@ -397,8 +400,6 @@ static SEXP w_curve_tank_event_time_lin(SEXP m, SEXP level, SEXP target, SEXP in
 static SEXP w_inp_diameter_factor(SEXP u) { SCALAR(a, rm_fluidnetwork_inp_diameter_factor(Rf_asInteger(u), &o, &d)); }
 static SEXP w_inp_length_factor(SEXP u) { SCALAR(a, rm_fluidnetwork_inp_length_factor(Rf_asInteger(u), &o, &d)); }
 static SEXP w_inp_times_read(SEXP text) {
-    const double *unused = NULL;
-    (void)unused;
     if (TYPEOF(text) != RAWSXP) Rf_error("internal: text must be raw");
     Detail d = {0};
     RmInpTimes t = {0};
