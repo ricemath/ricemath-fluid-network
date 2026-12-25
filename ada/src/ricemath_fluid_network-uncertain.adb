@@ -954,7 +954,7 @@ is
             -(K.Value * Cn.Value * Ex (Tt.Value)),
             Zero];
          Rho    : constant Real :=
-           (if Linked then Corr (Corr'First (1) + 3, Corr'First (2) + 4)
+           (if Linked then Corr (3, 4)
             else Zero);
          Var_D  : constant Real :=
            Sigma (3) * Sigma (3)
