@@ -1,7 +1,8 @@
 /* Hand-written adapters for text and table functions; included once per precision.
  * Define HT (double or float) and SUF (empty or _f32) before the include. */
 #define CAT_(a, b) a##b
-#define S(name) CAT_(name, SUF)
+#define CAT2_(a, b) CAT_(a, b)
+#define S(name) CAT2_(name, SUF)
 static HT *S(take_matrix)(const mxArray *arg, size_t width, size_t *count) {
     *count = vector_count(arg, width);
     HT *values = mxCalloc(*count * width + 1, sizeof(HT));
@@ -244,4 +245,5 @@ static int32_t S(adapt_inp_convert_si)(const mxArray **args, mxArray **result,
     return status;
 }
 #undef S
+#undef CAT2_
 #undef CAT_
