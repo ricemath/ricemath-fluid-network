@@ -81,6 +81,10 @@ func TestUncertainQualityUForms(t *testing.T) {
 	if err != nil || c[0].Value != pc[0] || c[1].Value != pc[1] {
 		t.Fatalf("cw: %v %v", c, err)
 	}
+}
+
+// Scenario: the other U forms and the plain errors.
+func TestUncertainQualityUFormsOthers(t *testing.T) {
 	if _, err := WallRateFirstOrderU(mex(1e-6), mex(2e-6), mex(0.1)); err != nil {
 		t.Fatal(err)
 	}
@@ -125,6 +129,10 @@ func TestUncertainQualityNearLimitAndSeam(t *testing.T) {
 	if err != nil || l.Warning == nil || l.Warning.Input != "time" {
 		t.Fatalf("lag corner: %v %v", l, err)
 	}
+}
+
+// Scenario: seam cases of the tank mix, pump and loss forms.
+func TestUncertainQualitySeams(t *testing.T) {
 	// Tank mix at inflow = outflow: near_limit on inflow, value continuous.
 	c, err := TankCmixStepPropagate([]float64{100, 2, 0.5, 0.02, 0.02, 600}, []float64{0, 0, 0, 0.001, 0, 0}, nil)
 	if err != nil || c.Warning == nil || c.Warning.Input != "inflow" {
