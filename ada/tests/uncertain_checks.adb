@@ -15,6 +15,7 @@ is
    use Support.Model;
    use Support.Model.Errors;
 
+   procedure Assert (C : Boolean; M : String);
    procedure Assert (C : Boolean; M : String) is
    begin
       if not C then Ada.Text_IO.Put_Line ("FAIL " & M); end if;
