@@ -1,6 +1,8 @@
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Fixture_Support;
+with Ricemath_Fluid_Network.Demand;
+with Ricemath_Fluid_Network.Headloss;
 with Ricemath_Fluid_Network.Minor;
 with Ricemath_Fluid_Network.Uncertain;
 
@@ -44,19 +46,19 @@ is
                   C : constant Support.Fields.Vector :=
                     Support.Split (Line, ASCII.HT);
                   X : constant Support.Fields.Vector :=
-                    Support.Split (C (3), ',');
+                    Support.Split (C.Element (3), ',');
                   D : constant Support.Fields.Vector :=
-                    Support.Split (C (4), ',');
-                  K : constant Natural := Natural'Value (C (2));
+                    Support.Split (C.Element (4), ',');
+                  K : constant Natural := Natural'Value (C.Element (2));
                   Okay : Boolean := False;
                begin
-                  if C (1) = "hazen_williams_resistance" then
+                  if C.Element (1) = "hazen_williams_resistance" then
                      declare
                         R : constant Single_Result :=
                           Hazen_Williams_Resistance
-                            (Exact (Num (X (1))),
-                             Exact (Num (X (2))),
-                             Exact (Num (X (3))));
+                            (Exact (Num (X.Element (1))),
+                             Exact (Num (X.Element (2))),
+                             Exact (Num (X.Element (3))));
                         G : constant Real_Array :=
                           (if R.Kind = Success
                            then Gradient (R.Value (0)) else [0.0]);
@@ -64,17 +66,17 @@ is
                         Okay := R.Kind = Success and then G'Length = 3;
                         for I in 1 .. 3 loop
                            Okay := Okay
-                             and then Close (G (I - 1), Num (D (I)));
+                             and then Close (G (I - 1), Num (D.Element (I)));
                         end loop;
                         Rows := Rows + 1;
                      end;
-                  elsif C (1) = "emitter_flow" then
+                  elsif C.Element (1) = "emitter_flow" then
                      declare
                         R : constant Output_Result :=
                           Emitter_Flow
-                            (Exact (Num (X (1))),
-                             Exact (Num (X (2))),
-                             Exact (Num (X (3))));
+                            (Exact (Num (X.Element (1))),
+                             Exact (Num (X.Element (2))),
+                             Exact (Num (X.Element (3))));
                         G : constant Real_Array :=
                           (if R.Kind = Success
                            then Gradient (R.Value (K)) else [0.0]);
@@ -82,14 +84,14 @@ is
                         Okay := R.Kind = Success and then G'Length = 3;
                         for I in 1 .. 3 loop
                            Okay := Okay
-                             and then Close (G (I - 1), Num (D (I)));
+                             and then Close (G (I - 1), Num (D.Element (I)));
                         end loop;
                         Rows := Rows + 1;
                      end;
                   else
                      Okay := True;
                   end if;
-                  Assert (Okay, "reference row " & C (1));
+                  Assert (Okay, "reference row " & C.Element (1));
                end;
             end if;
          end;
