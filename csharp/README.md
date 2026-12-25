@@ -204,6 +204,18 @@ C#: `double TankVolume(in Tank tank, double level)`; `float TankVolume(in TankF3
 
 Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch eps_run gga_solve inp_read force_scalar_kernel
 
+### inp_pump_read
+
+**In plain words:** Reads one pump of the PUMPS section of a network file.
+
+C#: `InpPump? InpPumpRead(ReadOnlySpan<byte> text, nuint index)` and `InpPumpReadF32`. The result is `null` when the section has no such pump. The text fields are copies.
+
+### inp_valve_read
+
+**In plain words:** Reads one valve of the VALVES section of a network file.
+
+C#: `InpValve? InpValveRead(ReadOnlySpan<byte> text, nuint index)` and `InpValveReadF32`. The result is `null` when the section has no such valve. The kind codes are 0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV and 5 GPV.
+
 ## Numbers with an uncertainty
 
 Plain calls do not change: same name, same arguments, same result and same error messages. This section is for a
