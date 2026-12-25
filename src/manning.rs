@@ -79,6 +79,10 @@ use crate::model::area;
 /// - [`hazen_williams_loss`](crate::hazen_williams_loss): C value law.
 /// - [`darcy_weisbach_loss`](crate::darcy_weisbach_loss): viscosity-based law.
 /// - [`pipe_loss`](crate::pipe_loss): any law plus minor loss.
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/manning.md#manning_loss
+/// - Gap: textbook formula; no source was read.
 pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     check_positive("length", length)?;

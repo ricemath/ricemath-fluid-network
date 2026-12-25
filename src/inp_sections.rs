@@ -90,6 +90,10 @@ fn number<T: Float>(word: Option<&str>, line: usize) -> Result<T, Error> {
 /// pipes of the file with [`inp_read`](crate::inp::inp_read).
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - Rossman (2020), algorithm; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Method: docs/methods/inp_sections.md#inp_pattern_read
+/// - Gap: the format subset is written from memory; EPANET manual not read.
 pub fn inp_pattern_read<T: Float>(text: &str, id: &str, out: &mut [T]) -> Result<usize, Error> {
     let mut count = 0;
     rows(text, "PATTERNS", |line, words| {
@@ -134,6 +138,10 @@ pub fn inp_pattern_read<T: Float>(text: &str, id: &str, out: &mut [T]) -> Result
 /// three points.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - Rossman (2020), algorithm; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Method: docs/methods/inp_sections.md#inp_curve_read
+/// - Gap: the format subset is written from memory; EPANET manual not read.
 pub fn inp_curve_read<T: Float>(text: &str, id: &str, out: &mut [[T; 2]]) -> Result<usize, Error> {
     let mut count = 0;
     rows(text, "CURVES", |line, words| {
@@ -188,6 +196,10 @@ pub struct InpPump<'a, T> {
 /// reads the nodes and pipes.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - Rossman (2020), algorithm; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Method: docs/methods/inp_sections.md#inp_pump_read
+/// - Gap: the format subset is written from memory; EPANET manual not read.
 pub fn inp_pump_read<T: Float>(text: &str, index: usize) -> Result<Option<InpPump<'_, T>>, Error> {
     let mut seen = 0;
     let mut found = None;
@@ -279,6 +291,10 @@ pub struct InpValve<'a, T> {
 /// [`inp_read`](crate::inp::inp_read) reads the nodes and pipes of the same file.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - Rossman (2020), algorithm; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Method: docs/methods/inp_sections.md#inp_valve_read
+/// - Gap: the format subset is written from memory; EPANET manual not read.
 pub fn inp_valve_read<T: Float>(
     text: &str,
     index: usize,
@@ -390,6 +406,10 @@ fn clock_seconds<'a>(mut words: impl Iterator<Item = &'a str>, line: usize) -> R
 /// [`eps_run`](crate::eps::eps_run).
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - Rossman (2020), algorithm; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Method: docs/methods/inp_sections.md#inp_times_read
+/// - Gap: the format subset is written from memory; EPANET manual not read.
 pub fn inp_times_read<T: Float>(text: &str) -> Result<InpTimes<T>, Error> {
     let mut out = [0.0, 3600.0, 3600.0];
     rows(text, "TIMES", |line, words| {
@@ -450,6 +470,9 @@ fn is_us(units: FlowUnits) -> bool {
 /// flows. [`inp_convert_si`] applies all of them.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/inp_sections.md#inp_length_factor
 #[must_use]
 pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T {
     T::from_f64(if is_us(units) { 0.3048 } else { 1.0 })
@@ -476,6 +499,9 @@ pub fn inp_length_factor<T: Float>(units: FlowUnits) -> T {
 /// [`inp_length_factor`] does the same for lengths. [`inp_convert_si`] applies all the factors.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/inp_sections.md#inp_diameter_factor
 #[must_use]
 pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T {
     T::from_f64(if is_us(units) { 0.0254 } else { 0.001 })
@@ -507,6 +533,9 @@ pub fn inp_diameter_factor<T: Float>(units: FlowUnits) -> T {
 /// It uses [`inp_length_factor`], [`inp_diameter_factor`] and [`flow_unit_factor`].
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/inp_sections.md#inp_convert_si
 pub fn inp_convert_si<T: Float>(
     units: FlowUnits,
     tables: &mut InpTables<'_, '_, T>,
@@ -612,6 +641,10 @@ fn formula_code(h: HeadlossFormula) -> &'static str {
 /// [`inp_read`](crate::inp::inp_read) reads the text that this function writes.
 /// # See also
 /// - [`crate::inp_read`]: reads the core sections.
+/// # References
+/// - Rossman (2020), algorithm; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Method: docs/methods/inp_sections.md#inp_write
+/// - Gap: the format subset is written from memory; EPANET manual not read.
 pub fn inp_write<T: Float>(
     options: InpOptions,
     tables: &InpTables<'_, '_, T>,

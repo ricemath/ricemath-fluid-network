@@ -153,6 +153,9 @@ fn visit<'a>(text: &'a str, mut row: impl FnMut(Record<'a>) -> Parsed<()>) -> Pa
 /// Call it first. Then give buffers of exactly these lengths to [`inp_read`].
 /// # See also
 /// - [`inp_read`]: parses the values into slices.
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/inp.md#inp_counts
 pub fn inp_counts(text: &str) -> Result<InpCounts, Error> {
     let mut counts = [0; 4];
     visit(text, |(_, section, _)| {
@@ -269,6 +272,10 @@ fn pipe<'a, T: Float>(
 /// # See also
 /// - [`inp_counts`]: slice lengths only.
 /// - [`flow_unit_factor`]: converts file flows to m^3/s.
+/// # References
+/// - Rossman (2020), algorithm; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Method: docs/methods/inp.md#inp_read
+/// - Gap: the format subset is written from memory; EPANET manual not read.
 pub fn inp_read<'a, T: Float>(
     text: &'a str,
     tables: &mut InpTables<'_, 'a, T>,
@@ -344,6 +351,9 @@ pub fn inp_read<'a, T: Float>(
 /// Use the unit that [`inp_read`] returns. It changes flows only, not lengths or diameters.
 /// # See also
 /// - [`inp_read`]: gives the file units.
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/inp.md#flow_unit_factor
 #[must_use]
 pub fn flow_unit_factor<T: Float>(units: FlowUnits) -> T {
     let foot3 = 0.3048 * 0.3048 * 0.3048;

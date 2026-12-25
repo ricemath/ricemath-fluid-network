@@ -31,6 +31,9 @@ use crate::float::Float;
 /// decay](https://en.wikipedia.org/wiki/Exponential_decay).
 /// # See also
 /// [`wall_rate_first_order`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/quality.md#bulk_decay
 pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
     check_non_negative("c0", c0)?;
     check_finite("k", k)?;
@@ -62,6 +65,10 @@ pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
 /// Use the rate as `k` in [`bulk_decay`] or [`pipe_step_outlet_lag`].
 /// # See also
 /// [`bulk_decay`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/quality.md#wall_rate_first_order
+/// - Gap: no source was read and no derivation is written.
 pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Error> {
     check_non_negative("kw", kw)?;
     check_positive("kf", kf)?;
@@ -94,6 +101,9 @@ pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Err
 /// [`tank_cmix_step`] does the same for a tank over a period of time.
 /// # See also
 /// [`tank_cmix_step`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/quality.md#node_mix
 pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
     if flows.len() != concs.len() || flows.is_empty() {
         return Err(invalid("flows", "length differs from concs or is zero"));
@@ -137,6 +147,10 @@ pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
 /// pipes at a node.
 /// # See also
 /// [`pipe_travel_time`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/quality.md#pipe_step_outlet_lag
+/// - Gap: no source was read and no derivation is written.
 pub fn pipe_step_outlet_lag<T: Float>(
     c_old: T,
     c_new: T,
@@ -174,6 +188,9 @@ pub fn pipe_step_outlet_lag<T: Float>(
 /// Use the time in [`pipe_step_outlet_lag`].
 /// # See also
 /// [`pipe_step_outlet_lag`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/quality.md#pipe_travel_time
 pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, Error> {
     check_positive("length", length)?;
     check_positive("diameter", diameter)?;
@@ -209,6 +226,9 @@ pub fn pipe_travel_time<T: Float>(length: T, diameter: T, flow: T) -> Result<T, 
 /// [`node_mix`] joins streams at a node.
 /// # See also
 /// [`tank_fifo_outflow`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/quality.md#tank_cmix_step
 pub fn tank_cmix_step<T: Float>(
     volume: T,
     conc: T,
@@ -281,6 +301,9 @@ fn draw<'a, T: Float + 'a>(
 /// fully mixed.
 /// # See also
 /// [`tank_lifo_outflow`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/quality.md#tank_fifo_outflow
 pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {
         return Err(invalid("volumes", "length differs from concs"));
@@ -310,6 +333,9 @@ pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
 /// fully mixed.
 /// # See also
 /// [`tank_fifo_outflow`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/quality.md#tank_lifo_outflow
 pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {
         return Err(invalid("volumes", "length differs from concs"));

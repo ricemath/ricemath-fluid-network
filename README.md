@@ -1497,6 +1497,10 @@ No source paper or solver code was read. No design standard was read. The papers
 [PROVENANCE.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/PROVENANCE.md) lists each source, its licence and whether it was read.
 [NOTICE](https://github.com/ricemath/ricemath-fluid-network/blob/main/NOTICE) records third-party material used in design and validation.
 
+<!-- bibliography:start -->
+28 of 122 public functions have a complete source and method entry; the rest are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
+<!-- bibliography:end -->
+
 ### batch_kernel
 
 **In plain words:** Report the Rust batch implementation. Returns `"scalar"` without the `simd` feature. With the `simd` feature on, it returns `"avx2"` on an x86-64 processor that has AVX2, `"neon"` on an ARM64 processor, and `"scalar"` on any other processor.

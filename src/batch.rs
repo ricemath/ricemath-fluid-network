@@ -55,6 +55,9 @@ impl core::error::Error for BatchError {}
 /// It tells which kernel [`reynolds_batch`] and [`minor_loss_batch`] use.
 /// # See also
 /// [`reynolds_batch`], [`minor_loss_batch`].
+/// # References
+/// - No outside source: the method is defined or derived in the method section.
+/// - Method: docs/methods/batch.md#batch_kernel
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -85,6 +88,8 @@ pub fn batch_kernel() -> &'static str {
 /// it.
 /// # See also
 /// [`reynolds`], [`batch_kernel`].
+/// # References
+/// - Same method as `reynolds`.
 pub fn reynolds_batch<T: Float>(
     q: &[T],
     diameter: &[T],
@@ -122,6 +127,8 @@ pub fn reynolds_batch<T: Float>(
 /// runs it.
 /// # See also
 /// [`minor_loss`], [`batch_kernel`].
+/// # References
+/// - Same method as `minor_loss`.
 pub fn minor_loss_batch<T: Float>(
     q: &[T],
     diameter: &[T],

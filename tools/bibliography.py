@@ -267,11 +267,9 @@ def gen_source(root: Path, d: dict, public: dict[str, Path]) -> dict[str, str]:
             byfile.setdefault(p, []).append(n)
     for p, names in byfile.items():
         lines = p.read_text(encoding="utf-8").split("\n")
-        for n in names:
-            idx = [k for name, k in walk(p) if name == n]
-            if not idx:
-                continue
-            i = idx[0]
+        where = {name: k for name, k in reversed(list(walk(p)))}
+        for n in sorted((n for n in names if n in where), key=lambda n: -where[n]):
+            i = where[n]
             indent = re.match(r"\s*", lines[i]).group(0)
             start, end = doc_block(lines, i)
             if start == end:
