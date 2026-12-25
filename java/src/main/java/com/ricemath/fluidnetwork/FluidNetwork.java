@@ -3,6 +3,8 @@ package com.ricemath.fluidnetwork;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.ValueLayout;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 /**
  * Pipe network functions of the ricemath fluid network library. Each method calls the C library.
@@ -1717,6 +1719,322 @@ public final class FluidNetwork {
      */
     public static float[] inpCurveReadF32(String text, String id, int capacity) {
         return narrow(inpListImpl(true, "inp_curve_read", 2, text, id, capacity));
+    }
+
+    /**
+     * A pump of the PUMPS section. Text fields are copies; the power is meaningful when hasPower is true.
+     *
+     * @param id pump id
+     * @param node1 first node id
+     * @param node2 second node id
+     * @param curve curve id, empty when none
+     * @param hasPower true when the pump has a power value
+     * @param power power value of the file
+     * @param speed speed ratio
+     */
+    public record InpPump(String id, String node1, String node2, String curve, boolean hasPower, double power,
+            double speed) {
+    }
+
+    /**
+     * A valve of the VALVES section.
+     *
+     * @param id valve id
+     * @param node1 first node id
+     * @param node2 second node id
+     * @param diameter diameter in file units
+     * @param kind kind code: 0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV, 5 GPV
+     * @param setting setting of the file
+     * @param minorLoss minor loss coefficient
+     */
+    public record InpValve(String id, String node1, String node2, double diameter, int kind, double setting,
+            double minorLoss) {
+    }
+
+    private static String textAt(MemorySegment record, long offset) {
+        long length = record.get(ValueLayout.JAVA_LONG, offset + 8);
+        if (length == 0) {
+            return "";
+        }
+        MemorySegment data = record.get(ValueLayout.ADDRESS, offset).reinterpret(length);
+        return new String(data.toArray(ValueLayout.JAVA_BYTE), StandardCharsets.UTF_8);
+    }
+
+    private static Optional<InpPump> inpPumpImpl(boolean f32, String text, long index) {
+        try (Call c = new Call("inp_pump_read", f32)) {
+            c.text(text).size(index);
+            MemorySegment o = c.arena().allocate(f32 ? 88 : 96, 8);
+            c.pointer(o);
+            c.run();
+            if (o.get(ValueLayout.JAVA_INT, 0) == 0) {
+                return Optional.empty();
+            }
+            boolean has = o.get(ValueLayout.JAVA_INT, 72) != 0;
+            double power = f32 ? o.get(ValueLayout.JAVA_FLOAT, 76) : o.get(ValueLayout.JAVA_DOUBLE, 80);
+            double speed = f32 ? o.get(ValueLayout.JAVA_FLOAT, 80) : o.get(ValueLayout.JAVA_DOUBLE, 88);
+            return Optional.of(new InpPump(textAt(o, 8), textAt(o, 24), textAt(o, 40), textAt(o, 56), has, power,
+                    speed));
+        }
+    }
+
+    /**
+     * Reads pump {@code index} of the PUMPS section.
+     *
+     * @param text the input text
+     * @param index the pump index, from 0
+     * @return the pump, or empty when the section has no such pump
+     */
+    public static Optional<InpPump> inpPumpRead(String text, long index) {
+        return inpPumpImpl(false, text, index);
+    }
+
+    /**
+     * Reads pump {@code index} of the PUMPS section with the single precision library function.
+     *
+     * @param text the input text
+     * @param index the pump index, from 0
+     * @return the pump, or empty when the section has no such pump
+     */
+    public static Optional<InpPump> inpPumpReadF32(String text, long index) {
+        return inpPumpImpl(true, text, index);
+    }
+
+    private static Optional<InpValve> inpValveImpl(boolean f32, String text, long index) {
+        try (Call c = new Call("inp_valve_read", f32)) {
+            c.text(text).size(index);
+            MemorySegment o = c.arena().allocate(f32 ? 72 : 88, 8);
+            c.pointer(o);
+            c.run();
+            if (o.get(ValueLayout.JAVA_INT, 0) == 0) {
+                return Optional.empty();
+            }
+            double diameter = f32 ? o.get(ValueLayout.JAVA_FLOAT, 56) : o.get(ValueLayout.JAVA_DOUBLE, 56);
+            int kind = o.get(ValueLayout.JAVA_INT, f32 ? 60 : 64);
+            double setting = f32 ? o.get(ValueLayout.JAVA_FLOAT, 64) : o.get(ValueLayout.JAVA_DOUBLE, 72);
+            double minor = f32 ? o.get(ValueLayout.JAVA_FLOAT, 68) : o.get(ValueLayout.JAVA_DOUBLE, 80);
+            return Optional.of(new InpValve(textAt(o, 8), textAt(o, 24), textAt(o, 40), diameter, kind, setting,
+                    minor));
+        }
+    }
+
+    /**
+     * Reads valve {@code index} of the VALVES section.
+     *
+     * @param text the input text
+     * @param index the valve index, from 0
+     * @return the valve, or empty when the section has no such valve
+     */
+    public static Optional<InpValve> inpValveRead(String text, long index) {
+        return inpValveImpl(false, text, index);
+    }
+
+    /**
+     * Reads valve {@code index} of the VALVES section with the single precision library function.
+     *
+     * @param text the input text
+     * @param index the valve index, from 0
+     * @return the valve, or empty when the section has no such valve
+     */
+    public static Optional<InpValve> inpValveReadF32(String text, long index) {
+        return inpValveImpl(true, text, index);
+    }
+
+    /** Which controls function to call. */
+    private enum Controls { TIME, PRESSURE, RULES }
+
+    private static boolean controlsImpl(boolean f32, Controls kind, double[][] model, double[] heads,
+            double previous, boolean hasPrevious, double time, double[] links, double[] next) {
+        if (links.length % 2 != 0) {
+            throw new IllegalArgumentException("links must hold open and setting pairs");
+        }
+        String base = switch (kind) {
+            case TIME -> "controls_apply_time";
+            case PRESSURE -> "controls_apply_pressure";
+            case RULES -> "controls_apply_rules";
+        };
+        try (Call c = new Call(base, f32)) {
+            long total = links.length;
+            for (double[] part : model) {
+                c.in(part).size(part.length);
+                total += part.length;
+            }
+            if (kind != Controls.TIME) {
+                c.in(heads).size(heads.length);
+                total += heads.length;
+            }
+            if (kind == Controls.TIME) {
+                c.real(previous).int32(hasPrevious ? 1 : 0).real(time);
+            } else if (kind == Controls.RULES) {
+                c.real(time);
+            }
+            MemorySegment l = c.copy(links);
+            c.pointer(l);
+            MemorySegment n = null;
+            if (kind == Controls.RULES) {
+                n = c.copy(next);
+                c.pointer(n);
+            }
+            c.size(links.length / 2);
+            long bytes = 1024 + 128 * (total + 1);
+            MemoryLayout slice = MemoryLayout.structLayout(ValueLayout.ADDRESS, ValueLayout.JAVA_LONG);
+            MemorySegment scratch = c.arena().allocate(slice);
+            scratch.set(ValueLayout.ADDRESS, 0, c.arena().allocate(bytes, 8));
+            scratch.set(ValueLayout.JAVA_LONG, 8, bytes);
+            c.struct(slice, scratch);
+            MemorySegment changed = c.outSizes(1);
+            c.run();
+            double[] result = c.read(kind == Controls.RULES ? n : l, links.length);
+            double[] target = kind == Controls.RULES ? next : links;
+            System.arraycopy(result, 0, target, 0, links.length);
+            return changed.get(ValueLayout.JAVA_LONG, 0) != 0;
+        }
+    }
+
+    private static double[] widen(float[] data) {
+        double[] out = new double[data.length];
+        for (int i = 0; i < data.length; i++) {
+            out[i] = data[i];
+        }
+        return out;
+    }
+
+    private static void narrowInto(double[] from, float[] to) {
+        for (int i = 0; i < to.length; i++) {
+            to[i] = (float) from[i];
+        }
+    }
+
+    private static double[][] widen(float[] a, float[] b, float[] c, float[] d) {
+        return new double[][] {widen(a), widen(b), widen(c), widen(d)};
+    }
+
+    /**
+     * Applies the simple controls and the rules at a time. {@code links} holds an open flag and a setting for
+     * each link and changes only when the call succeeds.
+     *
+     * @param elevations junction elevations
+     * @param fixed fixed heads
+     * @param simple simple controls, flat
+     * @param rules rules, flat
+     * @param previous the previous time, used when {@code hasPrevious} is true
+     * @param hasPrevious true when {@code previous} is given
+     * @param time the time in s
+     * @param links the open and setting pairs, changed in place
+     * @return true when a link changed
+     */
+    public static boolean controlsApplyTime(double[] elevations, double[] fixed, double[] simple, double[] rules,
+            double previous, boolean hasPrevious, double time, double[] links) {
+        return controlsImpl(false, Controls.TIME, new double[][] {elevations, fixed, simple, rules}, null,
+                previous, hasPrevious, time, links, null);
+    }
+
+    /**
+     * Single precision form of {@link #controlsApplyTime(double[], double[], double[], double[], double,
+     * boolean, double, double[])}.
+     *
+     * @param elevations junction elevations
+     * @param fixed fixed heads
+     * @param simple simple controls, flat
+     * @param rules rules, flat
+     * @param previous the previous time, used when {@code hasPrevious} is true
+     * @param hasPrevious true when {@code previous} is given
+     * @param time the time in s
+     * @param links the open and setting pairs, changed in place
+     * @return true when a link changed
+     */
+    public static boolean controlsApplyTime(float[] elevations, float[] fixed, float[] simple, float[] rules,
+            float previous, boolean hasPrevious, float time, float[] links) {
+        double[] wide = widen(links);
+        boolean changed = controlsImpl(true, Controls.TIME, widen(elevations, fixed, simple, rules), null, previous,
+                hasPrevious, time, wide, null);
+        narrowInto(wide, links);
+        return changed;
+    }
+
+    /**
+     * Applies the simple controls and the rules to the junction heads.
+     *
+     * @param elevations junction elevations
+     * @param fixed fixed heads
+     * @param simple simple controls, flat
+     * @param rules rules, flat
+     * @param heads junction heads
+     * @param links the open and setting pairs, changed in place
+     * @return true when a link changed
+     */
+    public static boolean controlsApplyPressure(double[] elevations, double[] fixed, double[] simple,
+            double[] rules, double[] heads, double[] links) {
+        return controlsImpl(false, Controls.PRESSURE, new double[][] {elevations, fixed, simple, rules}, heads, 0,
+                false, 0, links, null);
+    }
+
+    /**
+     * Single precision form of {@link #controlsApplyPressure(double[], double[], double[], double[], double[],
+     * double[])}.
+     *
+     * @param elevations junction elevations
+     * @param fixed fixed heads
+     * @param simple simple controls, flat
+     * @param rules rules, flat
+     * @param heads junction heads
+     * @param links the open and setting pairs, changed in place
+     * @return true when a link changed
+     */
+    public static boolean controlsApplyPressure(float[] elevations, float[] fixed, float[] simple, float[] rules,
+            float[] heads, float[] links) {
+        double[] wide = widen(links);
+        boolean changed = controlsImpl(true, Controls.PRESSURE, widen(elevations, fixed, simple, rules),
+                widen(heads), 0, false, 0, wide, null);
+        narrowInto(wide, links);
+        return changed;
+    }
+
+    /**
+     * Applies the rules to the heads and the time. {@code links} is read; {@code next} gets the new pairs.
+     *
+     * @param elevations junction elevations
+     * @param fixed fixed heads
+     * @param simple simple controls, flat
+     * @param rules rules, flat
+     * @param heads junction heads
+     * @param time the time in s
+     * @param links the present open and setting pairs
+     * @param next receives the new open and setting pairs; same length as {@code links}
+     * @return true when a link changed
+     */
+    public static boolean controlsApplyRules(double[] elevations, double[] fixed, double[] simple, double[] rules,
+            double[] heads, double time, double[] links, double[] next) {
+        if (next.length != links.length) {
+            throw new IllegalArgumentException("next and links must have the same length");
+        }
+        return controlsImpl(false, Controls.RULES, new double[][] {elevations, fixed, simple, rules}, heads, 0,
+                false, time, links, next);
+    }
+
+    /**
+     * Single precision form of {@link #controlsApplyRules(double[], double[], double[], double[], double[],
+     * double, double[], double[])}.
+     *
+     * @param elevations junction elevations
+     * @param fixed fixed heads
+     * @param simple simple controls, flat
+     * @param rules rules, flat
+     * @param heads junction heads
+     * @param time the time in s
+     * @param links the present open and setting pairs
+     * @param next receives the new open and setting pairs; same length as {@code links}
+     * @return true when a link changed
+     */
+    public static boolean controlsApplyRules(float[] elevations, float[] fixed, float[] simple, float[] rules,
+            float[] heads, float time, float[] links, float[] next) {
+        if (next.length != links.length) {
+            throw new IllegalArgumentException("next and links must have the same length");
+        }
+        double[] wide = widen(next);
+        boolean changed = controlsImpl(true, Controls.RULES, widen(elevations, fixed, simple, rules), widen(heads),
+                0, false, time, widen(links), wide);
+        narrowInto(wide, next);
+        return changed;
     }
 
     private static double[] pipeLossImpl(boolean f32, Law law, Pipe pipe, double q) {
