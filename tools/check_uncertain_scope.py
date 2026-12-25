@@ -3,7 +3,7 @@
 The scope page is docs/uncertainty-scope.md. The C header is
 capi/include/ricemath_fluid_network_uncertain.h. A function is covered when the header
 declares rm_fluidnetwork_<name>_propagate (and _f32) and rm_fluid_network_<name>_u (and _f32_u).
-Standard library only. Exit 1 with the missing names when a form is absent.
+Optional arguments: the page and the header, for a test. Standard library only. Exit 1 with the missing names when a form is absent.
 """
 
 import re
@@ -31,8 +31,12 @@ def missing(page: str, header: str) -> list[str]:
 
 def main() -> int:
     """Read both files from the repository and report."""
-    page = (ROOT / "docs/uncertainty-scope.md").read_text(encoding="utf-8")
-    header = (ROOT / "capi/include/ricemath_fluid_network_uncertain.h").read_text(encoding="utf-8")
+    args = sys.argv[1:] or [
+        str(ROOT / "docs/uncertainty-scope.md"),
+        str(ROOT / "capi/include/ricemath_fluid_network_uncertain.h"),
+    ]
+    page = Path(args[0]).read_text(encoding="utf-8")
+    header = Path(args[1]).read_text(encoding="utf-8")
     lost = missing(page, header)
     for line in lost:
         print(f"missing C form: {line}", file=sys.stderr)

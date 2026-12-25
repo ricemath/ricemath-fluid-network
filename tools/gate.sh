@@ -458,6 +458,8 @@ fi
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
 python3 -I tools/gen_keep.py --check
+step "C library: each function in scope has an uncertainty form"
+python3 -I tools/check_uncertain_scope.py
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
 mkdir -p target/capi
