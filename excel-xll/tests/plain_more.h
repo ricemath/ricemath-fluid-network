@@ -119,7 +119,7 @@ static void pm_events(HMODULE dll) {
     FnQQ curve_read = PM_LOAD(FnQQ, dll, "xll_inp_curve_read");
     if (tank_event == NULL || curve_event == NULL || curve_read == NULL) { return; }
     const double tank[] = {0, 2, 1, 5, 10}; const RmTank tank_c = {0, 2, 1, 5, 10}; double curve[] = {0, 0, 2, 100, 4, 250}; double out[2]; double *curve_ptr = curve;
-    double *curve_ptr = curve; XLOPER12 ct[5]; XLOPER12 cc[6]; XLOPER12 t = pm_range(tank, 5, ct); XLOPER12 c = pm_range(curve, 6, cc); XLOPER12 short_tank = pm_range(tank, 4, ct);
+    XLOPER12 ct[5]; XLOPER12 cc[6]; XLOPER12 t = pm_range(tank, 5, ct); XLOPER12 c = pm_range(curve, 6, cc); XLOPER12 short_tank = pm_range(tank, 4, ct);
     PM_CHECK(rm_fluidnetwork_tank_event_time_lin(&tank_c, 2, 4, 0.01, &out, NULL) == 0); pm_same(tank_event(&t, 2.0, 4.0, 0.01), out, 2);
     pm_fails(tank_event(&short_tank, 2.0, 4.0, 0.01)); pm_fails(tank_event(&t, 2.0, 4.0, HUGE_VAL));
     PM_CHECK(rm_fluidnetwork_curve_tank_event_time_lin((const double (*)[2])curve_ptr, 3, 1, 3, 0.5, &out, NULL) == 0); pm_same(curve_event(&c, 1.0, 3.0, 0.5), out, 2);
