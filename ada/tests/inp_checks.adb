@@ -106,27 +106,24 @@ is
      (Tables : Inp_Tables; Options : Inp_Options; Kind, I : Natural)
       return Real
    is
-      J : Junction renames Tables.Junctions (I);
-      T : Tank renames Tables.Tanks (I);
-      P : Pipe renames Tables.Pipes (I);
    begin
       return
         (case Kind is
-           when 0      => J.Elevation,
-           when 1      => J.Demand,
+           when 0      => Tables.Junctions (I).Elevation,
+           when 1      => Tables.Junctions (I).Demand,
            when 2      => Tables.Reservoirs (I).Head,
-           when 3      => T.Elevation,
-           when 4      => T.Init_Level,
-           when 5      => T.Min_Level,
-           when 6      => T.Max_Level,
-           when 7      => T.Diameter,
-           when 8      => Real (P.Start),
-           when 9      => Real (P.End_Node),
-           when 10     => P.Length,
-           when 11     => P.Diameter,
-           when 12     => P.Roughness,
-           when 13     => P.Minor_Loss,
-           when 14     => (if P.Open then 1.0 else 0.0),
+           when 3      => Tables.Tanks (I).Elevation,
+           when 4      => Tables.Tanks (I).Init_Level,
+           when 5      => Tables.Tanks (I).Min_Level,
+           when 6      => Tables.Tanks (I).Max_Level,
+           when 7      => Tables.Tanks (I).Diameter,
+           when 8      => Real (Tables.Pipes (I).Start),
+           when 9      => Real (Tables.Pipes (I).End_Node),
+           when 10     => Tables.Pipes (I).Length,
+           when 11     => Tables.Pipes (I).Diameter,
+           when 12     => Tables.Pipes (I).Roughness,
+           when 13     => Tables.Pipes (I).Minor_Loss,
+           when 14     => (if Tables.Pipes (I).Open then 1.0 else 0.0),
            when 15     => Real (Flow_Units'Pos (Options.Units)),
            when others => Real (Headloss_Formula'Pos (Options.Headloss)));
    end Pick;
