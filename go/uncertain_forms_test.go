@@ -29,7 +29,9 @@ func one(p Propagated[float64], err error) ([]Propagated[float64], error) {
 
 func plain2(a [2]float64, err error) ([]float64, error) { return a[:], err }
 
-func formCases() []formCase {
+func formCases() []formCase { return append(frictionFormCases(), demandFormCases()...) }
+
+func frictionFormCases() []formCase {
 	return []formCase{
 		{
 			"reynolds",
@@ -103,6 +105,7 @@ func formCases() []formCase {
 				return slice2(DarcyWeisbachLossPropagate(x, sd, c))
 			},
 		},
+} }  func demandFormCases() []formCase { return []formCase{
 		{
 			"emitter_flow",
 			[]float64{0.001, 0.5, 25},
@@ -253,6 +256,7 @@ func TestUncertainFormsSeamAndNearLimit(t *testing.T) {
 			t.Fatalf("demand seam %s: %v %v", p.input, d, err)
 		}
 	}
+}  // Scenario seam and near-limit cases of the friction forms. func TestUncertainFrictionSeamAndNearLimit(t *testing.T) {
 	// Friction factor across 2000: seam warning on re; the factor is continuous.
 	f, err := DarcyFrictionFactorPropagate([]float64{2010, 0.002}, []float64{50, 0}, nil)
 	if err != nil || f.Warning == nil || f.Warning.Input != "re" {
