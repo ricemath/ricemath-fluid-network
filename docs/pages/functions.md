@@ -555,6 +555,8 @@ These functions read a network from the text of an EPANET-style input file (an `
 - `model`, `options`, buffers and result arrays: as for [eps_run](#eps_run).
 - `curves`: one table for each tank, in tank order, of `(level m, volume m^3)` points. A table has at least 2 points, not negative, strictly increasing, and covers the level limits of its tank. An empty table means a round tank.
 
+**Languages:** C, Python and Perl have this function. C# and Java do not have it, because they do not have `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give.
+
 **Result:** The heads, flows and tank levels for every step, in your arrays.
 
 **Errors:** `curves` is not valid, or an error of [eps_run](#eps_run).
@@ -572,6 +574,8 @@ These functions read a network from the text of an EPANET-style input file (an `
 **Inputs:**
 - `model`, `options`, buffers and result arrays: as for [eps_run](#eps_run).
 - `curves`: one table for each tank, in tank order, of `(level m, volume m^3)` points. A table has at least 2 points, not negative, strictly increasing, and covers the level limits of its tank. An empty table means a round tank.
+
+**Languages:** C, Python and Perl have this function. C# and Java do not have it, because they do not have `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give.
 
 **Result:** The heads, flows and tank levels for every step, in your arrays.
 

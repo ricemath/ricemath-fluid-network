@@ -248,7 +248,7 @@ Java: `Optional<InpPump> inpPumpRead(String text, long index)` and `inpPumpReadF
 
 Java: `Optional<InpValve> inpValveRead(String text, long index)` and `inpValveReadF32`. The result is empty when the section has no such valve. The kind codes are 0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV and 5 GPV.
 
-Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch eps_run gga_solve inp_read force_scalar_kernel
+Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch eps_run eps_run_curve_euler eps_run_curve_trap gga_solve inp_read force_scalar_kernel
 
 ## Functions that cannot be called
 
