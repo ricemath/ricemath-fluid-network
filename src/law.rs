@@ -111,6 +111,9 @@ pub enum Law<T> {
 /// - [`manning_loss`]: Manning only.
 /// - [`minor_loss`]: fitting loss only.
 /// - [`gga_solve`](crate::gga_solve): solves a network with such losses.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/law.md#pipe_loss`
 pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], Error> {
     if let Law::DarcyWeisbach { viscosity } = law {
         check_positive("law", viscosity)?;

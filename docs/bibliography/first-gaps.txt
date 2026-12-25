@@ -1,0 +1,94 @@
+Controls::apply_pressure	no source was read and no derivation is written
+Controls::apply_rules	no source was read and no derivation is written
+Controls::apply_time	no source was read and no derivation is written
+Controls::new	no source was read and no derivation is written
+Controls::solve	no source was read and no derivation is written
+Measured::exact	next part
+Measured::new	next part
+Output::available	next part
+Output::into_uncertain	next part
+Output::is_available	next part
+bulk_decay_propagate	next part
+bulk_decay_u	next part
+churchill_friction_factor	formula of a paper that nobody here read
+churchill_friction_factor_propagate	next part
+churchill_friction_factor_u	next part
+colebrook_friction_factor	formula of a paper that nobody here read
+colebrook_friction_factor_propagate	next part
+colebrook_friction_factor_u	next part
+curve_tank_event_time_lin	next part
+curve_tank_fill_time	next part
+curve_tank_level	next part
+curve_tank_step	next part
+curve_tank_volume	next part
+darcy_friction_factor	formula of a paper that nobody here read
+darcy_friction_factor_propagate	next part
+darcy_friction_factor_u	next part
+darcy_weisbach_loss	textbook formula; no source was read
+darcy_weisbach_loss_cw	textbook formula; no source was read
+darcy_weisbach_loss_cw_propagate	same as darcy_weisbach_loss_cw; textbook formula; no source was read
+darcy_weisbach_loss_cw_u	same as darcy_weisbach_loss_cw; textbook formula; no source was read
+darcy_weisbach_loss_propagate	next part
+darcy_weisbach_loss_u	next part
+emitter_flow_propagate	next part
+emitter_flow_u	next part
+eps_run	no source was read and no derivation is written
+eps_run_curve_euler	no source was read and no derivation is written
+eps_run_curve_trap	no source was read and no derivation is written
+event_step	next part
+force_scalar_kernel	next part
+gga_solve	method of a paper that nobody here read
+haaland_friction_factor	formula of a paper that nobody here read
+haaland_friction_factor_propagate	next part
+haaland_friction_factor_u	next part
+hazen_williams_loss	textbook formula; no source was read
+hazen_williams_loss_propagate	next part
+hazen_williams_loss_rhw	textbook formula; no source was read
+hazen_williams_loss_rhw_propagate	same as hazen_williams_loss_rhw; textbook formula; no source was read
+hazen_williams_loss_rhw_u	same as hazen_williams_loss_rhw; textbook formula; no source was read
+hazen_williams_loss_u	next part
+hazen_williams_resistance	textbook formula; no source was read
+hazen_williams_resistance_propagate	next part
+hazen_williams_resistance_u	next part
+inp_curve_read	the format subset is written from memory; EPANET manual not read
+inp_pattern_read	the format subset is written from memory; EPANET manual not read
+inp_pump_read	the format subset is written from memory; EPANET manual not read
+inp_read	the format subset is written from memory; EPANET manual not read
+inp_times_read	the format subset is written from memory; EPANET manual not read
+inp_valve_read	the format subset is written from memory; EPANET manual not read
+inp_write	the format subset is written from memory; EPANET manual not read
+ldlt_solve	no source was read and no derivation is written
+manning_loss	textbook formula; no source was read
+manning_loss_propagate	next part
+manning_loss_u	next part
+minor_loss_propagate	next part
+minor_loss_u	next part
+pattern_factor	next part
+pipe_step_outlet_lag	no source was read and no derivation is written
+pipe_step_outlet_lag_propagate	next part
+pipe_step_outlet_lag_u	next part
+pipe_travel_time_propagate	next part
+pipe_travel_time_u	next part
+pressure_demand	formula of a paper that nobody here read
+pressure_demand_propagate	next part
+pressure_demand_u	next part
+pump_curve_one_point_propagate	next part
+pump_curve_one_point_u	next part
+pump_flow_at_head_propagate	next part
+pump_flow_at_head_u	next part
+pump_gain	textbook formula; no source was read
+pump_gain_propagate	next part
+pump_gain_u	next part
+reynolds_propagate	next part
+reynolds_u	next part
+sparse_pcg_solve	no source was read and no derivation is written
+tank_area	next part
+tank_cmix_step_propagate	next part
+tank_cmix_step_u	next part
+tank_event_time_lin	next part
+tank_fill_time	next part
+tank_step	next part
+tank_volume	next part
+wall_rate_first_order	no source was read and no derivation is written
+wall_rate_first_order_propagate	next part
+wall_rate_first_order_u	next part

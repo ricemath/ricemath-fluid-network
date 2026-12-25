@@ -1,0 +1,75 @@
+[colebrook1939]
+kind = "paper"
+authors = ["Colebrook, C. F."]
+title = "Turbulent flow in pipes, with particular reference to the transition region between the smooth and rough pipe laws"
+year = 1939
+container = "Journal of the Institution of Civil Engineers"
+volume = 11
+issue = 4
+pages = "133-156"
+doi = "10.1680/ijoti.1939.13150"
+checked = "Crossref register, 2026-12-25 (publication data only)"
+
+[haaland1983]
+kind = "paper"
+authors = ["Haaland, S. E."]
+title = "Simple and Explicit Formulas for the Friction Factor in Turbulent Pipe Flow"
+year = 1983
+container = "Journal of Fluids Engineering"
+volume = 105
+issue = 1
+pages = "89-90"
+doi = "10.1115/1.3240948"
+checked = "Crossref register, 2026-12-25 (publication data only)"
+
+[swamee1976]
+kind = "paper"
+authors = ["Swamee, P. K.", "Jain, A. K."]
+title = "Explicit Equations for Pipe-Flow Problems"
+year = 1976
+container = "Journal of the Hydraulics Division"
+volume = 102
+issue = 5
+pages = "657-664"
+doi = "10.1061/jyceaj.0004542"
+checked = "Crossref register, 2026-12-25 (publication data only)"
+
+[churchill1977b]
+kind = "paper"
+authors = ["Churchill, S. W."]
+title = "A comprehensive correlating equation for laminar, assisting, forced and free convection"
+year = 1977
+container = "AIChE Journal"
+volume = 23
+issue = 1
+pages = "10-16"
+doi = "10.1002/aic.690230103"
+checked = "Crossref register, 2026-12-25 (publication data only)"
+
+[wagner1988]
+kind = "paper"
+authors = ["Wagner, J. M.", "Shamir, U.", "Marks, D. H."]
+title = "Water Distribution Reliability: Simulation Methods"
+year = 1988
+container = "Journal of Water Resources Planning and Management"
+volume = 114
+issue = 3
+pages = "276-294"
+doi = "10.1061/(asce)0733-9496(1988)114:3(276)"
+checked = "Crossref register, 2026-12-25 (publication data only)"
+
+[todini1988]
+kind = "book"
+authors = ["Todini, E.", "Pilati, S."]
+title = "A gradient algorithm for the analysis of pipe networks"
+year = 1988
+container = "Computer Applications in Water Supply"
+checked = "no"
+
+[epanet2manual]
+kind = "report"
+authors = ["Rossman, L. A."]
+title = "EPANET 2.2 user manual"
+year = 2020
+publisher = "U.S. Environmental Protection Agency"
+checked = "no"

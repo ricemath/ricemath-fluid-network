@@ -16,6 +16,7 @@ citations:
   - source: "Swamee and Jain (1976), explicit friction factor; written from the formula; no source text was read"
     locator: "missing"
     read: none
+    work: swamee1976
   - source: "Hagen-Poiseuille laminar flow and the Darcy-Weisbach equation (textbook fluid mechanics); no source text was read"
     locator: "missing"
     read: none

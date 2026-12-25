@@ -244,6 +244,10 @@ fn check_lengths<T: Float>(
 /// - [`gga_solve`]: one steady solve.
 /// - [`tank_step`]: one explicit level step of one tank.
 /// - [`pattern_factor`]: the demand multiplier at a time.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/eps.md#eps_run`
+/// - Gap: no source was read and no derivation is written.
 pub fn eps_run<T: Float>(
     model: &EpsModel<'_, T>,
     options: &Options<T>,

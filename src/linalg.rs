@@ -68,6 +68,10 @@ fn set<T: Float>(a: &mut [T], i: usize, v: T) {
 /// # See also
 ///
 /// - [`gga_solve`](crate::gga_solve): builds and solves the head equations.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/linalg.md#ldlt_solve`
+/// - Gap: no source was read and no derivation is written.
 pub fn ldlt_solve<T: Float>(a: &mut [T], b: &mut [T]) -> Result<(), Error> {
     let n = b.len();
     if a.len() < n * n {

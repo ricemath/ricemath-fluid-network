@@ -15,6 +15,7 @@ citations:
   - source: "Wagner, Shamir and Marks (1988), pressure-driven demand; written from the formula; no source text was read"
     locator: "missing"
     read: none
+    work: wagner1988
   - source: "Emitter (orifice) law q = C p^gamma (textbook hydraulics); no source text was read"
     locator: "missing"
     read: none
