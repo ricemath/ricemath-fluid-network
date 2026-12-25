@@ -215,20 +215,19 @@ static int32_t controls_out(Call *c, int32_t code, size_t changed, const double 
 }
 #define CONTROLS_HEAD c->x[0],c->n[0],c->x[1],c->n[1],c->x[2],c->n[2],c->x[3],c->n[3]
 static int32_t controls_time(Call *c) {
-    size_t has = 0; size_t changed = 0; size_t n = c->n[4]; if (!count_value(c->s[1],&has) || has > 1 || n > 16000) { return 1; }
-    int32_t code = rm_fluidnetwork_controls_apply_time(CONTROLS_HEAD,c->s[0],(int32_t)has,c->s[2],c->x[4],n,scratch(c,1023),&changed,NULL);
+    size_t has = 0; size_t changed = 0; size_t n = c->n[4]; if (!count_value(c->s[1],&has) || has > 1 || n > 16000 || n % 2 != 0) { return 1; }
+    int32_t code = rm_fluidnetwork_controls_apply_time(CONTROLS_HEAD,c->s[0],(int32_t)has,c->s[2],c->x[4],n/2,scratch(c,1023),&changed,NULL);
     return c->ok ? controls_out(c,code,changed,c->x[4],n) : 1;
 }
 static int32_t controls_pressure(Call *c) {
-    size_t changed = 0; size_t n = c->n[5]; if (n > 16000) { return 1; }
-    int32_t code = rm_fluidnetwork_controls_apply_pressure(CONTROLS_HEAD,c->x[4],c->n[4],c->x[5],n,scratch(c,1023),&changed,NULL);
+    size_t changed = 0; size_t n = c->n[5]; if (n > 16000 || n % 2 != 0) { return 1; }
+    int32_t code = rm_fluidnetwork_controls_apply_pressure(CONTROLS_HEAD,c->x[4],c->n[4],c->x[5],n/2,scratch(c,1023),&changed,NULL);
     return c->ok ? controls_out(c,code,changed,c->x[5],n) : 1;
 }
 static int32_t controls_rules(Call *c) {
-    size_t changed = 0; size_t n = c->n[5]; double *next = owned(c,n,sizeof(double)); if (n > 16000 || next == NULL) { return 1; }
+    size_t changed = 0; size_t n = c->n[5]; double *next = owned(c,n,sizeof(double)); if (n > 16000 || n % 2 != 0 || next == NULL) { return 1; }
     memcpy(next,c->x[5],n*sizeof(double));
-    RmFluidnetworkErrorDetail det = {0}; int32_t code = rm_fluidnetwork_controls_apply_rules(CONTROLS_HEAD,c->x[4],c->n[4],c->s[0],c->x[5],next,n,scratch(c,1023),&changed,&det);
-    (void)fprintf(stderr,"rules code %d field %s reason %s\n",(int)code,det.field,det.reason);
+    int32_t code = rm_fluidnetwork_controls_apply_rules(CONTROLS_HEAD,c->x[4],c->n[4],c->s[0],c->x[5],next,n/2,scratch(c,1023),&changed,NULL);
     return c->ok ? controls_out(c,code,changed,next,n) : 1;
 }
 typedef int32_t (*Adapter)(Call *);

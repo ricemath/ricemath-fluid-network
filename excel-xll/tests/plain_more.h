@@ -104,12 +104,12 @@ static void pm_controls(HMODULE dll) {
     XLOPER12 ce[2]; XLOPER12 cf[1]; XLOPER12 cs[7]; XLOPER12 cr[1]; XLOPER12 ch[2]; XLOPER12 cl[2];
     XLOPER12 e = pm_range(elev, 2, ce); XLOPER12 f = pm_range(fixed, 1, cf); XLOPER12 s = pm_range(simple, 7, cs); XLOPER12 r = pm_range(rules, 1, cr); XLOPER12 h = pm_range(heads, 2, ch); XLOPER12 l = pm_range(links, 2, cl);
     double after[3] = {0, 1, 1}; memcpy(after + 1, links, sizeof links);
-    PM_CHECK(rm_fluidnetwork_controls_apply_time(elev, 2, fixed, 1, simple, 7, rules, 1, 0, 0, 100, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
+    PM_CHECK(rm_fluidnetwork_controls_apply_time(elev, 2, fixed, 1, simple, 7, rules, 1, 0, 0, 100, after + 1, 1, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
     pm_same(at_time(&e, &f, &s, &r, &l, 0.0, 0.0, 100.0), after, 3); pm_fails(at_time(&e, &f, &s, &r, &l, 0.0, 2.0, 100.0));
     memcpy(after + 1, links, sizeof links);
-    PM_CHECK(rm_fluidnetwork_controls_apply_pressure(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, after + 1, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
+    PM_CHECK(rm_fluidnetwork_controls_apply_pressure(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, after + 1, 1, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0); after[0] = (double)changed;
     pm_same(at_pressure(&e, &f, &s, &r, &h, &l), after, 3); pm_fails(at_pressure(&e, &f, &s, &r, &h, &f));
-    double next[2] = {links[0], links[1]}; PM_CHECK(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, 100, links, next, 2, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
+    double next[2] = {links[0], links[1]}; PM_CHECK(rm_fluidnetwork_controls_apply_rules(elev, 2, fixed, 1, simple, 7, rules, 1, heads, 2, 100, links, next, 1, (RmSlice_u8){scratch, sizeof scratch}, &changed, NULL) == 0);
     double rule_out[3] = {(double)changed, next[0], next[1]}; pm_same(at_rules(&e, &f, &s, &r, &h, &l, 100.0), rule_out, 3); pm_fails(at_rules(&e, &f, &s, &r, &h, &f, 100.0));
 }
 static void plain_more(HMODULE dll) { pm_quality(dll); pm_read(dll); pm_tables(dll); pm_controls(dll); }
