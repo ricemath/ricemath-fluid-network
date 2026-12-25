@@ -472,3 +472,77 @@ export const inp_write = (text: string): string =>
   call(() =>
     String.fromCharCode(...engine().f64.inpWrite(bytesOf(text)).values),
   );
+/** Decay a concentration by a first-order bulk rate.
+ * @customfunction BULK_DECAY
+ * @param c0 Finite concentration >= 0, mg/L.
+ * @param k Finite rate, 1/s.
+ * @param time Finite time >= 0, s.
+ * @returns Concentration, mg/L. */
+export const bulk_decay = (c0: number, k: number, time: number): number =>
+  call(() => engine().f64.bulkDecay(c0, k, time));
+/** Give the first-order wall rate with mass transfer.
+ * @customfunction WALL_RATE_FIRST_ORDER
+ * @param kw Finite wall rate coefficient, m/s.
+ * @param kf Finite mass transfer coefficient > 0, m/s.
+ * @param radius Finite pipe radius > 0, m.
+ * @returns Rate, 1/s. */
+export const wall_rate_first_order = (kw: number, kf: number, radius: number): number =>
+  call(() => engine().f64.wallRateFirstOrder(kw, kf, radius));
+/** Give the travel time in a pipe.
+ * @customfunction PIPE_TRAVEL_TIME
+ * @param length Finite length > 0, m.
+ * @param diameter Finite diameter > 0, m.
+ * @param flow Finite flow > 0, m^3/s.
+ * @returns Time, s. */
+export const pipe_travel_time = (length: number, diameter: number, flow: number): number =>
+  call(() => engine().f64.pipeTravelTime(length, diameter, flow));
+/** Give the pipe outlet concentration after a step change, with lag.
+ * @customfunction PIPE_STEP_OUTLET_LAG
+ * @param c_old Finite old concentration >= 0, mg/L.
+ * @param c_new Finite new concentration >= 0, mg/L.
+ * @param k Finite rate, 1/s.
+ * @param travel_time Finite travel time >= 0, s.
+ * @param time Finite time >= 0, s.
+ * @returns Concentration, mg/L. */
+export const pipe_step_outlet_lag = (
+  c_old: number,
+  c_new: number,
+  k: number,
+  travel_time: number,
+  time: number,
+): number => call(() => engine().f64.pipeStepOutletLag(c_old, c_new, k, travel_time, time));
+/** Step a complete-mix tank concentration.
+ * @customfunction TANK_CMIX_STEP
+ * @param volume Finite volume > 0, m^3.
+ * @param conc Finite concentration >= 0, mg/L.
+ * @param c_in Finite inflow concentration >= 0, mg/L.
+ * @param inflow Finite inflow >= 0, m^3/s.
+ * @param outflow Finite outflow >= 0, m^3/s.
+ * @param dt Finite time step >= 0, s.
+ * @returns Concentration, mg/L. */
+export const tank_cmix_step = (
+  volume: number,
+  conc: number,
+  c_in: number,
+  inflow: number,
+  outflow: number,
+  dt: number,
+): number => call(() => engine().f64.tankCmixStep(volume, conc, c_in, inflow, outflow, dt));
+/** Give the time to a level in a tank with linear volume.
+ * @customfunction TANK_EVENT_TIME_LIN
+ * @param tank [elevation,init,min,max,diameter] m, finite; 0<=min<=init<=max, diameter>0.
+ * @param level Finite level within tank limits, m.
+ * @param target Finite target level within tank limits, m.
+ * @param inflow Finite inflow, m^3/s, either sign.
+ * @returns One row [time s, found 1 or 0]. */
+export const tank_event_time_lin = (tank: Range, level: number, target: number, inflow: number): Range =>
+  call(() => row(engine().f64.tankEventTimeLin(tank, level, target, inflow)));
+/** Give the time to a level in a volume-curve tank with linear volume.
+ * @customfunction CURVE_TANK_EVENT_TIME_LIN
+ * @param curve At least two (level m, volume m^3) pairs, finite, nonnegative and strictly increasing.
+ * @param level Finite level within tank limits, m.
+ * @param target Finite target level within tank limits, m.
+ * @param inflow Finite inflow, m^3/s, either sign.
+ * @returns One row [time s, found 1 or 0]. */
+export const curve_tank_event_time_lin = (curve: Range, level: number, target: number, inflow: number): Range =>
+  call(() => row(engine().f64.curveTankEventTimeLin(curveSlots(curve), level, target, inflow)));

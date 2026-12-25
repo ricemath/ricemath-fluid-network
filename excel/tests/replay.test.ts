@@ -10,37 +10,14 @@ type Binding = (...args: Input[]) => number | number[][] | boolean;
 const bindings = functions as unknown as Record<string, Binding>;
 const refs = await references();
 // X33: sparse_pcg_solve has no Excel function; the two new laws have no replay fixture yet; the XLL harness covers the first 34 functions only.
-// X31 water quality and tank events: wasm and C only; no Excel function or replay fixture yet.
-// X32 remaining .inp sections: wasm and C only; no Excel function or replay fixture yet.
+// X32: inp_curve_read and inp_convert_si have no Excel function yet.
 const x33Members = new Set([
   "sparse_pcg_solve",
   "hazen_williams_loss_rhw",
   "darcy_weisbach_loss_cw",
 ]);
-const x32Members = new Set([
-  "inp_pattern_read",
-  "inp_curve_read",
-  "inp_pump_read",
-  "inp_valve_read",
-  "inp_times_read",
-  "inp_length_factor",
-  "inp_diameter_factor",
-  "inp_convert_si",
-  "inp_write",
-]);
-const x31Members = new Set([
-  "bulk_decay",
-  "wall_rate_first_order",
-  "node_mix",
-  "pipe_travel_time",
-  "pipe_step_outlet_lag",
-  "tank_cmix_step",
-  "tank_fifo_outflow",
-  "tank_lifo_outflow",
-  "tank_event_time_lin",
-  "curve_tank_event_time_lin",
-  "event_step",
-]);
+const x32Members = new Set(["inp_curve_read", "inp_convert_si"]);
+const x31Members = new Set<string>([]);
 const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
 assert.ok(path, "RICEMATH_FLUID_NETWORK_WASM must name the wasm module");
 const loaded = await load(await readFile(path));

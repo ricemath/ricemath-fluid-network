@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { load } from "../../wasm/js/fluid-network.js";
+import { setEngine } from "../src/engine.ts";
+import * as functions from "../src/functions.ts";
+
+const path = process.env.RICEMATH_FLUID_NETWORK_WASM;
+assert.ok(path, "RICEMATH_FLUID_NETWORK_WASM must name the wasm module");
+const loaded = await load(await readFile(path));
+setEngine(loaded);
+const text = (s: string): number[] => {
+  const a = Array.from(new TextEncoder().encode(s));
+  return [a.length, ...a];
+};
+
+await test("Given flows and volumes, when the mixing functions run, then they equal the wasm results", (): void => {
+  assert.equal(functions.node_mix([[2, 1, 3]], [[2, 2, 6]]), loaded.f64.nodeMix([2, 1, 3], [2, 2, 6]));
+  assert.equal(functions.tank_fifo_outflow([[5, 5]], [[1, 9]], 5), 1);
+  assert.equal(functions.tank_lifo_outflow([[5, 5]], [[1, 9]], 5), 9);
+  assert.equal(functions.event_step(60, 20, 1), 20);
+  assert.equal(functions.event_step(60, 0, 0), 60);
+});
+await test("Given an invalid input, when a new function runs, then it throws the error of the folder", (): void => {
+  assert.throws(() => functions.node_mix([[-1, 3]], [[2, 6]]));
+  assert.throws(() => functions.tank_fifo_outflow([[5, 5]], [[1, 9]], -1));
+  assert.throws(() => functions.event_step(-1, 0, 0));
+  assert.throws(() => functions.inp_pump_read("[PUMPS]\nC N1 N2 bogus 1", 0));
+  assert.throws(() => functions.inp_valve_read("[VALVES]\nV A B 1 PRV", 0));
+  assert.throws(() => functions.bulk_decay(-1, 0.5, 3));
+  assert.throws(() => functions.pipe_travel_time(100, -0.3, 0.05));
+});
+await test("Given quality inputs, when the water quality functions run, then they equal the wasm results", (): void => {
+  assert.equal(functions.bulk_decay(2, 0.5, 3), loaded.f64.bulkDecay(2, 0.5, 3));
+  assert.equal(functions.wall_rate_first_order(0.2, 0.4, 0.05), loaded.f64.wallRateFirstOrder(0.2, 0.4, 0.05));
+  assert.equal(functions.pipe_travel_time(100, 0.3, 0.05), loaded.f64.pipeTravelTime(100, 0.3, 0.05));
+  assert.equal(functions.pipe_step_outlet_lag(1, 3, 0, 10, 0), 1);
+  assert.equal(functions.tank_cmix_step(100, 2, 5, 0, 0, 60), 2);
+});
+await test("Given a tank, when the event time runs, then the row is [time, found]", (): void => {
+  const tank = [[0, 2, 0, 10, 4]];
+  const want = loaded.f64.tankEventTimeLin(tank, 2, 6, 0.5);
+  assert.deepEqual(functions.tank_event_time_lin(tank, 2, 6, 0.5), [[want.time, want.found]]);
+  assert.deepEqual(functions.curve_tank_event_time_lin([[0, 0], [5, 40], [10, 90]], 2, 6, 0)[0]?.[1], 0);
+});
+await test("Given input text, when the readers and the writer run, then rows and text match", (): void => {
+  const pumps = "[PUMPS]\nA N1 N2 head C1\nB N2 N3 power 7.5 speed 0.8";
+  assert.deepEqual(functions.inp_pump_read(pumps, 0), [[1, "A", "N1", "N2", "C1", 0, 1]]);
+  assert.deepEqual(functions.inp_pump_read(pumps, 1)[0]?.slice(5), [7.5, 0.8]);
+  assert.equal(functions.inp_pump_read(pumps, 5)[0]?.[0], 0);
+  const valves = "[VALVES]\nV1 A B 300 prv 40";
+  assert.deepEqual(functions.inp_valve_read(valves, 0), [[1, "V1", "A", "B", 0, 300, 40, 0]]);
+  assert.deepEqual(functions.inp_pattern_read("[PATTERNS]\nP1 1 2\nP1 3", "P1", 5), [[1], [2], [3]]);
+  const net = "[JUNCTIONS]\nJ1 10.5 3\n[RESERVOIRS]\nR1 50\n[PIPES]\nP1 R1 J1 1000 12 100 0.25 OPEN\n[END]\n";
+  const written = functions.inp_write(net);
+  assert.equal(functions.inp_write(written), written);
+  assert.deepEqual(text("x").length, 2);
+});
+await test("Given the C header, when a function is missing in excel/, then the coverage test names it", async (): Promise<void> => {
+  const header = await readFile(new URL("../../capi/include/ricemath_fluidnetwork.h", import.meta.url), "utf8");
+  const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
+  const reasons: Record<string, string> = {
+    gga_solve: "takes a callback; a callback cannot be an Excel function",
+    sparse_pcg_solve: "takes a callback-free sparse system in caller buffers; no range form is designed",
+    error_kind: "reads an error code; Excel shows the error in the cell",
+    error_kind_name: "reads an error code; Excel shows the error in the cell",
+    version: "reads the library version; no cell use",
+    controls_apply_pressure: "OPEN: needs caller buffers for the rule table",
+    controls_apply_rules: "OPEN: needs caller buffers for the rule table",
+    controls_apply_time: "OPEN: needs caller buffers for the rule table",
+    inp_convert_si: "OPEN: converts tables in place; no range form is designed",
+    inp_curve_read: "OPEN: no range form is designed",
+  };
+  const names = [...new Set([...header.matchAll(/rm_fluidnetwork_([a-z0-9_]+)\(/g)].map((m): string => m[1] ?? ""))]
+    .filter((n): boolean => !n.endsWith("_f32") && !n.endsWith("_propagate"));
+  const missing = (have: (n: string) => boolean): string[] =>
+    names.filter((n): boolean => !have(n) && !(n in reasons));
+  const has = (n: string): boolean => source.includes(`@customfunction ${n.toUpperCase()}\n`);
+  assert.deepEqual(missing(has), []);
+  assert.deepEqual(missing((n): boolean => n !== "node_mix" && has(n)), ["node_mix"]);
+});
