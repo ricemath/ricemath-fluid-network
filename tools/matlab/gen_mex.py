@@ -37,8 +37,8 @@ SPECIAL = {
 }
 HAND = {
     "controls_apply_time": (["elevations", "fixed", "simple", "rules", "previous", "time", "links"],
-                            "result.changed flag and result.links, one [open setting] row per "
-                            "link; previous is [] when absent"),
+                            ("result.changed flag and result.links, one [open setting] row per "
+                             "link; previous is [] when absent")),
     "controls_apply_pressure": (["elevations", "fixed", "simple", "rules", "heads", "links"],
                                 "result.changed flag and result.links"),
     "controls_apply_rules": (["elevations", "fixed", "simple", "rules", "heads", "time", "links"],
@@ -48,8 +48,8 @@ HAND = {
     "inp_curve_read": (["text", "id"], "N-by-2 matrix of points"),
     "inp_pump_read": (["text", "index"], "struct; found is 0 when the pump is absent"),
     "inp_valve_read": (["text", "index"], "struct; kind 0 PRV, 1 PSV, 2 PBV, 3 FCV, 4 TCV, 5 GPV"),
-    "inp_convert_si": (["units", "tables"], "tables with junctions N-by-2, reservoirs N-by-1, "
-                       "tanks N-by-5 and pipes N-by-7, converted to SI"),
+    "inp_convert_si": (["units", "tables"], ("tables with junctions N-by-2, reservoirs N-by-1, "
+                        "tanks N-by-5 and pipes N-by-7, converted to SI")),
 }
 PAIRED = {"node_mix", "tank_fifo_outflow", "tank_lifo_outflow"}
 
