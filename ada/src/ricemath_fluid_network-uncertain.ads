@@ -115,7 +115,8 @@ package Ricemath_Fluid_Network.Uncertain with SPARK_Mode => Off is
       return Output_Result;
    function Pressure_Demand
      (Required, P_Min, P_Required, Pressure, Exponent : Measured;
-      Corr : Matrix) return Output_Result;
+      Corr                                            : Matrix)
+      return Output_Result;
    --  [q, dq/dp]. Near p_min or p_required the sides of the seam are
    --  combined (seam: input 2 or 3); a jump gives an unavailable output.
    --  Required and Exponent have the limit 0; the others have none.
