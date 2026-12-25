@@ -1,6 +1,9 @@
 //! Given Rust source, when the documentation checker runs, then required sections are enforced.
 
+mod tool_present;
+
 use std::io::Write;
+use tool_present::tool_present;
 use std::process::{Command, Stdio};
 
 const CHECKER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_fn_docs.py");
@@ -8,6 +11,9 @@ const SECTIONS: &str =
     "/// # Usage\n/// Text.\n/// # Examples\n/// Text.\n/// # See also\n/// Text.\n";
 
 fn diagnostics(source: &str) -> String {
+    if !tool_present("python3", "--version") {
+        return String::new();
+    }
     let mut child = Command::new("python3")
         .args([
             "-I",

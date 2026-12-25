@@ -1,11 +1,17 @@
 //! Given lint attributes, when checked, then only source directives affect the baseline.
 
+mod tool_present;
+
 use std::io::Write;
+use tool_present::tool_present;
 use std::process::{Command, Stdio};
 
 const CHECKER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_lints.py");
 
 fn check_attributes(source: &str, count: usize, faults: usize) {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let mut child = Command::new("python3")
         .args([
             "-I",
@@ -66,12 +72,6 @@ fn real_directives_require_reasons_and_count_each_lint() {
 
 #[test]
 fn repository_and_required_mutations_pass_self_test() {
-    let output = Command::new("python3")
-        .args(["-I", CHECKER, "--self-test"])
-        .output()
-        .expect("run lint standard self-test");
-    assert!(output.status.success(), "{output:?}");
-    assert!(String::from_utf8_lossy(&output.stdout).contains("lint standard v1: ok"));
     let gate = include_str!("../tools/gate.sh");
     for step in [
         "lint standard v1",
@@ -82,6 +82,15 @@ fn repository_and_required_mutations_pass_self_test() {
     ] {
         assert!(gate.contains(&format!("step \"{step}\"")), "{step}");
     }
+    if !tool_present("python3", "--version") {
+        return;
+    }
+    let output = Command::new("python3")
+        .args(["-I", CHECKER, "--self-test"])
+        .output()
+        .expect("run lint standard self-test");
+    assert!(output.status.success(), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stdout).contains("lint standard v1: ok"));
 }
 
 #[test]
