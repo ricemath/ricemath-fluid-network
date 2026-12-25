@@ -1,0 +1,527 @@
+      * Calls the plain C functions that replay.cob does not cover.
+      * Part 1 replays tests/data/tank_curve.tsv and tests/data/tank_time.tsv.
+      * Part 2 checks each other function against a value that the
+      * program computes itself from the inputs, and gives one invalid
+      * input to each. RICEMATH_FLUIDNETWORK_ROOT names the repository.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLAINMORE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT FIXTURE ASSIGN TO DYNAMIC WS-PATH
+               ORGANIZATION IS LINE SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD FIXTURE.
+       01 FIXTURE-LINE PIC X(3000).
+       WORKING-STORAGE SECTION.
+       COPY RMCONST.
+       COPY RMTYPES.
+       01 WS-ROOT        PIC X(500) VALUE ".".
+       01 WS-PATH        PIC X(600).
+       01 WS-TAB         PIC X VALUE X"09".
+       01 WS-EOF         PIC X VALUE "N".
+       01 WS-FILE-NO     BINARY-LONG.
+       01 F-NAME         PIC X(40).
+       01 F-ARGS         PIC X(1000).
+       01 F-ERR          PIC X(60).
+       01 F-O            PIC X(40).
+       01 F-SCALE        PIC X(40).
+       01 ARG-TEXT       PIC X(40) OCCURS 30 TIMES.
+       01 A              COMP-2 OCCURS 30 TIMES.
+       01 NARGS          BINARY-LONG.
+       01 I              BINARY-LONG.
+       01 WS-RC          BINARY-LONG.
+       01 WS-KIND        BINARY-LONG.
+       01 WANT-KIND      BINARY-LONG.
+       01 CURVE2.
+          05 CURVE2-V    COMP-2 OCCURS 20 TIMES.
+       01 TANK-OUT2.
+          05 TANK-OUT2-V COMP-2 OCCURS 2 TIMES.
+       01 OUT1           COMP-2.
+       01 WS-N           BINARY-DOUBLE UNSIGNED.
+       01 NEXT-I        BINARY-LONG.
+       01 GOT            COMP-2.
+       01 WANT           COMP-2.
+       01 SCALE-V        COMP-2.
+       01 DIFF           COMP-2.
+       01 TOL-V          COMP-2.
+       01 SKIP-FLAG      BINARY-LONG.
+       01 COVERED        BINARY-LONG.
+       01 ROWS-OK        BINARY-LONG VALUE 0.
+       01 ROWS-ERR       BINARY-LONG VALUE 0.
+       01 FAULTS         BINARY-LONG VALUE 0.
+       01 CHECKS         BINARY-LONG VALUE 0.
+       01 LBL            PIC X(40).
+       01 TXT            PIC X(400).
+       01 TXT-LEN        BINARY-DOUBLE UNSIGNED.
+       01 ID-TEXT        PIC X(10).
+       01 ID-LEN         BINARY-DOUBLE UNSIGNED.
+       01 CNT            BINARY-DOUBLE UNSIGNED.
+       01 UNITS-V        BINARY-LONG.
+       01 VEC-A.
+          05 VEC-A-V     COMP-2 OCCURS 3 TIMES.
+       01 VEC-B.
+          05 VEC-B-V     COMP-2 OCCURS 3 TIMES.
+       01 PAT.
+          05 PAT-V       COMP-2 OCCURS 8 TIMES.
+       01 TIMES-OUT.
+          05 TIMES-DURATION   COMP-2.
+          05 TIMES-HYDRAULIC  COMP-2.
+          05 TIMES-PATTERN    COMP-2.
+       PROCEDURE DIVISION.
+       MAIN.
+           ACCEPT WS-ROOT FROM ENVIRONMENT "RICEMATH_FLUIDNETWORK_ROOT"
+               ON EXCEPTION MOVE "." TO WS-ROOT
+           END-ACCEPT
+           PERFORM VARYING WS-FILE-NO FROM 1 BY 1 UNTIL WS-FILE-NO > 2
+               MOVE "N" TO WS-EOF
+               MOVE SPACES TO WS-PATH
+               IF WS-FILE-NO = 1
+                   STRING FUNCTION TRIM(WS-ROOT)
+                       "/tests/data/tank_curve.tsv"
+                       DELIMITED BY SIZE INTO WS-PATH
+               ELSE
+                   STRING FUNCTION TRIM(WS-ROOT)
+                       "/tests/data/tank_time.tsv"
+                       DELIMITED BY SIZE INTO WS-PATH
+               END-IF
+               OPEN INPUT FIXTURE
+               PERFORM UNTIL WS-EOF = "Y"
+                   READ FIXTURE
+                       AT END MOVE "Y" TO WS-EOF
+                       NOT AT END PERFORM ONE-LINE
+                   END-READ
+               END-PERFORM
+               CLOSE FIXTURE
+           END-PERFORM
+           DISPLAY "rows compared: " ROWS-OK " error rows: " ROWS-ERR
+           IF ROWS-OK < 30 OR ROWS-ERR < 5
+               ADD 1 TO FAULTS
+           END-IF
+           PERFORM DIRECT-CHECKS
+           DISPLAY "checks: " CHECKS " faults: " FAULTS
+           IF FAULTS > 0
+               DISPLAY "PLAINMORE FAILED"
+               MOVE 1 TO RETURN-CODE
+           ELSE
+               DISPLAY "PLAINMORE OK"
+           END-IF
+           STOP RUN.
+
+       ONE-LINE.
+           IF FIXTURE-LINE(1:1) = "#" OR FIXTURE-LINE(1:8) = "function"
+               EXIT PARAGRAPH
+           END-IF
+           MOVE SPACES TO F-NAME F-ARGS F-ERR F-O F-SCALE
+           UNSTRING FIXTURE-LINE DELIMITED BY WS-TAB
+               INTO F-NAME F-ARGS F-ERR F-O F-SCALE
+           MOVE 0 TO SKIP-FLAG
+           INSPECT F-ARGS TALLYING SKIP-FLAG FOR ALL "inf"
+           INSPECT F-ARGS TALLYING SKIP-FLAG FOR ALL "nan"
+           IF SKIP-FLAG > 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > 30
+               MOVE SPACES TO ARG-TEXT(I)
+               MOVE 0 TO A(I)
+           END-PERFORM
+           MOVE 0 TO NARGS
+           UNSTRING F-ARGS DELIMITED BY ","
+               INTO ARG-TEXT(1) ARG-TEXT(2) ARG-TEXT(3) ARG-TEXT(4)
+                    ARG-TEXT(5) ARG-TEXT(6) ARG-TEXT(7) ARG-TEXT(8)
+                    ARG-TEXT(9) ARG-TEXT(10) ARG-TEXT(11) ARG-TEXT(12)
+                    ARG-TEXT(13) ARG-TEXT(14) ARG-TEXT(15)
+               TALLYING IN NARGS
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > NARGS
+               COMPUTE A(I) = FUNCTION NUMVAL-F(ARG-TEXT(I))
+           END-PERFORM
+           MOVE 1 TO COVERED
+           MOVE 0 TO WS-RC
+           PERFORM CALL-FUNCTION
+           IF COVERED = 1
+               PERFORM CHECK-RESULT
+           END-IF
+           .
+
+      * Curve rows: n, n pairs, then the query. A tank row: five tank
+      * values, then the query.
+       CALL-FUNCTION.
+           COMPUTE WS-N = A(1)
+           EVALUATE FUNCTION TRIM(F-NAME)
+           WHEN "curve_tank_volume"
+               PERFORM LOAD-CURVE
+               CALL "rm_fluidnetwork_curve_tank_volume" USING
+                   BY REFERENCE CURVE2 BY VALUE WS-N BY VALUE A(NEXT-I)
+                   BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+                   RETURNING WS-RC
+               MOVE OUT1 TO GOT
+           WHEN "curve_tank_level"
+               PERFORM LOAD-CURVE
+               CALL "rm_fluidnetwork_curve_tank_level" USING
+                   BY REFERENCE CURVE2 BY VALUE WS-N BY VALUE A(NEXT-I)
+                   BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+                   RETURNING WS-RC
+               MOVE OUT1 TO GOT
+           WHEN "curve_tank_fill_time"
+               PERFORM LOAD-CURVE
+               CALL "rm_fluidnetwork_curve_tank_fill_time" USING
+                   BY REFERENCE CURVE2 BY VALUE WS-N BY VALUE A(NEXT-I)
+                   BY VALUE A(NEXT-I + 1)
+                   BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+                   RETURNING WS-RC
+               MOVE OUT1 TO GOT
+           WHEN "tank_fill_time"
+               PERFORM LOAD-TANK
+               CALL "rm_fluidnetwork_tank_fill_time" USING
+                   BY REFERENCE RM-TANK BY VALUE A(6) BY VALUE A(7)
+                   BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+                   RETURNING WS-RC
+               MOVE OUT1 TO GOT
+           WHEN OTHER
+               MOVE 0 TO COVERED
+           END-EVALUATE
+           .
+
+       LOAD-CURVE.
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 * WS-N OR I > 20
+               MOVE A(I + 1) TO CURVE2-V(I)
+           END-PERFORM
+           COMPUTE NEXT-I = 2 * WS-N + 2
+           .
+
+       LOAD-TANK.
+           MOVE A(1) TO RM-TANK-ELEVATION
+           MOVE A(2) TO RM-TANK-INIT-LEVEL
+           MOVE A(3) TO RM-TANK-MIN-LEVEL
+           MOVE A(4) TO RM-TANK-MAX-LEVEL
+           MOVE A(5) TO RM-TANK-DIAMETER
+           .
+
+       CHECK-RESULT.
+           MOVE FUNCTION MOD(WS-RC, 256) TO WS-KIND
+           IF F-ERR(1:1) NOT = "-"
+               ADD 1 TO ROWS-ERR
+               EVALUATE TRUE
+               WHEN F-ERR(1:12) = "InvalidInput"
+                   MOVE RM-FLUIDNETWORK-INVALID-INPUT TO WANT-KIND
+               WHEN F-ERR(1:7) = "NoValue"
+                   MOVE RM-FLUIDNETWORK-NO-VALUE TO WANT-KIND
+               WHEN F-ERR(1:8) = "Singular"
+                   MOVE RM-FLUIDNETWORK-SINGULAR TO WANT-KIND
+               WHEN OTHER
+                   MOVE RM-FLUIDNETWORK-PARSE TO WANT-KIND
+               END-EVALUATE
+               IF WS-KIND NOT = WANT-KIND
+                   ADD 1 TO FAULTS
+                   DISPLAY "FAULT status " WS-RC " for "
+                       FUNCTION TRIM(F-NAME) " " FUNCTION TRIM(F-ERR)
+               END-IF
+               EXIT PARAGRAPH
+           END-IF
+           IF WS-RC NOT = 0
+               ADD 1 TO FAULTS
+               DISPLAY "FAULT status " WS-RC " for "
+                   FUNCTION TRIM(F-NAME) " " FUNCTION TRIM(F-ARGS)
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO ROWS-OK
+           COMPUTE WANT = FUNCTION NUMVAL-F(F-O)
+           COMPUTE SCALE-V = FUNCTION NUMVAL-F(F-SCALE)
+           MOVE FUNCTION TRIM(F-NAME) TO LBL
+           PERFORM COMPARE-VALUES
+           .
+
+      * Compare GOT with WANT at a relative tolerance of 1E-9.
+       COMPARE-VALUES.
+           COMPUTE DIFF = GOT - WANT
+           IF DIFF < 0
+               COMPUTE DIFF = 0 - DIFF
+           END-IF
+           MOVE WANT TO SCALE-V
+           IF SCALE-V < 0
+               COMPUTE SCALE-V = 0 - SCALE-V
+           END-IF
+           COMPUTE TOL-V = 0.000000001 * SCALE-V + 0.000000000001
+           ADD 1 TO CHECKS
+           IF DIFF > TOL-V
+               ADD 1 TO FAULTS
+               DISPLAY "FAULT value " FUNCTION TRIM(LBL) " got "
+                   GOT " want " WANT
+           END-IF
+           .
+
+       EXPECT-OK.
+           ADD 1 TO CHECKS
+           IF WS-RC NOT = 0
+               ADD 1 TO FAULTS
+               DISPLAY "FAULT status " WS-RC " for " FUNCTION TRIM(LBL)
+           END-IF
+           .
+
+       EXPECT-INVALID.
+           ADD 1 TO CHECKS
+           MOVE FUNCTION MOD(WS-RC, 256) TO WS-KIND
+           IF WS-KIND NOT = RM-FLUIDNETWORK-INVALID-INPUT
+               ADD 1 TO FAULTS
+               DISPLAY "FAULT no invalid-input for "
+                   FUNCTION TRIM(LBL) " status " WS-RC
+           END-IF
+           .
+
+       DIRECT-CHECKS.
+      * event_step: an event inside the step shortens it; none keeps it.
+           MOVE "event_step" TO LBL
+           CALL "rm_fluidnetwork_event_step" USING
+               BY VALUE 10.0 BY VALUE 4.0 BY VALUE 1
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE OUT1 TO GOT
+           MOVE 4.0 TO WANT
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_event_step" USING
+               BY VALUE 10.0 BY VALUE 4.0 BY VALUE 0
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE OUT1 TO GOT
+           MOVE 10.0 TO WANT
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_event_step" USING
+               BY VALUE -1.0 BY VALUE 4.0 BY VALUE 1
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * node_mix: sum(flow * conc) / sum(flow).
+           MOVE "node_mix" TO LBL
+           MOVE 2.0 TO VEC-A-V(1)
+           MOVE 3.0 TO VEC-A-V(2)
+           MOVE 5.0 TO VEC-A-V(3)
+           MOVE 0.5 TO VEC-B-V(1)
+           MOVE 1.5 TO VEC-B-V(2)
+           MOVE 0.1 TO VEC-B-V(3)
+           CALL "rm_fluidnetwork_node_mix" USING
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE OUT1 TO GOT
+           COMPUTE WANT = (VEC-A-V(1) * VEC-B-V(1)
+               + VEC-A-V(2) * VEC-B-V(2) + VEC-A-V(3) * VEC-B-V(3))
+               / (VEC-A-V(1) + VEC-A-V(2) + VEC-A-V(3))
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_node_mix" USING
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 0
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * tank_fifo_outflow: the oldest layer leaves first (layer 1).
+           MOVE "tank_fifo_outflow" TO LBL
+           CALL "rm_fluidnetwork_tank_fifo_outflow" USING
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
+               BY VALUE 1.5
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE OUT1 TO GOT
+           MOVE VEC-B-V(1) TO WANT
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_tank_fifo_outflow" USING
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
+               BY VALUE -1.0
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * tank_lifo_outflow: the newest layer leaves first (layer 3).
+           MOVE "tank_lifo_outflow" TO LBL
+           CALL "rm_fluidnetwork_tank_lifo_outflow" USING
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
+               BY VALUE 1.5
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE OUT1 TO GOT
+           MOVE VEC-B-V(3) TO WANT
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_tank_lifo_outflow" USING
+               BY REFERENCE VEC-A BY REFERENCE VEC-B BY VALUE 3
+               BY VALUE -1.0
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * tank_event_time_lin: time = area * (target - level) / inflow.
+           MOVE "tank_event_time_lin" TO LBL
+           MOVE 0.0 TO RM-TANK-ELEVATION
+           MOVE 2.0 TO RM-TANK-INIT-LEVEL
+           MOVE 0.5 TO RM-TANK-MIN-LEVEL
+           MOVE 4.0 TO RM-TANK-MAX-LEVEL
+           MOVE 2.0 TO RM-TANK-DIAMETER
+           CALL "rm_fluidnetwork_tank_event_time_lin" USING
+               BY REFERENCE RM-TANK BY VALUE 2.0 BY VALUE 3.0
+               BY VALUE 0.5
+               BY REFERENCE TANK-OUT2 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE TANK-OUT2-V(1) TO GOT
+           COMPUTE WANT = 3.14159265358979323846 * 2.0 * 2.0 / 4.0
+               * (3.0 - 2.0) / 0.5
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_tank_event_time_lin" USING
+               BY REFERENCE RM-TANK BY VALUE 2.0 BY VALUE 9.0
+               BY VALUE 0.5
+               BY REFERENCE TANK-OUT2 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * curve_tank_event_time_lin: a straight curve, volume = 2 * level.
+           MOVE "curve_tank_event_time_lin" TO LBL
+           MOVE 1.0 TO CURVE2-V(1)
+           MOVE 2.0 TO CURVE2-V(2)
+           MOVE 3.0 TO CURVE2-V(3)
+           MOVE 6.0 TO CURVE2-V(4)
+           CALL "rm_fluidnetwork_curve_tank_event_time_lin" USING
+               BY REFERENCE CURVE2 BY VALUE 2 BY VALUE 1.5
+               BY VALUE 2.5 BY VALUE 0.5
+               BY REFERENCE TANK-OUT2 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE TANK-OUT2-V(1) TO GOT
+           COMPUTE WANT = 2.0 * (2.5 - 1.5) / 0.5
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_curve_tank_event_time_lin" USING
+               BY REFERENCE CURVE2 BY VALUE 1 BY VALUE 1.5
+               BY VALUE 2.5 BY VALUE 0.5
+               BY REFERENCE TANK-OUT2 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * inp_length_factor and inp_diameter_factor: SI units (flow unit
+      * code 5, CMS) keep a length factor of 1.
+           MOVE "inp_length_factor" TO LBL
+           MOVE 5 TO UNITS-V
+           CALL "rm_fluidnetwork_inp_length_factor" USING
+               BY VALUE UNITS-V
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE OUT1 TO GOT
+           MOVE 1.0 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE 0 TO UNITS-V
+           CALL "rm_fluidnetwork_inp_length_factor" USING
+               BY VALUE UNITS-V
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE OUT1 TO GOT
+           MOVE 0.3048 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE 99 TO UNITS-V
+           CALL "rm_fluidnetwork_inp_length_factor" USING
+               BY VALUE UNITS-V
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+           MOVE "inp_diameter_factor" TO LBL
+           MOVE 5 TO UNITS-V
+           CALL "rm_fluidnetwork_inp_diameter_factor" USING
+               BY VALUE UNITS-V
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE OUT1 TO GOT
+           MOVE 0.001 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE 99 TO UNITS-V
+           CALL "rm_fluidnetwork_inp_diameter_factor" USING
+               BY VALUE UNITS-V
+               BY REFERENCE OUT1 BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * inp_pattern_read: the text is data; the id picks the section.
+           MOVE "inp_pattern_read" TO LBL
+           PERFORM LOAD-INP-TEXT
+           MOVE "P1" TO ID-TEXT
+           MOVE 2 TO ID-LEN
+           CALL "rm_fluidnetwork_inp_pattern_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN
+               BY REFERENCE ID-TEXT BY VALUE ID-LEN
+               BY REFERENCE PAT BY VALUE 8 BY REFERENCE CNT
+               BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE CNT TO GOT
+           MOVE 3 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE PAT-V(2) TO GOT
+           MOVE 1.5 TO WANT
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_inp_pattern_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN
+               BY REFERENCE ID-TEXT BY VALUE ID-LEN
+               BY REFERENCE PAT BY VALUE 2 BY REFERENCE CNT
+               BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * inp_curve_read: pairs of x and y.
+           MOVE "inp_curve_read" TO LBL
+           MOVE "C1" TO ID-TEXT
+           CALL "rm_fluidnetwork_inp_curve_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN
+               BY REFERENCE ID-TEXT BY VALUE ID-LEN
+               BY REFERENCE CURVE2 BY VALUE 2 BY REFERENCE CNT
+               BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE CNT TO GOT
+           MOVE 2 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE CURVE2-V(4) TO GOT
+           MOVE 8.0 TO WANT
+           PERFORM COMPARE-VALUES
+           CALL "rm_fluidnetwork_inp_curve_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN
+               BY REFERENCE ID-TEXT BY VALUE ID-LEN
+               BY REFERENCE CURVE2 BY VALUE 1 BY REFERENCE CNT
+               BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-INVALID
+      * inp_times_read: durations in seconds.
+           MOVE "inp_times_read" TO LBL
+           CALL "rm_fluidnetwork_inp_times_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN
+               BY REFERENCE TIMES-OUT BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           PERFORM EXPECT-OK
+           MOVE TIMES-DURATION TO GOT
+           MOVE 7200.0 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE TIMES-HYDRAULIC TO GOT
+           MOVE 3600.0 TO WANT
+           PERFORM COMPARE-VALUES
+           MOVE 8 TO TXT-LEN
+           MOVE "[TIMES]" TO TXT
+           MOVE X"0A" TO TXT(8:1)
+           MOVE 0 TO TXT-LEN
+           CALL "rm_fluidnetwork_inp_times_read" USING
+               BY REFERENCE TXT BY VALUE TXT-LEN
+               BY REFERENCE TIMES-OUT BY REFERENCE RM-DETAIL
+               RETURNING WS-RC
+           ADD 1 TO CHECKS
+           IF WS-RC = 0
+               DISPLAY "inp_times_read: empty text read"
+           END-IF
+           .
+
+       LOAD-INP-TEXT.
+           MOVE SPACES TO TXT
+           STRING "[PATTERNS]" X"0A" "P1 1.0 1.5 2.0" X"0A"
+               "[CURVES]" X"0A" "C1 1 2" X"0A" "C1 4 8" X"0A"
+               "[TIMES]" X"0A" "Duration 2:00" X"0A"
+               "Hydraulic Timestep 1:00" X"0A"
+               "Pattern Timestep 1:00" X"0A"
+               DELIMITED BY SIZE INTO TXT
+           MOVE 0 TO TXT-LEN
+           INSPECT TXT TALLYING TXT-LEN FOR CHARACTERS
+               BEFORE INITIAL "   "
+           MOVE 2 TO ID-LEN
+           .
