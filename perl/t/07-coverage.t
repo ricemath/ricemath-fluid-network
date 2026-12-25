@@ -13,7 +13,8 @@ plan skip_all => 'repository checkout required' if !-f $header;
 my %exception = (
     error_kind     => 'error helper of the C library; the Error classes carry the kind',
     inp_convert_si => 'works in place on C table records; Perl passes tables only through inp_read',
-    inp_write      => 'writes from C table records into a caller buffer; Perl has no table record writer',
+    inp_write      =>
+        'writes from C table records into a caller buffer; Perl has no table record writer',
 );
 
 sub header_names {
@@ -39,14 +40,16 @@ ok( @names > 50, 'the header lists the functions' );
 # Given the header, when the exports are compared, then each C function is in Perl or has a reason.
 my @have = @Math::RiceMath::FluidNetwork::EXPORT_OK;
 is( [ missing( \@names, \@have ) ], [], 'every C function is in Perl or excepted' );
-for my $name ( grep { $exception{$_} } keys %exception ) { ok( length $exception{$name} > 20, "$name has a reason" ); }
+for my $name ( grep { $exception{$_} } keys %exception ) {
+    ok( length $exception{$name} > 20, "$name has a reason" );
+}
 
 # Given a copy of the exports without one function, when the check runs, then it names that function.
 my @without = grep { $_ ne 'node_mix' && $_ ne 'node_mix_f32' } @have;
 is( [ missing( \@names, \@without ) ], ['node_mix'], 'a missing function is named' );
 
 # Given the header, when the f32 names are read, then each has an export.
-my %have = map { $_ => 1 } @have;
+my %have   = map  { $_ => 1 } @have;
 my @single = grep { !$exception{$_} } @names;
 is( [ grep { !$have{"${_}_f32"} } @single ], [], 'each function has an f32 form' );
 done_testing;
