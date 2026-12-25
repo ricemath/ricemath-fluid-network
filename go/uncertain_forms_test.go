@@ -310,53 +310,62 @@ func TestUncertainFrictionSeamAndNearLimit(t *testing.T) {
 // has the plain value, and bad input sizes or matrices are refused.
 func TestUncertainFormsUAndErrors(t *testing.T) {
 	u, err := ReynoldsU(mex(0.05), mex(0.2), mex(1e-6))
-	plain, _ := Reynolds(0.05, 0.2, 1e-6)
+	plain, perr := Reynolds(0.05, 0.2, 1e-6)
+	if perr != nil {
+		t.Fatal(perr)
+	}
 	if err != nil || u.Value != plain || u.StdDev != 0 {
 		t.Fatalf("reynolds U: %v %v", u, err)
 	}
-	m, _ := NewMeasured(0.05, 0.001)
+	m, merr := NewMeasured(0.05, 0.001)
+	if merr != nil {
+		t.Fatal(merr)
+	}
 	u, err = ReynoldsU(m, mex(0.2), mex(1e-6))
 	if err != nil || u.StdDev <= 0 {
 		t.Fatalf("reynolds U sd: %v %v", u, err)
 	}
 	var ie *InvalidInputError
-	if _, err := DarcyFrictionFactorU(mex(-1), mex(0.001)); !errors.As(err, &ie) {
-		t.Fatalf("plain error: %v", err)
+	if _, e := DarcyFrictionFactorU(mex(-1), mex(0.001)); !errors.As(e, &ie) {
+		t.Fatalf("plain error: %v", e)
 	}
-	if _, err := HaalandFrictionFactorU(mex(1e5), mex(0.001)); err != nil {
-		t.Fatal(err)
+	if _, e := HaalandFrictionFactorU(mex(1e5), mex(0.001)); e != nil {
+		t.Fatal(e)
 	}
-	if _, err := ChurchillFrictionFactorU(mex(1e5), mex(0.001)); err != nil {
-		t.Fatal(err)
+	if _, e := ChurchillFrictionFactorU(mex(1e5), mex(0.001)); e != nil {
+		t.Fatal(e)
 	}
-	if _, err := ColebrookFrictionFactorU(mex(1e5), mex(0.001)); err != nil {
-		t.Fatal(err)
+	if _, e := ColebrookFrictionFactorU(mex(1e5), mex(0.001)); e != nil {
+		t.Fatal(e)
 	}
-	if _, err := DarcyWeisbachLossU(mex(0.1), mex(500), mex(0.3), mex(1e-4), mex(1e-6)); err != nil {
-		t.Fatal(err)
+	if _, e := DarcyWeisbachLossU(mex(0.1), mex(500), mex(0.3), mex(1e-4), mex(1e-6)); e != nil {
+		t.Fatal(e)
 	}
-	if _, err := EmitterFlowU(mex(0.001), mex(0.5), mex(25)); err != nil {
-		t.Fatal(err)
+	if _, e := EmitterFlowU(mex(0.001), mex(0.5), mex(25)); e != nil {
+		t.Fatal(e)
 	}
-	if _, err := PressureDemandU(mex(0.01), mex(0), mex(20), mex(10), mex(1)); err != nil {
-		t.Fatal(err)
+	if _, e := PressureDemandU(mex(0.01), mex(0), mex(20), mex(10), mex(1)); e != nil {
+		t.Fatal(e)
 	}
-	if _, err := ReynoldsPropagate([]float64{1, 2}, []float64{0, 0}, nil); !errors.As(err, &ie) {
-		t.Fatalf("length: %v", err)
+	if _, e := ReynoldsPropagate([]float64{1, 2}, []float64{0, 0}, nil); !errors.As(e, &ie) {
+		t.Fatalf("length: %v", e)
 	}
 	var se *InvalidStdDevError
-	if _, err := EmitterFlowPropagate([]float64{0.001, 0.5, 25}, []float64{0, -1, 0}, nil); !errors.As(err, &se) {
-		t.Fatalf("std_dev: %v", err)
+	if _, e := EmitterFlowPropagate([]float64{0.001, 0.5, 25}, []float64{0, -1, 0}, nil); !errors.As(e, &se) {
+		t.Fatalf("std_dev: %v", e)
 	}
 	bad := identity(3)
 	bad[0][1] = 0.5
 	var ce *InvalidCorrelationError
-	if _, err := ReynoldsPropagate([]float64{0.05, 0.2, 1e-6}, []float64{0, 0, 0}, bad); !errors.As(err, &ce) {
-		t.Fatalf("matrix: %v", err)
+	if _, e := ReynoldsPropagate([]float64{0.05, 0.2, 1e-6}, []float64{0, 0, 0}, bad); !errors.As(e, &ce) {
+		t.Fatalf("matrix: %v", e)
 	}
 	// float32 instantiation.
 	f32, err := DarcyFrictionFactorU(ExactMeasured(float32(1e5)), ExactMeasured(float32(0.001)))
-	pf32, _ := DarcyFrictionFactor(float32(1e5), float32(0.001))
+	pf32, perr32 := DarcyFrictionFactor(float32(1e5), float32(0.001))
+	if perr32 != nil {
+		t.Fatal(perr32)
+	}
 	if err != nil || f32.Value != pf32 {
 		t.Fatalf("f32: %v %v", f32, err)
 	}
