@@ -92,8 +92,6 @@ await test("Given the C header, when a function is missing in excel/, then the c
     controls_apply_time: "OPEN: needs caller buffers for the rule table",
     inp_convert_si: "OPEN: converts tables in place; no range form is designed",
     inp_curve_read: "OPEN: no range form is designed",
-    eps_run_curve_euler: "OPEN: needs a tank curve table; no range form is designed",
-    eps_run_curve_trap: "OPEN: needs a tank curve table; no range form is designed",
   };
   const names = [
     ...new Set(
@@ -108,4 +106,36 @@ await test("Given the C header, when a function is missing in excel/, then the c
     missing((n): boolean => n !== "node_mix" && has(n)),
     ["node_mix"],
   );
+});
+await test("Given the tank curve reference rows, when the curve runs are called, then they equal tests/data/eps_curve.tsv", async (): Promise<void> => {
+  // The reference is read in place; the tolerance is that of tests/eps_curve.rs.
+  const text = await readFile(new URL("../../tests/data/eps_curve.tsv", import.meta.url), "utf8");
+  const reference = text
+    .split("\n")
+    .filter((l): boolean => l !== "" && !l.startsWith("#"))
+    .slice(1)
+    .map((l): number[] => l.split("\t").map(Number));
+  assert.equal(reference.length, 4);
+  const curve = [[0, 0, 2, 10, 3, 30, 6, 45]];
+  const call = (
+    fn: typeof functions.eps_run_curve_euler,
+    level: number,
+    dt: number,
+    table: number[][],
+  ): number[][] =>
+    fn(
+      [[1, 0, 0, 1, 60, 1, 40, level, 0, 6, 3, 2, 1, 0, 400, 0.3, 120, 0, 1, 0, 2, 400, 0.3, 120, 0, 1, 0, 0, 1, 1, dt, dt, 1]],
+      table,
+      [[1e-12, 100]],
+      [[32, ...new Array<number>(32).fill(0), 1, 0, 0, 2, 0, 0]],
+      [[1, 0, 2, 0, 0, 0, 0]],
+    );
+  for (const [level = 0, dt = 0, euler = 0, trap = 0] of reference) {
+    const e = call(functions.eps_run_curve_euler, level, dt, [[1, 4, ...curve[0]!]])[4]?.[0] ?? NaN;
+    const t = call(functions.eps_run_curve_trap, level, dt, [[1, 4, ...curve[0]!]])[4]?.[0] ?? NaN;
+    assert.ok(Math.abs(e - euler) <= 1e-8 * euler, "euler");
+    assert.ok(Math.abs(t - trap) <= 1e-8 * trap, "trap");
+  }
+  assert.throws(() => call(functions.eps_run_curve_euler, 2, 10, [[1, 2, 0, 0, 5, 9]]));
+  assert.throws(() => call(functions.eps_run_curve_trap, 2, 10, [[1, 2, 0, 0, 5, 9]]));
 });

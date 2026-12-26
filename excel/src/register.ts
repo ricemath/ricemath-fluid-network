@@ -62,6 +62,8 @@ const registrations = {
   CURVE_TANK_FILL_TIME: functions.curve_tank_fill_time,
   CURVE_TANK_STEP: functions.curve_tank_step,
   EPS_RUN: functions.eps_run,
+  EPS_RUN_CURVE_EULER: functions.eps_run_curve_euler,
+  EPS_RUN_CURVE_TRAP: functions.eps_run_curve_trap,
   REYNOLDS_U: uncertain.reynolds_u,
   DARCY_FRICTION_FACTOR_U: uncertain.darcy_friction_factor_u,
   CHURCHILL_FRICTION_FACTOR_U: uncertain.churchill_friction_factor_u,

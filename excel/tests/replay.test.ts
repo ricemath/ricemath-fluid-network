@@ -11,6 +11,8 @@ const bindings = functions as unknown as Record<string, Binding>;
 const refs = await references();
 // X33: sparse_pcg_solve has no Excel function; the two new laws have no replay fixture yet; the XLL harness covers the first 34 functions only.
 const x33Members = new Set([
+  "eps_run_curve_euler",
+  "eps_run_curve_trap",
   "sparse_pcg_solve",
   "hazen_williams_loss_rhw",
   "darcy_weisbach_loss_cw",

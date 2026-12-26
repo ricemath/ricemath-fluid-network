@@ -367,6 +367,26 @@ export const curve_tank_step = (curve: Range, level: number, inflow: number, dt:
  * @returns Column of heads m, flows m^3/s, levels m in step order. */
 export const eps_run = (model: Range, options: Range, buffers: Range, results: Range): Range =>
   call(() => column(engine().f64.epsRun(model, options, buffers, results)));
+/** Run a fixed-step extended-period simulation with tank volume curves and the explicit Euler level step.
+ * @customfunction EPS_RUN_CURVE_EULER
+ * @param model As for EPS_RUN.
+ * @param curves Tank count, then the point count of each tank (0 for a cylinder tank), then all level (m), volume (m^3) pairs.
+ * @param options [tolerance, max_iterations], dimensionless, finite > 0; iterations whole <= 16777216.
+ * @param buffers As for EPS_RUN.
+ * @param results As for EPS_RUN.
+ * @returns Column of heads m, flows m^3/s, levels m in step order. */
+export const eps_run_curve_euler = (model: Range, curves: Range, options: Range, buffers: Range, results: Range): Range =>
+  call(() => column(engine().f64.epsRunCurveEuler(model, curves, options, buffers, results)));
+/** Run a fixed-step extended-period simulation with tank volume curves and the trapezoidal level step; the work list also needs nj + np values.
+ * @customfunction EPS_RUN_CURVE_TRAP
+ * @param model As for EPS_RUN.
+ * @param curves Tank count, then the point count of each tank (0 for a cylinder tank), then all level (m), volume (m^3) pairs.
+ * @param options [tolerance, max_iterations], dimensionless, finite > 0; iterations whole <= 16777216.
+ * @param buffers As for EPS_RUN.
+ * @param results As for EPS_RUN.
+ * @returns Column of heads m, flows m^3/s, levels m in step order. */
+export const eps_run_curve_trap = (model: Range, curves: Range, options: Range, buffers: Range, results: Range): Range =>
+  call(() => column(engine().f64.epsRunCurveTrap(model, curves, options, buffers, results)));
 /** Convert an input length unit to SI.
  * @customfunction INP_LENGTH_FACTOR
  * @param units Integer 0..9: CFS,GPM,MGD,IMGD,AFD,LPS,LPM,MLD,CMH,CMD, dimensionless.
