@@ -2095,6 +2095,10 @@ fn new_points() -> Vec<NewPoint> {
         .collect()
 }
 
+fn invalid<R>(r: Result<R, Error>) -> bool {
+    matches!(r, Err(Error::InvalidInput { .. }))
+}
+
 fn new_call<T: Float>(function: &str, a: &[f64]) -> Result<Vec<T>, Error> {
     use ricemath_fluid_network::law_variants::{darcy_weisbach_loss_cw, hazen_williams_loss_rhw};
     use ricemath_fluid_network::quality as q;
@@ -2130,7 +2134,7 @@ fn new_scale(p: &NewPoint, i: usize) -> f64 {
     }
 }
 
-/// A tank_cmix_step point whose net flow is below 1e-4 of the inflow (finding F3).
+/// A `tank_cmix_step` point whose net flow is below 1e-4 of the inflow (finding F3).
 fn near_zero_net(p: &NewPoint) -> bool {
     p.function == "tank_cmix_step" && (p.args[3] - p.args[4]).abs() < 1e-4 * p.args[3]
 }
@@ -2226,65 +2230,43 @@ fn quality_edges<T: Float>() {
     let one = t(1.0);
     // D3.24: 0, negative, NaN, infinity.
     assert_eq!(
-        q::bulk_decay(t(2.0), T::ZERO, t(5.0)).map(|v| v.to_f64()),
+        q::bulk_decay(t(2.0), T::ZERO, t(5.0)).map(T::to_f64),
         Ok(2.0)
     );
-    assert!(matches!(
-        q::bulk_decay(t(-1.0), one, one),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        q::bulk_decay(one, t(f64::NAN), one),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        q::bulk_decay(one, one, t(f64::INFINITY)),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        q::wall_rate_first_order(one, one, T::ZERO),
-        Err(Error::InvalidInput { .. })
-    ));
+    assert!(invalid(q::bulk_decay(t(-1.0), one, one)));
+    assert!(invalid(q::bulk_decay(one, t(f64::NAN), one)));
+    assert!(invalid(q::bulk_decay(one, one, t(f64::INFINITY))));
+    assert!(invalid(q::wall_rate_first_order(one, one, T::ZERO)));
     // D2.26: kw = kf gives kf / r.
     close(
         q::wall_rate_first_order(t(3e-5), t(3e-5), t(0.25)).unwrap(),
         t(1.2e-4),
     );
     // D3.25: slices.
-    assert!(matches!(
-        q::node_mix(&Vec::<T>::new(), &Vec::<T>::new()),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        q::node_mix(&[one], &[one, one]),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        q::node_mix(&[T::ZERO], &[one]),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        q::tank_fifo_outflow(&[one], &[one], t(2.0)),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        q::tank_lifo_outflow(&[one], &[one], T::ZERO),
-        Err(Error::InvalidInput { .. })
-    ));
+    assert!(invalid(q::node_mix(&Vec::<T>::new(), &Vec::<T>::new())));
+    assert!(invalid(q::node_mix(&[one], &[one, one])));
+    assert!(invalid(q::node_mix(&[T::ZERO], &[one])));
+    assert!(invalid(q::tank_fifo_outflow(&[one], &[one], t(2.0))));
+    assert!(invalid(q::tank_lifo_outflow(&[one], &[one], T::ZERO)));
     // D3.26: travel time and the front.
-    assert!(matches!(
-        q::pipe_travel_time(one, one, T::ZERO),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        q::pipe_step_outlet_lag(one, one, T::ZERO, T::ZERO, one),
-        Err(Error::InvalidInput { .. })
-    ));
+    assert!(invalid(q::pipe_travel_time(one, one, T::ZERO)));
+    assert!(invalid(q::pipe_step_outlet_lag(
+        one,
+        one,
+        T::ZERO,
+        T::ZERO,
+        one
+    )));
     let (before, at) = (
         q::pipe_step_outlet_lag(t(1.0), t(3.0), T::ZERO, t(100.0), t(99.0)).unwrap(),
         q::pipe_step_outlet_lag(t(1.0), t(3.0), T::ZERO, t(100.0), t(100.0)).unwrap(),
     );
     assert_eq!((before.to_f64(), at.to_f64()), (1.0, 3.0));
+}
+
+fn quality_properties<T: Float>() {
+    use ricemath_fluid_network::quality as q;
+    let t = T::from_f64;
     // D4.17: the decay of two parts equals the decay of the sum.
     let whole = q::bulk_decay(t(2.5), t(1e-3), t(900.0)).unwrap();
     let a = q::bulk_decay(t(2.5), t(1e-3), t(400.0)).unwrap();
@@ -2310,6 +2292,8 @@ fn quality_edges<T: Float>() {
 fn quality_edges_and_properties_both_types() {
     quality_edges::<f64>();
     quality_edges::<f32>();
+    quality_properties::<f64>();
+    quality_properties::<f32>();
 }
 
 fn event_edges<T: Float>() {
@@ -2335,22 +2319,13 @@ fn event_edges<T: Float>() {
         tank_event_time_lin(&tank, t(1.0), t(1.0), t(0.1)),
         Ok(Some(T::ZERO))
     );
-    assert!(matches!(
-        tank_event_time_lin(&tank, t(1.0), t(5.0), t(0.1)),
-        Err(Error::InvalidInput { .. })
-    ));
+    assert!(invalid(tank_event_time_lin(&tank, t(1.0), t(5.0), t(0.1))));
     // D4.22: the event step is the smaller of the step and the event time.
     assert_eq!(event_step(t(10.0), None), Ok(t(10.0)));
     assert_eq!(event_step(t(10.0), Some(t(4.0))), Ok(t(4.0)));
     assert_eq!(event_step(t(10.0), Some(t(40.0))), Ok(t(10.0)));
-    assert!(matches!(
-        event_step(T::ZERO, None),
-        Err(Error::InvalidInput { .. })
-    ));
-    assert!(matches!(
-        event_step(t(f64::NAN), None),
-        Err(Error::InvalidInput { .. })
-    ));
+    assert!(invalid(event_step(T::ZERO, None)));
+    assert!(invalid(event_step(t(f64::NAN), None)));
 }
 
 #[test]
@@ -2425,5 +2400,5 @@ fn batch_equals_scalar<T: Float>() {
 fn batch_matches_scalar_in_both_types_and_kernels() {
     batch_equals_scalar::<f64>();
     batch_equals_scalar::<f32>();
-    assert!(!ricemath_fluid_network::batch_kernel().is_empty());
+    assert_ne!(ricemath_fluid_network::batch_kernel(), "");
 }
