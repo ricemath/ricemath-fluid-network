@@ -435,22 +435,11 @@ if [ -d "${HOME:-/nonexistent}/.local/opt/gnatcheck/gate-bin" ]; then
   PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
   export PATH
 fi
-ada_step() {
-  step "Ada: $1"
-  if command -v gprbuild >/dev/null 2>&1 && command -v "$1" >/dev/null 2>&1; then
-    nice -n 10 "$@"
-  else
-    echo "SKIPPED: $1"
-  fi
-}
-ada_step gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
-ada_step gnatformat --check ada/src/*.ad? ada/tests/*.ad?
 # gnatcheck writes its report (-o) into the object folder of the project and
 # reads the rules file relative to the project folder, so the rules path is
 # absolute. Each exit code other than 0 is red: print the findings, or the
 # messages of the tool when there are none.
-step "Ada: gnatcheck"
-if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; then
+run_gnatcheck() {
   gc_log="$PWD/target/ada/gnatcheck.log"
   gc_status=0
   mkdir -p "$ADA_BUILD_ROOT/obj"
@@ -466,9 +455,18 @@ if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; 
     fi
     fail "Ada gnatcheck: exit $gc_status"
   fi
-else
-  echo "SKIPPED: gnatcheck"
-fi
+}
+ada_step() {
+  step "Ada: $1"
+  if command -v gprbuild >/dev/null 2>&1 && command -v "$1" >/dev/null 2>&1; then
+    if [ "$1" = gnatcheck ]; then run_gnatcheck; else nice -n 10 "$@"; fi
+  else
+    echo "SKIPPED: $1"
+  fi
+}
+ada_step gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
+ada_step gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+ada_step gnatcheck
 ada_step gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
   --mode=silver --checks-as-errors=on --warnings=error
 step "Ada: AUnit tests for Float and Long_Float"
