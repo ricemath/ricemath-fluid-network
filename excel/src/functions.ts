@@ -375,7 +375,13 @@ export const eps_run = (model: Range, options: Range, buffers: Range, results: R
  * @param buffers As for EPS_RUN.
  * @param results As for EPS_RUN.
  * @returns Column of heads m, flows m^3/s, levels m in step order. */
-export const eps_run_curve_euler = (model: Range, curves: Range, options: Range, buffers: Range, results: Range): Range =>
+export const eps_run_curve_euler = (
+  model: Range,
+  curves: Range,
+  options: Range,
+  buffers: Range,
+  results: Range,
+): Range =>
   call(() => column(engine().f64.epsRunCurveEuler(model, curves, options, buffers, results)));
 /** Run a fixed-step extended-period simulation with tank volume curves and the trapezoidal level step; the work list also needs nj + np values.
  * @customfunction EPS_RUN_CURVE_TRAP
@@ -385,7 +391,13 @@ export const eps_run_curve_euler = (model: Range, curves: Range, options: Range,
  * @param buffers As for EPS_RUN.
  * @param results As for EPS_RUN.
  * @returns Column of heads m, flows m^3/s, levels m in step order. */
-export const eps_run_curve_trap = (model: Range, curves: Range, options: Range, buffers: Range, results: Range): Range =>
+export const eps_run_curve_trap = (
+  model: Range,
+  curves: Range,
+  options: Range,
+  buffers: Range,
+  results: Range,
+): Range =>
   call(() => column(engine().f64.epsRunCurveTrap(model, curves, options, buffers, results)));
 /** Convert an input length unit to SI.
  * @customfunction INP_LENGTH_FACTOR
