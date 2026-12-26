@@ -430,18 +430,43 @@ ada_before=$(find ada -type f -exec sha256sum {} + | sort)
 export ADA_BUILD_ROOT="$PWD/target/ada"
 GPR_PROJECT_PATH="${GPR_PROJECT_PATH:-}${GPR_PROJECT_PATH:+:}/usr/share/gpr:/usr/local/share/gpr:${HOME:-/nonexistent}/.local/share/gpr"
 export GPR_PROJECT_PATH
+# The gnatcheck tool is installed here; the folder is not on the default PATH.
+if [ -d "${HOME:-/nonexistent}/.local/opt/gnatcheck/gate-bin" ]; then
+  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
+  export PATH
+fi
+# gnatcheck writes its report (-o) into the object folder of the project and
+# reads the rules file relative to the project folder, so the rules path is
+# absolute. Each exit code other than 0 is red: print the findings, or the
+# messages of the tool when there are none.
+run_gnatcheck() {
+  gc_log="$PWD/target/ada/gnatcheck.log"
+  gc_status=0
+  mkdir -p "$ADA_BUILD_ROOT/obj"
+  : > "$ADA_BUILD_ROOT/obj/gnatcheck.out"
+  nice -n 10 gnatcheck -P ada/ricemath_fluid_network.gpr -U -o gnatcheck.out \
+    -rules -from="$PWD/ada/gnatcheck.rules" > "$gc_log" 2>&1 || gc_status=$?
+  if [ "$gc_status" -ne 0 ]; then
+    if [ -s "$ADA_BUILD_ROOT/obj/gnatcheck.out" ] && \
+       grep -q 'cyclomatic\|Goto\|abort\|recursive' "$ADA_BUILD_ROOT/obj/gnatcheck.out"; then
+      sed -n '/^3\. /,/^4\. /p' "$ADA_BUILD_ROOT/obj/gnatcheck.out"
+    else
+      tr '\r' '\n' < "$gc_log" | grep -v 'Units remaining'
+    fi
+    fail "Ada gnatcheck: exit $gc_status"
+  fi
+}
 ada_step() {
   step "Ada: $1"
   if command -v gprbuild >/dev/null 2>&1 && command -v "$1" >/dev/null 2>&1; then
-    nice -n 10 "$@"
+    if [ "$1" = gnatcheck ]; then run_gnatcheck; else nice -n 10 "$@"; fi
   else
     echo "SKIPPED: $1"
   fi
 }
 ada_step gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
 ada_step gnatformat --check ada/src/*.ad? ada/tests/*.ad?
-ada_step gnatcheck -P ada/ricemath_fluid_network.gpr -U -o target/ada/gnatcheck.out \
-  -rules -from=ada/gnatcheck.rules
+ada_step gnatcheck
 ada_step gnatprove -P ada/ricemath_fluid_network.gpr -j2 --level=2 \
   --mode=silver --checks-as-errors=on --warnings=error
 step "Ada: AUnit tests for Float and Long_Float"
