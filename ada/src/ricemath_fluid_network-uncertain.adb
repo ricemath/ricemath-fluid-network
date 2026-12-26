@@ -131,11 +131,10 @@ is
    --  Index plus one of the first input whose gradient is not finite when it
    --  is needed; 0 when there is none.
    function First_Bad
-     (Sigma, G1, G2      : Real_Array;
-      Two_Sides, Linked : Boolean) return Natural;
+     (Sigma, G1, G2 : Real_Array; Two_Sides, Linked : Boolean) return Natural;
    function First_Bad
-     (Sigma, G1, G2      : Real_Array;
-      Two_Sides, Linked : Boolean) return Natural is
+     (Sigma, G1, G2 : Real_Array; Two_Sides, Linked : Boolean) return Natural
+   is
    begin
       for I in Sigma'Range loop
          if (Sigma (I) > Zero or else Linked)
@@ -1590,13 +1589,11 @@ is
 
    --  The corner step at the seams, for each of the two outputs.
    function Seam_Steps
-     (X                  : Real_Array;
-      Near_Min, Near_Max : Boolean;
-      High               : Region) return Real_Array;
+     (X : Real_Array; Near_Min, Near_Max : Boolean; High : Region)
+      return Real_Array;
    function Seam_Steps
-     (X                  : Real_Array;
-      Near_Min, Near_Max : Boolean;
-      High               : Region) return Real_Array
+     (X : Real_Array; Near_Min, Near_Max : Boolean; High : Region)
+      return Real_Array
    is
       Req  : constant Real := X (0);
       Pmin : constant Real := X (1);
