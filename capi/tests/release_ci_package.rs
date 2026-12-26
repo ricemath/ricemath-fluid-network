@@ -3,7 +3,10 @@
 use std::fs;
 
 fn workflow() -> String {
-    let path = format!("{}/../.github/workflows/release-ci.yml", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/../.github/workflows/release-ci.yml",
+        env!("CARGO_MANIFEST_DIR")
+    );
     fs::read_to_string(path).unwrap_or_default()
 }
 
@@ -23,8 +26,14 @@ fn given_release_ci_when_reading_each_job_then_it_tests_the_unpacked_package() {
     for name in ["native", "musl", "emulated"] {
         let body = job(&text, name);
         assert!(!body.is_empty(), "job {name} missing");
-        assert!(body.contains("cargo package --no-verify --allow-dirty --locked"), "{name}: no package step");
-        assert!(body.contains("tar -xzf"), "{name}: the package is not unpacked");
+        assert!(
+            body.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}: no package step"
+        );
+        assert!(
+            body.contains("tar -xzf"),
+            "{name}: the package is not unpacked"
+        );
         assert!(body.contains("unpacked"), "{name}: no unpacked folder");
     }
     assert!(job(&text, "emulated").contains("cross test --release --target"));
@@ -35,7 +44,10 @@ fn given_release_ci_when_reading_each_job_then_it_tests_the_unpacked_package() {
 fn given_release_ci_when_reading_native_and_alpine_then_one_crate_file_is_checked() {
     let text = workflow();
     for name in ["native", "musl"] {
-        assert!(job(&text, name).contains("expected exactly one .crate file"), "{name}: no single-file check");
+        assert!(
+            job(&text, name).contains("expected exactly one .crate file"),
+            "{name}: no single-file check"
+        );
     }
 }
 
