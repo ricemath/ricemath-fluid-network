@@ -224,7 +224,7 @@ for (const [file, field] of [
 test('Given the CI workflow, when inspected, then it installs prerequisites and runs the gate for both events', () => {
   const source = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
   assert.match(source, /^name: gate$/m);
-  assert.match(source, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n  group: gate-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) && !startsWith\(github\.ref, 'refs\/heads\/release\/'\) \}\}\n$/m);
+  assert.match(source, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n  group: gate-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) && !startsWith\(github\.ref, 'refs\/heads\/release\/'\) \}\}$/m);
   assert.match(source, /^permissions:\n  contents: read$/m);
   assert.match(source, /^  gate:\n    runs-on: ubuntu-24\.04$/m);
   assert.doesNotMatch(source, /dtolnay\/rust-toolchain/);
