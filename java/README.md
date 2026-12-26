@@ -261,6 +261,8 @@ These functions of the C library have no Java method in this release. Each line 
 - `inp_convert_si`: it changes caller tables with a scratch buffer of a size that the C library does not give
 - `inp_write`: it reads caller tables with a scratch buffer of a size that the C library does not give
 - `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give
+- `eps_run_curve_euler`: it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give
+- `eps_run_curve_trap`: it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give
 - `error_kind`: it works on a C status code; Java gives the error kind as an enum
 - `error_kind_name`: it works on a C status code; Java gives the error kind as an enum
 

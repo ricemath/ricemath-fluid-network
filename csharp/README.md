@@ -215,7 +215,7 @@ C#: `double TankStep(in Tank tank, double level, double inflow, double dt)`; `fl
 
 C#: `double TankVolume(in Tank tank, double level)`; `float TankVolume(in TankF32 tank, float level)`
 
-Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch eps_run gga_solve inp_read force_scalar_kernel
+Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch eps_run eps_run_curve_euler eps_run_curve_trap gga_solve inp_read force_scalar_kernel
 
 ### inp_pump_read
 
@@ -278,6 +278,8 @@ These functions of the C library have no C# method in this release. Each line gi
 - `inp_convert_si`: it changes caller tables with a scratch buffer of a size that the C library does not give
 - `inp_write`: it reads caller tables with a scratch buffer of a size that the C library does not give
 - `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give
+- `eps_run_curve_euler`: it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give
+- `eps_run_curve_trap`: it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give
 - `sparse_pcg_solve`: it needs sparse tables and a scratch buffer of a size that the C library does not give
 - `error_kind`: it works on a C status code; C# gives the error kind as an enum
 - `error_kind_name`: it works on a C status code; C# gives the error kind as an enum

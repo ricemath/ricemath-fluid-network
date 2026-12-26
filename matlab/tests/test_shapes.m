@@ -81,7 +81,8 @@
 %! % Given the current C catalogue, when listed, then only unbound forms are skipped.
 %! [status, text] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
 %! assert(status, 0);
-%! unbound = {'eps_run', 'inp_counts', 'inp_read', 'sparse_pcg_solve', 'inp_write'};
+%! unbound = {'eps_run', 'eps_run_curve_euler', 'eps_run_curve_trap', 'inp_counts', ...
+%!           'inp_read', 'sparse_pcg_solve', 'inp_write'};
 %! assert(sort(strsplit(strtrim(text))), sort(unbound));
 %!test
 %! % Given each unit code, when the two inp factors run, then they equal the Rust values.

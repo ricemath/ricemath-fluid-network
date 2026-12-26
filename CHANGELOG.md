@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **C and Python:** new `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves), with `_f32` twins. The other languages do not have them yet.
 - **COBOL:** `cobol/test/plain_more.cob` calls 24 more functions of the C library (tank, curve tank, controls, network file readers, `work_len`, `ldlt_solve`), `RMTYPES.cpy` has `RM-INP-PUMP` and `RM-INP-VALVE`, and the test `tests/cobol_plain_coverage.rs` fails when a function has no call and no reason. The README names the functions that COBOL cannot call.
 - **Tests:** `cargo test` now passes on a computer that has only Rust. A test that needs `cc`, `c++` or `python3` prints `SKIP: <program> is not installed` and returns when the program is missing. With `RICEMATH_REPO_TESTS=1` (set by `tools/gate.sh`) a missing program fails the test.
 - **Excel XLL:** adds 18 worksheet functions (`controls_apply_time`, `controls_apply_pressure`, `controls_apply_rules`, `event_step`, `inp_convert_si`, `inp_diameter_factor`, `inp_length_factor`, `inp_pattern_read`, `inp_curve_read`, `inp_pump_read`, `inp_times_read`, `inp_valve_read`, `inp_write`, `node_mix`, `tank_fifo_outflow`, `tank_lifo_outflow`, `tank_event_time_lin`, `curve_tank_event_time_lin`). A new test, `tests/xll_plain_coverage.rs`, reads the C header and fails when a function is not in the XLL. COBOL is not changed yet.

@@ -13,7 +13,9 @@ NOT_EXPORTED <- c(
   controls_apply_pressure = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
   controls_apply_rules = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
   controls_apply_time = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
-  sparse_pcg_solve = "OPEN: takes a callback-free sparse matrix in caller buffers; the R form is still to be designed"
+  sparse_pcg_solve = "OPEN: takes a callback-free sparse matrix in caller buffers; the R form is still to be designed",
+  eps_run_curve_euler = "OPEN: needs the tank volume curves in caller buffers; the R form is a later part of this work",
+  eps_run_curve_trap = "OPEN: needs the tank volume curves in caller buffers; the R form is a later part of this work"
 )
 missing_functions <- function(names, exported, allowed = names(NOT_EXPORTED)) {
   setdiff(names, c(exported, allowed))

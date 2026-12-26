@@ -104,7 +104,7 @@ Each function has an `_f32` form (for example `reynolds_f32`). It takes the same
 - Demand at a node: [`emitter_flow`](#emitter_flow), [`pressure_demand`](#pressure_demand).
 - Pumps: [`pump_curve_one_point`](#pump_curve_one_point), [`pump_curve_three_points`](#pump_curve_three_points), [`pump_gain`](#pump_gain), [`pump_flow_at_head`](#pump_flow_at_head).
 - Tanks and patterns: [`tank_area`](#tank_area), [`tank_volume`](#tank_volume), [`tank_step`](#tank_step), [`tank_fill_time`](#tank_fill_time), [`curve_tank_volume`](#curve_tank_volume), [`curve_tank_level`](#curve_tank_level), [`curve_tank_fill_time`](#curve_tank_fill_time), [`curve_tank_step`](#curve_tank_step), [`pattern_factor`](#pattern_factor).
-- Network solves: [`work_len`](#work_len), [`check_slices`](#check_slices), [`ldlt_solve`](#ldlt_solve), [`sparse_pcg_solve`](#sparse_pcg_solve), [`gga_solve`](#gga_solve), [`eps_run`](#eps_run).
+- Network solves: [`work_len`](#work_len), [`check_slices`](#check_slices), [`ldlt_solve`](#ldlt_solve), [`sparse_pcg_solve`](#sparse_pcg_solve), [`gga_solve`](#gga_solve), [`eps_run`](#eps_run), [`eps_run_curve_euler`](#eps_run_curve_euler), [`eps_run_curve_trap`](#eps_run_curve_trap).
 - Network files: [`inp_counts`](#inp_counts), [`inp_read`](#inp_read), [`flow_unit_factor`](#flow_unit_factor).
 - Version: `__version__` is a `str`. It gives the version of the native library.
 
@@ -1042,6 +1042,24 @@ Result classes: `Stats` has `iterations` (int) and `change` (float). `InpCounts`
   - `NoConvergenceError` (also `ArithmeticError`): the solve or the file fails for this function. Read `error.reason`, then correct the data.
 - **Example:** This function takes model and buffer records, which the package does not export, so the page shows no call. [The Python guide](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/python.md) tells where the tests build them.
 - **Method:** For each step it sets the demands from the pattern, solves the network with `gga_solve`, and moves each tank with the rule of `tank_step`.
+
+### `eps_run_curve_euler`
+
+- **In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume. The level moves with the explicit Euler level step.
+
+- **Call:** `def eps_run_curve_euler(model: object, curves: object, options: object, buffers: object, results: object) -> None`. The form `eps_run_curve_euler_f32` uses single precision.
+- **Inputs:** As for `eps_run`, and `curves`: a record `EpsCurves(counts, values)` with one point count for each tank (0 for a round tank) and the `level, volume` pairs of all tanks in tank order.
+- **Result:** `None`. The arrays in `results` hold the heads, flows and tank levels of every step after a successful call.
+- **Errors:** `InvalidInputError` when `curves` does not match the tanks or does not cover their level limits, and the errors of `eps_run`.
+
+### `eps_run_curve_trap`
+
+- **In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume. The level moves with the trapezoidal level step.
+
+- **Call:** `def eps_run_curve_trap(model: object, curves: object, options: object, buffers: object, results: object) -> None`. The form `eps_run_curve_trap_f32` uses single precision.
+- **Inputs:** As for `eps_run`, and `curves`: a record `EpsCurves(counts, values)` with one point count for each tank (0 for a round tank) and the `level, volume` pairs of all tanks in tank order.
+- **Result:** `None`. The arrays in `results` hold the heads, flows and tank levels of every step after a successful call.
+- **Errors:** `InvalidInputError` when `curves` does not match the tanks or does not cover their level limits, and the errors of `eps_run`.
 
 ### `inp_counts`
 

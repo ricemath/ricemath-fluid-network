@@ -61,6 +61,8 @@ tank_fill_time tank level inflow
 curve_tank_fill_time curve level inflow
 curve_tank_step curve level inflow dt
 eps_run model options buffers results
+eps_run_curve_euler model curves options buffers results
+eps_run_curve_trap model curves options buffers results
 bulk_decay c0 k time
 wall_rate_first_order kw kf radius
 node_mix flows concs
@@ -176,7 +178,13 @@ def factory(name: str, parameters: Sequence[str], suffix: str) -> Callable[..., 
         if name == "ldlt_solve":
             scratch = (ct.c_uint8 * (16 * (len(bound["a"]) + len(bound["b"])) + 64))()
             values.append(TYPES["Slice_u8"](scratch, len(scratch)))
-        returns_nothing = {"ldlt_solve", "check_slices", "eps_run"}
+        returns_nothing = {
+            "ldlt_solve",
+            "check_slices",
+            "eps_run",
+            "eps_run_curve_euler",
+            "eps_run_curve_trap",
+        }
         output = kinds[-2]._type_() if name not in returns_nothing else None
         if output is not None:
             values.append(ct.byref(output))

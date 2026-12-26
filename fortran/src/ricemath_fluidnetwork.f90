@@ -278,6 +278,21 @@ module ricemath_fluidnetwork
     type(RmSlice_f32) :: levels
   end type RmEpsResults_f32
 
+  type, bind(c) :: RmSlice_usize
+    type(c_ptr) :: data
+    integer(c_size_t) :: len
+  end type RmSlice_usize
+
+  type, bind(c) :: RmEpsCurves
+    type(RmSlice_usize) :: counts
+    type(RmSlice) :: values
+  end type RmEpsCurves
+
+  type, bind(c) :: RmEpsCurves_f32
+    type(RmSlice_usize) :: counts
+    type(RmSlice_f32) :: values
+  end type RmEpsCurves_f32
+
   type, bind(c) :: RmNetwork
     type(RmSlice_RmJunction_f64) :: junctions
     type(RmSlice_RmFixedHead_f64) :: fixed
@@ -1432,6 +1447,74 @@ module ricemath_fluidnetwork
       type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
       integer(c_int32_t) :: status
     end function rm_fluidnetwork_eps_run_f32
+    function rm_fluidnetwork_eps_run_curve_euler( &
+        model, &
+        curves, &
+        options, &
+        buffers, &
+        results, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_eps_run_curve_euler')
+      import
+      type(RmEpsModel), value :: model
+      type(RmEpsCurves), value :: curves
+      type(RmOptions), value :: options
+      type(RmEpsBuffers), value :: buffers
+      type(RmEpsResults), value :: results
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_eps_run_curve_euler
+    function rm_fluidnetwork_eps_run_curve_euler_f32( &
+        model, &
+        curves, &
+        options, &
+        buffers, &
+        results, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_eps_run_curve_euler_f32')
+      import
+      type(RmEpsModel_f32), value :: model
+      type(RmEpsCurves_f32), value :: curves
+      type(RmOptions_f32), value :: options
+      type(RmEpsBuffers_f32), value :: buffers
+      type(RmEpsResults_f32), value :: results
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_eps_run_curve_euler_f32
+    function rm_fluidnetwork_eps_run_curve_trap( &
+        model, &
+        curves, &
+        options, &
+        buffers, &
+        results, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_eps_run_curve_trap')
+      import
+      type(RmEpsModel), value :: model
+      type(RmEpsCurves), value :: curves
+      type(RmOptions), value :: options
+      type(RmEpsBuffers), value :: buffers
+      type(RmEpsResults), value :: results
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_eps_run_curve_trap
+    function rm_fluidnetwork_eps_run_curve_trap_f32( &
+        model, &
+        curves, &
+        options, &
+        buffers, &
+        results, &
+        detail &
+        ) result(status) bind(c, name='rm_fluidnetwork_eps_run_curve_trap_f32')
+      import
+      type(RmEpsModel_f32), value :: model
+      type(RmEpsCurves_f32), value :: curves
+      type(RmOptions_f32), value :: options
+      type(RmEpsBuffers_f32), value :: buffers
+      type(RmEpsResults_f32), value :: results
+      type(RmFluidnetworkErrorDetail), intent(inout), optional :: detail
+      integer(c_int32_t) :: status
+    end function rm_fluidnetwork_eps_run_curve_trap_f32
     function rm_fluidnetwork_controls_apply_time( &
         elevations, &
         elevations_len, &

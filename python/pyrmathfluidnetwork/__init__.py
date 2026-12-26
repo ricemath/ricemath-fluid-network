@@ -118,6 +118,10 @@ curve_tank_step = FUNCTIONS["curve_tank_step"]
 curve_tank_step_f32 = FUNCTIONS["curve_tank_step_f32"]
 eps_run = FUNCTIONS["eps_run"]
 eps_run_f32 = FUNCTIONS["eps_run_f32"]
+eps_run_curve_euler = FUNCTIONS["eps_run_curve_euler"]
+eps_run_curve_euler_f32 = FUNCTIONS["eps_run_curve_euler_f32"]
+eps_run_curve_trap = FUNCTIONS["eps_run_curve_trap"]
+eps_run_curve_trap_f32 = FUNCTIONS["eps_run_curve_trap_f32"]
 bulk_decay = FUNCTIONS["bulk_decay"]
 bulk_decay_f32 = FUNCTIONS["bulk_decay_f32"]
 wall_rate_first_order = FUNCTIONS["wall_rate_first_order"]
@@ -206,6 +210,10 @@ __all__ = [
     "emitter_flow",
     "emitter_flow_f32",
     "eps_run",
+    "eps_run_curve_euler",
+    "eps_run_curve_euler_f32",
+    "eps_run_curve_trap",
+    "eps_run_curve_trap_f32",
     "eps_run_f32",
     "event_step",
     "event_step_f32",

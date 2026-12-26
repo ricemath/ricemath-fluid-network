@@ -34,6 +34,8 @@
     c_curve_tank_fill_time => rm_fluidnetwork_curve_tank_fill_time, &
     c_curve_tank_step => rm_fluidnetwork_curve_tank_step, &
     c_eps_run => rm_fluidnetwork_eps_run, &
+    c_eps_run_curve_euler => rm_fluidnetwork_eps_run_curve_euler, &
+    c_eps_run_curve_trap => rm_fluidnetwork_eps_run_curve_trap, &
     c_controls_apply_time => rm_fluidnetwork_controls_apply_time, &
     c_controls_apply_pressure => rm_fluidnetwork_controls_apply_pressure, &
     c_controls_apply_rules => rm_fluidnetwork_controls_apply_rules, &
@@ -78,6 +80,7 @@
     TEpsModel => RmEpsModel, &
     TEpsBuffers => RmEpsBuffers, &
     TEpsResults => RmEpsResults, &
+    TEpsCurves => RmEpsCurves, &
     TNetwork => RmNetwork, &
     TInpTables => RmInpTables, &
     RmInpCounts, RmInpOptions, RmText, RmSlice_RmText, RmSlice_u8, &

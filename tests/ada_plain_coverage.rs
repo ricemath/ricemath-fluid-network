@@ -17,9 +17,11 @@ const C_ONLY: &str = "C accessor for error codes and the version string; the Ada
     the type Status_Kind, the function Text and the constant Version";
 
 /// Functions with no Ada subprogram, each with its reason.
-const NO_ADA_FORM: [(&str, &str); 5] = [
+const NO_ADA_FORM: [(&str, &str); 7] = [
     ("pipe_loss", SEPARATE_ROW),
     ("gga_solve", SEPARATE_ROW),
+    ("eps_run_curve_euler", SEPARATE_ROW),
+    ("eps_run_curve_trap", SEPARATE_ROW),
     ("error_kind", C_ONLY),
     ("error_kind_name", C_ONLY),
     ("version", C_ONLY),

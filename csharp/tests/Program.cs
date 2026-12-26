@@ -12,6 +12,7 @@ internal static partial class Program
     private static readonly string[] Pending =
     [
         "check_slices", "gga_solve", "inp_read", "eps_run",
+        "eps_run_curve_euler", "eps_run_curve_trap",
         "inp_convert_si", "inp_write", "sparse_pcg_solve",
     ];
 

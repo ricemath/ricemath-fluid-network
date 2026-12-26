@@ -545,6 +545,42 @@ These functions find the flows and heads in a whole network of pipes. You give t
 
 These functions read a network from the text of an EPANET-style input file (an `.inp` file).
 
+### eps_run_curve_euler
+
+**In plain words:** Runs a network through time like [eps_run](#eps_run), but each tank can have a table of level and volume. The level moves with the explicit Euler level step.
+
+**How it fits:** Use [eps_run](#eps_run) for round tanks. A tank with an empty curve is a round tank.
+
+**Inputs:**
+- `model`, `options`, buffers and result arrays: as for [eps_run](#eps_run).
+- `curves`: one table for each tank, in tank order, of `(level m, volume m^3)` points. A table has at least 2 points, not negative, strictly increasing, and covers the level limits of its tank. An empty table means a round tank.
+
+**Result:** The heads, flows and tank levels for every step, in your arrays.
+
+**Errors:** `curves` is not valid, or an error of [eps_run](#eps_run).
+
+**Uncertain form:** none. This function takes plain numbers only.
+
+**Sources:** no source is named. Gap: no source was read and no derivation is written.
+
+### eps_run_curve_trap
+
+**In plain words:** Runs a network through time like [eps_run](#eps_run), but each tank can have a table of level and volume. The level moves with the trapezoidal level step, which solves the network twice in each step.
+
+**How it fits:** Use [eps_run](#eps_run) for round tanks. A tank with an empty curve is a round tank.
+
+**Inputs:**
+- `model`, `options`, buffers and result arrays: as for [eps_run](#eps_run).
+- `curves`: one table for each tank, in tank order, of `(level m, volume m^3)` points. A table has at least 2 points, not negative, strictly increasing, and covers the level limits of its tank. An empty table means a round tank.
+
+**Result:** The heads, flows and tank levels for every step, in your arrays.
+
+**Errors:** `curves` is not valid, or an error of [eps_run](#eps_run).
+
+**Uncertain form:** none. This function takes plain numbers only.
+
+**Sources:** no source is named. Gap: no source was read and no derivation is written.
+
 ### inp_counts
 
 **In plain words:** Counts the nodes and pipes in the text of a network file. You need it to know how big your buffers must be before you read the file.
