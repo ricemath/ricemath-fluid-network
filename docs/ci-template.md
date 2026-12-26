@@ -3,6 +3,9 @@
 This repository holds its own full workflow files. No workflow calls a workflow of another repository.
 The files in `.github/workflows/` are the template for the other libraries.
 
+`release-ci.yml` tests the core crate from the unpacked `.crate` package on every system.
+The emulated job reads `.github/cross.toml` through `CROSS_CONFIG`.
+
 ## Values to change
 
 Each file has one `env` block at the top. Change only these values for another library.

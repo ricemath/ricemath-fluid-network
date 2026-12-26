@@ -15,6 +15,16 @@ include = [
     "/CITATION.cff", "/Cargo.toml",
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/lint_standard.rs",
     "!/tests/sverif.rs", "!/tests/wasm_js_lint.rs", "!/examples/validation_report.rs",
+    "!/tests/ada_plain_coverage.rs", "!/tests/ada_uncertain_coverage.rs", "!/tests/benchmarks.rs",
+    "!/tests/bibliography.rs", "!/tests/cobol_plain_coverage.rs", "!/tests/cobol_uncertain.rs",
+    "!/tests/fluidnetwork_acceptance.rs", "!/tests/fluidnetwork_java_examples.rs",
+    "!/tests/fortran_uncertain.rs", "!/tests/go_uncertainty_coverage.rs", "!/tests/matlab_measured_page.rs",
+    "!/tests/page_examples.rs", "!/tests/plain_api_unchanged.rs", "!/tests/r_uncertain.rs",
+    "!/tests/uncertain_scope_gate.rs", "!/tests/uncertainty_guide.rs", "!/tests/x30_controls_bindings.rs",
+    "!/tests/x30_docs.rs", "!/tests/x31_docs.rs", "!/tests/x32_docs.rs", "!/tests/xll_coverage.rs",
+    "!/tests/xll_plain_coverage.rs",
+    "!/tests/sverif/", "!/tests/tool_present/", "!/tests/features/", "!/tests/data/plain_api.txt",
+    "!/tests/gate_simd.mjs", "!/tests/test_bdd_fluidnetwork_python.py",
 ]
 
 [lib]

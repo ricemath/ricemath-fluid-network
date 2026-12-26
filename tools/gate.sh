@@ -304,6 +304,67 @@ if size > 5000000:
 print(f"crates.io package: ok, {len(paths)} files, archive {size} bytes")
 PY_PACKAGE
 
+step "crates.io package: unpack and test it as a user gets it"
+python3 -I -c 'import glob,os; [os.remove(p) for p in glob.glob("target/package/ricemath-fluid-network-*.crate")]'
+# cargo package ignores [patch.crates-io] of the manifest, so the patch goes in on the command line.
+core_patch='patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
+cargo package --no-verify --allow-dirty --offline --config "$core_patch"
+package_status=0
+python3 -I - "$PWD" "$core_patch" <<'PY_UNPACK' || package_status=$?
+import atexit
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+repo = sys.argv[1]
+tmp = tempfile.mkdtemp(prefix="fluid-package-test-")
+atexit.register(shutil.rmtree, tmp, True)
+crates = glob.glob(os.path.join(repo, "target", "package", "ricemath-fluid-network-*.crate"))
+if len(crates) != 1:
+    sys.exit(f"package test: expected exactly one .crate file, found {len(crates)}")
+unpacked = os.path.join(tmp, "unpacked")
+os.mkdir(unpacked)
+with tarfile.open(crates[0]) as tar:
+    tar.extractall(unpacked, filter="data")
+folders = glob.glob(os.path.join(unpacked, "ricemath-fluid-network-*"))
+if len(folders) != 1:
+    sys.exit("package test: the package has no single top folder")
+bin_dir = os.path.join(tmp, "bin")
+os.mkdir(bin_dir)
+for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+    path = shutil.which(tool)
+    if path:
+        os.symlink(path, os.path.join(bin_dir, tool))
+for tool in ("python3", "node", "git"):
+    script = os.path.join(bin_dir, tool)
+    with open(script, "w") as handle:
+        handle.write(f'#!/bin/sh\necho "{tool} is not available in the package test" >&2\nexit 127\n')
+    os.chmod(script, 0o755)
+# This copy of the core is only for this test: the core is not on the index yet.
+core_rel = os.path.join("vendor", "generated", "num-core")
+shutil.copytree(os.path.join(repo, core_rel), os.path.join(folders[0], core_rel))
+env = dict(os.environ, PATH=bin_dir, CARGO_TARGET_DIR=os.path.join(repo, "target", "package-test"))
+# The unpacked folder is new on each run, and the tests bake its path in (CARGO_MANIFEST_DIR): drop the old build of the package.
+subprocess.run(["cargo", "clean", "--offline", "-p", "ricemath-fluid-network", "--config", sys.argv[2]], cwd=folders[0],
+               env=env, capture_output=True, text=True, check=False)
+result = subprocess.run(["cargo", "test", "--offline", "--config", sys.argv[2]], cwd=folders[0], env=env,
+                        capture_output=True, text=True, check=False)
+total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
+if result.returncode != 0:
+    print(result.stdout)
+    print(result.stderr)
+    sys.exit("package test: cargo test failed in the unpacked package")
+print(f"package test: {total} tests passed in the unpacked package")
+if total == 0:
+    sys.exit("package test: no test ran")
+PY_UNPACK
+[ "$package_status" -eq 0 ] || fail "the unpacked package does not pass its tests"
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
