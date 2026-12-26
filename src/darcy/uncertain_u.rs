@@ -48,8 +48,8 @@ pub fn reynolds_u<T: Float>(
     diameter: Measured<T>,
     viscosity: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
-    let x = [q.value, diameter.value, viscosity.value];
-    let sd = [q.std_dev, diameter.std_dev, viscosity.std_dev];
+    let x = [q.value(), diameter.value(), viscosity.value()];
+    let sd = [q.std_dev(), diameter.std_dev(), viscosity.std_dev()];
     let plain = reynolds(x[0], x[1], x[2])?;
     let p = crate::uncertain_friction::reynolds(plain, x, sd, None, false)?;
     Ok(Uncertain {
@@ -139,8 +139,8 @@ pub fn darcy_friction_factor_u<T: Float>(
     re: Measured<T>,
     rel_roughness: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
-    let x = [re.value, rel_roughness.value];
-    let sd = [re.std_dev, rel_roughness.std_dev];
+    let x = [re.value(), rel_roughness.value()];
+    let sd = [re.std_dev(), rel_roughness.std_dev()];
     let plain = darcy_friction_factor(x[0], x[1])?;
     let p = crate::uncertain_friction::friction(plain, x, sd, None, false, false)?;
     Ok(Uncertain {
@@ -230,8 +230,8 @@ pub fn colebrook_friction_factor_u<T: Float>(
     re: Measured<T>,
     rel_roughness: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
-    let x = [re.value, rel_roughness.value];
-    let sd = [re.std_dev, rel_roughness.std_dev];
+    let x = [re.value(), rel_roughness.value()];
+    let sd = [re.std_dev(), rel_roughness.std_dev()];
     let plain = colebrook_friction_factor(x[0], x[1])?;
     Ok(pair_u(crate::uncertain_friction::colebrook(
         plain, x, sd, None, false,
@@ -318,8 +318,8 @@ pub fn churchill_friction_factor_u<T: Float>(
     re: Measured<T>,
     rel_roughness: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
-    let x = [re.value, rel_roughness.value];
-    let sd = [re.std_dev, rel_roughness.std_dev];
+    let x = [re.value(), rel_roughness.value()];
+    let sd = [re.std_dev(), rel_roughness.std_dev()];
     let plain = churchill_friction_factor(x[0], x[1])?;
     let p = crate::uncertain_friction::explicit(plain, x, sd, None, false, false)?;
     Ok(Uncertain {
@@ -409,8 +409,8 @@ pub fn haaland_friction_factor_u<T: Float>(
     re: Measured<T>,
     rel_roughness: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
-    let x = [re.value, rel_roughness.value];
-    let sd = [re.std_dev, rel_roughness.std_dev];
+    let x = [re.value(), rel_roughness.value()];
+    let sd = [re.std_dev(), rel_roughness.std_dev()];
     let plain = haaland_friction_factor(x[0], x[1])?;
     let p = crate::uncertain_friction::explicit(plain, x, sd, None, true, false)?;
     Ok(Uncertain {
@@ -504,18 +504,18 @@ pub fn darcy_weisbach_loss_u<T: Float>(
     viscosity: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
     let x = [
-        q.value,
-        length.value,
-        diameter.value,
-        roughness.value,
-        viscosity.value,
+        q.value(),
+        length.value(),
+        diameter.value(),
+        roughness.value(),
+        viscosity.value(),
     ];
     let sd = [
-        q.std_dev,
-        length.std_dev,
-        diameter.std_dev,
-        roughness.std_dev,
-        viscosity.std_dev,
+        q.std_dev(),
+        length.std_dev(),
+        diameter.std_dev(),
+        roughness.std_dev(),
+        viscosity.std_dev(),
     ];
     let plain = darcy_weisbach_loss(x[0], x[1], x[2], x[3], x[4])?;
     Ok(pair_u(crate::uncertain_friction::loss(

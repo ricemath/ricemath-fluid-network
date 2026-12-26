@@ -73,8 +73,8 @@ pub fn hazen_williams_resistance_u<T: Float>(
     diameter: Measured<T>,
     c: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
-    let x = [length.value, diameter.value, c.value];
-    let sd = [length.std_dev, diameter.std_dev, c.std_dev];
+    let x = [length.value(), diameter.value(), c.value()];
+    let sd = [length.std_dev(), diameter.std_dev(), c.std_dev()];
     let p = hw_resistance_core(x, sd, None, false)?;
     Ok(Uncertain {
         value: p.value,
@@ -164,8 +164,13 @@ pub fn hazen_williams_loss_u<T: Float>(
     diameter: Measured<T>,
     c: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
-    let x = [q.value, length.value, diameter.value, c.value];
-    let sd = [q.std_dev, length.std_dev, diameter.std_dev, c.std_dev];
+    let x = [q.value(), length.value(), diameter.value(), c.value()];
+    let sd = [
+        q.std_dev(),
+        length.std_dev(),
+        diameter.std_dev(),
+        c.std_dev(),
+    ];
     let plain = hazen_williams_loss(x[0], x[1], x[2], x[3])?;
     let law = Law {
         x: &x,

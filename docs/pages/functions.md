@@ -76,6 +76,8 @@ The usual order of calls, from the small parts to the whole run:
 6. **Pumps and pressure-driven flows.** [pump_curve_one_point](#pump_curve_one_point) or [pump_curve_three_points](#pump_curve_three_points) builds a pump curve. [pump_gain](#pump_gain) gives the head of the pump at a flow and a speed. [emitter_flow](#emitter_flow) and [pressure_demand](#pressure_demand) give a flow that depends on the pressure.
 7. **Many pipes at once (Rust only).** [reynolds_batch](#reynolds_batch) and [minor_loss_batch](#minor_loss_batch) do the work of [reynolds](#reynolds) and [minor_loss](#minor_loss) on slices.
 
+**Measured numbers:** in Rust, the `Measured` type of each `_u` function is the shared type of `ricemath-core`, the same for all ricemath libraries. Read its fields with `value()` and `std_dev()`.
+
 ## Pipe losses
 
 A pipe loses head when water flows in it. Each function here gives the loss `h` in m and its slope `dh/dq`. The slope tells how fast the loss grows when the flow grows.

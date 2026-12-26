@@ -1498,7 +1498,7 @@ No source paper or solver code was read. No design standard was read. The papers
 [NOTICE](https://github.com/ricemath/ricemath-fluid-network/blob/main/NOTICE) records third-party material used in design and validation.
 
 <!-- bibliography:start -->
-62 of 122 public functions have a complete source and method entry; the rest are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
+60 of 120 public functions have a complete source and method entry; the rest are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
 <!-- bibliography:end -->
 
 ### batch_kernel
@@ -1522,6 +1522,8 @@ On ARM64, the `simd` feature selects `"neon"`.
 Both batch functions are in the Rust library only. All slices must have the same length; empty slices are valid. Each output has the exact scalar value or error. A `BatchError::Length` leaves all output entries unchanged.
 
 ## Numbers with an uncertainty
+
+In Rust, `Measured` is the type of the shared number crate, `ricemath-core`. All ricemath libraries share it, so a measured number of one library goes into a `_u` function of another with no conversion. Its fields are private: read them with `value()` and `std_dev()`.
 
 A plain call takes plain numbers, and it never changes. If you know the standard deviation of each input, call the same
 function with the ending `_u` and pass one `Measured::new(value, std_dev)` for each input, in the same order:

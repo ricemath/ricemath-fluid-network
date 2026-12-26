@@ -111,8 +111,12 @@ pub fn emitter_flow_u<T: Float>(
     exponent: Measured<T>,
     pressure: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
-    let x = [coefficient.value, exponent.value, pressure.value];
-    let sd = [coefficient.std_dev, exponent.std_dev, pressure.std_dev];
+    let x = [coefficient.value(), exponent.value(), pressure.value()];
+    let sd = [
+        coefficient.std_dev(),
+        exponent.std_dev(),
+        pressure.std_dev(),
+    ];
     Ok(pair_u(emitter_core(x, sd, None, false)?))
 }
 
@@ -319,18 +323,18 @@ pub fn pressure_demand_u<T: Float>(
     exponent: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
     let x = [
-        required.value,
-        p_min.value,
-        p_required.value,
-        pressure.value,
-        exponent.value,
+        required.value(),
+        p_min.value(),
+        p_required.value(),
+        pressure.value(),
+        exponent.value(),
     ];
     let sd = [
-        required.std_dev,
-        p_min.std_dev,
-        p_required.std_dev,
-        pressure.std_dev,
-        exponent.std_dev,
+        required.std_dev(),
+        p_min.std_dev(),
+        p_required.std_dev(),
+        pressure.std_dev(),
+        exponent.std_dev(),
     ];
     Ok(pair_u(demand_core(x, sd, None, false)?))
 }

@@ -76,6 +76,10 @@ check_scratch_files() {
 }
 check_scratch_files
 
+step "vendored number core: snapshot hashes (standard-library check)"
+python3 -I tools/check_core_snapshot.py --self-test
+python3 -I tools/check_core_snapshot.py
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 node --test tests/gate_simd.mjs
@@ -613,7 +617,7 @@ if bad:
     sys.exit(f"sdist: built files in the source package: {bad}")
 for need in ("Cargo.toml", "Cargo.lock", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
              "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
-             "python/pyo3/src/keep.rs", "LICENSE-MIT", "LICENSE-APACHE"):
+             "python/pyo3/src/keep.rs", "vendor/generated/num-core/Cargo.toml", "LICENSE-MIT", "LICENSE-APACHE"):
     if need not in names:
         sys.exit(f"sdist: missing {need}")
 print(f"sdist: ok, {len(names)} files, no built library")
