@@ -11,7 +11,10 @@ const CONFIG_PATH: &str = "vendor/generated/num-core";
 const JOB_START: &str = "\"$LIB_MUSL_IMAGE\" sh -eu -c '";
 
 fn workflow_text() -> String {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/workflows/release-ci.yml");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/.github/workflows/release-ci.yml"
+    );
     fs::read_to_string(path).expect("release-ci.yml is readable")
 }
 
@@ -29,7 +32,10 @@ fn alpine_script(workflow: &str) -> String {
         }
         script.push(line);
     }
-    assert!(found, "the Alpine job script was not found in release-ci.yml");
+    assert!(
+        found,
+        "the Alpine job script was not found in release-ci.yml"
+    );
     script.join("\n")
 }
 
