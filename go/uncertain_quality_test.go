@@ -49,7 +49,7 @@ func qualityFormCases() []formCase {
 			[]float64{0.1, 500, 0.3, 1e-4, 1e-6},
 			func(x []float64) ([]float64, error) { return plain2(DarcyWeisbachLossCw(x[0], x[1], x[2], x[3], x[4])) },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
-				return slice2(DarcyWeisbachLossCwPropagate(x, sd, c))
+				return slice2(func() ([2]Propagated[float64], error) { return DarcyWeisbachLossCwPropagate(x, sd, c) })
 			},
 		},
 		{
@@ -57,7 +57,7 @@ func qualityFormCases() []formCase {
 			[]float64{0.0003, 500, 0.3, 1e-4, 1e-6},
 			func(x []float64) ([]float64, error) { return plain2(DarcyWeisbachLossCw(x[0], x[1], x[2], x[3], x[4])) },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
-				return slice2(DarcyWeisbachLossCwPropagate(x, sd, c))
+				return slice2(func() ([2]Propagated[float64], error) { return DarcyWeisbachLossCwPropagate(x, sd, c) })
 			},
 		},
 	}
