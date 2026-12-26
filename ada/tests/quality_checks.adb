@@ -25,8 +25,12 @@ is
       Assert
         (abs (Item.Value - Want)
          <= 64.0 * Real'Model_Epsilon * Real'Max (abs Want, 1.0),
-         "closed form, check" & Natural'Image (Checked)
-         & " got" & Real'Image (Item.Value) & " want" & Real'Image (Want));
+         "closed form, check"
+         & Natural'Image (Checked)
+         & " got"
+         & Real'Image (Item.Value)
+         & " want"
+         & Real'Image (Want));
    end Near;
 
    --  Time is checked only when an event is expected.

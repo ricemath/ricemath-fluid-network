@@ -84,10 +84,7 @@ is
    begin
       return
         Runner.Run
-          (Item,
-           Geo.Standard,
-           (Work, Step_Jn, Fixed),
-           (Heads, Flows, Levels));
+          (Item, Geo.Standard, (Work, Step_Jn, Fixed), (Heads, Flows, Levels));
    end Go;
 
    procedure Expect (Item : Error_Status; Name : String);
