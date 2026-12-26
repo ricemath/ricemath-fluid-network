@@ -305,11 +305,11 @@ print(f"crates.io package: ok, {len(paths)} files, archive {size} bytes")
 PY_PACKAGE
 
 step "crates.io package: unpack and test it as a user gets it"
-package_tmp=$(mktemp -d "${TMPDIR:-/tmp}/fluid-package-test.XXXXXX")
-rm -f target/package/ricemath-fluid-network-*.crate
-cargo package --no-verify --allow-dirty --offline >"$package_tmp/package.log" 2>&1 || { cat "$package_tmp/package.log"; fail "cargo package failed"; }
+python3 -I -c 'import glob,os; [os.remove(p) for p in glob.glob("target/package/ricemath-fluid-network-*.crate")]'
+cargo package --no-verify --allow-dirty --offline
 package_status=0
-python3 -I - "$package_tmp" "$PWD" <<'PY_UNPACK' || package_status=$?
+python3 -I - "$PWD" <<'PY_UNPACK' || package_status=$?
+import atexit
 import glob
 import os
 import re
@@ -317,8 +317,11 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 
-tmp, repo = sys.argv[1], sys.argv[2]
+repo = sys.argv[1]
+tmp = tempfile.mkdtemp(prefix="fluid-package-test-")
+atexit.register(shutil.rmtree, tmp, True)
 crates = glob.glob(os.path.join(repo, "target", "package", "ricemath-fluid-network-*.crate"))
 if len(crates) != 1:
     sys.exit(f"package test: expected exactly one .crate file, found {len(crates)}")
@@ -352,7 +355,6 @@ print(f"package test: {total} tests passed in the unpacked package")
 if total == 0:
     sys.exit("package test: no test ran")
 PY_UNPACK
-[ -d "$package_tmp" ] && python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$package_tmp"
 [ "$package_status" -eq 0 ] || fail "the unpacked package does not pass its tests"
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
