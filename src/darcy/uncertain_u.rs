@@ -41,6 +41,8 @@ use crate::uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, 
 /// # See also
 ///
 /// - [`reynolds`]: the plain call.
+/// # References
+/// - Same method as `reynolds`.
 pub fn reynolds_u<T: Float>(
     q: Measured<T>,
     diameter: Measured<T>,
@@ -85,6 +87,8 @@ pub fn reynolds_u<T: Float>(
 /// # See also
 ///
 /// - [`reynolds_u`]: one measured number for each input.
+/// # References
+/// - Same method as `reynolds`.
 pub fn reynolds_propagate<T: Float>(
     x: [T; 3],
     std_dev: [T; 3],
@@ -129,6 +133,8 @@ pub fn reynolds_propagate<T: Float>(
 /// # See also
 ///
 /// - [`darcy_friction_factor`]: the plain call.
+/// # References
+/// - Same method as `darcy_friction_factor`.
 pub fn darcy_friction_factor_u<T: Float>(
     re: Measured<T>,
     rel_roughness: Measured<T>,
@@ -172,6 +178,8 @@ pub fn darcy_friction_factor_u<T: Float>(
 /// # See also
 ///
 /// - [`darcy_friction_factor_u`]: one measured number for each input.
+/// # References
+/// - Same method as `darcy_friction_factor`.
 pub fn darcy_friction_factor_propagate<T: Float>(
     x: [T; 2],
     std_dev: [T; 2],
@@ -216,6 +224,8 @@ pub fn darcy_friction_factor_propagate<T: Float>(
 /// # See also
 ///
 /// - [`colebrook_friction_factor`]: the plain call.
+/// # References
+/// - Same method as `colebrook_friction_factor`.
 pub fn colebrook_friction_factor_u<T: Float>(
     re: Measured<T>,
     rel_roughness: Measured<T>,
@@ -256,6 +266,8 @@ pub fn colebrook_friction_factor_u<T: Float>(
 /// # See also
 ///
 /// - [`colebrook_friction_factor_u`]: one measured number for each input.
+/// # References
+/// - Same method as `colebrook_friction_factor`.
 pub fn colebrook_friction_factor_propagate<T: Float>(
     x: [T; 2],
     std_dev: [T; 2],
@@ -300,6 +312,8 @@ pub fn colebrook_friction_factor_propagate<T: Float>(
 /// # See also
 ///
 /// - [`churchill_friction_factor`]: the plain call.
+/// # References
+/// - Same method as `churchill_friction_factor`.
 pub fn churchill_friction_factor_u<T: Float>(
     re: Measured<T>,
     rel_roughness: Measured<T>,
@@ -343,6 +357,8 @@ pub fn churchill_friction_factor_u<T: Float>(
 /// # See also
 ///
 /// - [`churchill_friction_factor_u`]: one measured number for each input.
+/// # References
+/// - Same method as `churchill_friction_factor`.
 pub fn churchill_friction_factor_propagate<T: Float>(
     x: [T; 2],
     std_dev: [T; 2],
@@ -387,6 +403,8 @@ pub fn churchill_friction_factor_propagate<T: Float>(
 /// # See also
 ///
 /// - [`haaland_friction_factor`]: the plain call.
+/// # References
+/// - Same method as `haaland_friction_factor`.
 pub fn haaland_friction_factor_u<T: Float>(
     re: Measured<T>,
     rel_roughness: Measured<T>,
@@ -430,6 +448,8 @@ pub fn haaland_friction_factor_u<T: Float>(
 /// # See also
 ///
 /// - [`haaland_friction_factor_u`]: one measured number for each input.
+/// # References
+/// - Same method as `haaland_friction_factor`.
 pub fn haaland_friction_factor_propagate<T: Float>(
     x: [T; 2],
     std_dev: [T; 2],
@@ -474,6 +494,8 @@ pub fn haaland_friction_factor_propagate<T: Float>(
 /// # See also
 ///
 /// - [`darcy_weisbach_loss`]: the plain call.
+/// # References
+/// - Same method as `darcy_weisbach_loss`.
 pub fn darcy_weisbach_loss_u<T: Float>(
     q: Measured<T>,
     length: Measured<T>,
@@ -529,6 +551,8 @@ pub fn darcy_weisbach_loss_u<T: Float>(
 /// # See also
 ///
 /// - [`darcy_weisbach_loss_u`]: one measured number for each input.
+/// # References
+/// - Same method as `darcy_weisbach_loss`.
 pub fn darcy_weisbach_loss_propagate<T: Float>(
     x: [T; 5],
     std_dev: [T; 5],

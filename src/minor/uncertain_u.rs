@@ -89,6 +89,8 @@ fn core<T: Float>(
 /// # See also
 ///
 /// - [`minor_loss`]: the plain call.
+/// # References
+/// - Same method as `minor_loss`.
 pub fn minor_loss_u<T: Float>(
     q: Measured<T>,
     diameter: Measured<T>,
@@ -127,6 +129,8 @@ pub fn minor_loss_u<T: Float>(
 /// # See also
 ///
 /// - [`minor_loss_u`]: the uncertain call.
+/// # References
+/// - Same method as `minor_loss`.
 pub fn minor_loss_propagate<T: Float>(
     x: [T; 3],
     std_dev: [T; 3],

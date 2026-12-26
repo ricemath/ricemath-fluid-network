@@ -66,6 +66,8 @@ fn hw_resistance_core<T: Float>(
 /// # See also
 ///
 /// - [`hazen_williams_resistance`]: the plain call.
+/// # References
+/// - Same method as `hazen_williams_resistance`.
 pub fn hazen_williams_resistance_u<T: Float>(
     length: Measured<T>,
     diameter: Measured<T>,
@@ -110,6 +112,8 @@ pub fn hazen_williams_resistance_u<T: Float>(
 /// # See also
 ///
 /// - [`hazen_williams_resistance_u`]: one measured number for each input.
+/// # References
+/// - Same method as `hazen_williams_resistance`.
 pub fn hazen_williams_resistance_propagate<T: Float>(
     x: [T; 3],
     std_dev: [T; 3],
@@ -152,6 +156,8 @@ pub fn hazen_williams_resistance_propagate<T: Float>(
 /// # See also
 ///
 /// - [`hazen_williams_loss`]: the plain call.
+/// # References
+/// - Same method as `hazen_williams_loss`.
 pub fn hazen_williams_loss_u<T: Float>(
     q: Measured<T>,
     length: Measured<T>,
@@ -202,6 +208,8 @@ pub fn hazen_williams_loss_u<T: Float>(
 /// # See also
 ///
 /// - [`hazen_williams_loss_u`]: one measured number for each input.
+/// # References
+/// - Same method as `hazen_williams_loss`.
 pub fn hazen_williams_loss_propagate<T: Float>(
     x: [T; 4],
     std_dev: [T; 4],

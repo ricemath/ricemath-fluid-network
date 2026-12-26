@@ -47,6 +47,9 @@ fn event_time<T: Float>(gap: T, inflow: T) -> Result<Option<T>, Error> {
 /// [`tank_fill_time`](crate::tank::tank_fill_time) is the time to a full or empty tank.
 /// # See also
 /// [`curve_tank_event_time_lin`], [`event_step`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank_event.md#tank_event_time_lin`
 pub fn tank_event_time_lin<T: Float>(
     tank: &Tank<T>,
     level: T,
@@ -82,6 +85,9 @@ pub fn tank_event_time_lin<T: Float>(
 /// [`tank_event_time_lin`] is for a round tank. [`event_step`] cuts a time step at this time.
 /// # See also
 /// [`tank_event_time_lin`], [`event_step`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank_event.md#curve_tank_event_time_lin`
 pub fn curve_tank_event_time_lin<T: Float>(
     curve: &[[T; 2]],
     level: T,
@@ -117,6 +123,9 @@ pub fn curve_tank_event_time_lin<T: Float>(
 /// [`tank_step`](crate::tank::tank_step) can use the step.
 /// # See also
 /// [`tank_event_time_lin`], [`curve_tank_event_time_lin`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank_event.md#event_step`
 pub fn event_step<T: Float>(dt: T, event: Option<T>) -> Result<T, Error> {
     check_positive("dt", dt)?;
     Ok(match event {
