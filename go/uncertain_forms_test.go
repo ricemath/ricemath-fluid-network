@@ -19,7 +19,8 @@ type formCase struct {
 	prop  func(x, sd []float64, c [][]float64) ([]Propagated[float64], error)
 }
 
-func slice2(p [2]Propagated[float64], err error) ([]Propagated[float64], error) {
+func slice2(call func() ([2]Propagated[float64], error)) ([]Propagated[float64], error) {
+	p, err := call()
 	return p[:], err
 }
 
@@ -72,7 +73,7 @@ func frictionFormCases() []formCase {
 			[]float64{1e5, 0.001},
 			func(x []float64) ([]float64, error) { return plain2(ColebrookFrictionFactor(x[0], x[1])) },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
-				return slice2(ColebrookFrictionFactorPropagate(x, sd, c))
+				return slice2(func() ([2]Propagated[float64], error) { return ColebrookFrictionFactorPropagate(x, sd, c) })
 			},
 		},
 		{
@@ -104,7 +105,7 @@ func frictionFormCases() []formCase {
 				return plain2(DarcyWeisbachLoss(x[0], x[1], x[2], x[3], x[4]))
 			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
-				return slice2(DarcyWeisbachLossPropagate(x, sd, c))
+				return slice2(func() ([2]Propagated[float64], error) { return DarcyWeisbachLossPropagate(x, sd, c) })
 			},
 		},
 	}
@@ -117,7 +118,7 @@ func demandFormCases() []formCase {
 			[]float64{0.001, 0.5, 25},
 			func(x []float64) ([]float64, error) { return plain2(EmitterFlow(x[0], x[1], x[2])) },
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
-				return slice2(EmitterFlowPropagate(x, sd, c))
+				return slice2(func() ([2]Propagated[float64], error) { return EmitterFlowPropagate(x, sd, c) })
 			},
 		},
 		{
@@ -127,7 +128,7 @@ func demandFormCases() []formCase {
 				return plain2(PressureDemand(x[0], x[1], x[2], x[3], x[4]))
 			},
 			func(x, sd []float64, c [][]float64) ([]Propagated[float64], error) {
-				return slice2(PressureDemandPropagate(x, sd, c))
+				return slice2(func() ([2]Propagated[float64], error) { return PressureDemandPropagate(x, sd, c) })
 			},
 		},
 	}
