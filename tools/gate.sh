@@ -428,7 +428,7 @@ tar -cf - go | tar -xf - -C "$tmp"
 rm -rf "$tmp"
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)
 export ADA_BUILD_ROOT="$PWD/target/ada"
-GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr:/usr/local/share/gpr:$HOME/.local/share/gpr"
+GPR_PROJECT_PATH="${GPR_PROJECT_PATH:-}${GPR_PROJECT_PATH:+:}/usr/share/gpr:/usr/local/share/gpr:${HOME:-/nonexistent}/.local/share/gpr"
 export GPR_PROJECT_PATH
 ada_step() {
   step "Ada: $1"

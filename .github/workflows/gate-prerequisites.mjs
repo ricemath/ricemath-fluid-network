@@ -66,7 +66,6 @@ exit 73`;
 function failedBeforeBuild(result, message) {
   assert.equal(result.error, undefined);
   assert.equal(result.status, 1, result.stdout + result.stderr);
-    console.error("ADAERR[" + result.stderr + "]");
   assert.ok(result.stderr.includes(`gate: ERROR: ${message}`), result.stderr);
   assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN|unexpected cargo invocation/);
 }
@@ -163,7 +162,6 @@ test('Given no gprbuild, when the Ada gate steps run, then the four optional too
     });
     assert.equal(result.error, undefined);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    console.error("ADAERR[" + result.stderr + "]");
     assert.equal(result.stdout,
       optionalAdaTools.slice(0, 4).map((tool) => `SKIPPED: ${tool}\n`).join(''));
     assert.match(result.stderr, /gprbuild is not installed/);
@@ -221,7 +219,6 @@ for (const [file, field] of [
     });
     assert.equal(result.error, undefined);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    console.error("ADAERR[" + result.stderr + "]");
     assert.match(result.stderr, /release files:/);
   });
 }
@@ -285,7 +282,6 @@ for (const [label, mutate] of [
     const result = checkRelease(mutate);
     assert.equal(result.error, undefined);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    console.error("ADAERR[" + result.stderr + "]");
     assert.match(result.stderr, /release files:/);
   });
 }
@@ -353,7 +349,6 @@ for (const [label, mutate, exitCode, message] of [
     const result = checkPackage(mutate(repositoryPackageList()), exitCode);
     assert.equal(result.error, undefined);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    console.error("ADAERR[" + result.stderr + "]");
     assert.match(result.stderr, message);
   });
 }
