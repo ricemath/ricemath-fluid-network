@@ -123,8 +123,8 @@ refs = [{ work = "churchill1977b", locator = "missing", read = "none", role = "f
 ["haaland_friction_factor"]
 kind = "published"
 method = "docs/methods/darcy.md#haaland_friction_factor"
-
-refs = [{ work = "haaland1983", locator = "missing", read = "none", role = "formula" }]
+note = "place read by the planner, 2026-12-26"
+refs = [{ work = "lienhard2024", locator = "Eq. (7.50), p. 373", read = "direct", role = "formula" }, { work = "haaland1983", locator = "missing", read = "none", role = "see-also" }]
 
 ["pressure_demand"]
 kind = "published"
@@ -133,10 +133,10 @@ method = "docs/methods/demand.md#pressure_demand"
 refs = [{ work = "wagner1988", locator = "missing", read = "none", role = "formula" }]
 
 ["gga_solve"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/gga.md#gga_solve"
 
-refs = [{ work = "todini1988", locator = "missing", read = "none", role = "algorithm" }]
+refs = [{ work = "todini1988", locator = "missing", read = "none", role = "see-also" }]
 
 ["inp_read"]
 kind = "published"
@@ -181,9 +181,10 @@ method = "docs/methods/inp_sections.md#inp_write"
 refs = [{ work = "epanet2manual", locator = "missing", read = "none", role = "algorithm" }]
 
 ["darcy_weisbach_loss"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/darcy.md#darcy_weisbach_loss"
 
+refs = []
 ["hazen_williams_resistance"]
 kind = "textbook"
 method = "docs/methods/headloss.md#hazen_williams_resistance"
@@ -201,61 +202,75 @@ kind = "textbook"
 method = "docs/methods/law_variants.md#darcy_weisbach_loss_cw"
 
 ["manning_loss"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/manning.md#manning_loss"
 
+refs = []
 ["pump_gain"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/pump.md#pump_gain"
 
+refs = []
 ["Controls::new"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/controls.md#controlsnew"
 
+refs = []
 ["Controls::apply_time"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/controls.md#controlsapply_time"
 
+refs = []
 ["Controls::apply_pressure"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/controls.md#controlsapply_pressure"
 
+refs = []
 ["Controls::apply_rules"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/controls.md#controlsapply_rules"
 
+refs = []
 ["Controls::solve"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/controls.md#controlssolve"
 
+refs = []
 ["wall_rate_first_order"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quality.md#wall_rate_first_order"
 
+refs = []
 ["pipe_step_outlet_lag"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quality.md#pipe_step_outlet_lag"
 
+refs = []
 ["eps_run"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/eps.md#eps_run"
 
+refs = []
 ["eps_run_curve_euler"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/eps_curve.md#eps_run_curve_euler"
 
+refs = []
 ["eps_run_curve_trap"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/eps_curve.md#eps_run_curve_trap"
 
+refs = []
 ["ldlt_solve"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/linalg.md#ldlt_solve"
 
+refs = []
 ["sparse_pcg_solve"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/sparse.md#sparse_pcg_solve"
 
+refs = []
 ["reynolds_batch"]
 kind = "same-as"
 of = "reynolds"

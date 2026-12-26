@@ -1,8 +1,3 @@
-Controls::apply_pressure	no source was read and no derivation is written
-Controls::apply_rules	no source was read and no derivation is written
-Controls::apply_time	no source was read and no derivation is written
-Controls::new	no source was read and no derivation is written
-Controls::solve	no source was read and no derivation is written
 churchill_friction_factor	formula of a paper that nobody here read
 churchill_friction_factor_propagate	same as churchill_friction_factor, which is in the gap list
 churchill_friction_factor_u	same as churchill_friction_factor, which is in the gap list
@@ -12,19 +7,9 @@ colebrook_friction_factor_u	same as colebrook_friction_factor, which is in the g
 darcy_friction_factor	formula of a paper that nobody here read
 darcy_friction_factor_propagate	same as darcy_friction_factor, which is in the gap list
 darcy_friction_factor_u	same as darcy_friction_factor, which is in the gap list
-darcy_weisbach_loss	textbook formula; no source was read
 darcy_weisbach_loss_cw	textbook formula; no source was read
 darcy_weisbach_loss_cw_propagate	same as darcy_weisbach_loss_cw; textbook formula; no source was read
 darcy_weisbach_loss_cw_u	same as darcy_weisbach_loss_cw; textbook formula; no source was read
-darcy_weisbach_loss_propagate	same as darcy_weisbach_loss, which is in the gap list
-darcy_weisbach_loss_u	same as darcy_weisbach_loss, which is in the gap list
-eps_run	no source was read and no derivation is written
-eps_run_curve_euler	no source was read and no derivation is written
-eps_run_curve_trap	no source was read and no derivation is written
-gga_solve	method of a paper that nobody here read
-haaland_friction_factor	formula of a paper that nobody here read
-haaland_friction_factor_propagate	same as haaland_friction_factor, which is in the gap list
-haaland_friction_factor_u	same as haaland_friction_factor, which is in the gap list
 hazen_williams_loss	textbook formula; no source was read
 hazen_williams_loss_propagate	same as hazen_williams_loss, which is in the gap list
 hazen_williams_loss_rhw	textbook formula; no source was read
@@ -41,20 +26,6 @@ inp_read	the format subset is written from memory; EPANET manual not read
 inp_times_read	the format subset is written from memory; EPANET manual not read
 inp_valve_read	the format subset is written from memory; EPANET manual not read
 inp_write	the format subset is written from memory; EPANET manual not read
-ldlt_solve	no source was read and no derivation is written
-manning_loss	textbook formula; no source was read
-manning_loss_propagate	same as manning_loss, which is in the gap list
-manning_loss_u	same as manning_loss, which is in the gap list
-pipe_step_outlet_lag	no source was read and no derivation is written
-pipe_step_outlet_lag_propagate	same as pipe_step_outlet_lag, which is in the gap list
-pipe_step_outlet_lag_u	same as pipe_step_outlet_lag, which is in the gap list
 pressure_demand	formula of a paper that nobody here read
 pressure_demand_propagate	same as pressure_demand, which is in the gap list
 pressure_demand_u	same as pressure_demand, which is in the gap list
-pump_gain	textbook formula; no source was read
-pump_gain_propagate	same as pump_gain, which is in the gap list
-pump_gain_u	same as pump_gain, which is in the gap list
-sparse_pcg_solve	no source was read and no derivation is written
-wall_rate_first_order	no source was read and no derivation is written
-wall_rate_first_order_propagate	same as wall_rate_first_order, which is in the gap list
-wall_rate_first_order_u	same as wall_rate_first_order, which is in the gap list
