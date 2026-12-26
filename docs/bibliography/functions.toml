@@ -328,14 +328,6 @@ method = "docs/methods/tank_event.md#curve_tank_event_time_lin"
 kind = "definition"
 method = "docs/methods/tank_event.md#event_step"
 
-["Measured::new"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measurednew"
-
-["Measured::exact"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measuredexact"
-
 ["Output::available"]
 kind = "definition"
 method = "docs/methods/uncertain.md#outputavailable"

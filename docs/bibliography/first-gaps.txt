@@ -3,8 +3,6 @@ Controls::apply_rules	no source was read and no derivation is written
 Controls::apply_time	no source was read and no derivation is written
 Controls::new	no source was read and no derivation is written
 Controls::solve	no source was read and no derivation is written
-Measured::exact	next part
-Measured::new	next part
 Output::available	next part
 Output::into_uncertain	next part
 Output::is_available	next part
