@@ -349,6 +349,9 @@ for tool in ("python3", "node", "git"):
 core_rel = os.path.join("vendor", "generated", "num-core")
 shutil.copytree(os.path.join(repo, core_rel), os.path.join(folders[0], core_rel))
 env = dict(os.environ, PATH=bin_dir, CARGO_TARGET_DIR=os.path.join(repo, "target", "package-test"))
+# The unpacked folder is new on each run, and the tests bake its path in (CARGO_MANIFEST_DIR): drop the old build of the package.
+subprocess.run(["cargo", "clean", "--offline", "-p", "ricemath-fluid-network", "--config", sys.argv[2]], cwd=folders[0],
+               env=env, capture_output=True, text=True, check=False)
 result = subprocess.run(["cargo", "test", "--offline", "--config", sys.argv[2]], cwd=folders[0], env=env,
                         capture_output=True, text=True, check=False)
 total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
