@@ -30,7 +30,7 @@ fn manning_matches_its_derivation_and_slope() {
     // Given d = 0.3 m, n = 0.02, when h = L n^2 q|q|/(A^2 R^(4/3)) is evaluated, then it agrees;
     // and the slope agrees with a central difference.
     let (q, l, d, n) = (0.07_f64, 240.0_f64, 0.3_f64, 0.02_f64);
-    let area = std::f64::consts::PI * d * d / 4.0;
+    let area = core::f64::consts::PI * d * d / 4.0;
     let r = d / 4.0;
     let h = l * n * n * q * q.abs() / (area * area * r.powf(4.0 / 3.0));
     let [got, slope] = manning_loss(q, l, d, n).unwrap();
@@ -49,7 +49,7 @@ fn darcy_weisbach_laminar_law_and_turbulent_slope() {
     let (l, d, nu) = (100.0_f64, 0.1_f64, 1.0e-6_f64);
     let q = 1.0e-5_f64;
     let g = 9.806_65_f64;
-    let h = 128.0 * nu * l * q / (g * std::f64::consts::PI * d.powi(4));
+    let h = 128.0 * nu * l * q / (g * core::f64::consts::PI * d.powi(4));
     let [got, _] = darcy_weisbach_loss(q, l, d, 1e-4, nu).unwrap();
     close(got, h, 1e-4);
     let q = 0.02_f64;
