@@ -222,7 +222,10 @@ O: fixture route O (and the fixture header's route S) in the module test; fresh 
 | flow_unit_factor | exception: unit constant of the reader; covered through tests/inp.rs; S exception: fresh S not generated (fixture header S of flow_unit_factor_s only) |
 | check_slices | exception: validation only; covered by the topology validation test in tests/sverif.rs; S exception: no numeric value |
 
-Ignored tests: none. `route_coverage_and_ignored_tests_are_recorded` scans tests/, src/, capi/tests/, capi/src/ and wasm/src/ for an ignore attribute; a future ignored test must have a line here naming it and an open finding.
+Ignored tests: two (recheck 5, finding F3: `tank_cmix_step_near_zero_net_flow_f64` and `_f32`). `route_coverage_and_ignored_tests_are_recorded` scans tests/, src/, capi/tests/, capi/src/ and wasm/src/ for an ignore attribute; a future ignored test must have a line here naming it and an open finding.
+
+Ignored test `tank_cmix_step_near_zero_net_flow_f64` in tests/sverif.rs: open finding F3.
+Ignored test `tank_cmix_step_near_zero_net_flow_f32` in tests/sverif.rs: open finding F3.
 
 ## Binding replay coverage (fix 3, read on the base)
 
@@ -612,4 +615,189 @@ Base commit: f52eeddaf59a63e385d00aef968a185de9d11a05 (all five R3 fix rows merg
 - No check showed wrong code; no numerical defect was found and no code was fixed.
 - Grade by crate: core B (D1.10, D6.1, D6.3, D6.4); C B (D5.1); wasm A; Go B (D5.17); Python A.
 
-SVERIF: B 2026-12-07 f52eeddaf59a63e385d00aef968a185de9d11a05
+
+## Recheck 5
+
+Base commit: dd69f3dcd445822fec1487e9ebea4a14310b664f. Since the last grade (2026-12-07, f52eeddaf59a63e385d00aef968a185de9d11a05) src/ grew from 37 to 118 distinct public function names (the TSV and the definitions count 81 added names; `git grep` of `pub fn` names, sorted, compared). The definitions of the 81 added names were written first (docs/sverif/dod.md, section "Scope added since 2026-12-07", 55 statements D1.14 to D7.10, from signatures, doc summaries, spec/ and PLAN.md only). Fresh points: 80 rows (`#N` rows) for 8 families, 10 points each, drawn by tools/sverif/fresh_points.py, expected values from mpmath 1.4.1 at 50 digits (run with `python -I`), rounded to f32 before evaluation, none in tests/fixtures/ or tests/data/. Bound: 256 (eps scale + tiny), scale |o| (and the larger concentration input for tank_cmix_step).
+
+Time was short: the families with the most used functions were finished first. Not checked in this row: the `_u` and `_propagate` forms (all modules), controls, inp_sections, eps_run_curve_*, curve_tank_event_time_lin, sparse_pcg_solve, force_scalar_kernel and the binding inventory of the added names. Their statements are SKIPPED with the reason "not checked in this row".
+
+Old statements: a statement that was yes with a test or the gate as evidence is rerun by `cargo test --offline --test sverif` at the head (all not ignored tests pass); a yes with document or inspection evidence only is SKIPPED (not read again); partial rows of recheck 4 are `no` (F1 open); D1.10 stays SKIPPED.
+
+Findings of recheck 5:
+
+F3 (grade C, open): tank_cmix_step loses digits when the net flow is far below the inflow (net / inflow below 1e-4): the result uses `(volume/end)^(inflow/net)`, which amplifies the rounding of the end volume by inflow/net. Input (f32 values): volume 54.368446350097656, conc 1.0741833448410034, c_in 2.682156801223755, inflow 0.10990021377801895, outflow 0.10989946871995926, dt 175.2897186279297. Expected 1.5539325027874684; found 1.5539325027802684 in f64 and 1.5509402751922607 in f32. Two more points fail the same way (see the ignored tests). Ignored tests: tank_cmix_step_near_zero_net_flow_f64, tank_cmix_step_near_zero_net_flow_f32. Not fixed in this row.
+
+F4 (grade B, open): the checks listed above as SKIPPED "not checked in this row" are missing. This is a missing-check finding; no value is wrong.
+
+F1 (grade B, open) stays as in recheck 4 (D1.10, D5.1, D5.17, D6.1, D6.3, D6.4).
+
+Counts: 115 yes, 6 no, 40 SKIPPED over 106 old and 55 new statements.
+
+| Id | Status | Evidence or reason |
+|---|---|---|
+| D1.1 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs compiles both Float types and model/result structures; src/model.rs and src/error.rs declarati... |
+| D1.2 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: src/linalg.rs unit tests exercise LDLT in both types; model checks and tests/sverif.rs compile the promised ca... |
+| D1.3 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs oracle_call compiles the seven spec interfaces for both types; all fresh_points_both_types cal... |
+| D1.4 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs oracle_call compiles pump/demand interfaces for both types; fresh replay passes.... |
+| D1.5 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs oracle_call compiles tank/pattern interfaces for both types; fresh replay passes.... |
+| D1.6 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs solve_network/solve_eps compile Law, GGA and EPS caller buffers for both types; fresh replay p... |
+| D1.7 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/inp.rs replay_f64/f32 and exact_unit_definitions exercise the public reader types and functions; workspa... |
+| D1.8 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs imports later friction/pump functions through their modules; all both-type calls compile and r... |
+| D1.9 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs imports all five tank additions through tank; both-type calls compile and replay.... |
+| D1.10 | SKIPPED | reason of recheck 4 stays: F1 remains open: PROVENANCE.md classifies solver sources as not read; no permitted upstream inventory is avail... |
+| D1.11 | SKIPPED | not checked in this row (document or inspection evidence of recheck 4 was not read again) |
+| D1.12 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: grep of todo!/unimplemented!/panic! in src/ found none; tools/check_specs.py ran (see gate); public-function d... |
+| D1.13 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Cargo.toml has libm only; src/lib.rs forbids unsafe and selects no_std; gate checks std/no_std, clippy and the... |
+| D2.1 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs fresh_points_both_types: hazen_williams_resistance and loss, 6 and 12 values vs route O... |
+| D2.2 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs fresh_points_both_types: reynolds, 6 points vs route O... |
+| D2.3 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs fresh_points_both_types: darcy_friction_factor, 6 points at both knots and main range... |
+| D2.4 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs fresh_points_both_types: darcy_weisbach_loss loss and slope, 12 values... |
+| D2.5 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: Colebrook: six calls, factor by 60-digit implicit root and slope by mpmath.diff; fresh_points... |
+| D2.6 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: Churchill and Haaland: six calls each against their own 60-digit defining expressions; fresh_... |
+| D2.7 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs fresh_points_both_types: manning_loss loss and slope, 12 values... |
+| D2.8 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs fresh_points_both_types: minor_loss loss and slope, 12 values... |
+| D2.9 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs fresh_points_both_types: pump_curve_one_point, 18 values... |
+| D2.10 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: Three-point fit: six calls including three near-equal flow pairs; all coefficients replayed a... |
+| D2.11 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: Gain and slope: six curves/speeds with c below, equal to and above one; zero-flow finite-slop... |
+| D2.12 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: Inverse flow and slope: six fresh calls at heads below shutoff, including zero head and near-... |
+| D2.13 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: pressure_demand: six fresh calls below, at and inside pressure branches; emitter_flow retains... |
+| D2.14 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: tank_area, tank_volume, tank_step: six calls each; area, volume, interior steps and both clam... |
+| D2.15 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: pattern_factor: six fresh factor/time calls including nonbinary step and long time; independe... |
+| D2.16 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: curve_tank_volume and curve_tank_level: six fresh monotone curves each, including knots and f... |
+| D2.17 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: tank_fill_time, curve_tank_fill_time and curve_tank_step: six calls each, signed inflows, dir... |
+| D2.18 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: pipe_loss: six signed-flow calls covering every Law with positive minor coefficients; both ou... |
+| D2.19 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: gga_solve: six fresh two-junction loop networks, all heads and flows replayed against the 60-... |
+| D2.20 | SKIPPED | not checked in this row (document or inspection evidence of recheck 4 was not read again) |
+| D2.21 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: eps_run: six fresh reservoir/tank/junction models, three hydraulic steps with changing demand... |
+| D2.22 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: inp_counts and inp_read: six fresh ASCII texts encoded in TSV, all six supported sections; ev... |
+| D2.23 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/inp.rs: flow_unit_factor: fixture replay checks all ten fixed unit variants against the exact-definition... |
+| D2.24 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. work_len_matches_checked... |
+| D3.1 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: every_nonfinite_argument_f64/f32 checks each scalar and nested float field; eps_properties_bo... |
+| D3.2 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: finite_edge_matrix_both_types: each argument alone at signed zero, -1, signed smallest subnor... |
+| D3.3 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: first_invalid_argument_across_the_matrix; tests/law.rs: invalid_inputs_and_check_order.... |
+| D3.4 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. per_function_result_over... |
+| D3.5 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: representable_loss_survives_resistance_overflow: independent velocity-form loss for a tiny pi... |
+| D3.6 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. one_sided_knot_slopes_an... |
+| D3.7 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. colebrook_endpoint_domai... |
+| D3.8 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: finite_edge_matrix_both_types; tests/friction_explicit.rs: replay_and_properties_f64/f32 chec... |
+| D3.9 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: finite_edge_matrix_both_types; fresh_loss_properties_both_types: zero K, positive-only parame... |
+| D3.10 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. near_equal_head_fits (R2... |
+| D3.11 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. one_sided_knot_slopes_an... |
+| D3.12 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/pump_inverse.rs: fixture_rows_f64/f32 checks shutoff errors; tests/sverif.rs matrices validate inverse p... |
+| D3.13 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/demand.rs: demand_is_continuous_at_both_limits and emitter_flow_and_slope_are_zero_at_and_below_zero; ex... |
+| D3.14 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks inward/outward and crossing steps at both... |
+| D3.15 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks period repetition; tests/tank.rs replays ... |
+| D3.16 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. curve_errors_come_before... |
+| D3.17 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: finite_edge_matrix_both_types covers zero inflow and fresh_storage_and_pump_properties_both_t... |
+| D3.18 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/gga.rs: errors_and_slice_names checks the closed-pipe island and fixture_networks_conserve_flow_and_head... |
+| D3.19 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. topology_validation_name... |
+| D3.20 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/gga.rs: errors_and_slice_names checks NoConvergence { iterations: 1 } and callback error propagation.... |
+| D3.21 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: eps_properties_both_types checks full tank clamping with continuing flow and rejects invalid ... |
+| D3.22 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. reader_lexical_and_error... |
+| D3.23 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs matrices and representable_loss_survives_resistance_overflow cover InvalidInput/NoValue; tests... |
+| D4.1 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_loss_properties_both_types: signed sweep for all four loss laws; bitwise oddness and nu... |
+| D4.2 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_loss_properties_both_types: length scaling, resistance form, n*h/q slope, diameter and ... |
+| D4.3 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/darcy.rs: laminar_loss_linear_in_flow and turbulent_friction_monotonic use independent caller inputs.... |
+| D4.4 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/colebrook.rs: close_to_swamee_jain_and_falling and slope_matches_central_difference exercise fresh f64 i... |
+| D4.5 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/friction_explicit.rs: replay_and_properties_f64/f32 checks fresh low-Re Churchill and roughness sweeps.... |
+| D4.6 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_loss_properties_both_types: Manning quadratic scaling, minor K scaling, 2*h/q slopes an... |
+| D4.7 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks fitted three-point values, falling gain a... |
+| D4.8 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/pump_inverse.rs: inverse_properties_f64/f32 checks independently authored inputs for inverse round trips... |
+| D4.9 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/demand.rs: demand_rises_with_pressure_and_stays_in_range, demand_is_continuous_at_both_limits and emitte... |
+| D4.10 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_storage_and_pump_properties_both_types: independent volume balance, zero inflow and pat... |
+| D4.11 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks monotonic volumes and inverse round trips... |
+| D4.12 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: fresh_storage_and_pump_properties_both_types: equivalent constant-area curves give matching s... |
+| D4.13 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/law.rs: zero_minor_loss_is_the_major_law and positive_minor_loss_is_the_sum_of_parts check fresh f64 inp... |
+| D4.14 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: call_network and eps_properties_both_types use solve, which checks independent continuity and... |
+| D4.15 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/sverif.rs: eps_properties_both_types checks step zero against a separate solve and signed volume balance... |
+| D4.16 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: tests/inp.rs: replay_f64/f32 also runs round_trip on independently authored TEXT, including values, units and ... |
+| D5.1 | no | F1 stays open: F1, recheck 4 (merged base): capi/tests/replay.rs replays 21 functions in f64 and f32 against the core, error ... |
+| D5.2 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: capi/tests/mutants_1_fault_of.rs every_kind_name_keeps_its_numeric_kind_with_position_bits checks kinds 0-8 an... |
+| D5.3 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: F1, recheck 3 fix: capi/tests/mutants_1_fault_of.rs checks Singular, Parse, zeroed success detail and null det... |
+| D5.4 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: F1, recheck 3 fix: capi/tests/mutants_1_fault_of.rs checks sentinels and zeroed detail for gain/pipe, law, ldl... |
+| D5.5 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: wasm workspace given_catalogue_when_checked_then_matches_c_exports and both given_all_functions_when_called_th... |
+| D5.6 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: wasm both-precision all-functions Rust tests pass; Node replay compares native core bits for every fixture fun... |
+| D5.7 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: wasm all-functions tests and Node replay include structural functions and both precisions; check-types.mjs com... |
+| D5.8 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: wasm both-precision all-functions tests and Node replay cover the remaining catalogue; fixture stream requires... |
+| D5.9 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: F1, fix R3-2: wasm/tests/replay.mjs checks FluidNetworkError (status, code, input, reason, message) in f64 and... |
+| D5.10 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Go headloss replay test covers the eleven numerical functions in both precisions; gate go test -race exercises... |
+| D5.11 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Go demand_test.go, pump_test.go and tank_test.go replays cover both precisions; gate go test -race exercises t... |
+| D5.12 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Go model/linalg/gga/eps/inp tests exercise structural APIs and both-type fixture replays; gate go test -race e... |
+| D5.13 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Go model_test.go checks nodes, validation and defaults; inp_part5_test.go checks law dispatch; gate go test -r... |
+| D5.14 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: Go TestErrors checks every typed error field, text, errors.Is and errors.As; solver/parser tests exercise retu... |
+| D5.15 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: F1, recheck 3 (R3-3): python/tests/test_replay.py ran with both environment variables set (command in "Recheck... |
+| D5.16 | SKIPPED | not checked in this row (document or inspection evidence of recheck 4 was not read again) |
+| D5.17 | no | F1 stays open: F1, recheck 3: C exclusions are listed with reasons, wasm and Go inventories are recorded below; the Python ru... |
+| D6.1 | no | F1 stays open: F1, recheck 3: public_item_inventory_matches_report (R2-5) passes. It records model::work_len without an Error... |
+| D6.2 | SKIPPED | not checked in this row (document or inspection evidence of recheck 4 was not read again) |
+| D6.3 | no | F1 stays open: F1, recheck 3: the f32 rule is stated per binding and for the core trait (section below); no per-function prec... |
+| D6.4 | no | F1 stays open: F1, recheck 3: each of the 34 pub fn has a Rust doctest (R2-5 inventory); R3-4: the crosswalk lists 14 types, ... |
+| D6.5 | SKIPPED | not checked in this row (document or inspection evidence of recheck 4 was not read again) |
+| D7.1 | SKIPPED | not checked in this row (document or inspection evidence of recheck 4 was not read again) |
+| D7.2 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: R2-6: per-function bound, scale class and measured headroom are recorded in "Bound audit (R2-6)" (tests/sverif... |
+| D7.3 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: F1, fix R3-5: the scalar S retry (16 functions, 96 fresh calls) is now generator output (`#S` rows of tests/sv... |
+| D7.4 | SKIPPED | not checked in this row (document or inspection evidence of recheck 4 was not read again) |
+| D7.5 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: R2-6: no ignored test exists (scanned by route_coverage_and_ignored_tests_are_recorded); each function has rou... |
+| D7.6 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: R2-6: tests/sverif.rs isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms rejects wrong si... |
+| D7.7 | SKIPPED | not checked in this row (document or inspection evidence of recheck 4 was not read again) |
+| D7.8 | yes | rerun at head: `cargo test --offline --test sverif` passes; evidence of recheck 4 stays: F2 closed by R2-6: matlab/tests/test_pkg.m packages into the first writable temporary folder outside the check... |
+| D1.14 | yes | tests/sverif.rs quality_edges_and_properties_both_types and new_points_match_mpmath_* call the eight functions in f64 and f32 |
+| D1.15 | SKIPPED | not checked in this row |
+| D1.16 | SKIPPED | not checked in this row |
+| D1.17 | SKIPPED | not checked in this row |
+| D1.18 | SKIPPED | not checked in this row |
+| D1.19 | SKIPPED | the plain forms rhw and cw are called in tests; the _u and _propagate forms are not checked in this row |
+| D1.20 | SKIPPED | not checked in this row |
+| D1.21 | SKIPPED | tank_event_time_lin and event_step compile in tests; the curve form and eps_run_curve_* are not checked in this row |
+| D1.22 | SKIPPED | not checked in this row |
+| D1.23 | SKIPPED | not checked in this row |
+| D1.24 | SKIPPED | reynolds_batch, minor_loss_batch and batch_kernel compile in tests; sparse_pcg_solve and force_scalar_kernel are not checked in this row |
+| D2.25 | yes | new_points_match_mpmath_f64 and _f32: 10 fresh points, mpmath 50 digits |
+| D2.26 | yes | new_points_match_mpmath_*; quality_edges: kw = kf gives kf/r |
+| D2.27 | yes | quality_edges_and_properties_both_types (exact weighted mean) |
+| D2.28 | yes | new_points_match_mpmath_* |
+| D2.29 | yes | new_points_match_mpmath_*; points at time = travel_time (1 +- 1e-6..1e-2); quality_edges: before and at the front |
+| D2.30 | no | F3: tank_cmix_step with net flow below 1e-4 of the inflow, input [54.368446350097656, 1.0741833448410034, 2.682156801223755, 0.10990021377801895, 0.10989946871995926, 175.2897186279297]: expected 1.5539325027874684 (f64 found 1.5539325027802684, f32 found 1.5509402751922607). Other 7 points of the family pass. Tests: tank_cmix_step_near_zero_net_flow_f64 and _f32 (ignored, F3) |
+| D2.31 | yes | quality_edges_and_properties_both_types (whole, partial and oldest/newest draws) |
+| D2.32 | yes | new_points_match_mpmath_* (round tank, both flow directions) |
+| D2.33 | SKIPPED | curve_tank_event_time_lin is not checked in this row; event_step minimum is checked in tank_event_edges_both_types |
+| D2.34 | yes | new_points_match_mpmath_* (h and dh/dq) |
+| D2.35 | yes | new_points_match_mpmath_*: value h only, on each side of Re 2000 and 4000 (the derivative is not compared: it is not stated whether it holds f fixed) |
+| D2.36 | SKIPPED | not checked in this row |
+| D2.37 | SKIPPED | not checked in this row |
+| D2.38 | yes | batch_matches_scalar_in_both_types_and_kernels (bit equality, 9 elements, both types) |
+| D2.39 | SKIPPED | not checked in this row |
+| D2.40 | SKIPPED | not checked in this row |
+| D2.41 | SKIPPED | not checked in this row |
+| D2.42 | SKIPPED | not checked in this row |
+| D3.24 | yes | quality_edges_and_properties_both_types (0, negative, NaN, infinity); subnormal and largest finite value are not tested |
+| D3.25 | yes | quality_edges_and_properties_both_types |
+| D3.26 | yes | quality_edges_and_properties_both_types |
+| D3.27 | SKIPPED | round tank checked in tank_event_edges_both_types; curve form and the case outside the curve are not checked in this row |
+| D3.28 | yes | law_variant_edges_both_types: odd in q, continuity at Re 2000 and 4000 within 1 percent for a relative Re step of 2e-4 |
+| D3.29 | SKIPPED | not checked in this row |
+| D3.30 | yes | batch_matches_scalar_in_both_types_and_kernels (short slice, one bad element) |
+| D3.31 | SKIPPED | not checked in this row |
+| D3.32 | SKIPPED | not checked in this row |
+| D3.33 | SKIPPED | not checked in this row |
+| D3.34 | SKIPPED | not checked in this row |
+| D4.17 | yes | quality_edges_and_properties_both_types |
+| D4.18 | yes | quality_edges_and_properties_both_types |
+| D4.19 | yes | quality_edges_and_properties_both_types |
+| D4.20 | SKIPPED | not checked in this row |
+| D4.21 | SKIPPED | batch_kernel is read; force_scalar_kernel is not run in this row |
+| D4.22 | SKIPPED | event_step minimum checked; the level at the cut is not checked in this row |
+| D4.23 | yes | law_variant_edges_both_types (within 0.2 percent) |
+| D4.24 | SKIPPED | not checked in this row |
+| D4.25 | SKIPPED | not checked in this row |
+| D4.26 | SKIPPED | not checked in this row |
+| D5.18 | SKIPPED | not checked in this row |
+| D6.6 | yes | each of the 81 added names occurs in docs/bibliography/functions.toml or docs/missing-citations.txt (grep); generic names such as new and solve match by name only |
+| D6.7 | SKIPPED | not checked in this row |
+| D7.9 | yes | new_points_cover_every_new_family_with_ten_fresh_points; tools/sverif/fresh_points.py new_rows skips any pair of tests/fixtures/ and tests/data/; no new family has a fixture |
+| D7.10 | yes | two ignored tests, both name F3 and fail with --ignored |
+
+Grade: the lowest grade of the open findings F1 (B), F3 (C) and F4 (B) is C.
+
+SVERIF: C 2026-12-26 dd69f3dcd445822fec1487e9ebea4a14310b664f

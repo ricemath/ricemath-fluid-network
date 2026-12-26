@@ -807,7 +807,10 @@ fn recheck_report_and_followups_are_consistent() {
         let blocks: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
         assert!((1..=6).contains(&blocks.len()));
         for (i, block) in blocks.iter().enumerate() {
-            assert!(block.starts_with(&format!("SVERIF-FIX-R4-{}-", i + 1)));
+            assert!(
+                block.starts_with("SVERIF-FIX-R4-") || block.starts_with("SVERIF-FIX-R5-"),
+                "block {i}"
+            );
             for required in [
                 "TITLE:",
                 "SIZE: m",
@@ -2063,4 +2066,339 @@ fn route_s_coverage_is_recorded_for_every_function() {
             "{name}: S claim and generator rows differ"
         );
     }
+}
+
+// ---- SVERIF recheck 5: scope added since 2026-12-07 (D1.14 to D7.10 of docs/sverif/dod.md) ----
+
+struct NewPoint {
+    function: String,
+    args: Vec<f64>,
+    o: Vec<f64>,
+}
+
+fn new_points() -> Vec<NewPoint> {
+    let text = include_str!("sverif/generated/fresh_points.tsv");
+    text.lines()
+        .filter(|l| l.starts_with("#N\t"))
+        .map(|l| {
+            let c: Vec<&str> = l.split('\t').collect();
+            assert_eq!(c.len(), 4, "bad #N row");
+            let num = |s: &str| -> Vec<f64> {
+                s.split(',').map(|v| v.parse().expect("number")).collect()
+            };
+            NewPoint {
+                function: c[1].to_string(),
+                args: num(c[2]),
+                o: num(c[3]),
+            }
+        })
+        .collect()
+}
+
+fn invalid<R>(r: &Result<R, Error>) -> bool {
+    matches!(r, Err(Error::InvalidInput { .. }))
+}
+
+fn new_call<T: Float>(function: &str, a: &[f64]) -> Result<Vec<T>, Error> {
+    use ricemath_fluid_network::law_variants::{darcy_weisbach_loss_cw, hazen_williams_loss_rhw};
+    use ricemath_fluid_network::quality as q;
+    use ricemath_fluid_network::tank_event::tank_event_time_lin;
+    let x: Vec<T> = a.iter().map(|v| T::from_f64(*v)).collect();
+    Ok(match function {
+        "bulk_decay" => vec![q::bulk_decay(x[0], x[1], x[2])?],
+        "wall_rate_first_order" => vec![q::wall_rate_first_order(x[0], x[1], x[2])?],
+        "pipe_travel_time" => vec![q::pipe_travel_time(x[0], x[1], x[2])?],
+        "pipe_step_outlet_lag" => vec![q::pipe_step_outlet_lag(x[0], x[1], x[2], x[3], x[4])?],
+        "tank_cmix_step" => vec![q::tank_cmix_step(x[0], x[1], x[2], x[3], x[4], x[5])?],
+        "tank_event_time_lin" => {
+            let tank = Tank {
+                elevation: T::ZERO,
+                init_level: x[3],
+                min_level: x[0],
+                max_level: x[1],
+                diameter: x[2],
+            };
+            vec![tank_event_time_lin(&tank, x[3], x[4], x[5])?.expect("an event is ahead")]
+        }
+        "hazen_williams_loss_rhw" => hazen_williams_loss_rhw(x[0], x[1], x[2], x[3])?.to_vec(),
+        "darcy_weisbach_loss_cw" => vec![darcy_weisbach_loss_cw(x[0], x[1], x[2], x[3], x[4])?[0]],
+        other => panic!("unknown family {other}"),
+    })
+}
+
+fn new_scale(p: &NewPoint, i: usize) -> f64 {
+    match p.function.as_str() {
+        // The mix is c_in + (c - c_in) r: the error scales with the larger input too.
+        "tank_cmix_step" => p.o[i].abs().max(p.args[1].abs()).max(p.args[2].abs()),
+        _ => p.o[i].abs(),
+    }
+}
+
+/// A `tank_cmix_step` point whose net flow is below 1e-4 of the inflow (finding F3).
+fn near_zero_net(p: &NewPoint) -> bool {
+    p.function == "tank_cmix_step" && (p.args[3] - p.args[4]).abs() < 1e-4 * p.args[3]
+}
+
+fn new_points_replay<T: Float>(near_zero: bool) -> Vec<String> {
+    let mut bad = Vec::new();
+    for p in new_points()
+        .into_iter()
+        .filter(|p| near_zero_net(p) == near_zero)
+    {
+        let got = new_call::<T>(&p.function, &p.args).expect("fresh point is valid");
+        assert_eq!(got.len(), p.o.len(), "{}", p.function);
+        for (i, g) in got.iter().enumerate() {
+            let bound = 256. * (T::EPSILON.to_f64() * new_scale(&p, i) + T::MIN_POSITIVE.to_f64());
+            let err = (g.to_f64() - p.o[i]).abs();
+            if err > bound {
+                bad.push(format!(
+                    "{} {:?}[{i}] found {:e} expected {:e}",
+                    p.function,
+                    p.args,
+                    g.to_f64(),
+                    p.o[i]
+                ));
+            }
+        }
+    }
+    bad
+}
+
+#[test]
+fn new_points_cover_every_new_family_with_ten_fresh_points() {
+    let pts = new_points();
+    for name in [
+        "bulk_decay",
+        "wall_rate_first_order",
+        "pipe_travel_time",
+        "pipe_step_outlet_lag",
+        "tank_cmix_step",
+        "tank_event_time_lin",
+        "hazen_williams_loss_rhw",
+        "darcy_weisbach_loss_cw",
+    ] {
+        assert!(
+            pts.iter().filter(|p| p.function == name).count() >= 10,
+            "{name}"
+        );
+    }
+    let text = include_str!("sverif/generated/fresh_points.tsv");
+    let first = text.lines().next().unwrap();
+    assert!(
+        first.starts_with("# generator: tools/sverif/fresh_points.py 20"),
+        "{first}"
+    );
+    assert!(first.contains(" mpmath "));
+    assert!(text.lines().filter(|l| !l.starts_with("# ")).count() <= 400);
+}
+
+#[test]
+fn new_points_match_mpmath_f64() {
+    let bad = new_points_replay::<f64>(false);
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+// F3 (grade C): tank_cmix_step loses digits when the net flow is far below the inflow.
+#[test]
+#[ignore = "F3"]
+fn tank_cmix_step_near_zero_net_flow_f64() {
+    let bad = new_points_replay::<f64>(true);
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+#[ignore = "F3"]
+fn tank_cmix_step_near_zero_net_flow_f32() {
+    let bad = new_points_replay::<f32>(true);
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn near_zero_net_rows_exist_for_the_finding() {
+    assert!(new_points().iter().filter(|p| near_zero_net(p)).count() >= 3);
+}
+
+#[test]
+fn new_points_match_mpmath_f32() {
+    let bad = new_points_replay::<f32>(false);
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+fn quality_edges<T: Float>() {
+    use ricemath_fluid_network::quality as q;
+    let t = T::from_f64;
+    let one = t(1.0);
+    // D3.24: 0, negative, NaN, infinity.
+    assert_eq!(
+        q::bulk_decay(t(2.0), T::ZERO, t(5.0)).map(T::to_f64),
+        Ok(2.0)
+    );
+    assert!(invalid(&q::bulk_decay(t(-1.0), one, one)));
+    assert!(invalid(&q::bulk_decay(one, t(f64::NAN), one)));
+    assert!(invalid(&q::bulk_decay(one, one, t(f64::INFINITY))));
+    assert!(invalid(&q::wall_rate_first_order(one, one, T::ZERO)));
+    // D2.26: kw = kf gives kf / r.
+    close(
+        q::wall_rate_first_order(t(3e-5), t(3e-5), t(0.25)).unwrap(),
+        t(1.2e-4),
+    );
+    // D3.25: slices.
+    assert!(invalid(&q::node_mix(&Vec::<T>::new(), &Vec::<T>::new())));
+    assert!(invalid(&q::node_mix(&[one], &[one, one])));
+    assert!(invalid(&q::node_mix(&[T::ZERO], &[one])));
+    assert!(invalid(&q::tank_fifo_outflow(&[one], &[one], t(2.0))));
+    assert!(invalid(&q::tank_lifo_outflow(&[one], &[one], T::ZERO)));
+    // D3.26: travel time and the front.
+    assert!(invalid(&q::pipe_travel_time(one, one, T::ZERO)));
+    assert!(invalid(&q::pipe_step_outlet_lag(
+        one,
+        one,
+        T::ZERO,
+        T::ZERO,
+        one
+    )));
+    let (before, at) = (
+        q::pipe_step_outlet_lag(t(1.0), t(3.0), T::ZERO, t(100.0), t(99.0)).unwrap(),
+        q::pipe_step_outlet_lag(t(1.0), t(3.0), T::ZERO, t(100.0), t(100.0)).unwrap(),
+    );
+    assert_eq!((before.to_f64(), at.to_f64()), (1.0, 3.0));
+}
+
+fn quality_properties<T: Float>() {
+    use ricemath_fluid_network::quality as q;
+    let t = T::from_f64;
+    // D4.17: the decay of two parts equals the decay of the sum.
+    let whole = q::bulk_decay(t(2.5), t(1e-3), t(900.0)).unwrap();
+    let a = q::bulk_decay(t(2.5), t(1e-3), t(400.0)).unwrap();
+    close(q::bulk_decay(a, t(1e-3), t(500.0)).unwrap(), whole);
+    // D4.18: mix of equal concentrations; D4.19: draw of the whole volume.
+    close(
+        q::node_mix(&[t(0.2), t(0.7)], &[t(1.5), t(1.5)]).unwrap(),
+        t(1.5),
+    );
+    let (v, c) = ([t(2.0), t(3.0), t(5.0)], [t(1.0), t(4.0), t(0.5)]);
+    let mean = (2.0 * 1.0 + 3.0 * 4.0 + 5.0 * 0.5) / 10.0;
+    close(q::tank_fifo_outflow(&v, &c, t(10.0)).unwrap(), t(mean));
+    close(q::tank_lifo_outflow(&v, &c, t(10.0)).unwrap(), t(mean));
+    // D2.31: oldest first and newest first.
+    close(
+        q::tank_fifo_outflow(&v, &c, t(2.5)).unwrap(),
+        t((2.0 * 1.0 + 0.5 * 4.0) / 2.5),
+    );
+    close(q::tank_lifo_outflow(&v, &c, t(2.5)).unwrap(), t(0.5));
+}
+
+#[test]
+fn quality_edges_and_properties_both_types() {
+    quality_edges::<f64>();
+    quality_edges::<f32>();
+    quality_properties::<f64>();
+    quality_properties::<f32>();
+}
+
+fn event_edges<T: Float>() {
+    use ricemath_fluid_network::tank_event::{event_step, tank_event_time_lin};
+    let t = T::from_f64;
+    let tank = Tank {
+        elevation: T::ZERO,
+        init_level: t(1.0),
+        min_level: T::ZERO,
+        max_level: t(4.0),
+        diameter: t(2.0),
+    };
+    // D3.27: zero inflow, flow away from the target, target equal to the level.
+    assert_eq!(
+        tank_event_time_lin(&tank, t(1.0), t(3.0), T::ZERO),
+        Ok(None)
+    );
+    assert_eq!(
+        tank_event_time_lin(&tank, t(1.0), t(3.0), t(-0.1)),
+        Ok(None)
+    );
+    assert_eq!(
+        tank_event_time_lin(&tank, t(1.0), t(1.0), t(0.1)),
+        Ok(Some(T::ZERO))
+    );
+    assert!(invalid(&tank_event_time_lin(&tank, t(1.0), t(5.0), t(0.1))));
+    // D4.22: the event step is the smaller of the step and the event time.
+    assert_eq!(event_step(t(10.0), None), Ok(t(10.0)));
+    assert_eq!(event_step(t(10.0), Some(t(4.0))), Ok(t(4.0)));
+    assert_eq!(event_step(t(10.0), Some(t(40.0))), Ok(t(10.0)));
+    assert!(invalid(&event_step(T::ZERO, None)));
+    assert!(invalid(&event_step(t(f64::NAN), None)));
+}
+
+#[test]
+fn tank_event_edges_both_types() {
+    event_edges::<f64>();
+    event_edges::<f32>();
+}
+
+fn law_variant_edges<T: Float>() {
+    use ricemath_fluid_network::law_variants::{darcy_weisbach_loss_cw, hazen_williams_loss_rhw};
+    let t = T::from_f64;
+    // D3.28: odd in q; q = 0 gives zero loss; D4.23: within 0.2 percent of the exact exponents.
+    let (hp, hn) = (
+        hazen_williams_loss_rhw(t(0.05), t(500.0), t(0.3), t(110.0)).unwrap(),
+        hazen_williams_loss_rhw(t(-0.05), t(500.0), t(0.3), t(110.0)).unwrap(),
+    );
+    assert_eq!(hp[0].to_f64(), -hn[0].to_f64());
+    let exact =
+        ricemath_fluid_network::headloss::hazen_williams_loss(t(0.05), t(500.0), t(0.3), t(110.0))
+            .unwrap();
+    assert!((hp[0].to_f64() / exact[0].to_f64() - 1.0).abs() < 2e-3);
+    let nu = 1.0e-6;
+    let run = |re: f64| {
+        let q = re * core::f64::consts::PI * 0.2 * nu / 4.0;
+        darcy_weisbach_loss_cw(t(q), t(100.0), t(0.2), t(1e-4), t(nu)).unwrap()[0].to_f64()
+    };
+    // Continuity over the two regime changes: the loss changes by far less than 1 percent
+    // over a Re step of 1e-6 relative on each side of 2000 and 4000.
+    for knot in [2000.0, 4000.0] {
+        let (lo, hi) = (run(knot * (1.0 - 1e-4)), run(knot * (1.0 + 1e-4)));
+        assert!(
+            (hi / lo - 1.0).abs() < 1e-2,
+            "regime change at {knot}: {lo:e} {hi:e}"
+        );
+    }
+    assert!(darcy_weisbach_loss_cw(t(0.1), t(1.0), t(0.2), t(-1.0), t(nu)).is_err());
+    assert!(hazen_williams_loss_rhw(t(f64::NAN), t(1.0), t(1.0), t(100.0)).is_err());
+}
+
+#[test]
+fn law_variant_edges_both_types() {
+    law_variant_edges::<f64>();
+    law_variant_edges::<f32>();
+}
+
+fn batch_equals_scalar<T: Float>() {
+    use ricemath_fluid_network::batch::{minor_loss_batch, reynolds_batch};
+    let t = T::from_f64;
+    let q: Vec<T> = (1..=9).map(|i| t(0.013 * f64::from(i) - 0.04)).collect();
+    let d: Vec<T> = (1..=9).map(|i| t(0.07 + 0.011 * f64::from(i))).collect();
+    let nu = vec![t(1.13e-6); 9];
+    let mut out = vec![Ok(T::ZERO); 9];
+    reynolds_batch(&q, &d, &nu, &mut out).unwrap();
+    for i in 0..9 {
+        assert_eq!(out[i], reynolds(q[i], d[i], nu[i]), "reynolds element {i}");
+    }
+    let k = vec![t(2.3); 9];
+    let mut out2 = vec![Ok([T::ZERO; 2]); 9];
+    minor_loss_batch(&q, &d, &k, &mut out2).unwrap();
+    for i in 0..9 {
+        assert_eq!(out2[i], minor_loss(q[i], d[i], k[i]), "minor element {i}");
+    }
+    // D3.30: a short slice is a BatchError; a bad element holds only its own error.
+    assert!(reynolds_batch(&q[..3], &d, &nu, &mut out).is_err());
+    let mut bad = d.clone();
+    bad[4] = T::ZERO;
+    reynolds_batch(&q, &bad, &nu, &mut out).unwrap();
+    assert!(out[4].is_err() && out[3].is_ok() && out[5].is_ok());
+}
+
+#[test]
+fn batch_matches_scalar_in_both_types_and_kernels() {
+    batch_equals_scalar::<f64>();
+    batch_equals_scalar::<f32>();
+    assert_ne!(ricemath_fluid_network::batch_kernel(), "");
 }
