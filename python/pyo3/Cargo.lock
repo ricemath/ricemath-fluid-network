@@ -117,10 +117,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-core"
+version = "0.1.3"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "ricemath-fluid-network"
 version = "0.1.2"
 dependencies = [
  "libm",
+ "ricemath-core",
 ]
 
 [[package]]
