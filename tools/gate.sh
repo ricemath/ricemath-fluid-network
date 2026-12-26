@@ -76,6 +76,10 @@ check_scratch_files() {
 }
 check_scratch_files
 
+step "vendored number core: snapshot hashes (standard-library check)"
+python3 -I tools/check_core_snapshot.py --self-test
+python3 -I tools/check_core_snapshot.py
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 node --test tests/gate_simd.mjs
