@@ -634,7 +634,7 @@ Runs a network through time like L</eps_run>, but each tank can have a table of 
 
 =head2 eps_run_curve_euler_f32
 
-Single precision form of L</eps_run_curve_euler>. B<Call:> C<eps_run_curve_euler_f32($model, $curves, $options, $buffers, $results)>. B<Inputs:> See L</eps_run_curve_euler>; floating inputs round to float32. B<Returns:> Undef. B<Errors:> As for L</eps_run_curve_euler>.
+Single precision form of L</eps_run_curve_euler>. B<Call:> C<eps_run_curve_euler_f32($model, $curves, $options, $buffers, $results)>. B<Inputs:> See L</eps_run_curve_euler>; floating inputs round to float32. B<Returns:> Undef. B<Errors:> As for L</eps_run_curve_euler>. B<Example:> C<< eps_run_curve_euler_f32($model, [ [ [0, 0], [6, 42] ] ], $options, {work => $work}, $results); >>
 
 =head2 eps_run_curve_trap
 
@@ -642,7 +642,7 @@ Runs a network through time like L</eps_run>, but each tank can have a table of 
 
 =head2 eps_run_curve_trap_f32
 
-Single precision form of L</eps_run_curve_trap>. B<Call:> C<eps_run_curve_trap_f32($model, $curves, $options, $buffers, $results)>. B<Inputs:> See L</eps_run_curve_trap>; floating inputs round to float32. B<Returns:> Undef. B<Errors:> As for L</eps_run_curve_trap>.
+Single precision form of L</eps_run_curve_trap>. B<Call:> C<eps_run_curve_trap_f32($model, $curves, $options, $buffers, $results)>. B<Inputs:> See L</eps_run_curve_trap>; floating inputs round to float32. B<Returns:> Undef. B<Errors:> As for L</eps_run_curve_trap>. B<Example:> C<< eps_run_curve_trap_f32($model, [ [ [0, 0], [6, 42] ] ], $options, {work => $work}, $results); >>
 
 =head2 curve_tank_event_time_lin
 
