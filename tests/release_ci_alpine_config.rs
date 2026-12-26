@@ -10,12 +10,14 @@ use std::process::Command;
 const CONFIG_PATH: &str = "vendor/generated/num-core";
 const JOB_START: &str = "\"$LIB_MUSL_IMAGE\" sh -eu -c '";
 
-fn workflow_text() -> String {
+// The workflow is not part of the packaged crate, so the unpacked package has no file to read.
+// The repository run reads it; the packaged run has nothing to check and returns None.
+fn workflow_text() -> Option<String> {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/.github/workflows/release-ci.yml"
     );
-    fs::read_to_string(path).expect("release-ci.yml is readable")
+    fs::read_to_string(path).ok()
 }
 
 // The script of the Alpine job: the lines between `sh -eu -c '` and the line that holds only `'`.
@@ -41,7 +43,10 @@ fn alpine_script(workflow: &str) -> String {
 
 #[test]
 fn alpine_script_has_no_single_quote() {
-    let script = alpine_script(&workflow_text());
+    let Some(workflow) = workflow_text() else {
+        return;
+    };
+    let script = alpine_script(&workflow);
     assert!(
         !script.contains('\''),
         "the Alpine job script must not hold a single quote, found in:\n{script}"
@@ -50,7 +55,10 @@ fn alpine_script_has_no_single_quote() {
 
 #[test]
 fn alpine_config_arguments_reach_cargo_with_quoted_path() {
-    let script = alpine_script(&workflow_text());
+    let Some(workflow) = workflow_text() else {
+        return;
+    };
+    let script = alpine_script(&workflow);
     let expected = format!("patch.crates-io.ricemath-core.path=\"{CONFIG_PATH}\"");
     let mut count = 0;
     for line in script.lines() {
