@@ -151,7 +151,7 @@ is
    function Field (Line : String; Index : Positive) return Long_Float;
    function Field (Line : String; Index : Positive) return Long_Float is
       First : Positive := Line'First;
-      Last  : Natural;
+      Last  : Integer;
    begin
       for Skip in 2 .. Index loop
          First := Ada.Strings.Fixed.Index (Line, "" & ASCII.HT, First) + 1;
