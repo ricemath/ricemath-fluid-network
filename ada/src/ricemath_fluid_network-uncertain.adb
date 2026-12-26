@@ -128,6 +128,53 @@ is
    function Std_Error return Errors.Error_Status
    is (Errors.Invalid_Input, Non_Negative_Reason'Access, Std_Dev_Name'Access);
 
+   --  Index plus one of the first input whose gradient is not finite when it
+   --  is needed; 0 when there is none.
+   function First_Bad
+     (Sigma, G1, G2 : Real_Array; Two_Sides, Linked : Boolean) return Natural;
+   function First_Bad
+     (Sigma, G1, G2 : Real_Array; Two_Sides, Linked : Boolean) return Natural
+   is
+   begin
+      for I in Sigma'Range loop
+         if (Sigma (I) > Zero or else Linked)
+           and then not (Is_Finite (G1 (I))
+                         and then (not Two_Sides or else Is_Finite (G2 (I))))
+         then
+            return I + 1;
+         end if;
+      end loop;
+      return 0;
+   end First_Bad;
+
+   function Any_Uncertain (Sigma : Real_Array) return Boolean
+   is (for some I in Sigma'Range => Sigma (I) > Zero);
+
+   function Side_Variance
+     (G, Sigma : Real_Array; Corr : Matrix; Linked : Boolean) return Real
+   is (if Linked then Variance (G, Sigma, Corr) else Variance (G, Sigma));
+
+   --  Adds a corner Step to the deviation U and scales the first N gradient
+   --  entries to it.
+   procedure Widen
+     (N       : Natural;
+      U, Step : Real;
+      Std     : out Real;
+      Grad    : in out Gradient_Array);
+   procedure Widen
+     (N       : Natural;
+      U, Step : Real;
+      Std     : out Real;
+      Grad    : in out Gradient_Array) is
+   begin
+      Std := U + Step;
+      if U > Zero then
+         for I in 0 .. N - 1 loop
+            Grad (I) := Grad (I) * (Std / U);
+         end loop;
+      end if;
+   end Widen;
+
    --  Combines the gradients of the sides near the nominal point into one
    --  output. G1 is the nominal side; G2 is used when Two_Sides is set. A
    --  corner (Step at most 1 % of the deviation) adds Step to the deviation;
@@ -164,30 +211,21 @@ is
       Best   : Boolean := True;
       Var    : Real;
       U, Std : Real;
-      Uncert : Boolean := False;
+      Uncert : Boolean;
+      Bad    : Natural;
       Grad   : Gradient_Array := [others => Zero];
    begin
       Ok := True;
       Result := Unavailable_Output (0);
-      for I in Sigma'Range loop
-         if Sigma (I) > Zero then
-            Uncert := True;
-         end if;
-         if (Sigma (I) > Zero or else Linked)
-           and then not (Is_Finite (G1 (I))
-                         and then (not Two_Sides or else Is_Finite (G2 (I))))
-         then
-            Result := Unavailable_Output (I + 1);
-            return;
-         end if;
-      end loop;
-      V1 :=
-        (if Linked then Variance (G1, Sigma, Corr) else Variance (G1, Sigma));
+      Uncert := Any_Uncertain (Sigma);
+      Bad := First_Bad (Sigma, G1, G2, Two_Sides, Linked);
+      if Bad > 0 then
+         Result := Unavailable_Output (Bad);
+         return;
+      end if;
+      V1 := Side_Variance (G1, Sigma, Corr, Linked);
       if Two_Sides then
-         V2 :=
-           (if Linked
-            then Variance (G2, Sigma, Corr)
-            else Variance (G2, Sigma));
+         V2 := Side_Variance (G2, Sigma, Corr, Linked);
       end if;
       if not Is_Finite (V1)
         or else not Is_Finite (V2)
@@ -209,12 +247,7 @@ is
             Result := Unavailable_Output (Seam);
             return;
          end if;
-         Std := U + Step;
-         if U > Zero then
-            for I in 0 .. N - 1 loop
-               Grad (I) := Grad (I) * (Std / U);
-            end loop;
-         end if;
+         Widen (N, U, Step, Std, Grad);
          if Warn = 0 then
             Warn := Seam;
          end if;
@@ -1515,6 +1548,78 @@ is
       end;
    end Demand_Output;
 
+   --  The regions that the demand output combines: the nominal region first,
+   --  then each other region that is near.
+   procedure Pick_Regions
+     (Nominal            : Natural;
+      Near_Min, Near_Max : Boolean;
+      Low, Mid, High     : Region;
+      Pick               : out Region_List;
+      Count              : out Positive);
+   procedure Pick_Regions
+     (Nominal            : Natural;
+      Near_Min, Near_Max : Boolean;
+      Low, Mid, High     : Region;
+      Pick               : out Region_List;
+      Count              : out Positive) is
+   begin
+      Pick := [others => Low];
+      Count := 1;
+      Pick (0) :=
+        (case Nominal is
+           when 0      => Low,
+           when 1      => Mid,
+           when others => High);
+      for Kind in 0 .. 2 loop
+         if Kind /= Nominal
+           and then (case Kind is
+                       when 0      => Near_Min,
+                       when 1      => Near_Min or else Near_Max,
+                       when others => Near_Max)
+         then
+            Pick (Count) :=
+              (case Kind is
+                 when 0      => Low,
+                 when 1      => Mid,
+                 when others => High);
+            Count := Count + 1;
+         end if;
+      end loop;
+   end Pick_Regions;
+
+   --  The corner step at the seams, for each of the two outputs.
+   function Seam_Steps
+     (X : Real_Array; Near_Min, Near_Max : Boolean; High : Region)
+      return Real_Array;
+   function Seam_Steps
+     (X : Real_Array; Near_Min, Near_Max : Boolean; High : Region)
+      return Real_Array
+   is
+      Req  : constant Real := X (0);
+      Pmin : constant Real := X (1);
+      Pre  : constant Real := X (2);
+      Step : Real_Array (0 .. 1) := [Zero, Zero];
+   begin
+      if Near_Min then
+         for K in 0 .. 1 loop
+            Step (K) :=
+              Real'Max
+                (Step (K),
+                 abs (Demand_Mid (Req, X (4), Pmin, Pre, Pmin).V (K)));
+         end loop;
+      end if;
+      if Near_Max then
+         for K in 0 .. 1 loop
+            Step (K) :=
+              Real'Max
+                (Step (K),
+                 abs (High.V (K)
+                      - Demand_Mid (Req, X (4), Pmin, Pre, Pre).V (K)));
+         end loop;
+      end if;
+      return Step;
+   end Seam_Steps;
+
    function Demand
      (X, Sd : Real_Array; Corr : Matrix; Linked : Boolean)
       return Output_Result;
@@ -1534,11 +1639,11 @@ is
       High     : Region;
       Mid      : Region;
       Pick     : Region_List;
-      Count    : Positive := 1;
+      Count    : Positive;
       Nominal  : Natural;
       Result   : Output_Pair;
       Ok       : Boolean;
-      Step     : Real_Array (0 .. 1) := [Zero, Zero];
+      Step     : Real_Array (0 .. 1);
       Seam     : Natural;
    begin
       if not (for all I in 0 .. 4 =>
@@ -1565,43 +1670,8 @@ is
       Mid :=
         Demand_Mid (Req, X (4), Pmin, Pre, Real'Min (Real'Max (P, Pmin), Pre));
       Nominal := (if P <= Pmin then 0 elsif P >= Pre then 2 else 1);
-      Pick (0) :=
-        (case Nominal is
-           when 0      => Low,
-           when 1      => Mid,
-           when others => High);
-      for Kind in 0 .. 2 loop
-         if Kind /= Nominal
-           and then (case Kind is
-                       when 0      => Near_Min,
-                       when 1      => Near_Min or else Near_Max,
-                       when others => Near_Max)
-         then
-            Pick (Count) :=
-              (case Kind is
-                 when 0      => Low,
-                 when 1      => Mid,
-                 when others => High);
-            Count := Count + 1;
-         end if;
-      end loop;
-      if Near_Min then
-         for K in 0 .. 1 loop
-            Step (K) :=
-              Real'Max
-                (Step (K),
-                 abs (Demand_Mid (Req, X (4), Pmin, Pre, Pmin).V (K)));
-         end loop;
-      end if;
-      if Near_Max then
-         for K in 0 .. 1 loop
-            Step (K) :=
-              Real'Max
-                (Step (K),
-                 abs (High.V (K)
-                      - Demand_Mid (Req, X (4), Pmin, Pre, Pre).V (K)));
-         end loop;
-      end if;
+      Pick_Regions (Nominal, Near_Min, Near_Max, Low, Mid, High, Pick, Count);
+      Step := Seam_Steps (X, Near_Min, Near_Max, High);
       Seam := (if Near_Min then 2 else 3);
       if Valid_Low (Req, Sd (0)) then
          Warn := 1;
