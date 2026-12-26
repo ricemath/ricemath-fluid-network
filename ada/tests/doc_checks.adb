@@ -9,7 +9,6 @@ package body Doc_Checks
 is
    package IO renames Ada.Text_IO;
    package U renames Ada.Strings.Unbounded;
-   use type U.Unbounded_String;
 
    Alire : constant String := "ada/alire.toml";
    Page  : constant String := "docs/ada.md";

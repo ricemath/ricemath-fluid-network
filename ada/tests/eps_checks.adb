@@ -22,6 +22,13 @@ is
       Item     : Options;
       Work     : in out Real_Array;
       Heads    : in out Real_Array;
+      Flows    : in out Real_Array) return Error_Status;
+   function Stub
+     (Net      : Network;
+      Loss_Law : Law;
+      Item     : Options;
+      Work     : in out Real_Array;
+      Heads    : in out Real_Array;
       Flows    : in out Real_Array) return Error_Status
    is
       pragma Unreferenced (Loss_Law, Item, Work);
