@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **CI:** the `gate` workflow runs on pushes to `main`, `dev-*` and `release/**` and on tags, not on every task branch; pull requests still run it, and a newer push cancels an older run except for tags and release branches.
 - **Go, Ada, WebAssembly and Excel:** `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves) are in `go/`, `ada/`, `wasm/` and `excel/`; Go had them in `go/eps_curve.go` before this change.
 - **Tests:** the `work_len` size test in `tests/sverif.rs` parses junction counts as `u128` and counts a value that `usize` cannot hold as an overflow, so the tests no longer stop on a 32-bit computer. The number of cases on a 64-bit computer is unchanged.
 - **C, Python and Perl:** new `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves), with `_f32` twins. R, Fortran and the Excel XLL have them too. C# and Java do not have them, as they do not have `eps_run`; each page gives the reason. MATLAB and COBOL cannot call them (C structures by value).
