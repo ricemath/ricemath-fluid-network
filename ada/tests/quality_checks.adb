@@ -68,7 +68,7 @@ is
       --  same mass-weighted mean).
       Near
         (Q.Tank_Fifo_Outflow (Volumes, Concs, 2.0),
-         (Volumes (1) * Concs (1) + (2.0 - Volumes (1)) * Concs (2)) / 2.0);
+         (Volumes (0) * Concs (0) + (2.0 - Volumes (0)) * Concs (1)) / 2.0);
       Near (Q.Tank_Lifo_Outflow (Volumes, Concs, 2.0), 30.0);
    end Tanks;
 
