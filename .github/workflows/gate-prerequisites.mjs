@@ -135,7 +135,7 @@ test('Given the gate steps, when inspected, then only approved skip paths remain
   assert.deepEqual([...ada.matchAll(/^ada_step (\S+)/gm)].map((match) => match[1]),
     optionalAdaTools.slice(0, -1));
   assert.deepEqual(ada.split('\n').filter((line) => line.includes('SKIPPED:')).map((line) => line.trim()),
-    ['echo "SKIPPED: $1"', 'echo "SKIPPED: AUnit"']);
+    ['echo "SKIPPED: $1"']);
   const required = source.replace(ada, '');
   const skips = required.split('\n').filter((line) => line.includes('SKIPPED:'));
   assert.equal(skips.length, 7);
@@ -146,7 +146,7 @@ test('Given the gate steps, when inspected, then only approved skip paths remain
   assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
 });
 
-test('Given no gprbuild, when the Ada gate steps run, then all five tools skip and sources stay clean', () => {
+test('Given no gprbuild, when the Ada gate steps run, then the four optional tools skip, the AUnit step fails and names the tool, and sources stay clean', () => {
   const root = mkdtempSync(join(tmpdir(), 'gate-ada-'));
   try {
     mkdirSync(join(root, 'bin'));
@@ -161,9 +161,11 @@ test('Given no gprbuild, when the Ada gate steps run, then all five tools skip a
       cwd: root, env: { PATH: join(root, 'bin') }, encoding: 'utf8', timeout: 5000,
     });
     assert.equal(result.error, undefined);
-    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.equal(result.stdout,
-      optionalAdaTools.map((tool) => `SKIPPED: ${tool}\n`).join('') + 'GATE GREEN\n');
+      optionalAdaTools.slice(0, 4).map((tool) => `SKIPPED: ${tool}\n`).join(''));
+    assert.match(result.stderr, /gprbuild is not installed/);
+    assert.doesNotMatch(result.stdout, /SKIPPED: AUnit|GATE GREEN/);
     assert.equal(readFileSync(join(root, 'ada/source.ads'), 'utf8'), '-- caller source\n');
   } finally {
     rmSync(root, { recursive: true, force: true });

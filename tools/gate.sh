@@ -428,6 +428,8 @@ tar -cf - go | tar -xf - -C "$tmp"
 rm -rf "$tmp"
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)
 export ADA_BUILD_ROOT="$PWD/target/ada"
+GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr:/usr/local/share/gpr:$HOME/.local/share/gpr"
+export GPR_PROJECT_PATH
 ada_step() {
   step "Ada: $1"
   if command -v gprbuild >/dev/null 2>&1 && command -v "$1" >/dev/null 2>&1; then
@@ -450,13 +452,16 @@ printf '%s\n' 'with "aunit";' "with \"$PWD/ada/ricemath_fluid_network.gpr\";" \
   "   for Object_Dir use \"$PWD/target/ada/tests/obj\";" \
   "   for Exec_Dir use \"$PWD/target/ada/tests/bin\";" '   for Main use ("run_tests.adb");' \
   '   package Compiler renames Ricemath_Fluid_Network.Compiler;' 'end Tests;' > "$ada_tests_gpr"
-if ! command -v gprbuild >/dev/null 2>&1 || \
-   ! gprls -P "$ada_tests_gpr" >/dev/null 2>&1; then
-  echo "SKIPPED: AUnit"
-else
-  nice -n 10 gprbuild -p -j2 -P "$ada_tests_gpr"
-  nice -n 10 target/ada/tests/bin/run_tests
-fi
+command -v gprbuild >/dev/null 2>&1 || fail "Ada AUnit tests: gprbuild is not installed"
+gprls -P "$ada_tests_gpr" >/dev/null 2>&1 || fail "Ada AUnit tests: the AUnit project aunit.gpr is not found"
+rm -rf "$PWD/target/ada/tests"
+nice -n 10 gprbuild -p -j2 -P "$ada_tests_gpr"
+ada_log="$PWD/target/ada/tests/run.out"
+ada_status=0
+target/ada/tests/bin/run_tests > "$ada_log" 2>&1 || ada_status=$?
+cat "$ada_log"
+[ "$ada_status" -eq 0 ] || fail "Ada AUnit tests failed (exit $ada_status)"
+grep -E 'Total Tests Run: [0-9]+' "$ada_log" || fail "Ada AUnit tests: no test count in the output"
 [ "$ada_before" = "$(find ada -type f -exec sha256sum {} + | sort)" ] || \
   fail "Ada steps changed files under ada/"
 
