@@ -15,14 +15,22 @@ is
    package Q is new Model.Quality;
    package E is new Model.Tank_Event;
 
+   Checked : Natural := 0;
+
    procedure Near (Item : Scalar_Result; Want : Real);
    procedure Near (Item : Scalar_Result; Want : Real) is
    begin
+      Checked := Checked + 1;
       Assert (Item.Kind = Success, "success expected");
       Assert
         (abs (Item.Value - Want)
          <= 64.0 * Real'Model_Epsilon * Real'Max (abs Want, 1.0),
-         "closed form");
+         "closed form, check"
+         & Natural'Image (Checked)
+         & " got"
+         & Real'Image (Item.Value)
+         & " want"
+         & Real'Image (Want));
    end Near;
 
    --  Time is checked only when an event is expected.
@@ -59,7 +67,12 @@ is
       Near
         (Q.Tank_Cmix_Step (10.0, 8.0, 0.0, 2.0, 2.0, 5.0), 8.0 * Exp (-1.0));
       Near (Q.Tank_Cmix_Step (10.0, 8.0, 3.0, 0.0, 2.0, 1.0), 8.0);
-      Near (Q.Tank_Fifo_Outflow (Volumes, Concs, 2.0), 20.0);
+      --  Draw 2.0 from the oldest water: all of segment 1, then the rest
+      --  from segment 2 (the first value was wrong; the Rust test gives the
+      --  same mass-weighted mean).
+      Near
+        (Q.Tank_Fifo_Outflow (Volumes, Concs, 2.0),
+         (Volumes (0) * Concs (0) + (2.0 - Volumes (0)) * Concs (1)) / 2.0);
       Near (Q.Tank_Lifo_Outflow (Volumes, Concs, 2.0), 30.0);
    end Tanks;
 

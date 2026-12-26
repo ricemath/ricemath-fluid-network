@@ -2,7 +2,7 @@
 #ifndef RICEMATH_FLUID_NETWORK_CONFIG_H
 #define RICEMATH_FLUID_NETWORK_CONFIG_H
 
-#define CRATE_VERSION "0.1.1"
+#define CRATE_VERSION "0.1.2"
 #define CRATE_NAME "ricemath_fluid_network"
 
 #define ALIRE_HOST_OS "linux"

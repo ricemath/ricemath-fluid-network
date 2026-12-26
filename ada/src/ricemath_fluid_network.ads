@@ -9,7 +9,7 @@ package Ricemath_Fluid_Network with SPARK_Mode => Off is
    subtype Status_Kind is Errors.Status_Kind;
    subtype Error_Status is Errors.Error_Status;
    function Text (Error : Error_Status) return String renames Errors.Text;
-   Version            : constant String := "0.1.1";
+   Version            : constant String := "0.1.2";
    Gravity_C64        : constant Long_Float := 9.806_65;
    Gravity            : constant Real := Real (Gravity_C64);
    Hw_K_Si_C64        : constant Long_Float := 0.849;
