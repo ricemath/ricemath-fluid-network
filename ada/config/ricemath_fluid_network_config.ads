@@ -5,7 +5,7 @@ pragma Style_Checks (Off);
 package Ricemath_Fluid_Network_Config is
    pragma Pure;
 
-   Crate_Version : constant String := "0.1.1";
+   Crate_Version : constant String := "0.1.2";
    Crate_Name : constant String := "ricemath_fluid_network";
 
    Alire_Host_OS : constant String := "linux";

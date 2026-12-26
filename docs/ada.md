@@ -1071,6 +1071,7 @@ invalid input coefficient: must be finite and not less than 0
 
 ## Release notes
 
+- 0.1.2: the Ada package has the functions of this page; `Version` is 0.1.2, as in `Cargo.toml`.
 - 0.1.1: the Ada package has the functions of this page.
 
 ## Technical notes
