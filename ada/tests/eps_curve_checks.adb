@@ -28,6 +28,13 @@ is
       Item     : Options;
       Work     : in out Real_Array;
       Heads    : in out Real_Array;
+      Flows    : in out Real_Array) return Error_Status;
+   function Series
+     (Net      : Network;
+      Loss_Law : Law;
+      Item     : Options;
+      Work     : in out Real_Array;
+      Heads    : in out Real_Array;
       Flows    : in out Real_Array) return Error_Status
    is
       pragma Unreferenced (Loss_Law, Item, Work);
@@ -88,6 +95,11 @@ is
 
    --  One step of the network of the reference rows; Trap selects the
    --  level step. The final level goes to Level.
+   function One_Step
+     (Start, Dt : Real;
+      Points    : Runner.Curve_Points;
+      Trap      : Boolean;
+      Level     : out Real) return Error_Status;
    function One_Step
      (Start, Dt : Real;
       Points    : Runner.Curve_Points;
