@@ -646,7 +646,55 @@ function Run (Model : Eps_Model; Opts : Options; Buffers : Eps_Buffers; Results 
 E : constant Fluid.Error_Status := Run (Model, Nets.Standard, Buffers, Results);
 ```
 
-Not in this language: gga_solve, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel, eps_run_curve_euler, eps_run_curve_trap
+### Eps_Run_Curve_Euler
+
+**In plain words:** Runs a network through time when the tanks do not have a constant area. Each tank has a table of level and volume. The run uses the explicit Euler level step.
+
+**Package:** `Ricemath_Fluid_Network.Eps`
+
+**Ada call:**
+
+```ada
+function Run_Curve_Euler (Model : Eps_Model; Points : Curve_Points; Counts : Count_Array; Opts : Options; Buffers : Eps_Buffers; Results : Eps_Results) return Error_Status;
+```
+
+**Units and limits:** As `Run`. `Counts` has one entry for each tank: the number of points of its curve, or 0 for a cylinder tank. `Points` holds all pairs of level (m) and volume (m^3), curve after curve. A curve has at least 2 points, finite, not negative, strictly increasing, and covers the level limits of its tank.
+
+**Result:** `Error_Status`: `Success`, or an error. The results are in the arrays of `Results`. After an error they hold partial values.
+
+**Errors:** `Invalid_Input` with the name `curves` for a wrong count or a curve that is not valid, checked first. After that the errors of `Run`.
+
+**Example:**
+
+```ada
+E : constant Fluid.Error_Status := Run_Curve_Euler (Model, Points, Counts, Nets.Standard, Buffers, Results);
+```
+
+### Eps_Run_Curve_Trap
+
+**In plain words:** Runs a network through time when the tanks do not have a constant area. Each tank has a table of level and volume. The run uses the trapezoidal level step. It solves the network twice in each step. The results hold the heads and flows of the first solve.
+
+**Package:** `Ricemath_Fluid_Network.Eps`
+
+**Ada call:**
+
+```ada
+function Run_Curve_Trap (Model : Eps_Model; Points : Curve_Points; Counts : Count_Array; Opts : Options; Buffers : Eps_Buffers; Results : Eps_Results) return Error_Status;
+```
+
+**Units and limits:** As `Run`. `Counts` has one entry for each tank: the number of points of its curve, or 0 for a cylinder tank. `Points` holds all pairs of level (m) and volume (m^3), curve after curve. A curve has at least 2 points, finite, not negative, strictly increasing, and covers the level limits of its tank. `Work` needs `nj (nj + 1) + 2 np + nj + np` values.
+
+**Result:** `Error_Status`: `Success`, or an error. The results are in the arrays of `Results`. After an error they hold partial values.
+
+**Errors:** `Invalid_Input` with the name `curves` for a wrong count or a curve that is not valid, checked first. After that the errors of `Run`.
+
+**Example:**
+
+```ada
+E : constant Fluid.Error_Status := Run_Curve_Trap (Model, Points, Counts, Nets.Standard, Buffers, Results);
+```
+
+Not in this language: gga_solve, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
 
 The functions in the line above are in the other languages. They are not in the Ada package yet.
 
