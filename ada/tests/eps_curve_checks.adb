@@ -12,6 +12,8 @@ is
    package Model is new Ricemath_Fluid_Network (Real);
    use Model;
    use Model.Errors;
+   subtype Error_Status is Model.Error_Status;
+   package Geo is new Model.Model;
    use AUnit.Assertions;
    package Loss is new Model.Headloss;
 
@@ -64,6 +66,18 @@ is
    Short  : constant Runner.Curve_Points (0 .. 1) := [[0.0, 0.0], [5.0, 9.0]];
    Counts : constant Runner.Count_Array (0 .. 0) := [0 => 4];
 
+   Junctions : aliased Junction_Array (0 .. 0);
+   Res       : aliased Fixed_Head_Array (0 .. 0);
+   Tanks     : aliased Tank_Array (0 .. 0);
+   Pipes     : aliased Pipe_Array (0 .. 1);
+   Pattern   : aliased Real_Array (0 .. 0);
+   Work      : aliased Real_Array (0 .. 31);
+   Step_Jn   : aliased Junction_Array (0 .. 0);
+   Fixed     : aliased Fixed_Head_Array (0 .. 1);
+   Heads     : aliased Real_Array (0 .. 0);
+   Flows     : aliased Real_Array (0 .. 1);
+   Levels    : aliased Real_Array (0 .. 1);
+
    --  One step of the network of the reference rows; Trap selects the
    --  level step. The final level goes to Level.
    function One_Step
@@ -72,23 +86,7 @@ is
       Trap      : Boolean;
       Level     : out Real) return Error_Status
    is
-      Junctions : aliased Junction_Array (0 .. 0) := [others => (0.0, 0.0)];
-      Res       : aliased Fixed_Head_Array (0 .. 0) :=
-        [others => (Head => 60.0)];
-      Tanks     : aliased Tank_Array (0 .. 0) :=
-        [others => (40.0, Start, 0.0, 6.0, 3.0)];
-      Pipes     : aliased Pipe_Array (0 .. 1) :=
-        [(1, 0, 400.0, 0.3, 120.0, 0.0, True),
-         (0, 2, 400.0, 0.3, 120.0, 0.0, True)];
-      Pattern   : aliased Real_Array (0 .. 0) := [others => 1.0];
-      Work      : aliased Real_Array (0 .. 31) := [others => 0.0];
-      Step_Jn   : aliased Junction_Array (0 .. 0) := [others => (0.0, 0.0)];
-      Fixed     : aliased Fixed_Head_Array (0 .. 1) :=
-        [others => (Head => 0.0)];
-      Heads     : aliased Real_Array (0 .. 0) := [others => 0.0];
-      Flows     : aliased Real_Array (0 .. 1) := [others => 0.0];
-      Levels    : aliased Real_Array (0 .. 1) := [others => 0.0];
-      Net       : constant Eps_Model :=
+      Net      : constant Eps_Model :=
         (Junctions      => Junctions'Access,
          Reservoirs     => Res'Access,
          Tanks          => Tanks'Access,
@@ -98,19 +96,34 @@ is
          Pattern_Step   => Dt,
          Hydraulic_Step => Dt,
          Steps          => 1);
-      Bufs      : constant Eps_Buffers :=
+      Bufs     : constant Eps_Buffers :=
         (Work'Access, Step_Jn'Access, Fixed'Access);
-      Out_Rows  : constant Eps_Results :=
+      Out_Rows : constant Eps_Results :=
         (Heads'Access, Flows'Access, Levels'Access);
-      Status    : constant Error_Status :=
-        (if Trap
-         then
-           Runner.Run_Curve_Trap
-             (Net, Points, Counts, Standard, Bufs, Out_Rows)
-         else
-           Runner.Run_Curve_Euler
-             (Net, Points, Counts, Standard, Bufs, Out_Rows));
+      Status   : Error_Status;
    begin
+      Junctions := [others => (0.0, 0.0)];
+      Res := [others => (Head => 60.0)];
+      Tanks := [others => (40.0, Start, 0.0, 6.0, 3.0)];
+      Pipes :=
+        [(1, 0, 400.0, 0.3, 120.0, 0.0, True),
+         (0, 2, 400.0, 0.3, 120.0, 0.0, True)];
+      Pattern := [others => 1.0];
+      Work := [others => 0.0];
+      Step_Jn := [others => (0.0, 0.0)];
+      Fixed := [others => (Head => 0.0)];
+      Heads := [others => 0.0];
+      Flows := [others => 0.0];
+      Levels := [others => 0.0];
+      if Trap then
+         Status :=
+           Runner.Run_Curve_Trap
+             (Net, Points, Counts, Geo.Standard, Bufs, Out_Rows);
+      else
+         Status :=
+           Runner.Run_Curve_Euler
+             (Net, Points, Counts, Geo.Standard, Bufs, Out_Rows);
+      end if;
       Level := Levels (1);
       return Status;
    end One_Step;
