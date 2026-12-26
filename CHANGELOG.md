@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **Ada:** the gate runs the AUnit tests and fails, not skips, when `gprbuild` or AUnit is missing; the gate adds `/usr/share/gpr` to `GPR_PROJECT_PATH`; the Ada library gives the same results (the Eps error texts moved to `Ricemath_Fluid_Network_Texts` so the test build has no accessibility error)
 - **CI:** the `gate` workflow runs on pushes to `main`, `dev-*` and `release/**` and on tags, not on every task branch; pull requests still run it, and a newer push cancels an older run except for tags and release branches.
 - **Go, Ada, WebAssembly and Excel:** `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves) are in `go/`, `ada/`, `wasm/` and `excel/`; Go had them in `go/eps_curve.go` before this change.
 - **Tests:** the `work_len` size test in `tests/sverif.rs` parses junction counts as `u128` and counts a value that `usize` cannot hold as an overflow, so the tests no longer stop on a 32-bit computer. The number of cases on a 64-bit computer is unchanged.
