@@ -453,7 +453,12 @@ printf '%s\n' 'with "aunit";' "with \"$PWD/ada/ricemath_fluid_network.gpr\";" \
   "   for Exec_Dir use \"$PWD/target/ada/tests/bin\";" '   for Main use ("run_tests.adb");' \
   '   package Compiler renames Ricemath_Fluid_Network.Compiler;' 'end Tests;' > "$ada_tests_gpr"
 command -v gprbuild >/dev/null 2>&1 || fail "Ada AUnit tests: gprbuild is not installed"
-gprls -P "$ada_tests_gpr" >/dev/null 2>&1 || fail "Ada AUnit tests: the AUnit project aunit.gpr is not found"
+aunit_found=
+IFS=: read -r -a gpr_dirs <<< "$GPR_PROJECT_PATH"
+for gpr_dir in "${gpr_dirs[@]}"; do
+  [ -f "$gpr_dir/aunit.gpr" ] && aunit_found=1
+done
+[ -n "$aunit_found" ] || fail "Ada AUnit tests: the AUnit project aunit.gpr is not found"
 rm -rf "$PWD/target/ada/tests"
 nice -n 10 gprbuild -p -j2 -P "$ada_tests_gpr"
 ada_log="$PWD/target/ada/tests/run.out"
