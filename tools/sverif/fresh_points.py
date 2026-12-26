@@ -721,65 +721,70 @@ def new_family_draws(rng: Lcg) -> dict:
     return out
 
 
+def _cw_loss(mp: ModuleType, a: tuple) -> list:
+    """Darcy-Weisbach loss with the Colebrook-White factor: laminar, blend, turbulent."""
+    m = mp.mpf
+    q, length, d, rough, nu = map(m, a)
+    v = q / (mp.pi * d * d / 4)
+    re = abs(v) * d / nu
+
+    def turbulent(r: object) -> object:
+        rel = rough / (3.7 * d)
+        root = mp.findroot(
+            lambda x: x + 2 * mp.log10(rel + m("2.51") / r * x), 1 / mp.sqrt(m("0.02"))
+        )
+        return 1 / root**2
+
+    f_lam = m(64) / 2000
+    if re <= 2000:
+        f = 64 / re
+    elif re >= 4000:
+        f = turbulent(re)
+    else:
+        f = f_lam + (turbulent(m(4000)) - f_lam) * (re - 2000) / 2000
+    return [f * length / d * v * abs(v) / (2 * m("9.80665"))]
+
+
+def _rhw_loss(mp: ModuleType, a: tuple) -> list:
+    """Hazen-Williams loss in the rounded form, with its slope."""
+    m = mp.mpf
+    q, length, d, c = map(m, a)
+    h = mp.sign(q) * m("10.67") * length * abs(q) ** m("1.852")
+    h /= c ** m("1.852") * d ** m("4.87")
+    return [h, m("1.852") * abs(h) / abs(q)]
+
+
+def _cmix(mp: ModuleType, a: tuple) -> list:
+    """Complete-mix tank concentration at constant flows."""
+    v, c, cin, qin, qout, dt = map(mp.mpf, a)
+    net = qin - qout
+    ratio = mp.exp(-qin * dt / v) if net == 0 else (v / (v + net * dt)) ** (qin / net)
+    return [cin + (c - cin) * ratio]
+
+
+def _lag(mp: ModuleType, a: tuple) -> list:
+    """Outlet concentration of a pipe after a step at the inlet."""
+    c_old, c_new, k, big, t = map(mp.mpf, a)
+    return [c_old * mp.exp(-k * t) if t < big else c_new * mp.exp(-k * big)]
+
+
 def new_oracle(name: str, a: tuple, mp: ModuleType) -> list:
     """Return the expected values of a new family from mpmath (50 digits), not from the crate."""
-    m = mp.mpf
-    if name == "bulk_decay":
-        c0, k, t = map(m, a)
-        return [c0 * mp.exp(-k * t)]
-    if name == "wall_rate_first_order":
-        kw, kf, r = map(m, a)
-        return [2 * kw * kf / (r * (kw + kf))]
-    if name == "pipe_travel_time":
-        length, d, q = map(m, a)
-        return [mp.pi * d * d * length / (4 * q)]
-    if name == "pipe_step_outlet_lag":
-        c_old, c_new, k, big, t = map(m, a)
-        return [c_old * mp.exp(-k * t) if t < big else c_new * mp.exp(-k * big)]
-    if name == "tank_cmix_step":
-        v, c, cin, qin, qout, dt = map(m, a)
-        net = qin - qout
-        ratio = (
-            mp.exp(-qin * dt / v) if net == 0 else (v / (v + net * dt)) ** (qin / net)
-        )
-        return [cin + (c - cin) * ratio]
-    if name == "tank_event_time_lin":
-        _lo, _hi, dia, lvl, tgt, q = map(m, a)
-        area = mp.pi * dia * dia / 4
-        return [area * (tgt - lvl) / q]
-    if name == "hazen_williams_loss_rhw":
-        q, length, d, c = map(m, a)
-        h = (
-            mp.sign(q)
-            * m("10.67")
-            * length
-            * abs(q) ** m("1.852")
-            / (c ** m("1.852") * d ** m("4.87"))
-        )
-        return [h, m("1.852") * abs(h) / abs(q)]
-    if name == "darcy_weisbach_loss_cw":
-        q, length, d, rough, nu = map(m, a)
-        v = q / (mp.pi * d * d / 4)
-        re = abs(v) * d / nu
-
-        def turbulent(r: object) -> object:
-            rel = rough / (3.7 * d)
-            root = mp.findroot(
-                lambda x: x + 2 * mp.log10(rel + m("2.51") / r * x),
-                1 / mp.sqrt(m("0.02")),
-            )
-            return 1 / root**2
-
-        f_lam = m(64) / 2000
-        if re <= 2000:
-            f = 64 / re
-        elif re >= 4000:
-            f = turbulent(re)
-        else:
-            f = f_lam + (turbulent(m(4000)) - f_lam) * (re - 2000) / 2000
-        return [f * length / d * v * abs(v) / (2 * m("9.80665"))]
-    msg = f"unknown family {name}"
-    raise ValueError(msg)
+    x = [mp.mpf(v) for v in a]
+    simple = {
+        "bulk_decay": lambda: [x[0] * mp.exp(-x[1] * x[2])],
+        "wall_rate_first_order": lambda: [2 * x[0] * x[1] / (x[2] * (x[0] + x[1]))],
+        "pipe_travel_time": lambda: [mp.pi * x[1] * x[1] * x[0] / (4 * x[2])],
+        "tank_event_time_lin": lambda: [mp.pi * x[2] * x[2] / 4 * (x[4] - x[3]) / x[5]],
+        "pipe_step_outlet_lag": lambda: _lag(mp, a),
+        "tank_cmix_step": lambda: _cmix(mp, a),
+        "hazen_williams_loss_rhw": lambda: _rhw_loss(mp, a),
+        "darcy_weisbach_loss_cw": lambda: _cw_loss(mp, a),
+    }
+    if name not in simple:
+        msg = f"unknown family {name}"
+        raise ValueError(msg)
+    return simple[name]()
 
 
 def new_rows(rng: Lcg, taken: set, mp: ModuleType) -> list:

@@ -2095,7 +2095,7 @@ fn new_points() -> Vec<NewPoint> {
         .collect()
 }
 
-fn invalid<R>(r: Result<R, Error>) -> bool {
+fn invalid<R>(r: &Result<R, Error>) -> bool {
     matches!(r, Err(Error::InvalidInput { .. }))
 }
 
@@ -2233,24 +2233,24 @@ fn quality_edges<T: Float>() {
         q::bulk_decay(t(2.0), T::ZERO, t(5.0)).map(T::to_f64),
         Ok(2.0)
     );
-    assert!(invalid(q::bulk_decay(t(-1.0), one, one)));
-    assert!(invalid(q::bulk_decay(one, t(f64::NAN), one)));
-    assert!(invalid(q::bulk_decay(one, one, t(f64::INFINITY))));
-    assert!(invalid(q::wall_rate_first_order(one, one, T::ZERO)));
+    assert!(invalid(&q::bulk_decay(t(-1.0), one, one)));
+    assert!(invalid(&q::bulk_decay(one, t(f64::NAN), one)));
+    assert!(invalid(&q::bulk_decay(one, one, t(f64::INFINITY))));
+    assert!(invalid(&q::wall_rate_first_order(one, one, T::ZERO)));
     // D2.26: kw = kf gives kf / r.
     close(
         q::wall_rate_first_order(t(3e-5), t(3e-5), t(0.25)).unwrap(),
         t(1.2e-4),
     );
     // D3.25: slices.
-    assert!(invalid(q::node_mix(&Vec::<T>::new(), &Vec::<T>::new())));
-    assert!(invalid(q::node_mix(&[one], &[one, one])));
-    assert!(invalid(q::node_mix(&[T::ZERO], &[one])));
-    assert!(invalid(q::tank_fifo_outflow(&[one], &[one], t(2.0))));
-    assert!(invalid(q::tank_lifo_outflow(&[one], &[one], T::ZERO)));
+    assert!(invalid(&q::node_mix(&Vec::<T>::new(), &Vec::<T>::new())));
+    assert!(invalid(&q::node_mix(&[one], &[one, one])));
+    assert!(invalid(&q::node_mix(&[T::ZERO], &[one])));
+    assert!(invalid(&q::tank_fifo_outflow(&[one], &[one], t(2.0))));
+    assert!(invalid(&q::tank_lifo_outflow(&[one], &[one], T::ZERO)));
     // D3.26: travel time and the front.
-    assert!(invalid(q::pipe_travel_time(one, one, T::ZERO)));
-    assert!(invalid(q::pipe_step_outlet_lag(
+    assert!(invalid(&q::pipe_travel_time(one, one, T::ZERO)));
+    assert!(invalid(&q::pipe_step_outlet_lag(
         one,
         one,
         T::ZERO,
@@ -2319,13 +2319,13 @@ fn event_edges<T: Float>() {
         tank_event_time_lin(&tank, t(1.0), t(1.0), t(0.1)),
         Ok(Some(T::ZERO))
     );
-    assert!(invalid(tank_event_time_lin(&tank, t(1.0), t(5.0), t(0.1))));
+    assert!(invalid(&tank_event_time_lin(&tank, t(1.0), t(5.0), t(0.1))));
     // D4.22: the event step is the smaller of the step and the event time.
     assert_eq!(event_step(t(10.0), None), Ok(t(10.0)));
     assert_eq!(event_step(t(10.0), Some(t(4.0))), Ok(t(4.0)));
     assert_eq!(event_step(t(10.0), Some(t(40.0))), Ok(t(10.0)));
-    assert!(invalid(event_step(T::ZERO, None)));
-    assert!(invalid(event_step(t(f64::NAN), None)));
+    assert!(invalid(&event_step(T::ZERO, None)));
+    assert!(invalid(&event_step(t(f64::NAN), None)));
 }
 
 #[test]
