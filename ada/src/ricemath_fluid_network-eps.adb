@@ -32,6 +32,9 @@ is
      "needs values, finite and not below 0";
    Steps_Reason     : aliased constant String := "must be at least 1";
    Length_Reason    : aliased constant String := "wrong length";
+   Curves_Name      : aliased constant String := "curves";
+   Curves_Reason    : aliased constant String :=
+     "needs one per tank, empty or valid over its level limits";
 
    function Bad
      (Name, Reason : not null Errors.Text_Access) return Error_Status
@@ -64,10 +67,26 @@ is
       Levels  : Real_Array;
       Counter : Real) return Error_Status;
    function Advance
-     (Model  : Eps_Model;
-      Flows  : Real_Array;
-      Levels : in out Real_Array;
-      From   : Natural) return Error_Status;
+     (Model     : Eps_Model;
+      Flows     : Real_Array;
+      End_Flows : Real_Array;
+      Mean      : Boolean;
+      Points    : Curve_Points;
+      Counts    : Count_Array;
+      Levels    : in out Real_Array;
+      From      : Natural) return Error_Status;
+   function Check_Curves
+     (Model : Eps_Model; Points : Curve_Points; Counts : Count_Array)
+      return Error_Status;
+   function Run_Core
+     (Model   : Eps_Model;
+      Points  : Curve_Points;
+      Counts  : Count_Array;
+      Curved  : Boolean;
+      Trap    : Boolean;
+      Opts    : Options;
+      Buffers : Eps_Buffers;
+      Results : Eps_Results) return Error_Status;
 
    --  The rules of the network check for step 0, applied before the
    --  buffer that joins reservoirs and tanks is filled.
@@ -243,31 +262,64 @@ is
    end Prepare;
 
    --  Moves each tank level one step. Levels holds the row of this step
-   --  and then the row of the next step, starting at From.
+   --  and then the row of the next step, starting at From. A tank with
+   --  points moves along its volume curve, within its level limits. Mean
+   --  uses the mean of the inflows of Flows and End_Flows.
    function Advance
-     (Model  : Eps_Model;
-      Flows  : Real_Array;
-      Levels : in out Real_Array;
-      From   : Natural) return Error_Status
+     (Model     : Eps_Model;
+      Flows     : Real_Array;
+      End_Flows : Real_Array;
+      Mean      : Boolean;
+      Points    : Curve_Points;
+      Counts    : Count_Array;
+      Levels    : in out Real_Array;
+      From      : Natural) return Error_Status
    is
       Nt    : constant Natural := Model.Tanks'Length;
       First : constant Natural :=
         Model.Junctions'Length + Model.Reservoirs'Length;
+      Start : Natural := Points'First;
    begin
       for I in 0 .. Nt - 1 loop
          declare
-            Inflow : constant Real := Inflow_Of (Model, Flows, First + I);
+            Item   : constant Tank := Model.Tanks (Model.Tanks'First + I);
+            Count  : constant Natural :=
+              (if Counts'Length > I then Counts (Counts'First + I) else 0);
+            Inflow : Real := Inflow_Of (Model, Flows, First + I);
             Next   : Scalar_Result;
          begin
+            if Mean and then Is_Finite (Inflow) then
+               declare
+                  Last : constant Real :=
+                    Inflow_Of (Model, End_Flows, First + I);
+               begin
+                  Inflow :=
+                    (if Is_Finite (Last)
+                     then 0.5 * Inflow + 0.5 * Last
+                     else Last);
+               end;
+            end if;
             if not Is_Finite (Inflow) then
                return Overflow;
             end if;
-            Next :=
-              Tnk.Tank_Step
-                (Model.Tanks (Model.Tanks'First + I),
-                 Levels (From + I),
-                 Inflow,
-                 Model.Hydraulic_Step);
+            if Count = 0 then
+               Next :=
+                 Tnk.Tank_Step
+                   (Item, Levels (From + I), Inflow, Model.Hydraulic_Step);
+            else
+               Next :=
+                 Tnk.Curve_Tank_Step
+                   (Tnk.Curve (Points (Start .. Start + Count - 1)),
+                    Levels (From + I),
+                    Inflow,
+                    Model.Hydraulic_Step);
+               if Next.Kind = Errors.Success then
+                  Next.Value :=
+                    Real'Max
+                      (Item.Min_Level, Real'Min (Item.Max_Level, Next.Value));
+               end if;
+               Start := Start + Count;
+            end if;
             if Next.Kind /= Errors.Success then
                return Lift (Next);
             end if;
@@ -277,18 +329,72 @@ is
       return Ok;
    end Advance;
 
-   function Run
+   --  One curve for each tank, empty or valid at both level limits.
+   function Check_Curves
+     (Model : Eps_Model; Points : Curve_Points; Counts : Count_Array)
+      return Error_Status
+   is
+      Start : Natural := Points'First;
+      Total : Long_Long_Integer := 0;
+   begin
+      if Counts'Length /= Model.Tanks'Length then
+         return Bad (Curves_Name'Access, Curves_Reason'Access);
+      end if;
+      for Count of Counts loop
+         Total := Total + Long_Long_Integer (Count);
+      end loop;
+      if Total /= Long_Long_Integer (Points'Length) then
+         return Bad (Curves_Name'Access, Curves_Reason'Access);
+      end if;
+      for I in 0 .. Counts'Length - 1 loop
+         declare
+            Count : constant Natural := Counts (Counts'First + I);
+            Item  : constant Tank := Model.Tanks (Model.Tanks'First + I);
+         begin
+            if Count > 0 then
+               declare
+                  Table : constant Tnk.Curve :=
+                    Tnk.Curve (Points (Start .. Start + Count - 1));
+               begin
+                  if Tnk.Curve_Tank_Volume (Table, Item.Min_Level).Kind
+                    /= Errors.Success
+                    or else Tnk.Curve_Tank_Volume (Table, Item.Max_Level).Kind
+                            /= Errors.Success
+                  then
+                     return Bad (Curves_Name'Access, Curves_Reason'Access);
+                  end if;
+               end;
+               Start := Start + Count;
+            end if;
+         end;
+      end loop;
+      return Ok;
+   end Check_Curves;
+
+   function Run_Core
      (Model   : Eps_Model;
+      Points  : Curve_Points;
+      Counts  : Count_Array;
+      Curved  : Boolean;
+      Trap    : Boolean;
       Opts    : Options;
       Buffers : Eps_Buffers;
       Results : Eps_Results) return Error_Status
    is
-      Status  : Error_Status := Check_Model (Model, Opts);
+      Status  : Error_Status := Ok;
       Nj      : constant Natural := Model.Junctions'Length;
       Nt      : constant Natural := Model.Tanks'Length;
       Np      : constant Natural := Model.Pipes'Length;
+      Split   : constant Natural := Nj * (Nj + 1) + 2 * Np;
       Counter : Real := Zero;
    begin
+      if Curved then
+         Status := Check_Curves (Model, Points, Counts);
+      end if;
+      if Status.Kind /= Errors.Success then
+         return Status;
+      end if;
+      Status := Check_Model (Model, Opts);
       if Status.Kind /= Errors.Success then
          return Status;
       end if;
@@ -296,16 +402,22 @@ is
       if Status.Kind /= Errors.Success then
          return Status;
       end if;
+      if Trap and then Buffers.Work'Length < Split + Nj + Np then
+         return Bad (Work_Name'Access, Length_Reason'Access);
+      end if;
       for I in 0 .. Nt - 1 loop
          Results.Levels (Results.Levels'First + I) :=
            Model.Tanks (Model.Tanks'First + I).Init_Level;
       end loop;
       for S in 0 .. Model.Steps - 1 loop
          declare
-            Row : constant Natural := Results.Levels'First + S * Nt;
-            Hs  : constant Natural := Results.Heads'First + S * Nj;
-            Fs  : constant Natural := Results.Flows'First + S * Np;
-            Net : constant Network :=
+            Row  : constant Natural := Results.Levels'First + S * Nt;
+            Hs   : constant Natural := Results.Heads'First + S * Nj;
+            Fs   : constant Natural := Results.Flows'First + S * Np;
+            Wf   : constant Natural := Buffers.Work'First;
+            Main : constant Natural :=
+              (if Trap then Split else Buffers.Work'Length);
+            Net  : constant Network :=
               (Junctions => Buffers.Junctions,
                Fixed     => Buffers.Fixed,
                Pipes     => Model.Pipes);
@@ -322,15 +434,56 @@ is
                    (Net,
                     Model.Loss_Law,
                     Opts,
-                    Buffers.Work.all,
+                    Buffers.Work (Wf .. Wf + Main - 1),
                     Results.Heads (Hs .. Hs + Nj - 1),
                     Results.Flows (Fs .. Fs + Np - 1));
+            end if;
+            if Status.Kind = Errors.Success and then Trap then
+               --  The next row holds the predicted levels until the last
+               --  Advance of the step overwrites it.
+               Status :=
+                 Advance
+                   (Model,
+                    Results.Flows (Fs .. Fs + Np - 1),
+                    Results.Flows (Fs .. Fs + Np - 1),
+                    False,
+                    Points,
+                    Counts,
+                    Results.Levels.all,
+                    Row);
+               if Status.Kind = Errors.Success then
+                  Status :=
+                    Prepare
+                      (Model,
+                       Buffers,
+                       Results.Levels (Row + Nt .. Row + 2 * Nt - 1),
+                       Counter);
+               end if;
+               if Status.Kind = Errors.Success then
+                  Status :=
+                    Solve
+                      (Net,
+                       Model.Loss_Law,
+                       Opts,
+                       Buffers.Work (Wf .. Wf + Main - 1),
+                       Buffers.Work (Wf + Split .. Wf + Split + Nj - 1),
+                       Buffers.Work
+                         (Wf + Split + Nj .. Wf + Split + Nj + Np - 1));
+               end if;
             end if;
             if Status.Kind = Errors.Success then
                Status :=
                  Advance
                    (Model,
                     Results.Flows (Fs .. Fs + Np - 1),
+                    (if Trap
+                     then
+                       Buffers.Work
+                         (Wf + Split + Nj .. Wf + Split + Nj + Np - 1)
+                     else Results.Flows (Fs .. Fs + Np - 1)),
+                    Trap,
+                    Points,
+                    Counts,
                     Results.Levels.all,
                     Row);
             end if;
@@ -341,5 +494,38 @@ is
          Counter := Counter + One;
       end loop;
       return Ok;
-   end Run;
+   end Run_Core;
+
+   function Run
+     (Model   : Eps_Model;
+      Opts    : Options;
+      Buffers : Eps_Buffers;
+      Results : Eps_Results) return Error_Status
+   is (Run_Core
+         (Model,
+          Curve_Points'(1 .. 0 => [0.0, 0.0]),
+          Count_Array'(1 .. 0 => 0),
+          False,
+          False,
+          Opts,
+          Buffers,
+          Results));
+
+   function Run_Curve_Euler
+     (Model   : Eps_Model;
+      Points  : Curve_Points;
+      Counts  : Count_Array;
+      Opts    : Options;
+      Buffers : Eps_Buffers;
+      Results : Eps_Results) return Error_Status
+   is (Run_Core (Model, Points, Counts, True, False, Opts, Buffers, Results));
+
+   function Run_Curve_Trap
+     (Model   : Eps_Model;
+      Points  : Curve_Points;
+      Counts  : Count_Array;
+      Opts    : Options;
+      Buffers : Eps_Buffers;
+      Results : Eps_Results) return Error_Status
+   is (Run_Core (Model, Points, Counts, True, True, Opts, Buffers, Results));
 end Ricemath_Fluid_Network.Eps;

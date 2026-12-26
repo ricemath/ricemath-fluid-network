@@ -33,4 +33,34 @@ package Ricemath_Fluid_Network.Eps with SPARK_Mode => Off is
       Opts    : Options;
       Buffers : Eps_Buffers;
       Results : Eps_Results) return Error_Status;
+   --  Tank volume curves (the Rust eps_curve module). Counts holds the
+   --  number of points of the curve of each tank, in tank order; 0 means
+   --  the cylindrical tank. Points holds all (level m, volume m^3) pairs,
+   --  curve after curve. A curve has at least 2 points, finite, not
+   --  negative, strictly increasing, and covers [min_level, max_level].
+   type Curve_Points is array (Natural range <>) of Pair;
+   type Count_Array is array (Natural range <>) of Natural;
+   --  Run with variable-area tanks and the explicit Euler level step.
+   --  Invalid_Input curves (checked first: one count for each tank, the
+   --  counts add up to the points, each curve valid at both level limits),
+   --  then the errors of Run.
+   function Run_Curve_Euler
+     (Model   : Eps_Model;
+      Points  : Curve_Points;
+      Counts  : Count_Array;
+      Opts    : Options;
+      Buffers : Eps_Buffers;
+      Results : Eps_Results) return Error_Status;
+   --  Run_Curve_Euler with the trapezoidal level step: it solves at the
+   --  start levels, predicts the end levels by Euler, solves again, and
+   --  moves each tank by the mean of the two inflows. The results hold the
+   --  heads and flows of the first solve. Work needs
+   --  nj (nj + 1) + 2 np + nj + np values, else Invalid_Input work.
+   function Run_Curve_Trap
+     (Model   : Eps_Model;
+      Points  : Curve_Points;
+      Counts  : Count_Array;
+      Opts    : Options;
+      Buffers : Eps_Buffers;
+      Results : Eps_Results) return Error_Status;
 end Ricemath_Fluid_Network.Eps;
