@@ -21,7 +21,7 @@ const LIMIT: usize = 16_777_216;
 #[rustfmt::skip]
 macro_rules! catalogue { ($($name:ident => [$($params:expr),*];)*) => {
     /// Function numbers follow the existing C export declarations.
-    pub const FUNCTION_NAMES: [&CStr; 60] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
+    pub const FUNCTION_NAMES: [&CStr; 62] = [$(match CStr::from_bytes_with_nul(concat!(stringify!($name), "\0").as_bytes()) { Ok(s) => s, Err(_) => c"" },)*];
     const PARAMS: &[&[&[&str]]] = &[$(&[$($params),*],)*];
 }; }
 catalogue! {
@@ -85,6 +85,8 @@ catalogue! {
     hazen_williams_loss_rhw => [&["q"],&["length"],&["diameter"],&["c"],&["out"]];
     darcy_weisbach_loss_cw => [&["q"],&["length"],&["diameter"],&["roughness"],&["viscosity"],&["out"]];
     sparse_pcg_solve => [&["row_ptr"],&["row_ptr_len"],&["col"],&["val"],&["nnz"],&["b"],&["n"],&["x"],&["work"],&["work_len"],&["tol"],&["max_iter"],&["out"]];
+    eps_run_curve_euler => [&["model","junctions","reservoirs","tanks","pipes","pattern","pattern_step","hydraulic_step","steps"],&["curves","counts","pairs"],&["options"],&["buffers","work"],&["results","heads","flows","levels"]];
+    eps_run_curve_trap => [&["model","junctions","reservoirs","tanks","pipes","pattern","pattern_step","hydraulic_step","steps"],&["curves","counts","pairs"],&["options"],&["buffers","work"],&["results","heads","flows","levels"]];
 }
 #[rustfmt::skip]
 mod codec {
@@ -381,6 +383,7 @@ pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
             fluid::eps_run(&model,&options,fluid::EpsBuffers { work:&mut work,junctions:&mut js,fixed:&mut fixed },fluid::EpsResults { heads:&mut heads,flows:&mut flows,levels:&mut levels })?;
             append(&mut result,heads); append(&mut result,flows); append(&mut result,levels);
         }
+        b"eps_run_curve_euler" | b"eps_run_curve_trap" => { let junctions = a.records(junction)?; let reservoirs = a.records(fixed)?; let tanks = a.records(tank)?; let pipes = a.records(pipe)?; let selected_law = law(&mut a)?; let pattern = a.list()?; let pattern_step = a.number()?; let hydraulic_step = a.number()?; let steps = a.size()?; let counts = a.sizes()?; let mut tables: Vec<Vec<[T; 2]>> = Vec::new(); for n in counts { tables.push((0..n).map(|_| a.array::<T, 2>()).collect::<Result<Vec<_>, _>>()?); } let curves: Vec<&[[T; 2]]> = tables.iter().map(Vec::as_slice).collect(); let options = options(&mut a)?; let mut work = a.list()?; let mut js = a.records(junction)?; let mut fixed = a.records(fixed)?; let mut heads = a.list()?; let mut flows = a.list()?; let mut levels = a.rest(); let model = fluid::EpsModel { junctions:&junctions,reservoirs:&reservoirs,tanks:&tanks,pipes:&pipes,law:selected_law,pattern:&pattern,pattern_step,hydraulic_step,steps }; let buffers = fluid::EpsBuffers { work:&mut work,junctions:&mut js,fixed:&mut fixed }; let results = fluid::EpsResults { heads:&mut heads,flows:&mut flows,levels:&mut levels }; if name.to_bytes() == b"eps_run_curve_euler" { fluid::eps_curve::eps_run_curve_euler(&model,&curves,&options,buffers,results)?; } else { fluid::eps_curve::eps_run_curve_trap(&model,&curves,&options,buffers,results)?; } append(&mut result,heads); append(&mut result,flows); append(&mut result,levels); }
         b"bulk_decay" => scalar!(fluid::quality::bulk_decay; c0, k, time),
         b"wall_rate_first_order" => scalar!(fluid::quality::wall_rate_first_order; kw, kf, radius),
         b"hazen_williams_loss_rhw" | b"darcy_weisbach_loss_cw" | b"sparse_pcg_solve" => solver_call::<T>(name.to_bytes(), &mut a, &mut result)?,
@@ -438,7 +441,7 @@ exports! {
     rm_fluidnetwork_wasm_result_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.result.as_ptr()))) }
     rm_fluidnetwork_wasm_result_len() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.result.len()).unwrap_or(0))) }
     rm_fluidnetwork_wasm_error_ptr() -> u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(core::ptr::from_ref(&s.detail)))) }
-    rm_fluidnetwork_wasm_function_count() -> u32 { 60 }
+    rm_fluidnetwork_wasm_function_count() -> u32 { 62 }
     rm_fluidnetwork_wasm_function_name(function:u32) -> u32 { FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).map_or(0,|n| address(n.as_ptr())) }
     rm_fluidnetwork_wasm_status_name(status:i32) -> u32 { if status == 100 { address(c"bad_call".as_ptr()) } else { address(capi::rm_fluidnetwork_error_kind_name(status)) } }
     rm_fluidnetwork_wasm_version() -> u32 { address(capi::rm_fluidnetwork_version()) }
@@ -580,6 +583,25 @@ mod tests {
         let net=vec![1.0,0.0,0.01,1.0,50.0,1.0,1.0,0.0,100.0,0.2,100.0,0.0,1.0];
         let cases=[("emitter_flow",vec![-1.0,0.5,20.0],257,"coefficient"),("reynolds",vec![0.1,0.0,0.000_001],513,"diameter"),("hazen_williams_loss",vec![0.1,-1.0,0.2,100.0],513,"length"),("ldlt_solve",vec![1.0,0.0,1.0],2,"junction"),("check_slices",[net.clone(),vec![0.0,1.0,0.0,0.0]].concat(),513,"work"),("gga_solve",[net,vec![0.0,0.0001,100.0,0.0,1.0,0.0,0.0]].concat(),1281,"work"),("inp_counts",vec![120.0],5,"line"),("manning_loss",vec![0.1,-1.0,0.2,0.01],513,"length"),("minor_loss",vec![0.1,0.0,2.0],513,"diameter"),("pipe_loss",vec![0.0,0.0,1.0,0.0,-1.0,0.2,100.0,0.0,1.0,0.1],513,"pipe"),("pump_curve_one_point",vec![-1.0,50.0],257,"flow"),("tank_area",vec![0.0,1.0,0.0,5.0,-1.0],257,"diameter"),("eps_run",vec![0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0001,100.0,0.0,0.0,0.0,0.0,0.0],1,"fixed")];
         for (name,args,code,field) in cases { let number=u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes()==name.as_bytes()).unwrap()).unwrap(); for single in [false,true] { STATE.with(|s| s.borrow_mut().args=args.clone()); let got=if single { rm_fluidnetwork_wasm_call_f32(number) } else { rm_fluidnetwork_wasm_call(number) }; assert_eq!(got,code,"{name}"); STATE.with(|s| { let s=s.borrow(); assert_eq!(s.detail.code,code); assert_eq!(s.detail.field.iter().take_while(|c| **c!=0).map(|c| c.to_ne_bytes()[0]).collect::<Vec<_>>(),field.as_bytes(),"{name}"); assert_eq!(s.result.len(), 0); if name=="inp_counts" { assert_eq!(s.detail.index,1); assert_eq!(s.detail.set,capi::RM_FLUIDNETWORK_DETAIL_INDEX); } }); } }
+    }
+    #[test] fn given_tank_curves_when_run_then_equals_rust_call_and_bad_curves_refused() {
+        // Given a tank with a linear volume curve, when called by number, then the result equals the Rust call; a curve count that does not match the tanks is refused.
+        for single in [false,true] { for trap in [false,true] { let name=if trap { "eps_run_curve_trap" } else { "eps_run_curve_euler" };
+            let number=u32::try_from(FUNCTION_NAMES.iter().position(|n| n.to_bytes()==name.as_bytes()).unwrap()).unwrap();
+            let j=[fluid::Junction { elevation:0.0,demand:0.01 }]; let tanks=[fluid::Tank { elevation:20.0,init_level:3.0,min_level:0.0,max_level:4.0,diameter:2.0 }];
+            let pipes=[fluid::Pipe { start:1,end:0,length:100.0,diameter:0.3,roughness:120.0,minor_loss:0.0,open:true }];
+            let model=fluid::EpsModel { junctions:&j,reservoirs:&[],tanks:&tanks,pipes:&pipes,law:fluid::Law::HazenWilliams,pattern:&[1.0],pattern_step:100.0,hydraulic_step:100.0,steps:1 };
+            let curve=[[0.0,0.0],[4.0,8.0]]; let options=fluid::Options { tolerance:0.0001,max_iterations:100 };
+            let (mut work,mut js,mut fx)=(vec![0.0;8],j,[fluid::FixedHead { head:0.0 }]); let (mut h,mut q,mut l)=([0.0],[0.0],[0.0;2]);
+            let (b,r)=(fluid::EpsBuffers { work:&mut work,junctions:&mut js,fixed:&mut fx },fluid::EpsResults { heads:&mut h,flows:&mut q,levels:&mut l });
+            if trap { fluid::eps_curve::eps_run_curve_trap(&model,&[&curve],&options,b,r).unwrap(); } else { fluid::eps_curve::eps_run_curve_euler(&model,&[&curve],&options,b,r).unwrap(); }
+            let args=|counts:Vec<f64>| { let mut a=vec![1.0,0.0,0.01, 0.0, 1.0,20.0,3.0,0.0,4.0,2.0, 1.0,1.0,0.0,100.0,0.3,120.0,0.0,1.0, 0.0,0.0, 1.0,1.0, 100.0,100.0,1.0]; a.push(f64::from(u32::try_from(counts.len()).unwrap())); a.extend(counts.iter().copied()); if counts==[2.0] { a.extend([0.0,0.0,4.0,8.0]); } a.extend([0.0001,100.0, 8.0]); a.extend([0.0;8]); a.extend([1.0,0.0,1.0, 1.0,0.0, 1.0,0.0, 1.0,0.0, 0.0,0.0]); a };
+            STATE.with(|s| s.borrow_mut().args=args(vec![2.0]));
+            let code=if single { rm_fluidnetwork_wasm_call_f32(number) } else { rm_fluidnetwork_wasm_call(number) };
+            if !single { assert_eq!(code,0,"{name}"); STATE.with(|s| { let s=s.borrow(); let want:Vec<f64>=h.iter().chain(&q).chain(&l).copied().collect(); assert_eq!(s.result.len(),want.len()); for (g,w) in s.result.iter().zip(want) { assert!((g-w).abs()<=1e-9*(1.0+w.abs()),"{name}: {g} != {w}"); } }); }
+            STATE.with(|s| s.borrow_mut().args=args(vec![]));
+            let bad=if single { rm_fluidnetwork_wasm_call_f32(number) } else { rm_fluidnetwork_wasm_call(number) }; assert_ne!(bad,0,"{name}"); STATE.with(|s| assert_eq!(s.borrow().result.len(),0));
+        } }
     }
     #[test] fn given_catalogue_when_checked_then_matches_c_exports() {
         let source=include_str!("../../capi/src/lib.rs"); let names:Vec<_>=source.lines().filter(|s| s.starts_with("export!(") && !s.contains("rm_fluidnetwork_eps_run_curve_")).map(|s| s.split("rm_fluidnetwork_").nth(1).unwrap().split(',').next().unwrap()).collect(); assert_eq!(names.len(),60); for (a,b) in names.iter().zip(FUNCTION_NAMES) { assert_eq!(a.as_bytes(),b.to_bytes()); }

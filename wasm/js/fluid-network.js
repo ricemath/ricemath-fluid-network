@@ -118,6 +118,8 @@ const TABLE = [
   ['hazenWilliamsLossRhw', 'hazen_williams_loss_rhw', 'q length diameter c', 'loss slope'],
   ['darcyWeisbachLossCw', 'darcy_weisbach_loss_cw', 'q length diameter roughness viscosity', 'loss slope'],
   ['sparsePcgSolve', 'sparse_pcg_solve', 'rowPtr col val b x tol maxIter', null],
+  ['epsRunCurveEuler', 'eps_run_curve_euler', 'model curves options buffers results', null],
+  ['epsRunCurveTrap', 'eps_run_curve_trap', 'model curves options buffers results', null],
 ];
 
 // Names of the results that are one number: a single name, not a list of fields.

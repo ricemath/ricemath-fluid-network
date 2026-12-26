@@ -129,6 +129,8 @@ The package exports `load`, `STATUS` and `FluidNetworkError`.
 | `curveTankFillTime(curve, level, inflow)` | Fill time of a tank with a volume curve. |
 | `curveTankStep(curve, level, inflow, dt)` | Level of a tank with a volume curve after one time step. |
 | `epsRun(model, options, buffers, results)` | `{ values }`: heads, flows and levels of an extended-period run. |
+| `epsRunCurveEuler(model, curves, options, buffers, results)` | `{ values }`: heads, flows and levels of an extended-period run with tank volume curves and Euler level steps. |
+| `epsRunCurveTrap(model, curves, options, buffers, results)` | `{ values }`: the same run with trapezoidal level steps. |
 | `controlsApplyTime(elevations, fixed, simple, rules, previous, hasPrevious, time, links)` | `{ values }`: the changed flag, then the open, setting pairs of every link, after the time controls. |
 | `controlsApplyPressure(elevations, fixed, simple, rules, heads, links)` | `{ values }`: the changed flag, then the open, setting pairs of every link, after the pressure controls. |
 | `controlsApplyRules(elevations, fixed, simple, rules, heads, time, links)` | `{ values }`: the changed flag, then the new open, setting pairs of every link, after the rules. |
@@ -190,6 +192,8 @@ The index below links each function to its section. The examples use test number
 | [`patternFactor`](#patternfactor) | Tells you the demand multiplier for a time, from a pattern that repeats. |
 | [`ggaSolve`](#ggasolve) | Finds the head at each junction and the flow in each pipe of a network, for one moment in time. |
 | [`epsRun`](#epsrun) | Runs a network through time and gives the heads, flows and tank levels at each step. |
+| [`epsRunCurveEuler`](#epsruncurveeuler) | Runs a network through time with tank volume curves, and moves the levels by the Euler step. |
+| [`epsRunCurveTrap`](#epsruncurvetrap) | The same run with the trapezoidal level step. |
 | [`inpCounts`](#inpcounts) | Counts the nodes and pipes in the text of a network file. |
 | [`inpRead`](#inpread) | Reads a network from the text of a network file into your buffers. |
 | `inpPatternRead` | Reads the multipliers of one pattern from the text of a network file. |
@@ -858,6 +862,46 @@ console.log(m.f64.patternFactor([3, 0.8, 1, 1.2], 3600, 5400));
 - **Errors:** the call throws `FluidNetworkError`. Its `code` is `invalid_input` for a bad input, and `input` names it. Cause: A tank, the network, the pattern, a step, `steps`, the options or a buffer length is not valid. It also fails when the solve of a step fails, or when a time, demand, tank head or inflow is not finite. After an error the arrays hold partial values. Correct that input.
 - **Example:** none yet. This function needs lists that the caller builds.
 - **Method:** For each step it sets the demands from the pattern, solves the network with `gga_solve`, and moves each tank with the rule of `tank_step`.
+
+### `epsRunCurveEuler`
+
+- **In plain words:** Runs a network through time when the tanks do not have a constant area. Each tank has a table of level and volume. It moves each tank level with the explicit Euler step.
+
+- **Call:** `m.f64.epsRunCurveEuler(model: Arg, curves: Arg, options: Arg, buffers: Arg, results: Arg): Values`. `m.f32.epsRunCurveEuler` takes the same arguments. It rounds the inputs to single precision.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `Arg` (a list of numbers) | s | as for `epsRun`. | Times in s, levels and heads in m, flows in m^3/s. |
+| `curves` | `Arg` (a list of numbers) | m, m^3 | The count of tanks, then the point count of each tank, then all pairs of level and volume. | One entry for each tank; 0 points means a cylinder tank; a curve has at least 2 points and covers the level limits. |
+| `options` | `Arg` (a list of numbers) | - | as for `gga_solve`. | - |
+| `buffers` | `Arg` (a list of numbers) | - | as for `epsRun`. | The work list needs the length of `epsRun`. |
+| `results` | `Arg` (a list of numbers) | - | as for `epsRun`. | The type is in the Call line. |
+
+- **Result:** The heads, flows and tank levels for every step, in your arrays. The call returns `Values`.
+- **Errors:** the call throws `FluidNetworkError`. Its `code` is `invalid_input` for a bad input, and `input` is `curves` when the curves are not valid. The other causes are those of `epsRun`.
+- **Example:** none yet. This function needs lists that the caller builds.
+- **Method:** As `epsRun`, with the area of each tank taken from its volume curve.
+
+### `epsRunCurveTrap`
+
+- **In plain words:** Runs a network through time when the tanks do not have a constant area. Each tank has a table of level and volume. It moves each tank level with the trapezoidal step: it solves twice in each step.
+
+- **Call:** `m.f64.epsRunCurveTrap(model: Arg, curves: Arg, options: Arg, buffers: Arg, results: Arg): Values`. `m.f32.epsRunCurveTrap` takes the same arguments. It rounds the inputs to single precision.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `Arg` (a list of numbers) | s | as for `epsRun`. | Times in s, levels and heads in m, flows in m^3/s. |
+| `curves` | `Arg` (a list of numbers) | m, m^3 | The count of tanks, then the point count of each tank, then all pairs of level and volume. | One entry for each tank; 0 points means a cylinder tank; a curve has at least 2 points and covers the level limits. |
+| `options` | `Arg` (a list of numbers) | - | as for `gga_solve`. | - |
+| `buffers` | `Arg` (a list of numbers) | - | as for `epsRun`. | The work list needs `work_len(nj, np) + nj + np` values. |
+| `results` | `Arg` (a list of numbers) | - | as for `epsRun`. | The type is in the Call line. |
+
+- **Result:** The heads, flows and tank levels for every step, in your arrays. The call returns `Values`.
+- **Errors:** the call throws `FluidNetworkError`. Its `code` is `invalid_input` for a bad input, and `input` is `curves` when the curves are not valid. The other causes are those of `epsRun`.
+- **Example:** none yet. This function needs lists that the caller builds.
+- **Method:** As `epsRun`, with the area of each tank taken from its volume curve.
 
 ### `inpCounts`
 

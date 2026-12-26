@@ -980,6 +980,88 @@
       }
     },
     {
+      "id": "EPS_RUN_CURVE_EULER",
+      "name": "EPS_RUN_CURVE_EULER",
+      "description": "Run a fixed-step extended-period simulation with tank volume curves and the explicit Euler level step.",
+      "parameters": [
+        {
+          "name": "model",
+          "description": "As for EPS_RUN.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "curves",
+          "description": "Tank count, then the point count of each tank (0 for a cylinder tank), then all level (m), volume (m^3) pairs.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "options",
+          "description": "[tolerance, max_iterations], dimensionless, finite > 0; iterations whole <= 16777216.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "buffers",
+          "description": "As for EPS_RUN.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "results",
+          "description": "As for EPS_RUN.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EPS_RUN_CURVE_TRAP",
+      "name": "EPS_RUN_CURVE_TRAP",
+      "description": "Run a fixed-step extended-period simulation with tank volume curves and the trapezoidal level step; the work list also needs nj + np values.",
+      "parameters": [
+        {
+          "name": "model",
+          "description": "As for EPS_RUN.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "curves",
+          "description": "Tank count, then the point count of each tank (0 for a cylinder tank), then all level (m), volume (m^3) pairs.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "options",
+          "description": "[tolerance, max_iterations], dimensionless, finite > 0; iterations whole <= 16777216.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "buffers",
+          "description": "As for EPS_RUN.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "results",
+          "description": "As for EPS_RUN.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "INP_LENGTH_FACTOR",
       "name": "INP_LENGTH_FACTOR",
       "description": "Convert an input length unit to SI.",

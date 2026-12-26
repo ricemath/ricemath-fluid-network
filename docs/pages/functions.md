@@ -555,7 +555,7 @@ These functions read a network from the text of an EPANET-style input file (an `
 - `model`, `options`, buffers and result arrays: as for [eps_run](#eps_run).
 - `curves`: one table for each tank, in tank order, of `(level m, volume m^3)` points. A table has at least 2 points, not negative, strictly increasing, and covers the level limits of its tank. An empty table means a round tank.
 
-**Languages:** C, Python and Perl have this function. C# and Java do not have it, because they do not have `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give.
+**Languages:** C, Go, Ada, WebAssembly (JavaScript), Excel, Python and Perl have this function. The Excel function goes over the JavaScript package; its result is a column that spills into the cells below. C# and Java do not have it, because they do not have `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give.
 
 **Result:** The heads, flows and tank levels for every step, in your arrays.
 
@@ -575,7 +575,7 @@ These functions read a network from the text of an EPANET-style input file (an `
 - `model`, `options`, buffers and result arrays: as for [eps_run](#eps_run).
 - `curves`: one table for each tank, in tank order, of `(level m, volume m^3)` points. A table has at least 2 points, not negative, strictly increasing, and covers the level limits of its tank. An empty table means a round tank.
 
-**Languages:** C, Python and Perl have this function. C# and Java do not have it, because they do not have `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give.
+**Languages:** C, Go, Ada, WebAssembly (JavaScript), Excel, Python and Perl have this function. The Excel function goes over the JavaScript package; its result is a column that spills into the cells below. C# and Java do not have it, because they do not have `eps_run`: it needs a model with nested tables and a scratch buffer of a size that the C library does not give.
 
 **Result:** The heads, flows and tank levels for every step, in your arrays.
 
@@ -813,7 +813,7 @@ The full table of limits and seams is in `docs/uncertainty-scope.md`.
 
 ## Excel XLL and COBOL
 
-R, Fortran and the Excel XLL have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap). MATLAB does not have them: its gateway passes only numeric arrays, and each function needs C structures by value.
+Go, Ada, WebAssembly and Excel have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap) too. R, Fortran and the Excel XLL have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap). MATLAB does not have them: its gateway passes only numeric arrays, and each function needs C structures by value.
 
 The Excel XLL has a worksheet function for each function of the C library, with these exceptions. `gga_solve` needs a C callback. `sparse_pcg_solve` needs index arrays and work buffers that a worksheet range does not hold. `error_kind`, `error_kind_name` and `version` give library information and are not calculations. The five water quality functions with an uncertainty form are in the XLL as `_U` functions. The page [docs/excel-xll.md](excel-xll.md) lists each function and the layout of its ranges.
 

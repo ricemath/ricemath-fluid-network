@@ -108,6 +108,13 @@ Call `rm_fluidnetwork_wasm_args(count: u32) -> u32`, write `count` f64 slots at 
 | 32 | `curve_tank_step` | records(curve[2]), level, inflow, dt | level |
 | 33 | `eps_run` | eps_model, options, buffers, results | heads, flows, levels |
 
+The two tank curve runs come after the numbers of the C list, at numbers 60 and 61. Slots: eps_model, curves (count of tanks, point count of each tank, then the level and volume pairs), options, buffers, results.
+
+| Number | Function | Result |
+|---|---|---|
+| 60 | `eps_run_curve_euler` | heads, flows, levels |
+| 61 | `eps_run_curve_trap` | heads, flows, levels |
+
 ## JavaScript wrapper
 
 `wasm/js/fluid-network.js` is an ES module for Node 22 and browsers with JSDoc types and hand-written declarations in `wasm/js/fluid-network.d.ts`. It has no static import and no `require`, and it computes nothing: every number comes from the module. `load()` with no argument reads the module packaged next to the JavaScript file (`ricemath_fluid_network_wasm.wasm`): in Node with `node:fs/promises` (dynamic import), in a browser with `fetch`. `load(bytes)` and `load(module)` read nothing. `wasm/build-npm.sh` makes the npm package `@ricemath/fluid-network`; `.github/workflows/npm.yml` publishes it.
@@ -128,7 +135,7 @@ Each precision object (`f64`, `f32`) has `call(name, args)` and one camelCase me
 | `pumpCurveOnePoint`, `pumpCurveThreePoints` | `pump_curve_one_point`, `pump_curve_three_points` | `{ h0, r, c }` |
 | `pumpGain`, `pumpFlowAtHead` | `pump_gain`, `pump_flow_at_head` | `{ gain, slope }`, `{ flow, derivative }` |
 | `inpCounts` | `inp_counts` | `{ junctions, reservoirs, tanks, pipes }` |
-| `checkSlices`, `ldltSolve`, `ggaSolve`, `inpRead`, `epsRun` | same names in snake case | `{ values }` |
+| `checkSlices`, `ldltSolve`, `ggaSolve`, `inpRead`, `epsRun`, `epsRunCurveEuler`, `epsRunCurveTrap` | same names in snake case | `{ values }` |
 | every other member | same name in snake case | one number |
 
 ```js

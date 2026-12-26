@@ -111,6 +111,8 @@ export interface Functions {
   curveTankFillTime(curve: Arg, level: Arg, inflow: Arg): number;
   curveTankStep(curve: Arg, level: Arg, inflow: Arg, dt: Arg): number;
   epsRun(model: Arg, options: Arg, buffers: Arg, results: Arg): Values;
+  epsRunCurveEuler(model: Arg, curves: Arg, options: Arg, buffers: Arg, results: Arg): Values;
+  epsRunCurveTrap(model: Arg, curves: Arg, options: Arg, buffers: Arg, results: Arg): Values;
   /** Result `values`: the changed flag 0 or 1, then the open, setting pairs of every link. Lists carry a length prefix. */
   controlsApplyTime(elevations: Arg, fixed: Arg, simple: Arg, rules: Arg, previous: Arg, hasPrevious: Arg, time: Arg, links: Arg): Values;
   /** Result `values`: the changed flag 0 or 1, then the open, setting pairs of every link. */

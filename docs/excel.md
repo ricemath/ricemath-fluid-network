@@ -175,6 +175,8 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 | `FLUIDNETWORK.CURVE_TANK_FILL_TIME` | curve, level, inflow | [CURVE_TANK_FILL_TIME](#curve_tank_fill_time) |
 | `FLUIDNETWORK.CURVE_TANK_STEP` | curve, level, inflow, dt | [CURVE_TANK_STEP](#curve_tank_step) |
 | `FLUIDNETWORK.EPS_RUN` | model, options, buffers, results | [EPS_RUN](#eps_run) |
+| `FLUIDNETWORK.EPS_RUN_CURVE_EULER` | model, curves, options, buffers, results | [EPS_RUN_CURVE_EULER](#eps_run_curve_euler) |
+| `FLUIDNETWORK.EPS_RUN_CURVE_TRAP` | model, curves, options, buffers, results | [EPS_RUN_CURVE_TRAP](#eps_run_curve_trap) |
 
 ### `EMITTER_FLOW`
 
@@ -506,6 +508,50 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
   This page shows no printed result for this function. The formula above is the one to type.
 
 - **Method:** It scans the lines of the core sections and counts the data lines.
+
+### `EPS_RUN_CURVE_EULER`
+
+- **In plain words:** Runs a network through time when the tanks do not have a constant area. Each tank has a table of level and volume. It moves each tank level with the explicit Euler step.
+
+- **Call:** `=FLUIDNETWORK.EPS_RUN_CURVE_EULER(model, curves, options, buffers, results)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | range | see meaning | as for `EPS_RUN` | Times in s, levels and heads in m, flows in m^3/s. |
+| `curves` | range | m, m^3 | the count of tanks, the point count of each tank, then all pairs of level and volume | One curve for each tank; 0 points means a cylinder tank. |
+| `options` | range, 2 cells | see meaning | as for `gga_solve` | none |
+| `buffers` | range | arguments | as for `EPS_RUN` | none |
+| `results` | range | arguments | as for `EPS_RUN` | none |
+
+- **Result:** The heads, flows and tank levels for every step. A column of values spills into the cells below.
+- **Errors:** A curve is not valid for its tank, or one of the causes of `EPS_RUN`. The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** As `EPS_RUN`, with the area of each tank taken from its volume curve.
+
+### `EPS_RUN_CURVE_TRAP`
+
+- **In plain words:** Runs a network through time when the tanks do not have a constant area. Each tank has a table of level and volume. It moves each tank level with the trapezoidal step; it solves twice in each step, and the work list needs the extra junction and pipe values.
+
+- **Call:** `=FLUIDNETWORK.EPS_RUN_CURVE_TRAP(model, curves, options, buffers, results)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | range | see meaning | as for `EPS_RUN` | Times in s, levels and heads in m, flows in m^3/s. |
+| `curves` | range | m, m^3 | the count of tanks, the point count of each tank, then all pairs of level and volume | One curve for each tank; 0 points means a cylinder tank. |
+| `options` | range, 2 cells | see meaning | as for `gga_solve` | none |
+| `buffers` | range | arguments | as for `EPS_RUN` | none |
+| `results` | range | arguments | as for `EPS_RUN` | none |
+
+- **Result:** The heads, flows and tank levels for every step. A column of values spills into the cells below.
+- **Errors:** A curve is not valid for its tank, or one of the causes of `EPS_RUN`. The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** As `EPS_RUN`, with the area of each tank taken from its volume curve.
 
 ### `INP_LENGTH_FACTOR`
 
