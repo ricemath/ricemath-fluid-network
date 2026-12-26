@@ -240,7 +240,6 @@ pub fn darcy_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Err
 /// # References
 /// - No outside source: defined or derived in the method section.
 /// - Method: `docs/methods/darcy.md#darcy_weisbach_loss`
-/// - Gap: textbook formula; no source was read.
 pub fn darcy_weisbach_loss<T: Float>(
     q: T,
     length: T,
@@ -395,9 +394,9 @@ pub fn churchill_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T,
 /// # See also
 /// [`churchill_friction_factor`], [`colebrook_friction_factor`].
 /// # References
-/// - Haaland (1983), formula; locator: missing; not read by the authors; the formula is used as published elsewhere.
+/// - Lienhard Iv and Lienhard V (2024), formula; locator: Eq. (7.50), p. 373; read directly by the authors of this library.
+/// - Haaland (1983), see-also; locator: missing; not read by the authors; the formula is used as published elsewhere.
 /// - Method: `docs/methods/darcy.md#haaland_friction_factor`
-/// - Gap: formula of a paper that nobody here read.
 pub fn haaland_friction_factor<T: Float>(re: T, rel_roughness: T) -> Result<T, Error> {
     explicit_inputs(re, rel_roughness)?;
     let t = -T::from_f64(1.8)

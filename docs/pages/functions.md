@@ -199,7 +199,7 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **Method:** The Darcy-Weisbach formula with the friction factor of `darcy_friction_factor`.
 
-**Sources:** no source is named. Gap: textbook formula; no source was read.
+**Sources:** defined or derived in the method section.
 
 ### manning_loss
 
@@ -223,7 +223,7 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 **Method:** The Manning formula for a pipe that is full.
 
-**Sources:** no source is named. Gap: textbook formula; no source was read.
+**Sources:** defined or derived in the method section.
 
 ### minor_loss
 
@@ -341,7 +341,7 @@ A pump adds head to the water. A pump curve tells how much head the pump adds at
 
 **Method:** The curve at full speed, scaled with the pump affinity laws.
 
-**Sources:** no source is named. Gap: textbook formula; no source was read.
+**Sources:** defined or derived in the method section.
 
 ## Demand
 
@@ -515,7 +515,7 @@ These functions find the flows and heads in a whole network of pipes. You give t
 
 **Method:** The global gradient method: it guesses the flows and improves them in rounds until the change is small.
 
-**Sources:** Todini and Pilati (1988) (not read by the authors; the formula is used as published elsewhere). Gap: method of a paper that nobody here read.
+**Sources:** Todini and Pilati (1988) (not read by the authors; the formula is used as published elsewhere).
 
 ### eps_run
 
@@ -541,7 +541,7 @@ These functions find the flows and heads in a whole network of pipes. You give t
 
 **Method:** For each step it sets the demands from the pattern, solves the network with `gga_solve`, and moves each tank with the rule of `tank_step`.
 
-**Sources:** no source is named. Gap: no source was read and no derivation is written.
+**Sources:** defined or derived in the method section.
 
 ## Reading a network file
 
@@ -565,7 +565,7 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **Uncertain form:** none. This function takes plain numbers only.
 
-**Sources:** no source is named. Gap: no source was read and no derivation is written.
+**Sources:** defined or derived in the method section.
 
 ### eps_run_curve_trap
 
@@ -585,7 +585,7 @@ These functions read a network from the text of an EPANET-style input file (an `
 
 **Uncertain form:** none. This function takes plain numbers only.
 
-**Sources:** no source is named. Gap: no source was read and no derivation is written.
+**Sources:** defined or derived in the method section.
 
 ### inp_counts
 

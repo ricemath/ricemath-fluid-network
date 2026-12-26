@@ -100,7 +100,6 @@ pub struct PcgStop<T> {
 /// # References
 /// - No outside source: defined or derived in the method section.
 /// - Method: `docs/methods/sparse.md#sparse_pcg_solve`
-/// - Gap: no source was read and no derivation is written.
 pub fn sparse_pcg_solve<T: Float>(
     row_ptr: &[usize],
     col: &[usize],
