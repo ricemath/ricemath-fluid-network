@@ -147,8 +147,12 @@ is
       return 0;
    end First_Bad;
 
-   function Any_Uncertain (Sigma : Real_Array) return Boolean
-   is (for some I in Sigma'Range => Sigma (I) > Zero);
+   function Any_Uncertain (Sigma : Real_Array) return Boolean is
+   begin
+      goto Done;
+      <<Done>>
+      return (for some I in Sigma'Range => Sigma (I) > Zero);
+   end Any_Uncertain;
 
    function Side_Variance
      (G, Sigma : Real_Array; Corr : Matrix; Linked : Boolean) return Real
