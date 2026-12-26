@@ -1363,24 +1363,29 @@ fn work_len_matches_checked_integer_sizes_and_overflow_stays_outside() {
     assert!(rows.len() >= 17);
     let (mut fits, mut over) = (0, 0);
     for r in rows {
-        let j: usize = r[0].parse().expect("junctions");
+        // Junction and pipe counts are parsed as u128 so that a value wider than usize
+        // (on 32-bit targets) is counted as an overflow instead of a ParseIntError.
+        let j128: u128 = r[0].parse().expect("junctions");
         let n: u128 = r[1].parse().expect("pipes");
         let exact: u128 = r[2].parse().expect("exact");
+        let j = usize::try_from(j128);
         let n = usize::try_from(n);
-        let checked = n.ok().and_then(|n| {
-            j.checked_add(1)
-                .and_then(|j1| j.checked_mul(j1))
-                .and_then(|a| n.checked_mul(2).and_then(|b| a.checked_add(b)))
+        let checked = j.ok().and_then(|j| {
+            n.ok().and_then(|n| {
+                j.checked_add(1)
+                    .and_then(|j1| j.checked_mul(j1))
+                    .and_then(|a| n.checked_mul(2).and_then(|b| a.checked_add(b)))
+            })
         });
         assert_eq!(
             checked.is_some(),
             exact <= usize::MAX as u128,
-            "{j} {}",
+            "{j128} {}",
             r[1]
         );
         if let Some(v) = checked {
             assert_eq!(v as u128, exact);
-            assert_eq!(work_len(j, n.expect("fits")), v);
+            assert_eq!(work_len(j128 as usize, n.expect("fits")), v);
             fits += 1;
         } else {
             over += 1;
