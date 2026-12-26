@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **Go, Ada, WebAssembly and Excel:** `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves) are in `go/`, `ada/`, `wasm/` and `excel/`; Go had them in `go/eps_curve.go` before this change.
 - **C, Python and Perl:** new `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves), with `_f32` twins. R, Fortran and the Excel XLL have them too. C# and Java do not have them, as they do not have `eps_run`; each page gives the reason. MATLAB and COBOL cannot call them (C structures by value).
 - **COBOL:** `cobol/test/plain_more.cob` calls 24 more functions of the C library (tank, curve tank, controls, network file readers, `work_len`, `ldlt_solve`), `RMTYPES.cpy` has `RM-INP-PUMP` and `RM-INP-VALVE`, and the test `tests/cobol_plain_coverage.rs` fails when a function has no call and no reason. The README names the functions that COBOL cannot call.
 - **Tests:** `cargo test` now passes on a computer that has only Rust. A test that needs `cc`, `c++` or `python3` prints `SKIP: <program> is not installed` and returns when the program is missing. With `RICEMATH_REPO_TESTS=1` (set by `tools/gate.sh`) a missing program fails the test.
