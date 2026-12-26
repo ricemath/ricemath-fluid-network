@@ -22,6 +22,10 @@ else
   mkdir -p "$work/unpack"
   tar -xzf "$archive" -C "$work/unpack"
   src=("$work/unpack"/*/)
+  # The [patch.crates-io] paths point to the checked copy of the shared number crate, which the
+  # source package does not hold (maturin only packs path dependencies): put the same copy there.
+  mkdir -p "${src[0]}vendor/generated"
+  cp -R "$repo/vendor/generated/num-core" "${src[0]}vendor/generated/num-core"
   (cd "${src[0]}" && CARGO_TARGET_DIR="$work/target" maturin build --release --offline \
     --interpreter "$py" --out "$work/wheels")
   "$py" -m pip install --quiet --no-deps --no-index "$work"/wheels/*.whl
