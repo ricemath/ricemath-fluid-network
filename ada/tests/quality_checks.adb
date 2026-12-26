@@ -15,14 +15,18 @@ is
    package Q is new Model.Quality;
    package E is new Model.Tank_Event;
 
+   Checked : Natural := 0;
+
    procedure Near (Item : Scalar_Result; Want : Real);
    procedure Near (Item : Scalar_Result; Want : Real) is
    begin
+      Checked := Checked + 1;
       Assert (Item.Kind = Success, "success expected");
       Assert
         (abs (Item.Value - Want)
          <= 64.0 * Real'Model_Epsilon * Real'Max (abs Want, 1.0),
-         "closed form");
+         "closed form, check" & Natural'Image (Checked)
+         & " got" & Real'Image (Item.Value) & " want" & Real'Image (Want));
    end Near;
 
    --  Time is checked only when an event is expected.
