@@ -109,12 +109,12 @@ static int32_t run_eps(Call *c, int mode) {
     m.junctions.data = records(c,&r,2,&m.junctions.len); m.reservoirs.data = records(c,&r,1,&m.reservoirs.len); m.tanks.data = records(c,&r,5,&m.tanks.len); m.pipes = pipes(c,&r);
     size_t kind = take_count(&r); m.law = (RmLaw){kind <= 2 ? (int32_t)kind : -1,take_number(&r)}; m.pattern = list(&r); m.pattern_step = take_number(&r); m.hydraulic_step = take_number(&r); m.steps = take_count(&r);
     RmOptions options = {take_number(&opt),0}; options.max_iterations = take_count(&opt);
-    size_t *counts = NULL; double *values = NULL; size_t nvalues = 0;
+    size_t *curve_counts = NULL; double *curve_values = NULL; size_t nvalues = 0;
     if (mode != 0) {
-        counts = owned(c,m.tanks.len,sizeof *counts); values = owned(c,r.n/2+1,2*sizeof(double));
-        for (size_t i = 0; counts != NULL && values != NULL && r.ok && i < m.tanks.len; ++i) {
-            counts[i] = take_count(&r); const double *pairs = take(&r,2*counts[i]);
-            if (pairs != NULL) { memcpy(values+nvalues,pairs,2*counts[i]*sizeof(double)); nvalues += 2*counts[i]; }
+        curve_counts = owned(c,m.tanks.len,sizeof *curve_counts); curve_values = owned(c,r.n/2+1,2*sizeof(double));
+        for (size_t i = 0; curve_counts != NULL && curve_values != NULL && r.ok && i < m.tanks.len; ++i) {
+            curve_counts[i] = take_count(&r); const double *pairs = take(&r,2*curve_counts[i]);
+            if (pairs != NULL) { memcpy(curve_values+nvalues,pairs,2*curve_counts[i]*sizeof(double)); nvalues += 2*curve_counts[i]; }
         }
     }
     RmSlice work = list(&b); size_t nj = 0; size_t nf = 0; (void)records(c,&b,2,&nj); (void)records(c,&b,1,&nf);
@@ -123,7 +123,7 @@ static int32_t run_eps(Call *c, int mode) {
     RmEpsBuffers buffers = {work,scratch(c,m.junctions.len+m.reservoirs.len+m.tanks.len+m.pipes.len+c->len+work.len)};
     if (!c->ok || !r.ok || r.n != 0 || !opt.ok || opt.n != 0 || !b.ok || b.n != 0 || !out.ok || c->len > 16384) { return 1; }
     if (nj < m.junctions.len || nf < m.reservoirs.len+m.tanks.len) { return 1; }
-    RmEpsCurves curves = {{counts,m.tanks.len},{values,nvalues}};
+    RmEpsCurves curves = {{curve_counts,m.tanks.len},{curve_values,nvalues}};
     int32_t code = 0;
     if (mode == 0) { code = rm_fluidnetwork_eps_run(m,options,buffers,results,NULL); }
     else if (mode == 1) { code = rm_fluidnetwork_eps_run_curve_euler(m,curves,options,buffers,results,NULL); }
