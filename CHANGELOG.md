@@ -3,6 +3,8 @@
 Rust adds `reynolds_batch` and `minor_loss_batch`, with exact scalar results per lane,
 typed length errors and a `batch_kernel` query. No allocation is needed.
 
+The crate package that a user downloads now runs its own tests (`cargo test`) with no python3, node or git.
+
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
