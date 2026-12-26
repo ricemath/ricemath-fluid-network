@@ -461,7 +461,7 @@ ada_status=0
 target/ada/tests/bin/run_tests > "$ada_log" 2>&1 || ada_status=$?
 cat "$ada_log"
 [ "$ada_status" -eq 0 ] || fail "Ada AUnit tests failed (exit $ada_status)"
-grep -E 'Total Tests Run: [0-9]+' "$ada_log" || fail "Ada AUnit tests: no test count in the output"
+grep -E 'Total Tests Run: +[0-9]+' "$ada_log" || fail "Ada AUnit tests: no test count in the output"
 [ "$ada_before" = "$(find ada -type f -exec sha256sum {} + | sort)" ] || \
   fail "Ada steps changed files under ada/"
 
