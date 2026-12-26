@@ -2127,7 +2127,7 @@ fn new_scale(p: &NewPoint, i: usize) -> f64 {
     }
 }
 
-/// A tank_cmix_step point whose net flow is below 1e-4 of the inflow (finding SVERIF-R5-F1).
+/// A tank_cmix_step point whose net flow is below 1e-4 of the inflow (finding F3).
 fn near_zero_net(p: &NewPoint) -> bool {
     p.function == "tank_cmix_step" && (p.args[3] - p.args[4]).abs() < 1e-4 * p.args[3]
 }
@@ -2191,16 +2191,16 @@ fn new_points_match_mpmath_f64() {
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
-// SVERIF-R5-F1 (grade C): tank_cmix_step loses digits when the net flow is far below the inflow.
+// F3 (grade C): tank_cmix_step loses digits when the net flow is far below the inflow.
 #[test]
-#[ignore = "SVERIF-R5-F1"]
+#[ignore = "F3"]
 fn tank_cmix_step_near_zero_net_flow_f64() {
     let bad = new_points_replay::<f64>(true);
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
 #[test]
-#[ignore = "SVERIF-R5-F1"]
+#[ignore = "F3"]
 fn tank_cmix_step_near_zero_net_flow_f32() {
     let bad = new_points_replay::<f32>(true);
     assert!(bad.is_empty(), "{bad:#?}");
