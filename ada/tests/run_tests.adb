@@ -19,6 +19,7 @@ with X33_Checks;
 with Quality_Checks;
 with Pump_Tank_Checks;
 with Eps_Checks;
+with Eps_Curve_Checks;
 with Uncertain_Checks;
 with Example_Checks;
 with Doc_Checks;
@@ -170,6 +171,13 @@ procedure Run_Tests with SPARK_Mode => Off is
       begin
          Eps_F32.Run;
          Eps_F64.Run;
+      end;
+      declare
+         package Curve_F32 is new Eps_Curve_Checks (Float);
+         package Curve_F64 is new Eps_Curve_Checks (Long_Float);
+      begin
+         Curve_F32.Run;
+         Curve_F64.Run;
       end;
       declare
          package Unc_F32 is new Uncertain_Checks (Float);
