@@ -128,6 +128,45 @@ is
    function Std_Error return Errors.Error_Status
    is (Errors.Invalid_Input, Non_Negative_Reason'Access, Std_Dev_Name'Access);
 
+   --  Index plus one of the first input that makes the output unavailable
+   --  because a needed gradient is not finite; 0 when there is none.
+   function First_Bad
+     (Sigma, G1, G2 : Real_Array; Two_Sides, Linked : Boolean) return Natural;
+   function First_Bad
+     (Sigma, G1, G2 : Real_Array; Two_Sides, Linked : Boolean) return Natural is
+   begin
+      for I in Sigma'Range loop
+         if (Sigma (I) > Zero or else Linked)
+           and then not (Is_Finite (G1 (I))
+                         and then (not Two_Sides or else Is_Finite (G2 (I))))
+         then
+            return I + 1;
+         end if;
+      end loop;
+      return 0;
+   end First_Bad;
+
+   function Any_Uncertain (Sigma : Real_Array) return Boolean
+   is (for some I in Sigma'Range => Sigma (I) > Zero);
+
+   function Side_Variance
+     (G, Sigma : Real_Array; Corr : Matrix; Linked : Boolean) return Real
+   is (if Linked then Variance (G, Sigma, Corr) else Variance (G, Sigma));
+
+   --  Adds a corner Step to the deviation Std and scales the gradient to it.
+   procedure Widen
+     (N : Natural; U, Step : Real; Std : out Real; Grad : in out Gradient_Array);
+   procedure Widen
+     (N : Natural; U, Step : Real; Std : out Real; Grad : in out Gradient_Array) is
+   begin
+      Std := U + Step;
+      if U > Zero then
+         for I in 0 .. N - 1 loop
+            Grad (I) := Grad (I) * (Std / U);
+         end loop;
+      end if;
+   end Widen;
+
    --  Combines the gradients of the sides near the nominal point into one
    --  output. G1 is the nominal side; G2 is used when Two_Sides is set. A
    --  corner (Step at most 1 % of the deviation) adds Step to the deviation;
@@ -164,30 +203,21 @@ is
       Best   : Boolean := True;
       Var    : Real;
       U, Std : Real;
-      Uncert : Boolean := False;
+      Uncert : Boolean;
+      Bad    : Natural;
       Grad   : Gradient_Array := [others => Zero];
    begin
       Ok := True;
       Result := Unavailable_Output (0);
-      for I in Sigma'Range loop
-         if Sigma (I) > Zero then
-            Uncert := True;
-         end if;
-         if (Sigma (I) > Zero or else Linked)
-           and then not (Is_Finite (G1 (I))
-                         and then (not Two_Sides or else Is_Finite (G2 (I))))
-         then
-            Result := Unavailable_Output (I + 1);
-            return;
-         end if;
-      end loop;
-      V1 :=
-        (if Linked then Variance (G1, Sigma, Corr) else Variance (G1, Sigma));
+      Uncert := Any_Uncertain (Sigma);
+      Bad := First_Bad (Sigma, G1, G2, Two_Sides, Linked);
+      if Bad > 0 then
+         Result := Unavailable_Output (Bad);
+         return;
+      end if;
+      V1 := Side_Variance (G1, Sigma, Corr, Linked);
       if Two_Sides then
-         V2 :=
-           (if Linked
-            then Variance (G2, Sigma, Corr)
-            else Variance (G2, Sigma));
+         V2 := Side_Variance (G2, Sigma, Corr, Linked);
       end if;
       if not Is_Finite (V1)
         or else not Is_Finite (V2)
@@ -209,12 +239,7 @@ is
             Result := Unavailable_Output (Seam);
             return;
          end if;
-         Std := U + Step;
-         if U > Zero then
-            for I in 0 .. N - 1 loop
-               Grad (I) := Grad (I) * (Std / U);
-            end loop;
-         end if;
+         Widen (N, U, Step, Std, Grad);
          if Warn = 0 then
             Warn := Seam;
          end if;
