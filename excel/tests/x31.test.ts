@@ -124,15 +124,52 @@ await test("Given the tank curve reference rows, when the curve runs are called,
     table: number[][],
   ): number[][] =>
     fn(
-      [[1, 0, 0, 1, 60, 1, 40, level, 0, 6, 3, 2, 1, 0, 400, 0.3, 120, 0, 1, 0, 2, 400, 0.3, 120, 0, 1, 0, 0, 1, 1, dt, dt, 1]],
+      [
+        [
+          1,
+          0,
+          0,
+          1,
+          60,
+          1,
+          40,
+          level,
+          0,
+          6,
+          3,
+          2,
+          1,
+          0,
+          400,
+          0.3,
+          120,
+          0,
+          1,
+          0,
+          2,
+          400,
+          0.3,
+          120,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          dt,
+          dt,
+          1,
+        ],
+      ],
       table,
       [[1e-12, 100]],
       [[32, ...new Array<number>(32).fill(0), 1, 0, 0, 2, 0, 0]],
       [[1, 0, 2, 0, 0, 0, 0]],
     );
+  const curveRow = curve[0] ?? [];
   for (const [level = 0, dt = 0, euler = 0, trap = 0] of reference) {
-    const e = call(functions.eps_run_curve_euler, level, dt, [[1, 4, ...curve[0]!]])[4]?.[0] ?? NaN;
-    const t = call(functions.eps_run_curve_trap, level, dt, [[1, 4, ...curve[0]!]])[4]?.[0] ?? NaN;
+    const e = call(functions.eps_run_curve_euler, level, dt, [[1, 4, ...curveRow]])[4]?.[0] ?? NaN;
+    const t = call(functions.eps_run_curve_trap, level, dt, [[1, 4, ...curveRow]])[4]?.[0] ?? NaN;
     assert.ok(Math.abs(e - euler) <= 1e-8 * euler, "euler");
     assert.ok(Math.abs(t - trap) <= 1e-8 * trap, "trap");
   }
