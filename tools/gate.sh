@@ -304,6 +304,57 @@ if size > 5000000:
 print(f"crates.io package: ok, {len(paths)} files, archive {size} bytes")
 PY_PACKAGE
 
+step "crates.io package: unpack and test it as a user gets it"
+package_tmp=$(mktemp -d "${TMPDIR:-/tmp}/fluid-package-test.XXXXXX")
+rm -f target/package/ricemath-fluid-network-*.crate
+cargo package --no-verify --allow-dirty --offline >"$package_tmp/package.log" 2>&1 || { cat "$package_tmp/package.log"; fail "cargo package failed"; }
+package_status=0
+python3 -I - "$package_tmp" "$PWD" <<'PY_UNPACK' || package_status=$?
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+
+tmp, repo = sys.argv[1], sys.argv[2]
+crates = glob.glob(os.path.join(repo, "target", "package", "ricemath-fluid-network-*.crate"))
+if len(crates) != 1:
+    sys.exit(f"package test: expected exactly one .crate file, found {len(crates)}")
+unpacked = os.path.join(tmp, "unpacked")
+os.mkdir(unpacked)
+with tarfile.open(crates[0]) as tar:
+    tar.extractall(unpacked, filter="data")
+folders = glob.glob(os.path.join(unpacked, "ricemath-fluid-network-*"))
+if len(folders) != 1:
+    sys.exit("package test: the package has no single top folder")
+bin_dir = os.path.join(tmp, "bin")
+os.mkdir(bin_dir)
+for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+    path = shutil.which(tool)
+    if path:
+        os.symlink(path, os.path.join(bin_dir, tool))
+for tool in ("python3", "node", "git"):
+    script = os.path.join(bin_dir, tool)
+    with open(script, "w") as handle:
+        handle.write(f'#!/bin/sh\necho "{tool} is not available in the package test" >&2\nexit 127\n')
+    os.chmod(script, 0o755)
+env = dict(os.environ, PATH=bin_dir, CARGO_TARGET_DIR=os.path.join(repo, "target", "package-test"))
+result = subprocess.run(["cargo", "test", "--offline"], cwd=folders[0], env=env,
+                        capture_output=True, text=True, check=False)
+total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
+if result.returncode != 0:
+    print(result.stdout)
+    print(result.stderr)
+    sys.exit("package test: cargo test failed in the unpacked package")
+print(f"package test: {total} tests passed in the unpacked package")
+if total == 0:
+    sys.exit("package test: no test ran")
+PY_UNPACK
+[ -d "$package_tmp" ] && python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$package_tmp"
+[ "$package_status" -eq 0 ] || fail "the unpacked package does not pass its tests"
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
