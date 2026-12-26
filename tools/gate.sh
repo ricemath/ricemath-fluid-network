@@ -624,6 +624,7 @@ cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example
 node wasm/tests/replay.mjs target/wasm/fixture_results.tsv
 node --test wasm/tests/readme.mjs
 node wasm/tests/uncertain.mjs target/wasm/ricemath_fluid_network_wasm.wasm tests/data/uncertain_reference.tsv
+node wasm/tests/eps_curve.mjs target/wasm/ricemath_fluid_network_wasm.wasm tests/data/eps_curve.tsv
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_fluid_network_wasm.wasm > target/wasm/example.txt
