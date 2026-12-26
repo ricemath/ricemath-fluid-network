@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **Rust API (for release 0.2.0):** `Measured` is now the shared type of `ricemath-core` (alias `num_core`), the same for all ricemath libraries. Its fields are private: use `value()` and `std_dev()`, not `.value` and `.std_dev`. `Measured::new` gives the shared error; it changes into `UncertainError` with `?`, with the same text as before. A non-finite value is no longer refused by `Measured::new`: the function that gets it checks it. `Measured::from_fraction` and `Fraction` are new. No result changes.
 - **CI:** the `gate` workflow runs on pushes to `main`, `dev-*` and `release/**` and on tags, not on every task branch; pull requests still run it, and a newer push cancels an older run except for tags and release branches.
 - **Go, Ada, WebAssembly and Excel:** `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves) are in `go/`, `ada/`, `wasm/` and `excel/`; Go had them in `go/eps_curve.go` before this change.
 - **Tests:** the `work_len` size test in `tests/sverif.rs` parses junction counts as `u128` and counts a value that `usize` cannot hold as an overflow, so the tests no longer stop on a 32-bit computer. The number of cases on a 64-bit computer is unchanged.

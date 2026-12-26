@@ -25,7 +25,7 @@ value of an uncertain result has the same bits as the plain result.
 
 The function `hazen_williams_loss` takes the flow, the pipe length, the inner diameter and the roughness C. To change
 the call, give one measured number for each input, in the same order. In Rust the function has the ending `_u`, and
-each measured number is `Measured::new(value, std_dev)`. `Measured::exact(value)` is an input with no uncertainty.
+each measured number is `Measured::new(value, std_dev)`. `Measured::exact(value)` is an input with no uncertainty. The Rust `Measured` is the type of the shared number crate, `ricemath-core`. All ricemath libraries share it, so a measured number of one library goes into a `_u` function of another with no conversion. Its fields are private: read them with `value()` and `std_dev()`.
 
 Plain call:
 
