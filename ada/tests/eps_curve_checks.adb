@@ -116,10 +116,8 @@ is
          Pattern_Step   => Dt,
          Hydraulic_Step => Dt,
          Steps          => 1);
-      Bufs     : constant Eps_Buffers :=
-        (Work, Step_Jn, Fixed);
-      Out_Rows : constant Eps_Results :=
-        (Heads, Flows, Levels);
+      Bufs     : constant Eps_Buffers := (Work, Step_Jn, Fixed);
+      Out_Rows : constant Eps_Results := (Heads, Flows, Levels);
       Status   : Error_Status;
    begin
       Junctions.all := [others => (0.0, 0.0)];
