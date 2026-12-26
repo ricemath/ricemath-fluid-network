@@ -216,8 +216,8 @@ pub fn bulk_decay_u<T: Float>(
     k: Measured<T>,
     time: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
-    let x = [c0.value, k.value, time.value];
-    let sd = [c0.std_dev, k.std_dev, time.std_dev];
+    let x = [c0.value(), k.value(), time.value()];
+    let sd = [c0.std_dev(), k.std_dev(), time.std_dev()];
     let p = core_bulk_decay(x, sd, None, false)?;
     Ok(Uncertain {
         value: p.value,
@@ -303,8 +303,8 @@ pub fn wall_rate_first_order_u<T: Float>(
     kf: Measured<T>,
     radius: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
-    let x = [kw.value, kf.value, radius.value];
-    let sd = [kw.std_dev, kf.std_dev, radius.std_dev];
+    let x = [kw.value(), kf.value(), radius.value()];
+    let sd = [kw.std_dev(), kf.std_dev(), radius.std_dev()];
     let p = core_wall_rate_first_order(x, sd, None, false)?;
     Ok(Uncertain {
         value: p.value,
@@ -390,8 +390,8 @@ pub fn pipe_travel_time_u<T: Float>(
     diameter: Measured<T>,
     flow: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
-    let x = [length.value, diameter.value, flow.value];
-    let sd = [length.std_dev, diameter.std_dev, flow.std_dev];
+    let x = [length.value(), diameter.value(), flow.value()];
+    let sd = [length.std_dev(), diameter.std_dev(), flow.std_dev()];
     let p = core_pipe_travel_time(x, sd, None, false)?;
     Ok(Uncertain {
         value: p.value,
@@ -480,18 +480,18 @@ pub fn pipe_step_outlet_lag_u<T: Float>(
     time: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
     let x = [
-        c_old.value,
-        c_new.value,
-        k.value,
-        travel_time.value,
-        time.value,
+        c_old.value(),
+        c_new.value(),
+        k.value(),
+        travel_time.value(),
+        time.value(),
     ];
     let sd = [
-        c_old.std_dev,
-        c_new.std_dev,
-        k.std_dev,
-        travel_time.std_dev,
-        time.std_dev,
+        c_old.std_dev(),
+        c_new.std_dev(),
+        k.std_dev(),
+        travel_time.std_dev(),
+        time.std_dev(),
     ];
     let p = core_pipe_step_outlet_lag(x, sd, None, false)?;
     Ok(Uncertain {
@@ -582,20 +582,20 @@ pub fn tank_cmix_step_u<T: Float>(
     dt: Measured<T>,
 ) -> Result<Uncertain<T>, UncertainError> {
     let x = [
-        volume.value,
-        conc.value,
-        c_in.value,
-        inflow.value,
-        outflow.value,
-        dt.value,
+        volume.value(),
+        conc.value(),
+        c_in.value(),
+        inflow.value(),
+        outflow.value(),
+        dt.value(),
     ];
     let sd = [
-        volume.std_dev,
-        conc.std_dev,
-        c_in.std_dev,
-        inflow.std_dev,
-        outflow.std_dev,
-        dt.std_dev,
+        volume.std_dev(),
+        conc.std_dev(),
+        c_in.std_dev(),
+        inflow.std_dev(),
+        outflow.std_dev(),
+        dt.std_dev(),
     ];
     let p = core_tank_cmix_step(x, sd, None, false)?;
     Ok(Uncertain {

@@ -96,8 +96,8 @@ pub fn minor_loss_u<T: Float>(
     diameter: Measured<T>,
     k: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
-    let x = [q.value, diameter.value, k.value];
-    let sd = [q.std_dev, diameter.std_dev, k.std_dev];
+    let x = [q.value(), diameter.value(), k.value()];
+    let sd = [q.std_dev(), diameter.std_dev(), k.std_dev()];
     Ok(pair_u(core(x, sd, None, false)?))
 }
 

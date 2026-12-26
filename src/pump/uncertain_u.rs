@@ -68,8 +68,8 @@ pub fn pump_curve_one_point_u<T: Float>(
     head: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 3], UncertainError> {
     let [a, b, c] = core(
-        [flow.value, head.value],
-        [flow.std_dev, head.std_dev],
+        [flow.value(), head.value()],
+        [flow.std_dev(), head.std_dev()],
         None,
         false,
     )?;
@@ -204,8 +204,8 @@ pub fn pump_gain_u<T: Float>(
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
     let [a, b, c] = curve;
     let ms = [a, b, c, speed, q];
-    let x = ms.map(|m| m.value);
-    let sd = ms.map(|m| m.std_dev);
+    let x = ms.map(|m| m.value());
+    let sd = ms.map(|m| m.std_dev());
     Ok(pair_u(gain_core(x, sd, None, false)?))
 }
 
@@ -335,8 +335,8 @@ pub fn pump_flow_at_head_u<T: Float>(
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
     let [a, b, c] = curve;
     let ms = [a, b, c, speed, head];
-    let x = ms.map(|m| m.value);
-    let sd = ms.map(|m| m.std_dev);
+    let x = ms.map(|m| m.value());
+    let sd = ms.map(|m| m.std_dev());
     Ok(pair_u(inverse_core(x, sd, None, false)?))
 }
 
