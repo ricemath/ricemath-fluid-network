@@ -55,6 +55,8 @@ C names below omit `rm_fluidnetwork_`.
 | `FLUIDNETWORK.CURVE_TANK_FILL_TIME` | level-volume pairs, level (m), net inflow (m^3/s) | `curve_tank_fill_time` |
 | `FLUIDNETWORK.CURVE_TANK_STEP` | level-volume pairs, level (m), net inflow (m^3/s), dt (s) | `curve_tank_step` |
 | `FLUIDNETWORK.EPS_RUN` | packed model, options [tolerance,max_iterations], work buffers, result buffers (layouts below) | `eps_run` |
+| `FLUIDNETWORK.EPS_RUN_CURVE_EULER` | as `EPS_RUN`; the model ends with one counted table of level (m), volume (m^3) pairs for each tank | `eps_run_curve_euler` |
+| `FLUIDNETWORK.EPS_RUN_CURVE_TRAP` | as `EPS_RUN_CURVE_EULER`; work also holds `junctions + pipes` extra values | `eps_run_curve_trap` |
 | `FLUIDNETWORK.EVENT_STEP` | step (s), event time (s), has_event (0 or 1) | `event_step` |
 | `FLUIDNETWORK.NODE_MIX` | flows range, concentrations range (same length) | `node_mix` |
 | `FLUIDNETWORK.TANK_FIFO_OUTFLOW` | volumes range, concentrations range, outflow volume | `tank_fifo_outflow` |
@@ -100,6 +102,7 @@ in junction/reservoir/tank/pipe order, followed by unit/headloss codes. Reservoi
 `EPS_RUN` model: counted junctions/reservoirs/tanks/pipes, law, counted pattern, pattern_step s, hydraulic_step s, steps.
 Work: counted scratch values, junction records, fixed-head records. Results: counted heads, counted flows, tank levels.
 The output row concatenates heads/flows/levels in step order. Inputs are copied; cells are not overwritten.
+`EPS_RUN_CURVE_EULER` and `EPS_RUN_CURVE_TRAP` read the model of `EPS_RUN` and then, for each tank, a count and that many level, volume pairs (a count of 0 gives a round tank). A curve that does not cover the tank limits gives `#NUM!`. The trapezoidal run needs `junctions + pipes` more work values.
 Packed output is limited to 16384 values; input ranges to 1048576 cells.
 
 ## Errors

@@ -213,8 +213,8 @@ static SEXP w_gga_solve(SEXP j, SEXP fixed, SEXP pipes, SEXP kind, SEXP visc, SE
     UNPROTECT(3);
     return out;
 }
-static SEXP w_eps_run(SEXP j, SEXP res, SEXP tanks, SEXP pipes, SEXP pattern, SEXP kind, SEXP visc,
-                      SEXP pstep, SEXP hstep, SEXP steps_, SEXP tol, SEXP iters) {
+static SEXP run_eps(SEXP j, SEXP res, SEXP tanks, SEXP pipes, SEXP pattern, SEXP kind, SEXP visc,
+                    SEXP pstep, SEXP hstep, SEXP steps_, SEXP tol, SEXP iters, SEXP counts_, SEXP cvals, int mode) {
     Detail d = {0};
     RmEpsModel m;
     size_t nj, np, nr = (size_t)XLENGTH(res), nt = (size_t)XLENGTH(tanks) / 5, npat = (size_t)XLENGTH(pattern);
@@ -237,14 +237,29 @@ static SEXP w_eps_run(SEXP j, SEXP res, SEXP tanks, SEXP pipes, SEXP pattern, SE
     int32_t c = rm_fluidnetwork_work_len(nj, np, &wl, &d);
     if (c != RM_FLUIDNETWORK_OK) return result(c, &d, R_NilValue);
     RmEpsBuffers b;
-    b.work.data = zeros(wl, 8); b.work.len = wl;
+    size_t extra = mode == 2 ? nj + np : 0;
+    b.work.data = zeros(wl + extra, 8); b.work.len = wl + extra;
     b.scratch.len = 256 * (nj + nr + nt + np + 1) + 8 * (npat + nh + nq + nl) + 1024;
     b.scratch.data = zeros(b.scratch.len, 1);
     SEXP heads = PROTECT(reals(zeros(nh, 8), nh)), flows = PROTECT(reals(zeros(nq, 8), nq));
     SEXP levels = PROTECT(reals(zeros(nl, 8), nl));
     RmEpsResults out_ = {{REAL(heads), nh}, {REAL(flows), nq}, {REAL(levels), nl}};
     RmOptions opt = {num(tol), count(iters)};
-    c = rm_fluidnetwork_eps_run(m, opt, b, out_, &d);
+    if (mode == 0) {
+        c = rm_fluidnetwork_eps_run(m, opt, b, out_, &d);
+    } else {
+        size_t *cn = zeros(nt, sizeof *cn);
+        const double *cv = vec(counts_, (R_xlen_t)nt);
+        size_t total = 0;
+        for (size_t i = 0; i < nt; i++) {
+            cn[i] = (size_t)cv[i];
+            total += cn[i];
+        }
+        RmEpsCurves cur = {{cn, nt}, {REAL(cvals), (size_t)XLENGTH(cvals)}};
+        (void)total;
+        c = mode == 1 ? rm_fluidnetwork_eps_run_curve_euler(m, cur, opt, b, out_, &d)
+                      : rm_fluidnetwork_eps_run_curve_trap(m, cur, opt, b, out_, &d);
+    }
     const char *names[] = {"heads", "flows", "levels", ""};
     SEXP v = PROTECT(Rf_mkNamed(VECSXP, names));
     SET_VECTOR_ELT(v, 0, heads);
@@ -253,6 +268,21 @@ static SEXP w_eps_run(SEXP j, SEXP res, SEXP tanks, SEXP pipes, SEXP pattern, SE
     SEXP out = result(c, &d, v);
     UNPROTECT(4);
     return out;
+}
+static SEXP w_eps_run(SEXP j, SEXP res, SEXP tanks, SEXP pipes, SEXP pattern, SEXP kind, SEXP visc,
+                      SEXP pstep, SEXP hstep, SEXP steps_, SEXP tol, SEXP iters) {
+    return run_eps(j, res, tanks, pipes, pattern, kind, visc, pstep, hstep, steps_, tol, iters, R_NilValue,
+                   R_NilValue, 0);
+}
+static SEXP w_eps_run_curve_euler(SEXP j, SEXP res, SEXP tanks, SEXP pipes, SEXP pattern, SEXP kind, SEXP visc,
+                                  SEXP pstep, SEXP hstep, SEXP steps_, SEXP tol, SEXP iters, SEXP counts_,
+                                  SEXP cvals) {
+    return run_eps(j, res, tanks, pipes, pattern, kind, visc, pstep, hstep, steps_, tol, iters, counts_, cvals, 1);
+}
+static SEXP w_eps_run_curve_trap(SEXP j, SEXP res, SEXP tanks, SEXP pipes, SEXP pattern, SEXP kind, SEXP visc,
+                                 SEXP pstep, SEXP hstep, SEXP steps_, SEXP tol, SEXP iters, SEXP counts_,
+                                 SEXP cvals) {
+    return run_eps(j, res, tanks, pipes, pattern, kind, visc, pstep, hstep, steps_, tol, iters, counts_, cvals, 2);
 }
 
 static SEXP w_inp_counts(SEXP text) {
@@ -550,7 +580,7 @@ static const R_CallMethodDef calls[] = {
     E(bulk_decay, 3), E(wall_rate_first_order, 3), E(pipe_travel_time, 3), E(hazen_williams_loss_rhw, 4), E(darcy_weisbach_loss_cw, 5), E(pipe_step_outlet_lag, 5), E(tank_cmix_step, 6), E(node_mix, 2), E(tank_fifo_outflow, 3), E(tank_lifo_outflow, 3), E(event_step, 3), E(tank_event_time_lin, 4), E(curve_tank_event_time_lin, 4), E(inp_diameter_factor, 1), E(inp_length_factor, 1), E(inp_times_read, 1),
     E(inp_pump_read, 2), E(inp_valve_read, 2), E(inp_pattern_read, 2), E(inp_curve_read, 2),
     E(inp_convert_si, 1), E(inp_write, 10),
-    E(eps_run, 12), E(inp_counts, 1), E(inp_read, 1), E(propagate, 4), E(version, 0), {NULL, NULL, 0}};
+    E(eps_run, 12), E(eps_run_curve_euler, 14), E(eps_run_curve_trap, 14), E(inp_counts, 1), E(inp_read, 1), E(propagate, 4), E(version, 0), {NULL, NULL, 0}};
 void R_init_ricemathfluidnetwork(DllInfo *dll) {
     R_registerRoutines(dll, NULL, calls, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);

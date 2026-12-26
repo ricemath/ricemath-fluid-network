@@ -13,9 +13,7 @@ NOT_EXPORTED <- c(
   controls_apply_pressure = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
   controls_apply_rules = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
   controls_apply_time = "OPEN: needs a caller buffer for the rule table; the R form is still to be designed",
-  sparse_pcg_solve = "OPEN: takes a callback-free sparse matrix in caller buffers; the R form is still to be designed",
-  eps_run_curve_euler = "OPEN: needs the tank volume curves in caller buffers; the R form is a later part of this work",
-  eps_run_curve_trap = "OPEN: needs the tank volume curves in caller buffers; the R form is a later part of this work"
+  sparse_pcg_solve = "OPEN: takes a callback-free sparse matrix in caller buffers; the R form is still to be designed"
 )
 missing_functions <- function(names, exported, allowed = names(NOT_EXPORTED)) {
   setdiff(names, c(exported, allowed))
@@ -143,4 +141,25 @@ test_that("inp_convert_si converts with the length factor of the units of the fi
   expect_equal(si$pipes$length, raw$pipes$length * inp_length_factor("GPM"))
   expect_equal(si$pipes$diameter, raw$pipes$diameter * inp_diameter_factor("GPM"))
   expect_error(inp_convert_si("[PIPES]\nx\n"), class = "ricemath_error")
+})
+
+curve_step <- function(level, dt, trap, curve = rbind(c(0, 0), c(2, 10), c(3, 30), c(6, 45))) {
+  f <- if (trap) eps_run_curve_trap else eps_run_curve_euler
+  f(junctions = rbind(c(0, 0)), reservoirs = 60, tanks = rbind(c(40, level, 0, 6, 3)),
+    pipes = rbind(c(2, 1, 400, 0.3, 120, 0, 1), c(1, 3, 400, 0.3, 120, 0, 1)), curves = list(curve),
+    pattern = 1, pattern_step = dt, hydraulic_step = dt, steps = 1, tolerance = 1e-12)
+}
+test_that("the curve runs agree with the reference data", {
+  skip_if(root == "", "needs RICEMATH_FLUIDNETWORK_ROOT (the repository)")
+  ref <- read.table(file.path(root, "tests", "data", "eps_curve.tsv"), header = TRUE, sep = "\t", comment.char = "#")
+  expect_equal(nrow(ref), 4)
+  for (i in seq_len(nrow(ref))) {
+    expect_equal(curve_step(ref$level[i], ref$dt[i], FALSE)$levels[2, 1], ref$euler[i], tolerance = 1e-8)
+    expect_equal(curve_step(ref$level[i], ref$dt[i], TRUE)$levels[2, 1], ref$trapezoidal[i], tolerance = 1e-8)
+  }
+})
+test_that("a curve that misses the tank limits gives the usual error", {
+  bad <- rbind(c(0, 0), c(5, 9))
+  expect_error(curve_step(2, 10, FALSE, bad), class = "ricemath_error")
+  expect_error(curve_step(2, 10, TRUE, bad), class = "ricemath_error")
 })

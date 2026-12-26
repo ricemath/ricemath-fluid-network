@@ -342,6 +342,34 @@ R call: `eps_run(junctions, reservoirs, tanks, pipes, pattern, pattern_step, hyd
 
 **Result:** The heads, flows and tank levels for every step, in your arrays.
 
+### eps_run_curve_euler
+
+R call: `eps_run_curve_euler(junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step, hydraulic_step, steps, law = "hazen_williams", viscosity = 1e-6, tolerance = 1e-8, max_iterations = 100))`
+
+**In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume. The level moves with the explicit Euler level step.
+
+**Inputs:**
+- `curves`: a list with one table for each tank. Each table has the columns `level` (m) and `volume` (m^3). An empty table gives a round tank.
+- The other arguments: as for `eps_run`.
+
+**Result:** The heads, flows and tank levels for every step, as for `eps_run`.
+
+**Errors:** A curve that does not cover the tank limits gives an error of class `ricemath_error`.
+
+### eps_run_curve_trap
+
+R call: `eps_run_curve_trap(junctions, reservoirs, tanks, pipes, curves, pattern, pattern_step, hydraulic_step, steps, law = "hazen_williams", viscosity = 1e-6, tolerance = 1e-8, max_iterations = 100))`
+
+**In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume. The level moves with the trapezoidal level step.
+
+**Inputs:**
+- `curves`: a list with one table for each tank. Each table has the columns `level` (m) and `volume` (m^3). An empty table gives a round tank.
+- The other arguments: as for `eps_run`.
+
+**Result:** The heads, flows and tank levels for every step, as for `eps_run`.
+
+**Errors:** A curve that does not cover the tank limits gives an error of class `ricemath_error`.
+
 ### inp_counts
 
 R call: `inp_counts(text)`

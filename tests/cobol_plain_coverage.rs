@@ -21,11 +21,11 @@ const EXEMPT: &[(&str, &str)] = &[
     ),
     (
         "eps_run_curve_euler",
-        "it takes C structs by value, which a COBOL CALL cannot pass; it is a separate task row",
+        "it takes five C structs by value, which a COBOL CALL cannot pass, and the curves need a table of counts that COBOL cannot pass without them",
     ),
     (
         "eps_run_curve_trap",
-        "it takes C structs by value, which a COBOL CALL cannot pass; it is a separate task row",
+        "it takes five C structs by value, which a COBOL CALL cannot pass, and the curves need a table of counts that COBOL cannot pass without them",
     ),
     (
         "inp_convert_si",

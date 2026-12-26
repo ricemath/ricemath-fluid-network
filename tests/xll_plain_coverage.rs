@@ -11,14 +11,6 @@ const GATE: &str = include_str!("../tools/gate.sh");
 /// Header functions with no worksheet function of their own name, each with the reason.
 const EXEMPT: &[(&str, &str)] = &[
     (
-        "eps_run_curve_euler",
-        "it takes C structs by value, which a worksheet cell cannot give; it is a separate task row",
-    ),
-    (
-        "eps_run_curve_trap",
-        "it takes C structs by value, which a worksheet cell cannot give; it is a separate task row",
-    ),
-    (
         "gga_solve",
         "it needs a C callback, which a worksheet cell cannot give",
     ),
