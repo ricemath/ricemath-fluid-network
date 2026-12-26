@@ -370,6 +370,30 @@ Fortran call: `status = rm_fluidnetwork_eps_run(model, options, buffers, results
 
 **Result:** The heads, flows and tank levels for every step, in your arrays.
 
+### eps_run_curve_euler
+
+Fortran call: `status = rm_fluidnetwork_eps_run_curve_euler(model, curves, options, buffers, results, detail)`
+
+**In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume. The level moves with the explicit Euler level step.
+
+**Inputs:**
+- `curves`: `counts` holds one point count for each tank (0 gives a round tank). `values` holds all level (m) and volume (m^3) pairs in tank order.
+- The other arguments: as for `eps_run`. For the trapezoidal run, `work` also holds `nj + np` values.
+
+**Result:** The heads, flows and tank levels for every step, in your arrays. `status` is not 0 for a curve that does not cover the tank limits.
+
+### eps_run_curve_trap
+
+Fortran call: `status = rm_fluidnetwork_eps_run_curve_trap(model, curves, options, buffers, results, detail)`
+
+**In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume. The level moves with the trapezoidal level step.
+
+**Inputs:**
+- `curves`: `counts` holds one point count for each tank (0 gives a round tank). `values` holds all level (m) and volume (m^3) pairs in tank order.
+- The other arguments: as for `eps_run`. For the trapezoidal run, `work` also holds `nj + np` values.
+
+**Result:** The heads, flows and tank levels for every step, in your arrays. `status` is not 0 for a curve that does not cover the tank limits.
+
 ### inp_counts
 
 Fortran call: `status = rm_fluidnetwork_inp_counts(text, text_len, out, detail)`

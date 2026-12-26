@@ -206,6 +206,41 @@ static int replay(HMODULE dll, const char *path) {
 #include "docs.h"
 #include "uncertain.h"
 #include "plain_more.h"
+/* One step of the network of tests/eps_curve.rs through a curve run; returns the new level, or -1 for an error cell. */
+static double curve_step(HMODULE dll, const char *name, double level, double dt, int good) {
+    double model[80]; size_t m = 0;
+    const double head[] = {1, 0, 0, 1, 60, 1, 40, level, 0, 6, 3, 2, 1, 0, 400, 0.3, 120, 0, 1, 0, 2, 400, 0.3, 120, 0, 1, 0, 1e-6, 1, 1, dt, dt, 1};
+    for (size_t i = 0; i < sizeof head/sizeof head[0]; ++i) { model[m++] = head[i]; }
+    const double full[] = {4, 0, 0, 2, 10, 3, 30, 6, 45}; const double shorter[] = {2, 0, 0, 5, 9};
+    const double *tail = good ? full : shorter; size_t tail_n = good ? sizeof full/sizeof full[0] : sizeof shorter/sizeof shorter[0];
+    for (size_t i = 0; i < tail_n; ++i) { model[m++] = tail[i]; }
+    const double options[] = {1e-12, 100}; double work[71] = {64}; work[65] = 1; work[68] = 2;
+    const double out[] = {1, 0, 2, 0, 0, 0, 0};
+    XLOPER12 *storage[4] = {NULL, NULL, NULL, NULL}; XLOPER12 q[4];
+    q[0] = replay_range(model, m, &storage[0]); q[1] = replay_range(options, 2, &storage[1]);
+    q[2] = replay_range(work, 71, &storage[2]); q[3] = replay_range(out, 7, &storage[3]);
+    XLOPER12 *(WINAPI *p)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *) = NULL;
+    load(dll, name, (void *)&p, sizeof p);
+    double level_out = -1;
+    XLOPER12 *v = p == NULL ? NULL : p(&q[0], &q[1], &q[2], &q[3]);
+    if (v != NULL && v->xltype == xltypeMulti && v->val.array.rows * v->val.array.columns == 5 && v->val.array.lparray[4].xltype == xltypeNum) { level_out = v->val.array.lparray[4].val.num; }
+    for (size_t i = 0; i < 4; ++i) { free(storage[i]); }
+    return level_out;
+}
+static void curve_runs(HMODULE dll, const char *path) {
+    FILE *f = fopen(path, "r"); unsigned rows = 0; char line[256];
+    check(f != NULL); if (f == NULL) { return; }
+    while (fgets(line, sizeof line, f) != NULL) {
+        double col[4] = {0, 0, 0, 0}; const char *cursor = line; int got = 0;
+        while (line[0] != '#' && got < 4) { char *end = NULL; col[got] = strtod(cursor, &end); if (end == cursor) { break; } cursor = end; ++got; }
+        if (got != 4) { continue; }
+        double level = col[0]; double dt = col[1]; double euler = col[2]; double trap = col[3];
+        double e = curve_step(dll, "xll_eps_run_curve_euler", level, dt, 1); double t = curve_step(dll, "xll_eps_run_curve_trap", level, dt, 1);
+        check(fabs(e - euler) <= 1e-8 * fabs(euler)); check(fabs(t - trap) <= 1e-8 * fabs(trap)); ++rows;
+    }
+    (void)fclose(f); check(rows == 4);
+    check(curve_step(dll, "xll_eps_run_curve_euler", 2, 10, 0) < 0); check(curve_step(dll, "xll_eps_run_curve_trap", 2, 10, 0) < 0);
+}
 static void new_edges(HMODULE dll) {
     XLOPER12 *(WINAPI *unit)(double) = NULL; XLOPER12 *(WINAPI *curve)(XLOPER12 *,double) = NULL; XLOPER12 *(WINAPI *count)(XLOPER12 *) = NULL;
     load(dll,"xll_flow_unit_factor",(void *)&unit,sizeof unit); load(dll,"xll_curve_tank_volume",(void *)&curve,sizeof curve); load(dll,"xll_inp_counts",(void *)&count,sizeof count);
@@ -230,7 +265,7 @@ int main(int argc, char **argv) {
     load(dll, "xll_emitter_flow", (void *)&emitter, sizeof emitter); load(dll, "xll_pressure_demand", (void *)&pressure, sizeof pressure);
     load(dll, "xll_ldlt_solve", (void *)&solve, sizeof solve); load(dll, "xll_work_len", (void *)&work, sizeof work);
     if (failures != 0 || open_xll == NULL || close_xll == NULL || emitter == NULL || pressure == NULL || solve == NULL || work == NULL) { (void)FreeLibrary(dll); return 1; }
-    check(open_xll() == 1); check(registrations == 75);
+    check(open_xll() == 1); check(registrations == 77);
     for (size_t i = 0; i < sizeof seen/sizeof seen[0]; ++i) { check(seen[i] == 1); }
     double pair[2];
     check(rm_fluidnetwork_emitter_flow(0.2, 0.5, 9, &pair, NULL) == 0); bits(emitter(0.2, 0.5, 9), pair, 2);
@@ -268,7 +303,8 @@ int main(int argc, char **argv) {
     check(docs_check(dll));
     check(argc >= 3); if (argc >= 3) { check(replay(dll,argv[2]) == 0); }
     u_edges(dll); u_new(dll); check(argc >= 5); if (argc >= 5) { check(u_table(dll,argv[4]) == 0); }
+    check(argc >= 6); if (argc >= 6) { curve_runs(dll,argv[5]); }
     check(close_xll() == 1); check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 75 registrations and 53 UDFs and 22 _U UDFs, %d failures\n", failures);
+    (void)printf("XLL: 77 registrations and 55 UDFs and 22 _U UDFs, %d failures\n", failures);
     return failures != 0 ? 1 : 0;
 }

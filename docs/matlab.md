@@ -1068,7 +1068,7 @@ fprintf('%.12g\n', result);
 
 - **Method:** The function returns the version text of the core library.
 
-Not in this language: eps_run inp_counts inp_read inp_write
+Not in this language: eps_run eps_run_curve_euler eps_run_curve_trap inp_counts inp_read inp_write
 
 ### `bulk_decay`
 
@@ -1319,7 +1319,7 @@ is a function handle `[h, slope] = loss(pipe_index, q)` with a zero-based pipe i
 identifier. `ldlt_solve` takes a flattened row-major coefficient buffer `a` and vector `b`; the lower triangle is used. The result contains their updated
 copies.
 
-`eps_run`, `inp_counts`, `inp_read`, `inp_write`, `error_kind`, and `error_kind_name` are not exposed as namespace functions. The first three are listed by the generator's
+`eps_run`, `eps_run_curve_euler`, `eps_run_curve_trap`, `inp_counts`, `inp_read`, `inp_write`, `error_kind`, and `error_kind_name` are not exposed as namespace functions. `eps_run_curve_euler` and `eps_run_curve_trap` take five C structures by value and a table of tank curves; the MEX gateway passes only numeric arrays, so MATLAB cannot offer them. The first three are listed by the generator's
 `--list-skipped`; error helpers are used inside the gateway. See the [C API](c-api.md) for the complete C surface.
 
 With one output, `result = ricemath.fluidnetwork.reynolds(q, diameter, viscosity)` throws on failure. The identifier is `ricemath:fluidnetwork:<kind_name>`:
