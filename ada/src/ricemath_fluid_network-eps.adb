@@ -14,28 +14,6 @@ is
    package Tnk is new Ricemath_Fluid_Network.Tank_Ops;
    use Ricemath_Fluid_Network_Texts;
 
-   Tanks_Name       : aliased constant String := "tanks";
-   Pattern_Name     : aliased constant String := "pattern";
-   Hydraulic_Name   : aliased constant String := "hydraulic_step";
-   Pattern_Step_Nm  : aliased constant String := "pattern_step";
-   Steps_Name       : aliased constant String := "steps";
-   Levels_Name      : aliased constant String := "levels";
-   Tanks_Reason     : aliased constant String :=
-     "each tank must pass Tank::check";
-   Network_Junction : aliased constant String :=
-     "elevation and demand must be finite";
-   Network_Fixed    : aliased constant String :=
-     "needs a node, each with a finite head";
-   Network_Pipes    : aliased constant String :=
-     "needs a pipe, each with valid fields";
-   Pattern_Reason   : aliased constant String :=
-     "needs values, finite and not below 0";
-   Steps_Reason     : aliased constant String := "must be at least 1";
-   Length_Reason    : aliased constant String := "wrong length";
-   Curves_Name      : aliased constant String := "curves";
-   Curves_Reason    : aliased constant String :=
-     "needs one per tank, empty or valid over its level limits";
-
    function Bad
      (Name, Reason : not null Errors.Text_Access) return Error_Status
    is (Errors.Invalid_Input, Reason, Name);

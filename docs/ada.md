@@ -1071,11 +1071,12 @@ invalid input coefficient: must be finite and not less than 0
 
 ## Release notes
 
+- 0.1.2: the Ada package has the functions of this page; `Version` is 0.1.2, as in `Cargo.toml`.
 - 0.1.1: the Ada package has the functions of this page.
 
 ## Technical notes
 
-The tests are in `ada/tests`. They replay the fixture files of the repository for `Float` and `Long_Float`, and check this page. `tools/gate.sh` builds the library, runs the checks and runs the tests.
+The tests are in `ada/tests`. They replay the fixture files of the repository for `Float` and `Long_Float`, and check this page. `tools/gate.sh` builds the library, runs the checks and runs the tests. The gate does not skip the tests: when `gprbuild` or the AUnit project `aunit.gpr` is missing, the test step fails and names the tool. The output has the count of the tests that ran.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
