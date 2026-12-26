@@ -6,6 +6,7 @@ typed length errors and a `batch_kernel` query. No allocation is needed.
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **Ada:** the gate runs `gnatcheck` where it is installed (it puts `~/.local/opt/gnatcheck/gate-bin` first on `PATH`), prints the findings and fails on each exit code other than 0, and still prints `SKIPPED: gnatcheck` where the tool is missing; `ada/gnatcheck.rules` names `Goto_Statements` in the exact form; `Combine` and `Demand` in `ricemath_fluid_network-uncertain.adb` are divided into private helpers (cyclomatic complexity 20 or less); no result changes
 - **Ada:** the gate runs the AUnit tests and fails, not skips, when `gprbuild` or AUnit is missing; the gate adds `/usr/share/gpr` to `GPR_PROJECT_PATH`; the Ada `Version` constant is 0.1.2 as in `Cargo.toml` (it was 0.1.1); the rest of the library gives the same results (the Eps error texts moved to `Ricemath_Fluid_Network_Texts` so the test build has no accessibility error)
 - **CI:** the `gate` workflow runs on pushes to `main`, `dev-*` and `release/**` and on tags, not on every task branch; pull requests still run it, and a newer push cancels an older run except for tags and release branches.
 - **Go, Ada, WebAssembly and Excel:** `eps_run_curve_euler` and `eps_run_curve_trap` (extended-period runs with tank volume curves) are in `go/`, `ada/`, `wasm/` and `excel/`; Go had them in `go/eps_curve.go` before this change.
