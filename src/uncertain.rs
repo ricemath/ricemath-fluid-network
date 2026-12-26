@@ -16,78 +16,24 @@ use core::fmt;
 use crate::error::Error;
 use crate::float::Float;
 
-/// One measured number: a value and its standard deviation (same unit as the value).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Measured<T> {
-    /// The nominal value.
-    pub value: T,
-    /// The standard deviation: finite and not negative. 0 means an exact input.
-    pub std_dev: T,
-}
+pub use num_core::Fraction;
+pub use num_core::measured::Measured;
 
-impl<T: Float> Measured<T> {
-    /// Makes a measured number. The `std_dev` must be finite and not negative.
-    ///
-    /// # Usage
-    ///
-    /// Pass the value and its standard deviation, in the unit of the value.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use ricemath_fluid_network::uncertain::Measured;
-    /// let m = Measured::new(2.0_f64, 0.1).unwrap();
-    /// assert_eq!(m.std_dev, 0.1);
-    /// ```
-    ///
-    /// # See also
-    ///
-    /// - [`Measured::exact`]: an input with no uncertainty.
-    ///
-    /// # Errors
-    ///
-    /// [`UncertainError::InvalidStdDev`] when `std_dev` is negative, infinite or NaN;
-    /// [`UncertainError::Plain`] when `value` is not finite.
-    /// # References
-    /// - No outside source: defined or derived in the method section.
-    /// - Method: `docs/methods/uncertain.md#measurednew`
-    pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
-        if !value.is_finite() {
-            return Err(UncertainError::Plain(Error::InvalidInput {
-                name: "value",
-                reason: "must be finite",
-            }));
-        }
-        if !std_dev.is_finite() || std_dev < T::ZERO {
-            return Err(UncertainError::InvalidStdDev { name: "value" });
-        }
-        Ok(Self { value, std_dev })
-    }
-
-    /// Makes an exact number (`std_dev` 0).
-    ///
-    /// # Usage
-    ///
-    /// Use it for an input that has no uncertainty.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use ricemath_fluid_network::uncertain::Measured;
-    /// assert_eq!(Measured::exact(2.0_f64).std_dev, 0.0);
-    /// ```
-    ///
-    /// # See also
-    ///
-    /// - [`Measured::new`]: an input with an uncertainty.
-    /// # References
-    /// - No outside source: defined or derived in the method section.
-    /// - Method: `docs/methods/uncertain.md#measuredexact`
-    #[must_use]
-    pub fn exact(value: T) -> Self {
-        Self {
-            value,
-            std_dev: T::ZERO,
+impl From<num_core::measured::UncertainError> for UncertainError {
+    fn from(e: num_core::measured::UncertainError) -> Self {
+        match e {
+            num_core::measured::UncertainError::BadStdDev { input } => Self::InvalidStdDev {
+                name: if input.is_empty() { "value" } else { input },
+            },
+            num_core::measured::UncertainError::BadCorrelation { reason } => {
+                Self::InvalidCorrelation { reason }
+            }
+            num_core::measured::UncertainError::Unavailable(u) => {
+                Self::NoOutput { reason: u.reason }
+            }
+            _ => Self::NoOutput {
+                reason: "the shared error is not known to this library",
+            },
         }
     }
 }
