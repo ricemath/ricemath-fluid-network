@@ -61,6 +61,8 @@ fn core<T: Float>(
 /// # See also
 ///
 /// - [`pump_curve_one_point`]: the plain call.
+/// # References
+/// - Same method as `pump_curve_one_point`.
 pub fn pump_curve_one_point_u<T: Float>(
     flow: Measured<T>,
     head: Measured<T>,
@@ -102,6 +104,8 @@ pub fn pump_curve_one_point_u<T: Float>(
 /// # See also
 ///
 /// - [`pump_curve_one_point_u`]: the uncertain call.
+/// # References
+/// - Same method as `pump_curve_one_point`.
 pub fn pump_curve_one_point_propagate<T: Float>(
     x: [T; 2],
     std_dev: [T; 2],
@@ -191,6 +195,8 @@ fn gain_core<T: Float>(
 /// # See also
 ///
 /// - [`pump_gain`]: the plain call.
+/// # References
+/// - Same method as `pump_gain`.
 pub fn pump_gain_u<T: Float>(
     curve: [Measured<T>; 3],
     speed: Measured<T>,
@@ -232,6 +238,8 @@ pub fn pump_gain_u<T: Float>(
 /// # See also
 ///
 /// - [`pump_gain_u`]: the uncertain call.
+/// # References
+/// - Same method as `pump_gain`.
 pub fn pump_gain_propagate<T: Float>(
     x: [T; 5],
     std_dev: [T; 5],
@@ -318,6 +326,8 @@ fn inverse_core<T: Float>(
 /// # See also
 ///
 /// - [`pump_flow_at_head`]: the plain call.
+/// # References
+/// - Same method as `pump_flow_at_head`.
 pub fn pump_flow_at_head_u<T: Float>(
     curve: [Measured<T>; 3],
     speed: Measured<T>,
@@ -359,6 +369,8 @@ pub fn pump_flow_at_head_u<T: Float>(
 /// # See also
 ///
 /// - [`pump_flow_at_head_u`]: the uncertain call.
+/// # References
+/// - Same method as `pump_flow_at_head`.
 pub fn pump_flow_at_head_propagate<T: Float>(
     x: [T; 5],
     std_dev: [T; 5],

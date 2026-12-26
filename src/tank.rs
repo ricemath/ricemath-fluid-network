@@ -129,6 +129,9 @@ pub(crate) fn clamp_level<T: Float>(new: T, min_level: T, max_level: T) -> T {
 /// # See also
 ///
 /// [`tank_volume`]: stored volume; [`tank_step`]: advance the water level.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#tank_area`
 pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
     tank.check()?;
     let [a] = values([area(tank.diameter)])?;
@@ -174,6 +177,9 @@ pub fn tank_area<T: Float>(tank: &Tank<T>) -> Result<T, Error> {
 /// # See also
 ///
 /// [`tank_area`]: horizontal area; [`tank_step`]: advance the water level.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#tank_volume`
 pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
     tank.check()?;
     check_level(tank, level)?;
@@ -229,6 +235,9 @@ pub fn tank_volume<T: Float>(tank: &Tank<T>, level: T) -> Result<T, Error> {
 /// # See also
 ///
 /// [`tank_volume`]: stored volume at a level; [`crate::eps_run`]: repeated network steps.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#tank_step`
 pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result<T, Error> {
     tank.check()?;
     check_level(tank, level)?;
@@ -280,6 +289,9 @@ pub fn tank_step<T: Float>(tank: &Tank<T>, level: T, inflow: T, dt: T) -> Result
 /// # See also
 ///
 /// [`crate::eps_run`]: apply a pattern; [`tank_step`]: advance a tank over a time interval.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#pattern_factor`
 pub fn pattern_factor<T: Float>(factors: &[T], step: T, time: T) -> Result<T, Error> {
     check_factors(factors)?;
     check_positive("step", step)?;
@@ -359,6 +371,9 @@ fn curve_value<T: Float>(curve: &[[T; 2]], x: T, name: &'static str) -> Result<T
 /// [Linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
 /// # See also
 /// [`curve_tank_level`], [`tank_volume`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#curve_tank_volume`
 pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Error> {
     curve_value(curve, level, "level")
 }
@@ -385,6 +400,9 @@ pub fn curve_tank_volume<T: Float>(curve: &[[T; 2]], level: T) -> Result<T, Erro
 /// the [Linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
 /// # See also
 /// [`curve_tank_volume`], [`tank_step`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#curve_tank_level`
 pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Error> {
     curve_value(curve, volume, "volume")
 }
@@ -408,6 +426,9 @@ pub fn curve_tank_level<T: Float>(curve: &[[T; 2]], volume: T) -> Result<T, Erro
 /// the level in time.
 /// # See also
 /// [`tank_step`], [`curve_tank_fill_time`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#tank_fill_time`
 pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T, Error> {
     tank.check()?;
     check_level(tank, level)?;
@@ -440,6 +461,9 @@ pub fn tank_fill_time<T: Float>(tank: &Tank<T>, level: T, inflow: T) -> Result<T
 /// [`tank_fill_time`] is for a round tank. [`curve_tank_step`] moves the level in time.
 /// # See also
 /// [`curve_tank_volume`], [`curve_tank_step`], [`tank_fill_time`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#curve_tank_fill_time`
 pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> Result<T, Error> {
     let volume = curve_tank_volume(curve, level)?;
     check_finite("inflow", inflow)?;
@@ -470,6 +494,9 @@ pub fn curve_tank_fill_time<T: Float>(curve: &[[T; 2]], level: T, inflow: T) -> 
 /// [`curve_tank_volume`] change between level and volume.
 /// # See also
 /// [`curve_tank_level`], [`curve_tank_fill_time`], [`tank_step`].
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#curve_tank_step`
 pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -> Result<T, Error> {
     let volume = curve_tank_volume(curve, level)?;
     check_finite("inflow", inflow)?;
