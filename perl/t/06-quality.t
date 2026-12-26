@@ -62,12 +62,17 @@ close_to(
     ( 4 - 1 ) * $area / 0.02,
     'tank event time'
 );
-is( fn('tank_event_time_lin')->( $tank, 1, 3,  0 ),   undef, 'no event at zero inflow' );
+is( fn('tank_event_time_lin')->( $tank, 1, 3, 0 ), undef, 'no event at zero inflow' );
+
 is( fn('tank_event_time_lin')->( $tank, 1, 3, -0.1 ), undef, 'no event away from target' );
+
 ok( dies { fn('tank_event_time_lin')->( $tank, 1, 3, 'NaN' + 0 ) }, 'tank event rejects NaN' );
-close_to( fn('curve_tank_event_time_lin')->( $curve, 1, 2,  3 ), 2, 'curve event time' );
+close_to( fn('curve_tank_event_time_lin')->( $curve, 1, 2, 3 ), 2, 'curve event time' );
+
 close_to( fn('curve_tank_event_time_lin')->( $curve, 2, 0, -2 ), 4, 'curve event time drain' );
+
 is( fn('curve_tank_event_time_lin')->( $curve, 1, 3, -1 ), undef, 'curve no event' );
+
 ok( dies { fn('curve_tank_event_time_lin')->( $curve, 1, 3, 'NaN' + 0 ) },
     'curve event rejects NaN' );
 

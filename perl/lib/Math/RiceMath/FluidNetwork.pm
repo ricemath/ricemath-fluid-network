@@ -109,6 +109,8 @@ our @EXPORT_OK; use Math::RiceMath::FluidNetwork::FFI (); my @functions = (
     [ curve_tank_event_time_lin => 'curve level target inflow', 'event' ],
     [ event_step => 'dt event has_event', 'scalar' ],
     [ eps_run => 'model options buffers results', 'eps' ],
+    [ eps_run_curve_euler => 'model curves options buffers results', 'epscurve' ],
+    [ eps_run_curve_trap => 'model curves options buffers results', 'epscurve' ],
     [ controls_apply_time => 'elevations fixed simple rules previous has_previous time links', 'controls' ],
     [ controls_apply_pressure => 'elevations fixed simple rules heads links', 'controls' ],
     [ controls_apply_rules => 'elevations fixed simple rules heads time links next', 'controls' ],
@@ -625,6 +627,22 @@ Gives the time in a step at which a round tank reaches a level. B<Call:> C<tank_
 =head2 tank_event_time_lin_f32
 
 Single precision form of L</tank_event_time_lin>. B<Call:> C<tank_event_time_lin_f32($tank, $level, $target, $inflow)>. B<Inputs:> See L</tank_event_time_lin>; floating inputs round to float32. B<Returns:> The same type; floating results use float32. B<Errors:> See L</tank_event_time_lin>. B<Example:> C<< my $r = tank_event_time_lin_f32($tank, 2, 4, 0.01); >>
+
+=head2 eps_run_curve_euler
+
+Runs a network through time like L</eps_run>, but each tank can have a table of level and volume. The level moves with the explicit Euler level step. B<Call:> C<eps_run_curve_euler($model, $curves, $options, $buffers, $results)>. B<Inputs:> C<model>, C<options>, C<buffers> and C<results>: as for L</eps_run>. C<curves>: an array reference with one entry for each tank. Each entry is an array reference of C<[level, volume]> pairs; an empty entry gives a round tank. B<Returns:> Undef. The heads, flows and tank levels for every step are written to your arrays. B<Errors:> InvalidInput when C<curves> is not valid, or an error of L</eps_run>. B<Example:> C<< my $p = { %{$pipe}, length => 400, diameter => 0.3, roughness => 120 }; my $model = { junctions => [{ elevation => 0, demand => 0 }], reservoirs => [{ head => 60 }], tanks => [{ elevation => 40, init_level => 2, min_level => 0, max_level => 6, diameter => 3 }], pipes => [$p, { %{$p}, start => 0, end => 2 }], law => { kind => 0, viscosity => 1e-6 }, pattern => [1], pattern_step => 60, hydraulic_step => 60, steps => 1 }; my $results = { heads => [0], flows => [0, 0], levels => [0, 0] }; eps_run_curve_euler($model, [ [ [0, 0], [6, 42] ] ], { tolerance => 1e-8, max_iterations => 100 }, {work => [(0) x 32]}, $results); >>
+
+=head2 eps_run_curve_euler_f32
+
+Single precision form of L</eps_run_curve_euler>. B<Call:> C<eps_run_curve_euler_f32($model, $curves, $options, $buffers, $results)>. B<Inputs:> See L</eps_run_curve_euler>; floating inputs round to float32. B<Returns:> Undef. B<Errors:> As for L</eps_run_curve_euler>. B<Example:> C<< my $p = { %{$pipe}, length => 400, diameter => 0.3, roughness => 120 }; my $model = { junctions => [{ elevation => 0, demand => 0 }], reservoirs => [{ head => 60 }], tanks => [{ elevation => 40, init_level => 2, min_level => 0, max_level => 6, diameter => 3 }], pipes => [$p, { %{$p}, start => 0, end => 2 }], law => { kind => 0, viscosity => 1e-6 }, pattern => [1], pattern_step => 60, hydraulic_step => 60, steps => 1 }; my $results = { heads => [0], flows => [0, 0], levels => [0, 0] }; eps_run_curve_euler_f32($model, [ [ [0, 0], [6, 42] ] ], { tolerance => 1e-3, max_iterations => 100 }, {work => [(0) x 32]}, $results); >>
+
+=head2 eps_run_curve_trap
+
+Runs a network through time like L</eps_run>, but each tank can have a table of level and volume. The level moves with the trapezoidal level step, which solves the network twice in each step. B<Call:> C<eps_run_curve_trap($model, $curves, $options, $buffers, $results)>. B<Inputs:> C<model>, C<options>, C<buffers> and C<results>: as for L</eps_run>. C<curves>: an array reference with one entry for each tank. Each entry is an array reference of C<[level, volume]> pairs; an empty entry gives a round tank. B<Returns:> Undef. The heads, flows and tank levels for every step are written to your arrays. B<Errors:> InvalidInput when C<curves> is not valid, or an error of L</eps_run>. B<Example:> C<< my $p = { %{$pipe}, length => 400, diameter => 0.3, roughness => 120 }; my $model = { junctions => [{ elevation => 0, demand => 0 }], reservoirs => [{ head => 60 }], tanks => [{ elevation => 40, init_level => 2, min_level => 0, max_level => 6, diameter => 3 }], pipes => [$p, { %{$p}, start => 0, end => 2 }], law => { kind => 0, viscosity => 1e-6 }, pattern => [1], pattern_step => 60, hydraulic_step => 60, steps => 1 }; my $results = { heads => [0], flows => [0, 0], levels => [0, 0] }; eps_run_curve_trap($model, [ [ [0, 0], [6, 42] ] ], { tolerance => 1e-8, max_iterations => 100 }, {work => [(0) x 32]}, $results); >>
+
+=head2 eps_run_curve_trap_f32
+
+Single precision form of L</eps_run_curve_trap>. B<Call:> C<eps_run_curve_trap_f32($model, $curves, $options, $buffers, $results)>. B<Inputs:> See L</eps_run_curve_trap>; floating inputs round to float32. B<Returns:> Undef. B<Errors:> As for L</eps_run_curve_trap>. B<Example:> C<< my $p = { %{$pipe}, length => 400, diameter => 0.3, roughness => 120 }; my $model = { junctions => [{ elevation => 0, demand => 0 }], reservoirs => [{ head => 60 }], tanks => [{ elevation => 40, init_level => 2, min_level => 0, max_level => 6, diameter => 3 }], pipes => [$p, { %{$p}, start => 0, end => 2 }], law => { kind => 0, viscosity => 1e-6 }, pattern => [1], pattern_step => 60, hydraulic_step => 60, steps => 1 }; my $results = { heads => [0], flows => [0, 0], levels => [0, 0] }; eps_run_curve_trap_f32($model, [ [ [0, 0], [6, 42] ] ], { tolerance => 1e-3, max_iterations => 100 }, {work => [(0) x 32]}, $results); >>
 
 =head2 curve_tank_event_time_lin
 

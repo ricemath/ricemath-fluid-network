@@ -218,6 +218,8 @@ Words to know:
 | [`pattern_factor`](#pattern_factor) | Tells you the demand multiplier for a time, from a pattern that repeats. |
 | [`gga_solve`](#gga_solve) | Finds the head at each junction and the flow in each pipe of a network, for one moment in time. |
 | [`eps_run`](#eps_run) | Runs a network through time and gives the heads, flows and tank levels at each step. |
+| [`eps_run_curve_euler`](#eps_run_curve_euler) | Runs a network through time like `eps_run`, with tank volume curves and the explicit Euler level step. |
+| [`eps_run_curve_trap`](#eps_run_curve_trap) | Runs a network through time like `eps_run`, with tank volume curves and the trapezoidal level step. |
 | [`inp_counts`](#inp_counts) | Counts the nodes and pipes in the text of a network file. |
 | [`inp_read`](#inp_read) | Reads a network from the text of a network file into your buffers. |
 | [`flow_unit_factor`](#flow_unit_factor) | Gives the number that turns a flow in a file unit into m^3/s. |
@@ -930,6 +932,26 @@ printf "levels=%.6f %.6f %.6f\n", @{ $results->{levels} };
 heads=35.754355 37.150267
 levels=2.000000 5.000000 5.000000
 ```
+
+### `eps_run_curve_euler`
+
+- **In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume. The level moves with the explicit Euler level step.
+
+- **Call:** `Math::RiceMath::FluidNetwork::eps_run_curve_euler($model, $curves, $options, $buffers, $results)`. For single precision, call `eps_run_curve_euler_f32` with the same arguments.
+- **Inputs:** `model`, `options`, `buffers` and `results`: as for `eps_run`. `curves`: an array ref with one entry for each tank, in tank order. Each entry is an array ref of `[level, volume]` pairs in m and m^3. An empty entry gives a round tank.
+- **Result:** `undef`; updates `results`. The heads, flows and tank levels for every step, in your arrays.
+- **Errors:** `Math::RiceMath::FluidNetwork::Error::InvalidInput` when `curves` is not valid, or an error of `eps_run`.
+- **Method:** As for `eps_run`, with the level step of the curve tank.
+
+### `eps_run_curve_trap`
+
+- **In plain words:** Runs a network through time like `eps_run`, but each tank can have a table of level and volume. The level moves with the trapezoidal level step.
+
+- **Call:** `Math::RiceMath::FluidNetwork::eps_run_curve_trap($model, $curves, $options, $buffers, $results)`. For single precision, call `eps_run_curve_trap_f32` with the same arguments.
+- **Inputs:** `model`, `options`, `buffers` and `results`: as for `eps_run`. `curves`: an array ref with one entry for each tank, in tank order. Each entry is an array ref of `[level, volume]` pairs in m and m^3. An empty entry gives a round tank.
+- **Result:** `undef`; updates `results`. The heads, flows and tank levels for every step, in your arrays.
+- **Errors:** `Math::RiceMath::FluidNetwork::Error::InvalidInput` when `curves` is not valid, or an error of `eps_run`.
+- **Method:** As for `eps_run`, with the level step of the curve tank.
 
 ### `inp_counts`
 
