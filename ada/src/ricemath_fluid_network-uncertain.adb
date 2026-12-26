@@ -128,12 +128,14 @@ is
    function Std_Error return Errors.Error_Status
    is (Errors.Invalid_Input, Non_Negative_Reason'Access, Std_Dev_Name'Access);
 
-   --  Index plus one of the first input that makes the output unavailable
-   --  because a needed gradient is not finite; 0 when there is none.
+   --  Index plus one of the first input whose gradient is not finite when it
+   --  is needed; 0 when there is none.
    function First_Bad
-     (Sigma, G1, G2 : Real_Array; Two_Sides, Linked : Boolean) return Natural;
+     (Sigma, G1, G2      : Real_Array;
+      Two_Sides, Linked : Boolean) return Natural;
    function First_Bad
-     (Sigma, G1, G2 : Real_Array; Two_Sides, Linked : Boolean) return Natural is
+     (Sigma, G1, G2      : Real_Array;
+      Two_Sides, Linked : Boolean) return Natural is
    begin
       for I in Sigma'Range loop
          if (Sigma (I) > Zero or else Linked)
@@ -153,11 +155,18 @@ is
      (G, Sigma : Real_Array; Corr : Matrix; Linked : Boolean) return Real
    is (if Linked then Variance (G, Sigma, Corr) else Variance (G, Sigma));
 
-   --  Adds a corner Step to the deviation Std and scales the gradient to it.
+   --  Adds a corner Step to the deviation U and scales the first N gradient
+   --  entries to it.
    procedure Widen
-     (N : Natural; U, Step : Real; Std : out Real; Grad : in out Gradient_Array);
+     (N       : Natural;
+      U, Step : Real;
+      Std     : out Real;
+      Grad    : in out Gradient_Array);
    procedure Widen
-     (N : Natural; U, Step : Real; Std : out Real; Grad : in out Gradient_Array) is
+     (N       : Natural;
+      U, Step : Real;
+      Std     : out Real;
+      Grad    : in out Gradient_Array) is
    begin
       Std := U + Step;
       if U > Zero then
@@ -1557,6 +1566,113 @@ is
    begin
       Pick := [others => Low];
       Count := 1;
+      Pick (0) :=
+        (case Nominal is
+           when 0      => Low,
+           when 1      => Mid,
+           when others => High);
+      for Kind in 0 .. 2 loop
+         if Kind /= Nominal
+           and then (case Kind is
+                       when 0      => Near_Min,
+                       when 1      => Near_Min or else Near_Max,
+                       when others => Near_Max)
+         then
+            Pick (Count) :=
+              (case Kind is
+                 when 0      => Low,
+                 when 1      => Mid,
+                 when others => High);
+            Count := Count + 1;
+         end if;
+      end loop;
+   end Pick_Regions;
+
+   --  The corner step at the seams, for each of the two outputs.
+   function Seam_Steps
+     (X                  : Real_Array;
+      Near_Min, Near_Max : Boolean;
+      High               : Region) return Real_Array;
+   function Seam_Steps
+     (X                  : Real_Array;
+      Near_Min, Near_Max : Boolean;
+      High               : Region) return Real_Array
+   is
+      Req  : constant Real := X (0);
+      Pmin : constant Real := X (1);
+      Pre  : constant Real := X (2);
+      Step : Real_Array (0 .. 1) := [Zero, Zero];
+   begin
+      if Near_Min then
+         for K in 0 .. 1 loop
+            Step (K) :=
+              Real'Max
+                (Step (K),
+                 abs (Demand_Mid (Req, X (4), Pmin, Pre, Pmin).V (K)));
+         end loop;
+      end if;
+      if Near_Max then
+         for K in 0 .. 1 loop
+            Step (K) :=
+              Real'Max
+                (Step (K),
+                 abs (High.V (K)
+                      - Demand_Mid (Req, X (4), Pmin, Pre, Pre).V (K)));
+         end loop;
+      end if;
+      return Step;
+   end Seam_Steps;
+
+   function Demand
+     (X, Sd : Real_Array; Corr : Matrix; Linked : Boolean)
+      return Output_Result;
+   function Demand
+     (X, Sd : Real_Array; Corr : Matrix; Linked : Boolean) return Output_Result
+   is
+      Base     : constant Pair_Result :=
+        Dem.Pressure_Demand (X (0), X (1), X (2), X (3), X (4));
+      Req      : constant Real := X (0);
+      Pmin     : constant Real := X (1);
+      Pre      : constant Real := X (2);
+      P        : constant Real := X (3);
+      Near_Min : Boolean;
+      Near_Max : Boolean;
+      Warn     : Natural := 0;
+      Low      : Region;
+      High     : Region;
+      Mid      : Region;
+      Pick     : Region_List;
+      Count    : Positive;
+      Nominal  : Natural;
+      Result   : Output_Pair;
+      Ok       : Boolean;
+      Step     : Real_Array (0 .. 1);
+      Seam     : Natural;
+   begin
+      if not (for all I in 0 .. 4 =>
+                Sd (I) >= Zero and then Is_Finite (Sd (I)))
+      then
+         return (Kind => Errors.Invalid_Input, Error => Std_Error);
+      elsif Base.Kind = Errors.Invalid_Input then
+         return (Kind => Errors.Invalid_Input, Error => Base.Error);
+      elsif Base.Kind /= Errors.Success then
+         return Overflow;
+      end if;
+      declare
+         Sm : constant Real := Sigma_Diff (Sd, Corr, Linked, 3, 1);
+         Sx : constant Real := Sigma_Diff (Sd, Corr, Linked, 3, 2);
+      begin
+         Near_Min := Sm > Zero and then abs (P - Pmin) <= Two * Sm;
+         Near_Max := Sx > Zero and then abs (P - Pre) <= Two * Sx;
+      end;
+      Low.V := [Zero, Zero];
+      Low.G := [others => [others => Zero]];
+      High := Low;
+      High.V := [Req, Zero];
+      High.G (0, 0) := One;
+      Mid :=
+        Demand_Mid (Req, X (4), Pmin, Pre, Real'Min (Real'Max (P, Pmin), Pre));
+      Nominal := (if P <= Pmin then 0 elsif P >= Pre then 2 else 1);
       Pick_Regions (Nominal, Near_Min, Near_Max, Low, Mid, High, Pick, Count);
       Step := Seam_Steps (X, Near_Min, Near_Max, High);
       Seam := (if Near_Min then 2 else 3);
