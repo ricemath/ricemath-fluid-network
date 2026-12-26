@@ -12,7 +12,7 @@ const CURVE = [[0, 0], [2, 10], [3, 30], [6, 45]];
 const run = (name, level, dt, curve) => {
   const model = [1, 0, 0, 1, 60, 1, 40, level, 0, 6, 3, 2, 1, 0, 400, 0.3, 120, 0, 1, 0, 2, 400, 0.3, 120, 0, 1, 0, 0, 1, 1, dt, dt, 1];
   const curves = [1, curve.length, ...curve.flat()];
-  const buffers = [32, ...new Array(32).fill(0), 1, 0, 0, 2, 0, 0, 0, 0];
+  const buffers = [32, ...new Array(32).fill(0), 1, 0, 0, 2, 0, 0];
   const results = [1, 0, 2, 0, 0, 0, 0];
   return loaded.f64[name](model, curves, [1e-12, 100], buffers, results).values[4];
 };
