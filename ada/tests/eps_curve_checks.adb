@@ -4,6 +4,7 @@ with AUnit.Assertions;
 with Ricemath_Fluid_Network;
 with Ricemath_Fluid_Network.Eps;
 with Ricemath_Fluid_Network.Headloss;
+with Ricemath_Fluid_Network.Model;
 
 package body Eps_Curve_Checks
   with SPARK_Mode => Off
@@ -66,17 +67,24 @@ is
    Short  : constant Runner.Curve_Points (0 .. 1) := [[0.0, 0.0], [5.0, 9.0]];
    Counts : constant Runner.Count_Array (0 .. 0) := [0 => 4];
 
-   Junctions : aliased Junction_Array (0 .. 0);
-   Res       : aliased Fixed_Head_Array (0 .. 0);
-   Tanks     : aliased Tank_Array (0 .. 0);
-   Pipes     : aliased Pipe_Array (0 .. 1);
-   Pattern   : aliased Real_Array (0 .. 0);
-   Work      : aliased Real_Array (0 .. 31);
-   Step_Jn   : aliased Junction_Array (0 .. 0);
-   Fixed     : aliased Fixed_Head_Array (0 .. 1);
-   Heads     : aliased Real_Array (0 .. 0);
-   Flows     : aliased Real_Array (0 .. 1);
-   Levels    : aliased Real_Array (0 .. 1);
+   --  The arrays sit on the heap: their access values carry the level of
+   --  the instance, as the access components of the model need.
+   type Junction_Ptr is access Junction_Array;
+   type Fixed_Ptr is access Fixed_Head_Array;
+   type Tank_Ptr is access Tank_Array;
+   type Pipe_Ptr is access Pipe_Array;
+   type Real_Ptr is access Real_Array;
+   Junctions : constant Junction_Ptr := new Junction_Array (0 .. 0);
+   Res       : constant Fixed_Ptr := new Fixed_Head_Array (0 .. 0);
+   Tanks     : constant Tank_Ptr := new Tank_Array (0 .. 0);
+   Pipes     : constant Pipe_Ptr := new Pipe_Array (0 .. 1);
+   Pattern   : constant Real_Ptr := new Real_Array (0 .. 0);
+   Work      : constant Real_Ptr := new Real_Array (0 .. 31);
+   Step_Jn   : constant Junction_Ptr := new Junction_Array (0 .. 0);
+   Fixed     : constant Fixed_Ptr := new Fixed_Head_Array (0 .. 1);
+   Heads     : constant Real_Ptr := new Real_Array (0 .. 0);
+   Flows     : constant Real_Ptr := new Real_Array (0 .. 1);
+   Levels    : constant Real_Ptr := new Real_Array (0 .. 1);
 
    --  One step of the network of the reference rows; Trap selects the
    --  level step. The final level goes to Level.
@@ -87,34 +95,34 @@ is
       Level     : out Real) return Error_Status
    is
       Net      : constant Eps_Model :=
-        (Junctions      => Junctions'Access,
-         Reservoirs     => Res'Access,
-         Tanks          => Tanks'Access,
-         Pipes          => Pipes'Access,
+        (Junctions      => Junctions,
+         Reservoirs     => Res,
+         Tanks          => Tanks,
+         Pipes          => Pipes,
          Loss_Law       => (Kind => Hazen_Williams),
-         Pattern        => Pattern'Access,
+         Pattern        => Pattern,
          Pattern_Step   => Dt,
          Hydraulic_Step => Dt,
          Steps          => 1);
       Bufs     : constant Eps_Buffers :=
-        (Work'Access, Step_Jn'Access, Fixed'Access);
+        (Work, Step_Jn, Fixed);
       Out_Rows : constant Eps_Results :=
-        (Heads'Access, Flows'Access, Levels'Access);
+        (Heads, Flows, Levels);
       Status   : Error_Status;
    begin
-      Junctions := [others => (0.0, 0.0)];
-      Res := [others => (Head => 60.0)];
-      Tanks := [others => (40.0, Start, 0.0, 6.0, 3.0)];
-      Pipes :=
+      Junctions.all := [others => (0.0, 0.0)];
+      Res.all := [others => (Head => 60.0)];
+      Tanks.all := [others => (40.0, Start, 0.0, 6.0, 3.0)];
+      Pipes.all :=
         [(1, 0, 400.0, 0.3, 120.0, 0.0, True),
          (0, 2, 400.0, 0.3, 120.0, 0.0, True)];
-      Pattern := [others => 1.0];
-      Work := [others => 0.0];
-      Step_Jn := [others => (0.0, 0.0)];
-      Fixed := [others => (Head => 0.0)];
-      Heads := [others => 0.0];
-      Flows := [others => 0.0];
-      Levels := [others => 0.0];
+      Pattern.all := [others => 1.0];
+      Work.all := [others => 0.0];
+      Step_Jn.all := [others => (0.0, 0.0)];
+      Fixed.all := [others => (Head => 0.0)];
+      Heads.all := [others => 0.0];
+      Flows.all := [others => 0.0];
+      Levels.all := [others => 0.0];
       if Trap then
          Status :=
            Runner.Run_Curve_Trap
