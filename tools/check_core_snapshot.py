@@ -8,106 +8,97 @@ extra, changed or linked file fails the check and the message names the file.
 """
 
 import hashlib
-import os
 import shutil
 import sys
+from pathlib import Path
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT = os.path.join(ROOT, "vendor", "generated", "num-core")
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT = ROOT / "vendor" / "generated" / "num-core"
 
 
-def listed(folder):
-    """The (hash, path) pairs of the file lines of SNAPSHOT."""
+def listed(folder: Path) -> dict[str, str]:
+    """Return the path-to-hash map of the file lines of SNAPSHOT."""
     out = {}
-    with open(os.path.join(folder, "SNAPSHOT"), encoding="utf-8") as fh:
-        for line in fh:
-            parts = line.rstrip("\n").split(" ", 2)
-            if len(parts) == 3 and parts[0] == "file":
-                out[parts[2]] = parts[1]
+    for line in (folder / "SNAPSHOT").read_text(encoding="utf-8").splitlines():
+        parts = line.split(" ", 2)
+        if len(parts) == 3 and parts[0] == "file":
+            out[parts[2]] = parts[1]
     return out
 
 
-def actual(folder):
-    """The relative paths of every entry below the folder, except SNAPSHOT."""
+def actual(folder: Path) -> list[str]:
+    """Return the relative paths of every non-folder entry below the folder, except SNAPSHOT."""
     found = []
-    for base, dirs, files in os.walk(folder):
-        for name in dirs + files:
-            full = os.path.join(base, name)
-            rel = os.path.relpath(full, folder).replace(os.sep, "/")
-            if rel != "SNAPSHOT" and not os.path.isdir(full) or os.path.islink(full):
-                found.append(rel)
+    for full in folder.rglob("*"):
+        rel = full.relative_to(folder).as_posix()
+        if rel != "SNAPSHOT" and (full.is_symlink() or not full.is_dir()):
+            found.append(rel)
     return found
 
 
-def check(folder):
-    """The list of problems found in the folder."""
+def check(folder: Path) -> list[str]:
+    """Return the problems found in the folder."""
     problems = []
     want = listed(folder)
-    have = actual(folder)
-    for rel in sorted(have):
-        full = os.path.join(folder, rel)
-        if os.path.islink(full) or not os.path.isfile(full):
+    for rel in sorted(actual(folder)):
+        full = folder / rel
+        if full.is_symlink() or not full.is_file():
             problems.append(f"linked or special file: {rel}")
         elif rel not in want:
             problems.append(f"extra file: {rel}")
     for rel, digest in sorted(want.items()):
-        full = os.path.join(folder, rel)
-        if os.path.islink(full):
+        full = folder / rel
+        if full.is_symlink():
             continue
-        if not os.path.isfile(full):
+        if not full.is_file():
             problems.append(f"missing file: {rel}")
-            continue
-        with open(full, "rb") as fh:
-            if hashlib.sha256(fh.read()).hexdigest() != digest:
-                problems.append(f"changed file: {rel}")
+        elif hashlib.sha256(full.read_bytes()).hexdigest() != digest:
+            problems.append(f"changed file: {rel}")
     return problems
 
 
-def self_test():
-    """Runs the check on copies below target/."""
-    work = os.path.join(ROOT, "target", "core-snapshot-selftest")
+def expect(folder: Path, wanted: list[str]) -> None:
+    """Fail when the problems of the folder are not the wanted list."""
+    got = check(folder)
+    if got != wanted:
+        message = f"{folder.name}: wanted {wanted}, got {got}"
+        raise SystemExit(message)
+
+
+def self_test() -> None:
+    """Run the check on copies below target/."""
+    work = ROOT / "target" / "core-snapshot-selftest"
     shutil.rmtree(work, ignore_errors=True)
-    os.makedirs(work)
+    work.mkdir(parents=True)
     try:
-
-        def fresh(name):
-            dest = os.path.join(work, name)
-            shutil.copytree(DEFAULT, dest)
-            return dest
-
-        ok = fresh("ok")
-        assert check(ok) == [], check(ok)
-        changed = fresh("changed")
-        with open(os.path.join(changed, "src", "lib.rs"), "ab") as fh:
+        cases = ["ok", "changed", "extra", "missing", "linked"]
+        for name in cases:
+            shutil.copytree(DEFAULT, work / name)
+        expect(work / "ok", [])
+        with (work / "changed" / "src" / "lib.rs").open("ab") as fh:
             fh.write(b" ")
-        assert check(changed) == ["changed file: src/lib.rs"], check(changed)
-        extra = fresh("extra")
-        with open(os.path.join(extra, "src", "new.rs"), "wb") as fh:
-            fh.write(b"")
-        assert check(extra) == ["extra file: src/new.rs"], check(extra)
-        missing = fresh("missing")
-        os.remove(os.path.join(missing, "src", "dual.rs"))
-        assert check(missing) == ["missing file: src/dual.rs"], check(missing)
-        linked = fresh("linked")
-        os.remove(os.path.join(linked, "src", "dual.rs"))
-        os.symlink(
-            os.path.join(linked, "src", "lib.rs"),
-            os.path.join(linked, "src", "dual.rs"),
-        )
-        assert check(linked) == ["linked or special file: src/dual.rs"], check(linked)
+        expect(work / "changed", ["changed file: src/lib.rs"])
+        (work / "extra" / "src" / "new.rs").write_bytes(b"")
+        expect(work / "extra", ["extra file: src/new.rs"])
+        (work / "missing" / "src" / "dual.rs").unlink()
+        expect(work / "missing", ["missing file: src/dual.rs"])
+        link = work / "linked" / "src" / "dual.rs"
+        link.unlink()
+        link.symlink_to(work / "linked" / "src" / "lib.rs")
+        expect(work / "linked", ["linked or special file: src/dual.rs"])
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    print("check_core_snapshot self-test: ok")
+    sys.stdout.write("check_core_snapshot self-test: ok\n")
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the self-test or the check of one folder."""
     if argv == ["--self-test"]:
         self_test()
         return 0
-    folder = argv[0] if argv else DEFAULT
-    problems = check(folder)
-    for p in problems:
-        print(f"check_core_snapshot: {p}", file=sys.stderr)
+    problems = check(Path(argv[0]) if argv else DEFAULT)
+    for problem in problems:
+        sys.stderr.write(f"check_core_snapshot: {problem}\n")
     return 1 if problems else 0
 
 
