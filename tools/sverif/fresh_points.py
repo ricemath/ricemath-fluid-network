@@ -523,7 +523,7 @@ def new_oracle(name: str, a: tuple, mp: ModuleType) -> list:
         ratio = mp.exp(-qin * dt / v) if net == 0 else (v / (v + net * dt)) ** (qin / net)
         return [cin + (c - cin) * ratio]
     if name == "tank_event_time_lin":
-        lo, hi, dia, lvl, tgt, q = map(m, a)
+        _lo, _hi, dia, lvl, tgt, q = map(m, a)
         area = mp.pi * dia * dia / 4
         return [area * (tgt - lvl) / q]
     if name == "hazen_williams_loss_rhw":

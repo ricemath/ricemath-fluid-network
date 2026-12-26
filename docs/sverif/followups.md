@@ -49,3 +49,27 @@ CRITERIA:
 1. Given each public function and method, when the crosswalk test runs, then its docs state which f32 rule it follows.
 2. Given each public type, field and constant, when `cargo test --doc` runs, then at least one compiling doctest names it.
 3. Given the report, when D6.3 and D6.4 are read, then they list no missing item, or each missing item with a reason.
+
+KEY_TAIL: SVERIF-FIX-R5-1-QUALITY-CMIX-NEAR-ZERO-NET
+TITLE: SVERIF recheck 5: tank_cmix_step with a net flow near zero
+SIZE: m
+DEPENDS_ON: none
+TEXT: F3 (grade C), D2.30. tank_cmix_step loses digits when net flow / inflow is below 1e-4 (f64 relative error 5e-12, f32 error 0.2 percent). Compute the mixing ratio in a form that keeps the digits when the net flow is small (for example with the logarithm of 1 + net dt / volume and a series for small values), in the type of the caller. Turn on the ignored tests tank_cmix_step_near_zero_net_flow_f64 and tank_cmix_step_near_zero_net_flow_f32 and remove their ignore attribute. Update the "Ignored tests" lines of docs/sverif/report.md.
+Files it may change: src/quality.rs, src/quality/uncertain_u.rs, tests/sverif.rs, docs/sverif/report.md.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given the three fresh points of the report with net flow below 1e-4 of the inflow, when the two F3 tests run in f64 and f32, then they pass within 256 (eps scale + tiny).
+2. Given net = 0 and a net flow of 1e-12 of the inflow, when tank_cmix_step runs, then the two results differ by less than 1e-9 relative and no result is NaN.
+3. Given the fixtures of tank_cmix_step, when the replay tests run, then they still pass.
+
+KEY_TAIL: SVERIF-FIX-R5-2-UNCERTAIN-AND-SECTION-CHECKS
+TITLE: SVERIF recheck 5: checks for the uncertainty forms and the added modules
+SIZE: m
+DEPENDS_ON: none
+TEXT: F4 (grade B), D1.15 to D1.24, D2.33, D2.36 to D2.42, D3.27, D3.29, D3.31 to D3.34, D4.20 to D4.22, D4.24 to D4.26, D5.18, D6.7. Add tests that check the statements that the report marks SKIPPED "not checked in this row", with fresh points from tools/sverif/fresh_points.py (mpmath derivative for the `_u` forms). A check that fails stays as a test with an ignore attribute that names its new finding. Do not change src/.
+Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/dod.md, docs/sverif/report.md, docs/sverif/followups.md.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given the `_u` and `_propagate` forms of each module, when the tests run, then each value has the bits of the plain call and each standard deviation matches the mpmath derivative form within the bound.
+2. Given controls, inp_sections, eps_run_curve_*, curve_tank_event_time_lin and sparse_pcg_solve, when the tests run, then each statement of the list above is yes or no in the report.
+3. Given the report, when it is read, then no statement of D2 or D3 is SKIPPED for the reason "not checked in this row".
