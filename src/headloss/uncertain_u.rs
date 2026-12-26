@@ -165,7 +165,12 @@ pub fn hazen_williams_loss_u<T: Float>(
     c: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
     let x = [q.value(), length.value(), diameter.value(), c.value()];
-    let sd = [q.std_dev(), length.std_dev(), diameter.std_dev(), c.std_dev()];
+    let sd = [
+        q.std_dev(),
+        length.std_dev(),
+        diameter.std_dev(),
+        c.std_dev(),
+    ];
     let plain = hazen_williams_loss(x[0], x[1], x[2], x[3])?;
     let law = Law {
         x: &x,

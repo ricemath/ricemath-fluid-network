@@ -6,6 +6,7 @@ Usage: check_core_snapshot.py [folder]   (default: vendor/generated/num-core)
 Each `file <sha256> <path>` line of SNAPSHOT must match one regular file of the folder. A missing,
 extra, changed or linked file fails the check and the message names the file.
 """
+
 import hashlib
 import os
 import shutil
@@ -68,6 +69,7 @@ def self_test():
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
     try:
+
         def fresh(name):
             dest = os.path.join(work, name)
             shutil.copytree(DEFAULT, dest)
@@ -88,7 +90,10 @@ def self_test():
         assert check(missing) == ["missing file: src/dual.rs"], check(missing)
         linked = fresh("linked")
         os.remove(os.path.join(linked, "src", "dual.rs"))
-        os.symlink(os.path.join(linked, "src", "lib.rs"), os.path.join(linked, "src", "dual.rs"))
+        os.symlink(
+            os.path.join(linked, "src", "lib.rs"),
+            os.path.join(linked, "src", "dual.rs"),
+        )
         assert check(linked) == ["linked or special file: src/dual.rs"], check(linked)
     finally:
         shutil.rmtree(work, ignore_errors=True)

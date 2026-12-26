@@ -112,7 +112,11 @@ pub fn emitter_flow_u<T: Float>(
     pressure: Measured<T>,
 ) -> Result<[Output<Uncertain<T>>; 2], UncertainError> {
     let x = [coefficient.value(), exponent.value(), pressure.value()];
-    let sd = [coefficient.std_dev(), exponent.std_dev(), pressure.std_dev()];
+    let sd = [
+        coefficient.std_dev(),
+        exponent.std_dev(),
+        pressure.std_dev(),
+    ];
     Ok(pair_u(emitter_core(x, sd, None, false)?))
 }
 
