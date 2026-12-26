@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
+NEW_OUTPUTS = ("bulk_decay", "wall_rate_first_order", "pipe_travel_time", "pipe_step_outlet_lag",
+               "tank_cmix_step", "tank_event_time_lin", "hazen_williams_loss_rhw",
+               "darcy_weisbach_loss_cw")
 OUTPUTS = {
     "hazen_williams_resistance": 1,
     "hazen_williams_loss": 2,
@@ -86,7 +89,10 @@ def fixture_inputs() -> set:
             cols = line.split("\t")
             if len(cols) < 3 or cols[1] == "-":
                 continue
-            args = tuple(float(a) for a in cols[1].split(","))
+            try:
+                args = tuple(float(a) for a in cols[1].split(","))
+            except ValueError:
+                continue  # a header or a text row of a data file added later
             if cols[0] in vectors:
                 args = args[1:]
             seen.add((cols[0], args))
@@ -444,6 +450,124 @@ def s_rows(kept: dict, oracle: ModuleType, mp: ModuleType) -> list:
     return rows
 
 
+def new_family_draws(rng: Lcg) -> dict:
+    """Return candidate inputs for the families added since 2026-12-07 (SVERIF recheck 5)."""
+    out: dict = {k: [] for k in NEW_OUTPUTS}
+    for i in range(10):
+        edge = i >= 7
+        c0 = rng.uniform(0.05, 6.0)
+        k = log_uniform(rng, 1e-7, 1e-3) * rng.choice([1, 1, 1, -1])
+        t = log_uniform(rng, 1.0, 1e5)
+        if edge:
+            k, t = log_uniform(rng, 1e-13, 1e-11), log_uniform(rng, 1e5, 1e6)
+        out["bulk_decay"].append((c0, k, t))
+        kw = log_uniform(rng, 1e-8, 1e-3)
+        kf = log_uniform(rng, 1e-7, 1e-3) if not edge else kw * rng.uniform(0.9999, 1.0001)
+        out["wall_rate_first_order"].append((kw, kf, log_uniform(rng, 0.01, 1.0)))
+        out["pipe_travel_time"].append(
+            (log_uniform(rng, 5, 8000), log_uniform(rng, 0.03, 2.0), log_uniform(rng, 1e-5, 3.0)))
+        big = log_uniform(rng, 10, 5000)
+        side = rng.choice([-1, 1]) * rng.uniform(1e-6, 1e-2) if edge else rng.uniform(0.1, 3.0) - 1
+        out["pipe_step_outlet_lag"].append(
+            (rng.uniform(0.0, 4.0), rng.uniform(0.0, 4.0), log_uniform(rng, 1e-6, 1e-3),
+             big, big * (1 + side)))
+        vol = log_uniform(rng, 10, 5000)
+        inflow = log_uniform(rng, 1e-3, 5.0)
+        net = rng.uniform(-0.4, 0.4) * inflow
+        if edge:
+            net = rng.choice([-1, 1]) * inflow * rng.uniform(1e-7, 1e-5)
+        outflow = inflow - net
+        dt = min(log_uniform(rng, 10, 3600), 0.5 * vol / max(abs(net), 1e-9))
+        out["tank_cmix_step"].append(
+            (vol, rng.uniform(0.0, 3.0), rng.uniform(0.0, 3.0), inflow, outflow, dt))
+        lo, hi = rng.uniform(0.0, 1.0), rng.uniform(2.0, 20.0)
+        a, b = sorted((rng.uniform(lo, hi), rng.uniform(lo, hi)))
+        if edge:
+            a, b = lo * 1.000001 + 1e-6, hi * 0.999999
+        up = rng.choice([True, False])
+        lvl, tgt = (a, b) if up else (b, a)
+        out["tank_event_time_lin"].append(
+            (lo, hi, log_uniform(rng, 0.5, 30.0), lvl, tgt,
+             log_uniform(rng, 1e-3, 2.0) * (1 if up else -1)))
+        length, d = log_uniform(rng, 10, 5000), log_uniform(rng, 0.05, 1.5)
+        cc = rng.uniform(70, 150)
+        q = log_uniform(rng, 1e-4, 2.0) * rng.choice([1, -1])
+        out["hazen_williams_loss_rhw"].append((q, length, d, cc))
+        knot = rng.choice([2000.0, 4000.0, 1500.0, 3000.0, 1.0e5, 1.0e6])
+        re = knot * (1 + rng.choice([-1, 1]) * rng.uniform(1e-4, 5e-2)) if knot < 5000 else knot
+        nu = log_uniform(rng, 5e-7, 5e-6)
+        qd = re * math.pi * d * nu / 4
+        out["darcy_weisbach_loss_cw"].append(
+            (qd * rng.choice([1, -1]), length, d, log_uniform(rng, 1e-6, 1e-3), nu))
+    return out
+
+
+def new_oracle(name: str, a: tuple, mp: ModuleType) -> list:
+    """Return the expected values of a new family from mpmath (50 digits), not from the crate."""
+    m = mp.mpf
+    if name == "bulk_decay":
+        c0, k, t = map(m, a)
+        return [c0 * mp.exp(-k * t)]
+    if name == "wall_rate_first_order":
+        kw, kf, r = map(m, a)
+        return [2 * kw * kf / (r * (kw + kf))]
+    if name == "pipe_travel_time":
+        length, d, q = map(m, a)
+        return [mp.pi * d * d * length / (4 * q)]
+    if name == "pipe_step_outlet_lag":
+        c_old, c_new, k, big, t = map(m, a)
+        return [c_old * mp.exp(-k * t) if t < big else c_new * mp.exp(-k * big)]
+    if name == "tank_cmix_step":
+        v, c, cin, qin, qout, dt = map(m, a)
+        net = qin - qout
+        ratio = mp.exp(-qin * dt / v) if net == 0 else (v / (v + net * dt)) ** (qin / net)
+        return [cin + (c - cin) * ratio]
+    if name == "tank_event_time_lin":
+        lo, hi, dia, lvl, tgt, q = map(m, a)
+        area = mp.pi * dia * dia / 4
+        return [area * (tgt - lvl) / q]
+    if name == "hazen_williams_loss_rhw":
+        q, length, d, c = map(m, a)
+        h = mp.sign(q) * m("10.67") * length * abs(q) ** m("1.852") / (c ** m("1.852") * d ** m("4.87"))
+        return [h, m("1.852") * abs(h) / abs(q)]
+    if name == "darcy_weisbach_loss_cw":
+        q, length, d, rough, nu = map(m, a)
+        v = q / (mp.pi * d * d / 4)
+        re = abs(v) * d / nu
+
+        def turbulent(r: object) -> object:
+            rel = rough / (3.7 * d)
+            root = mp.findroot(lambda x: x + 2 * mp.log10(rel + m("2.51") / r * x),
+                               1 / mp.sqrt(m("0.02")))
+            return 1 / root ** 2
+        f_lam = m(64) / 2000
+        if re <= 2000:
+            f = 64 / re
+        elif re >= 4000:
+            f = turbulent(re)
+        else:
+            f = f_lam + (turbulent(m(4000)) - f_lam) * (re - 2000) / 2000
+        return [f * length / d * v * abs(v) / (2 * m("9.80665"))]
+    msg = f"unknown family {name}"
+    raise ValueError(msg)
+
+
+def new_rows(rng: Lcg, taken: set, mp: ModuleType) -> list:
+    """Return the "#N" rows: 10 fresh points for each new family, rounded to f32."""
+    rows = []
+    for name, cands in new_family_draws(rng).items():
+        for raw in cands:
+            args = tuple(f32(x) for x in raw)
+            if (name, args) in taken:
+                continue
+            taken.add((name, args))
+            with mp.workdps(50):
+                vals = new_oracle(name, args, mp)
+            rows.append("\t".join(["#N", name, ",".join(repr(x) for x in args),
+                                   ",".join(mp.nstr(v, 17, strip_zeros=False) for v in vals)]))
+    return rows
+
+
 def upstream(name: str, args: tuple, src: str | None) -> str:
     """Return the upstream value (route X) where fluids has a direct counterpart."""
     if src is None or name != "reynolds":
@@ -505,6 +629,7 @@ def main() -> None:
     lines.insert(3, f"# routes: {versions}; python {sys.version.split()[0]}")
     lines += route_rows(kept_args)
     lines += s_rows(kept_args, oracle, mpmath)
+    lines += new_rows(Lcg(20261226), taken, mpmath)
     Path(ns.out).write_text("\n".join(lines) + "\n")
 
 
