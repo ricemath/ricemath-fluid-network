@@ -308,7 +308,7 @@ step "crates.io package: unpack and test it as a user gets it"
 python3 -I -c 'import glob,os; [os.remove(p) for p in glob.glob("target/package/ricemath-fluid-network-*.crate")]'
 # cargo package ignores [patch.crates-io] of the manifest, so the patch goes in on the command line.
 core_patch='patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
-cargo package --no-verify --allow-dirty --offline --config "$core_patch" || fail "cargo package failed"
+cargo package --no-verify --allow-dirty --offline --config "$core_patch"
 package_status=0
 python3 -I - "$PWD" "$core_patch" <<'PY_UNPACK' || package_status=$?
 import atexit
