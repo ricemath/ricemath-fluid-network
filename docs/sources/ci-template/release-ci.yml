@@ -51,14 +51,16 @@ jobs:
       - run: cargo fetch --locked
       - name: Test the unpacked package
         run: |
-          cargo package --no-verify --allow-dirty --locked
+          cargo package --no-verify --allow-dirty --locked --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
           crates=(target/package/"$LIB_CRATE"-*.crate)
           if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
           pkg_dir="$RUNNER_TEMP/unpacked"
           if [ "$RUNNER_OS" = Windows ]; then pkg_dir="$(cygpath -u "$pkg_dir")"; fi
           mkdir -p "$pkg_dir"
           tar -xzf "${crates[0]}" -C "$pkg_dir"
-          (cd "$pkg_dir"/"$LIB_CRATE"-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release)
+          # This copy of the core is only for this test: the core is not on the index yet.
+          for d in "$pkg_dir"/"$LIB_CRATE"-*; do mkdir -p "$d"/vendor/generated && cp -R vendor/generated/num-core "$d"/vendor/generated/num-core; done
+          (cd "$pkg_dir"/"$LIB_CRATE"-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"')
       - name: Test the other crates
         run: cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib --test controls --test eps_curve --test measured --test mutants_1_fault_of --test propagate --test replay --test uncertain_abi --test x31_quality_tank_events --test x32_inp_sections --test x33_solver_laws
       - name: Build the C library
@@ -111,13 +113,15 @@ jobs:
               if command -v git >/dev/null 2>&1; then git config --global --add safe.directory /w; fi
               export CARGO_TARGET_DIR=/tmp/target
               cargo fetch --locked
-              cargo package --no-verify --allow-dirty --locked
+              cargo package --no-verify --allow-dirty --locked --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
               pkg_base="${CARGO_TARGET_DIR:-target}"
               set -- "$pkg_base"/package/"$LIB_CRATE"-*.crate
               if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
               mkdir -p /tmp/unpacked
               tar -xzf "$1" -C /tmp/unpacked
-              (cd /tmp/unpacked/"$LIB_CRATE"-* && CARGO_TARGET_DIR=/tmp/target/package-test cargo test --release)
+              # This copy of the core is only for this test: the core is not on the index yet.
+              for d in /tmp/unpacked/"$LIB_CRATE"-*; do mkdir -p "$d"/vendor/generated && cp -R vendor/generated/num-core "$d"/vendor/generated/num-core; done
+              (cd /tmp/unpacked/"$LIB_CRATE"-* && CARGO_TARGET_DIR=/tmp/target/package-test cargo test --release --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"')
               cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib --test controls --test eps_curve --test measured --test mutants_1_fault_of --test propagate --test replay --test uncertain_abi --test x31_quality_tank_events --test x32_inp_sections --test x33_solver_laws
               cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
             '
@@ -149,10 +153,12 @@ jobs:
         env:
           CROSS_CONFIG: ${{ github.workspace }}/.github/cross.toml
         run: |
-          cargo package --no-verify --allow-dirty --locked
+          cargo package --no-verify --allow-dirty --locked --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
           crates=(target/package/"$LIB_CRATE"-*.crate)
           if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
           mkdir -p "$RUNNER_TEMP/unpacked"
           tar -xzf "${crates[0]}" -C "$RUNNER_TEMP/unpacked"
+          # This copy of the core is only for this test: the core is not on the index yet.
+          for d in "$RUNNER_TEMP"/unpacked/"$LIB_CRATE"-*; do mkdir -p "$d"/vendor/generated && cp -R vendor/generated/num-core "$d"/vendor/generated/num-core; done
           cd "$RUNNER_TEMP"/unpacked/"$LIB_CRATE"-*
-          cross test --release --target ${{ matrix.target }}
+          cross test --release --target ${{ matrix.target }} --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'

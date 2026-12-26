@@ -306,21 +306,11 @@ PY_PACKAGE
 
 step "crates.io package: unpack and test it as a user gets it"
 python3 -I -c 'import glob,os; [os.remove(p) for p in glob.glob("target/package/ricemath-fluid-network-*.crate")]'
-package_log="$(cargo package --no-verify --allow-dirty --offline 2>&1)" && package_made=1 || package_made=0
-if [ "$package_made" -eq 0 ]; then
-    printf '%s\n' "$package_log"
-    case "$package_log" in
-        *'failed to select a version for the requirement `ricemath-core'*)
-            # cargo package ignores [patch.crates-io]; until ricemath-core 0.1.3 is on the index
-            # no package can be made offline. This skip ends when the version is published.
-            echo "SKIP: ricemath-core 0.1.3 is not in the registry index; the package cannot be made yet"
-            package_made=skip
-            ;;
-        *) fail "cargo package failed" ;;
-    esac
-fi
+# cargo package ignores [patch.crates-io] of the manifest, so the patch goes in on the command line.
+core_patch='patch.crates-io.ricemath-core.path="vendor/generated/num-core"'
+cargo package --no-verify --allow-dirty --offline --config "$core_patch" || fail "cargo package failed"
 package_status=0
-[ "$package_made" = skip ] || python3 -I - "$PWD" <<'PY_UNPACK' || package_status=$?
+python3 -I - "$PWD" "$core_patch" <<'PY_UNPACK' || package_status=$?
 import atexit
 import glob
 import os
@@ -355,8 +345,11 @@ for tool in ("python3", "node", "git"):
     with open(script, "w") as handle:
         handle.write(f'#!/bin/sh\necho "{tool} is not available in the package test" >&2\nexit 127\n')
     os.chmod(script, 0o755)
+# This copy of the core is only for this test: the core is not on the index yet.
+core_rel = os.path.join("vendor", "generated", "num-core")
+shutil.copytree(os.path.join(repo, core_rel), os.path.join(folders[0], core_rel))
 env = dict(os.environ, PATH=bin_dir, CARGO_TARGET_DIR=os.path.join(repo, "target", "package-test"))
-result = subprocess.run(["cargo", "test", "--offline"], cwd=folders[0], env=env,
+result = subprocess.run(["cargo", "test", "--offline", "--config", sys.argv[2]], cwd=folders[0], env=env,
                         capture_output=True, text=True, check=False)
 total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
 if result.returncode != 0:
