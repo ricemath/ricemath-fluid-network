@@ -1,0 +1,2 @@
+Resolve CHANGELOG.md conflict keeping both sides.
+Done: removed markers, kept both bullets.
