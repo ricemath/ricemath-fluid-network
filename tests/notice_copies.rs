@@ -3,8 +3,8 @@
 //! runs the notice tool in --check mode.
 
 use std::fs;
-use std::process::Command;
 use std::path::PathBuf;
+use std::process::Command;
 
 fn read(relative: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(relative);
@@ -111,7 +111,10 @@ fn python_licence_copies_are_git_ignored() {
 fn sdist_script_builds_with_copies_and_restores_them() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let names = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"];
-    let original: Vec<_> = names.iter().map(|name| fs::read(root.join(name)).unwrap()).collect();
+    let original: Vec<_> = names
+        .iter()
+        .map(|name| fs::read(root.join(name)).unwrap())
+        .collect();
     let python = root.join("python");
     let before: Vec<_> = names
         .iter()
@@ -144,7 +147,11 @@ fn sdist_script_builds_with_copies_and_restores_them() {
         .unwrap();
     assert!(result.success(), "sdist script failed");
     for (name, expected) in names.iter().zip(&original) {
-        assert_eq!(fs::read(python.join(name)).unwrap(), *expected, "{name} was not restored");
+        assert_eq!(
+            fs::read(python.join(name)).unwrap(),
+            *expected,
+            "{name} was not restored"
+        );
     }
     let archive = Command::new("python3")
         .arg("-c")
@@ -152,7 +159,10 @@ fn sdist_script_builds_with_copies_and_restores_them() {
         .arg(output.join("probe.tar.gz"))
         .status()
         .unwrap();
-    assert!(archive.success(), "archive did not contain each root licence once");
+    assert!(
+        archive.success(),
+        "archive did not contain each root licence once"
+    );
     for (name, prior) in names.iter().zip(before) {
         if prior.is_none() {
             fs::remove_file(python.join(name)).unwrap();
