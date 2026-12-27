@@ -132,8 +132,12 @@ def render_types(records: list[str]) -> str:
         "import com.ricemath.fluidnetwork.FluidNetwork\n",
     ]
     for name in records:
-        rows.append(f"/** The record `{name}` of the Java package. */")
-        rows.append(f"typealias {name} = FluidNetwork.{name}\n")
+        rows.extend(
+            (
+                f"/** The record `{name}` of the Java package. */",
+                f"typealias {name} = FluidNetwork.{name}\n",
+            )
+        )
     return "\n".join(rows)
 
 
@@ -184,8 +188,7 @@ def return_doc(doc: str) -> str:
 def clean(text: str) -> str:
     """Give table text with no Javadoc markup and no bar."""
     text = re.sub(r"\{@code\s+([^}]*)\}", r"`\1`", text)
-    text = re.sub(r"\{@link\s+([^}]*)\}", r"`\1`", text)
-    return text.replace("|", "/")
+    return re.sub(r"\{@link\s+([^}]*)\}", r"`\1`", text).replace("|", "/")
 
 
 def forms(members: list[Method]) -> str:
