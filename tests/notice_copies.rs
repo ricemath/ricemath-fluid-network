@@ -130,7 +130,7 @@ fn sdist_script_builds_with_copies_and_restores_them() {
     let fake = temp.join("bin/maturin");
     fs::write(
         &fake,
-        "#!/bin/sh\npython3 - \"$4\" <<'PY'\nimport tarfile, sys\nout = sys.argv[1] + '/probe.tar.gz'\nwith tarfile.open(out, 'w:gz') as archive:\n    for name in ('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE'):\n        archive.add(name, arcname='package/' + name)\nPY\n",
+        "#!/bin/sh\npython3 - \"$3\" <<'PY'\nimport tarfile, sys\nout = sys.argv[1] + '/probe.tar.gz'\nwith tarfile.open(out, 'w:gz') as archive:\n    for name in ('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE'):\n        archive.add(name, arcname='package/' + name)\nPY\n",
     )
     .unwrap();
     #[cfg(unix)]
