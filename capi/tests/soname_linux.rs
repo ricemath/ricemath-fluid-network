@@ -11,11 +11,21 @@ const SHORT_NAME: &str = "libricemath_fluid_network_capi.so";
 
 fn shared_library() -> PathBuf {
     let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target");
-    let profile = if cfg!(debug_assertions) { "debug" } else { "release" };
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
     let path = target.join(profile).join(SHORT_NAME);
     if !path.exists() {
         let status = Command::new(env!("CARGO"))
-            .args(["build", "--offline", "--locked", "-p", "ricemath-fluid-network-capi"])
+            .args([
+                "build",
+                "--offline",
+                "--locked",
+                "-p",
+                "ricemath-fluid-network-capi",
+            ])
             .status()
             .expect("cargo must start");
         assert!(status.success(), "the C library must build");
