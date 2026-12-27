@@ -6,31 +6,7 @@
 
 Java is available. See the [Java page](https://github.com/ricemath/ricemath-fluid-network/blob/main/java/README.md).
 
-These languages have no package yet. Each section tells you which page to use now.
-
-<a id="kotlin"></a>
-
-## Kotlin
-
-Under construction. This package will give a user of Kotlin the same pipe loss, pump, demand, tank and network functions as the other languages. Use the C page now: it works with the same functions.
-
-<a id="php"></a>
-
-## PHP
-
-Under construction. This package will give a user of PHP the same pipe loss, pump, demand, tank and network functions as the other languages. Use the C page now: it works with the same functions.
-
-<a id="swift"></a>
-
-## Swift
-
-Under construction. This package will give a user of Swift the same pipe loss, pump, demand, tank and network functions as the other languages. Use the C page now: it works with the same functions.
-
-<a id="vb"></a>
-
-## Visual Basic
-
-Under construction. This package will give a user of Visual Basic the same pipe loss, pump, demand, tank and network functions as the other languages. Use the Excel page now: it works with the same functions.
+Each language has its own page.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
