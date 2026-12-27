@@ -247,7 +247,6 @@ fn check_lengths<T: Float>(
 /// # References
 /// - No outside source: defined or derived in the method section.
 /// - Method: `docs/methods/eps.md#eps_run`
-/// - Gap: no source was read and no derivation is written.
 pub fn eps_run<T: Float>(
     model: &EpsModel<'_, T>,
     options: &Options<T>,

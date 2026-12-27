@@ -219,7 +219,6 @@ pub fn pump_curve_three_points<T: Float>(points: [[T; 2]; 3]) -> Result<[T; 3], 
 /// # References
 /// - No outside source: defined or derived in the method section.
 /// - Method: `docs/methods/pump.md#pump_gain`
-/// - Gap: textbook formula; no source was read.
 pub fn pump_gain<T: Float>(curve: [T; 3], speed: T, q: T) -> Result<[T; 2], Error> {
     let [shutoff, coefficient, exponent] = curve;
     check_positive("curve", shutoff)?;

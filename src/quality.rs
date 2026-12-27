@@ -68,7 +68,6 @@ pub fn bulk_decay<T: Float>(c0: T, k: T, time: T) -> Result<T, Error> {
 /// # References
 /// - No outside source: defined or derived in the method section.
 /// - Method: `docs/methods/quality.md#wall_rate_first_order`
-/// - Gap: no source was read and no derivation is written.
 pub fn wall_rate_first_order<T: Float>(kw: T, kf: T, radius: T) -> Result<T, Error> {
     check_non_negative("kw", kw)?;
     check_positive("kf", kf)?;
@@ -150,7 +149,6 @@ pub fn node_mix<T: Float>(flows: &[T], concs: &[T]) -> Result<T, Error> {
 /// # References
 /// - No outside source: defined or derived in the method section.
 /// - Method: `docs/methods/quality.md#pipe_step_outlet_lag`
-/// - Gap: no source was read and no derivation is written.
 pub fn pipe_step_outlet_lag<T: Float>(
     c_old: T,
     c_new: T,

@@ -82,7 +82,6 @@ use crate::model::area;
 /// # References
 /// - No outside source: defined or derived in the method section.
 /// - Method: `docs/methods/manning.md#manning_loss`
-/// - Gap: textbook formula; no source was read.
 pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 2], Error> {
     check_finite("q", q)?;
     check_positive("length", length)?;

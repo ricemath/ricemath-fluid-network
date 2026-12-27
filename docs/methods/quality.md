@@ -6,7 +6,7 @@ Derivation. First-order reaction: dc/dt = -k c. Separate: dc/c = -k dt. Integrat
 
 ## wall_rate_first_order
 
-k = 2 kw kf / (r (kw + kf)): kw the wall rate constant (m/s), kf the mass transfer coefficient (m/s), r the pipe radius (m). With kw = kf, k = kf/r. The two rates act in series. No source was read and no derivation is written; gap.
+Derivation. The wall reaction is first order in the wall concentration cw with rate constant kw (m/s): wall flux = kw cw. The mass transfer through the film is kf (c - cw). In the steady state the two fluxes are equal: kf (c - cw) = kw cw, so cw = kf c/(kw + kf) and the flux is kw kf c/(kw + kf). The wall area for each volume of a round pipe of radius r is 2 pi r L/(pi r^2 L) = 2/r. The rate of change of c is then -k c with k = 2 kw kf/(r (kw + kf)): the code form. With kw = kf, k = kf/r; with kw = 0, k = 0. Units: kw and kf in m/s, r in m, k in 1/s. Range: kw >= 0, kf > 0, r > 0.
 
 ## node_mix
 
@@ -14,7 +14,7 @@ c = sum(flow_i c_i) / sum(flow_i): the flow-weighted mean. Flows in m^3/s, finit
 
 ## pipe_step_outlet_lag
 
-Plug flow: water that is at the outlet at `time` entered `travel_time` earlier. If `time < travel_time`, the outlet still holds old water: the result is `bulk_decay(c_old, k, time)`. Otherwise the new inlet concentration has arrived: the result is `bulk_decay(c_new, k, travel_time)`. Range: travel_time > 0, time >= 0. No source was read; gap.
+Derivation. Plug flow with a first-order reaction: dc/dt + v dc/dx = -k c. Along a path x = x0 + v t this is dc/dt = -k c, so c = c_start exp(-k t). Water at the outlet at time `time` entered at time - L/v, with the travel time T = L/v. If time >= T, that water entered the inlet at time T earlier or later, when the inlet had the new concentration, and it has decayed for T: c = c_new exp(-k T). If time < T, the water is older than the start: it was in the pipe at time 0 with c_old and has decayed for `time`: c = c_old exp(-k time). The code calls `bulk_decay` for both cases. Range: travel_time > 0, time >= 0.
 
 ## pipe_travel_time
 

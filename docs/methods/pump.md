@@ -10,7 +10,7 @@ Derivation. The curve is h = h0 - r q^c through (0, h0), (q1, h1), (q2, h2). Fro
 
 ## pump_gain
 
-With curve [h0, r, c] and speed ratio s: h = s^2 h0 - r s^(2-c) q^c, which is s^2 (h0 - r (q/s)^c) (the affinity laws applied to the power-law curve); the slope is dh/dq = -c r s^(2-c) q^(c-1). Range: h0 > 0, r >= 0, c > 0, s > 0, q >= 0 (all finite). `NoValue` when a result is not finite (the slope at q = 0 when c < 1). The affinity laws are textbook; nobody here read a source; gap.
+Derivation. Affinity rule. At a constant pump shape and a negligible effect of viscosity, dimensional analysis gives q proportional to the speed ratio s and head h proportional to s^2, so h(q, s) = s^2 H(q/s) with the curve at full speed H(x) = h0 - r x^c. Then h = s^2 h0 - s^2 r (q/s)^c = s^2 h0 - r s^(2-c) q^c, which is the code (`u` = s^(2-c), `t q` = q^c). Slope by the chain rule: dh/dq = -s^2 r c (q/s)^(c-1) (1/s) = -c r s^(2-c) q^(c-1), the code value `-(c r u t)`. Range: h0 > 0, r >= 0, c > 0, s > 0, q >= 0 (all finite). `NoValue` when a result is not finite (the slope at q = 0 when c < 1).
 
 ## pump_flow_at_head
 

@@ -73,3 +73,12 @@ title = "EPANET 2.2 user manual"
 year = 2020
 publisher = "U.S. Environmental Protection Agency"
 checked = "no"
+
+[lienhard2024]
+kind = "book"
+authors = ["Lienhard IV, J. H.", "Lienhard V, J. H."]
+title = "A Heat Transfer Textbook"
+year = 2024
+edition = "6th edition, version 6.00"
+url = "https://ahtt.mit.edu/"
+checked = "2026-12-26"

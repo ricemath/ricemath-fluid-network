@@ -71,3 +71,13 @@ Checked: no
 Read state: not read by the authors; the formula is used as published elsewhere.
 
 Functions: `inp_curve_read`, `inp_pattern_read`, `inp_pump_read`, `inp_read`, `inp_times_read`, `inp_valve_read`, `inp_write`
+
+## lienhard2024
+
+Lienhard IV, J. H.; Lienhard V, J. H. (2024). A Heat Transfer Textbook.
+
+Checked: 2026-12-26
+
+Read state: read directly by the authors of this library.
+
+Functions: `haaland_friction_factor`
