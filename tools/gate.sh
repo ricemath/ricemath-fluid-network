@@ -76,6 +76,9 @@ check_scratch_files() {
 }
 check_scratch_files
 
+step "third-party compiled crate licence notices"
+python3 -I tools/third_party_notices.py --check
+
 step "vendored number core: snapshot hashes (standard-library check)"
 python3 -I tools/check_core_snapshot.py --self-test
 python3 -I tools/check_core_snapshot.py
@@ -695,6 +698,7 @@ step "Python: wheel build, install and replay"
 # The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 mkdir -p target/wheels target/wheel-replay python/pyrmathfluidnetwork/_lib
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 find target/wheels -name 'pyrmathfluidnetwork-*.whl' -delete
 # The ctypes layer of the wheel loads the C library of the release build above.
 cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_lib/
@@ -703,6 +707,23 @@ cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_
 wheels=(target/wheels/pyrmathfluidnetwork-0.1.2-cp311-abi3-*.whl)
 [ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.2-cp311-abi3-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
+python3 -I - "${wheels[0]}" <<'PY_WHEEL_LICENCES'
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as wheel:
+    names = wheel.namelist()
+    for filename in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        # maturin writes the license-files of pyproject.toml to <name>.dist-info/licenses/ (PEP 639).
+        matches = [name for name in names
+                   if name.endswith(".dist-info/" + filename)
+                   or name.endswith(".dist-info/licenses/" + filename)]
+        with open(filename, "rb") as root_file:
+            expected = root_file.read()
+        if len(matches) != 1 or wheel.read(matches[0]) != expected:
+            sys.exit(f"wheel: {filename} does not match the root file")
+print("wheel licences: ok")
+PY_WHEEL_LICENCES
 # A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "${wheels[0]}"
@@ -719,6 +740,27 @@ step "WebAssembly: module builds; types check and fixture replay under Node, sam
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm
 mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_fluid_network_wasm.wasm target/wasm/
+step "npm package: licence files match the repository"
+require_tool npm
+mkdir -p target/npm-package
+cp target/wasm/ricemath_fluid_network_wasm.wasm LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/
+(cd wasm/js && npm pack --ignore-scripts --pack-destination "$PWD/../../target/npm-package" >/dev/null)
+python3 -I - target/npm-package <<'PY_NPM_LICENCES'
+import pathlib
+import sys
+import tarfile
+
+archives = list(pathlib.Path(sys.argv[1]).glob("*.tgz"))
+if len(archives) != 1:
+    raise SystemExit(f"npm package: expected one archive, found {len(archives)}")
+with tarfile.open(archives[0], "r:gz") as package:
+    members = {pathlib.PurePosixPath(item.name).name: item for item in package.getmembers()}
+    for filename in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        item = members.get(filename)
+        if item is None or package.extractfile(item).read() != pathlib.Path(filename).read_bytes():
+            raise SystemExit(f"npm package: {filename} does not match the root file")
+print("npm package licences: ok")
+PY_NPM_LICENCES
 node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/fixture_results.tsv

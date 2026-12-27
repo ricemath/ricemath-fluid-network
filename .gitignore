@@ -24,3 +24,6 @@ perl/pm_to_blib
 perl/MYMETA.*
 python/build/
 obj/
+/python/LICENSE-MIT
+/python/LICENSE-APACHE
+/python/NOTICE
