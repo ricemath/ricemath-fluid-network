@@ -5,25 +5,23 @@ import sys
 from pathlib import Path
 
 MARK = "<!-- user-page -->"
+PREP = "<!-- package: in preparation -->"
 BASE = "https://github.com/ricemath/ricemath-fluid-network/blob/main/"
-UC = "docs/pages/under-construction.md#"
-# Each item: name, then a page path, or a key (no slash, no dot) of the under-construction page.
+# Each item: the name, then the page path.
 _LANGS = (
     "Rust README.md|Go go/README.md|Python python/README.md|"
     "JavaScript and TypeScript wasm/js/README.md|C docs/c-api.md|R r/README.md|Perl docs/perl.md|"
-    "Java java/README.md|Ada docs/ada.md|Kotlin kotlin|Fortran fortran/README.md|"
+    "Java java/README.md|Ada docs/ada.md|Kotlin kotlin/README.md|Fortran fortran/README.md|"
     "MATLAB and Octave docs/matlab.md|"
-    "C# and .NET csharp/README.md|Excel docs/excel.md|PHP php|Swift swift|Visual Basic vb|"
-    "COBOL cobol/README.md"
+    "C# and .NET csharp/README.md|Excel docs/excel.md|PHP php/README.md|Swift swift/README.md|"
+    "Visual Basic vb/README.md|COBOL cobol/README.md"
 )
 
 
 def _link(item: str) -> str:
     """Give the Markdown link of one language item."""
     name, _, target = item.rpartition(" ")
-    if "." in target:
-        return f"[{name}]({BASE}{target})"
-    return f"[{name} (under construction)]({BASE}{UC}{target})"
+    return f"[{name}]({BASE}{target})"
 
 
 LANGUAGES = "**Languages:** " + " | ".join(_link(i) for i in _LANGS.split("|"))
@@ -42,6 +40,7 @@ NOTES = "\n## Technical notes"
 _PG = (
     "README.md r/README.md python/README.md wasm/js/README.md go/README.md "
     "fortran/README.md java/README.md csharp/README.md cobol/README.md "
+    "kotlin/README.md php/README.md swift/README.md vb/README.md "
     "docs/*.md docs/pages/*.md docs/guide/numbers-with-an-uncertainty.md"
 )
 PAGES = _PG.split()
@@ -121,6 +120,8 @@ def check_page(label: str, text: str, canon: dict, funcs: list[str]) -> list[str
     faults += [f"banned text: {b}" for b in BANNED if b in body]
     if base in NO_FUNCTIONS:
         return faults
+    if PREP in text:
+        return faults
     secs = sections(text)
     seen = set()
     for name, para in secs.items():
@@ -194,6 +195,10 @@ def self_test() -> None:
     skipped = good.replace(gone, "Not in this language: Gamma\n\n")
     assert check_page("p.md", skipped, canon, funcs) == []
     assert "cobol/README.md" in PAGES
+    stub = f"{PREP}\n\nStub.\n\n## Release notes\n\nNo release yet.\n\n"
+    prep = f"{LANGUAGES}\n\n" + stub + FOOTER + "\n"
+    assert not check_page("kotlin/README.md", prep, canon, funcs)
+    bad("".join(prep.partition(PREP)[::2]), "gamma")
     print("check_pages self-test: ok")
 
 
