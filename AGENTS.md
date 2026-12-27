@@ -132,3 +132,5 @@ The fixed kind, kind-name and version functions have no detail argument.
 On success, write outputs first, then zero the detail; on failure, leave outputs unchanged.
 Field names come from core errors (null pointers use C argument names); numeric fields use set bits.
 No stored error state or allocation is used.
+
+- The folders `kotlin/`, `php/`, `swift/` and `vb/` each hold a package, its tests, its page and its own `gate.sh`. A task of one language changes only its folder and its generator in `tools/`.
