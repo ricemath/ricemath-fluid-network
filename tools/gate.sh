@@ -664,7 +664,17 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
 python3 -I -c 'import shutil; shutil.rmtree("python/pyrmathfluidnetwork/_lib", ignore_errors=True)'
 python3 -I -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
 mkdir -p target/sdist
-(cd python && maturin sdist --out ../target/sdist)
+bash tools/python/build_sdist.sh target/sdist
+python3 -I - <<'PY_WORKFLOW_SDIST'
+import re
+import sys
+from pathlib import Path
+
+for workflow in Path(".github/workflows").glob("*.yml"):
+    text = workflow.read_text(encoding="utf-8")
+    if re.search(r"\bmaturin\s+sdist\b", text):
+        sys.exit(f"sdist workflow must call tools/python/build_sdist.sh: {workflow}")
+PY_WORKFLOW_SDIST
 python3 -I - <<'PY_SDIST'
 import glob
 import sys
@@ -674,17 +684,22 @@ archives = glob.glob("target/sdist/*.tar.gz")
 if len(archives) != 1:
     sys.exit(f"sdist: expected one archive, found {archives}")
 with tarfile.open(archives[0]) as tar:
-    names = [name.split("/", 1)[1] for name in tar.getnames() if "/" in name]
+    all_names = tar.getnames()
+names = [name.split("/", 1)[1] for name in all_names if "/" in name]
 banned = (".so", ".dylib", ".dll", ".a", ".lib", ".pyd")
 bad = [name for name in names if name.endswith(banned)]
 if bad:
     sys.exit(f"sdist: built files in the source package: {bad}")
 for need in ("Cargo.toml", "Cargo.lock", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
              "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
-             "python/pyo3/src/keep.rs", "vendor/generated/num-core/Cargo.toml", "LICENSE-MIT", "LICENSE-APACHE"):
+             "python/pyo3/src/keep.rs", "vendor/generated/num-core/Cargo.toml", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
     if need not in names:
         sys.exit(f"sdist: missing {need}")
-print(f"sdist: ok, {len(names)} files, no built library")
+for license_name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+    roots = [name for name in all_names if name.count("/") == 1 and name.endswith("/" + license_name)]
+    if len(roots) != 1:
+        sys.exit(f"sdist: expected one root {license_name}, found {roots}")
+print(f"sdist: ok, {len(names)} files, no built library; three root licence files")
 PY_SDIST
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/sdist/fixture_results.tsv
 sdist_start=$SECONDS

@@ -4,6 +4,7 @@
 
 use std::fs;
 use std::path::PathBuf;
+use std::process::Command;
 
 fn read(relative: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(relative);
@@ -103,5 +104,85 @@ fn python_licence_copies_are_git_ignored() {
             ignore.contains(&format!("/python/{name}")),
             "python/{name} is not ignored"
         );
+    }
+}
+
+#[test]
+fn sdist_script_builds_with_copies_and_restores_them() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let names = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"];
+    let original: Vec<_> = names
+        .iter()
+        .map(|name| fs::read(root.join(name)).unwrap())
+        .collect();
+    let python = root.join("python");
+    let before: Vec<_> = names
+        .iter()
+        .map(|name| fs::read(python.join(name)).ok())
+        .collect();
+    for (name, bytes) in names.iter().zip(&original) {
+        fs::write(python.join(name), bytes).unwrap();
+    }
+
+    let temp = std::env::temp_dir().join(format!("fnet-sdist-test-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&temp);
+    fs::create_dir_all(temp.join("bin")).unwrap();
+    let fake = temp.join("bin/maturin");
+    fs::write(
+        &fake,
+        "#!/bin/sh\npython3 - \"$3\" <<'PY'\nimport tarfile, sys\nout = sys.argv[1] + '/probe.tar.gz'\nwith tarfile.open(out, 'w:gz') as archive:\n    for name in ('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE'):\n        archive.add('../' + name, arcname='package/' + name)\nPY\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let output = temp.join("out");
+    let result = Command::new("bash")
+        .arg(root.join("tools/python/build_sdist.sh"))
+        .arg(&output)
+        .env("MATURIN", &fake)
+        .status()
+        .unwrap();
+    assert!(result.success(), "sdist script failed");
+    for (name, expected) in names.iter().zip(&original) {
+        assert_eq!(
+            fs::read(python.join(name)).unwrap(),
+            *expected,
+            "{name} was not restored"
+        );
+    }
+    let archive = Command::new("python3")
+        .arg("-c")
+        .arg("import sys,tarfile; t=tarfile.open(sys.argv[1]); n=t.getnames(); expected=['package/LICENSE-MIT','package/LICENSE-APACHE','package/NOTICE']; assert all(n.count(x)==1 for x in expected), n")
+        .arg(output.join("probe.tar.gz"))
+        .status()
+        .unwrap();
+    assert!(
+        archive.success(),
+        "archive did not contain each root licence once"
+    );
+    for (name, prior) in names.iter().zip(before) {
+        if prior.is_none() {
+            fs::remove_file(python.join(name)).unwrap();
+        }
+    }
+    fs::remove_dir_all(temp).unwrap();
+}
+
+#[test]
+fn sdist_workflows_use_the_wrapper() {
+    let workflows = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".github/workflows");
+    for entry in fs::read_dir(workflows).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|extension| extension == "yml") {
+            let text = fs::read_to_string(&path).unwrap();
+            assert!(
+                !text.contains("maturin sdist"),
+                "{} runs maturin sdist directly",
+                path.display()
+            );
+        }
     }
 }
