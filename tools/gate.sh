@@ -684,7 +684,8 @@ archives = glob.glob("target/sdist/*.tar.gz")
 if len(archives) != 1:
     sys.exit(f"sdist: expected one archive, found {archives}")
 with tarfile.open(archives[0]) as tar:
-    names = [name.split("/", 1)[1] for name in tar.getnames() if "/" in name]
+    all_names = tar.getnames()
+names = [name.split("/", 1)[1] for name in all_names if "/" in name]
 banned = (".so", ".dylib", ".dll", ".a", ".lib", ".pyd")
 bad = [name for name in names if name.endswith(banned)]
 if bad:
@@ -695,7 +696,7 @@ for need in ("Cargo.toml", "Cargo.lock", "src/lib.rs", "capi/Cargo.toml", "capi/
     if need not in names:
         sys.exit(f"sdist: missing {need}")
 for license_name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-    roots = [name for name in tar.getnames() if name.count("/") == 1 and name.endswith("/" + license_name)]
+    roots = [name for name in all_names if name.count("/") == 1 and name.endswith("/" + license_name)]
     if len(roots) != 1:
         sys.exit(f"sdist: expected one root {license_name}, found {roots}")
 print(f"sdist: ok, {len(names)} files, no built library; three root licence files")
