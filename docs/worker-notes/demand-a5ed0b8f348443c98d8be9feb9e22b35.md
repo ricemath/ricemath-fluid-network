@@ -1,2 +1,0 @@
-- fixed clippy expect_used in capi/tests/soname_linux.rs (Result + ?); clippy -D warnings on capi tests clean; soname_linux 2/2 pass
-- build.rs and workflow checks were already on the branch (earlier commits)
