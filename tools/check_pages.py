@@ -197,7 +197,7 @@ def self_test() -> None:
     assert "cobol/README.md" in PAGES
     stub = f"{PREP}\n\nStub.\n\n## Release notes\n\nNo release yet.\n\n"
     prep = f"{LANGUAGES}\n\n" + stub + FOOTER + "\n"
-    assert check_page("kotlin/README.md", prep, canon, funcs) == []
+    assert not check_page("kotlin/README.md", prep, canon, funcs)
     bad("".join(prep.partition(PREP)[::2]), "gamma")
     print("check_pages self-test: ok")
 
