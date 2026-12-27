@@ -1,3 +1,4 @@
 # The build copies the C library here before maturin packs the wheel.
 /pyrmathfluidnetwork/_lib/
 /pyo3/target/
+/NOTICE
