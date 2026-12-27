@@ -714,7 +714,10 @@ import zipfile
 with zipfile.ZipFile(sys.argv[1]) as wheel:
     names = wheel.namelist()
     for filename in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-        matches = [name for name in names if name.endswith(".dist-info/" + filename)]
+        # maturin writes the license-files of pyproject.toml to <name>.dist-info/licenses/ (PEP 639).
+        matches = [name for name in names
+                   if name.endswith(".dist-info/" + filename)
+                   or name.endswith(".dist-info/licenses/" + filename)]
         with open(filename, "rb") as root_file:
             expected = root_file.read()
         if len(matches) != 1 or wheel.read(matches[0]) != expected:
