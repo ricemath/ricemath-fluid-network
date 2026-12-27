@@ -715,7 +715,9 @@ with zipfile.ZipFile(sys.argv[1]) as wheel:
     names = wheel.namelist()
     for filename in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
         matches = [name for name in names if name.endswith(".dist-info/" + filename)]
-        if len(matches) != 1 or wheel.read(matches[0]) != open(filename, "rb").read():
+        with open(filename, "rb") as root_file:
+            expected = root_file.read()
+        if len(matches) != 1 or wheel.read(matches[0]) != expected:
             sys.exit(f"wheel: {filename} does not match the root file")
 print("wheel licences: ok")
 PY_WHEEL_LICENCES

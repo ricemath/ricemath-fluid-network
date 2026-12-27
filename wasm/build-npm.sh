@@ -7,4 +7,5 @@ cd "$(dirname "$0")/.."
 cargo build --release --target wasm32-unknown-unknown --manifest-path wasm/Cargo.toml
 cp target/wasm32-unknown-unknown/release/ricemath_fluid_network_wasm.wasm wasm/js/ricemath_fluid_network_wasm.wasm
 cp LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/
+cmp NOTICE wasm/js/NOTICE
 echo "npm package files ready in wasm/js/"

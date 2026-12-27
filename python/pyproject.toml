@@ -41,6 +41,7 @@ Repository = "https://github.com/ricemath/ricemath-fluid-network"
 Issues = "https://github.com/ricemath/ricemath-fluid-network/issues"
 
 [tool.maturin]
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 bindings = "pyo3"
 manifest-path = "pyo3/Cargo.toml"
 module-name = "pyrmathfluidnetwork._native_pyo3"
