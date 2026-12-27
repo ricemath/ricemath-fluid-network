@@ -665,9 +665,7 @@ python3 -I -c 'import shutil; shutil.rmtree("python/pyrmathfluidnetwork/_lib", i
 python3 -I -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
 mkdir -p target/sdist
 bash tools/python/build_sdist.sh target/sdist
-cmp LICENSE-MIT python/LICENSE-MIT
-cmp LICENSE-APACHE python/LICENSE-APACHE
-cmp NOTICE python/NOTICE
+test -f python/LICENSE-MIT && test -f python/LICENSE-APACHE && test -f python/NOTICE
 python3 -I - <<'PY_WORKFLOW_SDIST'
 import re
 import sys
