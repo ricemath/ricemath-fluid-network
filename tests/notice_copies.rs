@@ -17,7 +17,10 @@ fn notice_has_the_compiled_crate_licence_section() {
         notice.contains("==== Licence texts of the code that compiled packages contain ===="),
         "NOTICE lacks the licence-text section"
     );
-    assert!(notice.contains("---- libm 0.2.16 (MIT) ----"), "NOTICE lacks the libm text");
+    assert!(
+        notice.contains("---- libm 0.2.16 (MIT) ----"),
+        "NOTICE lacks the libm text"
+    );
 }
 
 #[test]
@@ -32,7 +35,10 @@ fn libm_is_listed_as_mit_only_in_the_first_part() {
         .find(|l| l.contains("libm (Rust crate)"))
         .expect("NOTICE first part names libm");
     assert!(line.contains(", MIT;"), "libm must be MIT only: {line}");
-    assert!(!line.contains("Apache"), "libm must not name Apache: {line}");
+    assert!(
+        !line.contains("Apache"),
+        "libm must not name Apache: {line}"
+    );
 }
 
 #[test]
@@ -50,7 +56,10 @@ fn npm_package_ships_notice_with_the_licence_files() {
     assert!(build.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/"));
     assert!(build.contains("cmp NOTICE wasm/js/NOTICE"));
     let package = read("wasm/js/package.json");
-    assert!(package.contains("\"NOTICE\""), "package.json files lacks NOTICE");
+    assert!(
+        package.contains("\"NOTICE\""),
+        "package.json files lacks NOTICE"
+    );
     assert!(package.contains("\"LICENSE-MIT\"") && package.contains("\"LICENSE-APACHE\""));
 }
 
@@ -64,10 +73,16 @@ fn c_archive_ships_the_same_notice() {
 #[test]
 fn every_wheel_copy_step_carries_notice() {
     let wheels = read(".github/workflows/wheels.yml");
-    let copies: Vec<&str> = wheels.lines().filter(|l| l.contains("cp LICENSE-MIT")).collect();
+    let copies: Vec<&str> = wheels
+        .lines()
+        .filter(|l| l.contains("cp LICENSE-MIT"))
+        .collect();
     assert!(!copies.is_empty(), "wheels.yml has no licence copy step");
     for line in copies {
-        assert!(line.contains("NOTICE python/"), "copy step lacks NOTICE: {line}");
+        assert!(
+            line.contains("NOTICE python/"),
+            "copy step lacks NOTICE: {line}"
+        );
     }
 }
 
@@ -84,6 +99,9 @@ fn python_project_names_notice_in_license_files() {
 fn python_licence_copies_are_git_ignored() {
     let ignore = read(".gitignore");
     for name in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
-        assert!(ignore.contains(&format!("/python/{name}")), "python/{name} is not ignored");
+        assert!(
+            ignore.contains(&format!("/python/{name}")),
+            "python/{name} is not ignored"
+        );
     }
 }
