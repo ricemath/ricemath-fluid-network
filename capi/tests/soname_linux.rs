@@ -9,7 +9,7 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_fluid_network_capi.so";
 
-type TestResult = Result<(), Box<dyn std::error::Error>>;
+type TestResult = Result<(), Box<dyn core::error::Error>>;
 
 fn shared_library() -> Result<PathBuf, std::io::Error> {
     let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target");
