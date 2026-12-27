@@ -1351,8 +1351,6 @@ The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-ne
 
 To report a fault or ask a question, open an issue: [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
 
-## Technical notes
-
 ## Why this route
 
 FFI::Platypus calls the existing [C library](c-api.md) without a Perl XS extension.
@@ -1361,7 +1359,9 @@ The runtime dependency is FFI::Platypus; all other modules used by the binding a
 SI units and model conventions follow the Rust and C APIs. Results describe heads, flows, losses
 and levels; they do not assess network adequacy.
 
-## Lint and tests
+## Technical notes
+
+### Lint and tests
 
 Run `nice -n 10 tools/gate.sh` from the repository. Its Perl steps are:
 

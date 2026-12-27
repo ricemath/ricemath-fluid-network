@@ -1008,8 +1008,6 @@ U : constant Unc.Output_Result :=
   Unc.Minor_Loss ((0.05, 0.001), Unc.Exact (0.2), Unc.Exact (1.5));
 ```
 
-The coverage test `tests/ada_uncertain_coverage.rs` (run by `tools/gate.sh`) reads the C header and `ada/src`. It fails when a function with a `_u` or `_propagate` form has no same-name overload and no reason in its list.
-
 ## Example
 
 The program `ada/examples/example.adb` uses the code of `ada/examples/docs_example.adb`. The first part gives the head loss of a pipe. The second part shows an error. An AUnit test keeps the code and the output in this page equal to the files.
@@ -1077,6 +1075,8 @@ invalid input coefficient: must be finite and not less than 0
 ## Technical notes
 
 The tests are in `ada/tests`. They replay the fixture files of the repository for `Float` and `Long_Float`, and check this page. `tools/gate.sh` builds the library, runs the checks and runs the tests. The gate does not skip the tests: when `gprbuild` or the AUnit project `aunit.gpr` is missing, the test step fails and names the tool. The output has the count of the tests that ran.
+
+The coverage test `tests/ada_uncertain_coverage.rs` (run by `tools/gate.sh`) reads the C header and `ada/src`. It fails when a function with a `_u` or `_propagate` form has no same-name overload and no reason in its list.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

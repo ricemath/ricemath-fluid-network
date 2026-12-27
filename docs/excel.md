@@ -11,7 +11,15 @@ The Excel code is in this repository. It is not in a package registry or in AppS
 - **Office add-in** (this page): works in Excel for the web, Mac and Windows when the host has custom functions and a shared runtime. It uses WebAssembly. Choose it when you do not use Windows desktop only.
 - **XLL add-in** ([docs/excel-xll.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/excel-xll.md)): for 64-bit Excel for Windows only. It needs no web server and can be faster on large sheets. Choose it for Windows desktop. Load only one of the two, because both register the names `FLUIDNETWORK.<NAME>`.
 
-For the XLL, follow the install steps in [docs/excel-xll.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/excel-xll.md). For the Office add-in, use the build steps below. Owner steps (not run by the gate):
+For the XLL, follow the install steps in [docs/excel-xll.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/excel-xll.md). For the Office add-in, use the build steps below. Do these steps by hand on your computer:
+
+Install the host tools once:
+
+```sh
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+export PATH="$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$PATH"
+```
+
 
 2. Install the host tools below, put their `node_modules/.bin` directory on PATH,
    then run from the repository root:
@@ -27,13 +35,8 @@ For the XLL, follow the install steps in [docs/excel-xll.md](https://github.com/
    Insert > Add-ins > Upload My Add-in and select the built
    `target/excel/dist/excel/manifest.xml`. Keep the HTTPS server running while
    using formulas.
-5. The online `office-addin-manifest validate` check is an owner check, separate
-   from the offline manifest checks in the gate. Run it with the built manifest
-   before distribution. Publication remains an owner decision.
-
-## Lint and tests
-
-Install the host tools once (owner step, never run by the gate):
+5. The online `office-addin-manifest validate` check is a check that you can run.
+   Run it with the built manifest before distribution.
 
 No import line is needed. After the add-in loads, type a formula that starts with `=FLUIDNETWORK.` in a cell. Some Excel installs use semicolons in place of commas between arguments.
 
@@ -1344,15 +1347,9 @@ returns results and error details. Office.js calculates no hydraulic formulas. T
 imports and copies metadata, manifest, page, wrapper and the wasm module when available. A build reporting a
 missing wasm module needs that module to calculate worksheet results.
 
-#### Lint and tests
+### Lint and tests
 
 
-Install the host tools once (owner step, never run by the gate):
-
-```sh
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
-export PATH="$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$PATH"
-```
 
 `RICEMATH_JS_TOOLS` selects an alternative host prefix. There are no runtime npm dependencies.
 TypeScript is erasable and strictly checked. Exceptions use `// eslint-disable-next-line <rule> -- <reason>`.

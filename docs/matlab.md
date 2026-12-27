@@ -13,7 +13,7 @@ The MATLAB and Octave functions are in this repository. They are not in a packag
 
 ## Build with Octave
 
-From the repository root, use the same static library and gateway commands as the gate:
+From the repository root, build the static library and gateway:
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-fluid-network-capi
 mkdir -p target/matlab
@@ -47,8 +47,8 @@ mex('-R2018a', 'CFLAGS=$CFLAGS -std=c99', '-Icapi/include', '-Imatlab/src', ...
 addpath('matlab/src', 'matlab/generated', 'target/matlab');
 ```
 
-Select the host's static library name and system linker flags on other platforms. The gate does not run MATLAB: no MATLAB licence is available. MATLAB
-`checkcode` is an owner step (D54). Octave's `pkg` commands and `build_pkg` are for Octave only.
+Select the host's static library name and system linker flags on other platforms. You can run MATLAB
+`checkcode` by hand. Octave's `pkg` commands and `build_pkg` are for Octave only.
 
 ## Quick start
 
@@ -1292,10 +1292,6 @@ See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/b
 
 Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
 
-## Technical notes
-
-These notes are for the people who maintain the binding.
-
 ## API
 
 The table lists every function in `tools/matlab/gen_mex.py --list`. Calls use the full namespace shown. For numerical C exports, each listed name also has an
@@ -1334,12 +1330,16 @@ shape/type checks and callback errors still throw in either output form. Batched
 ## Bits
 
 Double and single calls preserve the Rust core's corresponding numeric bits; single selects native f32 computation, rather than rounding a double computation
-afterward. The gate replays native result bits, C error codes, messages and the set detail fields. Use `num2hex(result)` to inspect floating-point bit patterns.
+afterward. Use `num2hex(result)` to inspect floating-point bit patterns.
 Formatted decimal example output uses `%.12g`; it is a display check, not a bit-preserving serialization. The MEX gateway copies values and calls the C library;
 transcendental operations run through the core's `libm` path. Numeric metadata in results is represented in the selected numeric type. Error detail numbers are
 represented as doubles.
 
-## Lint and tests
+## Technical notes
+
+### Lint and tests
+
+The gate replays native result bits, C error codes, messages and the set detail fields.
 
 `tools/gate.sh` runs the generated check (`python3 -I tools/matlab/gen_mex.py --check`), miss_hit `mh_style`, `mh_lint`, and `mh_metric --ci`, gateway C
 compiler/lint checks, the MEX build, and every `matlab/tests/test_*.m` through `matlab/tests/run_tests.m`. C lint includes gcc, clang-tidy and cppcheck when
