@@ -19,30 +19,30 @@ rm_fluidnetwork_inp_write_f32	it reads caller tables with a scratch buffer of a 
 rm_fluidnetwork_error_kind	it works on a C status code; Java gives the error kind as an enum
 rm_fluidnetwork_error_kind_name	it works on a C status code; Java gives the error kind as an enum
 rm_fluid_network_note_text	it turns a C note code into text; the Kotlin result has the warnings as objects
-rm_fluidnetwork_reynolds_propagate_f32	None
-rm_fluidnetwork_darcy_friction_factor_propagate_f32	None
-rm_fluidnetwork_colebrook_friction_factor_propagate_f32	None
-rm_fluidnetwork_churchill_friction_factor_propagate_f32	None
-rm_fluidnetwork_haaland_friction_factor_propagate_f32	None
-rm_fluidnetwork_darcy_weisbach_loss_propagate_f32	None
-rm_fluidnetwork_emitter_flow_propagate_f32	None
-rm_fluidnetwork_pressure_demand_propagate_f32	None
-rm_fluidnetwork_hazen_williams_resistance_propagate_f32	None
-rm_fluidnetwork_hazen_williams_loss_propagate_f32	None
-rm_fluidnetwork_manning_loss_propagate_f32	None
-rm_fluidnetwork_minor_loss_propagate_f32	None
-rm_fluidnetwork_pump_curve_one_point_propagate_f32	None
+rm_fluidnetwork_reynolds_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_darcy_friction_factor_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_colebrook_friction_factor_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_churchill_friction_factor_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_haaland_friction_factor_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_darcy_weisbach_loss_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_emitter_flow_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_pressure_demand_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_hazen_williams_resistance_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_hazen_williams_loss_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_manning_loss_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_minor_loss_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_pump_curve_one_point_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
 rm_fluidnetwork_pump_gain_propagate	the Java package has no call with standard deviations for a pump curve in an array
 rm_fluidnetwork_pump_gain_propagate_f32	the Java package has no call with standard deviations for a pump curve in an array
 rm_fluidnetwork_pump_flow_at_head_propagate	the Java package has no call with standard deviations for a pump curve in an array
 rm_fluidnetwork_pump_flow_at_head_propagate_f32	the Java package has no call with standard deviations for a pump curve in an array
-rm_fluidnetwork_bulk_decay_propagate_f32	None
-rm_fluidnetwork_wall_rate_first_order_propagate_f32	None
-rm_fluidnetwork_pipe_travel_time_propagate_f32	None
-rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32	None
-rm_fluidnetwork_tank_cmix_step_propagate_f32	None
-rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32	None
-rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32	None
+rm_fluidnetwork_bulk_decay_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_wall_rate_first_order_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_pipe_travel_time_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_tank_cmix_step_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32	the Java package has no single precision form of the call with standard deviations; use the Double form
 rm_fluid_network_reynolds_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
 rm_fluid_network_darcy_friction_factor_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
 rm_fluid_network_colebrook_friction_factor_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
