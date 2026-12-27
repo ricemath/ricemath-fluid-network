@@ -664,7 +664,6 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
 python3 -I -c 'import shutil; shutil.rmtree("python/pyrmathfluidnetwork/_lib", ignore_errors=True)'
 python3 -I -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
 mkdir -p target/sdist
-cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 bash tools/python/build_sdist.sh target/sdist
 cmp LICENSE-MIT python/LICENSE-MIT
 cmp LICENSE-APACHE python/LICENSE-APACHE

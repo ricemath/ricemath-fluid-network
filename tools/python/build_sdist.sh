@@ -8,10 +8,14 @@ out=$(mkdir -p "$1" && cd "$1" && pwd)
 park=$(mktemp -d "${TMPDIR:-/tmp}/python-sdist-licences.XXXXXX")
 cd "$repo"
 moved=()
+created_root=()
 restore() {
   local status=$?
   trap - EXIT
   local file
+  for file in "${created_root[@]}"; do
+    mv "$repo/$file" "$park/generated-$file" || status=1
+  done
   for file in "${moved[@]}"; do
     mv "$park/$file" "$repo/python/$file" || status=1
   done
@@ -23,6 +27,10 @@ for file in LICENSE-MIT LICENSE-APACHE NOTICE; do
   if [ -f "python/$file" ]; then
     mv "python/$file" "$park/$file"
     moved+=("$file")
+    if [ ! -f "$file" ]; then
+      cp "$park/$file" "$file"
+      created_root+=("$file")
+    fi
   fi
 done
 cd python
