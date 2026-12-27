@@ -76,6 +76,9 @@ check_scratch_files() {
 }
 check_scratch_files
 
+step "third-party compiled crate licence notices"
+python3 -I tools/third_party_notices.py --check
+
 step "vendored number core: snapshot hashes (standard-library check)"
 python3 -I tools/check_core_snapshot.py --self-test
 python3 -I tools/check_core_snapshot.py
@@ -695,6 +698,7 @@ step "Python: wheel build, install and replay"
 # The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 mkdir -p target/wheels target/wheel-replay python/pyrmathfluidnetwork/_lib
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 find target/wheels -name 'pyrmathfluidnetwork-*.whl' -delete
 # The ctypes layer of the wheel loads the C library of the release build above.
 cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_lib/
@@ -703,6 +707,18 @@ cp target/release/libricemath_fluid_network_capi.so python/pyrmathfluidnetwork/_
 wheels=(target/wheels/pyrmathfluidnetwork-0.1.2-cp311-abi3-*.whl)
 [ "${#wheels[@]}" -eq 1 ] && [ -f "${wheels[0]}" ] || fail "expected exactly one pyrmathfluidnetwork-0.1.2-cp311-abi3-*.whl"
 case "${wheels[0]}" in *-any.whl) fail "the wheel must be platform specific: ${wheels[0]}" ;; esac
+python3 -I - "${wheels[0]}" <<'PY_WHEEL_LICENCES'
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as wheel:
+    names = wheel.namelist()
+    for filename in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        matches = [name for name in names if name.endswith(".dist-info/" + filename)]
+        if len(matches) != 1 or wheel.read(matches[0]) != open(filename, "rb").read():
+            sys.exit(f"wheel: {filename} does not match the root file")
+print("wheel licences: ok")
+PY_WHEEL_LICENCES
 # A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "${wheels[0]}"
