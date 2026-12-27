@@ -1,0 +1,69 @@
+rm_fluidnetwork_check_slices	it needs a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_check_slices_f32	it needs a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_ldlt_solve	it needs a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_ldlt_solve_f32	it needs a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_gga_solve	it needs a network table and a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_gga_solve_f32	it needs a network table and a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_inp_read	it fills caller tables with a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_inp_read_f32	it fills caller tables with a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_eps_run	it needs a model with nested tables and a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_eps_run_f32	it needs a model with nested tables and a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_eps_run_curve_euler	it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_eps_run_curve_euler_f32	it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_eps_run_curve_trap	it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_eps_run_curve_trap_f32	it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_inp_convert_si	it changes caller tables with a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_inp_convert_si_f32	it changes caller tables with a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_inp_write	it reads caller tables with a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_inp_write_f32	it reads caller tables with a scratch buffer of a size that the C library does not give
+rm_fluidnetwork_error_kind	it works on a C status code; Java gives the error kind as an enum
+rm_fluidnetwork_error_kind_name	it works on a C status code; Java gives the error kind as an enum
+rm_fluid_network_note_text	it turns a C note code into text; the Kotlin result has the warnings as objects
+rm_fluidnetwork_reynolds_propagate_f32	None
+rm_fluidnetwork_darcy_friction_factor_propagate_f32	None
+rm_fluidnetwork_colebrook_friction_factor_propagate_f32	None
+rm_fluidnetwork_churchill_friction_factor_propagate_f32	None
+rm_fluidnetwork_haaland_friction_factor_propagate_f32	None
+rm_fluidnetwork_darcy_weisbach_loss_propagate_f32	None
+rm_fluidnetwork_emitter_flow_propagate_f32	None
+rm_fluidnetwork_pressure_demand_propagate_f32	None
+rm_fluidnetwork_hazen_williams_resistance_propagate_f32	None
+rm_fluidnetwork_hazen_williams_loss_propagate_f32	None
+rm_fluidnetwork_manning_loss_propagate_f32	None
+rm_fluidnetwork_minor_loss_propagate_f32	None
+rm_fluidnetwork_pump_curve_one_point_propagate_f32	None
+rm_fluidnetwork_pump_gain_propagate	the Java package has no call with standard deviations for a pump curve in an array
+rm_fluidnetwork_pump_gain_propagate_f32	the Java package has no call with standard deviations for a pump curve in an array
+rm_fluidnetwork_pump_flow_at_head_propagate	the Java package has no call with standard deviations for a pump curve in an array
+rm_fluidnetwork_pump_flow_at_head_propagate_f32	the Java package has no call with standard deviations for a pump curve in an array
+rm_fluidnetwork_bulk_decay_propagate_f32	None
+rm_fluidnetwork_wall_rate_first_order_propagate_f32	None
+rm_fluidnetwork_pipe_travel_time_propagate_f32	None
+rm_fluidnetwork_pipe_step_outlet_lag_propagate_f32	None
+rm_fluidnetwork_tank_cmix_step_propagate_f32	None
+rm_fluidnetwork_hazen_williams_loss_rhw_propagate_f32	None
+rm_fluidnetwork_darcy_weisbach_loss_cw_propagate_f32	None
+rm_fluid_network_reynolds_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_darcy_friction_factor_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_colebrook_friction_factor_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_churchill_friction_factor_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_haaland_friction_factor_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_darcy_weisbach_loss_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_emitter_flow_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_pressure_demand_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_hazen_williams_resistance_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_hazen_williams_loss_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_manning_loss_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_minor_loss_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_pump_curve_one_point_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_pump_gain_u	the Java package has no call with standard deviations for a pump curve in an array
+rm_fluid_network_pump_gain_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_pump_flow_at_head_u	the Java package has no call with standard deviations for a pump curve in an array
+rm_fluid_network_pump_flow_at_head_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_bulk_decay_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_wall_rate_first_order_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_pipe_travel_time_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_pipe_step_outlet_lag_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_tank_cmix_step_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_hazen_williams_loss_rhw_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
+rm_fluid_network_darcy_weisbach_loss_cw_f32_u	the Java package has no single precision form of the call with standard deviations; use the Double form
