@@ -14,10 +14,17 @@ restore() {
   trap - EXIT
   local file
   for file in "${created_root[@]}"; do
-    mv "$repo/$file" "$park/generated-$file" || status=1
+    mv "$repo/$file" "$repo/python/$file" || status=1
   done
   for file in "${moved[@]}"; do
-    mv "$park/$file" "$repo/python/$file" || status=1
+    local generated=0
+    local created
+    for created in "${created_root[@]}"; do
+      [ "$file" != "$created" ] || generated=1
+    done
+    if [ "$generated" -eq 0 ]; then
+      mv "$park/$file" "$repo/python/$file" || status=1
+    fi
   done
   rmdir "$park" || status=1
   exit "$status"
@@ -28,7 +35,7 @@ for file in LICENSE-MIT LICENSE-APACHE NOTICE; do
     mv "python/$file" "$park/$file"
     moved+=("$file")
     if [ ! -f "$file" ]; then
-      cp "$park/$file" "$file"
+      mv "$park/$file" "$file"
       created_root+=("$file")
     fi
   fi
