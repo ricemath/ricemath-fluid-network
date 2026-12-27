@@ -124,7 +124,7 @@ Packed output is limited to 16384 values; input ranges to 1048576 cells.
 ## Example
 
 Synthetic inputs: prefix calls with `=` in Excel and adjust local formula separators if needed.
-Multi-value results spill across columns. The harness prints 12 significant digits (`%.12g`, no trailing zeroes):
+Multi-value results spill across columns. Results print 12 significant digits (`%.12g`, no trailing zeroes):
 demand, Darcy and minor-loss results, then an invalid negative emitter coefficient.
 
 <!-- expected output of the XLL harness example -->
