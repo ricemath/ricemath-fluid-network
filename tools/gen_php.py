@@ -295,13 +295,16 @@ def assemble(f: Func, parts: Parts, outs: list) -> list[str]:
     lines += [f"        {s}" for s in setup]
     call_args = args + (["FFI::addr($detail)"] if f.has_detail else [])
     if f.has_detail:
-        lines.append("        $detail = $ffi->new('RmFluidnetworkErrorDetail');")
-        lines.append(f"        $code = $ffi->{f.name}({', '.join(call_args)});")
-        lines.append("        Library::check($code, $detail);")
-        lines.append(f"        return {result};")
+        lines.extend((
+            "        $detail = $ffi->new('RmFluidnetworkErrorDetail');",
+            f"        $code = $ffi->{f.name}({', '.join(call_args)});",
+        ))
+        lines.extend(("        Library::check($code, $detail);", f"        return {result};"))
     else:
-        lines.append(f"        $value = $ffi->{f.name}({', '.join(call_args)});")
-        lines.append("        return $value;")
+        lines.extend((
+            f"        $value = $ffi->{f.name}({', '.join(call_args)});",
+            "        return $value;",
+        ))
     lines.append("    }")
     return lines
 
@@ -391,8 +394,7 @@ def render_block(funcs: list[Func], root: Path) -> str:
     paragraphs = plain_paragraphs(root)
     out = [BEGIN, "", *rows, ""]
     for name in crate_names(root):
-        out.append(f"### {name}\n")
-        out.append(f"**In plain words:** {paragraphs.get(name, '')}\n")
+        out.extend((f"### {name}\n", f"**In plain words:** {paragraphs.get(name, '')}\n"))
         if name in groups:
             out.append(f"PHP: `FluidNetwork::{groups[name][0].method}`\n")
         else:
