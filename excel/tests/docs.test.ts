@@ -32,7 +32,7 @@ function checkOutput(document: string, output: string): void {
   }
 }
 
-await test("Given the guide, when read, then sections and owner sideload steps are complete", async (): Promise<void> => {
+await test("Given the guide, when read, then sections and manual sideload steps are complete", async (): Promise<void> => {
   const document = await readFile(documentUrl, "utf8");
   for (const section of [
     "Install",
@@ -47,7 +47,7 @@ await test("Given the guide, when read, then sections and owner sideload steps a
   ]) {
     assert.ok(document.includes(`## ${section}\n`), `Missing section: ${section}`);
   }
-  assert.match(document, /Owner steps[\s\S]*not run by the gate/);
+  assert.match(document, /Do these steps by hand on your computer:/);
   assert.match(document, /Insert > Add-ins > Upload My Add-in/);
   assert.doesNotMatch(document, /TODO/);
 });

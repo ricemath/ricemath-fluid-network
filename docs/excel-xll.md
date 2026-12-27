@@ -1,9 +1,18 @@
 # Excel XLL
 
-## Status
+The XLL runs hydraulic functions in Excel through the C library.
 
-For **64-bit Excel for Windows only**; not published and never code-signed (owner decision D55).
-The build has no signing step or certificate placeholder.
+## Install
+
+For **64-bit Excel for Windows only**. It is not published and is never code-signed.
+
+Do these steps by hand on your computer:
+
+1. Copy `ricemath_fluidnetwork.xll` to a trusted local folder you control.
+2. Right-click the downloaded XLL, select **Properties**, tick **Unblock**, then **Apply** and **OK**.
+3. Open **File > Options > Add-ins**; choose **Excel Add-ins > Go > Browse**, select the XLL, tick it and select **OK**.
+4. Windows SmartScreen or Excel may warn about an unsigned add-in. Follow your organization's policy.
+5. Load only one FLUIDNETWORK route, then enter an example formula.
 
 ## Which route
 
@@ -112,64 +121,10 @@ Packed output is limited to 16384 values; input ranges to 1048576 cells.
 | Invalid numeric input or no finite result (`invalid_input`, `no_value`), including malformed numeric ranges | `#NUM!` |
 | Other C failures, including singular matrix, no convergence, parse failure, or allocation failure | `#VALUE!` |
 
-## Build
-
-From the repository root, run the project gate:
-
-```sh
-nice -n 10 tools/gate.sh
-```
-
-Required: `x86_64-w64-mingw32-gcc`, Rust target `x86_64-pc-windows-gnu`, and Wine.
-The gate builds the C static library offline/locked with two jobs, uses rustc's native link libraries,
-and compiles `excel-xll/src/xll.c` with `-shared -static-libgcc` and the harness with `-static-libgcc`.
-Outputs: `target/xll/ricemath_fluidnetwork.xll` and `target/xll/harness.exe`.
-Missing optional tools print SKIPPED; XLL execution is verified only when its prerequisites are available.
-
-## Install and unblock
-
-These are **owner steps** in 64-bit Windows desktop Excel. The XLL is never signed (D55).
-
-1. Copy `ricemath_fluidnetwork.xll` to a trusted local folder you control.
-2. Right-click the downloaded XLL, select **Properties**, tick **Unblock**, then **Apply** and **OK**.
-3. Open **File > Options > Add-ins**; choose **Excel Add-ins > Go > Browse**, select the XLL, tick it and select **OK**.
-4. Windows SmartScreen or Excel may warn about an unsigned add-in. Follow your organization's policy.
-5. Load only one FLUIDNETWORK route, then enter an example formula.
-
-## The declarations
-
-`excel-xll/src/xll_abi.h` contains our own declarations from public Microsoft Excel C API reference facts,
-recorded in [PROVENANCE.md](../PROVENANCE.md). They use the project's MIT OR Apache-2.0 licence.
-No Microsoft SDK file is in the tree or fetched. Compile-time checks pin 64-bit pointers, 2-byte XCHAR,
-the XLOPER12 type field at offset 24 and total size 32 bytes.
-
-## Lint and tests
-
-GCC flags: C11, `-O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow`,
-`-Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference`,
-`-Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src`.
-clang-tidy uses `excel-xll/.clang-tidy`, Windows headers and warnings as errors; cppcheck uses C11,
-`--platform=win64 --enable=warning,style,performance,portability --error-exitcode=1`.
-Exceptions: `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`; fixed lint baselines apply.
-
-The Wine harness stubs Excel callbacks, loads the XLL, checks every registration and exercises exported UDFs.
-It checks errors and malformed inputs, and replays generated f64 fixtures bit for bit against native C results;
-f32 and the unregistered callback solver are explicitly skipped. Actual Excel installation remains an owner step.
-Run the replay and document check from the repository root after building:
-
-```sh
-nice -n 10 cargo run --offline --locked -j 2 --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/xll/fixture_results.tsv
-WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_fluidnetwork.xll target/xll/fixture_results.tsv tests/fixtures
-```
-
-The prefix is `target/xll/wine`; DLL overrides disable `mscoree` and `mshtml`.
-The included `docs.h` requires one table row per registered Excel ID and compares the example with exported UDF results.
-A missing document/block or differing line fails the harness, which prints the first differing line.
-
 ## Example
 
 Synthetic inputs: prefix calls with `=` in Excel and adjust local formula separators if needed.
-Multi-value results spill across columns. The harness prints 12 significant digits (`%.12g`, no trailing zeroes):
+Multi-value results spill across columns. Results print 12 significant digits (`%.12g`, no trailing zeroes):
 demand, Darcy and minor-loss results, then an invalid negative emitter coefficient.
 
 <!-- expected output of the XLL harness example -->
@@ -195,4 +150,60 @@ The result is a row for each output with three cells: value, standard deviation 
 | `=FLUIDNETWORK.BULK_DECAY(1, -0.5, 2)` | `=FLUIDNETWORK.BULK_DECAY_U(1, -0.5, 2, 0.05, 0.01, 0.1)` |
 | `=FLUIDNETWORK.PUMP_GAIN({50,100,2}, 1, 0.1)` | `=FLUIDNETWORK.PUMP_GAIN_U(50, 100, 2, 1, 0.1, 0, 0, 0, 0.01, 0.005)` |
 
-The XLL has 22 twins, one for each function that has an uncertainty form in the C header (the Office.js add-in has the first 15): `REYNOLDS_U`, `DARCY_FRICTION_FACTOR_U`, `DARCY_WEISBACH_LOSS_U`, `COLEBROOK_FRICTION_FACTOR_U`, `CHURCHILL_FRICTION_FACTOR_U`, `HAALAND_FRICTION_FACTOR_U`, `HAZEN_WILLIAMS_RESISTANCE_U`, `HAZEN_WILLIAMS_LOSS_U`, `HAZEN_WILLIAMS_LOSS_RHW_U`, `DARCY_WEISBACH_LOSS_CW_U`, `MANNING_LOSS_U`, `MINOR_LOSS_U`, `EMITTER_FLOW_U`, `PRESSURE_DEMAND_U`, `PUMP_CURVE_ONE_POINT_U`, `BULK_DECAY_U`, `PIPE_TRAVEL_TIME_U`, `PIPE_STEP_OUTLET_LAG_U`, `WALL_RATE_FIRST_ORDER_U`, `TANK_CMIX_STEP_U`, `PUMP_GAIN_U` and `PUMP_FLOW_AT_HEAD_U`. The gate runs `tests/xll_coverage.rs`, which reads the C header and fails when a function with an uncertainty form has no twin. The harness compares them with `tests/data/uncertain_reference.tsv`. They call the `_propagate` functions of the [C library](c-api.md). A function that Excel does not have today has no twin.
+The XLL has 22 twins, one for each function that has an uncertainty form in the C header (the Office.js add-in has the first 15): `REYNOLDS_U`, `DARCY_FRICTION_FACTOR_U`, `DARCY_WEISBACH_LOSS_U`, `COLEBROOK_FRICTION_FACTOR_U`, `CHURCHILL_FRICTION_FACTOR_U`, `HAALAND_FRICTION_FACTOR_U`, `HAZEN_WILLIAMS_RESISTANCE_U`, `HAZEN_WILLIAMS_LOSS_U`, `HAZEN_WILLIAMS_LOSS_RHW_U`, `DARCY_WEISBACH_LOSS_CW_U`, `MANNING_LOSS_U`, `MINOR_LOSS_U`, `EMITTER_FLOW_U`, `PRESSURE_DEMAND_U`, `PUMP_CURVE_ONE_POINT_U`, `BULK_DECAY_U`, `PIPE_TRAVEL_TIME_U`, `PIPE_STEP_OUTLET_LAG_U`, `WALL_RATE_FIRST_ORDER_U`, `TANK_CMIX_STEP_U`, `PUMP_GAIN_U` and `PUMP_FLOW_AT_HEAD_U`. They call the `_propagate` functions of the [C library](c-api.md). A function that Excel does not have today has no twin.
+
+## Technical notes
+
+### Build
+
+The build has no signing step or certificate placeholder.
+
+From the repository root, run the project gate:
+
+```sh
+nice -n 10 tools/gate.sh
+```
+
+Required: `x86_64-w64-mingw32-gcc`, Rust target `x86_64-pc-windows-gnu`, and Wine.
+The gate builds the C static library offline/locked with two jobs, uses rustc's native link libraries,
+and compiles `excel-xll/src/xll.c` with `-shared -static-libgcc` and the harness with `-static-libgcc`.
+Outputs: `target/xll/ricemath_fluidnetwork.xll` and `target/xll/harness.exe`.
+Missing optional tools print SKIPPED; XLL execution is verified only when its prerequisites are available.
+
+### The declarations
+
+`excel-xll/src/xll_abi.h` contains our own declarations from public Microsoft Excel C API reference facts,
+recorded in [PROVENANCE.md](../PROVENANCE.md). They use the project's MIT OR Apache-2.0 licence.
+No Microsoft SDK file is in the tree or fetched. Compile-time checks pin 64-bit pointers, 2-byte XCHAR,
+the XLOPER12 type field at offset 24 and total size 32 bytes.
+
+### Lint and tests
+
+GCC flags: C11, `-O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow`,
+`-Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference`,
+`-Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src`.
+clang-tidy uses `excel-xll/.clang-tidy`, Windows headers and warnings as errors; cppcheck uses C11,
+`--platform=win64 --enable=warning,style,performance,portability --error-exitcode=1`.
+Exceptions: `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`; fixed lint baselines apply.
+
+The Wine harness stubs Excel callbacks, loads the XLL, checks every registration and exercises exported UDFs.
+It checks errors and malformed inputs, and replays generated f64 fixtures bit for bit against native C results;
+f32 and the unregistered callback solver are explicitly skipped. Install it by hand in Excel.
+Run the replay and document check from the repository root after building:
+
+```sh
+nice -n 10 cargo run --offline --locked -j 2 --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/xll/fixture_results.tsv
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_fluidnetwork.xll target/xll/fixture_results.tsv tests/fixtures
+```
+
+The prefix is `target/xll/wine`; DLL overrides disable `mscoree` and `mshtml`.
+The included `docs.h` requires one table row per registered Excel ID and compares the example with exported UDF results.
+A missing document/block or differing line fails the harness, which prints the first differing line.
+
+The gate runs `tests/xll_coverage.rs`, which reads the C header and fails when a function with an uncertainty form has no twin. The harness compares them with `tests/data/uncertain_reference.tsv`.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
+
