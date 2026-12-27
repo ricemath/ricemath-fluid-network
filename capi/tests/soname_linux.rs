@@ -9,7 +9,9 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_fluid_network_capi.so";
 
-fn shared_library() -> PathBuf {
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+fn shared_library() -> Result<PathBuf, std::io::Error> {
     let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target");
     let profile = if cfg!(debug_assertions) {
         "debug"
@@ -26,22 +28,17 @@ fn shared_library() -> PathBuf {
                 "-p",
                 "ricemath-fluid-network-capi",
             ])
-            .status()
-            .expect("cargo must start");
+            .status()?;
         assert!(status.success(), "the C library must build");
     }
     assert!(path.exists(), "missing {}", path.display());
-    path
+    Ok(path)
 }
 
-fn readelf_dynamic(file: &PathBuf) -> String {
-    let output = Command::new("readelf")
-        .arg("-d")
-        .arg(file)
-        .output()
-        .expect("readelf must start");
+fn readelf_dynamic(file: &PathBuf) -> Result<String, std::io::Error> {
+    let output = Command::new("readelf").arg("-d").arg(file).output()?;
     assert!(output.status.success(), "readelf -d must succeed");
-    String::from_utf8_lossy(&output.stdout).into_owned()
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// The names in the NEEDED lines of a `readelf -d` listing.
@@ -58,9 +55,9 @@ fn needed_names(listing: &str) -> Vec<String> {
 }
 
 #[test]
-fn given_linux_build_when_read_then_soname_is_short_name() {
-    let library = shared_library();
-    let listing = readelf_dynamic(&library);
+fn given_linux_build_when_read_then_soname_is_short_name() -> TestResult {
+    let library = shared_library()?;
+    let listing = readelf_dynamic(&library)?;
     let soname = listing
         .lines()
         .find_map(|l| {
@@ -70,15 +67,16 @@ fn given_linux_build_when_read_then_soname_is_short_name() {
         })
         .unwrap_or_default();
     assert_eq!(soname, SHORT_NAME, "the SONAME must be the short name");
+    Ok(())
 }
 
 #[test]
-fn given_program_linked_with_full_path_when_read_then_needed_is_short_name() {
-    let library = shared_library();
+fn given_program_linked_with_full_path_when_read_then_needed_is_short_name() -> TestResult {
+    let library = shared_library()?;
     let dir = std::env::temp_dir().join(format!("capi-soname-{}", std::process::id()));
-    fs::create_dir_all(&dir).expect("temp folder");
+    fs::create_dir_all(&dir)?;
     let source = dir.join("main.c");
-    fs::write(&source, "int main(void) { return 0; }\n").expect("write source");
+    fs::write(&source, "int main(void) { return 0; }\n")?;
     let program = dir.join("linked-by-full-path");
     let status = Command::new("cc")
         .arg("-std=c99")
@@ -87,10 +85,9 @@ fn given_program_linked_with_full_path_when_read_then_needed_is_short_name() {
         .arg(&library)
         .arg("-o")
         .arg(&program)
-        .status()
-        .expect("cc must start");
+        .status()?;
     assert!(status.success(), "the program must link");
-    let needed = needed_names(&readelf_dynamic(&program));
+    let needed = needed_names(&readelf_dynamic(&program)?);
     let _ = fs::remove_dir_all(&dir);
     assert!(
         needed.iter().any(|n| n == SHORT_NAME),
@@ -100,4 +97,5 @@ fn given_program_linked_with_full_path_when_read_then_needed_is_short_name() {
         needed.iter().all(|n| !n.contains('/')),
         "NEEDED must not hold a folder, got {needed:?}"
     );
+    Ok(())
 }
