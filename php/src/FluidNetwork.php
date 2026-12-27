@@ -643,10 +643,10 @@ final class FluidNetwork
     public static function curveTankVolume(array $curve, float $level): float
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'double', $curve);
+        $curveC = Library::table($ffi, 'double', 2, $curve);
         $o0 = $ffi->new('double');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_volume($curveC, count($curve), $level, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_volume($ffi->cast('double(*)[2]', $curveC), count($curve), $level, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return $o0->cdata;
     }
@@ -655,10 +655,10 @@ final class FluidNetwork
     public static function curveTankVolumeF32(array $curve, float $level): float
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'float', $curve);
+        $curveC = Library::table($ffi, 'float', 2, $curve);
         $o0 = $ffi->new('float');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_volume_f32($curveC, count($curve), $level, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_volume_f32($ffi->cast('float(*)[2]', $curveC), count($curve), $level, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return $o0->cdata;
     }
@@ -667,10 +667,10 @@ final class FluidNetwork
     public static function curveTankLevel(array $curve, float $volume): float
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'double', $curve);
+        $curveC = Library::table($ffi, 'double', 2, $curve);
         $o0 = $ffi->new('double');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_level($curveC, count($curve), $volume, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_level($ffi->cast('double(*)[2]', $curveC), count($curve), $volume, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return $o0->cdata;
     }
@@ -679,10 +679,10 @@ final class FluidNetwork
     public static function curveTankLevelF32(array $curve, float $volume): float
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'float', $curve);
+        $curveC = Library::table($ffi, 'float', 2, $curve);
         $o0 = $ffi->new('float');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_level_f32($curveC, count($curve), $volume, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_level_f32($ffi->cast('float(*)[2]', $curveC), count($curve), $volume, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return $o0->cdata;
     }
@@ -713,10 +713,10 @@ final class FluidNetwork
     public static function curveTankFillTime(array $curve, float $level, float $inflow): float
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'double', $curve);
+        $curveC = Library::table($ffi, 'double', 2, $curve);
         $o0 = $ffi->new('double');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_fill_time($curveC, count($curve), $level, $inflow, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_fill_time($ffi->cast('double(*)[2]', $curveC), count($curve), $level, $inflow, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return $o0->cdata;
     }
@@ -725,10 +725,10 @@ final class FluidNetwork
     public static function curveTankFillTimeF32(array $curve, float $level, float $inflow): float
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'float', $curve);
+        $curveC = Library::table($ffi, 'float', 2, $curve);
         $o0 = $ffi->new('float');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_fill_time_f32($curveC, count($curve), $level, $inflow, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_fill_time_f32($ffi->cast('float(*)[2]', $curveC), count($curve), $level, $inflow, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return $o0->cdata;
     }
@@ -737,10 +737,10 @@ final class FluidNetwork
     public static function curveTankStep(array $curve, float $level, float $inflow, float $dt): float
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'double', $curve);
+        $curveC = Library::table($ffi, 'double', 2, $curve);
         $o0 = $ffi->new('double');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_step($curveC, count($curve), $level, $inflow, $dt, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_step($ffi->cast('double(*)[2]', $curveC), count($curve), $level, $inflow, $dt, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return $o0->cdata;
     }
@@ -749,10 +749,10 @@ final class FluidNetwork
     public static function curveTankStepF32(array $curve, float $level, float $inflow, float $dt): float
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'float', $curve);
+        $curveC = Library::table($ffi, 'float', 2, $curve);
         $o0 = $ffi->new('float');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_step_f32($curveC, count($curve), $level, $inflow, $dt, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_step_f32($ffi->cast('float(*)[2]', $curveC), count($curve), $level, $inflow, $dt, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return $o0->cdata;
     }
@@ -1113,10 +1113,10 @@ final class FluidNetwork
     public static function curveTankEventTimeLin(array $curve, float $level, float $target, float $inflow): array
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'double', $curve);
+        $curveC = Library::table($ffi, 'double', 2, $curve);
         $o0 = $ffi->new('double[2]');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_event_time_lin($curveC, count($curve), $level, $target, $inflow, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_event_time_lin($ffi->cast('double(*)[2]', $curveC), count($curve), $level, $target, $inflow, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return Library::items($o0, 2);
     }
@@ -1125,10 +1125,10 @@ final class FluidNetwork
     public static function curveTankEventTimeLinF32(array $curve, float $level, float $target, float $inflow): array
     {
         $ffi = Library::ffi();
-        $curveC = Library::vector($ffi, 'float', $curve);
+        $curveC = Library::table($ffi, 'float', 2, $curve);
         $o0 = $ffi->new('float[2]');
         $detail = $ffi->new('RmFluidnetworkErrorDetail');
-        $code = $ffi->rm_fluidnetwork_curve_tank_event_time_lin_f32($curveC, count($curve), $level, $target, $inflow, FFI::addr($o0), FFI::addr($detail));
+        $code = $ffi->rm_fluidnetwork_curve_tank_event_time_lin_f32($ffi->cast('float(*)[2]', $curveC), count($curve), $level, $target, $inflow, FFI::addr($o0), FFI::addr($detail));
         Library::check($code, $detail);
         return Library::items($o0, 2);
     }
@@ -1446,7 +1446,7 @@ final class FluidNetwork
     {
         $ffi = Library::ffi();
         $value = $ffi->rm_fluidnetwork_error_kind_name($code);
-        return FFI::string($value);
+        return $value;
     }
 
     /** rm_fluidnetwork_version */
@@ -1454,7 +1454,7 @@ final class FluidNetwork
     {
         $ffi = Library::ffi();
         $value = $ffi->rm_fluidnetwork_version();
-        return FFI::string($value);
+        return $value;
     }
 
     /** Returns a static null-terminated text for the note. */
@@ -1462,7 +1462,7 @@ final class FluidNetwork
     {
         $ffi = Library::ffi();
         $value = $ffi->rm_fluid_network_note_text($note);
-        return FFI::string($value);
+        return $value;
     }
 
     /** Reynolds number with propagated uncertainty. Inputs: 3; outputs: 1; out_grad has 1 row(s) of 3. */

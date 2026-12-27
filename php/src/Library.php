@@ -96,7 +96,7 @@ final class Library
     /** Read a C measured output. */
     public static function measured(CData $m): MeasuredOut
     {
-        $text = FFI::string(self::ffi()->rm_fluid_network_note_text($m->note));
+        $text = self::ffi()->rm_fluid_network_note_text($m->note);
         return new MeasuredOut((float) $m->value, (float) $m->std_dev, (int) $m->note, $text);
     }
 
@@ -219,7 +219,7 @@ final class Library
         self::check($code, $detail);
         $outputs = [];
         for ($i = 0; $i < $m; $i++) {
-            $text = FFI::string($ffi->rm_fluid_network_note_text($outNote[$i]));
+            $text = $ffi->rm_fluid_network_note_text($outNote[$i]);
             $outputs[] = new MeasuredOut((float) $outValue[$i], (float) $outDev[$i], $outNote[$i], $text);
         }
         $rows = null;

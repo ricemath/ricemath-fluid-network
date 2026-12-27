@@ -178,10 +178,10 @@ def convert(params: list[Param], i: int) -> tuple[list[str], list[str], list[str
     if is_measured(p):
         setup = f"${camel(p.name)}C = Library::measuredIn($ffi, '{p.base}', {var});"
         return [f"Measured {var}"], [setup], [f"${camel(p.name)}C"]
-    if p.ptr and p.const and has_len(params, i):
-        return convert_vec(p, var)
     if p.dims and p.const:
         return convert_tuple(params, i, var)
+    if p.ptr and p.const and has_len(params, i):
+        return convert_vec(p, var)
     return [f"{php_type(p)} {var}"], [], [var]
 
 
@@ -200,7 +200,8 @@ def convert_tuple(params: list[Param], i: int, var: str) -> tuple[list[str], lis
     name = f"${camel(p.name)}C"
     if has_len(params, i):
         setup = f"{name} = Library::table($ffi, '{p.base}', {p.dims[0]}, {var});"
-        return [f"array {var}"], [setup], [name, f"count({var})"]
+        cast = f"$ffi->cast('{p.base}(*)[{p.dims[0]}]', {name})"
+        return [f"array {var}"], [setup], [cast, f"count({var})"]
     dims = "".join(f"[{d}]" for d in p.dims)
     setup = f"{name} = Library::fixed($ffi, '{p.base}{dims}', {var});"
     return [f"array {var}"], [setup], [f"FFI::addr({name})"]
@@ -269,7 +270,7 @@ def assemble(f: Func, doc: str, parts: tuple[list[str], list[str], list[str]], o
         lines.append(f"        return {result};")
     else:
         lines.append(f"        $value = $ffi->{f.name}({', '.join(call_args)});")
-        lines.append("        return " + ("FFI::string($value);" if f.ret == "string" else "$value;"))
+        lines.append("        return $value;")
     lines.append("    }")
     return lines
 
@@ -287,16 +288,12 @@ def render_wrapper(funcs: list[Func]) -> str:
     return "\n".join(out) + "\n"
 
 
-def render_decl(types: list[str], funcs: list[Func], root: Path) -> str:
+def render_decl(types: list[str], root: Path) -> str:
     """Write the C declarations for FFI::cdef."""
     protos = []
     for header in HEADERS:
         text = (root / header).read_text(encoding="utf-8")
-        protos += [
-            " ".join(m.group(0)[m.end("doc") + 2 if m.group("doc") else 0 :].split())
-            for m in FUNC_RE.finditer(text)
-        ]
-    del funcs
+        protos += [" ".join(text[m.start("ret") : m.end()].split()) for m in FUNC_RE.finditer(text)]
     return "/* " + FILE_HEAD + " */\n" + "\n".join(types + protos) + "\n"
 
 
@@ -382,7 +379,7 @@ def outputs(root: Path) -> dict[str, str]:
     types, funcs = parse_headers(root)
     page_path = root / PAGE
     page = page_path.read_text(encoding="utf-8")
-    files = {DECL: render_decl(types, funcs, root), WRAPPER: render_wrapper(funcs)}
+    files = {DECL: render_decl(types, root), WRAPPER: render_wrapper(funcs)}
     if BEGIN in page:
         files[PAGE] = merge_page(page, render_block(funcs, root))
     return files
