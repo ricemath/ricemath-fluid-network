@@ -279,11 +279,8 @@ def tsv_lines(root: Path) -> list[str]:
 
 def reasons_text(root: Path) -> list[str]:
     """Give the lines of the section for the functions that cannot be called."""
-    rows = [
-        "These functions of the C library have no Kotlin call in this release. "
-        "Each line gives the reason.",
-        "",
-    ]
+    intro = "These functions of the C library have no Kotlin call in this release. "
+    rows = [intro + "Each line gives the reason.", ""]
     for line in tsv_lines(root):
         name, _, reason = line.partition("\t")
         rows.append(f"- `{name}`: {reason}")
