@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kotlin package: wrapper files, tests over the C library, and the example of the page.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
 fail() { echo "FAIL: Kotlin: $*" >&2; exit 1; }
 command -v javac >/dev/null 2>&1 || fail "javac is not installed"
