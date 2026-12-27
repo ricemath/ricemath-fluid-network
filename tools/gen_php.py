@@ -90,7 +90,7 @@ def parse_param(text: str) -> Param:
         dims = tuple(int(d) for d in re.findall(r"\d+", ap.group("dims")))
         base = ap.group("base").replace("const", "").strip()
         const = "const" in ap.group("base")
-        return Param(ap.group("name"), base, const, True, dims, ctype=text)
+        return Param(ap.group("name"), base, const=const, ptr=True, dims=dims, ctype=text)
     ptr = "*" in text
     words = text.replace("*", " ").split()
     const = words[0] == "const"
@@ -112,7 +112,8 @@ def parse_headers(root: Path) -> tuple[list[str], list[Func]]:
             detail = bool(params) and params[-1].name == "detail"
             doc = " ".join((m.group("doc") or "").replace("*", " ").split())
             ret = "string" if "char" in m.group("ret") else "int"
-            funcs[m.group("name")] = Func(m.group("name"), doc, ret, params[:-1] if detail else params, detail)
+            kept = params[:-1] if detail else params
+            funcs[m.group("name")] = Func(m.group("name"), doc, ret, kept, detail)
     return list(types.values()), list(funcs.values())
 
 
@@ -149,7 +150,7 @@ def php_type(p: Param) -> str:
     """Give the PHP parameter type."""
     if p.callback:
         return "\\Closure"
-    if p.ptr or p.dims or p.base not in SCALARS and not is_measured(p):
+    if p.ptr or p.dims or (p.base not in SCALARS and not is_measured(p)):
         return "mixed"
     return "Measured" if is_measured(p) else SCALARS[p.base]
 
@@ -189,7 +190,8 @@ def convert_vec(p: Param, var: str) -> tuple[list[str], list[str], list[str]]:
     """Convert a PHP list or string to a C array with its length."""
     name = f"${camel(p.name)}C"
     if p.base == "uint8_t":
-        return [f"string {var}"], [f"{name} = Library::bytes($ffi, {var});"], [name, f"strlen({var})"]
+        setup = f"{name} = Library::bytes($ffi, {var});"
+        return [f"string {var}"], [setup], [name, f"strlen({var})"]
     setup = f"{name} = Library::vector($ffi, '{p.base}', {var});"
     return [f"array {var}"], [setup], [name, f"count({var})"]
 
@@ -222,7 +224,8 @@ def build_propagate(f: Func, doc: str) -> list[str]:
         f"return Library::propagate('{f.name}', '{ctype}', [{inputs}, {outputs}], "
         "$value, $stdDev, $corr, $gradient);"
     )
-    return [f"    public static function {f.method}({sig}): PropagateResult", "    {", f"        {call}", "    }"]
+    head = f"    public static function {f.method}({sig}): PropagateResult"
+    return [head, "    {", f"        {call}", "    }"]
 
 
 def build_method(f: Func, doc: str) -> list[str]:
@@ -246,10 +249,13 @@ def build_method(f: Func, doc: str) -> list[str]:
         setup += u
         args += a
         skip = 1 if len(a) > 1 else 0
-    return assemble(f, doc, (sig, setup, args), outs)
+    return assemble(f, (sig, setup, args), outs)
 
 
-def assemble(f: Func, doc: str, parts: tuple[list[str], list[str], list[str]], outs: list) -> list[str]:
+Parts = tuple[list[str], list[str], list[str]]
+
+
+def assemble(f: Func, parts: Parts, outs: list) -> list[str]:
     """Join the signature, setup, call and return of a method."""
     sig, setup, args = parts
     if len(outs) == 1:
@@ -277,8 +283,10 @@ def assemble(f: Func, doc: str, parts: tuple[list[str], list[str], list[str]], o
 
 def render_wrapper(funcs: list[Func]) -> str:
     """Write the PHP wrapper class."""
-    out = ["<?php", f"// {FILE_HEAD}", "declare(strict_types=1);", "", "namespace RiceMath\\FluidNetwork;", ""]
-    out += ["use FFI;", "", "/** Static methods over the C library, one for each C function. */", "final class FluidNetwork", "{"]
+    out = ["<?php", f"// {FILE_HEAD}", "declare(strict_types=1);", ""]
+    out += ["namespace RiceMath\\FluidNetwork;", "", "use FFI;", ""]
+    out += ["/** Static methods over the C library, one for each C function. */"]
+    out += ["final class FluidNetwork", "{"]
     for f in funcs:
         f.method = method_name(f.name)
         out.append("    /** " + (f.doc or f.name).replace("*/", "") + " */")
@@ -330,7 +338,7 @@ def describe_inputs(f: Func) -> str:
     """Describe the inputs of a function with their units."""
     names = []
     for i, p in enumerate(f.params):
-        if is_out(f.params, i) or p.name.endswith("_len") and p.name[:-4] in names:
+        if is_out(f.params, i) or (p.name.endswith("_len") and p.name[:-4] in names):
             continue
         names.append(p.name)
     return ", ".join(f"`{n}` ({unit_of(n)})" for n in names) or "none"
