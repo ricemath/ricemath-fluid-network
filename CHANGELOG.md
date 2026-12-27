@@ -44,6 +44,8 @@ This file lists what is new for a user of `ricemath-fluid-network`. The newest r
 - Perl, MATLAB and Octave, and Excel pages and code in this repository. They have no package registry. Build them from a checkout.
 - Plain-language function pages in `docs/pages/`.
 
+- **C:** the shared library names itself (`libricemath_fluid_network_capi.so` on Linux, `@rpath/libricemath_fluid_network_capi.dylib` on macOS), not a folder of the build machine, so a program finds it where it is installed. The release checks this, and it runs the library from a folder with no build folder.
+
 ## Python 0.1.2 (2026-12-14)
 
 - New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.

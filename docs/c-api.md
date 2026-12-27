@@ -25,6 +25,8 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_fluid_network_ca
 
 For the shared library, set `LD_LIBRARY_PATH=target/release` when you run the program.
 
+A program finds the shared library where it is installed: the library names itself (its SONAME on Linux, its `@rpath` install name on macOS), so the program looks for it in the folder of the `rpath` or in a standard folder, not in the build folder.
+
 ## Prebuilt archives
 
 Prebuilt archives are on the releases page: https://github.com/ricemath/ricemath-fluid-network/releases
