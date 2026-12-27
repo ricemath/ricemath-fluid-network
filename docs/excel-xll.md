@@ -5,7 +5,6 @@ The XLL runs hydraulic functions in Excel through the C library.
 ## Install
 
 For **64-bit Excel for Windows only**. It is not published and is never code-signed.
-The build has no signing step or certificate placeholder.
 
 Do these steps by hand on your computer:
 
@@ -156,6 +155,8 @@ The XLL has 22 twins, one for each function that has an uncertainty form in the 
 ## Technical notes
 
 ### Build
+
+The build has no signing step or certificate placeholder.
 
 From the repository root, run the project gate:
 

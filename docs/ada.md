@@ -1010,7 +1010,7 @@ U : constant Unc.Output_Result :=
 
 ## Example
 
-The program `ada/examples/example.adb` uses the code of `ada/examples/docs_example.adb`. The first part gives the head loss of a pipe. The second part shows an error. An AUnit test keeps the code and the output in this page equal to the files.
+The program `ada/examples/example.adb` uses the code of `ada/examples/docs_example.adb`. The first part gives the head loss of a pipe. The second part shows an error.
 
 <!-- code of ada/examples/docs_example.adb -->
 
@@ -1073,6 +1073,8 @@ invalid input coefficient: must be finite and not less than 0
 - 0.1.1: the Ada package has the functions of this page.
 
 ## Technical notes
+
+An AUnit test keeps the code and the output in this page equal to the files.
 
 The tests are in `ada/tests`. They replay the fixture files of the repository for `Float` and `Long_Float`, and check this page. `tools/gate.sh` builds the library, runs the checks and runs the tests. The gate does not skip the tests: when `gprbuild` or the AUnit project `aunit.gpr` is missing, the test step fails and names the tool. The output has the count of the tests that ran.
 

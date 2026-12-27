@@ -20,8 +20,7 @@ npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescri
 export PATH="$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$PATH"
 ```
 
-
-2. Install the host tools below, put their `node_modules/.bin` directory on PATH,
+2. Install the host tools above, put their `node_modules/.bin` directory on PATH,
    then run from the repository root:
 
    ```sh
@@ -1348,8 +1347,6 @@ imports and copies metadata, manifest, page, wrapper and the wasm module when av
 missing wasm module needs that module to calculate worksheet results.
 
 ### Lint and tests
-
-
 
 `RICEMATH_JS_TOOLS` selects an alternative host prefix. There are no runtime npm dependencies.
 TypeScript is erasable and strictly checked. Exceptions use `// eslint-disable-next-line <rule> -- <reason>`.
