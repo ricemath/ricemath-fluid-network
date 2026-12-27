@@ -4,3 +4,5 @@ Plan: add capi/build.rs (SONAME / install name), a Linux test in capi/tests/ tha
 Gate: do not run full tools/gate.sh; run only the focused test.
 - 18:09 wrote capi/build.rs; next: capi/tests/soname_linux.rs, workflow steps
 - 18:09 soname test passes (2 tests, 0.5s); workflow steps added; next: docs/changelog, workflow test
+- 18:10 docs/c-api.md sentence and CHANGELOG line added; workflow test 8/8 pass; soname test 2/2 pass
+- 18:10 last: committed; stopping, gate not run (time limit)
