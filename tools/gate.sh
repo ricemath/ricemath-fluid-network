@@ -737,6 +737,27 @@ step "WebAssembly: module builds; types check and fixture replay under Node, sam
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm
 mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_fluid_network_wasm.wasm target/wasm/
+step "npm package: licence files match the repository"
+require_tool npm
+mkdir -p target/npm-package
+cp target/wasm/ricemath_fluid_network_wasm.wasm LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/
+(cd wasm/js && npm pack --ignore-scripts --pack-destination "$PWD/../../target/npm-package" >/dev/null)
+python3 -I - target/npm-package <<'PY_NPM_LICENCES'
+import pathlib
+import sys
+import tarfile
+
+archives = list(pathlib.Path(sys.argv[1]).glob("*.tgz"))
+if len(archives) != 1:
+    raise SystemExit(f"npm package: expected one archive, found {len(archives)}")
+with tarfile.open(archives[0], "r:gz") as package:
+    members = {pathlib.PurePosixPath(item.name).name: item for item in package.getmembers()}
+    for filename in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        item = members.get(filename)
+        if item is None or package.extractfile(item).read() != pathlib.Path(filename).read_bytes():
+            raise SystemExit(f"npm package: {filename} does not match the root file")
+print("npm package licences: ok")
+PY_NPM_LICENCES
 node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/fixture_results.tsv
