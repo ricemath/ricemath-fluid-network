@@ -4,12 +4,12 @@ Use: python3 tools/gen_swift.py [--check]. With --check nothing is written and a
 error.
 """
 
-import importlib.util
 import re
 import sys
 from pathlib import Path
-from types import ModuleType
 from typing import NamedTuple
+
+from gen_kotlin import load_pages
 
 HEADERS = (
     "capi/include/ricemath_fluidnetwork.h",
@@ -24,7 +24,7 @@ BEGIN = "<!-- functions:begin (written by tools/gen_swift.py) -->"
 END = "<!-- functions:end -->"
 HEADER = "// DO NOT EDIT: written by tools/gen_swift.py from the C headers.\n"
 REAL = {"double": "Double", "float": "Float"}
-SCALAR = {**REAL, "size_t": "Int", "int32_t": "Int32"}
+SCALAR = REAL | {"size_t": "Int", "int32_t": "Int32"}
 MEASURED = {"rm_measured": "Measured", "rm_measured_f32": "MeasuredF32"}
 RESULTS = {
     "rm_measured_out": "Uncertain",
@@ -313,8 +313,9 @@ def add_variable_out(body: Body, p: Param) -> None:
         raise UnsupportedError(message)
     elem = p.dims[0] if p.dims else 1
     body.sig.append("capacity: Int")
-    body.pre.append(f"var out = [{kind}](repeating: 0, count: max(capacity, 1) * {elem})")
-    body.pre.append("var count = 0")
+    body.pre.extend(
+        (f"var out = [{kind}](repeating: 0, count: max(capacity, 1) * {elem})", "var count = 0")
+    )
     body.wraps.append("out.withUnsafeMutableBytes { outP in")
     pointer = "outP.baseAddress!"
     if p.dims:
@@ -722,17 +723,6 @@ def render_files(good: list[tuple[Decl, Wrapped]]) -> dict[str, str]:
     for key, items in groups.items():
         out[f"{OUT_DIR}/{key}.swift"] = head + "\n".join(items)
     return out
-
-
-def load_pages(root: Path) -> ModuleType:
-    """Load tools/check_pages.py of the repository."""
-    spec = importlib.util.spec_from_file_location("check_pages", root / "tools/check_pages.py")
-    if spec is None or spec.loader is None:
-        message = "tools/check_pages.py cannot be loaded"
-        raise ValueError(message)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def first_sentence(text: str) -> str:
