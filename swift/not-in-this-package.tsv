@@ -1,0 +1,36 @@
+rm_fluidnetwork_check_slices	it takes the C type RmNetwork that this release does not wrap
+rm_fluidnetwork_check_slices_f32	it takes the C type RmNetwork_f32 that this release does not wrap
+rm_fluidnetwork_ldlt_solve	it changes the buffer a of the caller, which this release does not wrap
+rm_fluidnetwork_ldlt_solve_f32	it changes the buffer a of the caller, which this release does not wrap
+rm_fluidnetwork_gga_solve	it takes the C type RmNetwork that this release does not wrap
+rm_fluidnetwork_gga_solve_f32	it takes the C type RmNetwork_f32 that this release does not wrap
+rm_fluidnetwork_inp_counts	it returns the C type RmInpCounts that this release does not wrap
+rm_fluidnetwork_inp_counts_f32	it returns the C type RmInpCounts that this release does not wrap
+rm_fluidnetwork_inp_read	it takes the C type RmInpTables that this release does not wrap
+rm_fluidnetwork_inp_read_f32	it takes the C type RmInpTables_f32 that this release does not wrap
+rm_fluidnetwork_pipe_loss	it takes the C type RmLaw that this release does not wrap
+rm_fluidnetwork_pipe_loss_f32	it takes the C type RmLaw_f32 that this release does not wrap
+rm_fluidnetwork_eps_run	it takes the C type RmEpsModel that this release does not wrap
+rm_fluidnetwork_eps_run_f32	it takes the C type RmEpsModel_f32 that this release does not wrap
+rm_fluidnetwork_eps_run_curve_euler	it takes the C type RmEpsModel that this release does not wrap
+rm_fluidnetwork_eps_run_curve_euler_f32	it takes the C type RmEpsModel_f32 that this release does not wrap
+rm_fluidnetwork_eps_run_curve_trap	it takes the C type RmEpsModel that this release does not wrap
+rm_fluidnetwork_eps_run_curve_trap_f32	it takes the C type RmEpsModel_f32 that this release does not wrap
+rm_fluidnetwork_controls_apply_time	it changes the buffer links of the caller, which this release does not wrap
+rm_fluidnetwork_controls_apply_time_f32	it changes the buffer links of the caller, which this release does not wrap
+rm_fluidnetwork_controls_apply_pressure	it changes the buffer links of the caller, which this release does not wrap
+rm_fluidnetwork_controls_apply_pressure_f32	it changes the buffer links of the caller, which this release does not wrap
+rm_fluidnetwork_controls_apply_rules	it changes the buffer next of the caller, which this release does not wrap
+rm_fluidnetwork_controls_apply_rules_f32	it changes the buffer next of the caller, which this release does not wrap
+rm_fluidnetwork_inp_pump_read	it returns the C type RmInpPump that this release does not wrap
+rm_fluidnetwork_inp_pump_read_f32	it returns the C type RmInpPump_f32 that this release does not wrap
+rm_fluidnetwork_inp_valve_read	it returns the C type RmInpValve that this release does not wrap
+rm_fluidnetwork_inp_valve_read_f32	it returns the C type RmInpValve_f32 that this release does not wrap
+rm_fluidnetwork_inp_times_read	it returns the C type RmInpTimes that this release does not wrap
+rm_fluidnetwork_inp_times_read_f32	it returns the C type RmInpTimes_f32 that this release does not wrap
+rm_fluidnetwork_inp_convert_si	it takes the C type RmInpTables that this release does not wrap
+rm_fluidnetwork_inp_convert_si_f32	it takes the C type RmInpTables_f32 that this release does not wrap
+rm_fluidnetwork_inp_write	it takes the C type RmInpOptions that this release does not wrap
+rm_fluidnetwork_inp_write_f32	it takes the C type RmInpOptions that this release does not wrap
+rm_fluidnetwork_sparse_pcg_solve	it takes an array of the C type size_t that this release does not wrap
+rm_fluidnetwork_sparse_pcg_solve_f32	it takes an array of the C type size_t that this release does not wrap
