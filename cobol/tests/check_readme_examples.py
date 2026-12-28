@@ -1,5 +1,7 @@
 """Build and run the two COBOL examples of cobol/README.md; compare each output with the page."""
 
+import asyncio
+import io
 import re
 import subprocess
 import sys
@@ -7,6 +9,17 @@ import tempfile
 from pathlib import Path
 
 LIB = "target/release/libricemath_fluid_network_capi.a"
+
+
+async def _run(command: list[str]) -> bytes:
+    """Capture a command without a shell and fail on a nonzero exit status."""
+    process = await asyncio.create_subprocess_exec(
+        *command, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+    )
+    stdout, stderr = await process.communicate()
+    if process.returncode:
+        raise subprocess.CalledProcessError(process.returncode, command, stdout, stderr)
+    return stdout
 
 
 def main() -> int:
@@ -18,16 +31,17 @@ def main() -> int:
         print("FAIL: the page must hold two programs and two outputs")
         return 1
     with tempfile.TemporaryDirectory() as tmp:
-        for n, (code, want) in enumerate(zip(codes, outs)):
+        for n, (code, want) in enumerate(zip(codes, outs, strict=True)):
             src = Path(tmp) / f"ex{n}.cob"
             exe = Path(tmp) / f"ex{n}"
             src.write_text(code, encoding="utf-8")
             cmd = ["cobc", "-x", "-fstatic-call", "-I", "cobol/copybooks", "-o", str(exe)]
             cmd += [str(src), LIB, "-ldl", "-lpthread", "-lm"]
-            subprocess.run(cmd, check=True, capture_output=True)
-            got = subprocess.run([str(exe)], check=True, capture_output=True, text=True)
-            if got.stdout.strip() != want.strip():
-                print(f"FAIL: example {n + 1} prints\n{got.stdout}")
+            asyncio.run(_run(cmd))
+            with io.TextIOWrapper(io.BytesIO(asyncio.run(_run([str(exe)])))) as output:
+                got = output.read()
+            if got.strip() != want.strip():
+                print(f"FAIL: example {n + 1} prints\n{got}")
                 return 1
     print("cobol README examples: ok")
     return 0
