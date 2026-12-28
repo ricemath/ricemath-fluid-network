@@ -8,6 +8,7 @@ The crate package that a user downloads now runs its own tests (`cargo test`) wi
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **Rust `simd` feature:** only `minor_loss_batch` with `f32` keeps its AVX2 path (faster than the loop at 1000 elements); the other three AVX2 kernels were not faster and now use the scalar kernel. No result changes.
 - **Kotlin, PHP, Swift, Visual Basic:** each language has a page that says its package is in preparation and names the page to use now.
 - **Rust API (for release 0.2.0):** `Measured` is now the shared type of `ricemath-core` (alias `num_core`), the same for all ricemath libraries. Its fields are private: use `value()` and `std_dev()`, not `.value` and `.std_dev`. `Measured::new` gives the shared error; it changes into `UncertainError` with `?`, with the same text as before. A non-finite value is no longer refused by `Measured::new`: the function that gets it checks it. `Measured::from_fraction` and `Fraction` are new. No result changes.
 - **Ada:** the gate runs `gnatcheck` where it is installed (it puts `~/.local/opt/gnatcheck/gate-bin` first on `PATH`), prints the findings and fails on each exit code other than 0, and still prints `SKIPPED: gnatcheck` where the tool is missing; `ada/gnatcheck.rules` names `Goto_Statements` in the exact form; `Combine` and `Demand` in `ricemath_fluid_network-uncertain.adb` are divided into private helpers (cyclomatic complexity 20 or less); no result changes

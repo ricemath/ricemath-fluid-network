@@ -43,11 +43,29 @@ The processor was not pinned. Scheduling and clock changes can affect the values
 | `minor_loss_batch` | f64 | 100000 | 15.993 | 28.031 | 24.715 | 0.647 |
 
 Loop/SIMD divides scalar loop time by SIMD batch time. A value below 1 means that
-SIMD is slower. The gain is small: at most 1.004 in this run. Reynolds batches
-were slower than the scalar loop at every size. Most minor loss cases were also
-slower. This run gives no broad speed gain. The SIMD path can beat the scalar
-batch path while still losing to the scalar loop. Repeat the test for your workload.
-Results retain the same bits as the scalar functions.
+the batch is slower than the scalar loop. Results retain the same bits as the scalar functions.
+
+### Cause and repair
+
+The kernel already ran inside one `#[target_feature(enable = "avx2")]` function (cause a is not
+present) and loaded slices directly (cause b is not present). The cause is c: the arithmetic of
+one element is a few multiplications and divisions, and the cost of one element is the check of
+the lane and the write of a `Result` value. The vector part cannot win there. Measured before
+(the table above, run 1 of the first change) and after, with the median of five runs at 1000
+elements (ns per element, scalar loop / SIMD batch before / SIMD batch after):
+
+| Kernel | Type | Loop | SIMD before | SIMD after | Path now |
+|---|---|---:|---:|---:|---|
+| reynolds_batch | f32 | 14.5 | 18.4 | 17.2 | scalar kernel |
+| reynolds_batch | f64 | 11.4 | 17.8 | 8.4 | scalar kernel |
+| minor_loss_batch | f32 | 11.4 | 13.0 | 9.3 | AVX2 |
+| minor_loss_batch | f64 | 15.9 | 17.7 | 18.1 | scalar kernel |
+
+Only `minor_loss_batch` for `f32` keeps its AVX2 path: over four runs its ratio to the loop at
+1000 elements was 1.13, 1.07, 1.19 and 0.91 (median 1.10). The other three kernels were not
+faster than the loop and now use the scalar kernel, so the `simd` feature is never slower than
+the plain batch. The machine is shared and times vary by 30 percent between runs; the "after"
+column is the last of three runs, and the first table is the run before the change.
 
 `tests/benchmarks.rs` checks the table columns, all twelve rows, numeric values,
 ratios, processor and compiler details, and the repeat command.

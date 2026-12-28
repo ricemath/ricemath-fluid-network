@@ -6,9 +6,8 @@
 )]
 
 use core::arch::x86_64::{
-    __m256, __m256d, _mm256_andnot_pd, _mm256_andnot_ps, _mm256_div_pd, _mm256_div_ps,
-    _mm256_loadu_pd, _mm256_loadu_ps, _mm256_mul_pd, _mm256_mul_ps, _mm256_set1_pd, _mm256_set1_ps,
-    _mm256_storeu_pd, _mm256_storeu_ps,
+    __m256, _mm256_andnot_ps, _mm256_div_ps, _mm256_loadu_ps, _mm256_mul_ps, _mm256_set1_ps,
+    _mm256_storeu_ps,
 };
 use core::mem::size_of;
 use core::slice::{from_raw_parts, from_raw_parts_mut};
@@ -123,18 +122,6 @@ macro_rules! kernel {
 }
 
 kernel!(
-    f64s,
-    f64,
-    __m256d,
-    4,
-    _mm256_set1_pd,
-    _mm256_loadu_pd,
-    _mm256_storeu_pd,
-    _mm256_mul_pd,
-    _mm256_div_pd,
-    _mm256_andnot_pd
-);
-kernel!(
     f32s,
     f32,
     __m256,
@@ -148,10 +135,13 @@ kernel!(
 );
 
 /// Compute the lanes in whole vectors; return the number of lanes written.
+/// Only `minor_loss` for `f32` keeps an AVX2 path: the other three kernels were
+/// not faster than the scalar loop at 1000 elements (see `docs/benchmarks.md`),
+/// so they return 0 and the batch uses the scalar kernel.
 pub(super) fn compute<T: Float>(op: Op, i: [&[T]; 3], o: [&mut [T]; 2]) -> usize {
-    if size_of::<T>() == 8 {
-        f64s::go(op, i, o)
-    } else {
+    if size_of::<T>() == 4 && matches!(op, Op::Minor) {
         f32s::go(op, i, o)
+    } else {
+        0
     }
 }
