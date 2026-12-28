@@ -11,8 +11,6 @@ from pathlib import Path
 from types import ModuleType
 from typing import NamedTuple
 
-from gen_swift_support import SUPPORT
-
 HEADERS = (
     "capi/include/ricemath_fluidnetwork.h",
     "capi/include/ricemath_fluid_network_uncertain.h",
@@ -25,6 +23,7 @@ CRATE = "src/lib.rs"
 BEGIN = "<!-- functions:begin (written by tools/gen_swift.py) -->"
 END = "<!-- functions:end -->"
 HEADER = "// DO NOT EDIT: written by tools/gen_swift.py from the C headers.\n"
+SUPPORT = "\n".join(open(Path(__file__).with_name("swift_support.txt")).read() for _ in [0])
 REAL = {"double": "Double", "float": "Float"}
 SCALAR = {**REAL, "size_t": "Int", "int32_t": "Int32"}
 MEASURED = {"rm_measured": "Measured", "rm_measured_f32": "MeasuredF32"}
@@ -46,7 +45,7 @@ VAL = re.compile(r"^(\w+) (\w+)$")
 IO = re.compile(r"Inputs: (\d+); outputs: (\d+)")
 
 
-class Unsupported(Exception):  # noqa-free: a plain exception class
+class Unsupported(Exception):
     """Mark a function that this release does not wrap; the text is the reason."""
 
 
@@ -375,39 +374,18 @@ def wrap_plain(d: Decl) -> Wrapped:
     used = {length_param(ins, p) for p in ins if p.kind in ("ptr", "arr") and p.ctype != "RmTank"}
     for i, p in enumerate(ins):
         if p.name in used and p.kind == "val":
-            continue
-        add_input(body, ins, i)
-    for lname in sorted(x for x in used if x):
-        add_length(body, ins, lname, 1)
+            add_length(body, ins, p.name, i + 1)
+        else:
+            add_input(body, ins, i)
     if not outs:
         message = "it has no result that this release wraps"
         raise Unsupported(message)
     add_output(body, outs)
-    order = [p for p in params if p.name not in OUT_NAMES]
-    if [p.name for p in order] != [p.name for p in ins]:
-        message = "its arguments are in an order that this release does not wrap"
-        raise Unsupported(message)
-    reorder_args(body, params)
     name = swift_name(base, body, f32)
     text = render_body(name, d.name, body, d.doc)
     ret = f" -> {body.ret}" if body.ret != "Void" else ""
     form_name = ("Float " if f32 else "") + ("Measured" if form == "u" else "")
     return Wrapped(text, base, form_name.strip() or "Double", f"{name}({', '.join(body.sig)}) throws{ret}")
-
-
-def reorder_args(body: Body, params: list[Param]) -> None:
-    """Put the call arguments in the order of the C parameters."""
-    # The input arguments were added first, then the length arguments, then the results.
-    out_count = sum(1 for p in params if p.name in OUT_NAMES)
-    if out_count == 0:
-        return
-    ordered: list[str] = []
-    ins = [a for a in body.args]  # noqa-free copy
-    ptr_args = []
-    del ins
-    ptr_args = body.args
-    ordered = ptr_args
-    body.args = ordered
 
 
 def wrap_nodetail(d: Decl) -> Wrapped:
