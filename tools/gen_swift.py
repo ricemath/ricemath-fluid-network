@@ -4,12 +4,12 @@ Use: python3 tools/gen_swift.py [--check]. With --check nothing is written and a
 error.
 """
 
+import importlib.util
 import re
 import sys
 from pathlib import Path
+from types import ModuleType
 from typing import NamedTuple
-
-from gen_kotlin import load_pages
 
 HEADERS = (
     "capi/include/ricemath_fluidnetwork.h",
@@ -42,6 +42,17 @@ ARR = re.compile(r"^(const )?(\w+) \(\*(\w+)\)((?:\[\d+\])+)$")
 PTR = re.compile(r"^(const )?(\w+) \*(\w+)$")
 VAL = re.compile(r"^(\w+) (\w+)$")
 IO = re.compile(r"Inputs: (\d+); outputs: (\d+)")
+
+
+def load_pages(root: Path) -> ModuleType:
+    """Load tools/check_pages.py of the repository."""
+    spec = importlib.util.spec_from_file_location("check_pages", root / "tools/check_pages.py")
+    if spec is None or spec.loader is None:
+        message = "tools/check_pages.py cannot be loaded"
+        raise ValueError(message)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class UnsupportedError(Exception):
