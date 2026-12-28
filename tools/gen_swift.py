@@ -8,6 +8,7 @@ import importlib
 import re
 import sys
 from pathlib import Path
+from types import ModuleType
 from typing import NamedTuple
 
 HEADERS = (
@@ -43,10 +44,10 @@ VAL = re.compile(r"^(\w+) (\w+)$")
 IO = re.compile(r"Inputs: (\d+); outputs: (\d+)")
 
 
-def load_pages(root: Path) -> object:
-    """Load tools/check_pages.py through the helper of gen_kotlin.py."""
+def kotlin_tools() -> ModuleType:
+    """Load tools/gen_kotlin.py, whose page helpers this tool reuses."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    return importlib.import_module("gen_kotlin").load_pages(root)
+    return importlib.import_module("gen_kotlin")
 
 
 class UnsupportedError(Exception):
@@ -771,9 +772,9 @@ def table_rows(root: Path, groups: dict[str, list[Wrapped]]) -> list[str]:
 
 def sections_text(root: Path, groups: dict[str, list[Wrapped]]) -> list[str]:
     """Give the section of each crate function and the line of the missing ones."""
-    pages = load_pages(root)
-    funcs = pages.crate_functions((root / CRATE).read_text(encoding="utf-8"))
-    canon = pages.sections((root / CANON).read_text(encoding="utf-8"))
+    kotlin = kotlin_tools()
+    funcs = kotlin.crate_functions(root)
+    canon = kotlin.canon_paragraphs(root)
     by_norm = {norm(b): m for b, m in groups.items()}
     rows: list[str] = []
     missing = []
