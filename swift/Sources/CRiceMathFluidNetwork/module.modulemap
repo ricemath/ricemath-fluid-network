@@ -2,6 +2,5 @@ module CRiceMathFluidNetwork [system] {
     header "../../../capi/include/ricemath_fluidnetwork.h"
     header "../../../capi/include/ricemath_fluid_network_uncertain.h"
     link "ricemath_fluid_network_capi"
-    link "m"
     export *
 }
