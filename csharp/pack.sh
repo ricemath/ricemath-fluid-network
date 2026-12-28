@@ -63,7 +63,7 @@ for rid in sorted(os.listdir(native)):
 PY
 
 # Replay against the package: a local folder is the only package source.
-cp csharp/tests/Program.cs "$out/pkgtest/Program.cs"
+cp csharp/tests/Program.cs csharp/tests/UncertainTests.cs csharp/tests/InpTests.cs "$out/pkgtest/"
 cat > "$out/pkgtest/PackageReplay.csproj" <<XML
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

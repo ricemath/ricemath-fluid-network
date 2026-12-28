@@ -1,0 +1,1 @@
+- fix: pack.sh copies all test .cs files into pkgtest; running pack.sh
