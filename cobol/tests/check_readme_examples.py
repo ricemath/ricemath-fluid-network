@@ -1,7 +1,7 @@
 """Build and run the two COBOL examples of cobol/README.md; compare each output with the page."""
 
 import asyncio
-import locale
+import io
 import re
 import subprocess
 import sys
@@ -38,8 +38,8 @@ def main() -> int:
             cmd = ["cobc", "-x", "-fstatic-call", "-I", "cobol/copybooks", "-o", str(exe)]
             cmd += [str(src), LIB, "-ldl", "-lpthread", "-lm"]
             asyncio.run(_run(cmd))
-            got = asyncio.run(_run([str(exe)])).decode(locale.getencoding())
-            got = got.replace("\r\n", "\n").replace("\r", "\n")
+            with io.TextIOWrapper(io.BytesIO(asyncio.run(_run([str(exe)])))) as output:
+                got = output.read()
             if got.strip() != want.strip():
                 print(f"FAIL: example {n + 1} prints\n{got}")
                 return 1
