@@ -8,7 +8,7 @@ This library calculates how water moves in a network of pipes. Think of the wate
 
 You need .NET 10 or later. The assembly `RiceMath.FluidNetwork` calls the C library `ricemath_fluid_network_capi` through source-generated P/Invoke. It has no third-party package.
 
-Until then, build it from the source. Run these commands in a copy of the repository:
+To use the source, build it. Run these commands in a copy of the repository:
 
 ```
 cargo build --release -p ricemath-fluid-network-capi
@@ -19,7 +19,7 @@ export RICEMATH_FLUID_NETWORK_LIB=<path of the copy>/target/release/libricemath_
 
 The environment variable `RICEMATH_FLUID_NETWORK_LIB` names the C library file. On macOS, the file ends in `.dylib`. On Windows, the file is `ricemath_fluid_network_capi.dll`.
 
-The package is not on NuGet today. When the package is on NuGet, this command installs it:
+The package is built and tested by this repository, but it is not on nuget.org today. After an upload, this command installs it:
 
 ```
 dotnet add package RiceMath.FluidNetwork
@@ -298,7 +298,7 @@ More C# pages: [csharp](https://github.com/ricemath/ricemath-fluid-network/tree/
 
 ## Technical notes
 
-Run `nice -n 10 tools/gate.sh` from the repository. Its C# steps build with `dotnet build` and no package source, run `dotnet format --verify-no-changes --no-restore`, and run the console tests in `csharp/tests/`. The tests check header coverage, replay the repository test data, errors and 4 threads. Build output goes under `target/csharp/`.
+Run `nice -n 10 tools/gate.sh` from the repository. Its C# steps run `bash csharp/pack.sh`, which packs `RiceMath.FluidNetwork`, checks the package and replays the fixtures from a local package folder. The same script runs in the workflow `.github/workflows/nuget.yml`, which uploads the artifact `nuget-package` and publishes nothing. The other C# steps build with `dotnet build` and no package source, run `dotnet format --verify-no-changes --no-restore`, and run the console tests in `csharp/tests/`. The tests check header coverage, replay the repository test data, errors and 4 threads. Build output goes under `target/csharp/`.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
