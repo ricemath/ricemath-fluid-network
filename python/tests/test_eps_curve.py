@@ -2,7 +2,7 @@
 """Given the one-step reference data, verify the two curve-tank extended-period runs."""
 
 from collections.abc import Callable
-from ctypes import Structure
+from ctypes import Structure, c_double, c_size_t, c_uint8
 from pathlib import Path
 
 import pyrmathfluidnetwork as api
@@ -29,7 +29,11 @@ def _run(
     """One step of the network of tests/eps_curve.rs; returns the new tank level."""
     keep: list = []
 
-    def make(slice_name: str, item: type, items: list) -> Structure:
+    def make(
+        slice_name: str,
+        item: type[Structure] | type[c_double] | type[c_size_t] | type[c_uint8],
+        items: list,
+    ) -> Structure:
         array = (item * max(len(items), 1))(*items)
         keep.append(array)
         return TYPES[slice_name](array, len(items))
