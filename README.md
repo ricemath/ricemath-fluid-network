@@ -49,9 +49,9 @@ The `simd` feature is off by default. To enable it, use:
 ricemath-fluid-network = { version = "0.1", features = ["simd"] }
 ```
 
-It adds AVX2 kernels on supported x86-64 processors and NEON kernels on ARM64.
-These kernels process `reynolds_batch` and `minor_loss_batch` for `f32` and `f64`.
-Other processors use the scalar kernel. Each result has the same bits as the scalar
+It adds an AVX2 kernel on supported x86-64 processors (for `minor_loss_batch` with `f32` only;
+the other x86-64 kernels were not faster than the plain loop and use the scalar kernel) and
+NEON kernels on ARM64. Other processors use the scalar kernel. Each result has the same bits as the scalar
 function, and errors stay the same. The feature permits unsafe code inside the kernels.
 Speed depends on the function and batch size. See the [measured timings](docs/benchmarks.md).
 
