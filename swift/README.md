@@ -14,7 +14,7 @@ cargo build --release -p ricemath-fluid-network-capi
 
 In the `Package.swift` of your program, add the folder `swift/` of the copy as a dependency:
 
-```swift
+```text
 dependencies: [.package(path: "<path of the copy>/swift")],
 targets: [
     .executableTarget(

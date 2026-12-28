@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Swift package: wrapper files, tests over the C library, and the example of the page.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+here=${BASH_SOURCE[0]}
+case "$here" in */*) dir=${here%/*} ;; *) dir=. ;; esac
+cd "$dir/.."
 command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
 fail() { echo "FAIL: Swift: $*" >&2; exit 1; }
 
