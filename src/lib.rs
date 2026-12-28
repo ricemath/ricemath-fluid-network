@@ -27,8 +27,9 @@
 //! Units are SI: lengths and heads in m, flows in m^3/s, times in s (the input file reader
 //! gives the values of the file as they are written, with the units that the file names).
 //! The crate is `no_std` without the default feature `std`. It allocates nothing: the
-//! solvers work in caller slices. All transcendental math goes through `libm`, so results
-//! are the same bits on every platform.
+//! solvers work in caller slices. The crate has two dependencies: `libm`, for the elementary
+//! functions, and `ricemath-core`, the shared crate of the `Measured` and `Fraction` types.
+//! All transcendental math goes through `libm`, so results are the same bits on every platform.
 //!
 //! The results are only as correct as the network model and the data that the caller
 //! gives. An engineer checks the model and every result that is used for a real system.
