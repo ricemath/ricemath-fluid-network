@@ -1,6 +1,0 @@
-I will fix the reported Pyright ctypes annotation finding in the EPS curve test.
-I will inspect the task files and lint configuration to keep the change within scope.
-I will run the relevant type, lint, and behavior checks without running the full gate.
-The helper now accepts ctypes structure, double, size_t, and uint8 classes instead of bare type; Pyright and focused Ruff both pass. Behavior checks and workspace Clippy are running; fixture integrity and the lint baseline checker already pass.
-All focused checks passed: Pyright zero diagnostics, Ruff clean, six EPS tests, COBOL README examples, workspace Clippy, lint checker, and fixture integrity. The task base already has no matching baseline entries, so those files need no further reduction. A comparison probe initially counted annotation unions as arithmetic; removing annotations from the comparison confirms runtime arithmetic is unchanged. Formatting uses the repository config. Full gate remains for the factory as instructed; work is complete.
-Final verification: applied repository-config formatting to the EPS test and reran Pyright, Ruff, and all six EPS cases successfully. Both task files now pass format checking. The scope comparison includes the required worker note and confirms API/library/fixtures unchanged. No work remains beyond the factory full gate.
