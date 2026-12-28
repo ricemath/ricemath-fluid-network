@@ -2,7 +2,90 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-fluid-network/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-fluid-network/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-fluid-network/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-fluid-network/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-fluid-network/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-fluid-network/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-fluid-network/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-fluid-network/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-fluid-network/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-fluid-network/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-fluid-network/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-fluid-network/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-fluid-network/blob/main/cobol/README.md)
 
-@@MID@@
+This library calculates how water moves in a network of pipes. Think of the water pipes of a town, a factory or a building. The library tells you how much water flows in each pipe. It also tells you how much pressure is left at each tap. This package lets a Swift 6 program on Linux call the library. It is a thin layer over the C library of this project.
+
+## Install
+
+This release is for Swift 6 on Linux. The parts for iPhone and Mac are not in this release. The package is not on a package index. Build the C library with cargo, then use the `swift/` folder as a path dependency. Run these commands in a copy of the repository:
+
+```sh
+cargo build --release -p ricemath-fluid-network-capi
+```
+
+In the `Package.swift` of your program, add the folder `swift/` of the copy as a dependency:
+
+```swift
+dependencies: [.package(path: "<path of the copy>/swift")],
+targets: [
+    .executableTarget(
+        name: "MyProgram",
+        dependencies: [.product(name: "RiceMathFluidNetwork", package: "swift")]
+    ),
+]
+```
+
+Then build your program. Tell the linker where the C library is, and write the same folder as the run path:
+
+```sh
+swift build -Xlinker -L -Xlinker <path of the copy>/target/release -Xlinker -rpath -Xlinker <path of the copy>/target/release
+```
+
+The C library file is `libricemath_fluid_network_capi.so`.
+
+## Quick start
+
+This program gets the loss of a pipe. Then it calls a function with a value and its standard deviation. Last, it shows an error.
+
+```swift
+import Foundation
+import RiceMathFluidNetwork
+
+// Flow 0.3 m^3/s, length 1000 m, diameter 0.3 m, Hazen-Williams coefficient 130.
+let loss = try hazenWilliamsLoss(0.3, 1000.0, 0.3, 130.0)
+print(String(format: "loss %.6f m, slope %.6f", loss[0], loss[1]))
+
+// A value with a standard deviation gives a result with a standard deviation and a note.
+let re = try reynolds(
+    Measured(value: 0.1, stdDev: 0.005), Measured(value: 0.2, stdDev: 0.001),
+    Measured(value: 1e-6, stdDev: 1e-8))
+print(String(format: "Reynolds %.1f +/- %.1f, note %d", re.value, re.stdDev, re.note))
+
+do {
+    _ = try workLen(Int.max, Int.max)
+} catch let error as FluidNetworkError {
+    print("rejected: \(error.kind)")
+}
+```
+
+Output:
+
+```text
+loss 49.197497 m, slope 303.688255
+Reynolds 636619.8 +/- 32617.1, note 0
+rejected: invalidInput
+```
+
+## Errors
+
+A call that the library rejects throws `FluidNetworkError`. Read these parts of it:
+
+- `kind` is the error kind, an `ErrorKind`: `invalidInput`, `singular`, `noConvergence`, `noValue`, `parse`, `nullPointer`, `panic` or `unknownError`.
+- `argumentPosition` is the place of the faulty argument, counted from 1, or 0.
+- `expected`, `found` and `index` are counts. `expectedValue` and `foundValue` are values. Each is `nil` when the library gives none.
+- `field` and `reason` are text.
+
+An array with the wrong length throws the same error, with the kind `invalidInput`. The program goes on after the error.
+
+## A result with a standard deviation and a note
+
+Each function has a form for `Double` and a form for `Float`. A function with no real argument has a second function with the suffix `F32` for single precision.
+
+A function with a `Measured` argument takes a value and a standard deviation for each input: `Measured(value: 0.1, stdDev: 0.005)`. For single precision, use `MeasuredF32`. It gives an `Uncertain`: the `value`, the `stdDev` and a `note`. A function with two results gives `Uncertain2`, with `first` and `second`. A function with three results gives `Uncertain3`.
+
+Read the `note` after each call. The value 0 means that there is nothing to report. The value 1 means that an input is near a limit of the method. The value 2 means that the result is not available, and then `value` and `stdDev` are not numbers. `noteText` gives the note as text.
+
+A function with the suffix `Propagate` takes arrays: `values`, `stdDevs` and, if the inputs depend on each other, `corr`. This is a matrix of correlations, row by row. It gives a `Propagation` with `values`, `stdDevs`, `notes` and, when you set `withGradient`, a `gradient`.
+
 
 <!-- functions:begin (written by tools/gen_swift.py) -->
 ## Functions
@@ -215,7 +298,12 @@ These functions of the C library have no Swift call in this release. Each line g
 
 ## Release notes
 
-@@REL@@
+Version 0.1.2 (first release of the Swift package):
+
+- Swift 6 on Linux, over the C library of this project.
+- Calls with `Double` and `Float`, calls with a standard deviation, and calls with arrays of values and standard deviations.
+- The parts for iPhone and Mac are not in this release.
+- A list of the functions of the C library that have no Swift call is at the end of the function table.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
