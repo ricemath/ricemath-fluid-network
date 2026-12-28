@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <RepoTarget>$(MSBuildThisFileDirectory)../target/vb/$(MSBuildProjectName)/</RepoTarget>
+    <BaseIntermediateOutputPath>$(RepoTarget)obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(RepoTarget)bin/</BaseOutputPath>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <IsPackable>false</IsPackable>
+    <RootNamespace></RootNamespace>
+  </PropertyGroup>
+</Project>
