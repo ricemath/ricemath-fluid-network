@@ -22,7 +22,7 @@ internal static partial class Program
     private static int Main(string[] args)
     {
         string built = Path.GetFullPath("target/release/libricemath_fluid_network_capi.so");
-        if (!args.Contains("package") && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_FLUID_NETWORK_LIB")) && File.Exists(built))
+        if (!args.Contains("package") && !Directory.Exists(Path.Combine(AppContext.BaseDirectory, "runtimes")) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_FLUID_NETWORK_LIB")) && File.Exists(built))
         {
             Environment.SetEnvironmentVariable("RICEMATH_FLUID_NETWORK_LIB", built);
         }
