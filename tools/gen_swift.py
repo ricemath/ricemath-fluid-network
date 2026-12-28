@@ -44,7 +44,7 @@ VAL = re.compile(r"^(\w+) (\w+)$")
 IO = re.compile(r"Inputs: (\d+); outputs: (\d+)")
 
 
-class Unsupported(Exception):
+class UnsupportedError(Exception):
     """Mark a function that this release does not wrap; the text is the reason."""
 
 
@@ -104,8 +104,8 @@ def parse_param(text: str) -> Param:
         return Param("ptr", bool(found.group(1)), found.group(2), found.group(3), ())
     found = VAL.match(text)
     if found:
-        return Param("val", False, found.group(1), found.group(2), ())
-    return Param("other", False, text, "other", ())
+        return Param("val", const=False, ctype=found.group(1), name=found.group(2), dims=())
+    return Param("other", const=False, ctype=text, name="other", dims=())
 
 
 def balanced(text: str, start: int) -> int:
@@ -199,7 +199,7 @@ def add_array(body: Body, params: list[Param], p: Param, pos: int) -> str | None
     kind = REAL.get(p.ctype) or ("UInt8" if p.ctype == "uint8_t" else None)
     if kind is None or not p.const:
         message = f"it takes an array of the C type {p.ctype} that this release does not wrap"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
     lname = length_param(params, p)
     name = escape(camel(p.name))
     elem = 1
@@ -213,21 +213,17 @@ def add_array(body: Body, params: list[Param], p: Param, pos: int) -> str | None
         body.sig.append(f"_ {name}: [{kind}]")
     if lname is None and not p.dims:
         message = f"the array {p.name} has no length argument"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
     if lname is None:
-        body.pre.append(
-            f"guard {swift_arg}.count == {elem} else "
-            f'{{ throw lengthError({pos}, expected: {elem}, found: {swift_arg}.count, field: "{p.name}") }}'
-        )
+        body.pre.append(guard(f"{swift_arg}.count == {elem}", pos, str(elem), swift_arg, p.name))
     elif p.dims:
-        body.pre.append(
-            f"guard {swift_arg}.count % {elem} == 0 else "
-            f'{{ throw lengthError({pos}, expected: {elem}, found: {swift_arg}.count, field: "{p.name}") }}'
-        )
+        cond = f"{swift_arg}.count % {elem} == 0"
+        body.pre.append(guard(cond, pos, str(elem), swift_arg, p.name))
     body.wraps.append(f"withBase({swift_arg}) {{ {name}P in")
     pointer = f"{name}P"
     if p.dims:
-        pointer = f"UnsafeRawPointer({name}P).assumingMemoryBound(to: {tuple_type(kind, p.dims)}.self)"
+        tup = tuple_type(kind, p.dims)
+        pointer = f"UnsafeRawPointer({name}P).assumingMemoryBound(to: {tup}.self)"
     body.args.append(pointer)
     return lname
 
@@ -244,10 +240,8 @@ def add_length(body: Body, params: list[Param], lname: str, pos: int) -> None:
     body.args.append(f"{first_arg}.count / {elem}" if first.dims else f"{first_arg}.count")
     for other in owners[1:]:
         arg = escape(camel(other.name))
-        body.pre.append(
-            f"guard {arg}.count == {first_arg}.count else "
-            f'{{ throw lengthError({pos}, expected: {first_arg}.count, found: {arg}.count, field: "{other.name}") }}'
-        )
+        cond = f"{arg}.count == {first_arg}.count"
+        body.pre.append(guard(cond, pos, f"{first_arg}.count", arg, other.name))
 
 
 def add_input(body: Body, params: list[Param], i: int) -> None:
@@ -268,10 +262,10 @@ def add_input(body: Body, params: list[Param], i: int) -> None:
         add_array(body, params, p, i + 1)
     elif p.kind in ("ptr", "arr"):
         message = f"it changes the buffer {p.name} of the caller, which this release does not wrap"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
     else:
         message = f"it takes the C type {p.ctype} that this release does not wrap"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
 
 
 def add_output(body: Body, outs: list[Param]) -> None:
@@ -283,7 +277,7 @@ def add_output(body: Body, outs: list[Param]) -> None:
         add_variable_out(body, outs[0])
     else:
         message = "its result is not a value that this release wraps"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
 
 
 def add_single_out(body: Body, p: Param) -> None:
@@ -308,7 +302,7 @@ def add_single_out(body: Body, p: Param) -> None:
         body.post.append("return out")
     else:
         message = f"it returns the C type {p.ctype} that this release does not wrap"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
 
 
 def add_variable_out(body: Body, p: Param) -> None:
@@ -316,7 +310,7 @@ def add_variable_out(body: Body, p: Param) -> None:
     kind = REAL.get(p.ctype)
     if kind is None:
         message = f"it returns the C type {p.ctype} that this release does not wrap"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
     elem = p.dims[0] if p.dims else 1
     body.sig.append("capacity: Int")
     body.pre.append(f"var out = [{kind}](repeating: 0, count: max(capacity, 1) * {elem})")
@@ -330,6 +324,12 @@ def add_variable_out(body: Body, p: Param) -> None:
     body.args.extend([pointer, "capacity", "&count"])
     body.ret = f"[{kind}]"
     body.post.append(f"return Array(out.prefix(min(count, capacity) * {elem}))")
+
+
+def guard(cond: str, pos: int, expected: str, found: str, field: str) -> str:
+    """Give the Swift guard line that throws a length error."""
+    call = f'lengthError({pos}, expected: {expected}, found: {found}.count, field: "{field}")'
+    return f"guard {cond} else {{ throw {call} }}"
 
 
 def nest(wraps: list[str], call: str, depth: int) -> list[str]:
@@ -357,7 +357,7 @@ def render_body(name: str, c_name: str, body: Body, doc: str) -> str:
     return "\n".join(lines)
 
 
-def swift_name(base: str, body: Body, f32: bool) -> str:
+def swift_name(base: str, body: Body, *, f32: bool) -> str:
     """Give the Swift name of a wrapper; a wrapper with no real type gets the suffix F32."""
     name = escape(camel(base))
     typed = any(("Float" in s or "F32" in s) for s in body.sig)
@@ -381,13 +381,14 @@ def wrap_plain(d: Decl) -> Wrapped:
             add_input(body, ins, i)
     if not outs:
         message = "it has no result that this release wraps"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
     add_output(body, outs)
-    name = swift_name(base, body, f32)
+    name = swift_name(base, body, f32=f32)
     text = render_body(name, d.name, body, d.doc)
     ret = f" -> {body.ret}" if body.ret != "Void" else ""
     form_name = ("Float " if f32 else "") + ("Measured" if form == "u" else "")
-    return Wrapped(text, base, form_name.strip() or "Double", f"{name}({', '.join(body.sig)}) throws{ret}")
+    sig = f"{name}({', '.join(body.sig)}) throws{ret}"
+    return Wrapped(text, base, form_name.strip() or "Double", sig)
 
 
 def wrap_nodetail(d: Decl) -> Wrapped:
@@ -400,7 +401,7 @@ def wrap_nodetail(d: Decl) -> Wrapped:
             args.append(camel(p.name))
         elif p.ctype != "void":
             message = f"it takes the C type {p.ctype} that this release does not wrap"
-            raise Unsupported(message)
+            raise UnsupportedError(message)
     call = f"{d.name}({', '.join(args)})"
     ret = "String" if d.ret == "const char *" else "Int32"
     value = f"String(cString: {call})" if ret == "String" else call
@@ -416,7 +417,7 @@ def wrap_propagate(d: Decl) -> Wrapped:
     found = IO.search(d.doc)
     if found is None:
         message = "its header comment has no input and output count"
-        raise Unsupported(message)
+        raise UnsupportedError(message)
     inputs, outputs = found.group(1), found.group(2)
     real = "Float" if f32 else "Double"
     name = camel(base) + "Propagate"
@@ -437,7 +438,7 @@ def wrap_propagate(d: Decl) -> Wrapped:
 
 
 def wrap(d: Decl) -> Wrapped:
-    """Wrap one C function or raise Unsupported."""
+    """Wrap one C function or raise UnsupportedError."""
     _, form, _ = split_name(d.name)
     if not d.params or d.params[-1].name != "detail":
         return wrap_nodetail(d)
@@ -464,7 +465,7 @@ def classify(decls: list[Decl]) -> tuple[list[tuple[Decl, Wrapped]], list[tuple[
             d = d._replace(doc=docs.get(d.name[:-4], ""))
         try:
             good.append((d, wrap(d)))
-        except Unsupported as err:
+        except UnsupportedError as err:
             bad.append((d, str(err)))
     return good, bad
 
@@ -808,7 +809,8 @@ def page_block(root: Path, good: list[tuple[Decl, Wrapped]], bad: list[tuple[Dec
     rows += ["", "### Each function in plain words", ""]
     rows += sections_text(root, groups)
     rows += ["## Functions that cannot be called", ""]
-    rows += ["These functions of the C library have no Swift call in this release. Each line gives the reason.", ""]
+    intro = "These functions of the C library have no Swift call in this release. "
+    rows += [intro + "Each line gives the reason.", ""]
     rows += [f"- `{d.name}`: {reason}" for d, reason in bad]
     return "\n".join([*rows, ""])
 
