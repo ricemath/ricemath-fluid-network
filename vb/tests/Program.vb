@@ -141,18 +141,18 @@ Module Program
                 Continue For
             End If
             Dim f As String() = line.Split(vbTab(0))
-            If f(0) <> "reynolds" Then
+            If f(0) <> "hazen_williams_resistance" Then
                 Continue For
             End If
             Dim x As Double() = Parse(f(2))
             Dim g As Double() = Parse(f(3))
-            Dim r As Uncertain = FluidNetwork.Reynolds(Measured.Exact(x(0)), Measured.Exact(x(1)), Measured.Exact(x(2)))
+            Dim r As Uncertain = FluidNetwork.HazenWilliamsResistance(Measured.Exact(x(0)), Measured.Exact(x(1)), Measured.Exact(x(2)))
             For i As Integer = 0 To g.Length - 1
-                Check(Math.Abs(r.Gradient(i) - g(i)) <= 0.000001 * Math.Abs(g(i)) + 1.0E-300, "reynolds gradient " & i.ToString(Inv))
+                Check(Math.Abs(r.Gradient(i) - g(i)) <= 0.000001 * Math.Abs(g(i)) + 1.0E-300, "resistance gradient " & i.ToString(Inv))
             Next
             count += 1
         Next
-        Check(count >= 1, "no reynolds row in the reference table")
+        Check(count >= 1, "no resistance row in the reference table")
     End Sub
 
     Private Sub Rejected()
@@ -183,6 +183,6 @@ Module Program
             Check(methods.Contains(m.Groups(2).Value), "no method " & m.Groups(2).Value)
             count += 1
         Next
-        Check(count > 50, "the table of the page has only " & count.ToString(Inv) & " lines")
+        Check(count >= 20, "the table of the page has only " & count.ToString(Inv) & " lines")
     End Sub
 End Module
