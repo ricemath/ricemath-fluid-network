@@ -198,7 +198,7 @@ def add_array(body: Body, params: list[Param], p: Param, pos: int) -> str | None
     """Read an array input; give the name of the length parameter that it uses."""
     kind = REAL.get(p.ctype) or ("UInt8" if p.ctype == "uint8_t" else None)
     if kind is None or not p.const:
-        message = f"it takes the C type {p.ctype} that this release does not wrap"
+        message = f"it takes an array of the C type {p.ctype} that this release does not wrap"
         raise Unsupported(message)
     lname = length_param(params, p)
     name = escape(camel(p.name))
@@ -266,6 +266,9 @@ def add_input(body: Body, params: list[Param], i: int) -> None:
         body.args.append(f"&{name}C")
     elif p.kind in ("ptr", "arr") and p.const:
         add_array(body, params, p, i + 1)
+    elif p.kind in ("ptr", "arr"):
+        message = f"it changes the buffer {p.name} of the caller, which this release does not wrap"
+        raise Unsupported(message)
     else:
         message = f"it takes the C type {p.ctype} that this release does not wrap"
         raise Unsupported(message)
@@ -395,7 +398,7 @@ def wrap_nodetail(d: Decl) -> Wrapped:
         if p.kind == "val" and p.ctype in SCALAR:
             sig.append(f"_ {camel(p.name)}: {SCALAR[p.ctype]}")
             args.append(camel(p.name))
-        elif not (p.kind == "val" and p.ctype == "void"):
+        elif p.ctype != "void":
             message = f"it takes the C type {p.ctype} that this release does not wrap"
             raise Unsupported(message)
     call = f"{d.name}({', '.join(args)})"
@@ -454,7 +457,11 @@ def read_decls(root: Path) -> list[Decl]:
 def classify(decls: list[Decl]) -> tuple[list[tuple[Decl, Wrapped]], list[tuple[Decl, str]]]:
     """Split the functions into wrapped ones and ones with a reason."""
     good, bad = [], []
-    for d in decls:
+    docs = {d.name: d.doc for d in decls}
+    for item in decls:
+        d = item
+        if not d.doc and d.name.endswith("_f32"):
+            d = d._replace(doc=docs.get(d.name[:-4], ""))
         try:
             good.append((d, wrap(d)))
         except Unsupported as err:
