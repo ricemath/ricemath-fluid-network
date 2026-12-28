@@ -39,7 +39,7 @@ Supported versions and platforms:
 - No allocation: all work and result buffers are slices that you own.
 - Without `simd`, no unsafe code is compiled.
 - `f32` and `f64` work with every function.
-- One dependency: `libm`. Transcendental math goes through `libm` via the sealed `Float` trait.
+- Two dependencies: `libm`, for the elementary functions, and `ricemath-core`, the shared number crate that holds the `Measured` and `Fraction` types. Transcendental math goes through `libm` via the sealed `Float` trait.
 
 ## SIMD batches
 
@@ -1565,7 +1565,7 @@ First release on crates.io.
 - Tanks and patterns: `tank_area`, `tank_volume`, `tank_step`, `pattern_factor`.
 - Network solves: `gga_solve`, `eps_run`.
 - Network files: `inp_counts`, `inp_read`, `flow_unit_factor`.
-- All functions work with `f32` and `f64`. The library has `no_std` support, allocates no memory and has one dependency, `libm`.
+- All functions work with `f32` and `f64`. The library has `no_std` support, allocates no memory and has two dependencies, `libm` (elementary functions) and `ricemath-core` (the shared `Measured` and `Fraction` types).
 - The README has a table of the functions, their accuracy and a network example.
 
 ## Help
