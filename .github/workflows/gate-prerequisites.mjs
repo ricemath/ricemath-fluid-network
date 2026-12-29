@@ -223,18 +223,16 @@ for (const [file, field] of [
   });
 }
 
-test('Given the CI workflow, when inspected, then it installs prerequisites and runs the gate for both events', () => {
+test('Given the CI workflow, when inspected, then it uses the shared image and runs setup before the gate', () => {
   const source = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
   assert.match(source, /^name: gate$/m);
   assert.match(source, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n  group: gate-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) && !startsWith\(github\.ref, 'refs\/heads\/release\/'\) \}\}$/m);
   assert.match(source, /^permissions:\n  contents: read$/m);
-  assert.match(source, /^  gate:\n    runs-on: ubuntu-24\.04$/m);
-  assert.doesNotMatch(source, /dtolnay\/rust-toolchain/);
+  assert.match(source, /^  gate:\n    runs-on: ubuntu-24\.04\n    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[a-f0-9]{64}$/m);
   const steps = [
     'uses: actions/checkout@',
-    'rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt',
-    'rustup default 1.100.1', 'uses: actions/setup-node@', 'node-version: 22',
-    'uses: actions/setup-go@', "go-version: '1.26.11'", 'cache: false',
+    'fetch-depth: 0',
+    'git config --global --add safe.directory',
     'bash .github/workflows/gate-setup.sh',
     'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh',
   ];
@@ -245,7 +243,7 @@ test('Given the CI workflow, when inspected, then it installs prerequisites and 
     previous = position;
   }
   const actions = source.split('\n').filter((line) => /\buses:/.test(line));
-  assert.equal(actions.length, 3);
+  assert.equal(actions.length, 1);
   for (const action of actions) {
     assert.match(action, /uses: actions\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
   }
@@ -408,26 +406,10 @@ for (const [label, mutate] of [
 }
 
 const setup = readFileSync(fileURLToPath(new URL('./gate-setup.sh', import.meta.url)), 'utf8');
-const imageTools = ['c++', 'cargo', 'cc', 'g++', 'gcc', 'go', 'node', 'perl', 'prove', 'rustup', 'nm'];
-const setupNames = {
-  tsc: 'typescript@', mh_lint: 'miss_hit', mh_metric: 'miss_hit', mh_style: 'miss_hit',
-  mkoctfile: 'octave-dev', perlcritic: 'libperl-critic-perl', wine: 'wine64',
-  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', R: 'r-base-dev', Rscript: 'r-base-dev',
-};
-for (const tool of tools.filter((name) => !imageTools.includes(name))) {
-  test(`Given the tool ${tool}, when the setup is read, then it installs ${tool}`, () => {
-    assert.ok(setup.includes(setupNames[tool] ?? tool), `setup does not install ${tool}`);
-  });
-}
-test('Given the Python modules of the gate, when the setup is read, then they are pinned', () => {
-  for (const pin of ['maturin==', 'pytest==', 'PyYAML==']) {
-    assert.ok(setup.includes(pin), `setup does not pin ${pin}`);
-  }
-});
-test('Given every Cargo.lock of the gate, when the setup is read, then each is fetched', () => {
-  for (const manifest of ['capi/Cargo.toml', 'python/pyo3/Cargo.toml']) {
-    assert.ok(setup.includes(`cargo fetch --locked --manifest-path ${manifest}`), manifest);
-  }
+test('Given the setup script, when inspected, then it fetches every tracked Cargo.lock', () => {
+  assert.match(setup, /git ls-files '\*Cargo\.lock'/);
+  assert.match(setup, /cargo fetch --locked --manifest-path "\$folder\/Cargo\.toml"/);
+  assert.doesNotMatch(setup, /rustup|npm install|pip install|go install|apt-get/);
 });
 
 function checkMavenWorkflow(source) {
