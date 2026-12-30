@@ -55,7 +55,13 @@ fn fluid_network_js_has_no_listed_tsc_findings() {
     );
     assert!(!source.contains("@ts-ignore"));
     assert!(!source.contains("@ts-expect-error"));
-    let baseline = fs::read_to_string(repo.join("tools/lint/baseline.txt")).expect("read baseline");
+    let baseline = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "tools/lint/baseline.txt"])
+        .current_dir(&repo)
+        .output()
+        .expect("run tools/parts.py");
+    assert!(baseline.status.success(), "tools/parts.py --show failed");
+    let baseline = String::from_utf8(baseline.stdout).expect("utf-8");
     assert!(
         !baseline
             .lines()

@@ -5,10 +5,10 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 const HEADER: &str = include_str!("../capi/include/ricemath_fluid_network_uncertain.h");
 const GATE: &str = include_str!("../tools/gate.sh");
-const CHANGELOG: &str = include_str!("../CHANGELOG.md");
 const GO_PAGE: &str = include_str!("../docs/go.md");
 
 /// Functions that cannot have a Go uncertainty form: (C name, reason). No entry today.
@@ -138,11 +138,25 @@ fn go_page_lists_the_forms_with_examples() {
     assert!(GO_PAGE.contains("fluidnetwork.PumpGain("), "plain example");
 }
 
+/// The change log, joined at run time: it is not in git, and a fresh clone has no joined file.
+fn changelog() -> String {
+    let out = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "CHANGELOG.md"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("run tools/parts.py");
+    assert!(
+        out.status.success(),
+        "tools/parts.py --show CHANGELOG.md failed"
+    );
+    String::from_utf8(out.stdout).expect("utf-8")
+}
+
 // Scenario: changelog has entry.
 #[test]
 fn changelog_has_go_entry() {
     assert!(
-        CHANGELOG
+        changelog()
             .lines()
             .any(|l| l.contains("**Go:**") && l.contains("Propagate")),
         "no Go uncertainty line"
