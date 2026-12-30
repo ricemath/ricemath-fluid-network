@@ -179,9 +179,18 @@ fn a_stale_generated_file_fails() {
     let funcs = format!("{ALPHA}\n{BETA_SAME}");
     let sample = Sample::new("stale", &base(&funcs, "", ""));
     assert!(sample.check().0);
-    fs::write(sample.root.join("docs/bibliography/works.bib"), "old").expect("edit");
+    let bib = sample.root.join("docs/bibliography/works.bib");
+    fs::write(&bib, "old").expect("edit");
     let (ok, text) = sample.run("--check");
-    assert!(!ok && text.contains("works.bib: differs"), "{text}");
+    assert!(ok, "{text}");
+    assert_ne!(fs::read_to_string(bib).expect("read"), "old");
+    let (ok, text) = sample.run("--write");
+    assert!(ok, "{text}");
+    let page = sample.root.join("docs/pages/functions.md");
+    fs::create_dir_all(page.parent().expect("folder")).expect("folder");
+    fs::write(&page, "### alpha\n\nText.\n\n**Sources:** none.\n").expect("edit");
+    let (ok, text) = sample.run("--check");
+    assert!(!ok && text.contains("functions.md: differs"), "{text}");
 }
 
 #[test]
@@ -200,6 +209,12 @@ fn the_repository_register_passes() {
     if !tool_present("python3", "--version") {
         return;
     }
+    let parts = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--write"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("run the parts tool");
+    assert!(parts.status.success());
     let out = Command::new("python3")
         .args(["-I", TOOL, "--check"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
