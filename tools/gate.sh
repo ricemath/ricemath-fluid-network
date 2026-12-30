@@ -759,7 +759,7 @@ cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example
   && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH RICEMATH_FLUID_NETWORK_RESULTS="$PWD/fixture_results.tsv" \
   PYRMATHFLUIDNETWORK_WHEEL="$PWD/../../${wheels[0]}" PYRMATHFLUIDNETWORK_ROOT="$PWD/../.." \
   ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
-  ../../python/tests/test_replay.py ../../python/tests/test_bdd_pyo3_wheel.py ../../python/tests/test_threads_four.py)
+  ../../python/tests/test_replay.py ../../python/tests/test_bdd_pyo3_wheel.py ../../python/tests/test_threads_four.py ../../python/tests/test_gil_probe.py)
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-fluid-network-wasm

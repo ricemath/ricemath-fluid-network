@@ -1,0 +1,1 @@
+- The release builds a parts list (SBOM) and a build proof for the crate file and for the C archives; the C archives carry a pkg-config file.
