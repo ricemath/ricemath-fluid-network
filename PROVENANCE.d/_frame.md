@@ -14,6 +14,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | Todini and Pilati (1988), a gradient algorithm for the analysis of pipe networks | - | copyright | not read | the method as recalled (`read: none`) |
 | Swamee and Jain (1976); Wagner, Shamir and Marks (1988) | - | copyright | not read | the friction factor and the pressure-driven demand as recalled (`read: none`) |
 | AWWA, EN 805 and other design standards or utility rules | - | copyright | never | design rules: not in this crate (owner decision D13) |
+<!-- parts -->
 
 Values: mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 and fluids 1.3.1 (Python 3.14.4, the oracle environment
 of the owner). The generator calls these packages for values. Their source code was not read.
