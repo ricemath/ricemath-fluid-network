@@ -158,6 +158,8 @@ pub fn pipe_step_outlet_lag<T: Float>(
 ) -> Result<T, Error> {
     check_positive("travel_time", travel_time)?;
     check_non_negative("time", time)?;
+    check_non_negative("c_old", c_old)?;
+    check_non_negative("c_new", c_new)?;
     if time < travel_time {
         bulk_decay(c_old, k, time)
     } else {
@@ -306,6 +308,14 @@ pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
     if volumes.len() != concs.len() {
         return Err(invalid("volumes", "length differs from concs"));
     }
+    if volumes.iter().any(|v| !(v.is_finite() && *v >= T::ZERO))
+        || concs.iter().any(|c| !(c.is_finite() && *c >= T::ZERO))
+    {
+        return Err(invalid(
+            "volumes",
+            "volumes and concs must be finite and not less than 0",
+        ));
+    }
     draw(volumes.iter().zip(concs), out_volume)
 }
 
@@ -337,6 +347,14 @@ pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
 pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) -> Result<T, Error> {
     if volumes.len() != concs.len() {
         return Err(invalid("volumes", "length differs from concs"));
+    }
+    if volumes.iter().any(|v| !(v.is_finite() && *v >= T::ZERO))
+        || concs.iter().any(|c| !(c.is_finite() && *c >= T::ZERO))
+    {
+        return Err(invalid(
+            "volumes",
+            "volumes and concs must be finite and not less than 0",
+        ));
     }
     draw(volumes.iter().rev().zip(concs.iter().rev()), out_volume)
 }

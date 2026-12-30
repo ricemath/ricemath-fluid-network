@@ -76,6 +76,9 @@ pub fn ldlt_solve<T: Float>(a: &mut [T], b: &mut [T]) -> Result<(), Error> {
     if a.len() < n * n {
         return Err(invalid("a", "must hold at least n * n values"));
     }
+    if (0..n).any(|i| !get(b, i).is_finite()) {
+        return Err(invalid("b", "the right side must be finite"));
+    }
     let limit = T::from_f64(PIVOT_ULPS) * T::EPSILON;
     for j in 0..n {
         let mut d = get(a, j * n + j);
@@ -112,7 +115,13 @@ pub fn ldlt_solve<T: Float>(a: &mut [T], b: &mut [T]) -> Result<(), Error> {
         }
         set(b, i, s);
     }
-    Ok(())
+    if b.iter().all(|x| x.is_finite()) {
+        Ok(())
+    } else {
+        Err(Error::NoValue {
+            reason: "a result is not a finite value of the type",
+        })
+    }
 }
 
 #[cfg(test)]

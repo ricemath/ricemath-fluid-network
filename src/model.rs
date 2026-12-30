@@ -339,7 +339,7 @@ pub struct Stats<T> {
 /// Size caller-owned scratch storage for [`crate::gga_solve`]; use [`check_slices`]
 /// to validate existing buffers. Inputs are dimensionless counts, including closed
 /// pipes; fixed-head nodes are not junctions. Zero counts are allowed. Counts must
-/// be small enough that the expression above fits in `usize`; this function does not validate counts.
+/// be small enough that the expression above fits in `usize`; a larger result is `usize::MAX`.
 ///
 /// # Examples
 ///
@@ -361,7 +361,9 @@ pub struct Stats<T> {
 /// - Method: `docs/methods/model.md#work_len`
 #[must_use]
 pub fn work_len(junctions: usize, pipes: usize) -> usize {
-    junctions * (junctions + 1) + 2 * pipes
+    junctions
+        .saturating_mul(junctions.saturating_add(1))
+        .saturating_add(pipes.saturating_mul(2))
 }
 
 /// Checks that your buffers have the right sizes for a network solve. Use it to find a size

@@ -5,7 +5,7 @@
 //! method on the integrated level gives the same time for a cylinder or a piecewise-linear
 //! volume curve, so it is left out.
 
-use crate::error::{Error, check_finite, check_positive, values};
+use crate::error::{Error, check_finite, check_non_negative, check_positive, values};
 use crate::float::Float;
 use crate::model::Tank;
 use crate::tank::{curve_tank_volume, tank_volume};
@@ -128,6 +128,9 @@ pub fn curve_tank_event_time_lin<T: Float>(
 /// - Method: `docs/methods/tank_event.md#event_step`
 pub fn event_step<T: Float>(dt: T, event: Option<T>) -> Result<T, Error> {
     check_positive("dt", dt)?;
+    if let Some(time) = event {
+        check_non_negative("event", time)?;
+    }
     Ok(match event {
         Some(time) if time < dt => time,
         _ => dt,
