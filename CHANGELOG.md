@@ -8,6 +8,7 @@ The crate package that a user downloads now runs its own tests (`cargo test`) wi
 This file lists what is new for a user of `ricemath-fluid-network`. The newest release is first.
 
 ## Unreleased
+- **Gate (review only):** when a review sets `SKYBUILD_REVIEW_BASE`, `tools/gate.sh` runs only the steps of the languages that the change touches, and the whole gate runs when a shorter step fails. The merge gate runs every step, as before.
 - **CI:** the GitHub check runs in the shared tool image.
 - **Rust `simd` feature:** only `minor_loss_batch` with `f32` keeps its AVX2 path (faster than the loop at 1000 elements); the other three AVX2 kernels were not faster and now use the scalar kernel. No result changes.
 - **Kotlin, PHP, Swift, Visual Basic:** each language has a page that says its package is in preparation and names the page to use now.
