@@ -146,5 +146,6 @@ fn missing_installs_are_found() {
 #[test]
 fn installed_programs_pass() {
     let text = "jobs:\n  t:\n    steps:\n      - run: |\n          sudo apt-get install -y cpanminus\n          echo \"PERL5LIB=x\" >> \"$GITHUB_ENV\"\n          python -m pip install pytest\n      - uses: actions/setup-java@abc # v5\n      - run: |\n          cpanm --notest X\n          python -m pytest -q\n          mvn -B package\n";
-    assert!(faults("x.yml", text).is_empty());
+    let found = faults("x.yml", text);
+    assert_eq!(found.len(), 0, "{found:?}");
 }
