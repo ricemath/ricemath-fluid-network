@@ -6,7 +6,7 @@ python3 -I tools/bibliography.py --write [--root DIR]   write the generated file
 The register is docs/bibliography/works.toml (works), docs/bibliography/functions.toml (public
 functions), docs/missing-citations.txt (the gap list); each is joined from its folder NAME.d/ by
 tools/parts.py. docs/bibliography/works.bib and docs/pages/bibliography.md are not in git:
---check and --write write them, docs/bibliography/first-gaps.txt (the
+--check and --write write them. The register has also docs/bibliography/first-gaps.txt (the
 gap list at the start; it only gets shorter) and docs/methods/<module>.md (method sections).
 The form is in docs/bibliography/README.md.
 """
