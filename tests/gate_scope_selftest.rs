@@ -1,4 +1,4 @@
-//! Runs the self-test of tools/gate_scope.py: the review gate leaves out only the steps of
+//! Runs the self-test of `tools/gate_scope.py`: the review gate leaves out only the steps of
 //! the languages that a change does not touch.
 
 use std::path::Path;
@@ -28,5 +28,8 @@ fn gate_scope_self_test_passes() {
         .expect("run gate_scope.py --self-test");
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(out.status.success(), "gate_scope self-test failed:\n{text}");
-    assert!(text.contains("gate_scope self-test: ok"), "unexpected output:\n{text}");
+    assert!(
+        text.contains("gate_scope self-test: ok"),
+        "unexpected output:\n{text}"
+    );
 }
