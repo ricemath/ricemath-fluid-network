@@ -43,6 +43,19 @@ use std::panic::catch_unwind;
 // not here: sparse_pcg_solve: takes a matrix with buffers; checked in tests/sparse.rs
 // not here: flow_unit_factor: takes a unit name, not a number
 // not here: version: no argument
+// not here: apply_pressure: takes rule tables, not numbers
+// not here: apply_rules: takes rule tables, not numbers
+// not here: apply_time: takes rule tables, not numbers
+// not here: available: no argument
+// not here: batch_kernel: takes a kernel and slices; checked in tests/batch.rs
+// not here: check: a method of a model type; each function that takes the model calls it
+// not here: force_scalar_kernel: a switch of the build, no result
+// not here: into_uncertain: a type conversion, no calculation
+// not here: is_available: no argument
+// not here: new: a constructor of a model type; no calculation
+// not here: nodes: counts nodes of a model, no calculation
+// not here: solve: a method that takes a model with buffers; checked in tests/gga.rs
+// not here: standard: gives the default options; no argument
 
 const SPECIAL: [f64; 12] = [
     f64::NAN,

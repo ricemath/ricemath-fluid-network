@@ -8,6 +8,17 @@
 //!
 //! A new function is allowed. A pinned signature or result that changes or is missing fails the test.
 
+// not here: available: a yes or no answer of the build, no number result
+// not here: controls_apply_pressure: the C name of a rule table call; the Rust call has no scalar result
+// not here: controls_apply_rules: the C name of a rule table call; the Rust call has no scalar result
+// not here: controls_apply_time: the C name of a rule table call; the Rust call has no scalar result
+// not here: error_kind: gives an error code, not a number
+// not here: error_kind_name: gives a text
+// not here: force_scalar_kernel: a switch of the build, no result
+// not here: into_uncertain: a type conversion, no calculation
+// not here: is_available: a yes or no answer of the build, no number result
+// not here: version: gives a text
+
 use core::fmt::Write as _;
 use ricemath_fluid_network::darcy::{
     churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor,

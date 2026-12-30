@@ -1,0 +1,57 @@
+# function<TAB>reason: functions that the validation report does not list
+apply_pressure	takes rule tables: no fixture rows
+apply_rules	takes rule tables: no fixture rows
+apply_time	takes rule tables: no fixture rows
+available	gives a yes or no answer of the build: no number result
+batch_kernel	takes a kernel and slices: no fixture rows
+bulk_decay	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+check	a method or conversion of a type: no number result
+check_slices	checks buffer sizes: no number result
+churchill_friction_factor	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+colebrook_friction_factor	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+controls_apply_pressure	takes rule tables: no fixture rows
+controls_apply_rules	takes rule tables: no fixture rows
+controls_apply_time	takes rule tables: no fixture rows
+curve_tank_event_time_lin	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+curve_tank_fill_time	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+curve_tank_level	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+curve_tank_step	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+curve_tank_volume	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+darcy_weisbach_loss_cw	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+eps_run_curve_euler	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+eps_run_curve_trap	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+error_kind	gives a code or a text: no number result
+error_kind_name	gives a code or a text: no number result
+event_step	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+force_scalar_kernel	gives a yes or no answer of the build: no number result
+haaland_friction_factor	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+hazen_williams_loss_rhw	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+inp_convert_si	takes or gives a text: no fixture rows
+inp_curve_read	takes or gives a text: no fixture rows
+inp_diameter_factor	takes or gives a text: no fixture rows
+inp_length_factor	takes or gives a text: no fixture rows
+inp_pattern_read	takes or gives a text: no fixture rows
+inp_pump_read	takes or gives a text: no fixture rows
+inp_times_read	takes or gives a text: no fixture rows
+inp_valve_read	takes or gives a text: no fixture rows
+inp_write	takes or gives a text: no fixture rows
+into_uncertain	a method or conversion of a type: no number result
+is_available	gives a yes or no answer of the build: no number result
+ldlt_solve	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+new	a method or conversion of a type: no number result
+node_mix	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+nodes	a method or conversion of a type: no number result
+pipe_step_outlet_lag	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+pipe_travel_time	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+pump_flow_at_head	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+solve	a method with buffers: compared in the tests of gga_solve
+sparse_pcg_solve	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+standard	a method or conversion of a type: no number result
+tank_cmix_step	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+tank_event_time_lin	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+tank_fifo_outflow	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+tank_fill_time	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+tank_lifo_outflow	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+version	gives a code or a text: no number result
+wall_rate_first_order	the generator of the report has no fixture rows for this function yet; laws in tests/properties.rs
+work_len	exact whole numbers: no fixture rows; the test is tests/edge_inputs.rs
