@@ -76,8 +76,8 @@ pub fn ldlt_solve<T: Float>(a: &mut [T], b: &mut [T]) -> Result<(), Error> {
     if a.len() < n * n {
         return Err(invalid("a", "must hold at least n * n values"));
     }
-    if (0..n).any(|i| !get(b, i).is_finite() || (0..=i).any(|j| !get(a, i * n + j).is_finite())) {
-        return Err(invalid("a", "the matrix and the right side must be finite"));
+    if (0..n).any(|i| !get(b, i).is_finite()) {
+        return Err(invalid("b", "the right side must be finite"));
     }
     let limit = T::from_f64(PIVOT_ULPS) * T::EPSILON;
     for j in 0..n {
