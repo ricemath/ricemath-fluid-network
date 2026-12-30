@@ -17,7 +17,7 @@ def compare(pair: list[object], *, free_threaded: bool) -> bool:
     """Return True when the pair (before, after) is right for this kind of Python."""
     before, after = pair
     if free_threaded:
-        return before is False and after is False
+        return before is after is False
     return before == after
 
 
@@ -33,7 +33,7 @@ def test_compare_rejects_wrong_pairs() -> None:
 def test_import_does_not_change_the_gil() -> None:
     """Given a fresh process, when the package loads, then the GIL state is right."""
     folder = str(Path(pyrmathfluidnetwork.__file__).resolve().parent.parent)
-    env = {**os.environ, "PYTHONPATH": folder}
+    env = os.environ | {"PYTHONPATH": folder}
     done = subprocess.run(  # Execute the probe with the current Python in a fresh process.
         args=["/python", "python/tests/gil_probe.py"],
         cwd=ROOT,
