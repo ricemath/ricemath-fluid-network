@@ -1,0 +1,1 @@
+- A check compares each language folder with the functions of the C header; `docs/language-coverage.md` lists the functions that a language cannot have, and `tools/language_gaps.txt` the ones not written yet.
