@@ -7,6 +7,7 @@ use ricemath_fluid_network::darcy::{
     churchill_friction_factor, colebrook_friction_factor, haaland_friction_factor,
 };
 use ricemath_fluid_network::law_variants::{darcy_weisbach_loss_cw, hazen_williams_loss_rhw};
+use ricemath_fluid_network::linalg::ldlt_solve;
 use ricemath_fluid_network::pump::pump_flow_at_head;
 use ricemath_fluid_network::quality::{
     bulk_decay, node_mix, pipe_step_outlet_lag, pipe_travel_time, tank_cmix_step,
@@ -15,8 +16,9 @@ use ricemath_fluid_network::quality::{
 use ricemath_fluid_network::tank::{
     curve_tank_fill_time, curve_tank_level, curve_tank_step, curve_tank_volume, tank_fill_time,
 };
-use ricemath_fluid_network::tank_event::{curve_tank_event_time_lin, event_step, tank_event_time_lin};
-use ricemath_fluid_network::linalg::ldlt_solve;
+use ricemath_fluid_network::tank_event::{
+    curve_tank_event_time_lin, event_step, tank_event_time_lin,
+};
 use ricemath_fluid_network::*;
 use std::panic::catch_unwind;
 
@@ -116,7 +118,13 @@ macro_rules! sweeps {
 const CURVE: [[f64; 2]; 3] = [[0.0, 0.0], [10.0, 100.0], [20.0, 300.0]];
 
 fn tank(d: f64, lo: f64, hi: f64) -> Tank<f64> {
-    Tank { elevation: 10.0, init_level: 2.0, min_level: lo, max_level: hi, diameter: d }
+    Tank {
+        elevation: 10.0,
+        init_level: 2.0,
+        min_level: lo,
+        max_level: hi,
+        diameter: d,
+    }
 }
 
 #[test]
@@ -232,8 +240,12 @@ fn wrong_lengths() {
         run("pattern_factor", &[], || pattern_factor(f, 3600.0, 10.0));
         run("node_mix", &[], || node_mix(f, &[1.0, 2.0]));
         run("node_mix", &[], || node_mix(&[1.0, 2.0], f));
-        run("tank_fifo_outflow", &[], || tank_fifo_outflow(f, &[1.0, 2.0], 1.0));
-        run("tank_lifo_outflow", &[], || tank_lifo_outflow(&[1.0, 2.0], f, 1.0));
+        run("tank_fifo_outflow", &[], || {
+            tank_fifo_outflow(f, &[1.0, 2.0], 1.0)
+        });
+        run("tank_lifo_outflow", &[], || {
+            tank_lifo_outflow(&[1.0, 2.0], f, 1.0)
+        });
         run("ldlt_solve", &[], || {
             let mut b = [1.0, 2.0];
             let mut a = f.to_vec();
@@ -245,6 +257,8 @@ fn wrong_lengths() {
         run("curve_tank_volume", &[], || curve_tank_volume(c, 1.0));
         run("curve_tank_level", &[], || curve_tank_level(c, 1.0));
         run("curve_tank_step", &[], || curve_tank_step(c, 1.0, 1.0, 1.0));
-        run("curve_tank_fill_time", &[], || curve_tank_fill_time(c, 1.0, 1.0));
+        run("curve_tank_fill_time", &[], || {
+            curve_tank_fill_time(c, 1.0, 1.0)
+        });
     }
 }

@@ -311,7 +311,10 @@ pub fn tank_fifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
     if volumes.iter().any(|v| !(v.is_finite() && *v >= T::ZERO))
         || concs.iter().any(|c| !(c.is_finite() && *c >= T::ZERO))
     {
-        return Err(invalid("volumes", "volumes and concs must be finite and not less than 0"));
+        return Err(invalid(
+            "volumes",
+            "volumes and concs must be finite and not less than 0",
+        ));
     }
     draw(volumes.iter().zip(concs), out_volume)
 }
@@ -348,7 +351,10 @@ pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
     if volumes.iter().any(|v| !(v.is_finite() && *v >= T::ZERO))
         || concs.iter().any(|c| !(c.is_finite() && *c >= T::ZERO))
     {
-        return Err(invalid("volumes", "volumes and concs must be finite and not less than 0"));
+        return Err(invalid(
+            "volumes",
+            "volumes and concs must be finite and not less than 0",
+        ));
     }
     draw(volumes.iter().rev().zip(concs.iter().rev()), out_volume)
 }
