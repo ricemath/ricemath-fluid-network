@@ -520,3 +520,16 @@ fn write_pin_data() {
     };
     assert!(fs::write(&out, render()).is_ok());
 }
+
+/// Each manifest that names `libm` pins the exact version, so every ricemath library uses one copy.
+#[test]
+fn libm_version_is_exact() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text = fs::read_to_string(root.join("Cargo.toml")).unwrap_or_default();
+    let line = text.lines().find(|l| l.trim_start().starts_with("libm")).unwrap_or("");
+    assert!(
+        line.contains("\"=0.2.16\""),
+        "the version of libm is not exact: {line:?}"
+    );
+    assert!(!line.contains("force-soft-floats"), "libm: {line:?}");
+}
