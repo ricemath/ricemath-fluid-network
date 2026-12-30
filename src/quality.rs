@@ -158,6 +158,8 @@ pub fn pipe_step_outlet_lag<T: Float>(
 ) -> Result<T, Error> {
     check_positive("travel_time", travel_time)?;
     check_non_negative("time", time)?;
+    check_non_negative("c_old", c_old)?;
+    check_non_negative("c_new", c_new)?;
     if time < travel_time {
         bulk_decay(c_old, k, time)
     } else {

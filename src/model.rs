@@ -332,7 +332,9 @@ pub struct Stats<T> {
 /// call `gga_solve`.
 ///
 /// The length of the `work` slice that a solve of a network with `junctions` junctions and
-/// `pipes` pipes needs: `junctions * (junctions + 1) + 2 * pipes`.
+/// `pipes` pipes needs: `junctions
+        .saturating_mul(junctions.saturating_add(1))
+        .saturating_add(pipes.saturating_mul(2))`.
 ///
 /// # Usage
 ///
@@ -361,7 +363,9 @@ pub struct Stats<T> {
 /// - Method: `docs/methods/model.md#work_len`
 #[must_use]
 pub fn work_len(junctions: usize, pipes: usize) -> usize {
-    junctions * (junctions + 1) + 2 * pipes
+    junctions
+        .saturating_mul(junctions.saturating_add(1))
+        .saturating_add(pipes.saturating_mul(2))
 }
 
 /// Checks that your buffers have the right sizes for a network solve. Use it to find a size
