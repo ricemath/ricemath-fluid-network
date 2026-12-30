@@ -4,7 +4,9 @@ python3 -I tools/bibliography.py --check [--root DIR]   fail when the register i
 python3 -I tools/bibliography.py --write [--root DIR]   write the generated files
 
 The register is docs/bibliography/works.toml (works), docs/bibliography/functions.toml (public
-functions), docs/missing-citations.txt (the gap list), docs/bibliography/first-gaps.txt (the
+functions), docs/missing-citations.txt (the gap list); each is joined from its folder NAME.d/ by
+tools/parts.py. docs/bibliography/works.bib and docs/pages/bibliography.md are not in git:
+--check and --write write them, docs/bibliography/first-gaps.txt (the
 gap list at the start; it only gets shorter) and docs/methods/<module>.md (method sections).
 The form is in docs/bibliography/README.md.
 """
@@ -31,7 +33,7 @@ READ_WORDS = {
     "via": "read only through another work",
     "none": "not read by the authors; the formula is used as published elsewhere",
 }
-MARK = ("<!-- bibliography:start -->", "<!-- bibliography:end -->")
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 
 
 def slug(heading: str) -> str:
@@ -253,7 +255,10 @@ def check_faults(root: Path) -> list[str]:
     faults += _spec_faults(root, d)
     for path, text in generate(root).items():
         p = root / path
-        if not p.is_file() or p.read_text(encoding="utf-8") != text:
+        if path in MADE:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        elif not p.is_file() or p.read_text(encoding="utf-8") != text:
             faults.append(
                 f"{path}: differs from the generated text; run tools/bibliography.py --write"
             )
@@ -444,18 +449,6 @@ def generate(root: Path) -> dict[str, str]:
             res.append(ln)
         flush()
         out["docs/pages/functions.md"] = "\n".join(res)
-    rp = root / "README.md"
-    if rp.is_file() and MARK[0] in rp.read_text(encoding="utf-8"):
-        total = len(public)
-        done = sum(1 for n in public if complete(root, funcs, n))
-        line = (
-            f"{done} of {total} public functions have a complete source and method entry; "
-            f"the rest are listed as gaps. See [the bibliography](docs/pages/bibliography.md)."
-        )
-        text = rp.read_text(encoding="utf-8")
-        a, rest = text.split(MARK[0], 1)
-        b = rest.split(MARK[1], 1)[1]
-        out["README.md"] = f"{a}{MARK[0]}\n{line}\n{MARK[1]}{b}"
     return out
 
 
