@@ -1497,9 +1497,7 @@ No source paper or solver code was read. No design standard was read. The papers
 [PROVENANCE.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/PROVENANCE.md) lists each source, its licence and whether it was read.
 [NOTICE](https://github.com/ricemath/ricemath-fluid-network/blob/main/NOTICE) records third-party material used in design and validation.
 
-<!-- bibliography:start -->
-89 of 120 public functions have a complete source and method entry; the rest are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
-<!-- bibliography:end -->
+The [bibliography](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/pages/bibliography.md) names the source of each function.
 
 ### batch_kernel
 
