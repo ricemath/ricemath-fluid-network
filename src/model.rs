@@ -332,16 +332,14 @@ pub struct Stats<T> {
 /// call `gga_solve`.
 ///
 /// The length of the `work` slice that a solve of a network with `junctions` junctions and
-/// `pipes` pipes needs: `junctions
-        .saturating_mul(junctions.saturating_add(1))
-        .saturating_add(pipes.saturating_mul(2))`.
+/// `pipes` pipes needs: `junctions * (junctions + 1) + 2 * pipes`.
 ///
 /// # Usage
 ///
 /// Size caller-owned scratch storage for [`crate::gga_solve`]; use [`check_slices`]
 /// to validate existing buffers. Inputs are dimensionless counts, including closed
 /// pipes; fixed-head nodes are not junctions. Zero counts are allowed. Counts must
-/// be small enough that the expression above fits in `usize`; this function does not validate counts.
+/// be small enough that the expression above fits in `usize`; a larger result is `usize::MAX`.
 ///
 /// # Examples
 ///
