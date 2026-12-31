@@ -641,9 +641,7 @@ step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-fluid-network-capi
 mkdir -p target/capi
 step "C library: header names equal the exported symbols"
-nm -D --defined-only target/release/libricemath_fluid_network_capi.so | awk '$3 ~ /^rm_fluid_?network_/ { print $3 }' | sort > target/capi/exported.txt
-cat capi/include/*.h | sed -n 's/^.*\b\(rm_fluid_\?network_[a-z0-9_]*\)(.*/\1/p' | sort > target/capi/declared.txt
-diff -u target/capi/declared.txt target/capi/exported.txt
+python3 -I tools/check_language_functions.py --exports target/release/libricemath_fluid_network_capi.so
 step "C library: header is valid C99 and C++11"
 printf '#include "ricemath_fluidnetwork.h"\n' > target/capi/header.c
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include -fsyntax-only target/capi/header.c

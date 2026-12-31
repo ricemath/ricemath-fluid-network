@@ -27,8 +27,6 @@ function that is absent has no technical reason.
 | matlab | *_i64 | the forms of this language come with its own task |
 | perl | *_ratio | the forms of this language come with its own task |
 | perl | *_i64 | the forms of this language come with its own task |
-| python | *_ratio | the forms of this language come with its own task |
-| python | *_i64 | the forms of this language come with its own task |
 | r | *_ratio | the forms of this language come with its own task |
 | r | *_i64 | the forms of this language come with its own task |
 | wasm | *_ratio | the forms of this language come with its own task |
