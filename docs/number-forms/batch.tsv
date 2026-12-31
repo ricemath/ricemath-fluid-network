@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 batch_kernel	-	-	-	-	-			no real number
-reynolds_batch	yes	native	-	rounded	yes		&[0.01], &[0.3], &[1e-6], &mut [0.0; 1]	Uses the scalar Reynolds calculation in each lane.
-minor_loss_batch	yes	native	-	rounded	yes		&[0.01], &[0.3], &[2.0], &mut [0.0; 1]	Uses the scalar minor-loss calculation in each lane.
+reynolds_batch	yes	-	-	-	-		&[0.01], &[0.3], &[1e-6], &mut [0.0; 1]	Uses the scalar Reynolds calculation in each lane.
+minor_loss_batch	yes	-	-	-	-		&[0.01], &[0.3], &[2.0], &mut [0.0; 1]	Uses the scalar minor-loss calculation in each lane.
