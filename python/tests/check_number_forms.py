@@ -118,7 +118,7 @@ def edges():
     wide = [Fraction(0.01), Fraction(0.2), Fraction(1e-6)]
     assert bits(tuple(map(float, values(api.reynolds(*wide))))) == bits(
         api.reynolds(0.01, 0.2, 1e-6))
-    assert api.reynolds(2**64, 2, 1) == Fraction.from_float(api.reynolds(float(2**64), 2.0, 1.0))
+    assert api.reynolds(2**64, 2, 1) == Fraction(api.reynolds(float(2**64), 2.0, 1.0))
     assert api.reynolds(1.0, 2, 1) == api.reynolds(1.0, 2.0, 1.0)
     assert api.reynolds(1, 2, 1) == api.reynolds_ratio(1, 2, 1)
     try:

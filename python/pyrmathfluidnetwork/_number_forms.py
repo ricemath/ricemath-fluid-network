@@ -40,7 +40,7 @@ def _pair(value):
 
 def _fractions(result):
     values = result if isinstance(result, tuple) else (result,)
-    fractions = tuple(Fraction.from_float(v) for v in values)
+    fractions = tuple(Fraction(v) for v in values)
     return fractions if isinstance(result, tuple) else fractions[0]
 
 

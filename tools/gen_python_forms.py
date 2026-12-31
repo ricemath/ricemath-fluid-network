@@ -103,9 +103,11 @@ def build() -> dict[Path, str]:
     start, end = "# number-forms:exports:start", "# number-forms:exports:end"
     before, rest = binding_text.split(start, 1)
     _, after = rest.split(end, 1)
-    names = [f'    "{name}{suffix}",\n' for _, name, _, _ in done
-             for suffix in ("_ratio", "_i64")]
-    binding_text = before + start + "\n__all__.extend([\n" + "".join(names) + "])\n" + end + after
+    names = sorted(name + suffix for _, name, _, _ in done for suffix in ("_ratio", "_i64"))
+    assignments = "".join(f'{name} = globals()["{name}"]\n' for name in names)
+    exports = "".join(f'    "{name}",\n' for name in names)
+    binding_text = (before + start + "\n" + assignments + "\n__all__.extend([\n"
+                    + exports + "])\n" + end + after)
     return {
         binding: binding_text,
         ROOT / "python/pyrmathfluidnetwork/_number_forms_data.py": "".join(data),
