@@ -3,6 +3,7 @@
 
 import ctypes as ct
 import inspect
+import math
 import sys
 from fractions import Fraction
 from functools import wraps
@@ -49,7 +50,9 @@ def _exact_factory(name, parameters, count, plain, integer=False):
                                                 ct.POINTER(TYPES["FluidnetworkErrorDetail"])]
 
     def function(*args, **kwargs):
-        values = signature.bind(*args, **kwargs).arguments.values()
+        values = tuple(signature.bind(*args, **kwargs).arguments.values())
+        if integer and any(type(v) is not int for v in values):
+            raise TypeError("integer arguments must be int")
         pairs = [_pair(v) for v in values]
         if integer and any(p.den != 1 for p in pairs):
             raise TypeError("integer arguments must be int")
@@ -105,7 +108,7 @@ def _single(plain):
     def function(*args, **kwargs):
         for value in (*args, *kwargs.values()):
             number = _checked_float(value)
-            if abs(number) > 3.4028234663852886e38:
+            if math.isfinite(number) and not math.isfinite(ct.c_float(number).value):
                 raise ValueError("argument is outside the finite f32 range")
         return plain(*args, **kwargs)
 

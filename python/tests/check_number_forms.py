@@ -3,7 +3,6 @@
 
 import ctypes as ct
 import importlib
-import os
 import runpy
 import struct
 import sys
@@ -11,7 +10,7 @@ from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "python"))
+sys.path.insert(0, str(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "python"))
 api = importlib.import_module("pyrmathfluidnetwork")
 forms = importlib.import_module("pyrmathfluidnetwork._number_forms_data").FORMS
 native = importlib.import_module("pyrmathfluidnetwork._native")
@@ -113,6 +112,7 @@ def edges():
     assert (output.num, output.den) == (7, 9)
     rejects(api.reynolds, 2**53 + 1, 1.0, 1.0)
     rejects(api.reynolds_i64, Fraction(1, 2), 1, 1)
+    rejects(api.reynolds_i64, Fraction(1, 1), 1, 1)
     assert api.reynolds(1.0, 2, 1) == api.reynolds(1.0, 2.0, 1.0)
     assert api.reynolds(1, 2, 1) == api.reynolds_ratio(1, 2, 1)
     numpy = importlib.import_module("numpy")
