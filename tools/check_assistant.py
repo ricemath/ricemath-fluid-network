@@ -148,7 +148,9 @@ def run(function: Function, entry: Entry) -> object:
         kinds["out"] = bytearray
         kinds["options"] = native.TYPES["InpOptions"]
     if "loss" in arguments:
-        pipe = typing.cast("LossPipe", build(native.TYPES["Pipe"], arguments.pop("loss")["pipe"]))
+        pipe: LossPipe = typing.cast(
+            "LossPipe", build(native.TYPES["Pipe"], arguments.pop("loss")["pipe"])
+        )
 
         def loss(index: int, flow: float) -> object:
             del index
