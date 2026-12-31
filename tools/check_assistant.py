@@ -231,7 +231,13 @@ def main() -> None:
     if mode == "--write":
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
-        text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+        text = (
+            '{\n "library": ' + json.dumps(data["library"])
+            + ',\n "groups": ' + json.dumps(data["groups"])
+            + ',\n "functions": [\n'
+            + ",\n".join("  " + json.dumps(e, ensure_ascii=False) for e in data["functions"])
+            + "\n ]\n}\n"
+        )
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
     errors = (self_test if mode == "--self-test" else check)(data, questions, functions)
