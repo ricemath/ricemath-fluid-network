@@ -361,3 +361,8 @@ pub fn tank_lifo_outflow<T: Float>(volumes: &[T], concs: &[T], out_volume: T) ->
 
 mod uncertain_u;
 pub use self::uncertain_u::*;
+
+#[rustfmt::skip]
+#[path = "generated/quality.rs"]
+mod forms;
+pub use forms::*;

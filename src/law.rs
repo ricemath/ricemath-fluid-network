@@ -137,3 +137,8 @@ pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], 
         Ok([h, g])
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/law.rs"]
+mod forms;
+pub use forms::*;

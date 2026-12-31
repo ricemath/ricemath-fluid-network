@@ -136,3 +136,8 @@ pub fn event_step<T: Float>(dt: T, event: Option<T>) -> Result<T, Error> {
         _ => dt,
     })
 }
+
+#[rustfmt::skip]
+#[path = "generated/tank_event.rs"]
+mod forms;
+pub use forms::*;

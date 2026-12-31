@@ -422,6 +422,11 @@ fn explicit_inputs<T: Float>(re: T, rel: T) -> Result<(), Error> {
 mod uncertain_u;
 pub use self::uncertain_u::*;
 
+#[rustfmt::skip]
+#[path = "generated/darcy.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod mutation_tests {
     #[test]

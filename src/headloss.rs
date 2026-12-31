@@ -162,6 +162,11 @@ pub fn hazen_williams_loss<T: Float>(q: T, length: T, diameter: T, c: T) -> Resu
 mod uncertain_u;
 pub use self::uncertain_u::*;
 
+#[rustfmt::skip]
+#[path = "generated/headloss.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{HW_EXPONENT, hazen_williams_loss, hazen_williams_resistance};

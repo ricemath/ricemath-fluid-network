@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+reynolds	yes	native	yes	rounded	yes		0.01_f64, 0.2, 1e-6	
+darcy_friction_factor	yes	native	yes	rounded	yes		1000.0_f64, 0.0	
+darcy_weisbach_loss	yes	native	yes	rounded	yes		1e-5_f64, 80.0, 0.2, 1e-4, 1e-6	
+colebrook_friction_factor	yes	native	yes	rounded	yes		1e5_f64, 0.0	
+churchill_friction_factor	yes	native	yes	rounded	yes		100.0_f64, 0.0	
+haaland_friction_factor	yes	native	yes	rounded	yes		1e5_f64, 1e-3	

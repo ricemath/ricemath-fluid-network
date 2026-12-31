@@ -294,3 +294,8 @@ pub fn pump_flow_at_head<T: Float>(curve: [T; 3], speed: T, head: T) -> Result<[
 
 mod uncertain_u;
 pub use self::uncertain_u::*;
+
+#[rustfmt::skip]
+#[path = "generated/pump.rs"]
+mod forms;
+pub use forms::*;

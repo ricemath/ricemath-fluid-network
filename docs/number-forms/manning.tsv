@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+manning_loss	yes	native	yes	rounded	yes		0.1_f64, 100.0, 0.3, 0.013	

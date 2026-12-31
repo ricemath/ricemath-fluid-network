@@ -95,3 +95,8 @@ pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 
 }
 mod uncertain_u;
 pub use self::uncertain_u::*;
+
+#[rustfmt::skip]
+#[path = "generated/manning.rs"]
+mod forms;
+pub use forms::*;

@@ -511,6 +511,11 @@ pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -
     Ok(new)
 }
 
+#[rustfmt::skip]
+#[path = "generated/tank.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod mutation_tests {
     #[test]

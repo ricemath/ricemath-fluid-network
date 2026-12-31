@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+hazen_williams_resistance	yes	native	yes	rounded	yes		1000.0_f64, 0.3, 130.0	
+hazen_williams_loss	yes	native	yes	rounded	yes		0.1_f64, 1000.0, 0.3, 130.0	
