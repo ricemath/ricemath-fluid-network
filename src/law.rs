@@ -138,9 +138,8 @@ pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], 
     }
 }
 
-
-use num_core::measured::{Measured, Uncertain};
 use crate::uncertain::UncertainError;
+use num_core::measured::{Measured, Uncertain};
 
 /// Independent first-order uncertainty of both outputs of [`pipe_loss`].
 ///
@@ -165,24 +164,67 @@ use crate::uncertain::UncertainError;
 /// # See also
 /// [`pipe_loss`]: the plain call, whose result bits are retained.
 /// # References
-/// Same formula as `pipe_loss`; guarded central differences implement independent first-order propagation.
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/law.md#pipe_loss_u`
 pub fn pipe_loss_u<T: Float>(
-    law: Law<Measured<T>>, pipe: &Pipe<Measured<T>>, q: Measured<T>,
+    law: Law<Measured<T>>,
+    pipe: &Pipe<Measured<T>>,
+    q: Measured<T>,
 ) -> Result<[Uncertain<T>; 2], UncertainError> {
-    let viscosity = match law { Law::DarcyWeisbach { viscosity } => viscosity, _ => Measured::exact(T::ONE) };
+    let viscosity = match law {
+        Law::DarcyWeisbach { viscosity } => viscosity,
+        _ => Measured::exact(T::ONE),
+    };
     let plain_law = match law {
         Law::HazenWilliams => Law::HazenWilliams,
-        Law::DarcyWeisbach { viscosity } => Law::DarcyWeisbach { viscosity: viscosity.value() },
+        Law::DarcyWeisbach { viscosity } => Law::DarcyWeisbach {
+            viscosity: viscosity.value(),
+        },
         Law::ChezyManning => Law::ChezyManning,
     };
-    let plain = Pipe { start: pipe.start, end: pipe.end, length: pipe.length.value(), diameter: pipe.diameter.value(), roughness: pipe.roughness.value(), minor_loss: pipe.minor_loss.value(), open: pipe.open };
+    let plain = Pipe {
+        start: pipe.start,
+        end: pipe.end,
+        length: pipe.length.value(),
+        diameter: pipe.diameter.value(),
+        roughness: pipe.roughness.value(),
+        minor_loss: pipe.minor_loss.value(),
+        open: pipe.open,
+    };
     let nominal = pipe_loss(plain_law, &plain, q.value())?;
-    crate::numeric_slope::evaluate(nominal,
-        [pipe.length, pipe.diameter, pipe.roughness, pipe.minor_loss, q, viscosity],
-        ["length", "diameter", "roughness", "minor_loss", "q", "viscosity"],
+    crate::numeric_slope::evaluate(
+        nominal,
+        [
+            pipe.length,
+            pipe.diameter,
+            pipe.roughness,
+            pipe.minor_loss,
+            q,
+            viscosity,
+        ],
+        [
+            "length",
+            "diameter",
+            "roughness",
+            "minor_loss",
+            "q",
+            "viscosity",
+        ],
         |&[length, diameter, roughness, minor_loss, q, viscosity]: &[f64; 6]| {
-            let p = Pipe { start: pipe.start, end: pipe.end, length, diameter, roughness, minor_loss, open: pipe.open };
-            let l = match law { Law::HazenWilliams => Law::HazenWilliams, Law::DarcyWeisbach { .. } => Law::DarcyWeisbach { viscosity }, Law::ChezyManning => Law::ChezyManning };
+            let p = Pipe {
+                start: pipe.start,
+                end: pipe.end,
+                length,
+                diameter,
+                roughness,
+                minor_loss,
+                open: pipe.open,
+            };
+            let l = match law {
+                Law::HazenWilliams => Law::HazenWilliams,
+                Law::DarcyWeisbach { .. } => Law::DarcyWeisbach { viscosity },
+                Law::ChezyManning => Law::ChezyManning,
+            };
             pipe_loss(l, &p, q).ok()
         },
     )

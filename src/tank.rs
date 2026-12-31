@@ -511,18 +511,31 @@ pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -
     Ok(new)
 }
 
-
-use num_core::measured::{Measured, Uncertain};
 use crate::uncertain::UncertainError;
+use num_core::measured::{Measured, Uncertain};
 
 /// The measured tank fields in their record order.
 pub(crate) fn measured_tank<T: Float>(tank: &Tank<Measured<T>>) -> [Measured<T>; 5] {
-    [tank.elevation, tank.init_level, tank.min_level, tank.max_level, tank.diameter]
+    [
+        tank.elevation,
+        tank.init_level,
+        tank.min_level,
+        tank.max_level,
+        tank.diameter,
+    ]
 }
 
 /// Construct a tank from its real fields.
-pub(crate) fn tank_fields<T>([elevation, init_level, min_level, max_level, diameter]: [T; 5]) -> Tank<T> {
-    Tank { elevation, init_level, min_level, max_level, diameter }
+pub(crate) fn tank_fields<T>(
+    [elevation, init_level, min_level, max_level, diameter]: [T; 5],
+) -> Tank<T> {
+    Tank {
+        elevation,
+        init_level,
+        min_level,
+        max_level,
+        diameter,
+    }
 }
 
 /// Independent first-order uncertainty of [`tank_volume`].
@@ -547,13 +560,26 @@ pub(crate) fn tank_fields<T>([elevation, init_level, min_level, max_level, diame
 /// # See also
 /// [`tank_volume`]: the plain call, whose result bits are retained.
 /// # References
-/// Same formula as `tank_volume`; guarded central differences implement independent first-order propagation.
-pub fn tank_volume_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>) -> Result<Uncertain<T>, UncertainError> {
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#tank_volume_u`
+pub fn tank_volume_u<T: Float>(
+    tank: &Tank<Measured<T>>,
+    level: Measured<T>,
+) -> Result<Uncertain<T>, UncertainError> {
     let [elevation, init_level, min_level, max_level, diameter] = measured_tank(tank);
     let plain = tank_fields(measured_tank(tank).map(|m| m.value()));
     let nominal = tank_volume(&plain, level.value())?;
-    let [out] = crate::numeric_slope::evaluate([nominal],
-        [elevation, init_level, min_level, max_level, diameter, level], ["elevation", "init_level", "min_level", "max_level", "diameter", "level"],
+    let [out] = crate::numeric_slope::evaluate(
+        [nominal],
+        [elevation, init_level, min_level, max_level, diameter, level],
+        [
+            "elevation",
+            "init_level",
+            "min_level",
+            "max_level",
+            "diameter",
+            "level",
+        ],
         |&[elevation, init_level, min_level, max_level, diameter, level]: &[f64; 6]| {
             let t = tank_fields([elevation, init_level, min_level, max_level, diameter]);
             tank_volume(&t, level).ok().map(|v| [v])
@@ -584,14 +610,42 @@ pub fn tank_volume_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>) -> 
 /// # See also
 /// [`tank_step`]: the plain call, whose result bits are retained.
 /// # References
-/// Same formula as `tank_step`; guarded central differences implement independent first-order propagation.
-pub fn tank_step_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>, inflow: Measured<T>, dt: Measured<T>) -> Result<Uncertain<T>, UncertainError> {
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#tank_step_u`
+pub fn tank_step_u<T: Float>(
+    tank: &Tank<Measured<T>>,
+    level: Measured<T>,
+    inflow: Measured<T>,
+    dt: Measured<T>,
+) -> Result<Uncertain<T>, UncertainError> {
     let [elevation, init_level, min_level, max_level, diameter] = measured_tank(tank);
     let plain = tank_fields(measured_tank(tank).map(|m| m.value()));
     let nominal = tank_step(&plain, level.value(), inflow.value(), dt.value())?;
-    let [out] = crate::numeric_slope::evaluate([nominal],
-        [elevation, init_level, min_level, max_level, diameter, level, inflow, dt], ["elevation", "init_level", "min_level", "max_level", "diameter", "level", "inflow", "dt"],
-        |&[elevation, init_level, min_level, max_level, diameter, level, inflow, dt]: &[f64; 8]| {
+    let [out] = crate::numeric_slope::evaluate(
+        [nominal],
+        [
+            elevation, init_level, min_level, max_level, diameter, level, inflow, dt,
+        ],
+        [
+            "elevation",
+            "init_level",
+            "min_level",
+            "max_level",
+            "diameter",
+            "level",
+            "inflow",
+            "dt",
+        ],
+        |&[
+            elevation,
+            init_level,
+            min_level,
+            max_level,
+            diameter,
+            level,
+            inflow,
+            dt,
+        ]: &[f64; 8]| {
             let t = tank_fields([elevation, init_level, min_level, max_level, diameter]);
             tank_step(&t, level, inflow, dt).ok().map(|v| [v])
         },
@@ -621,14 +675,39 @@ pub fn tank_step_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>, inflo
 /// # See also
 /// [`tank_fill_time`]: the plain call, whose result bits are retained.
 /// # References
-/// Same formula as `tank_fill_time`; guarded central differences implement independent first-order propagation.
-pub fn tank_fill_time_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>, inflow: Measured<T>) -> Result<Uncertain<T>, UncertainError> {
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#tank_fill_time_u`
+pub fn tank_fill_time_u<T: Float>(
+    tank: &Tank<Measured<T>>,
+    level: Measured<T>,
+    inflow: Measured<T>,
+) -> Result<Uncertain<T>, UncertainError> {
     let [elevation, init_level, min_level, max_level, diameter] = measured_tank(tank);
     let plain = tank_fields(measured_tank(tank).map(|m| m.value()));
     let nominal = tank_fill_time(&plain, level.value(), inflow.value())?;
-    let [out] = crate::numeric_slope::evaluate([nominal],
-        [elevation, init_level, min_level, max_level, diameter, level, inflow], ["elevation", "init_level", "min_level", "max_level", "diameter", "level", "inflow"],
-        |&[elevation, init_level, min_level, max_level, diameter, level, inflow]: &[f64; 7]| {
+    let [out] = crate::numeric_slope::evaluate(
+        [nominal],
+        [
+            elevation, init_level, min_level, max_level, diameter, level, inflow,
+        ],
+        [
+            "elevation",
+            "init_level",
+            "min_level",
+            "max_level",
+            "diameter",
+            "level",
+            "inflow",
+        ],
+        |&[
+            elevation,
+            init_level,
+            min_level,
+            max_level,
+            diameter,
+            level,
+            inflow,
+        ]: &[f64; 7]| {
             let t = tank_fields([elevation, init_level, min_level, max_level, diameter]);
             tank_fill_time(&t, level, inflow).ok().map(|v| [v])
         },
