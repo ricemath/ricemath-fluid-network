@@ -1,12 +1,12 @@
-//! Slopes by central differences, for the forms with uncertainty.
+//! Slopes by central differences, for forms with uncertainty.
 //!
-//! First-order independent errors: `s^2 = sum (df/dx_i s_i)^2`. Accept a slope only
-//! when left, right and two step widths agree. Corners and infinite slopes fail.
+//! Independent first-order errors: `s^2 = sum (df/dx_i s_i)^2`. Left, right and
+//! two step widths must agree; corners and infinite slopes give no result.
 
 use num_core::measured::{Unavailable, UncertainError, Warning, WarningKind};
 use crate::float::Float;
 
-/// Largest relative step, based on the value or its standard deviation.
+/// Largest step relative to the value or its standard deviation.
 const STEP: f64 = 1e-3;
 /// Number of step widths, each a quarter of its predecessor.
 const TRIES: usize = 8;
@@ -67,4 +67,64 @@ fn with_input<const N: usize>(x: &[f64; N], i: usize, v: f64) -> [f64; N] {
 /// A result has no single finite slope for an uncertain input.
 pub(crate) fn std_devs<const N: usize, const M: usize>(
     f: impl Fn(&[f64; N]) -> Option<[f64; M]>,
-    names: &[&static
+    names: &[&'static str; N], x: &[f64; N], u: &[f64; N],
+) -> Result<([f64; M], Option<Warning>), UncertainError> {
+    let mut out = [0.0_f64; M];
+    let mut warning = None;
+    for (i, ((xi, ui), name)) in x.iter().zip(u).zip(names).enumerate() {
+        if *ui <= 0.0 { continue; }
+        for (j, o) in out.iter_mut().enumerate() {
+            let g = |v: f64| f(&with_input(x, i, v)).and_then(|r| r.get(j).copied()).filter(|r| r.is_finite());
+            let part = slope(&g, *xi, *ui).ok_or(NO_SLOPE)? * ui;
+            *o = libm::hypot(*o, part);
+        }
+        let outside = |v: f64| f(&with_input(x, i, v)).is_none();
+        if warning.is_none() && (outside(xi - 2.0 * ui) || outside(xi + 2.0 * ui)) {
+            warning = Some(Warning { kind: WarningKind::NearLimit, input: name });
+        }
+    }
+    if out.iter().all(|s| s.is_finite()) { Ok((out, warning)) } else { Err(NO_SLOPE) }
+}
+
+/// Preserve native plain values and round standard deviations once.
+pub(crate) fn evaluate<T: Float, const N: usize, const M: usize>(
+    nominal: [T; M], inputs: [num_core::measured::Measured<T>; N], names: [&'static str; N],
+    f: impl Fn(&[f64; N]) -> Option<[f64; M]>,
+) -> Result<[num_core::measured::Uncertain<T>; M], crate::uncertain::UncertainError> {
+    let x = inputs.map(|m| m.value().to_f64());
+    let u = inputs.map(|m| m.std_dev().to_f64());
+    let (deviations, warning) = std_devs(f, &names, &x, &u)?;
+    let mut out = nominal.map(|value| num_core::measured::Uncertain { value, std_dev: T::ZERO, warning });
+    for (o, sd) in out.iter_mut().zip(deviations) {
+        o.std_dev = T::from_f64(sd);
+        if !o.std_dev.is_finite() { return Err(NO_SLOPE.into()); }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::slope;
+    use crate::Float;
+    #[test]
+    fn smooth_functions_have_the_analytic_slope() {
+        let near = |a: Option<f64>, b: f64| assert!(a.is_some_and(|s| (s - b).abs() <= 1e-8 * b.abs().max(1.0)), "{a:?} {b}");
+        near(slope(&|x| Some(libm::sin(x)), 1.2, 0.01), libm::cos(1.2));
+        near(slope(&|x| Some(x * x), 0.0, 0.5), 0.0);
+        near(slope(&|x| Some(libm::exp(x)), 5.0, 1e-9), libm::exp(5.0));
+        near(slope(&|x| (x >= 0.0).then(|| libm::pow(x, 1.5)), 4.0, 9.0), 3.0);
+        near(slope(&|x: f64| Some((x - 1.0).abs()), 1.0001, 0.1), 1.0);
+    }
+    #[test]
+    fn an_edge_of_the_domain_uses_one_side() {
+        assert!(slope(&|x| (x >= 0.0).then(|| libm::sin(x)), 0.0, 0.1).is_some_and(|s| (s - 1.0).abs() < 1e-7));
+        assert!(slope(&|x| (x <= 2.0).then_some(x * x), 2.0, 0.1).is_some_and(|s| (s - 4.0).abs() < 1e-7));
+    }
+    #[test]
+    fn a_corner_a_step_and_an_infinite_slope_have_no_result() {
+        assert_eq!(slope(&|x: f64| Some(x.abs()), 0.0, 0.1), None);
+        assert_eq!(slope(&|x: f64| Some(if x < 1.0 { x } else { 1.01 * x - 0.01 }), 1.0, 0.1), None);
+        assert_eq!(slope(&|x: f64| Some(if x < 3.0 { 0.0 } else { 1.0 }), 3.0, 0.1), None);
+        assert_eq!(slope(&|x| (x >= 0.0).then(|| libm::sqrt(x)), 0.0, 0.1), None);
+    }
+}

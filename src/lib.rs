@@ -49,6 +49,7 @@
 mod error;
 mod float;
 mod number;
+mod numeric_slope;
 mod uncertain_friction;
 
 #[cfg(feature = "simd")]
