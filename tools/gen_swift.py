@@ -14,6 +14,7 @@ from typing import NamedTuple
 HEADERS = (
     "capi/include/ricemath_fluidnetwork.h",
     "capi/include/ricemath_fluid_network_uncertain.h",
+    "capi/include/ricemath_fluidnetwork_forms.h",
 )
 OUT_DIR = "swift/Sources/RiceMathFluidNetwork"
 PAGE = "swift/README.md"
@@ -467,6 +468,9 @@ def classify(decls: list[Decl]) -> tuple[list[tuple[Decl, Wrapped]], list[tuple[
     good, bad = [], []
     docs = {d.name: d.doc for d in decls}
     for item in decls:
+        if item.name.endswith(("_ratio", "_i64")):
+            bad.append((item, "the forms of this language come with its own task"))
+            continue
         d = item
         if not d.doc and d.name.endswith("_f32"):
             d = d._replace(doc=docs.get(d.name[:-4], ""))
