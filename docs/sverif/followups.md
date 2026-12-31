@@ -73,3 +73,7 @@ CRITERIA:
 1. Given the `_u` and `_propagate` forms of each module, when the tests run, then each value has the bits of the plain call and each standard deviation matches the mpmath derivative form within the bound.
 2. Given controls, inp_sections, eps_run_curve_*, curve_tank_event_time_lin and sparse_pcg_solve, when the tests run, then each statement of the list above is yes or no in the report.
 3. Given the report, when it is read, then no statement of D2 or D3 is SKIPPED for the reason "not checked in this row".
+
+REPAIRED F3 (SVERIF-FIX-R5-1-QUALITY-CMIX-NEAR-ZERO-NET): repaired. Proof: `cargo test --test sverif tank_cmix_step` (near_zero_net_flow f64 and f32, net_zero_and_tiny_net_agree). Before the repair the two near-zero tests failed (f64 error 5e-12, f32 0.2 percent).
+
+OPEN, not closed in this row: SVERIF-FIX-R4-1 to R4-4 (C replay exclusions, Go NoConvergence witness, doc comment units and precision statements: each needs its own row of tests or doc-only edits) and SVERIF-FIX-R5-2 (F4, missing checks for the uncertainty forms: needs new fresh points from mpmath, which is not available offline).
