@@ -43,6 +43,7 @@ def coverage():
     generator = runpy.run_path(str(ROOT / "tools/gen_capi_forms.py"))
     rows = generator["table"](ROOT)
     page = (ROOT / "python/README.md").read_text()
+    assert page.splitlines().count("## Number types") == 1, "keep one Number types section"
     for row in rows:
         name = row["function"]
         for form, suffix in (("f64", ""), ("f32", "_f32"),
