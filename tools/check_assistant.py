@@ -49,6 +49,14 @@ Entry = dict[str, typing.Any]
 Function = Callable[..., object]
 
 
+class LossPipe(typing.Protocol):
+    """Pipe fields used by the head-loss callback of an example."""
+
+    length: float
+    diameter: float
+    roughness: float
+
+
 def words(value: object) -> list[str]:
     """Return the words of a text or of a list of texts in lower case."""
     text = " ".join(map(str, value)) if isinstance(value, list) else str(value)
@@ -73,7 +81,7 @@ def build(kind: object, value: object) -> object:
     if isinstance(kind, type) and issubclass(kind, ct.Structure):
         fields = {field[0]: field[1] for field in kind._fields_}
         if isinstance(value, list):
-            element = getattr(fields["data"], "_type_")
+            element = vars(fields["data"])["_type_"]
             array = (element * max(1, len(value)))(*(build(element, x) for x in value))
             return kind(array, len(value))
         if isinstance(value, dict):
@@ -93,8 +101,10 @@ def simple(value: object) -> object:
     """Return a result as JSON data: a record is an object of names."""
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return simple(dataclasses.asdict(value))
-    if hasattr(value, "_asdict"):
-        return {k: simple(v) for k, v in getattr(value, "_asdict")().items()}
+    asdict = getattr(value, "_asdict", None)
+    if callable(asdict):
+        record = typing.cast("dict[str, object]", asdict())
+        return {k: simple(v) for k, v in record.items()}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     return value if isinstance(value, bool | int | float | str | None) else str(value)
@@ -138,20 +148,19 @@ def run(function: Function, entry: Entry) -> object:
         kinds["out"] = bytearray
         kinds["options"] = native.TYPES["InpOptions"]
     if "loss" in arguments:
-        pipe = build(native.TYPES["Pipe"], arguments.pop("loss")["pipe"])
+        pipe = typing.cast("LossPipe", build(native.TYPES["Pipe"], arguments.pop("loss")["pipe"]))
 
         def loss(index: int, flow: float) -> object:
             del index
-            return package.hazen_williams_loss(
-                flow, getattr(pipe, "length"), getattr(pipe, "diameter"), getattr(pipe, "roughness")
-            )
+            return package.hazen_williams_loss(flow, pipe.length, pipe.diameter, pipe.roughness)
 
         arguments["loss"] = loss
     values = {k: build(kinds.get(k), v) for k, v in arguments.items()}
     if "extra" in values:
         extra = values.pop("extra")
         if not isinstance(extra, list | tuple):
-            raise TypeError("extra arguments must be a list or tuple")
+            message = "extra arguments must be a list or tuple"
+            raise TypeError(message)
         return simple(function(*values.values(), *extra))
     if "index" in values:
         index = values["index"]
