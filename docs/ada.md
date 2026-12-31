@@ -1072,6 +1072,9 @@ invalid input coefficient: must be finite and not less than 0
 - 0.1.2: the Ada package has the functions of this page; `Version` is 0.1.2, as in `Cargo.toml`.
 - 0.1.1: the Ada package has the functions of this page.
 
+The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
+Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
+
 ## Technical notes
 
 An AUnit test keeps the code and the output in this page equal to the files.

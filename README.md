@@ -1426,6 +1426,25 @@ error: invalid input flows: must hold one value per pipe
 
 **Other items.** These items are not listed above: the types `Junction`, `FixedHead`, `Pipe`, `Tank`, `Network`, `Options`, `Stats`, `Law`, `EpsModel`, `EpsBuffers`, `EpsResults`, `FlowUnits`, `HeadlossFormula`, `InpCounts`, `InpOptions`, `InpTables`, `Float` and `Error`, and the constant `GRAVITY` in m/s^2. `Network::check`, `Tank::check` and `Options::check` check input data. `Network::nodes` counts nodes. `Options::standard` gives the solver defaults. The module function [`linalg::ldlt_solve`](https://github.com/ricemath/ricemath-fluid-network/blob/main/src/linalg.rs) solves a dense symmetric positive definite system in place. Its units follow the matrix and the right-hand side of the caller.
 
+### `tank_fill_time_u`
+
+**In plain words:** Gives the time until a cylindrical tank fills or empties, with a standard deviation for independent measured inputs.
+
+- [`tank_fill_time_u`](#tank_fill_time_u): Time to the cylindrical tank limit with independent input uncertainty; inputs Tank dimensions and level m, net inflow m^3/s, each with a standard deviation; result and standard deviation s. See `src/tank.rs` for a runnable example and [the propagation method](docs/methods/tank.md#tank_fill_time_u).
+
+### `tank_event_time_lin_u`
+
+**In plain words:** Gives the time until a cylindrical tank reaches a target level, with a standard deviation for independent measured inputs. It gives no event when the target is not reached.
+
+- [`tank_event_time_lin_u`](#tank_event_time_lin_u): Time to a target tank level with independent input uncertainty; inputs Tank dimensions, current and target levels m, net inflow m^3/s, each with a standard deviation; optional result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](docs/methods/tank_event.md#tank_event_time_lin_u).
+
+### `event_step_u`
+
+**In plain words:** Ends a time step at the first event and gives its standard deviation for independent measured inputs.
+
+- [`event_step_u`](#event_step_u): Step ending at the selected event with independent input uncertainty; inputs Requested duration and optional event time s, each with a standard deviation; result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](docs/methods/tank_event.md#event_step_u).
+
+
 ## Errors
 
 Functions return `Result` when validation or calculation can fail.

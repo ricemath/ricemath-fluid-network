@@ -837,12 +837,18 @@ The following Rust forms accept independent measured real fields and return numb
 
 ### `tank_fill_time_u`
 
+**In plain words:** Gives the time until a cylindrical tank fills or empties, with a standard deviation for independent measured inputs.
+
 - [`tank_fill_time_u`](#tank_fill_time_u): Time to the cylindrical tank limit with independent input uncertainty; inputs Tank dimensions and level m, net inflow m^3/s, each with a standard deviation; result and standard deviation s. See `src/tank.rs` for a runnable example and [the propagation method](../methods/tank.md#tank_fill_time_u).
 
 ### `tank_event_time_lin_u`
 
+**In plain words:** Gives the time until a cylindrical tank reaches a target level, with a standard deviation for independent measured inputs. It gives no event when the target is not reached.
+
 - [`tank_event_time_lin_u`](#tank_event_time_lin_u): Time to a target tank level with independent input uncertainty; inputs Tank dimensions, current and target levels m, net inflow m^3/s, each with a standard deviation; optional result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](../methods/tank_event.md#tank_event_time_lin_u).
 
 ### `event_step_u`
+
+**In plain words:** Ends a time step at the first event and gives its standard deviation for independent measured inputs.
 
 - [`event_step_u`](#event_step_u): Step ending at the selected event with independent input uncertainty; inputs Requested duration and optional event time s, each with a standard deviation; result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](../methods/tank_event.md#event_step_u).

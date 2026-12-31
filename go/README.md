@@ -1273,6 +1273,9 @@ The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-ne
 
 To report a fault or ask a question, open an issue: [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
 
+The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
+Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
+
 ## Technical notes
 
 - Each release is the git tag `go/vX.Y.Z`. The version is the version of the Rust crate. Version v0 makes no stability promise. See [go/CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/go/CHANGELOG.md).

@@ -296,6 +296,9 @@ The newest entry is first.
 To report a fault or ask a question, open an issue: [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
 More C# pages: [csharp](https://github.com/ricemath/ricemath-fluid-network/tree/main/csharp).
 
+The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
+Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
+
 ## Technical notes
 
 Run `nice -n 10 tools/gate.sh` from the repository. Its C# steps run `bash csharp/pack.sh`, which packs `RiceMath.FluidNetwork`, checks the package and replays the fixtures from a local package folder. The same script runs in the workflow `.github/workflows/nuget.yml`, which uploads the artifact `nuget-package` and publishes nothing. The other C# steps build with `dotnet build` and no package source, run `dotnet format --verify-no-changes --no-restore`, and run the console tests in `csharp/tests/`. The tests check header coverage, replay the repository test data, errors and 4 threads. Build output goes under `target/csharp/`.

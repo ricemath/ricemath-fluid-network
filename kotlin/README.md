@@ -376,6 +376,9 @@ The newest entry is first.
 
 To report a fault or ask a question, open an issue: [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
 
+The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
+Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
+
 ## Technical notes
 
 Run `bash kotlin/gate.sh` from the repository. It writes the wrapper files with `tools/gen_kotlin.py --check`, compiles the Java sources and the Kotlin sources with `-Werror`, runs the tests in `kotlin/src/test/kotlin/` (header coverage, replay of the repository test data, errors, and this page), and runs the example of this page.

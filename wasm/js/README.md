@@ -1126,6 +1126,9 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
 
+The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
+Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
+
 ## Technical notes
 
 The argument layout of each function is in the [module table](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/wasm.md#module-abi). The package passes a build check of the `.wasm` file, a bit comparison with the native build and a type check of `fluid-network.d.ts`.

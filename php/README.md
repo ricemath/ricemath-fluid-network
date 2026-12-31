@@ -345,6 +345,9 @@ The newest entry is first.
 
 - First PHP release: all functions of the C library, with a loader, an exception class, results with a standard deviation and their note, and tests.
 
+The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
+Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
