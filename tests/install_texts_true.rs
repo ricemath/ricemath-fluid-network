@@ -10,11 +10,27 @@ const REGISTRIES: [&str; 6] = ["nuget", "maven central", "npm", "cpan", "pypi", 
 /// Phrases that say that a package is absent. A match counts when a registry name follows within 40 characters.
 const ABSENT_PHRASES: [&str; 3] = ["not on ", "not yet on ", "not in "];
 /// The sentence that comes before the build steps of an install text.
-const BUILD_SENTENCE: &str = "If the registry does not have this version, build it from the source:";
+const BUILD_SENTENCE: &str =
+    "If the registry does not have this version, build it from the source:";
 /// Language folders whose top page is a user page.
 const LANGUAGE_FOLDERS: [&str; 17] = [
-    "csharp", "vb", "java", "kotlin", "perl", "wasm", "python", "excel", "excel-xll", "r", "go", "php",
-    "swift", "ada", "fortran", "cobol", "matlab",
+    "csharp",
+    "vb",
+    "java",
+    "kotlin",
+    "perl",
+    "wasm",
+    "python",
+    "excel",
+    "excel-xll",
+    "r",
+    "go",
+    "php",
+    "swift",
+    "ada",
+    "fortran",
+    "cobol",
+    "matlab",
 ];
 
 /// Gives the sentences of `text` that say that a package is absent from a registry.
@@ -85,11 +101,15 @@ fn install_before_build(rel: &str, command: &str) {
         eprintln!("{rel} is absent; skipped");
         return;
     };
-    let install = text.find(command).unwrap_or_else(|| panic!("{rel}: no {command}"));
+    let install = text
+        .find(command)
+        .unwrap_or_else(|| panic!("{rel}: no {command}"));
     let sentence = text
         .find(BUILD_SENTENCE)
         .unwrap_or_else(|| panic!("{rel}: no build sentence"));
-    let build = text.find("cargo build").unwrap_or_else(|| panic!("{rel}: no build step"));
+    let build = text
+        .find("cargo build")
+        .unwrap_or_else(|| panic!("{rel}: no build step"));
     assert!(
         install < sentence && sentence < build,
         "{rel}: the install command must come before the build steps"
@@ -100,7 +120,11 @@ fn install_before_build(rel: &str, command: &str) {
 fn given_user_pages_when_scanning_then_no_page_says_a_package_is_absent_from_a_registry() {
     let mut bad = Vec::new();
     for page in user_pages() {
-        let rel = page.strip_prefix(repo_path("")).unwrap_or(&page).display().to_string();
+        let rel = page
+            .strip_prefix(repo_path(""))
+            .unwrap_or(&page)
+            .display()
+            .to_string();
         let text = fs::read_to_string(&page).unwrap_or_default();
         bad.extend(findings(&rel, &text));
     }
@@ -118,15 +142,21 @@ fn given_page_with_not_on_nuget_sentence_when_checking_then_it_fails_and_names_t
 #[test]
 fn given_page_with_the_build_sentence_when_checking_then_it_passes() {
     let text = "If the registry does not have this version, build it from the source:";
-    assert!(findings("java/README.md", text).is_empty());
+    assert_eq!(findings("java/README.md", text), Vec::<String>::new());
 }
 
 #[test]
 fn given_csharp_page_when_reading_install_then_the_command_comes_before_the_build_steps() {
-    install_before_build("csharp/README.md", "dotnet add package RiceMath.FluidNetwork");
+    install_before_build(
+        "csharp/README.md",
+        "dotnet add package RiceMath.FluidNetwork",
+    );
 }
 
 #[test]
 fn given_java_page_when_reading_install_then_the_dependency_comes_before_the_build_steps() {
-    install_before_build("java/README.md", "<artifactId>ricemath-fluid-network</artifactId>");
+    install_before_build(
+        "java/README.md",
+        "<artifactId>ricemath-fluid-network</artifactId>",
+    );
 }
