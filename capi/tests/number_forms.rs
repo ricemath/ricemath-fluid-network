@@ -260,6 +260,7 @@ fn each_form_of_the_list_is_there_or_the_page_says_why_not() {
     let header = read("capi/include/ricemath_fluidnetwork.h")
         + &read("capi/include/ricemath_fluidnetwork_forms.h");
     let page = read("docs/c-api.md");
+    assert_eq!(page.matches("## Number types").count(), 1);
     let section = page
         .split("## Number types")
         .nth(1)

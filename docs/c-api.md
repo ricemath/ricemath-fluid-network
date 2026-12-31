@@ -83,6 +83,12 @@ detail: field diameter reason must be finite and greater than 0
 
 ## Number types
 
+- Units are SI: lengths, heads and levels in m, flows in m^3/s, time in s. Pressure arguments are pressure heads in m, not pressures in Pa.
+- `double` is the main type. The `_f32` functions use `float`.
+- Sizes and counts are `size_t`. Flags are `int32_t`.
+- A slice is a pointer and a length. The library keeps no state between calls. Calls on different threads are safe when the output and work buffers are not shared.
+
+
 Each function with real numbers has up to four forms. The plain form takes `double`. The other forms add an ending to the name.
 
 | Form | Name | Takes | Gives |
@@ -1216,13 +1222,6 @@ The optional header `ricemath_fluid_network_uncertain.h` declares a `_propagate`
 Every function returns an `int32_t` code. The low byte is the kind: `RM_FLUIDNETWORK_OK` (0), `INVALID_INPUT` (1), `SINGULAR` (2), `NO_CONVERGENCE` (3), `NO_VALUE` (4), `PARSE` (5), `NULL_POINTER` (6), `PANIC` (7), `UNKNOWN_ERROR` (8). The upper bits hold the zero-based argument position plus one, so the position is `code / 256 - 1` when `code >= 256`. `rm_fluidnetwork_error_kind(code)` returns the kind and `rm_fluidnetwork_error_kind_name(code)` returns a static name string.
 
 The last argument is a `RmFluidnetworkErrorDetail *`. It may be `NULL`. On failure it holds `code`, `field` and `reason` (null-terminated texts), and the numbers `expected`, `found`, `index`, `expected_value` and `found_value`. The bits of `set` mark which numbers are valid. On success the detail is zeroed after the outputs are written. On failure the outputs stay unchanged.
-
-## Number types
-
-- Units are SI: lengths, heads and levels in m, flows in m^3/s, time in s. Pressure arguments are pressure heads in m, not pressures in Pa.
-- `double` is the main type. The `_f32` functions use `float`.
-- Sizes and counts are `size_t`. Flags are `int32_t`.
-- A slice is a pointer and a length. The library keeps no state between calls. Calls on different threads are safe when the output and work buffers are not shared.
 
 ## Accuracy
 
