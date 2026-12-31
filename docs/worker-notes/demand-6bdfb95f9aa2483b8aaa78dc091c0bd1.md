@@ -13,3 +13,5 @@ Fixed generator argument classification to exclude C output pointers. Generated 
 
 Baseline wrapper reproduced the missing F32 assertion. Native fixture results are ready; replay, uncertainty, package/page tests, clippy and lint checks are running.
 Fixture replay passed: 3196 rows have identical bits; uncertainty (84 rows) and curve runs (4 rows) passed. Workspace clippy, rustfmt, TypeScript and lint standard checks passed. Package tests hit a read-only npm cache; retry uses a workspace cache.
+
+Package and README tests pass (14 tests) with a writable npm cache. Updated the language coverage register for newly present scalar forms and added Number types examples to the executable README checks.
