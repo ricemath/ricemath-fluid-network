@@ -47,7 +47,7 @@ fn ratio_of(x: f64) -> Result<RmRatio, Error> {
 pub unsafe extern "C" fn rm_fluidnetwork_reynolds_ratio(q: RmRatio, diameter: RmRatio, viscosity: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("q", false), ("diameter", false), ("viscosity", false), ("out", out.is_null())], &[&["q"], &["diameter"], &["viscosity"], &["out"]], || {
         let r = fluid::darcy::reynolds_ratio(exact(q, "q")?, exact(diameter, "diameter")?, exact(viscosity, "viscosity")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -64,7 +64,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_reynolds_ratio(q: RmRatio, diameter: Rm
 pub unsafe extern "C" fn rm_fluidnetwork_reynolds_i64(q: i64, diameter: i64, viscosity: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("q", false), ("diameter", false), ("viscosity", false), ("out", out.is_null())], &[&["q"], &["diameter"], &["viscosity"], &["out"]], || {
         let r = fluid::darcy::reynolds_ratio(exact(RmRatio { num: q, den: 1 }, "q")?, exact(RmRatio { num: diameter, den: 1 }, "diameter")?, exact(RmRatio { num: viscosity, den: 1 }, "viscosity")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -81,7 +81,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_reynolds_i64(q: i64, diameter: i64, vis
 pub unsafe extern "C" fn rm_fluidnetwork_darcy_friction_factor_ratio(re: RmRatio, rel_roughness: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("re", false), ("rel_roughness", false), ("out", out.is_null())], &[&["re"], &["rel_roughness"], &["out"]], || {
         let r = fluid::darcy::darcy_friction_factor_ratio(exact(re, "re")?, exact(rel_roughness, "rel_roughness")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -98,7 +98,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_darcy_friction_factor_ratio(re: RmRatio
 pub unsafe extern "C" fn rm_fluidnetwork_darcy_friction_factor_i64(re: i64, rel_roughness: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("re", false), ("rel_roughness", false), ("out", out.is_null())], &[&["re"], &["rel_roughness"], &["out"]], || {
         let r = fluid::darcy::darcy_friction_factor_ratio(exact(RmRatio { num: re, den: 1 }, "re")?, exact(RmRatio { num: rel_roughness, den: 1 }, "rel_roughness")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -183,7 +183,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_colebrook_friction_factor_i64(re: i64, 
 pub unsafe extern "C" fn rm_fluidnetwork_churchill_friction_factor_ratio(re: RmRatio, rel_roughness: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("re", false), ("rel_roughness", false), ("out", out.is_null())], &[&["re"], &["rel_roughness"], &["out"]], || {
         let r = fluid::darcy::churchill_friction_factor_ratio(exact(re, "re")?, exact(rel_roughness, "rel_roughness")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -200,7 +200,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_churchill_friction_factor_ratio(re: RmR
 pub unsafe extern "C" fn rm_fluidnetwork_churchill_friction_factor_i64(re: i64, rel_roughness: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("re", false), ("rel_roughness", false), ("out", out.is_null())], &[&["re"], &["rel_roughness"], &["out"]], || {
         let r = fluid::darcy::churchill_friction_factor_ratio(exact(RmRatio { num: re, den: 1 }, "re")?, exact(RmRatio { num: rel_roughness, den: 1 }, "rel_roughness")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -217,7 +217,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_churchill_friction_factor_i64(re: i64, 
 pub unsafe extern "C" fn rm_fluidnetwork_haaland_friction_factor_ratio(re: RmRatio, rel_roughness: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("re", false), ("rel_roughness", false), ("out", out.is_null())], &[&["re"], &["rel_roughness"], &["out"]], || {
         let r = fluid::darcy::haaland_friction_factor_ratio(exact(re, "re")?, exact(rel_roughness, "rel_roughness")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -234,7 +234,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_haaland_friction_factor_ratio(re: RmRat
 pub unsafe extern "C" fn rm_fluidnetwork_haaland_friction_factor_i64(re: i64, rel_roughness: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("re", false), ("rel_roughness", false), ("out", out.is_null())], &[&["re"], &["rel_roughness"], &["out"]], || {
         let r = fluid::darcy::haaland_friction_factor_ratio(exact(RmRatio { num: re, den: 1 }, "re")?, exact(RmRatio { num: rel_roughness, den: 1 }, "rel_roughness")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -319,7 +319,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_pressure_demand_i64(required: i64, p_mi
 pub unsafe extern "C" fn rm_fluidnetwork_hazen_williams_resistance_ratio(length: RmRatio, diameter: RmRatio, c: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("length", false), ("diameter", false), ("c", false), ("out", out.is_null())], &[&["length"], &["diameter"], &["c"], &["out"]], || {
         let r = fluid::headloss::hazen_williams_resistance_ratio(exact(length, "length")?, exact(diameter, "diameter")?, exact(c, "c")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -336,7 +336,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_hazen_williams_resistance_ratio(length:
 pub unsafe extern "C" fn rm_fluidnetwork_hazen_williams_resistance_i64(length: i64, diameter: i64, c: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("length", false), ("diameter", false), ("c", false), ("out", out.is_null())], &[&["length"], &["diameter"], &["c"], &["out"]], || {
         let r = fluid::headloss::hazen_williams_resistance_ratio(exact(RmRatio { num: length, den: 1 }, "length")?, exact(RmRatio { num: diameter, den: 1 }, "diameter")?, exact(RmRatio { num: c, den: 1 }, "c")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -557,7 +557,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_pump_curve_one_point_i64(flow: i64, hea
 pub unsafe extern "C" fn rm_fluidnetwork_bulk_decay_ratio(c0: RmRatio, k: RmRatio, time: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("c0", false), ("k", false), ("time", false), ("out", out.is_null())], &[&["c0"], &["k"], &["time"], &["out"]], || {
         let r = fluid::quality::bulk_decay_ratio(exact(c0, "c0")?, exact(k, "k")?, exact(time, "time")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -574,7 +574,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_bulk_decay_ratio(c0: RmRatio, k: RmRati
 pub unsafe extern "C" fn rm_fluidnetwork_bulk_decay_i64(c0: i64, k: i64, time: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("c0", false), ("k", false), ("time", false), ("out", out.is_null())], &[&["c0"], &["k"], &["time"], &["out"]], || {
         let r = fluid::quality::bulk_decay_ratio(exact(RmRatio { num: c0, den: 1 }, "c0")?, exact(RmRatio { num: k, den: 1 }, "k")?, exact(RmRatio { num: time, den: 1 }, "time")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -591,7 +591,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_bulk_decay_i64(c0: i64, k: i64, time: i
 pub unsafe extern "C" fn rm_fluidnetwork_wall_rate_first_order_ratio(kw: RmRatio, kf: RmRatio, radius: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("kw", false), ("kf", false), ("radius", false), ("out", out.is_null())], &[&["kw"], &["kf"], &["radius"], &["out"]], || {
         let r = fluid::quality::wall_rate_first_order_ratio(exact(kw, "kw")?, exact(kf, "kf")?, exact(radius, "radius")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -608,7 +608,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_wall_rate_first_order_ratio(kw: RmRatio
 pub unsafe extern "C" fn rm_fluidnetwork_wall_rate_first_order_i64(kw: i64, kf: i64, radius: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("kw", false), ("kf", false), ("radius", false), ("out", out.is_null())], &[&["kw"], &["kf"], &["radius"], &["out"]], || {
         let r = fluid::quality::wall_rate_first_order_ratio(exact(RmRatio { num: kw, den: 1 }, "kw")?, exact(RmRatio { num: kf, den: 1 }, "kf")?, exact(RmRatio { num: radius, den: 1 }, "radius")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -625,7 +625,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_wall_rate_first_order_i64(kw: i64, kf: 
 pub unsafe extern "C" fn rm_fluidnetwork_pipe_step_outlet_lag_ratio(c_old: RmRatio, c_new: RmRatio, k: RmRatio, travel_time: RmRatio, time: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("c_old", false), ("c_new", false), ("k", false), ("travel_time", false), ("time", false), ("out", out.is_null())], &[&["c_old"], &["c_new"], &["k"], &["travel_time"], &["time"], &["out"]], || {
         let r = fluid::quality::pipe_step_outlet_lag_ratio(exact(c_old, "c_old")?, exact(c_new, "c_new")?, exact(k, "k")?, exact(travel_time, "travel_time")?, exact(time, "time")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -642,7 +642,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_pipe_step_outlet_lag_ratio(c_old: RmRat
 pub unsafe extern "C" fn rm_fluidnetwork_pipe_step_outlet_lag_i64(c_old: i64, c_new: i64, k: i64, travel_time: i64, time: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("c_old", false), ("c_new", false), ("k", false), ("travel_time", false), ("time", false), ("out", out.is_null())], &[&["c_old"], &["c_new"], &["k"], &["travel_time"], &["time"], &["out"]], || {
         let r = fluid::quality::pipe_step_outlet_lag_ratio(exact(RmRatio { num: c_old, den: 1 }, "c_old")?, exact(RmRatio { num: c_new, den: 1 }, "c_new")?, exact(RmRatio { num: k, den: 1 }, "k")?, exact(RmRatio { num: travel_time, den: 1 }, "travel_time")?, exact(RmRatio { num: time, den: 1 }, "time")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -659,7 +659,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_pipe_step_outlet_lag_i64(c_old: i64, c_
 pub unsafe extern "C" fn rm_fluidnetwork_pipe_travel_time_ratio(length: RmRatio, diameter: RmRatio, flow: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("length", false), ("diameter", false), ("flow", false), ("out", out.is_null())], &[&["length"], &["diameter"], &["flow"], &["out"]], || {
         let r = fluid::quality::pipe_travel_time_ratio(exact(length, "length")?, exact(diameter, "diameter")?, exact(flow, "flow")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -676,7 +676,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_pipe_travel_time_ratio(length: RmRatio,
 pub unsafe extern "C" fn rm_fluidnetwork_pipe_travel_time_i64(length: i64, diameter: i64, flow: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("length", false), ("diameter", false), ("flow", false), ("out", out.is_null())], &[&["length"], &["diameter"], &["flow"], &["out"]], || {
         let r = fluid::quality::pipe_travel_time_ratio(exact(RmRatio { num: length, den: 1 }, "length")?, exact(RmRatio { num: diameter, den: 1 }, "diameter")?, exact(RmRatio { num: flow, den: 1 }, "flow")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -693,7 +693,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_pipe_travel_time_i64(length: i64, diame
 pub unsafe extern "C" fn rm_fluidnetwork_tank_cmix_step_ratio(volume: RmRatio, conc: RmRatio, c_in: RmRatio, inflow: RmRatio, outflow: RmRatio, dt: RmRatio, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("volume", false), ("conc", false), ("c_in", false), ("inflow", false), ("outflow", false), ("dt", false), ("out", out.is_null())], &[&["volume"], &["conc"], &["c_in"], &["inflow"], &["outflow"], &["dt"], &["out"]], || {
         let r = fluid::quality::tank_cmix_step_ratio(exact(volume, "volume")?, exact(conc, "conc")?, exact(c_in, "c_in")?, exact(inflow, "inflow")?, exact(outflow, "outflow")?, exact(dt, "dt")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
@@ -710,7 +710,7 @@ pub unsafe extern "C" fn rm_fluidnetwork_tank_cmix_step_ratio(volume: RmRatio, c
 pub unsafe extern "C" fn rm_fluidnetwork_tank_cmix_step_i64(volume: i64, conc: i64, c_in: i64, inflow: i64, outflow: i64, dt: i64, out: *mut RmRatio, detail: *mut RmFluidnetworkErrorDetail) -> i32 {
     let result = run(&[("volume", false), ("conc", false), ("c_in", false), ("inflow", false), ("outflow", false), ("dt", false), ("out", out.is_null())], &[&["volume"], &["conc"], &["c_in"], &["inflow"], &["outflow"], &["dt"], &["out"]], || {
         let r = fluid::quality::tank_cmix_step_ratio(exact(RmRatio { num: volume, den: 1 }, "volume")?, exact(RmRatio { num: conc, den: 1 }, "conc")?, exact(RmRatio { num: c_in, den: 1 }, "c_in")?, exact(RmRatio { num: inflow, den: 1 }, "inflow")?, exact(RmRatio { num: outflow, den: 1 }, "outflow")?, exact(RmRatio { num: dt, den: 1 }, "dt")?)?;
-        Ok(ratio_of(r)?)
+        ratio_of(r)
     });
     // SAFETY: the caller guarantees writable output storage; null was checked.
     let result = unsafe { put(result, out) };
