@@ -224,7 +224,7 @@ def cases(done: list[tuple[str, str, list[str], str]]) -> str:
                 "#[rustfmt::skip]",
                 f"fn {name}_{short}(a: &[{ctype}], o: &mut [{otype}]) -> i32 {{",
                 f"    let &[{names}] = a else {{ return -1 }};",
-                "    // SAFETY: the storage of the output is valid for its function; detail is null.",
+                "    // SAFETY: the output storage fits its function; detail is null.",
                 (
                     f"    unsafe {{ {path}rm_fluidnetwork_{name}{suffix}({names}, "
                     "o.as_mut_ptr().cast(), null_mut::<D>()) }"

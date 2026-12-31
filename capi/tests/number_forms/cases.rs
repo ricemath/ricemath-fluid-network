@@ -18,560 +18,560 @@ pub(crate) struct Case {
 #[rustfmt::skip]
 fn reynolds_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_reynolds(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `reynolds_f32`.
 #[rustfmt::skip]
 fn reynolds_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_reynolds_f32(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `reynolds_ratio`.
 #[rustfmt::skip]
 fn reynolds_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_reynolds_ratio(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `reynolds_i64`.
 #[rustfmt::skip]
 fn reynolds_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_reynolds_i64(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_friction_factor`.
 #[rustfmt::skip]
 fn darcy_friction_factor_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_darcy_friction_factor(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_friction_factor_f32`.
 #[rustfmt::skip]
 fn darcy_friction_factor_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_darcy_friction_factor_f32(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_friction_factor_ratio`.
 #[rustfmt::skip]
 fn darcy_friction_factor_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_darcy_friction_factor_ratio(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_friction_factor_i64`.
 #[rustfmt::skip]
 fn darcy_friction_factor_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_darcy_friction_factor_i64(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_weisbach_loss`.
 #[rustfmt::skip]
 fn darcy_weisbach_loss_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_darcy_weisbach_loss(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_weisbach_loss_f32`.
 #[rustfmt::skip]
 fn darcy_weisbach_loss_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_darcy_weisbach_loss_f32(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_weisbach_loss_ratio`.
 #[rustfmt::skip]
 fn darcy_weisbach_loss_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_darcy_weisbach_loss_ratio(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_weisbach_loss_i64`.
 #[rustfmt::skip]
 fn darcy_weisbach_loss_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_darcy_weisbach_loss_i64(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `colebrook_friction_factor`.
 #[rustfmt::skip]
 fn colebrook_friction_factor_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_colebrook_friction_factor(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `colebrook_friction_factor_f32`.
 #[rustfmt::skip]
 fn colebrook_friction_factor_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_colebrook_friction_factor_f32(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `colebrook_friction_factor_ratio`.
 #[rustfmt::skip]
 fn colebrook_friction_factor_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_colebrook_friction_factor_ratio(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `colebrook_friction_factor_i64`.
 #[rustfmt::skip]
 fn colebrook_friction_factor_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_colebrook_friction_factor_i64(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `churchill_friction_factor`.
 #[rustfmt::skip]
 fn churchill_friction_factor_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_churchill_friction_factor(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `churchill_friction_factor_f32`.
 #[rustfmt::skip]
 fn churchill_friction_factor_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_churchill_friction_factor_f32(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `churchill_friction_factor_ratio`.
 #[rustfmt::skip]
 fn churchill_friction_factor_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_churchill_friction_factor_ratio(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `churchill_friction_factor_i64`.
 #[rustfmt::skip]
 fn churchill_friction_factor_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_churchill_friction_factor_i64(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `haaland_friction_factor`.
 #[rustfmt::skip]
 fn haaland_friction_factor_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_haaland_friction_factor(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `haaland_friction_factor_f32`.
 #[rustfmt::skip]
 fn haaland_friction_factor_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_haaland_friction_factor_f32(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `haaland_friction_factor_ratio`.
 #[rustfmt::skip]
 fn haaland_friction_factor_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_haaland_friction_factor_ratio(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `haaland_friction_factor_i64`.
 #[rustfmt::skip]
 fn haaland_friction_factor_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_haaland_friction_factor_i64(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `emitter_flow`.
 #[rustfmt::skip]
 fn emitter_flow_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_emitter_flow(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `emitter_flow_f32`.
 #[rustfmt::skip]
 fn emitter_flow_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_emitter_flow_f32(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `emitter_flow_ratio`.
 #[rustfmt::skip]
 fn emitter_flow_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_emitter_flow_ratio(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `emitter_flow_i64`.
 #[rustfmt::skip]
 fn emitter_flow_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_emitter_flow_i64(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pressure_demand`.
 #[rustfmt::skip]
 fn pressure_demand_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_pressure_demand(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pressure_demand_f32`.
 #[rustfmt::skip]
 fn pressure_demand_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_pressure_demand_f32(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pressure_demand_ratio`.
 #[rustfmt::skip]
 fn pressure_demand_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_pressure_demand_ratio(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pressure_demand_i64`.
 #[rustfmt::skip]
 fn pressure_demand_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_pressure_demand_i64(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_resistance`.
 #[rustfmt::skip]
 fn hazen_williams_resistance_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_hazen_williams_resistance(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_resistance_f32`.
 #[rustfmt::skip]
 fn hazen_williams_resistance_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_hazen_williams_resistance_f32(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_resistance_ratio`.
 #[rustfmt::skip]
 fn hazen_williams_resistance_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_hazen_williams_resistance_ratio(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_resistance_i64`.
 #[rustfmt::skip]
 fn hazen_williams_resistance_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_hazen_williams_resistance_i64(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_loss`.
 #[rustfmt::skip]
 fn hazen_williams_loss_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_hazen_williams_loss(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_loss_f32`.
 #[rustfmt::skip]
 fn hazen_williams_loss_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_hazen_williams_loss_f32(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_loss_ratio`.
 #[rustfmt::skip]
 fn hazen_williams_loss_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_hazen_williams_loss_ratio(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_loss_i64`.
 #[rustfmt::skip]
 fn hazen_williams_loss_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_hazen_williams_loss_i64(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_loss_rhw`.
 #[rustfmt::skip]
 fn hazen_williams_loss_rhw_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_hazen_williams_loss_rhw(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_loss_rhw_f32`.
 #[rustfmt::skip]
 fn hazen_williams_loss_rhw_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_hazen_williams_loss_rhw_f32(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_loss_rhw_ratio`.
 #[rustfmt::skip]
 fn hazen_williams_loss_rhw_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_hazen_williams_loss_rhw_ratio(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `hazen_williams_loss_rhw_i64`.
 #[rustfmt::skip]
 fn hazen_williams_loss_rhw_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_hazen_williams_loss_rhw_i64(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_weisbach_loss_cw`.
 #[rustfmt::skip]
 fn darcy_weisbach_loss_cw_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_darcy_weisbach_loss_cw(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_weisbach_loss_cw_f32`.
 #[rustfmt::skip]
 fn darcy_weisbach_loss_cw_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_darcy_weisbach_loss_cw_f32(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_weisbach_loss_cw_ratio`.
 #[rustfmt::skip]
 fn darcy_weisbach_loss_cw_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_darcy_weisbach_loss_cw_ratio(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `darcy_weisbach_loss_cw_i64`.
 #[rustfmt::skip]
 fn darcy_weisbach_loss_cw_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_darcy_weisbach_loss_cw_i64(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `manning_loss`.
 #[rustfmt::skip]
 fn manning_loss_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_manning_loss(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `manning_loss_f32`.
 #[rustfmt::skip]
 fn manning_loss_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_manning_loss_f32(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `manning_loss_ratio`.
 #[rustfmt::skip]
 fn manning_loss_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_manning_loss_ratio(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `manning_loss_i64`.
 #[rustfmt::skip]
 fn manning_loss_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_manning_loss_i64(a0, a1, a2, a3, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `minor_loss`.
 #[rustfmt::skip]
 fn minor_loss_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_minor_loss(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `minor_loss_f32`.
 #[rustfmt::skip]
 fn minor_loss_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_minor_loss_f32(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `minor_loss_ratio`.
 #[rustfmt::skip]
 fn minor_loss_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_minor_loss_ratio(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `minor_loss_i64`.
 #[rustfmt::skip]
 fn minor_loss_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_minor_loss_i64(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pump_curve_one_point`.
 #[rustfmt::skip]
 fn pump_curve_one_point_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_pump_curve_one_point(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pump_curve_one_point_f32`.
 #[rustfmt::skip]
 fn pump_curve_one_point_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_pump_curve_one_point_f32(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pump_curve_one_point_ratio`.
 #[rustfmt::skip]
 fn pump_curve_one_point_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_pump_curve_one_point_ratio(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pump_curve_one_point_i64`.
 #[rustfmt::skip]
 fn pump_curve_one_point_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_pump_curve_one_point_i64(a0, a1, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `bulk_decay`.
 #[rustfmt::skip]
 fn bulk_decay_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_bulk_decay(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `bulk_decay_f32`.
 #[rustfmt::skip]
 fn bulk_decay_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_bulk_decay_f32(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `bulk_decay_ratio`.
 #[rustfmt::skip]
 fn bulk_decay_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_bulk_decay_ratio(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `bulk_decay_i64`.
 #[rustfmt::skip]
 fn bulk_decay_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_bulk_decay_i64(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `wall_rate_first_order`.
 #[rustfmt::skip]
 fn wall_rate_first_order_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_wall_rate_first_order(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `wall_rate_first_order_f32`.
 #[rustfmt::skip]
 fn wall_rate_first_order_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_wall_rate_first_order_f32(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `wall_rate_first_order_ratio`.
 #[rustfmt::skip]
 fn wall_rate_first_order_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_wall_rate_first_order_ratio(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `wall_rate_first_order_i64`.
 #[rustfmt::skip]
 fn wall_rate_first_order_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_wall_rate_first_order_i64(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pipe_step_outlet_lag`.
 #[rustfmt::skip]
 fn pipe_step_outlet_lag_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_pipe_step_outlet_lag(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pipe_step_outlet_lag_f32`.
 #[rustfmt::skip]
 fn pipe_step_outlet_lag_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_pipe_step_outlet_lag_f32(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pipe_step_outlet_lag_ratio`.
 #[rustfmt::skip]
 fn pipe_step_outlet_lag_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_pipe_step_outlet_lag_ratio(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pipe_step_outlet_lag_i64`.
 #[rustfmt::skip]
 fn pipe_step_outlet_lag_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_pipe_step_outlet_lag_i64(a0, a1, a2, a3, a4, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pipe_travel_time`.
 #[rustfmt::skip]
 fn pipe_travel_time_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_pipe_travel_time(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pipe_travel_time_f32`.
 #[rustfmt::skip]
 fn pipe_travel_time_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_pipe_travel_time_f32(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pipe_travel_time_ratio`.
 #[rustfmt::skip]
 fn pipe_travel_time_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_pipe_travel_time_ratio(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `pipe_travel_time_i64`.
 #[rustfmt::skip]
 fn pipe_travel_time_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_pipe_travel_time_i64(a0, a1, a2, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `tank_cmix_step`.
 #[rustfmt::skip]
 fn tank_cmix_step_plain(a: &[f64], o: &mut [f64]) -> i32 {
     let &[a0, a1, a2, a3, a4, a5] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_tank_cmix_step(a0, a1, a2, a3, a4, a5, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `tank_cmix_step_f32`.
 #[rustfmt::skip]
 fn tank_cmix_step_single(a: &[f32], o: &mut [f32]) -> i32 {
     let &[a0, a1, a2, a3, a4, a5] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::rm_fluidnetwork_tank_cmix_step_f32(a0, a1, a2, a3, a4, a5, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `tank_cmix_step_ratio`.
 #[rustfmt::skip]
 fn tank_cmix_step_ratio(a: &[RmRatio], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4, a5] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_tank_cmix_step_ratio(a0, a1, a2, a3, a4, a5, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 /// The call `tank_cmix_step_i64`.
 #[rustfmt::skip]
 fn tank_cmix_step_integer(a: &[i64], o: &mut [RmRatio]) -> i32 {
     let &[a0, a1, a2, a3, a4, a5] = a else { return -1 };
-    // SAFETY: the storage of the output is valid for its function; detail is null.
+    // SAFETY: the output storage fits its function; detail is null.
     unsafe { c::forms::rm_fluidnetwork_tank_cmix_step_i64(a0, a1, a2, a3, a4, a5, o.as_mut_ptr().cast(), null_mut::<D>()) }
 }
 
