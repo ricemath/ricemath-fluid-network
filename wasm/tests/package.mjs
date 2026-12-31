@@ -51,7 +51,8 @@ test('package.json: public, version of the root Cargo.toml, files list', async (
   assert.equal(pkg.version, version[1]);
   assert.equal(pkg.name, '@ricemath/fluid-network');
   assert.deepEqual([...pkg.files].sort(), [
-    'LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE', 'README.md', 'fluid-network.d.ts', 'fluid-network.js', wasmFile,
+    'LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE', 'README.md', 'fluid-network.d.ts', 'fluid-network.js',
+    'number-forms.js', 'number-forms.d.ts', 'number-inputs.js', wasmFile,
   ].sort());
   assert.deepEqual(pkg.publishConfig, { access: 'public' });
   assert.equal(pkg.repository.directory, 'wasm/js');

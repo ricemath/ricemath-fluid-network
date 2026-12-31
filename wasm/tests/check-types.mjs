@@ -21,3 +21,6 @@ assert.equal("private" in pkg, false);
 for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"])
   assert.equal(Object.keys(pkg[key] ?? {}).length, 0, key);
 console.log(`types check: ${Object.keys(exports).length} value exports, ${members.length} Functions members`);
+
+// Run number-form coverage at the existing wasm gate step, after the module is built.
+await import('./number-forms.mjs');

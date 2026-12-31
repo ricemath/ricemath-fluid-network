@@ -1,0 +1,1 @@
+- Generate JavaScript F32 and Ratio scalar methods, checked integer and fraction inputs, TypeScript declarations, and form coverage from the number-form list.

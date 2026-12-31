@@ -8,3 +8,5 @@ Read existing JS slot API and number-form table; added the initial failing suffi
 Generated scalar forms and declarations; TypeScript is clean. Building wasm for example coverage; checking ratio rounding before edge tests.
 
 Fixed generator argument classification to exclude C output pointers. Generated methods now cover all scalar real-input exports.
+
+43 focused number-form tests pass in under a second. Added package files, Number types examples, and coverage at the existing wasm type-check gate step.
