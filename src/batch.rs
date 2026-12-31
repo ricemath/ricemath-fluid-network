@@ -143,3 +143,8 @@ pub fn minor_loss_batch<T: Float>(
         (Op::Minor, |a, b| [a, b]),
     )
 }
+
+#[rustfmt::skip]
+#[path = "generated/batch.rs"]
+mod forms;
+pub use forms::*;
