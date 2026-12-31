@@ -6,3 +6,5 @@ Run focused wasm tests and applicable lint/generator gate steps; the factory run
 Read existing JS slot API and number-form table; added the initial failing suffix-form test. Next: generator and runtime conversion.
 
 Generated scalar forms and declarations; TypeScript is clean. Building wasm for example coverage; checking ratio rounding before edge tests.
+
+Fixed generator argument classification to exclude C output pointers. Generated methods now cover all scalar real-input exports.

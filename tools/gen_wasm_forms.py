@@ -39,7 +39,11 @@ def scalar_names() -> set[str]:
     return {
         name.removeprefix("rm_fluidnetwork_")
         for name, params in re.findall(r'export!\("[^"\n]*", (\w+), \w+, \(([^)]*)\),', source)
-        if all(part.strip().endswith(": scalar") for part in params.split(","))
+        if all(
+            part.strip().endswith(": scalar")
+            for part in params.split(",")
+            if not part.strip().startswith("out:")
+        )
     }
 
 
