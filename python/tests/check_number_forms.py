@@ -6,6 +6,7 @@ import importlib
 import runpy
 import struct
 import sys
+from types import SimpleNamespace
 from fractions import Fraction
 from pathlib import Path
 
@@ -115,7 +116,15 @@ def edges():
     rejects(api.reynolds_i64, Fraction(1, 1), 1, 1)
     assert api.reynolds(1.0, 2, 1) == api.reynolds(1.0, 2.0, 1.0)
     assert api.reynolds(1, 2, 1) == api.reynolds_ratio(1, 2, 1)
-    numpy = importlib.import_module("numpy")
+    try:
+        numpy = importlib.import_module("numpy")
+    except ModuleNotFoundError:
+        # Test the caller-imported scalar type contract without adding a dependency.
+        class Single(float):
+            def __new__(cls, value):
+                return super().__new__(cls, struct.unpack("f", struct.pack("f", value))[0])
+        numpy = SimpleNamespace(float32=Single)
+        sys.modules["numpy"] = numpy
     for name, (_, _, example) in forms.items():
         inputs = tuple(map(numpy.float32, example))
         assert bits(getattr(api, name)(*inputs)) == bits(getattr(api, name + "_f32")(*inputs))

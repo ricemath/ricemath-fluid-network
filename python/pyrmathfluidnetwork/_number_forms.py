@@ -95,8 +95,11 @@ def _dispatch(plain, single, ratio, parameters):
         if any(isinstance(v, (int, Fraction)) for v in values):
             if all(isinstance(v, (int, Fraction)) for v in values):
                 return ratio(*values)
-            if all(isinstance(v, (int, Fraction, float)) for v in values):
-                return plain(*map(_checked_float, values))
+            converted = tuple(
+                _checked_float(v) if isinstance(v, (int, Fraction, float)) else v
+                for v in values
+            )
+            return plain(*converted)
         return plain(*args, **kwargs)
 
     function.__signature__ = signature
@@ -106,7 +109,12 @@ def _dispatch(plain, single, ratio, parameters):
 def _single(plain):
     @wraps(plain)
     def function(*args, **kwargs):
+        numpy = sys.modules.get("numpy")
         for value in (*args, *kwargs.values()):
+            if not isinstance(value, (int, Fraction, float)) and not (
+                numpy is not None and isinstance(value, numpy.float32)
+            ):
+                continue
             number = _checked_float(value)
             if math.isfinite(number) and not math.isfinite(ct.c_float(number).value):
                 raise ValueError("argument is outside the finite f32 range")
