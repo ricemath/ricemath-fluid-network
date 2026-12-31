@@ -68,7 +68,7 @@ println!("factor = {factor}");
 import pyrmathfluidnetwork as fn
 
 factor = fn.pattern_factor([0.6, 1.0, 1.4], 3600.0, 5400.0)
-print(f"factor = {factor}")
+print(f"factor = {factor:g}")
 ```
 
 ```text
