@@ -1,0 +1,1 @@
+- Add the C forms `_ratio` and `_i64` (the `rm_ratio` struct) for each function with only real-number inputs, written by `tools/gen_capi_forms.py` from `docs/number-forms.tsv`.
