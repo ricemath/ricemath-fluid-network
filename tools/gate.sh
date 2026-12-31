@@ -426,6 +426,8 @@ for tool in ("python3", "node", "git"):
 core_rel = os.path.join("vendor", "generated", "num-core")
 shutil.copytree(os.path.join(repo, core_rel), os.path.join(folders[0], core_rel))
 env = dict(os.environ, PATH=bin_dir, CARGO_TARGET_DIR=os.path.join(repo, "target", "package-test"))
+# This is a standalone package check, without repository tools.
+env.pop("RICEMATH_REPO_TESTS", None)
 # The unpacked folder is new on each run, and the tests bake its path in (CARGO_MANIFEST_DIR): drop the old build of the package.
 subprocess.run(["cargo", "clean", "--offline", "-p", "ricemath-fluid-network", "--config", sys.argv[2]], cwd=folders[0],
                env=env, capture_output=True, text=True, check=False)
@@ -527,7 +529,6 @@ step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
-export RICEMATH_REPO_TESTS=1
 
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
@@ -567,13 +568,6 @@ tar -cf - go | tar -xf - -C "$tmp"
 rm -rf "$tmp"
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)
 export ADA_BUILD_ROOT="$PWD/target/ada"
-GPR_PROJECT_PATH="${GPR_PROJECT_PATH:-}${GPR_PROJECT_PATH:+:}/usr/share/gpr:/usr/local/share/gpr:${HOME:-/nonexistent}/.local/share/gpr"
-export GPR_PROJECT_PATH
-# The gnatcheck tool is installed here; the folder is not on the default PATH.
-if [ -d "${HOME:-/nonexistent}/.local/opt/gnatcheck/gate-bin" ]; then
-  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
-  export PATH
-fi
 # gnatcheck writes its report (-o) into the object folder of the project and
 # reads the rules file relative to the project folder, so the rules path is
 # absolute. Each exit code other than 0 is red: print the findings, or the

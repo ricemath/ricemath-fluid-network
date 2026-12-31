@@ -69,7 +69,11 @@ fn fluid_network_js_has_no_listed_tsc_findings() {
         "baseline must not count the wrapper"
     );
     if !tsc_ready() {
-        eprintln!("SKIPPED: tsc is not installed");
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "MISSING TOOL: tsc"
+        );
+        eprintln!("package check: tsc is not installed");
         return;
     }
     let config =
