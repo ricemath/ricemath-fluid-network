@@ -90,6 +90,16 @@ is
       Event (E.Tank_Event_Time_Lin (Item, 1.0, 3.0, -2.0), False, 0.0);
       Event (E.Curve_Tank_Event_Time_Lin (Curve, 1.0, 3.0, 2.0), True, 3.0);
       Near (E.Event_Step (5.0, (True, 2.0)), 2.0);
+      for Bad_Time of [ -1.0, Nan, Inf, -Inf ] loop
+         declare
+            Result : constant Scalar_Result := E.Event_Step (5.0, (True, Bad_Time));
+         begin
+            Assert
+              (Result.Kind = Invalid_Input
+               and then Result.Error.Name.all = "event",
+               "bad event time names event");
+         end;
+      end loop;
    end Events;
 
    procedure Run is

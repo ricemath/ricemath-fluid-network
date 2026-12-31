@@ -1,0 +1,1 @@
+- Go `EventStep` and Ada `Event_Step` now reject a negative or nonfinite event time with an invalid-input error named `event`.
