@@ -134,7 +134,6 @@ def _single(plain):
 
 def install(namespace):
     """Install the generated forms after selection of the plain backend."""
-    names = []
     for name, (parameters, count, _) in FORMS.items():
         ratio = _exact_factory(name, parameters, count, namespace[name])
         integer = _exact_factory(name, parameters, count, namespace[name], integer=True)
@@ -143,5 +142,3 @@ def install(namespace):
         namespace[name + "_f32"] = single
         namespace[name + "_ratio"] = ratio
         namespace[name + "_i64"] = integer
-        names.extend((name + "_ratio", name + "_i64"))
-    return names

@@ -306,4 +306,49 @@ __all__ = [
 # Wrap the chosen backend once; float-only calls retain its bit patterns.
 from ._number_forms import install as _install_number_forms
 
-__all__.extend(_install_number_forms(globals()))
+_install_number_forms(globals())
+
+# number-forms:exports:start
+__all__.extend([
+    "reynolds_ratio",
+    "reynolds_i64",
+    "darcy_friction_factor_ratio",
+    "darcy_friction_factor_i64",
+    "darcy_weisbach_loss_ratio",
+    "darcy_weisbach_loss_i64",
+    "colebrook_friction_factor_ratio",
+    "colebrook_friction_factor_i64",
+    "churchill_friction_factor_ratio",
+    "churchill_friction_factor_i64",
+    "haaland_friction_factor_ratio",
+    "haaland_friction_factor_i64",
+    "emitter_flow_ratio",
+    "emitter_flow_i64",
+    "pressure_demand_ratio",
+    "pressure_demand_i64",
+    "hazen_williams_resistance_ratio",
+    "hazen_williams_resistance_i64",
+    "hazen_williams_loss_ratio",
+    "hazen_williams_loss_i64",
+    "hazen_williams_loss_rhw_ratio",
+    "hazen_williams_loss_rhw_i64",
+    "darcy_weisbach_loss_cw_ratio",
+    "darcy_weisbach_loss_cw_i64",
+    "manning_loss_ratio",
+    "manning_loss_i64",
+    "minor_loss_ratio",
+    "minor_loss_i64",
+    "pump_curve_one_point_ratio",
+    "pump_curve_one_point_i64",
+    "bulk_decay_ratio",
+    "bulk_decay_i64",
+    "wall_rate_first_order_ratio",
+    "wall_rate_first_order_i64",
+    "pipe_step_outlet_lag_ratio",
+    "pipe_step_outlet_lag_i64",
+    "pipe_travel_time_ratio",
+    "pipe_travel_time_i64",
+    "tank_cmix_step_ratio",
+    "tank_cmix_step_i64",
+])
+# number-forms:exports:end

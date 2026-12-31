@@ -2,7 +2,7 @@
 from fractions import Fraction
 from typing import Any, Protocol, overload
 
-def install(namespace: dict[str, Any]) -> list[str]: ...
+def install(namespace: dict[str, Any]) -> None: ...
 
 class Measured(Protocol):
     nominal: float

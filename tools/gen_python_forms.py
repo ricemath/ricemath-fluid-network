@@ -26,7 +26,7 @@ def build() -> dict[Path, str]:
         BANNER,
         "from fractions import Fraction\n",
         "from typing import Any, Protocol, overload\n\n",
-        "def install(namespace: dict[str, Any]) -> list[str]: ...\n\n",
+        "def install(namespace: dict[str, Any]) -> None: ...\n\n",
         "class Measured(Protocol):\n    nominal: float\n    std_dev: float\n\n",
         "class Single(Protocol):\n",
         "    def __float__(self) -> float: ...\n",
@@ -98,7 +98,16 @@ def build() -> dict[Path, str]:
         text = before + block + after
     else:
         text += "\n" + block + "\n"
+    binding = ROOT / "python/pyrmathfluidnetwork/__init__.py"
+    binding_text = binding.read_text(encoding="utf-8")
+    start, end = "# number-forms:exports:start", "# number-forms:exports:end"
+    before, rest = binding_text.split(start, 1)
+    _, after = rest.split(end, 1)
+    names = [f'    "{name}{suffix}",\n' for _, name, _, _ in done
+             for suffix in ("_ratio", "_i64")]
+    binding_text = before + start + "\n__all__.extend([\n" + "".join(names) + "])\n" + end + after
     return {
+        binding: binding_text,
         ROOT / "python/pyrmathfluidnetwork/_number_forms_data.py": "".join(data),
         ROOT / "python/pyrmathfluidnetwork/_number_forms.pyi": "".join(stubs),
         page: text,

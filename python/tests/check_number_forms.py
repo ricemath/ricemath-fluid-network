@@ -129,7 +129,7 @@ def edges():
             def __new__(cls, value):
                 return super().__new__(cls, struct.unpack("f", struct.pack("f", value))[0])
         numpy = ModuleType("numpy")
-        numpy.float32 = Single
+        numpy.__dict__["float32"] = Single
         sys.modules["numpy"] = numpy
     for name, (_, _, example) in forms.items():
         inputs = tuple(map(numpy.float32, example))
