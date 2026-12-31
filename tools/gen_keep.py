@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HEADERS = (
     "capi/include/ricemath_fluidnetwork.h",
     "capi/include/ricemath_fluid_network_uncertain.h",
+    "capi/include/ricemath_fluidnetwork_forms.h",
 )
 OUTPUT = Path("python/pyo3/src/keep.rs")
 CRATE = "ricemath_fluid_network_capi"
@@ -25,6 +26,8 @@ def path(name: str) -> str:
     """Return the Rust path of an exported function in the capi crate."""
     if name.startswith("rm_fluid_network_") and name.endswith(("_u", "_f32_u")):
         return f"{CRATE}::measured::exports::{name}"
+    if name.endswith(("_ratio", "_i64")):
+        return f"{CRATE}::forms::{name}"
     if name.endswith(("_propagate", "_propagate_f32")):
         return f"{CRATE}::uncertain::exports::{name}"
     return f"{CRATE}::{name}"
