@@ -51,5 +51,8 @@ python-packages = ["pyrmathfluidnetwork"]
 # The free-threaded build uses --no-default-features --features free-threaded.
 # The ctypes layer loads the C library from pyrmathfluidnetwork/_lib/. The build copies the release
 # build of ricemath-fluid-network-capi there first (tools/gate.sh, .github/workflows/wheels.yml).
-include = [{ path = "pyrmathfluidnetwork/_lib/*", format = "wheel" }]
+include = [
+    { path = "pyrmathfluidnetwork/_lib/*", format = "wheel" },
+    { path = "pyrmathfluidnetwork/assistant.json", format = "wheel" },
+]
 exclude = ["pyrmathfluidnetwork/__pycache__/**"]

@@ -80,10 +80,12 @@ def build(kind: object, value: object) -> object:
             return kind(**{k: build(fields[k], v) for k, v in value.items()})
     if isinstance(value, dict) and isinstance(kind, type):
         return kind(**value)
-    if isinstance(value, list) and typing.get_args(kind):
-        return [build(typing.get_args(kind)[0], x) for x in value]
     if isinstance(value, list):
-        return [tuple(x) if isinstance(x, list) else x for x in value]
+        return (
+            [build(typing.get_args(kind)[0], x) for x in value]
+            if typing.get_args(kind)
+            else [tuple(x) if isinstance(x, list) else x for x in value]
+        )
     return value
 
 
