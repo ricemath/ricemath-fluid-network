@@ -71,9 +71,9 @@ def build(kind: object, value: object) -> object:
     if kind is bytearray and isinstance(value, list):
         return bytearray(value)
     if isinstance(kind, type) and issubclass(kind, ct.Structure):
-        fields = dict(kind._fields_)
+        fields = {field[0]: field[1] for field in kind._fields_}
         if isinstance(value, list):
-            element = fields["data"]._type_
+            element = getattr(fields["data"], "_type_")
             array = (element * max(1, len(value)))(*(build(element, x) for x in value))
             return kind(array, len(value))
         if isinstance(value, dict):
@@ -94,7 +94,7 @@ def simple(value: object) -> object:
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return simple(dataclasses.asdict(value))
     if hasattr(value, "_asdict"):
-        return {k: simple(v) for k, v in value._asdict().items()}
+        return {k: simple(v) for k, v in getattr(value, "_asdict")().items()}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     return value if isinstance(value, bool | int | float | str | None) else str(value)
@@ -142,12 +142,16 @@ def run(function: Function, entry: Entry) -> object:
 
         def loss(index: int, flow: float) -> object:
             del index
-            return package.hazen_williams_loss(flow, pipe.length, pipe.diameter, pipe.roughness)
+            return package.hazen_williams_loss(
+                flow, getattr(pipe, "length"), getattr(pipe, "diameter"), getattr(pipe, "roughness")
+            )
 
         arguments["loss"] = loss
     values = {k: build(kinds.get(k), v) for k, v in arguments.items()}
     if "extra" in values:
         extra = values.pop("extra")
+        if not isinstance(extra, list | tuple):
+            raise TypeError("extra arguments must be a list or tuple")
         return simple(function(*values.values(), *extra))
     if "index" in values:
         index = values["index"]
