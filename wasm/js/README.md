@@ -1108,6 +1108,68 @@ A panic in the module is different. It throws `WebAssembly.RuntimeError`.
 Use one module instance for each thread. Calls are synchronous.
 A callback must not call the same instance again. Load a second instance for that.
 
+<!-- number-forms:begin -->
+Suffix forms omitted from this package:
+
+- `reynolds` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `darcy_friction_factor` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `darcy_weisbach_loss` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `colebrook_friction_factor` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `churchill_friction_factor` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `haaland_friction_factor` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `emitter_flow` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pressure_demand` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `eps_run` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `eps_run_curve_euler` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `eps_run_curve_trap` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `gga_solve` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `hazen_williams_resistance` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `hazen_williams_loss` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `flow_unit_factor` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_pattern_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_curve_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_pump_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_valve_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_times_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_length_factor` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_diameter_factor` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_convert_si` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_write` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pipe_loss` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `hazen_williams_loss_rhw` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `darcy_weisbach_loss_cw` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `ldlt_solve` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `manning_loss` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `minor_loss` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `check_slices` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pump_curve_one_point` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pump_curve_three_points` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pump_gain` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pump_flow_at_head` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `bulk_decay` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `wall_rate_first_order` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `node_mix` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pipe_step_outlet_lag` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pipe_travel_time` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_cmix_step` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_fifo_outflow` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_lifo_outflow` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `sparse_pcg_solve` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_area` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_volume` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_step` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pattern_factor` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_volume` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_level` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_fill_time` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_fill_time` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_step` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_event_time_lin` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_event_time_lin` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `event_step` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+<!-- number-forms:end -->
+
 ## Accuracy
 
 - The tests compare every result bit of the module with the native Rust build of the same formulas. No result differs.

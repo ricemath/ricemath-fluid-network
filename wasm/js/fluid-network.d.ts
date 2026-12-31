@@ -1,4 +1,6 @@
-// Hand-written declarations of wasm/js/fluid-network.js.
+// Declarations of wasm/js/fluid-network.js.
+import type { NumberForms } from './number-forms.js';
+export type { Ratio, RatioArg } from './number-forms.js';
 
 export const STATUS: Readonly<{
   OK: 0;
@@ -160,7 +162,7 @@ export interface Functions {
 }
 
 /** A precision object: `call` by function name, plus one member per function. */
-export type Precision = Readonly<Functions>;
+export type Precision = Readonly<Functions & NumberForms>;
 
 export interface Loaded {
   readonly version: string;

@@ -1,5 +1,6 @@
 // JavaScript wrapper of the fluid-network WebAssembly module (ES module, Node 22 and browsers).
-// The wrapper computes nothing: every number comes from the module. See docs/wasm.md.
+// Hydraulic calculations come from the module. See docs/wasm.md.
+import { withNumberForms } from './number-forms.js';
 
 /** Status codes: the C error kinds and the status of a malformed call. */
 export const STATUS = Object.freeze({
@@ -313,7 +314,7 @@ export async function load(source, options = {}) {
   /**
    * @param {'rm_fluidnetwork_wasm_call' | 'rm_fluidnetwork_wasm_call_f32'} entry
    * @param {'rm_fluidnetwork_wasm_propagate' | 'rm_fluidnetwork_wasm_propagate_f32'} uncertainEntry
-   * @returns {import('./fluid-network.js').Precision}
+   * @returns {import('./fluid-network.js').Functions}
    */
   const make = (entry, uncertainEntry) => {
     /**
@@ -381,11 +382,13 @@ export async function load(source, options = {}) {
     return Object.freeze(/** @type {Functions} */ (api));
   };
 
+  const wide = make('rm_fluidnetwork_wasm_call', 'rm_fluidnetwork_wasm_propagate');
+  const single = make('rm_fluidnetwork_wasm_call_f32', 'rm_fluidnetwork_wasm_propagate_f32');
   return Object.freeze({
     version: text(exports.rm_fluidnetwork_wasm_version()),
     exports,
     functionNames,
-    f64: make('rm_fluidnetwork_wasm_call', 'rm_fluidnetwork_wasm_propagate'),
-    f32: make('rm_fluidnetwork_wasm_call_f32', 'rm_fluidnetwork_wasm_propagate_f32'),
+    f64: withNumberForms(wide, wide, single),
+    f32: withNumberForms(single, wide, single),
   });
 }

@@ -14,6 +14,9 @@
   "files": [
     "fluid-network.js",
     "fluid-network.d.ts",
+    "number-forms.js",
+    "number-forms.d.ts",
+    "number-inputs.js",
     "ricemath_fluid_network_wasm.wasm",
     "README.md",
     "LICENSE-MIT",
