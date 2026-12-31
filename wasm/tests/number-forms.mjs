@@ -99,3 +99,10 @@ test('given invalid f32 inputs when called then they are errors with a named inp
     assert.throws(() => m.f64.reynoldsF32(bad, 1, 1), invalid);
   }
 });
+
+
+test('given integer 2^53 + 1 when a rounded ratio form gets it then the result is an error', () => {
+  for (const api of [m.f64, m.f32]) {
+    assert.throws(() => api.reynoldsRatio(9007199254740993n, 1n, 1n), invalid);
+  }
+});

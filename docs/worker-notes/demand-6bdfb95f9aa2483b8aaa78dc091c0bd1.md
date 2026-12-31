@@ -15,3 +15,5 @@ Baseline wrapper reproduced the missing F32 assertion. Native fixture results ar
 Fixture replay passed: 3196 rows have identical bits; uncertainty (84 rows) and curve runs (4 rows) passed. Workspace clippy, rustfmt, TypeScript and lint standard checks passed. Package tests hit a read-only npm cache; retry uses a workspace cache.
 
 Package and README tests pass (14 tests) with a writable npm cache. Updated the language coverage register for newly present scalar forms and added Number types examples to the executable README checks.
+
+All 14 Rust wasm tests passed. The README test now executes the new Number types examples. Added citation-gap entries for the JavaScript adapters and a criterion-named 2^53 + 1 test.
