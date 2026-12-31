@@ -752,6 +752,8 @@ PY_WHEEL_LICENCES
 # A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "${wheels[0]}"
+step "Python: run the Rust and Python blocks of docs/pages/examples.md"
+target/wheel-venv/bin/python tools/document_examples.py docs/pages/examples.md
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wheel-replay/fixture_results.tsv
 # From a folder outside python/, with no library override and no PYTHONPATH: the installed wheel is used.
 (cd target/wheel-replay && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH \
