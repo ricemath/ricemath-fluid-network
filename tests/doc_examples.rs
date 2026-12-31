@@ -651,22 +651,49 @@ fn given_worked_examples_when_they_run_then_rust_and_python_show_the_tested_resu
         return;
     }
     let page = std::fs::read_to_string(path).unwrap();
-    let examples: [(&str, fn() -> Result<(), Error>); 3] = [
+    let examples: [Example; 3] = [
         ("hazen_williams_loss", example_hazen_williams_loss),
         ("pump_gain", example_pump_gain),
         ("pattern_factor", example_pattern_factor),
     ];
     let sections: Vec<_> = page.split("\n## ").skip(1).collect();
-    assert!(sections.len() >= 3, "worked examples page needs three examples");
+    assert!(
+        sections.len() >= 3,
+        "worked examples page needs three examples"
+    );
     for (name, run) in examples {
-        let section = sections.iter().copied().find(|section| {
-            section.contains("```rust\n") && section.contains(&format!("{name}"))
-        }).unwrap_or_else(|| panic!("missing worked example for {name}"));
-        let rust = section.split_once("```rust\n").unwrap().1.split_once("```\n").unwrap().0;
-        let python = section.split_once("```python\n").unwrap().1.split_once("```\n").unwrap().0;
-        let output = section.split_once("```text\n").unwrap().1.split_once("```\n").unwrap().0;
+        let section = sections
+            .iter()
+            .copied()
+            .find(|section| section.contains("```rust\n") && section.contains(name))
+            .unwrap_or_else(|| panic!("missing worked example for {name}"));
+        let rust = section
+            .split_once("```rust\n")
+            .unwrap()
+            .1
+            .split_once("```\n")
+            .unwrap()
+            .0;
+        let python = section
+            .split_once("```python\n")
+            .unwrap()
+            .1
+            .split_once("```\n")
+            .unwrap()
+            .0;
+        let output = section
+            .split_once("```text\n")
+            .unwrap()
+            .1
+            .split_once("```\n")
+            .unwrap()
+            .0;
         assert!(python.contains(name), "Python example for {name}");
-        assert_eq!(squeeze(rust), squeeze(&example_code(name)), "Rust example for {name}");
+        assert_eq!(
+            squeeze(rust),
+            squeeze(&example_code(name)),
+            "Rust example for {name}"
+        );
         assert_eq!(output, example_output(run), "printed result for {name}");
     }
 }
