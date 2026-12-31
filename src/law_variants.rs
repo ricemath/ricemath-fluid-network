@@ -343,3 +343,8 @@ pub fn darcy_weisbach_loss_cw_propagate<T: Float>(
     let sd = std_dev;
     crate::uncertain_friction::loss(plain, x, sd, corr, true, 9.806_65, true)
 }
+
+#[rustfmt::skip]
+#[path = "generated/law_variants.rs"]
+mod forms;
+pub use forms::*;

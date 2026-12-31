@@ -1,0 +1,9 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+bulk_decay	yes	native	yes	rounded	yes		?	
+wall_rate_first_order	yes	native	yes	rounded	yes		1e-6_f64, 1e-6, 0.1	
+node_mix	yes	native	-	rounded	yes		&[1.0_f64, 3.0], &[10.0, 20.0]	?
+pipe_step_outlet_lag	yes	native	yes	rounded	yes		0.0_f64, 1.0, 0.0, 100.0, 100.0	
+pipe_travel_time	yes	native	yes	rounded	yes		100.0_f64, 2.0, 1.0	
+tank_cmix_step	yes	native	yes	rounded	yes		100.0_f64, 0.0, 1.0, 1.0, 1.0, 100.0	
+tank_fifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	?
+tank_lifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	?

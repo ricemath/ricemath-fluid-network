@@ -170,3 +170,8 @@ pub fn pressure_demand<T: Float>(
 }
 mod uncertain_u;
 pub use self::uncertain_u::*;
+
+#[rustfmt::skip]
+#[path = "generated/demand.rs"]
+mod forms;
+pub use forms::*;

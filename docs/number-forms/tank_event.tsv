@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+tank_event_time_lin	yes	native	-	rounded	yes		?	?
+curve_tank_event_time_lin	yes	native	-	rounded	yes		?	?
+event_step	yes	native	-	rounded	yes		10.0, Some(3.0)	?

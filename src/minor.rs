@@ -92,3 +92,8 @@ pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error> {
 
 mod uncertain_u;
 pub use self::uncertain_u::*;
+
+#[rustfmt::skip]
+#[path = "generated/minor.rs"]
+mod forms;
+pub use forms::*;

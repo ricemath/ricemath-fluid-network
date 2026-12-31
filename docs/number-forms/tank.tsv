@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+tank_area	yes	native	-	-	-			?
+tank_volume	yes	native	-	rounded	yes		?	?
+tank_step	yes	native	-	rounded	yes		?	?
+pattern_factor	yes	native	-	rounded	yes		?	?
+curve_tank_volume	yes	native	-	rounded	yes		&[[1.0_f64, 2.0], [3.0, 8.0]], 2.0	?
+curve_tank_level	yes	native	-	rounded	yes		&[[1.0_f64, 2.0], [3.0, 8.0]], 5.0	?
+tank_fill_time	yes	native	-	rounded	yes		?	?
+curve_tank_fill_time	yes	native	-	rounded	yes		&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0	?
+curve_tank_step	yes	native	-	rounded	yes		&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0, 10.0	?
