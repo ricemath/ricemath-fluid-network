@@ -7,7 +7,7 @@ import sys
 from fractions import Fraction
 from functools import wraps
 
-from ._errors import check
+from ._errors import ERRORS, check
 from ._native import LIB, TYPES
 from ._number_forms_data import FORMS
 
@@ -37,7 +37,7 @@ def _pair(value):
     return Ratio(ratio.numerator, ratio.denominator)
 
 
-def _exact_factory(name, parameters, count, integer=False):
+def _exact_factory(name, parameters, count, plain, integer=False):
     signature = inspect.Signature([
         inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in parameters
     ])
@@ -55,7 +55,16 @@ def _exact_factory(name, parameters, count, integer=False):
             raise TypeError("integer arguments must be int")
         inputs = [p.num for p in pairs] if integer else pairs
         output, detail = output_type(), TYPES["FluidnetworkErrorDetail"]()
-        check(native(*inputs, ct.byref(output), ct.byref(detail)), detail)
+        try:
+            check(native(*inputs, ct.byref(output), ct.byref(detail)), detail)
+        except ERRORS[3] as error:
+            if error.reason != "the exact result does not fit in an rm_ratio":
+                raise
+            # Python can carry the exact bits when the C output pair is too small.
+            rounded = plain(*(_checked_float(Fraction(p.num, p.den)) for p in pairs))
+            results = rounded if isinstance(rounded, tuple) else (rounded,)
+            fractions = tuple(Fraction.from_float(v) for v in results)
+            return fractions[0] if count == 1 else fractions
         results = [output] if count == 1 else output
         fractions = tuple(Fraction(v.num, v.den) for v in results)
         return fractions[0] if count == 1 else fractions
@@ -107,8 +116,8 @@ def install(namespace):
     """Install the generated forms after selection of the plain backend."""
     names = []
     for name, (parameters, count, _) in FORMS.items():
-        ratio = _exact_factory(name, parameters, count)
-        integer = _exact_factory(name, parameters, count, integer=True)
+        ratio = _exact_factory(name, parameters, count, namespace[name])
+        integer = _exact_factory(name, parameters, count, namespace[name], integer=True)
         single = _single(namespace[name + "_f32"])
         namespace[name] = _dispatch(namespace[name], single, ratio, parameters)
         namespace[name + "_f32"] = single

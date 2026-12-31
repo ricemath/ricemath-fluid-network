@@ -26,6 +26,7 @@ def build() -> dict[Path, str]:
         BANNER,
         "from fractions import Fraction\n",
         "from typing import Protocol, overload\n\n",
+        "class Measured(Protocol):\n    nominal: float\n    std_dev: float\n\n",
         "class Single(Protocol):\n",
         "    def __float__(self) -> float: ...\n\n",
     ]
@@ -41,6 +42,7 @@ def build() -> dict[Path, str]:
             ("int | Fraction", exact),
             ("float | int | Fraction", f"{out} | {exact}"),
             ("Single", out),
+            ("float | Measured", "object"),
         ):
             params = ", ".join(f"{p}: {types}" for p in inputs)
             stubs.extend(("@overload\n", f"def {name}({params}) -> {result}: ...\n"))

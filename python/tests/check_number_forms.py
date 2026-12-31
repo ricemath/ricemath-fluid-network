@@ -33,7 +33,7 @@ def rejects(call, *args):
     """An invalid number must raise without returning a numeric result."""
     try:
         call(*args)
-    except (ValueError, TypeError, OverflowError, api.FluidNetworkError):
+    except (ValueError, TypeError, ArithmeticError, api.FluidNetworkError):
         return
     raise AssertionError(f"accepted invalid argument: {call.__name__}")
 

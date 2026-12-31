@@ -2,7 +2,7 @@
 # Every call has a single-precision twin with the suffix _f32.
 
 from collections.abc import Callable, Sequence
-from typing import Protocol, TypeAlias, overload
+from typing import Protocol, TypeAlias
 
 __version__: str
 
@@ -144,94 +144,86 @@ class Measured(Protocol):
 
 Scalar: TypeAlias = float | Measured
 
-@overload
-def reynolds(q: float, diameter: float, viscosity: float) -> float: ...
-@overload
-def reynolds(q: Scalar, diameter: Scalar, viscosity: Scalar) -> object: ...
-@overload
-def darcy_friction_factor(re: float, rel_roughness: float) -> float: ...
-@overload
-def darcy_friction_factor(re: Scalar, rel_roughness: Scalar) -> object: ...
-@overload
-def colebrook_friction_factor(re: float, rel_roughness: float) -> tuple[float, float]: ...
-@overload
-def colebrook_friction_factor(re: Scalar, rel_roughness: Scalar) -> tuple[object, ...]: ...
-@overload
-def churchill_friction_factor(re: float, rel_roughness: float) -> float: ...
-@overload
-def churchill_friction_factor(re: Scalar, rel_roughness: Scalar) -> object: ...
-@overload
-def haaland_friction_factor(re: float, rel_roughness: float) -> float: ...
-@overload
-def haaland_friction_factor(re: Scalar, rel_roughness: Scalar) -> object: ...
-@overload
-def darcy_weisbach_loss(q: float, length: float, diameter: float, roughness: float, viscosity: float) -> tuple[float, float]: ...
-@overload
-def darcy_weisbach_loss(q: Scalar, length: Scalar, diameter: Scalar, roughness: Scalar, viscosity: Scalar) -> tuple[object, ...]: ...
-@overload
-def emitter_flow(coefficient: float, exponent: float, pressure: float) -> tuple[float, float]: ...
-@overload
-def emitter_flow(coefficient: Scalar, exponent: Scalar, pressure: Scalar) -> tuple[object, ...]: ...
-@overload
-def pressure_demand(required: float, p_min: float, p_required: float, pressure: float, exponent: float) -> tuple[float, float]: ...
-@overload
-def pressure_demand(required: Scalar, p_min: Scalar, p_required: Scalar, pressure: Scalar, exponent: Scalar) -> tuple[object, ...]: ...
-@overload
-def hazen_williams_resistance(length: float, diameter: float, c: float) -> float: ...
-@overload
-def hazen_williams_resistance(length: Scalar, diameter: Scalar, c: Scalar) -> object: ...
-@overload
-def hazen_williams_loss(q: float, length: float, diameter: float, c: float) -> tuple[float, float]: ...
-@overload
-def hazen_williams_loss(q: Scalar, length: Scalar, diameter: Scalar, c: Scalar) -> tuple[object, ...]: ...
-@overload
-def manning_loss(q: float, length: float, diameter: float, n: float) -> tuple[float, float]: ...
-@overload
-def manning_loss(q: Scalar, length: Scalar, diameter: Scalar, n: Scalar) -> tuple[object, ...]: ...
-@overload
-def minor_loss(q: float, diameter: float, k: float) -> tuple[float, float]: ...
-@overload
-def minor_loss(q: Scalar, diameter: Scalar, k: Scalar) -> tuple[object, ...]: ...
-@overload
-def pump_curve_one_point(flow: float, head: float) -> tuple[float, float, float]: ...
-@overload
-def pump_curve_one_point(flow: Scalar, head: Scalar) -> tuple[object, ...]: ...
-@overload
-def bulk_decay(c0: float, k: float, time: float) -> float: ...
-@overload
-def bulk_decay(c0: Scalar, k: Scalar, time: Scalar) -> object: ...
-@overload
-def wall_rate_first_order(kw: float, kf: float, radius: float) -> float: ...
-@overload
-def wall_rate_first_order(kw: Scalar, kf: Scalar, radius: Scalar) -> object: ...
-@overload
-def pipe_travel_time(length: float, diameter: float, flow: float) -> float: ...
-@overload
-def pipe_travel_time(length: Scalar, diameter: Scalar, flow: Scalar) -> object: ...
-@overload
-def pipe_step_outlet_lag(c_old: float, c_new: float, k: float, travel_time: float, time: float) -> float: ...
-@overload
-def pipe_step_outlet_lag(c_old: Scalar, c_new: Scalar, k: Scalar, travel_time: Scalar, time: Scalar) -> object: ...
-@overload
-def tank_cmix_step(volume: float, conc: float, c_in: float, inflow: float, outflow: float, dt: float) -> float: ...
-@overload
-def tank_cmix_step(volume: Scalar, conc: Scalar, c_in: Scalar, inflow: Scalar, outflow: Scalar, dt: Scalar) -> object: ...
-@overload
-def hazen_williams_loss_rhw(q: float, length: float, diameter: float, c: float) -> tuple[float, float]: ...
-@overload
-def hazen_williams_loss_rhw(q: Scalar, length: Scalar, diameter: Scalar, c: Scalar) -> tuple[object, ...]: ...
-@overload
-def darcy_weisbach_loss_cw(q: float, length: float, diameter: float, roughness: float, viscosity: float) -> tuple[float, float]: ...
-@overload
-def darcy_weisbach_loss_cw(q: Scalar, length: Scalar, diameter: Scalar, roughness: Scalar, viscosity: Scalar) -> tuple[object, ...]: ...
 
-bulk_decay_f32 = bulk_decay
-darcy_weisbach_loss_cw_f32 = darcy_weisbach_loss_cw
-hazen_williams_loss_rhw_f32 = hazen_williams_loss_rhw
-manning_loss_f32 = manning_loss
-minor_loss_f32 = minor_loss
-pipe_step_outlet_lag_f32 = pipe_step_outlet_lag
-pipe_travel_time_f32 = pipe_travel_time
-pump_curve_one_point_f32 = pump_curve_one_point
-tank_cmix_step_f32 = tank_cmix_step
-wall_rate_first_order_f32 = wall_rate_first_order
+from ._number_forms import (
+    reynolds as reynolds,
+    reynolds_f32 as reynolds_f32,
+    reynolds_ratio as reynolds_ratio,
+    reynolds_i64 as reynolds_i64,
+    darcy_friction_factor as darcy_friction_factor,
+    darcy_friction_factor_f32 as darcy_friction_factor_f32,
+    darcy_friction_factor_ratio as darcy_friction_factor_ratio,
+    darcy_friction_factor_i64 as darcy_friction_factor_i64,
+    darcy_weisbach_loss as darcy_weisbach_loss,
+    darcy_weisbach_loss_f32 as darcy_weisbach_loss_f32,
+    darcy_weisbach_loss_ratio as darcy_weisbach_loss_ratio,
+    darcy_weisbach_loss_i64 as darcy_weisbach_loss_i64,
+    colebrook_friction_factor as colebrook_friction_factor,
+    colebrook_friction_factor_f32 as colebrook_friction_factor_f32,
+    colebrook_friction_factor_ratio as colebrook_friction_factor_ratio,
+    colebrook_friction_factor_i64 as colebrook_friction_factor_i64,
+    churchill_friction_factor as churchill_friction_factor,
+    churchill_friction_factor_f32 as churchill_friction_factor_f32,
+    churchill_friction_factor_ratio as churchill_friction_factor_ratio,
+    churchill_friction_factor_i64 as churchill_friction_factor_i64,
+    haaland_friction_factor as haaland_friction_factor,
+    haaland_friction_factor_f32 as haaland_friction_factor_f32,
+    haaland_friction_factor_ratio as haaland_friction_factor_ratio,
+    haaland_friction_factor_i64 as haaland_friction_factor_i64,
+    emitter_flow as emitter_flow,
+    emitter_flow_f32 as emitter_flow_f32,
+    emitter_flow_ratio as emitter_flow_ratio,
+    emitter_flow_i64 as emitter_flow_i64,
+    pressure_demand as pressure_demand,
+    pressure_demand_f32 as pressure_demand_f32,
+    pressure_demand_ratio as pressure_demand_ratio,
+    pressure_demand_i64 as pressure_demand_i64,
+    hazen_williams_resistance as hazen_williams_resistance,
+    hazen_williams_resistance_f32 as hazen_williams_resistance_f32,
+    hazen_williams_resistance_ratio as hazen_williams_resistance_ratio,
+    hazen_williams_resistance_i64 as hazen_williams_resistance_i64,
+    hazen_williams_loss as hazen_williams_loss,
+    hazen_williams_loss_f32 as hazen_williams_loss_f32,
+    hazen_williams_loss_ratio as hazen_williams_loss_ratio,
+    hazen_williams_loss_i64 as hazen_williams_loss_i64,
+    hazen_williams_loss_rhw as hazen_williams_loss_rhw,
+    hazen_williams_loss_rhw_f32 as hazen_williams_loss_rhw_f32,
+    hazen_williams_loss_rhw_ratio as hazen_williams_loss_rhw_ratio,
+    hazen_williams_loss_rhw_i64 as hazen_williams_loss_rhw_i64,
+    darcy_weisbach_loss_cw as darcy_weisbach_loss_cw,
+    darcy_weisbach_loss_cw_f32 as darcy_weisbach_loss_cw_f32,
+    darcy_weisbach_loss_cw_ratio as darcy_weisbach_loss_cw_ratio,
+    darcy_weisbach_loss_cw_i64 as darcy_weisbach_loss_cw_i64,
+    manning_loss as manning_loss,
+    manning_loss_f32 as manning_loss_f32,
+    manning_loss_ratio as manning_loss_ratio,
+    manning_loss_i64 as manning_loss_i64,
+    minor_loss as minor_loss,
+    minor_loss_f32 as minor_loss_f32,
+    minor_loss_ratio as minor_loss_ratio,
+    minor_loss_i64 as minor_loss_i64,
+    pump_curve_one_point as pump_curve_one_point,
+    pump_curve_one_point_f32 as pump_curve_one_point_f32,
+    pump_curve_one_point_ratio as pump_curve_one_point_ratio,
+    pump_curve_one_point_i64 as pump_curve_one_point_i64,
+    bulk_decay as bulk_decay,
+    bulk_decay_f32 as bulk_decay_f32,
+    bulk_decay_ratio as bulk_decay_ratio,
+    bulk_decay_i64 as bulk_decay_i64,
+    wall_rate_first_order as wall_rate_first_order,
+    wall_rate_first_order_f32 as wall_rate_first_order_f32,
+    wall_rate_first_order_ratio as wall_rate_first_order_ratio,
+    wall_rate_first_order_i64 as wall_rate_first_order_i64,
+    pipe_step_outlet_lag as pipe_step_outlet_lag,
+    pipe_step_outlet_lag_f32 as pipe_step_outlet_lag_f32,
+    pipe_step_outlet_lag_ratio as pipe_step_outlet_lag_ratio,
+    pipe_step_outlet_lag_i64 as pipe_step_outlet_lag_i64,
+    pipe_travel_time as pipe_travel_time,
+    pipe_travel_time_f32 as pipe_travel_time_f32,
+    pipe_travel_time_ratio as pipe_travel_time_ratio,
+    pipe_travel_time_i64 as pipe_travel_time_i64,
+    tank_cmix_step as tank_cmix_step,
+    tank_cmix_step_f32 as tank_cmix_step_f32,
+    tank_cmix_step_ratio as tank_cmix_step_ratio,
+    tank_cmix_step_i64 as tank_cmix_step_i64,
+)

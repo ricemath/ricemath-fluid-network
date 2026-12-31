@@ -6,7 +6,7 @@ use std::process::Command;
 fn python_number_forms() {
     let output = Command::new("python3")
         .args(["python/tests/check_number_forms.py"])
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .current_dir(std::env::current_dir().expect("repository directory"))
         .output()
         .expect("run Python number forms checks");
     assert!(output.status.success(), "{output:?}");
