@@ -179,7 +179,9 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
         if not names_now:
             file.unlink(missing_ok=True)
         elif names_now != names_before:
-            file.write_text(GAP_HEADER + "".join(n + "\n" for n in sorted(names_now)), encoding="utf-8")
+            file.write_text(
+                GAP_HEADER + "".join(n + "\n" for n in sorted(names_now)), encoding="utf-8"
+            )
 
 
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:

@@ -2,8 +2,14 @@
 
 Each language package gives the same functions as the C header. When a function is not in a
 language, this page says why. A function that is not written yet is not here: it is in the list
-`tools/language_gaps.txt`, and that list only becomes shorter. The table is empty when each
+`tools/language_gaps/LANGUAGE.txt`, and each list only becomes shorter. The table is empty when each
 function that is absent has no technical reason.
+
+`tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
+`python3 -I tools/check_language_functions.py --write`. After a merge conflict in
+`tools/language_gaps.txt` or in this folder: take the version of the base (when the base does not
+have the file, `git rm` it), then run the same command. Never join both sides: this brings back
+lines of finished functions.
 
 | language | function | reason |
 | --- | --- | --- |
