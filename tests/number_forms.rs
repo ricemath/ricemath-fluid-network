@@ -76,3 +76,29 @@ fn the_check_finds_a_new_function_and_an_open_cell() {
     );
     fs::remove_dir_all(&root).unwrap();
 }
+
+/// The Python module must retain the new C exports when the linker drops unused code.
+#[test]
+fn the_python_module_keeps_every_c_number_form() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("capi").is_dir() {
+        return;
+    }
+    let header =
+        fs::read_to_string(root.join("capi/include/ricemath_fluidnetwork_forms.h")).unwrap();
+    let keep = fs::read_to_string(root.join("python/pyo3/src/keep.rs")).unwrap();
+    let mut checked = 0;
+    for line in header.lines().filter(|line| line.starts_with("int32_t ")) {
+        let name = line
+            .trim_start_matches("int32_t ")
+            .split('(')
+            .next()
+            .unwrap();
+        assert!(
+            keep.contains(&format!("::forms::{name} as *mut ()")),
+            "the Python module does not keep {name}"
+        );
+        checked += 1;
+    }
+    assert!(checked > 20, "no C number forms were checked");
+}

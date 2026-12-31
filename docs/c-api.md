@@ -81,6 +81,53 @@ failed call: code 513 kind 1 name invalid_input position 1
 detail: field diameter reason must be finite and greater than 0
 ```
 
+## Number types
+
+- Units are SI: lengths, heads and levels in m, flows in m^3/s, time in s. Pressure arguments are pressure heads in m, not pressures in Pa.
+- `double` is the main type. The `_f32` functions use `float`.
+- Sizes and counts are `size_t`. Flags are `int32_t`.
+- A slice is a pointer and a length. The library keeps no state between calls. Calls on different threads are safe when the output and work buffers are not shared.
+
+
+Each function with real numbers has up to four forms. The plain form takes `double`. The other forms add an ending to the name.
+
+| Form | Name | Takes | Gives |
+|---|---|---|---|
+| `double` | `rm_fluidnetwork_NAME` | `double` | `double` |
+| `float` | `rm_fluidnetwork_NAME_f32` | `float` | `float` |
+| ratio | `rm_fluidnetwork_NAME_ratio` | `rm_ratio` | `rm_ratio` |
+| integer | `rm_fluidnetwork_NAME_i64` | `int64_t` | `rm_ratio` |
+
+`rm_ratio` is `struct rm_ratio { int64_t num; int64_t den; }` and means `num / den`. It is in `ricemath_fluidnetwork_forms.h`, which includes the plain header.
+
+The ratio and integer forms round each ratio one time to `double` and run the plain function. They give the exact value of the `double` result. A result that does not fit in an `rm_ratio` is an error of kind `NO_VALUE`, and the output does not change. A denominator of 0 is an error of kind `INVALID_INPUT`. An integer that `double` cannot hold, such as 2^53 + 1, is an error of kind `INVALID_INPUT`; it is not rounded.
+
+The integer form is necessary because C changes an `int64_t` to `double` with no message, also above 2^53. A call of a plain form with such an integer loses the low digits. The integer form refuses it. An `int32_t` goes into the integer form with no loss.
+
+```c
+#include <stdio.h>
+#include "ricemath_fluidnetwork_forms.h"
+
+int main(void) {
+    float f = 0;
+    double d = 0;
+    rm_ratio r = {0, 0};
+    rm_ratio q = {1, 100}, diameter = {1, 5}, viscosity = {1, 1000000};
+    rm_fluidnetwork_reynolds_f32(0.01f, 0.2f, 1e-6f, &f, NULL);      /* 63661.9766 */
+    rm_fluidnetwork_reynolds(0.01, 0.2, 1e-6, &d, NULL);             /* 63661.977236758139 */
+    rm_fluidnetwork_reynolds_ratio(q, diameter, viscosity, &r, NULL); /* 8749635527378325/137438953472 */
+    rm_fluidnetwork_reynolds_i64(1, 1, 1, &r, NULL);                  /* 5734161139222659/4503599627370496 */
+    printf("%d\n", rm_fluidnetwork_reynolds_i64(9007199254740993LL, 1, 1, &r, NULL)); /* 257: INVALID_INPUT */
+    return 0;
+}
+```
+
+The functions with no ratio and integer form take a list, a structure, an array or a code beside the numbers. The binding of each carries them by pointer, and a form with exact numbers needs a converted copy that the library would have to allocate. These functions keep the plain and `_f32` forms only:
+`pipe_loss`, `event_step` (a code beside the numbers); `tank_volume`, `tank_step`, `tank_fill_time`, `tank_event_time_lin` (a tank structure);
+`pump_gain`, `pump_flow_at_head` (an array); `node_mix`, `tank_fifo_outflow`, `tank_lifo_outflow`, `pattern_factor`,
+`curve_tank_volume`, `curve_tank_level`, `curve_tank_fill_time`, `curve_tank_step`, `curve_tank_event_time_lin` (a list).
+The functions with no real number, or with a model, a text or a table as input, have no such form in any language.
+
 ## Functions
 
 Each C name is `rm_fluidnetwork_` plus the name of the Rust function. The `_f32` suffix selects the `float` version. Structs are named `Rm<Rust name>` (`RmPipe`, `RmPipe_f32`). Inputs come first, outputs next, the optional detail pointer last. A slice is a pointer and a length. Each function returns an `int32_t` code. The caller owns all buffers.
@@ -1175,13 +1222,6 @@ The optional header `ricemath_fluid_network_uncertain.h` declares a `_propagate`
 Every function returns an `int32_t` code. The low byte is the kind: `RM_FLUIDNETWORK_OK` (0), `INVALID_INPUT` (1), `SINGULAR` (2), `NO_CONVERGENCE` (3), `NO_VALUE` (4), `PARSE` (5), `NULL_POINTER` (6), `PANIC` (7), `UNKNOWN_ERROR` (8). The upper bits hold the zero-based argument position plus one, so the position is `code / 256 - 1` when `code >= 256`. `rm_fluidnetwork_error_kind(code)` returns the kind and `rm_fluidnetwork_error_kind_name(code)` returns a static name string.
 
 The last argument is a `RmFluidnetworkErrorDetail *`. It may be `NULL`. On failure it holds `code`, `field` and `reason` (null-terminated texts), and the numbers `expected`, `found`, `index`, `expected_value` and `found_value`. The bits of `set` mark which numbers are valid. On success the detail is zeroed after the outputs are written. On failure the outputs stay unchanged.
-
-## Number types
-
-- Units are SI: lengths, heads and levels in m, flows in m^3/s, time in s. Pressure arguments are pressure heads in m, not pressures in Pa.
-- `double` is the main type. The `_f32` functions use `float`.
-- Sizes and counts are `size_t`. Flags are `int32_t`.
-- A slice is a pointer and a length. The library keeps no state between calls. Calls on different threads are safe when the output and work buffers are not shared.
 
 ## Accuracy
 

@@ -23,6 +23,7 @@ private const val REASONS = "kotlin/not-in-this-package.tsv"
 private val HEADERS = listOf(
     "capi/include/ricemath_fluidnetwork.h",
     "capi/include/ricemath_fluid_network_uncertain.h",
+    "capi/include/ricemath_fluidnetwork_forms.h",
 )
 private val NAME = Regex("""\b(rm_fluid_?network_([a-z0-9_]+))\(""")
 private val REAL_INPUT = Regex("""const\s+float\s*[*(]|\bfloat\s+[a-z_0-9]+\s*[,)]""")

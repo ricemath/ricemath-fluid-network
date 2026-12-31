@@ -15,7 +15,8 @@ func cFunctionNames() throws -> [String] {
     var names: [String] = []
     let pattern = try NSRegularExpression(pattern: #"(?:int32_t |const char \*)(rm_[a-z0-9_]+)\("#)
     for header in ["capi/include/ricemath_fluidnetwork.h",
-                   "capi/include/ricemath_fluid_network_uncertain.h"] {
+                   "capi/include/ricemath_fluid_network_uncertain.h",
+                   "capi/include/ricemath_fluidnetwork_forms.h"] {
         let text = try readRepositoryFile(header)
         let range = NSRange(text.startIndex..., in: text)
         for match in pattern.matches(in: text, range: range) {

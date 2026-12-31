@@ -484,6 +484,8 @@ pub extern "C" fn rm_fluid_network_note_text(note: i32) -> *const c_char {
     }.as_ptr()
 }
 pub mod measured;
+#[rustfmt::skip]
+pub mod forms;
 pub mod uncertain;
 static VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
 /// Returns the static null-terminated crate version.

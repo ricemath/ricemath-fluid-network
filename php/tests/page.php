@@ -16,6 +16,9 @@ foreach (['## Install', '## Errors', '## Release notes', '<!-- php-functions:beg
 }
 $missing = [];
 foreach (header_functions() as $name) {
+    if (str_ends_with($name, '_ratio') || str_ends_with($name, '_i64')) {
+        continue;
+    }
     $base = (string) preg_replace(
         ['/^rm_fluid_?network_/', '/_u$/', '/_propagate(_f32)?$/', '/_f32$/'],
         '',
