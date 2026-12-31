@@ -14,6 +14,7 @@ pub struct Case {
 }
 
 /// The functions that have the forms.
+#[rustfmt::skip]
 #[must_use]
 pub fn cases() -> Vec<Case> {
     // SAFETY: each call gets valid storage of the size of its function; detail is null.

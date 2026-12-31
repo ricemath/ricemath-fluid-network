@@ -141,7 +141,7 @@ def cases(done: list[tuple[str, str, list[str], str]]) -> str:
            "pub struct Case {", "    pub name: &'static str,", "    pub outputs: usize,",
            "    pub plain: fn(&[f64], &mut [f64]) -> i32,", "    pub single: fn(&[f32], &mut [f32]) -> i32,",
            "    pub ratio: fn(&[RmRatio], &mut [RmRatio]) -> i32,", "    pub integer: fn(&[i64], &mut [RmRatio]) -> i32,",
-           "}", "", "/// The functions that have the forms.", "#[must_use]", "pub fn cases() -> Vec<Case> {",
+           "}", "", "/// The functions that have the forms.", "#[rustfmt::skip]", "#[must_use]", "pub fn cases() -> Vec<Case> {",
            "    // SAFETY: each call gets valid storage of the size of its function; detail is null.",
            "    unsafe {", "    vec!["]
     for _, name, inputs, kind in done:
