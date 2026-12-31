@@ -2200,14 +2200,12 @@ fn new_points_match_mpmath_f64() {
 
 // F3 (grade C): tank_cmix_step loses digits when the net flow is far below the inflow.
 #[test]
-#[ignore = "F3"]
 fn tank_cmix_step_near_zero_net_flow_f64() {
     let bad = new_points_replay::<f64>(true);
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
 #[test]
-#[ignore = "F3"]
 fn tank_cmix_step_near_zero_net_flow_f32() {
     let bad = new_points_replay::<f32>(true);
     assert!(bad.is_empty(), "{bad:#?}");
