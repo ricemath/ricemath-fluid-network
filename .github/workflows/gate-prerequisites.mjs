@@ -177,6 +177,31 @@ test('Given no AUnit project, when starting, then it fails before builds', () =>
   failedBeforeBuild(runGate({ missingAunit: true }), 'MISSING TOOL: Ada project AUnit (aunit.gpr)');
 });
 
+for (const [language, tool] of [['kotlin', 'kotlinc'], ['php', 'php'], ['swift', 'swift'], ['vb', 'dotnet']]) {
+  test(`Given no ${tool}, when the ${language} package gate runs, then it fails and names it`, () => {
+    const root = mkdtempSync(join(tmpdir(), 'gate-package-prerequisites-'));
+    try {
+      const script = fileURLToPath(new URL(`../../${language}/gate.sh`, import.meta.url));
+      const result = spawnSync('/bin/bash', [script], {
+        env: { HOME: root, PATH: root }, encoding: 'utf8', timeout: 1000,
+      });
+      failedBeforeBuild(result, `MISSING TOOL: ${tool}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
+test('Given no ruff, when the lint checker runs alone, then it reports the missing tool', () => {
+  const script = fileURLToPath(new URL('../../tools/lint/check_lints.py', import.meta.url));
+  const result = spawnSync('python3', ['-I', '-c',
+    'import os, runpy, sys; os.environ["PATH"] = ""; sys.argv = [sys.argv[1]]; runpy.run_path(sys.argv[0], run_name="__main__")', script],
+    { encoding: 'utf8', timeout: 5000 });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, /MISSING TOOL: ruff/);
+});
+
 const repository = fileURLToPath(new URL('../../', import.meta.url));
 const releaseStep = 'step "release files: CITATION.cff and .zenodo.json"';
 
