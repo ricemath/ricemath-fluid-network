@@ -225,3 +225,118 @@ fn invalid_nominals_clamps_and_absent_events_are_explicit() {
     assert_eq!(clamped.value, 4.0);
     assert_eq!(clamped.std_dev, 0.0);
 }
+
+#[test]
+fn f32_forms_keep_native_plain_bits() {
+    // Given f32 measurements, when calling each form, then the stored nominal value uses the f32 plain computation.
+    let p = Tank {
+        elevation: 0.0_f32,
+        init_level: 1.0,
+        min_level: 0.0,
+        max_level: 4.0,
+        diameter: 2.0,
+    };
+    let t = Tank {
+        elevation: Measured::exact(p.elevation),
+        init_level: Measured::exact(p.init_level),
+        min_level: Measured::exact(p.min_level),
+        max_level: Measured::exact(p.max_level),
+        diameter: Measured::new(p.diameter, 0.01).unwrap(),
+    };
+    let level = Measured::new(1.0_f32, 0.02).unwrap();
+    let q = Measured::new(0.02_f32, 0.001).unwrap();
+    let dt = Measured::new(10.0_f32, 0.01).unwrap();
+    for (u, v) in [
+        (
+            tank_volume_u(&t, level).unwrap(),
+            ricemath_fluid_network::tank_volume(&p, level.value()).unwrap(),
+        ),
+        (
+            tank_step_u(&t, level, q, dt).unwrap(),
+            ricemath_fluid_network::tank_step(&p, level.value(), q.value(), dt.value()).unwrap(),
+        ),
+        (
+            tank_fill_time_u(&t, level, q).unwrap(),
+            ricemath_fluid_network::tank::tank_fill_time(&p, level.value(), q.value()).unwrap(),
+        ),
+        (
+            tank_event_time_lin_u(&t, level, Measured::exact(3.0), q)
+                .unwrap()
+                .unwrap(),
+            ricemath_fluid_network::tank_event::tank_event_time_lin(
+                &p,
+                level.value(),
+                3.0,
+                q.value(),
+            )
+            .unwrap()
+            .unwrap(),
+        ),
+        (
+            event_step_u(dt, Some(Measured::new(3.0_f32, 0.01).unwrap())).unwrap(),
+            3.0,
+        ),
+    ] {
+        assert_eq!(u.value.to_bits(), v.to_bits());
+        assert!(u.std_dev > 0.0);
+    }
+    let p = Pipe {
+        start: 0,
+        end: 1,
+        length: 100.0_f32,
+        diameter: 0.2,
+        roughness: 120.0,
+        minor_loss: 0.0,
+        open: true,
+    };
+    let t = Pipe {
+        start: 0,
+        end: 1,
+        length: Measured::exact(p.length),
+        diameter: Measured::exact(p.diameter),
+        roughness: Measured::exact(p.roughness),
+        minor_loss: Measured::exact(p.minor_loss),
+        open: true,
+    };
+    let out = pipe_loss_u(Law::HazenWilliams, &t, q).unwrap();
+    for (u, v) in out
+        .iter()
+        .zip(ricemath_fluid_network::pipe_loss(Law::HazenWilliams, &p, q.value()).unwrap())
+    {
+        assert_eq!(u.value.to_bits(), v.to_bits());
+    }
+}
+
+#[test]
+fn measured_geometry_and_limits_contribute_independently() {
+    // Given measured geometry and a measured end level, when propagating, then their independent analytic terms are included.
+    let t = Tank {
+        max_level: measured(4.0, 0.03),
+        ..tank()
+    };
+    let result = tank_fill_time_u(&t, Measured::exact(1.0), Measured::exact(0.1)).unwrap();
+    let area = core::f64::consts::PI;
+    near(
+        result.std_dev,
+        libm::hypot(30.0 * area * 0.01, 10.0 * area * 0.03),
+    );
+    let p = Pipe {
+        start: 0,
+        end: 1,
+        length: measured(100.0, 0.5),
+        diameter: measured(0.2, 0.001),
+        roughness: measured(120.0, 0.2),
+        minor_loss: Measured::exact(0.0),
+        open: true,
+    };
+    let [loss, gradient] = pipe_loss_u(Law::HazenWilliams, &p, Measured::exact(0.01)).unwrap();
+    let n = 1.0 / 0.54;
+    let diameter_exponent = (2.0 + 0.63) / 0.54; // Velocity q/d^2 and hydraulic radius d/4.
+    let relative = libm::sqrt(
+        (0.5_f64 / 100.0).powi(2)
+            + (diameter_exponent * 0.001 / 0.2).powi(2)
+            + (n * 0.2 / 120.0).powi(2),
+    );
+    near(loss.std_dev, loss.value.abs() * relative);
+    near(gradient.std_dev, gradient.value.abs() * relative);
+}

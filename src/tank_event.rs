@@ -137,8 +137,6 @@ pub fn event_step<T: Float>(dt: T, event: Option<T>) -> Result<T, Error> {
     })
 }
 
-use crate::uncertain::UncertainError;
-
 mod uncertain_u;
 pub use uncertain_u::*;
 

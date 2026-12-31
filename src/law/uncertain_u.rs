@@ -1,6 +1,7 @@
 //! Independent uncertainty for measured records and scalar event times.
 
 use super::{Law, pipe_loss};
+use crate::uncertain::UncertainError;
 use crate::{Float, Pipe};
 use num_core::measured::{Measured, Uncertain};
 

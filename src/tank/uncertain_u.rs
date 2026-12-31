@@ -1,6 +1,7 @@
 //! Independent uncertainty for measured records and scalar event times.
 
 use super::{measured_tank, tank_fields, tank_fill_time, tank_step, tank_volume};
+use crate::uncertain::UncertainError;
 use crate::{Float, Tank};
 use num_core::measured::{Measured, Uncertain};
 

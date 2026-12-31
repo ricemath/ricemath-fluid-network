@@ -138,8 +138,6 @@ pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], 
     }
 }
 
-use crate::uncertain::UncertainError;
-
 mod uncertain_u;
 pub use uncertain_u::*;
 
