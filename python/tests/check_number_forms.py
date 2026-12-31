@@ -15,7 +15,6 @@ sys.path.insert(0, str(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "pytho
 api = importlib.import_module("pyrmathfluidnetwork")
 forms = importlib.import_module("pyrmathfluidnetwork._number_forms_data").FORMS
 native = importlib.import_module("pyrmathfluidnetwork._native")
-errors = importlib.import_module("pyrmathfluidnetwork._errors")
 runtime = importlib.import_module("pyrmathfluidnetwork._number_forms")
 
 
@@ -128,6 +127,16 @@ def edges():
     for name, (_, _, example) in forms.items():
         inputs = tuple(map(numpy.float32, example))
         assert bits(getattr(api, name)(*inputs)) == bits(getattr(api, name + "_f32")(*inputs))
+    backend = getattr(api, "_native_pyo3", None)
+    if backend is not None:
+        for name, (parameters, _, example) in forms.items():
+            if hasattr(backend, name) and hasattr(backend, name + "_f32"):
+                plain = getattr(backend, name)
+                dispatch = runtime._dispatch(plain, getattr(backend, name + "_f32"),
+                                             getattr(api, name + "_ratio"), parameters)
+                assert bits(dispatch(*example)) == bits(plain(*example))
+                assert dispatch(*map(Fraction, example)) == getattr(api, name + "_ratio")(
+                    *map(Fraction, example))
     print(f"PASS: {len(forms)} scalar functions, manifest coverage, precision and error edges")
 
 
