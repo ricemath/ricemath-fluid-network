@@ -227,7 +227,10 @@ mod tests {
     #[test]
     fn a_pair_and_a_fraction_are_equal() {
         assert_eq!((1_i64, 3_i64).to_fraction(), Fraction::new(1, 3));
-        assert_eq!(Fraction::new(1, 3).unwrap().to_fraction(), Fraction::new(1, 3));
+        assert_eq!(
+            Fraction::new(1, 3).unwrap().to_fraction(),
+            Fraction::new(1, 3)
+        );
     }
 
     #[test]
