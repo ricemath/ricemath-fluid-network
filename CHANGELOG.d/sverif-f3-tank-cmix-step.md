@@ -1,0 +1,1 @@
+- `quality::tank_cmix_step`: the mixing ratio now uses `ln_1p` and no division by the net flow. Results with a net flow far below the inflow change: f64 relative error 5e-12 and f32 error 0.2 percent are gone. Net flow zero is unchanged.

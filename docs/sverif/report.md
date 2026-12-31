@@ -222,10 +222,8 @@ O: fixture route O (and the fixture header's route S) in the module test; fresh 
 | flow_unit_factor | exception: unit constant of the reader; covered through tests/inp.rs; S exception: fresh S not generated (fixture header S of flow_unit_factor_s only) |
 | check_slices | exception: validation only; covered by the topology validation test in tests/sverif.rs; S exception: no numeric value |
 
-Ignored tests: two (recheck 5, finding F3: `tank_cmix_step_near_zero_net_flow_f64` and `_f32`). `route_coverage_and_ignored_tests_are_recorded` scans tests/, src/, capi/tests/, capi/src/ and wasm/src/ for an ignore attribute; a future ignored test must have a line here naming it and an open finding.
+Ignored tests: none. `route_coverage_and_ignored_tests_are_recorded` scans tests/, src/, capi/tests/, capi/src/ and wasm/src/ for an ignore attribute; a future ignored test must have a line here naming it and an open finding. Finding F3 is repaired: `tank_cmix_step_near_zero_net_flow_f64` and `_f32` run and pass.
 
-Ignored test `tank_cmix_step_near_zero_net_flow_f64` in tests/sverif.rs: open finding F3.
-Ignored test `tank_cmix_step_near_zero_net_flow_f32` in tests/sverif.rs: open finding F3.
 
 ## Binding replay coverage (fix 3, read on the base)
 
@@ -626,7 +624,7 @@ Old statements: a statement that was yes with a test or the gate as evidence is 
 
 Findings of recheck 5:
 
-F3 (grade C, open): tank_cmix_step loses digits when the net flow is far below the inflow (net / inflow below 1e-4): the result uses `(volume/end)^(inflow/net)`, which amplifies the rounding of the end volume by inflow/net. Input (f32 values): volume 54.368446350097656, conc 1.0741833448410034, c_in 2.682156801223755, inflow 0.10990021377801895, outflow 0.10989946871995926, dt 175.2897186279297. Expected 1.5539325027874684; found 1.5539325027802684 in f64 and 1.5509402751922607 in f32. Two more points fail the same way (see the ignored tests). Ignored tests: tank_cmix_step_near_zero_net_flow_f64, tank_cmix_step_near_zero_net_flow_f32. Not fixed in this row.
+F3 (grade C, repaired): tank_cmix_step loses digits when the net flow is far below the inflow (net / inflow below 1e-4): the result uses `(volume/end)^(inflow/net)`, which amplifies the rounding of the end volume by inflow/net. Input (f32 values): volume 54.368446350097656, conc 1.0741833448410034, c_in 2.682156801223755, inflow 0.10990021377801895, outflow 0.10989946871995926, dt 175.2897186279297. Expected 1.5539325027874684; found 1.5539325027802684 in f64 and 1.5509402751922607 in f32. Two more points fail the same way (see the ignored tests). Ignored tests: tank_cmix_step_near_zero_net_flow_f64, tank_cmix_step_near_zero_net_flow_f32. Repaired: tank_cmix_step now computes exp(-(inflow dt / volume) ln(1+x)/x) with x = net dt / volume and ln_1p, so no division by net remains. Tests: `tank_cmix_step_near_zero_net_flow_f64`, `tank_cmix_step_near_zero_net_flow_f32`, `tank_cmix_step_net_zero_and_tiny_net_agree`.
 
 F4 (grade B, open): the checks listed above as SKIPPED "not checked in this row" are missing. This is a missing-check finding; no value is wrong.
 
