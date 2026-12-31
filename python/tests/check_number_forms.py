@@ -1,13 +1,127 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Executable checks, invoked by the Rust number forms integration test."""
+"""Executable checks invoked by the Rust integration harness."""
 
+import ctypes as ct
+import importlib
+import os
+import runpy
+import struct
 import sys
 from fractions import Fraction
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "python"))
+api = importlib.import_module("pyrmathfluidnetwork")
+forms = importlib.import_module("pyrmathfluidnetwork._number_forms_data").FORMS
+native = importlib.import_module("pyrmathfluidnetwork._native")
+errors = importlib.import_module("pyrmathfluidnetwork._errors")
+runtime = importlib.import_module("pyrmathfluidnetwork._number_forms")
 
-import pyrmathfluidnetwork as api
 
-assert hasattr(api, "reynolds_ratio"), "missing generated ratio form"
-assert isinstance(api.reynolds(1, 2, 1), Fraction)
+def values(result):
+    """Normalize the scalar or tuple return shape."""
+    return result if isinstance(result, tuple) else (result,)
+
+
+def bits(result):
+    """Retain signed zero and every f64 bit."""
+    return tuple(struct.pack("d", v) for v in values(result))
+
+
+def rejects(call, *args):
+    """An invalid number must raise without returning a numeric result."""
+    try:
+        call(*args)
+    except (ValueError, TypeError, OverflowError, api.FluidNetworkError):
+        return
+    raise AssertionError(f"accepted invalid argument: {call.__name__}")
+
+
+def coverage():
+    """Given each manifest form, require its export or the page's explanation."""
+    generator = runpy.run_path(str(ROOT / "tools/gen_capi_forms.py"))
+    rows = generator["table"](ROOT)
+    page = (ROOT / "python/README.md").read_text()
+    for row in rows:
+        name = row["function"]
+        for form, suffix in (("f64", ""), ("f32", "_f32"),
+                             ("ratio", "_ratio"), ("integer", "_i64")):
+            if row[form] != "-":
+                assert hasattr(api, name + suffix) or (
+                    f"| `{name}` |" in page and form in page.split(f"| `{name}` |")[1].split("\n")[0]
+                ), (name, form)
+    assert "numpy" not in sys.modules, "importing the package loaded numpy"
+
+
+def examples():
+    """Given each scalar example, check plain bits, fractions and explicit forms."""
+    for name, (parameters, count, example) in forms.items():
+        plain = getattr(api, name)
+        expected = plain(*example)
+        assert bits(expected) == bits(plain.__wrapped__(*example)), name
+        assert bits(plain(**dict(zip(parameters, example)))) == bits(expected), name
+        ratios = [Fraction(str(v)) for v in example]
+        exact = getattr(api, name + "_ratio")(*ratios)
+        assert all(isinstance(v, Fraction) for v in values(exact)), name
+        assert bits(tuple(map(float, values(exact)))) == bits(expected), name
+        assert plain(*ratios) == exact, name
+        # Preserve each example's value while exercising an integer input.
+        mixed = list(example)
+        index = next((i for i, v in enumerate(example) if v.is_integer()), None)
+        if index is not None:
+            mixed[index] = int(mixed[index])
+            assert bits(plain(*mixed)) == bits(expected), name
+        single = getattr(api, name + "_f32")
+        assert bits(single(*example)) == bits(single.__wrapped__(*example)), name
+        integers = [int(v) for v in example]
+        try:
+            integer = getattr(api, name + "_i64")(*integers)
+        except api.FluidNetworkError as error:
+            try:
+                plain.__wrapped__(*map(float, integers))
+            except api.FluidNetworkError:
+                pass
+            else:
+                raise AssertionError(f"integer example failed: {name}") from error
+        else:
+            assert integer == getattr(api, name + "_ratio")(*integers), name
+        for suffix in ("", "_ratio", "_i64", "_f32"):
+            call = getattr(api, name + suffix)
+            invalid = list(ratios if suffix == "_ratio" else example)
+            invalid[0] = True
+            rejects(call, *invalid)
+        for suffix in ("", "_ratio", "_i64"):
+            invalid = list(ratios if suffix else example)
+            invalid[0] = 2**53 + 1
+            rejects(getattr(api, name + suffix), *invalid)
+        overflow = list(example)
+        overflow[0] = 1e39
+        rejects(single, *overflow)
+        assert len(values(expected)) == count
+
+
+def edges():
+    """Given edge inputs, reject invalid ratios and preserve f32 selection."""
+    rejects(Fraction, 1, 0)
+    native_ratio = native.LIB.rm_fluidnetwork_reynolds_ratio
+    output = runtime.Ratio(7, 9)
+    detail = native.TYPES["FluidnetworkErrorDetail"]()
+    status = native_ratio(runtime.Ratio(1, 0), runtime.Ratio(1, 1), runtime.Ratio(1, 1),
+                          ct.byref(output), ct.byref(detail))
+    assert status != 0
+    assert (output.num, output.den) == (7, 9)
+    rejects(api.reynolds, 2**53 + 1, 1.0, 1.0)
+    rejects(api.reynolds_i64, Fraction(1, 2), 1, 1)
+    assert api.reynolds(1.0, 2, 1) == api.reynolds(1.0, 2.0, 1.0)
+    assert api.reynolds(1, 2, 1) == api.reynolds_ratio(1, 2, 1)
+    numpy = importlib.import_module("numpy")
+    for name, (_, _, example) in forms.items():
+        inputs = tuple(map(numpy.float32, example))
+        assert bits(getattr(api, name)(*inputs)) == bits(getattr(api, name + "_f32")(*inputs))
+    print(f"PASS: {len(forms)} scalar functions, manifest coverage, precision and error edges")
+
+
+coverage()
+examples()
+edges()
