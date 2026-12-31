@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+gga_solve	yes	native	-	-	-		&Network { junctions: &[], fixed: &[], pipes: &[] }, |_, q| Ok([q, 1.0]), &Options::standard(), &mut [], &mut [], &mut []	ratio: the network and loss callback carry the scalar type, so there is no scalar argument to convert

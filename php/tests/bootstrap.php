@@ -35,7 +35,7 @@ function header_functions(): array
 {
     $root = dirname(__DIR__, 2) . '/capi/include/';
     $names = [];
-    foreach (['ricemath_fluidnetwork.h', 'ricemath_fluid_network_uncertain.h'] as $file) {
+    foreach (['ricemath_fluidnetwork.h', 'ricemath_fluid_network_uncertain.h', 'ricemath_fluidnetwork_forms.h'] as $file) {
         $text = (string) file_get_contents($root . $file);
         preg_match_all('/(?:int32_t|const char \*)\s*(rm_\w+)\(/', $text, $found);
         $names = array_merge($names, $found[1]);

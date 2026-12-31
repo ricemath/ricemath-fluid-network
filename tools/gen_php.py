@@ -8,6 +8,7 @@ from pathlib import Path
 HEADERS = (
     "capi/include/ricemath_fluidnetwork.h",
     "capi/include/ricemath_fluid_network_uncertain.h",
+    "capi/include/ricemath_fluidnetwork_forms.h",
 )
 DECL = "php/src/declarations.h"
 WRAPPER = "php/src/FluidNetwork.php"
@@ -412,6 +413,7 @@ def merge_page(page: str, block: str) -> str:
 def outputs(root: Path) -> dict[str, str]:
     """Give each generated file with its text."""
     types, funcs = parse_headers(root)
+    funcs = [f for f in funcs if not f.name.endswith(("_ratio", "_i64"))]
     page_path = root / PAGE
     page = page_path.read_text(encoding="utf-8")
     files = {DECL: render_decl(types, root), WRAPPER: render_wrapper(funcs)}

@@ -36,7 +36,7 @@ LANGUAGES = {  # folder: the endings of its source files
 }
 SKIP = re.compile(r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/")
 TEST = re.compile(r"_test\.go$|Test\.java$|(^|/)test_|\.test\.")
-NAME = re.compile(r"\b(rm_\w+)\s*\(")
+NAME = re.compile(r"\b(rm_\w+)\s*\((?!\*)")
 WORD = re.compile(r"[A-Za-z0-9_]+")
 HELPER = re.compile(
     r"((status|detail|note|error)_?(message|text|name|kind|kind_name)|status|abi_version"
@@ -71,7 +71,11 @@ def c_names(root: Path) -> set[str]:
 def functions(root: Path) -> list[str]:
     """Return the functions without the common start of their C names and without helpers."""
     parts = [name.split("_")[1:] for name in c_names(root)]
-    own = {plain(p.stem.removesuffix("_uncertain")) for p in root.glob("capi/include/*.h")}
+    stems = [
+        p.stem.removesuffix("_uncertain").removesuffix("_forms")
+        for p in root.glob("capi/include/*.h")
+    ]
+    own = {plain(stem) for stem in stems}
     own |= {name.removeprefix("ricemath") for name in own}
     for pieces in parts:  # the start `rm_LIBRARY_`, where LIBRARY can have underscores
         size = next((i for i in (3, 2, 1) if "".join(pieces[:i]) in own and len(pieces) > i), 0)

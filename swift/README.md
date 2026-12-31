@@ -293,6 +293,46 @@ These functions of the C library have no Swift call in this release. Each line g
 - `rm_fluidnetwork_inp_write_f32`: it takes the C type RmInpOptions that this release does not wrap
 - `rm_fluidnetwork_sparse_pcg_solve`: it takes an array of the C type size_t that this release does not wrap
 - `rm_fluidnetwork_sparse_pcg_solve_f32`: it takes an array of the C type size_t that this release does not wrap
+- `rm_fluidnetwork_reynolds_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_reynolds_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_darcy_friction_factor_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_darcy_friction_factor_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_darcy_weisbach_loss_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_darcy_weisbach_loss_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_colebrook_friction_factor_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_colebrook_friction_factor_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_churchill_friction_factor_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_churchill_friction_factor_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_haaland_friction_factor_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_haaland_friction_factor_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_emitter_flow_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_emitter_flow_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_pressure_demand_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_pressure_demand_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_hazen_williams_resistance_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_hazen_williams_resistance_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_hazen_williams_loss_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_hazen_williams_loss_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_hazen_williams_loss_rhw_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_hazen_williams_loss_rhw_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_darcy_weisbach_loss_cw_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_darcy_weisbach_loss_cw_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_manning_loss_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_manning_loss_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_minor_loss_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_minor_loss_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_pump_curve_one_point_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_pump_curve_one_point_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_bulk_decay_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_bulk_decay_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_wall_rate_first_order_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_wall_rate_first_order_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_pipe_step_outlet_lag_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_pipe_step_outlet_lag_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_pipe_travel_time_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_pipe_travel_time_i64`: the forms of this language come with its own task
+- `rm_fluidnetwork_tank_cmix_step_ratio`: the forms of this language come with its own task
+- `rm_fluidnetwork_tank_cmix_step_i64`: the forms of this language come with its own task
 
 <!-- functions:end -->
 
