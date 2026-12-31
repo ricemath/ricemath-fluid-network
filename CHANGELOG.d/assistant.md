@@ -1,0 +1,1 @@
+- Add assistant descriptions for every Python function, executable examples, search questions, and wheel resource checks.

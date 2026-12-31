@@ -7,6 +7,99 @@ JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
+# Check prerequisites before review scoping, generated files or builds.
+# Ada tools installed outside the ordinary executable folders use this location.
+export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
+export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:-/usr/share/gpr:/usr/local/share/gpr:$HOME/.local/share/gpr}"
+export RICEMATH_REPO_TESTS=1
+
+step() { printf '\n== %s\n' "$*"; }
+fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
+missing_tool() { printf 'MISSING TOOL: %s\n' "$*" >&2; exit 1; }
+
+# Report every missing prerequisite in one pass. Never invoke an absent interpreter.
+require_tools() {
+  local missing=0 tool target installed module component package found dir
+  local -a gpr_dirs=()
+  for tool in "$@"; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      # A compiler installed with its target prefix is also supported.
+      if [ "$tool" = gfortran ] && command -v x86_64-conda-linux-gnu-gfortran >/dev/null 2>&1; then
+        continue
+      fi
+      printf 'MISSING TOOL: %s\n' "$tool" >&2
+      missing=1
+    fi
+  done
+  if command -v rustup >/dev/null 2>&1; then
+    if installed=$(rustup target list --installed); then
+      for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu aarch64-unknown-linux-gnu; do
+        if [[ $'\n'"$installed"$'\n' != *$'\n'"$target"$'\n'* ]]; then
+          printf 'MISSING TOOL: Rust target %s\n' "$target" >&2
+          missing=1
+        fi
+      done
+    else
+      printf 'MISSING TOOL: rustup target list --installed\n' >&2
+      missing=1
+    fi
+  fi
+  if command -v cargo >/dev/null 2>&1; then
+    for component in fmt clippy; do
+      if ! cargo "$component" --version >/dev/null 2>&1; then
+        [ "$component" != fmt ] || component=rustfmt
+        printf 'MISSING TOOL: Rust component %s\n' "$component" >&2
+        missing=1
+      fi
+    done
+  fi
+  if command -v perl >/dev/null 2>&1; then
+    for module in FFI::Platypus Test2::V0; do
+      if ! perl "-M$module" -e1 >/dev/null 2>&1; then
+        printf 'MISSING TOOL: Perl module %s\n' "$module" >&2
+        missing=1
+      fi
+    done
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    for module in pip pytest yaml venv; do
+      if ! python3 -c "import $module" >/dev/null 2>&1; then
+        printf 'MISSING TOOL: Python module %s\n' "$module" >&2
+        missing=1
+      fi
+    done
+  fi
+  if command -v Rscript >/dev/null 2>&1; then
+    for module in testthat codetools; do
+      if ! Rscript -e "library($module)" >/dev/null 2>&1; then
+        printf 'MISSING TOOL: R package %s\n' "$module" >&2
+        missing=1
+      fi
+    done
+  fi
+  for package in @types/node typescript-eslint; do
+    if [ ! -d "$JS_TOOLS/node_modules/$package" ]; then
+      printf 'MISSING TOOL: JavaScript package %s\n' "$package" >&2
+      missing=1
+    fi
+  done
+  found=0
+  IFS=: read -r -a gpr_dirs <<< "$GPR_PROJECT_PATH"
+  for dir in "${gpr_dirs[@]}"; do
+    [ ! -f "$dir/aunit.gpr" ] || found=1
+  done
+  if [ "$found" -eq 0 ]; then
+    printf 'MISSING TOOL: Ada project AUnit (aunit.gpr)\n' >&2
+    missing=1
+  fi
+  [ "$missing" -eq 0 ] || exit 1
+}
+require_tools c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
+  mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove \
+  ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier maturin R Rscript \
+  python3 gprbuild gnatformat gnatcheck gnatprove qemu-aarch64 aarch64-linux-gnu-gcc \
+  fpm gfortran cobc npm java javac javadoc jar dotnet kotlinc php swift gofmt podchecker readelf
+
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
 if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
@@ -23,39 +116,6 @@ export CARGO_NET_OFFLINE=true
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
 export npm_config_cache="${npm_config_cache:-$PWD/target/npm-cache}"
 J="-j 2"
-
-step() { printf '\n== %s\n' "$*"; }
-
-fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
-require_tool() {
-  command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"
-}
-require_target() {
-  local installed
-  installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
-  local target
-  while IFS= read -r target; do
-    [ "$target" != "$1" ] || return 0
-  done <<< "$installed"
-  fail "required Rust target $1 is not installed (rustup target add $1)"
-}
-
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
-  mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove \
-  ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier maturin R Rscript; do
-  require_tool "$tool"
-done
-for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
-  require_target "$target"
-done
-perl -MFFI::Platypus -e1 2>/dev/null || fail "required Perl module FFI::Platypus is missing"
-perl -MTest2::V0 -e1 2>/dev/null || fail "required Perl module Test2::V0 is missing"
-Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
-cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
-cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
-for package in @types/node typescript-eslint; do
-  [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is missing"
-done
 
 # Scratch, build and compiled output must never be tracked. The check uses bash builtins only, so it
 # also runs in a copy of this script whose PATH holds no other tools. With git it reads `git ls-files`;
@@ -366,6 +426,8 @@ for tool in ("python3", "node", "git"):
 core_rel = os.path.join("vendor", "generated", "num-core")
 shutil.copytree(os.path.join(repo, core_rel), os.path.join(folders[0], core_rel))
 env = dict(os.environ, PATH=bin_dir, CARGO_TARGET_DIR=os.path.join(repo, "target", "package-test"))
+# This is a standalone package check, without repository tools.
+env.pop("RICEMATH_REPO_TESTS", None)
 # The unpacked folder is new on each run, and the tests bake its path in (CARGO_MANIFEST_DIR): drop the old build of the package.
 subprocess.run(["cargo", "clean", "--offline", "-p", "ricemath-fluid-network", "--config", sys.argv[2]], cwd=folders[0],
                env=env, capture_output=True, text=True, check=False)
@@ -405,7 +467,7 @@ python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then echo "No C files to check"
 else
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -417,7 +479,7 @@ else
 fi
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
+if [ -z "$JS_FILES" ]; then echo "No JavaScript files to check"; fi
 for f in $JS_FILES; do node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "Python: package name prefix is pyrmath"
@@ -450,10 +512,11 @@ if rustup target list --installed | grep -qx aarch64-unknown-linux-gnu; then
       cargo test --offline --locked $J --target aarch64-unknown-linux-gnu --features simd \
       --test batch --test batch_simd
   else
-    echo "SKIPPED: qemu-aarch64 or aarch64-linux-gnu-gcc is not installed"
+    command -v qemu-aarch64 >/dev/null 2>&1 || missing_tool qemu-aarch64
+    missing_tool aarch64-linux-gnu-gcc
   fi
 else
-  echo "SKIPPED: Rust target aarch64-unknown-linux-gnu is not installed"
+  missing_tool "Rust target aarch64-unknown-linux-gnu"
 fi
 
 step "cargo test --no-default-features (no_std mode on the host)"
@@ -466,7 +529,6 @@ step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
-export RICEMATH_REPO_TESTS=1
 
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
@@ -506,13 +568,6 @@ tar -cf - go | tar -xf - -C "$tmp"
 rm -rf "$tmp"
 ada_before=$(find ada -type f -exec sha256sum {} + | sort)
 export ADA_BUILD_ROOT="$PWD/target/ada"
-GPR_PROJECT_PATH="${GPR_PROJECT_PATH:-}${GPR_PROJECT_PATH:+:}/usr/share/gpr:/usr/local/share/gpr:${HOME:-/nonexistent}/.local/share/gpr"
-export GPR_PROJECT_PATH
-# The gnatcheck tool is installed here; the folder is not on the default PATH.
-if [ -d "${HOME:-/nonexistent}/.local/opt/gnatcheck/gate-bin" ]; then
-  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
-  export PATH
-fi
 # gnatcheck writes its report (-o) into the object folder of the project and
 # reads the rules file relative to the project folder, so the rules path is
 # absolute. Each exit code other than 0 is red: print the findings, or the
@@ -539,7 +594,8 @@ ada_step() {
   if command -v gprbuild >/dev/null 2>&1 && command -v "$1" >/dev/null 2>&1; then
     if [ "$1" = gnatcheck ]; then run_gnatcheck; else nice -n 10 "$@"; fi
   else
-    echo "SKIPPED: $1"
+    command -v gprbuild >/dev/null 2>&1 || missing_tool gprbuild
+    missing_tool "$1"
   fi
 }
 ada_step gprbuild -p -j2 -P ada/ricemath_fluid_network.gpr
@@ -555,13 +611,13 @@ printf '%s\n' 'with "aunit";' "with \"$PWD/ada/ricemath_fluid_network.gpr\";" \
   "   for Object_Dir use \"$PWD/target/ada/tests/obj\";" \
   "   for Exec_Dir use \"$PWD/target/ada/tests/bin\";" '   for Main use ("run_tests.adb");' \
   '   package Compiler renames Ricemath_Fluid_Network.Compiler;' 'end Tests;' > "$ada_tests_gpr"
-command -v gprbuild >/dev/null 2>&1 || fail "Ada AUnit tests: gprbuild is not installed"
+command -v gprbuild >/dev/null 2>&1 || missing_tool gprbuild
 aunit_found=
 IFS=: read -r -a gpr_dirs <<< "$GPR_PROJECT_PATH"
 for gpr_dir in "${gpr_dirs[@]}"; do
   [ -f "$gpr_dir/aunit.gpr" ] && aunit_found=1
 done
-[ -n "$aunit_found" ] || fail "Ada AUnit tests: the AUnit project aunit.gpr is not found"
+[ -n "$aunit_found" ] || missing_tool "Ada project AUnit (aunit.gpr)"
 rm -rf "$PWD/target/ada/tests"
 nice -n 10 gprbuild -p -j2 -P "$ada_tests_gpr"
 ada_log="$PWD/target/ada/tests/run.out"
@@ -636,9 +692,8 @@ rm -rf "$r_tmp"
 step "Fortran: the module is generated from the C header"
 python3 -I fortran/tools/gen.py --check
 step "Fortran: build the package, replay the fixtures, run the example of fortran/README.md"
-require_tool fpm
 # A conda install of gfortran has only the name with the target prefix.
-FC=$(command -v gfortran || command -v x86_64-conda-linux-gnu-gfortran) || fail "required tool gfortran is not installed"
+FC=$(command -v gfortran || command -v x86_64-conda-linux-gnu-gfortran) || missing_tool gfortran
 mkdir -p target/fortran
 f_tmp=$(mktemp -d)
 cp -R fortran/src fortran/test fortran/fpm.toml "$f_tmp/"
@@ -658,7 +713,7 @@ diff -u target/fortran/expected.txt target/fortran/example.txt
 rm -rf "$f_tmp"
 
 step "COBOL: build and run the -U checks of cobol/test/uncertain.cob"
-command -v cobc >/dev/null 2>&1 || fail "required tool cobc is not installed"
+command -v cobc >/dev/null 2>&1 || missing_tool cobc
 mkdir -p target/cobol
 cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/uncertain cobol/test/uncertain.cob \
   target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
@@ -669,7 +724,7 @@ cobc -x -j -fstatic-call -I cobol/copybooks -o target/cobol/plain_more cobol/tes
   target/release/libricemath_fluid_network_capi.a -ldl -lpthread -lm
 cargo test --test cobol_plain_coverage
 step "Python: source package holds the Rust sources and no built library; install and replay"
-command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
+command -v maturin >/dev/null 2>&1 || missing_tool maturin
 # A stale built library of an earlier run must not enter the source package.
 python3 -I -c 'import shutil; shutil.rmtree("python/pyrmathfluidnetwork/_lib", ignore_errors=True)'
 python3 -I -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
@@ -721,7 +776,7 @@ step "Python: pyo3 module checks for free-threaded Python with the normal Python
 step "Python: wheel build, install and replay"
 # The gate has no tool-availability skip: maturin (the build backend of python/pyproject.toml) is a prerequisite.
 # The maturin command line tool builds the wheel (a pipx install has no maturin module for python3 -m pip).
-command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
+command -v maturin >/dev/null 2>&1 || missing_tool maturin
 mkdir -p target/wheels target/wheel-replay python/pyrmathfluidnetwork/_lib
 cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 find target/wheels -name 'pyrmathfluidnetwork-*.whl' -delete
@@ -752,6 +807,33 @@ PY_WHEEL_LICENCES
 # A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "${wheels[0]}"
+step "Python: run the Rust and Python blocks of docs/pages/examples.md"
+target/wheel-venv/bin/python - docs/pages/examples.md <<'PY_WORKED_EXAMPLES'
+import contextlib
+import io
+import re
+import sys
+from pathlib import Path
+
+page_path = Path(sys.argv[1])
+page = page_path.read_text(encoding="utf-8")
+sections = re.split(r"^## .+$", page, flags=re.MULTILINE)[1:]
+if len(sections) < 3:
+    raise SystemExit("worked examples page needs at least three examples")
+for number, section in enumerate(sections, 1):
+    blocks = {}
+    for language in ("python", "text"):
+        match = re.search(rf"```{language}\n(.*?)```", section, re.DOTALL)
+        if match is None:
+            raise SystemExit(f"example {number} has no {language} block")
+        blocks[language] = match.group(1)
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        exec(compile(blocks["python"], f"{page_path}:example-{number}", "exec"), {})
+    if output.getvalue() != blocks["text"]:
+        raise SystemExit(f"example {number} printed output does not match its text block")
+print(f"Python documentation examples: {len(sections)} passed")
+PY_WORKED_EXAMPLES
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wheel-replay/fixture_results.tsv
 # From a folder outside python/, with no library override and no PYTHONPATH: the installed wheel is used.
 (cd target/wheel-replay && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH \
@@ -766,7 +848,6 @@ cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p r
 mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_fluid_network_wasm.wasm target/wasm/
 step "npm package: licence files match the repository"
-require_tool npm
 mkdir -p target/npm-package
 cp target/wasm/ricemath_fluid_network_wasm.wasm LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/
 (cd wasm/js && npm pack --ignore-scripts --pack-destination "$PWD/../../target/npm-package" >/dev/null)
@@ -800,10 +881,6 @@ test -s target/wasm/expected.txt
 diff -u target/wasm/expected.txt target/wasm/example.txt
 
 step "Java: javac -Xlint:all -Werror, tests over the C library, javadoc -Xdoclint:all"
-require_tool javac
-require_tool java
-require_tool javadoc
-require_tool jar
 python3 -I -c 'import shutil; shutil.rmtree("target/java", ignore_errors=True)'
 mkdir -p target/java/classes target/java/tests target/java/doc
 javac --release 22 -Xlint:all -Werror -d target/java/classes $(find java/src/main/java -name '*.java' | sort)
@@ -833,7 +910,6 @@ jar --create --file target/java/ricemath-fluid-network.jar -C target/java/classe
 test -z "$(find target/java/tmp -mindepth 1 -print -quit)" || fail "Java extracted library was not cleaned up"
 
 step "C#: dotnet build (no package source), dotnet format, tests over the C library"
-require_tool dotnet
 python3 -I -c 'import shutil; shutil.rmtree("target/csharp", ignore_errors=True)'
 dotnet build csharp/tests/RiceMath.FluidNetwork.Tests.csproj -c Release --configfile csharp/nuget.config -warnaserror
 dotnet format csharp/tests/RiceMath.FluidNetwork.Tests.csproj --verify-no-changes --no-restore
@@ -918,7 +994,7 @@ excel_start=$SECONDS
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs functions-json --check
-else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+else echo "No step: excel/tools/addin.mjs is not present"; fi
 
 step "Excel: tsc --strict --noEmit"
 tsc -p excel/tsconfig.json --noEmit
@@ -934,7 +1010,7 @@ prettier --config excel/package.json --check excel
 step "Excel: manifest check"
 if [ -f excel/manifest.xml ]; then
   node excel/tools/addin.mjs check-manifest
-else echo "SKIPPED: excel/manifest.xml is not present"; fi
+else echo "No step: excel/manifest.xml is not present"; fi
 
 step "Excel: custom functions under Node over the wasm module"
 RICEMATH_FLUID_NETWORK_WASM="$PWD/target/wasm/ricemath_fluid_network_wasm.wasm" RICEMATH_FLUID_NETWORK_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
@@ -942,7 +1018,7 @@ RICEMATH_FLUID_NETWORK_WASM="$PWD/target/wasm/ricemath_fluid_network_wasm.wasm" 
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs build target/excel/dist
-else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+else echo "No step: excel/tools/addin.mjs is not present"; fi
 printf 'Excel steps: %s seconds\n' "$((SECONDS - excel_start))"
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu

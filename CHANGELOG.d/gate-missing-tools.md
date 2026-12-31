@@ -1,0 +1,1 @@
+- Fail the gate before work starts and report all missing programs, Rust targets and language modules; remove missing-tool skips from ARM64, Ada and package checks.
