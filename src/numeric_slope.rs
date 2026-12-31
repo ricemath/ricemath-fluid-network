@@ -136,6 +136,7 @@ pub(crate) fn evaluate<T: Float, const N: usize, const M: usize>(
 #[cfg(test)]
 mod tests {
     use super::slope;
+    #[cfg(not(feature = "std"))]
     use crate::Float;
     #[test]
     fn smooth_functions_have_the_analytic_slope() {
