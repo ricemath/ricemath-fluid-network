@@ -36,7 +36,7 @@ LANGUAGES = {  # folder: the endings of its source files
 }
 SKIP = re.compile(r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/")
 TEST = re.compile(r"_test\.go$|Test\.java$|(^|/)test_|\.test\.")
-NAME = re.compile(r"\b(rm_\w+)\s*\(")
+NAME = re.compile(r"\b(rm_\w+)\s*\((?!\*)")
 WORD = re.compile(r"[A-Za-z0-9_]+")
 HELPER = re.compile(
     r"((status|detail|note|error)_?(message|text|name|kind|kind_name)|status|abi_version"
