@@ -12,3 +12,4 @@ Fixed generator argument classification to exclude C output pointers. Generated 
 43 focused number-form tests pass in under a second. Added package files, Number types examples, and coverage at the existing wasm type-check gate step.
 
 Baseline wrapper reproduced the missing F32 assertion. Native fixture results are ready; replay, uncertainty, package/page tests, clippy and lint checks are running.
+Fixture replay passed: 3196 rows have identical bits; uncertainty (84 rows) and curve runs (4 rows) passed. Workspace clippy, rustfmt, TypeScript and lint standard checks passed. Package tests hit a read-only npm cache; retry uses a workspace cache.
