@@ -1,7 +1,7 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
 batch	batch_kernel	-	-	-	-	-			no real number
-batch	reynolds_batch	-	-	-	-	-			Batch slices are not scalar number inputs.
-batch	minor_loss_batch	-	-	-	-	-			Batch slices are not scalar number inputs.
+batch	reynolds_batch	yes	native	-	rounded	yes		&[0.01], &[0.3], &[1e-6], &mut [0.0; 1]	Uses the scalar Reynolds calculation in each lane.
+batch	minor_loss_batch	yes	native	-	rounded	yes		&[0.01], &[0.3], &[2.0], &mut [0.0; 1]	Uses the scalar minor-loss calculation in each lane.
 darcy	reynolds	yes	native	yes	rounded	yes		0.01_f64, 0.2, 1e-6	
 darcy	darcy_friction_factor	yes	native	yes	rounded	yes		1000.0_f64, 0.0	
 darcy	darcy_weisbach_loss	yes	native	yes	rounded	yes		1e-5_f64, 80.0, 0.2, 1e-4, 1e-6	
