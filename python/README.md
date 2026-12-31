@@ -97,7 +97,7 @@ The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-flu
 
 ## Functions
 
-Each function has an `_f32` form (for example `reynolds_f32`). It takes the same arguments and uses single precision. A function without the suffix uses double precision. Both forms return Python `float` values. Click a name to go to its section.
+Each function has an `_f32` form (for example `reynolds_f32`). It takes the same arguments and uses single precision. A scalar function without the suffix selects its number type as described above. Floating forms return Python `float` values. Click a name to go to its section.
 
 - Head loss of a pipe: [`hazen_williams_resistance`](#hazen_williams_resistance), [`hazen_williams_loss`](#hazen_williams_loss), [`hazen_williams_loss_rhw`](#hazen_williams_loss_rhw), [`darcy_weisbach_loss`](#darcy_weisbach_loss), [`darcy_weisbach_loss_cw`](#darcy_weisbach_loss_cw), [`manning_loss`](#manning_loss), [`minor_loss`](#minor_loss), [`pipe_loss`](#pipe_loss).
 - Friction factor and flow regime: [`reynolds`](#reynolds), [`darcy_friction_factor`](#darcy_friction_factor), [`colebrook_friction_factor`](#colebrook_friction_factor), [`churchill_friction_factor`](#churchill_friction_factor), [`haaland_friction_factor`](#haaland_friction_factor).
@@ -1214,6 +1214,34 @@ Report a problem or ask a question on the [issues page](https://github.com/ricem
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Number types
+
+For scalar calls, Python selects the form from the real arguments. All `float`
+arguments use the same double-precision calculation and return the same bits as
+before. For example, `pump_curve_one_point(1.0, 3.0)` returns `(4.0, 1.0, 2.0)`.
+
+All integer or `fractions.Fraction` arguments select the ratio form. For example,
+`pump_curve_one_point(1, 3)` and
+`pump_curve_one_point(Fraction(1, 1), Fraction(3, 1))` both return
+`(Fraction(4, 1), Fraction(1, 1), Fraction(2, 1))` after
+`from fractions import Fraction`. You can also call the explicit `_ratio` or
+`_i64` name. `_i64` accepts integers only.
+
+The formulas in this release have rounded ratio forms. Their Fraction results
+hold the exact bits of the rounded double result, rather than an exact solution
+of the hydraulic formula. Python can hold that Fraction even when the C output
+pair is too small. Input numerators and denominators must fit signed 64-bit
+integers. A zero denominator is an error; Fraction itself refuses to create one.
+An integer such as `2**53 + 1` that double precision cannot hold exactly is an
+error. When a float appears beside an integer or Fraction, the plain form is
+used after checking integers for exact representation. A bool is refused.
+
+After `import numpy as np`, all `np.float32` arguments select single precision:
+`pump_curve_one_point(np.float32(1), np.float32(3))` returns
+`(4.0, 1.0, 2.0)`. The existing `pump_curve_one_point_f32(1.0, 3.0)` has the
+same output without NumPy. Importing this package does not import NumPy.
+Values outside the finite f32 range are errors. Results remain Python floats.
 
 <!-- number-forms:start -->
 
