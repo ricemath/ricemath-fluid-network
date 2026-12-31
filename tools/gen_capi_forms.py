@@ -138,17 +138,18 @@ def cases(done: list[tuple[str, str, list[str], str]]) -> str:
            "use ricemath_fluid_network_capi::{self as c, RmFluidnetworkErrorDetail as D, forms::RmRatio};",
            "use core::ptr::null_mut;", "",
            "/// A function and its calls. Each call writes `outputs` numbers and gives the status.",
-           "pub struct Case {", "    pub name: &'static str,", "    pub outputs: usize,",
+           "pub(crate) struct Case {", "    pub name: &'static str,", "    pub outputs: usize,",
            "    pub plain: fn(&[f64], &mut [f64]) -> i32,", "    pub single: fn(&[f32], &mut [f32]) -> i32,",
            "    pub ratio: fn(&[RmRatio], &mut [RmRatio]) -> i32,", "    pub integer: fn(&[i64], &mut [RmRatio]) -> i32,",
-           "}", "", "/// The functions that have the forms.", "#[rustfmt::skip]", "#[must_use]", "pub fn cases() -> Vec<Case> {",
+           "}", "", "/// The functions that have the forms.", "#[rustfmt::skip]", "#[must_use]", "pub(crate) fn cases() -> Vec<Case> {",
            "    // SAFETY: each call gets valid storage of the size of its function; detail is null.",
            "    unsafe {", "    vec!["]
     for _, name, inputs, kind in done:
         outputs = {"out": 1, "out2": 2, "out3": 3}[kind]
         def call(suffix: str) -> str:
             args = ", ".join(f"a[{i}]" for i in range(len(inputs)))
-            return f"c::rm_fluidnetwork_{name}{suffix}({args}, o.as_mut_ptr().cast(), null_mut::<D>())"
+            path = "c::forms::" if suffix in ("_ratio", "_i64") else "c::"
+            return f"{path}rm_fluidnetwork_{name}{suffix}({args}, o.as_mut_ptr().cast(), null_mut::<D>())"
         out += ["        Case {", f'            name: "{name}",', f"            outputs: {outputs},",
                 f"            plain: |a, o| {call('')},", f"            single: |a, o| {call('_f32')},",
                 f"            ratio: |a, o| {call('_ratio')},", f"            integer: |a, o| {call('_i64')},",
