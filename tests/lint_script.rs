@@ -3,6 +3,11 @@
 //! finding exits 1 and names the language; a missing tool fails.
 //!
 //! The crate file has no `tools/` folder: then the tests print a message and pass.
+//!
+//! These tests run the POSIX shell script `tools/lint.sh` and use unix file modes and symlinks,
+//! so the whole file is compiled only on unix. On Windows it compiles to nothing.
+
+#![cfg(unix)]
 
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};

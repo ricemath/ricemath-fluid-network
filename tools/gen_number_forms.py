@@ -206,6 +206,7 @@ def row_of(f: Function, old: dict[str, str]) -> dict[str, str]:
     odd = any(re.search(r"Measured|\bFn|Option<&\[", p.type) for p in f.params)
     blocked = (
         odd
+        or f.name.endswith("_batch")
         or (other and not f.reals())
         or (f.result.startswith("Result") and not f.result.endswith(", Error>"))
     )
@@ -218,7 +219,11 @@ def row_of(f: Function, old: dict[str, str]) -> dict[str, str]:
     row["uncertain"] = "yes" if f"{f.name}_u" in names_of(ROOT / "src") else "-"
     row["integer"] = "-" if row["ratio"] == "-" else "yes"
     if "-" in (row["f32"], row["ratio"], row["uncertain"]):
-        row["reason"] = row["reason"] or reason_of(f, real=real, blocked=blocked)
+        row["reason"] = row["reason"] or (
+            "batch slice inputs do not have scalar number forms"
+            if f.name.endswith("_batch")
+            else reason_of(f, real=real, blocked=blocked)
+        )
     if row["ratio"] != "-" or row["f32"] == "rounded":
         row["example"] = row["example"] or example_from_docs(f)
     return row
