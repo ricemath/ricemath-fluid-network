@@ -1214,3 +1214,34 @@ Report a problem or ask a question on the [issues page](https://github.com/ricem
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+<!-- number-forms:start -->
+
+Forms unavailable through this binding:
+
+| Functions | Missing forms | Reason |
+| --- | --- | --- |
+| `reynolds_batch` | f64 | The present Python binding has no export for this function. |
+| `minor_loss_batch` | f64 | The present Python binding has no export for this function. |
+| `pipe_loss` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `pump_gain` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `pump_flow_at_head` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `node_mix` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_fifo_outflow` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_lifo_outflow` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_volume` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_step` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `pattern_factor` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_volume` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_level` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_fill_time` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_fill_time` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_step` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_event_time_lin` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_event_time_lin` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `event_step` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+
+A dash in the manifest means that the form is not defined. Existing `_f32` names
+for records and buffers remain available; these require caller-owned C storage.
+
+<!-- number-forms:end -->
