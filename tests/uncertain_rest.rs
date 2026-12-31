@@ -330,8 +330,8 @@ fn measured_geometry_and_limits_contribute_independently() {
         open: true,
     };
     let [loss, gradient] = pipe_loss_u(Law::HazenWilliams, &p, Measured::exact(0.01)).unwrap();
-    let n = 1.0 / 0.54;
-    let diameter_exponent = (2.0 + 0.63) / 0.54; // Velocity q/d^2 and hydraulic radius d/4.
+    let n = 1.0_f64 / 0.54;
+    let diameter_exponent = (2.0_f64 + 0.63) / 0.54; // Velocity q/d^2 and hydraulic radius d/4.
     let relative = libm::sqrt(
         (0.5_f64 / 100.0).powi(2)
             + (diameter_exponent * 0.001 / 0.2).powi(2)
