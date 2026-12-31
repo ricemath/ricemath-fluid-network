@@ -82,13 +82,15 @@ is
          return
            (Kind  => Errors.Invalid_Input,
             Error =>
-              (Errors.Invalid_Input, Non_Negative_Reason'Access,
+              (Errors.Invalid_Input,
+               Non_Negative_Reason'Access,
                Event_Name'Access));
       elsif Item.Found and then Item.Time < Zero then
          return
            (Kind  => Errors.Invalid_Input,
             Error =>
-              (Errors.Invalid_Input, Non_Negative_Reason'Access,
+              (Errors.Invalid_Input,
+               Non_Negative_Reason'Access,
                Event_Name'Access));
       end if;
       return
