@@ -20,4 +20,10 @@ pub fn manning_loss_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn manning_loss_forms() {
+        assert_eq!(manning_loss_ratio((1, 10), 100_i64, (3, 10), (13, 1_000)), super::super::manning_loss(0.1, 100.0, 0.3, 0.013));
+        let big = manning_loss_ratio(9_007_199_254_740_993_i64, 100_i64, (3, 10), (13, 1_000));
+        assert_eq!(big.err(), Some(number::refused("q")));
+    }
 }

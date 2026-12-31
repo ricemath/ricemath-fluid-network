@@ -120,6 +120,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bulk_decay_forms() {
+        assert_eq!(bulk_decay_ratio(1_i64, (1, 10), 10_i64), super::super::bulk_decay(1.0, 0.1, 10.0));
+        let big = bulk_decay_ratio(9_007_199_254_740_993_i64, (1, 10), 10_i64);
+        assert_eq!(big.err(), Some(number::refused("c0")));
+    }
+
+    #[test]
     fn wall_rate_first_order_forms() {
         assert_eq!(wall_rate_first_order_ratio((1, 1_000_000), (1, 1_000_000), (1, 10)), super::super::wall_rate_first_order(1.0e-6, 1.0e-6, 0.1));
         let big = wall_rate_first_order_ratio(9_007_199_254_740_993_i64, (1, 1_000_000), (1, 10));

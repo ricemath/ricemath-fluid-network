@@ -20,4 +20,10 @@ pub fn pipe_loss_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn pipe_loss_forms() {
+        assert_eq!(pipe_loss_ratio(Law::HazenWilliams, &Pipe { start: 0, end: 1, length: 100.0_f64, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }, (1, 100)), super::super::pipe_loss(Law::HazenWilliams, &Pipe { start: 0, end: 1, length: 100.0_f64, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }, 0.01));
+        let big = pipe_loss_ratio(Law::HazenWilliams, &Pipe { start: 0, end: 1, length: 100.0_f64, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }, 9_007_199_254_740_993_i64);
+        assert_eq!(big.err(), Some(number::refused("q")));
+    }
 }

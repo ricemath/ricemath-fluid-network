@@ -28,4 +28,12 @@ pub fn sparse_pcg_solve_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn sparse_pcg_solve_forms() {
+        let (mut x_f64, mut x_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 8], [0.0; 8]);
+        assert_eq!(sparse_pcg_solve_ratio(&[0, 2, 4], &[0, 1, 0, 1], &[4_i64, 1_i64, 1_i64, 3_i64], &[1_i64, 2_i64], &mut x_f64, &mut work_f64, PcgStop { tol: 1e-12, max_iter: 10 }, &mut [0.0; 64]), super::super::sparse_pcg_solve(&[0, 2, 4], &[0, 1, 0, 1], &[4.0, 1.0, 1.0, 3.0], &[1.0, 2.0], &mut x_f64, &mut work_f64, PcgStop { tol: 1e-12, max_iter: 10 }));
+        let big = sparse_pcg_solve_ratio(&[0, 2, 4], &[0, 1, 0, 1], &[9_007_199_254_740_993_i64, 1_i64, 1_i64, 3_i64], &[1_i64, 2_i64], &mut x_f64, &mut work_f64, PcgStop { tol: 1e-12, max_iter: 10 }, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("val")));
+    }
 }

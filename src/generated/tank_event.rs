@@ -43,6 +43,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn tank_event_time_lin_forms() {
+        assert_eq!(tank_event_time_lin_ratio(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1_i64, 3_i64, (1, 50)), super::super::tank_event_time_lin(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 3.0, 0.02));
+        let big = tank_event_time_lin_ratio(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 9_007_199_254_740_993_i64, 3_i64, (1, 50));
+        assert_eq!(big.err(), Some(number::refused("level")));
+    }
+
+    #[test]
+    fn curve_tank_event_time_lin_forms() {
+        assert_eq!(curve_tank_event_time_lin_ratio(&[[0.0_f64, 0.0], [4.0, 8.0]], 1_i64, 3_i64, (1, 50)), super::super::curve_tank_event_time_lin(&[[0.0_f64, 0.0], [4.0, 8.0]], 1.0, 3.0, 0.02));
+        let big = curve_tank_event_time_lin_ratio(&[[0.0_f64, 0.0], [4.0, 8.0]], 9_007_199_254_740_993_i64, 3_i64, (1, 50));
+        assert_eq!(big.err(), Some(number::refused("level")));
+    }
+
+    #[test]
     fn event_step_forms() {
         assert_eq!(event_step_ratio(10_i64, Some(3.0)), super::super::event_step(10.0, Some(3.0)));
         let big = event_step_ratio(9_007_199_254_740_993_i64, Some(3.0));

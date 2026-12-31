@@ -98,6 +98,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn tank_volume_forms() {
+        assert_eq!(tank_volume_ratio(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 2_i64), super::super::tank_volume(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 2.0));
+        let big = tank_volume_ratio(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 9_007_199_254_740_993_i64);
+        assert_eq!(big.err(), Some(number::refused("level")));
+    }
+
+    #[test]
+    fn tank_step_forms() {
+        assert_eq!(tank_step_ratio(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1_i64, (1, 50), 10_i64), super::super::tank_step(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 0.02, 10.0));
+        let big = tank_step_ratio(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 9_007_199_254_740_993_i64, (1, 50), 10_i64);
+        assert_eq!(big.err(), Some(number::refused("level")));
+    }
+
+    #[test]
+    fn pattern_factor_forms() {
+        assert_eq!(pattern_factor_ratio(&[1_i64, 2_i64, 3_i64], 3_600_i64, 4_000_i64, &mut [0.0; 64]), super::super::pattern_factor(&[1.0, 2.0, 3.0], 3_600.0, 4_000.0));
+        let big = pattern_factor_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], 3_600_i64, 4_000_i64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("factors")));
+    }
+
+    #[test]
     fn curve_tank_volume_forms() {
         assert_eq!(curve_tank_volume_ratio(&[[1.0_f64, 2.0], [3.0, 8.0]], 2_i64), super::super::curve_tank_volume(&[[1.0_f64, 2.0], [3.0, 8.0]], 2.0));
         let big = curve_tank_volume_ratio(&[[1.0_f64, 2.0], [3.0, 8.0]], 9_007_199_254_740_993_i64);
@@ -109,6 +130,13 @@ mod tests {
         assert_eq!(curve_tank_level_ratio(&[[1.0_f64, 2.0], [3.0, 8.0]], 5_i64), super::super::curve_tank_level(&[[1.0_f64, 2.0], [3.0, 8.0]], 5.0));
         let big = curve_tank_level_ratio(&[[1.0_f64, 2.0], [3.0, 8.0]], 9_007_199_254_740_993_i64);
         assert_eq!(big.err(), Some(number::refused("volume")));
+    }
+
+    #[test]
+    fn tank_fill_time_forms() {
+        assert_eq!(tank_fill_time_ratio(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1_i64, (1, 50)), super::super::tank_fill_time(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 0.02));
+        let big = tank_fill_time_ratio(&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 9_007_199_254_740_993_i64, (1, 50));
+        assert_eq!(big.err(), Some(number::refused("level")));
     }
 
     #[test]

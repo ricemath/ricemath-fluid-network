@@ -19,4 +19,10 @@ pub fn minor_loss_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn minor_loss_forms() {
+        assert_eq!(minor_loss_ratio((1, 10), (3, 10), 2_i64), super::super::minor_loss(0.1, 0.3, 2.0));
+        let big = minor_loss_ratio(9_007_199_254_740_993_i64, (3, 10), 2_i64);
+        assert_eq!(big.err(), Some(number::refused("q")));
+    }
 }

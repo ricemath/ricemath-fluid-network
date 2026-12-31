@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 inp_counts	-	-	-	-	-			no real number
-inp_read	yes	native	-	-	-			?
+inp_read	yes	native	-	-	-			ratio: the inputs are text and tables, not numbers; uncertain: to do
 flow_unit_factor	yes	native	-	-	-			no real parameter

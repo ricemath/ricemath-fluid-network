@@ -26,4 +26,10 @@ pub fn check_slices_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn check_slices_forms() {
+        assert_eq!(check_slices_ratio(&Network { junctions: &[Junction { elevation: 10.0_f64, demand: 0.01 }], fixed: &[FixedHead { head: 50.0 }], pipes: &[Pipe { start: 1, end: 0, length: 100.0, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }] }, &[0_i64, 0_i64, 0_i64, 0_i64], &[0_i64], &[0_i64], &mut [0.0; 64]), super::super::check_slices(&Network { junctions: &[Junction { elevation: 10.0_f64, demand: 0.01 }], fixed: &[FixedHead { head: 50.0 }], pipes: &[Pipe { start: 1, end: 0, length: 100.0, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }] }, &[0.0, 0.0, 0.0, 0.0], &[0.0], &[0.0]));
+        let big = check_slices_ratio(&Network { junctions: &[Junction { elevation: 10.0_f64, demand: 0.01 }], fixed: &[FixedHead { head: 50.0 }], pipes: &[Pipe { start: 1, end: 0, length: 100.0, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }] }, &[9_007_199_254_740_993_i64, 0_i64, 0_i64, 0_i64], &[0_i64], &[0_i64], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("work")));
+    }
 }

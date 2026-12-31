@@ -1,10 +1,10 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 inp_pattern_read	-	native	-	-	-			no real number
-inp_curve_read	yes	native	-	-	-			?
+inp_curve_read	yes	native	-	-	-			ratio: the inputs are text and tables, not numbers; uncertain: to do
 inp_pump_read	yes	native	-	-	-			no real parameter
 inp_valve_read	yes	native	-	-	-			no real parameter
 inp_times_read	yes	native	-	-	-			no real parameter
 inp_length_factor	yes	native	-	-	-			no real parameter
 inp_diameter_factor	yes	native	-	-	-			no real parameter
-inp_convert_si	yes	native	-	-	-			?
-inp_write	yes	native	-	-	-			?
+inp_convert_si	yes	native	-	-	-			ratio: the inputs are tables, not numbers; uncertain: to do
+inp_write	yes	native	-	-	-			ratio: the inputs are tables and bytes, not numbers; uncertain: to do

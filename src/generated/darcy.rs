@@ -78,6 +78,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn reynolds_forms() {
+        assert_eq!(reynolds_ratio((1, 100), (1, 5), (1, 1_000_000)), super::super::reynolds(0.01, 0.2, 1.0e-6));
+        let big = reynolds_ratio(9_007_199_254_740_993_i64, (1, 5), (1, 1_000_000));
+        assert_eq!(big.err(), Some(number::refused("q")));
+    }
+
+    #[test]
     fn darcy_friction_factor_forms() {
         assert_eq!(darcy_friction_factor_ratio(1_000_i64, 0_i64), super::super::darcy_friction_factor(1_000.0, 0.0));
         let big = darcy_friction_factor_ratio(9_007_199_254_740_993_i64, 0_i64);
@@ -102,6 +109,13 @@ mod tests {
     fn churchill_friction_factor_forms() {
         assert_eq!(churchill_friction_factor_ratio(100_i64, 0_i64), super::super::churchill_friction_factor(100.0, 0.0));
         let big = churchill_friction_factor_ratio(9_007_199_254_740_993_i64, 0_i64);
+        assert_eq!(big.err(), Some(number::refused("re")));
+    }
+
+    #[test]
+    fn haaland_friction_factor_forms() {
+        assert_eq!(haaland_friction_factor_ratio(100_000_i64, (1, 1_000)), super::super::haaland_friction_factor(100_000.0, 0.001));
+        let big = haaland_friction_factor_ratio(9_007_199_254_740_993_i64, (1, 1_000));
         assert_eq!(big.err(), Some(number::refused("re")));
     }
 }
