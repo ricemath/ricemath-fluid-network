@@ -6,9 +6,9 @@ import importlib
 import runpy
 import struct
 import sys
-from types import SimpleNamespace
 from fractions import Fraction
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "python"))
@@ -87,7 +87,7 @@ def examples():
             assert integer == getattr(api, name + "_ratio")(*integers), name
         for suffix in ("", "_ratio", "_i64", "_f32"):
             call = getattr(api, name + suffix)
-            invalid = list(ratios if suffix == "_ratio" else example)
+            invalid: list[object] = list(ratios if suffix == "_ratio" else example)
             invalid[0] = True
             rejects(call, *invalid)
         for suffix in ("", "_ratio", "_i64"):
@@ -128,7 +128,8 @@ def edges():
         class Single(float):
             def __new__(cls, value):
                 return super().__new__(cls, struct.unpack("f", struct.pack("f", value))[0])
-        numpy = SimpleNamespace(float32=Single)
+        numpy = ModuleType("numpy")
+        numpy.float32 = Single
         sys.modules["numpy"] = numpy
     for name, (_, _, example) in forms.items():
         inputs = tuple(map(numpy.float32, example))

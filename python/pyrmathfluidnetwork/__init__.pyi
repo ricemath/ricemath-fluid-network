@@ -146,84 +146,242 @@ Scalar: TypeAlias = float | Measured
 
 
 from ._number_forms import (
-    reynolds as reynolds,
-    reynolds_f32 as reynolds_f32,
-    reynolds_ratio as reynolds_ratio,
-    reynolds_i64 as reynolds_i64,
-    darcy_friction_factor as darcy_friction_factor,
-    darcy_friction_factor_f32 as darcy_friction_factor_f32,
-    darcy_friction_factor_ratio as darcy_friction_factor_ratio,
-    darcy_friction_factor_i64 as darcy_friction_factor_i64,
-    darcy_weisbach_loss as darcy_weisbach_loss,
-    darcy_weisbach_loss_f32 as darcy_weisbach_loss_f32,
-    darcy_weisbach_loss_ratio as darcy_weisbach_loss_ratio,
-    darcy_weisbach_loss_i64 as darcy_weisbach_loss_i64,
-    colebrook_friction_factor as colebrook_friction_factor,
-    colebrook_friction_factor_f32 as colebrook_friction_factor_f32,
-    colebrook_friction_factor_ratio as colebrook_friction_factor_ratio,
-    colebrook_friction_factor_i64 as colebrook_friction_factor_i64,
-    churchill_friction_factor as churchill_friction_factor,
-    churchill_friction_factor_f32 as churchill_friction_factor_f32,
-    churchill_friction_factor_ratio as churchill_friction_factor_ratio,
-    churchill_friction_factor_i64 as churchill_friction_factor_i64,
-    haaland_friction_factor as haaland_friction_factor,
-    haaland_friction_factor_f32 as haaland_friction_factor_f32,
-    haaland_friction_factor_ratio as haaland_friction_factor_ratio,
-    haaland_friction_factor_i64 as haaland_friction_factor_i64,
-    emitter_flow as emitter_flow,
-    emitter_flow_f32 as emitter_flow_f32,
-    emitter_flow_ratio as emitter_flow_ratio,
-    emitter_flow_i64 as emitter_flow_i64,
-    pressure_demand as pressure_demand,
-    pressure_demand_f32 as pressure_demand_f32,
-    pressure_demand_ratio as pressure_demand_ratio,
-    pressure_demand_i64 as pressure_demand_i64,
-    hazen_williams_resistance as hazen_williams_resistance,
-    hazen_williams_resistance_f32 as hazen_williams_resistance_f32,
-    hazen_williams_resistance_ratio as hazen_williams_resistance_ratio,
-    hazen_williams_resistance_i64 as hazen_williams_resistance_i64,
-    hazen_williams_loss as hazen_williams_loss,
-    hazen_williams_loss_f32 as hazen_williams_loss_f32,
-    hazen_williams_loss_ratio as hazen_williams_loss_ratio,
-    hazen_williams_loss_i64 as hazen_williams_loss_i64,
-    hazen_williams_loss_rhw as hazen_williams_loss_rhw,
-    hazen_williams_loss_rhw_f32 as hazen_williams_loss_rhw_f32,
-    hazen_williams_loss_rhw_ratio as hazen_williams_loss_rhw_ratio,
-    hazen_williams_loss_rhw_i64 as hazen_williams_loss_rhw_i64,
-    darcy_weisbach_loss_cw as darcy_weisbach_loss_cw,
-    darcy_weisbach_loss_cw_f32 as darcy_weisbach_loss_cw_f32,
-    darcy_weisbach_loss_cw_ratio as darcy_weisbach_loss_cw_ratio,
-    darcy_weisbach_loss_cw_i64 as darcy_weisbach_loss_cw_i64,
-    manning_loss as manning_loss,
-    manning_loss_f32 as manning_loss_f32,
-    manning_loss_ratio as manning_loss_ratio,
-    manning_loss_i64 as manning_loss_i64,
-    minor_loss as minor_loss,
-    minor_loss_f32 as minor_loss_f32,
-    minor_loss_ratio as minor_loss_ratio,
-    minor_loss_i64 as minor_loss_i64,
-    pump_curve_one_point as pump_curve_one_point,
-    pump_curve_one_point_f32 as pump_curve_one_point_f32,
-    pump_curve_one_point_ratio as pump_curve_one_point_ratio,
-    pump_curve_one_point_i64 as pump_curve_one_point_i64,
     bulk_decay as bulk_decay,
+)
+from ._number_forms import (
     bulk_decay_f32 as bulk_decay_f32,
-    bulk_decay_ratio as bulk_decay_ratio,
+)
+from ._number_forms import (
     bulk_decay_i64 as bulk_decay_i64,
-    wall_rate_first_order as wall_rate_first_order,
-    wall_rate_first_order_f32 as wall_rate_first_order_f32,
-    wall_rate_first_order_ratio as wall_rate_first_order_ratio,
-    wall_rate_first_order_i64 as wall_rate_first_order_i64,
+)
+from ._number_forms import (
+    bulk_decay_ratio as bulk_decay_ratio,
+)
+from ._number_forms import (
+    churchill_friction_factor as churchill_friction_factor,
+)
+from ._number_forms import (
+    churchill_friction_factor_f32 as churchill_friction_factor_f32,
+)
+from ._number_forms import (
+    churchill_friction_factor_i64 as churchill_friction_factor_i64,
+)
+from ._number_forms import (
+    churchill_friction_factor_ratio as churchill_friction_factor_ratio,
+)
+from ._number_forms import (
+    colebrook_friction_factor as colebrook_friction_factor,
+)
+from ._number_forms import (
+    colebrook_friction_factor_f32 as colebrook_friction_factor_f32,
+)
+from ._number_forms import (
+    colebrook_friction_factor_i64 as colebrook_friction_factor_i64,
+)
+from ._number_forms import (
+    colebrook_friction_factor_ratio as colebrook_friction_factor_ratio,
+)
+from ._number_forms import (
+    darcy_friction_factor as darcy_friction_factor,
+)
+from ._number_forms import (
+    darcy_friction_factor_f32 as darcy_friction_factor_f32,
+)
+from ._number_forms import (
+    darcy_friction_factor_i64 as darcy_friction_factor_i64,
+)
+from ._number_forms import (
+    darcy_friction_factor_ratio as darcy_friction_factor_ratio,
+)
+from ._number_forms import (
+    darcy_weisbach_loss as darcy_weisbach_loss,
+)
+from ._number_forms import (
+    darcy_weisbach_loss_cw as darcy_weisbach_loss_cw,
+)
+from ._number_forms import (
+    darcy_weisbach_loss_cw_f32 as darcy_weisbach_loss_cw_f32,
+)
+from ._number_forms import (
+    darcy_weisbach_loss_cw_i64 as darcy_weisbach_loss_cw_i64,
+)
+from ._number_forms import (
+    darcy_weisbach_loss_cw_ratio as darcy_weisbach_loss_cw_ratio,
+)
+from ._number_forms import (
+    darcy_weisbach_loss_f32 as darcy_weisbach_loss_f32,
+)
+from ._number_forms import (
+    darcy_weisbach_loss_i64 as darcy_weisbach_loss_i64,
+)
+from ._number_forms import (
+    darcy_weisbach_loss_ratio as darcy_weisbach_loss_ratio,
+)
+from ._number_forms import (
+    emitter_flow as emitter_flow,
+)
+from ._number_forms import (
+    emitter_flow_f32 as emitter_flow_f32,
+)
+from ._number_forms import (
+    emitter_flow_i64 as emitter_flow_i64,
+)
+from ._number_forms import (
+    emitter_flow_ratio as emitter_flow_ratio,
+)
+from ._number_forms import (
+    haaland_friction_factor as haaland_friction_factor,
+)
+from ._number_forms import (
+    haaland_friction_factor_f32 as haaland_friction_factor_f32,
+)
+from ._number_forms import (
+    haaland_friction_factor_i64 as haaland_friction_factor_i64,
+)
+from ._number_forms import (
+    haaland_friction_factor_ratio as haaland_friction_factor_ratio,
+)
+from ._number_forms import (
+    hazen_williams_loss as hazen_williams_loss,
+)
+from ._number_forms import (
+    hazen_williams_loss_f32 as hazen_williams_loss_f32,
+)
+from ._number_forms import (
+    hazen_williams_loss_i64 as hazen_williams_loss_i64,
+)
+from ._number_forms import (
+    hazen_williams_loss_ratio as hazen_williams_loss_ratio,
+)
+from ._number_forms import (
+    hazen_williams_loss_rhw as hazen_williams_loss_rhw,
+)
+from ._number_forms import (
+    hazen_williams_loss_rhw_f32 as hazen_williams_loss_rhw_f32,
+)
+from ._number_forms import (
+    hazen_williams_loss_rhw_i64 as hazen_williams_loss_rhw_i64,
+)
+from ._number_forms import (
+    hazen_williams_loss_rhw_ratio as hazen_williams_loss_rhw_ratio,
+)
+from ._number_forms import (
+    hazen_williams_resistance as hazen_williams_resistance,
+)
+from ._number_forms import (
+    hazen_williams_resistance_f32 as hazen_williams_resistance_f32,
+)
+from ._number_forms import (
+    hazen_williams_resistance_i64 as hazen_williams_resistance_i64,
+)
+from ._number_forms import (
+    hazen_williams_resistance_ratio as hazen_williams_resistance_ratio,
+)
+from ._number_forms import (
+    manning_loss as manning_loss,
+)
+from ._number_forms import (
+    manning_loss_f32 as manning_loss_f32,
+)
+from ._number_forms import (
+    manning_loss_i64 as manning_loss_i64,
+)
+from ._number_forms import (
+    manning_loss_ratio as manning_loss_ratio,
+)
+from ._number_forms import (
+    minor_loss as minor_loss,
+)
+from ._number_forms import (
+    minor_loss_f32 as minor_loss_f32,
+)
+from ._number_forms import (
+    minor_loss_i64 as minor_loss_i64,
+)
+from ._number_forms import (
+    minor_loss_ratio as minor_loss_ratio,
+)
+from ._number_forms import (
     pipe_step_outlet_lag as pipe_step_outlet_lag,
+)
+from ._number_forms import (
     pipe_step_outlet_lag_f32 as pipe_step_outlet_lag_f32,
-    pipe_step_outlet_lag_ratio as pipe_step_outlet_lag_ratio,
+)
+from ._number_forms import (
     pipe_step_outlet_lag_i64 as pipe_step_outlet_lag_i64,
+)
+from ._number_forms import (
+    pipe_step_outlet_lag_ratio as pipe_step_outlet_lag_ratio,
+)
+from ._number_forms import (
     pipe_travel_time as pipe_travel_time,
+)
+from ._number_forms import (
     pipe_travel_time_f32 as pipe_travel_time_f32,
-    pipe_travel_time_ratio as pipe_travel_time_ratio,
+)
+from ._number_forms import (
     pipe_travel_time_i64 as pipe_travel_time_i64,
+)
+from ._number_forms import (
+    pipe_travel_time_ratio as pipe_travel_time_ratio,
+)
+from ._number_forms import (
+    pressure_demand as pressure_demand,
+)
+from ._number_forms import (
+    pressure_demand_f32 as pressure_demand_f32,
+)
+from ._number_forms import (
+    pressure_demand_i64 as pressure_demand_i64,
+)
+from ._number_forms import (
+    pressure_demand_ratio as pressure_demand_ratio,
+)
+from ._number_forms import (
+    pump_curve_one_point as pump_curve_one_point,
+)
+from ._number_forms import (
+    pump_curve_one_point_f32 as pump_curve_one_point_f32,
+)
+from ._number_forms import (
+    pump_curve_one_point_i64 as pump_curve_one_point_i64,
+)
+from ._number_forms import (
+    pump_curve_one_point_ratio as pump_curve_one_point_ratio,
+)
+from ._number_forms import (
+    reynolds as reynolds,
+)
+from ._number_forms import (
+    reynolds_f32 as reynolds_f32,
+)
+from ._number_forms import (
+    reynolds_i64 as reynolds_i64,
+)
+from ._number_forms import (
+    reynolds_ratio as reynolds_ratio,
+)
+from ._number_forms import (
     tank_cmix_step as tank_cmix_step,
+)
+from ._number_forms import (
     tank_cmix_step_f32 as tank_cmix_step_f32,
-    tank_cmix_step_ratio as tank_cmix_step_ratio,
+)
+from ._number_forms import (
     tank_cmix_step_i64 as tank_cmix_step_i64,
+)
+from ._number_forms import (
+    tank_cmix_step_ratio as tank_cmix_step_ratio,
+)
+from ._number_forms import (
+    wall_rate_first_order as wall_rate_first_order,
+)
+from ._number_forms import (
+    wall_rate_first_order_f32 as wall_rate_first_order_f32,
+)
+from ._number_forms import (
+    wall_rate_first_order_i64 as wall_rate_first_order_i64,
+)
+from ._number_forms import (
+    wall_rate_first_order_ratio as wall_rate_first_order_ratio,
 )

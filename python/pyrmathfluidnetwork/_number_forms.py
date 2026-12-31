@@ -77,12 +77,12 @@ def _exact_factory(name, parameters, count, plain, integer=False):
             # Python can carry the exact bits when the C output pair is too small.
             rounded = plain(*(_checked_float(Fraction(p.num, p.den)) for p in pairs))
             return _fractions(rounded)
-        results = [output] if count == 1 else output
+        results = [output] if isinstance(output, Ratio) else output
         fractions = tuple(Fraction(v.num, v.den) for v in results)
         return fractions[0] if count == 1 else fractions
 
     function.__name__ = name + ("_i64" if integer else "_ratio")
-    function.__signature__ = signature
+    function.__dict__["__signature__"] = signature
     return function
 
 
@@ -111,7 +111,7 @@ def _dispatch(plain, single, ratio, parameters):
             return plain(*converted)
         return plain(*args, **kwargs)
 
-    function.__signature__ = signature
+    function.__dict__["__signature__"] = signature
     return function
 
 

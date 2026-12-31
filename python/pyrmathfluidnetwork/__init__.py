@@ -306,4 +306,4 @@ __all__ = [
 # Wrap the chosen backend once; float-only calls retain its bit patterns.
 from ._number_forms import install as _install_number_forms
 
-__all__ += _install_number_forms(globals())
+__all__.extend(_install_number_forms(globals()))

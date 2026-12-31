@@ -25,10 +25,12 @@ def build() -> dict[Path, str]:
     stubs = [
         BANNER,
         "from fractions import Fraction\n",
-        "from typing import Protocol, overload\n\n",
+        "from typing import Any, Protocol, overload\n\n",
+        "def install(namespace: dict[str, Any]) -> list[str]: ...\n\n",
         "class Measured(Protocol):\n    nominal: float\n    std_dev: float\n\n",
         "class Single(Protocol):\n",
-        "    def __float__(self) -> float: ...\n\n",
+        "    def __float__(self) -> float: ...\n",
+        "    @property\n    def dtype(self) -> object: ...\n\n",
     ]
     supported = {name for _, name, _, _ in done}
     for _, name, inputs, kind in done:
@@ -40,7 +42,7 @@ def build() -> dict[Path, str]:
         for types, result in (
             ("float", out),
             ("int | Fraction", exact),
-            ("float | int | Fraction", f"{out} | {exact}"),
+            ("float | Fraction", f"{out} | {exact}"),
             ("Single", out),
             ("float | Measured", "object"),
         ):
