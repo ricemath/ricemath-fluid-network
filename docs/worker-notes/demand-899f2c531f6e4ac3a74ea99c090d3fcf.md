@@ -3,3 +3,4 @@
 - Rewrite install text as command first, then "If the registry does not have this version, build it from the source:".
 - Add a gate check (Rust test under tests/) that fails on the forbidden sentences in user pages.
 - Run only focused tests; do not run tools/gate.sh.
+- 2026-12-31T09:26:07Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: Cargo.toml, csharp/README.md, docs/worker-notes/demand-899f2c531f6e4ac3a74ea99c090d3fcf.md, java/README.md, python/README.md, tests/install_texts_true.rs.
