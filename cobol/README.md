@@ -954,9 +954,6 @@ The newest entry is first. Only changes that a COBOL user can see are listed.
 
 The [source folder](https://github.com/ricemath/ricemath-fluid-network/tree/main/cobol) holds the package.
 
-The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
-Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
-
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

@@ -309,9 +309,6 @@ The newest entry is first.
 To report a fault or ask a question, open an issue: [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
 More Java pages: [java](https://github.com/ricemath/ricemath-fluid-network/tree/main/java).
 
-The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
-Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
-
 ## Technical notes
 
 Run `nice -n 10 tools/gate.sh` from the repository. Its Java steps compile with `javac -Xlint:all -Werror`, run the test programs in `java/src/test/java/` (header coverage, replay of the repository test data, errors and 4 threads) and run `javadoc -Xdoclint:all`.

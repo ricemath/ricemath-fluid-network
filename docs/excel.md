@@ -1295,9 +1295,6 @@ See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/b
 
 Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
 
-The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
-Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
-
 ## Technical notes
 
 These notes are for the people who maintain the add-in.

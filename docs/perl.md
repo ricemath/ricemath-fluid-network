@@ -1359,9 +1359,6 @@ The runtime dependency is FFI::Platypus; all other modules used by the binding a
 SI units and model conventions follow the Rust and C APIs. Results describe heads, flows, losses
 and levels; they do not assess network adequacy.
 
-The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
-Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
-
 ## Technical notes
 
 ### Lint and tests

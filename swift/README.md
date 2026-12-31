@@ -345,9 +345,6 @@ Version 0.1.2 (first release of the Swift package):
 - The parts for iPhone and Mac are not in this release.
 - A list of the functions of the C library that have no Swift call is at the end of the function table.
 
-The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
-Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
-
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

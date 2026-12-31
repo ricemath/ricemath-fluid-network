@@ -1335,9 +1335,6 @@ Formatted decimal example output uses `%.12g`; it is a display check, not a bit-
 transcendental operations run through the core's `libm` path. Numeric metadata in results is represented in the selected numeric type. Error detail numbers are
 represented as doubles.
 
-The measured tank fill and event forms are available in Rust. Their bindings come with a separate language task.
-Not in this language: tank_fill_time_u, tank_event_time_lin_u, event_step_u
-
 ## Technical notes
 
 ### Lint and tests
