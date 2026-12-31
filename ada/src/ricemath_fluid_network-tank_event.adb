@@ -7,7 +7,6 @@ is
    --  Float arithmetic keeps Rust order of operations.
    pragma Validity_Checks (Off);
    use type Errors.Status_Kind;
-   Event_Name : aliased constant String := "event";
    package Ops is new Ricemath_Fluid_Network.Tank_Ops;
    use Ricemath_Fluid_Network_Texts;
 
