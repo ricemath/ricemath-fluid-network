@@ -1,4 +1,0 @@
-- Plan: make tests/lint_script.rs compile on Windows by cfg(unix) gating std::os::unix uses.
-- Check other tests/ files for unix-only imports; gate with cfg.
-- Run focused cargo test for changed files only (no gate).
-- Added #![cfg(unix)] to tests/lint_script.rs; cargo test --test lint_script: 4 passed. Committing.
