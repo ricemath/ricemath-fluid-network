@@ -65,8 +65,6 @@ def _exact_factory(name, parameters, count, plain, integer=False):
             if integer:
                 raise
             return _fractions(plain(*map(_checked_float, values)))
-        if integer and any(p.den != 1 for p in pairs):
-            raise TypeError("integer arguments must be int")
         inputs = [p.num for p in pairs] if integer else pairs
         output, detail = output_type(), TYPES["FluidnetworkErrorDetail"]()
         try:

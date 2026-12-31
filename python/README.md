@@ -1185,38 +1185,6 @@ Each exception has these attributes: `status`, `kind`, `kind_name`, `name` (the 
 
 ## Number types
 
-- Scalar arguments and results are Python `float` values. Counts are `int`.
-- A function without a suffix uses double precision (`f64`).
-- An `_f32` function rounds in single precision (`f32`) and returns the value as a Python `float`.
-- Python sequences take the place of arrays. The functions return values in place of output pointers.
-
-## Accuracy
-
-Tests compare the results of this package with the results of the Rust library, for `f32` and `f64`. The bits of the results are equal. The Rust library was compared with independent reference calculations. The [validation report](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/validation-report.json) gives the result of each function. The largest value in it is 2.279e+03, for `gga_solve` in `f64`. This value is the error divided by `eps * scale + tiny`. It is not a relative error, a percentage or a physical accuracy bound. Agreement with the reference data does not prove accuracy for every real network. The results describe hydraulic behaviour. They do not say if a network is adequate.
-
-The batch functions are in the Rust library only.
-Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_loss_batch
-
-## Release notes
-
-The newest release is first. [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md) has the full list.
-
-- **0.1.2 (2026-12-14):** New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
-- **0.1.1 (2026-12-11):** First release of `pyrmathfluidnetwork` on PyPI. It has the same functions as the Rust library, is safe to use from threads, and has a checked example.
-
-## Help
-
-Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
-## Number types
-
 For scalar calls, Python selects the form from the real arguments. All `float`
 arguments use the same double-precision calculation and return the same bits as
 before. For example, `pump_curve_one_point(1.0, 3.0)` returns `(4.0, 1.0, 2.0)`.
@@ -1274,3 +1242,32 @@ A dash in the manifest means that the form is not defined. Existing `_f32` names
 for records and buffers remain available; these require caller-owned C storage.
 
 <!-- number-forms:end -->
+
+Python sequences take the place of arrays. Counts are `int`. Functions return
+values in place of output pointers.
+
+## Accuracy
+
+Tests compare the results of this package with the results of the Rust library, for `f32` and `f64`. The bits of the results are equal. The Rust library was compared with independent reference calculations. The [validation report](https://github.com/ricemath/ricemath-fluid-network/blob/main/docs/validation-report.json) gives the result of each function. The largest value in it is 2.279e+03, for `gga_solve` in `f64`. This value is the error divided by `eps * scale + tiny`. It is not a relative error, a percentage or a physical accuracy bound. Agreement with the reference data does not prove accuracy for every real network. The results describe hydraulic behaviour. They do not say if a network is adequate.
+
+The batch functions are in the Rust library only.
+Not in this language: batch_kernel, force_scalar_kernel, reynolds_batch, minor_loss_batch
+
+## Release notes
+
+The newest release is first. [CHANGELOG.md](https://github.com/ricemath/ricemath-fluid-network/blob/main/CHANGELOG.md) has the full list.
+
+- **0.1.2 (2026-12-14):** New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
+- **0.1.1 (2026-12-11):** First release of `pyrmathfluidnetwork` on PyPI. It has the same functions as the Rust library, is safe to use from threads, and has a checked example.
+
+## Help
+
+Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-fluid-network/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
+
