@@ -4,7 +4,7 @@ set -euo pipefail
 here=${BASH_SOURCE[0]}
 case "$here" in */*) dir=${here%/*} ;; *) dir=. ;; esac
 cd "$dir/.."
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift" >&2; exit 1; }
 fail() { echo "FAIL: Swift: $*" >&2; exit 1; }
 
 python3 -I tools/gen_swift.py --check
