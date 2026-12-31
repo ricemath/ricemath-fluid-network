@@ -1,0 +1,1 @@
+- Add a worked examples page with Rust and Python calls for pipe loss, pump gain and demand patterns.

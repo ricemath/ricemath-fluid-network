@@ -643,6 +643,35 @@ fn given_readme_examples_when_they_run_then_each_block_is_followed_by_its_printe
 }
 
 #[test]
+fn given_worked_examples_when_they_run_then_rust_and_python_show_the_tested_result() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = root.join("docs/pages/examples.md");
+    if !path.parent().is_some_and(std::path::Path::exists) {
+        eprintln!("documentation pages are absent in this unpacked crate");
+        return;
+    }
+    let page = std::fs::read_to_string(path).unwrap();
+    let examples = [
+        ("hazen_williams_loss", example_hazen_williams_loss as fn() -> Result<(), Error>),
+        ("pump_gain", example_pump_gain as fn() -> Result<(), Error>),
+        ("pattern_factor", example_pattern_factor as fn() -> Result<(), Error>),
+    ];
+    let sections: Vec<_> = page.split("\n## ").skip(1).collect();
+    assert!(sections.len() >= 3, "worked examples page needs three examples");
+    for (name, run) in examples {
+        let section = sections.iter().copied().find(|section| {
+            section.contains("```rust\n") && section.contains(&format!("{name}"))
+        }).unwrap_or_else(|| panic!("missing worked example for {name}"));
+        let rust = section.split_once("```rust\n").unwrap().1.split_once("```\n").unwrap().0;
+        let python = section.split_once("```python\n").unwrap().1.split_once("```\n").unwrap().0;
+        let output = section.split_once("```text\n").unwrap().1.split_once("```\n").unwrap().0;
+        assert!(python.contains(name), "Python example for {name}");
+        assert_eq!(squeeze(rust), squeeze(&example_code(name)), "Rust example for {name}");
+        assert_eq!(output, example_output(run), "printed result for {name}");
+    }
+}
+
+#[test]
 fn given_readme_when_counting_printed_results_then_each_example_has_a_tested_copy() {
     let readme = include_str!("../README.md");
     let blocks = readme.matches("```\n\n```text\n").count();
