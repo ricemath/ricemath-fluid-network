@@ -651,10 +651,10 @@ fn given_worked_examples_when_they_run_then_rust_and_python_show_the_tested_resu
         return;
     }
     let page = std::fs::read_to_string(path).unwrap();
-    let examples = [
-        ("hazen_williams_loss", example_hazen_williams_loss as fn() -> Result<(), Error>),
-        ("pump_gain", example_pump_gain as fn() -> Result<(), Error>),
-        ("pattern_factor", example_pattern_factor as fn() -> Result<(), Error>),
+    let examples: [(&str, fn() -> Result<(), Error>); 3] = [
+        ("hazen_williams_loss", example_hazen_williams_loss),
+        ("pump_gain", example_pump_gain),
+        ("pattern_factor", example_pattern_factor),
     ];
     let sections: Vec<_> = page.split("\n## ").skip(1).collect();
     assert!(sections.len() >= 3, "worked examples page needs three examples");
