@@ -79,10 +79,10 @@ pub mod uncertain;
 
 pub use error::Error;
 pub use float::Float;
-pub use number::{ExactNumber, Fraction};
 pub use model::{
     FixedHead, GRAVITY, Junction, Network, Options, Pipe, Stats, Tank, check_slices, work_len,
 };
+pub use number::{ExactNumber, Fraction};
 pub use uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, Warning};
 
 // Root-level re-exports of the functions and types of the function modules.
