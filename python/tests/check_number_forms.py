@@ -111,6 +111,8 @@ def edges():
     assert status != 0
     assert (output.num, output.den) == (7, 9)
     rejects(api.reynolds, 2**53 + 1, 1.0, 1.0)
+    rejects(api.reynolds_i64, 2**53 + 1, 1, 1)
+    rejects(api.reynolds_i64, True, 1, 1)
     rejects(api.reynolds_i64, Fraction(1, 2), 1, 1)
     rejects(api.reynolds_i64, Fraction(1, 1), 1, 1)
     wide = [Fraction(0.01), Fraction(0.2), Fraction(1e-6)]
