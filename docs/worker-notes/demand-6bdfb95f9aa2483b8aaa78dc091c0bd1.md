@@ -16,4 +16,4 @@ Fixture replay passed: 3196 rows have identical bits; uncertainty (84 rows) and 
 
 Package and README tests pass (14 tests) with a writable npm cache. Updated the language coverage register for newly present scalar forms and added Number types examples to the executable README checks.
 
-All 14 Rust wasm tests passed. The README test now executes the new Number types examples. Added citation-gap entries for the JavaScript adapters and a criterion-named 2^53 + 1 test.
+All 14 Rust wasm tests passed. The README test now executes the new Number types examples. Added a criterion-named 2^53 + 1 test. The bibliography checker covers Rust public functions only, so JavaScript adapters use the existing scalar methods without separate gap entries.
