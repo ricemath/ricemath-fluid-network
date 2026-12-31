@@ -57,7 +57,11 @@ def words(value: object) -> list[str]:
 
 def public(package: ModuleType) -> dict[str, Function]:
     """Return the plain public functions of the Python package."""
-    every = {n: f for n, f in vars(package).items() if (inspect.isroutine(f) or isinstance(f, partial)) and n[0] != "_"}
+    every = {
+        n: f
+        for n, f in vars(package).items()
+        if (inspect.isroutine(f) or isinstance(f, partial)) and n[0] != "_"
+    }
     bases = {n: next((n.removesuffix(e) for e in FORMS if n.endswith(e)), "") for n in every}
     return {n: f for n, f in every.items() if bases[n] not in every}
 
@@ -78,6 +82,8 @@ def build(kind: object, value: object) -> object:
         return kind(**value)
     if isinstance(value, list) and typing.get_args(kind):
         return [build(typing.get_args(kind)[0], x) for x in value]
+    if isinstance(value, list):
+        return [tuple(x) if isinstance(x, list) else x for x in value]
     return value
 
 
@@ -108,9 +114,16 @@ def run(function: Function, entry: Entry) -> object:
     package = importlib.import_module("pyrmathfluidnetwork")
     native = importlib.import_module("pyrmathfluidnetwork._native")
     records = {
-        "tank": "Tank", "pipe": "Pipe", "law": "Law", "net": "Network",
-        "options": "Options", "model": "EpsModel", "buffers": "EpsBuffers",
-        "results": "EpsResults", "tables": "InpTables", "t": "InpTables",
+        "tank": "Tank",
+        "pipe": "Pipe",
+        "law": "Law",
+        "net": "Network",
+        "options": "Options",
+        "model": "EpsModel",
+        "buffers": "EpsBuffers",
+        "results": "EpsResults",
+        "tables": "InpTables",
+        "t": "InpTables",
     }
     kinds = typing.get_type_hints(function)
     arguments = copy.deepcopy(entry["example"]["arguments"])
@@ -135,7 +148,12 @@ def run(function: Function, entry: Entry) -> object:
         extra = values.pop("extra")
         return simple(function(*values.values(), *extra))
     if "index" in values:
-        return simple(function(values["text"], values["index"]))
+        index = values["index"]
+        return (
+            simple(function(values["text"], *index))
+            if isinstance(index, list)
+            else simple(function(values["text"], index))
+        )
     return simple(function(**values))
 
 
@@ -169,7 +187,9 @@ def check_entry(entry: Entry, functions: dict[str, Function], groups: set[str]) 
         return [f"{name}: {'field ' + ', '.join(wrong) if wrong else 'the package lacks it'}"]
     out = []
     if not 0 < len(entry["summary"]) <= SUMMARY or entry["summary"].startswith("Compute"):
-        out.append(f"{name}: the summary has 1 to {SUMMARY} characters and starts with the quantity")
+        out.append(
+            f"{name}: the summary has 1 to {SUMMARY} characters and starts with the quantity"
+        )
     if len(entry["other_names"]) not in OTHER_NAMES:
         out.append(f"{name}: 2 to 8 other names")
     if entry["group"] not in groups:
@@ -190,7 +210,9 @@ def check(data: Entry, questions: list[list[str]], functions: dict[str, Function
     """Return all faults of the entries and of the questions."""
     entries = data["functions"]
     names = [e.get("function", "?") for e in entries]
-    out = [] if names == sorted(set(names)) else ["the entries are not sorted, or one is there twice"]
+    out = (
+        [] if names == sorted(set(names)) else ["the entries are not sorted, or one is there twice"]
+    )
     out += [f"{n}: no entry" for n in sorted(functions.keys() - set(names))]
     groups = {g["id"] for g in data["groups"]}
     out += [x for e in entries for x in check_entry(e, functions, groups)]
@@ -232,8 +254,10 @@ def main() -> None:
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
         text = (
-            '{\n "library": ' + json.dumps(data["library"])
-            + ',\n "groups": ' + json.dumps(data["groups"])
+            '{\n "library": '
+            + json.dumps(data["library"])
+            + ',\n "groups": '
+            + json.dumps(data["groups"])
             + ',\n "functions": [\n'
             + ",\n".join("  " + json.dumps(e, ensure_ascii=False) for e in data["functions"])
             + "\n ]\n}\n"
