@@ -1,2 +1,3 @@
 - Plan: write tools/gen_number_forms.py (expanded to spaces), add the gate step (via tools/gate.d/12-number-forms.sh if gate is joined), AGENTS.md section, CHANGELOG entry.
 - Check sha256 3da1328f..., run --check with no list, run lint commands for changed Python.
+- Done: gate part, AGENTS section, changelog part committed (58d7acb5); checks ran; no Rust changed.
