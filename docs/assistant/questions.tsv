@@ -1,0 +1,50 @@
+How much pressure does a water pipe lose?	hazen_williams_loss
+How much head is lost with roughness and viscosity?	darcy_weisbach_loss
+What is the pressure drop across a bend?	minor_loss
+What is the combined pipe and fitting loss?	pipe_loss
+How much resistance does my water pipe have?	hazen_williams_resistance
+Is my pipe flow laminar or turbulent?	reynolds
+What friction coefficient uses the implicit roughness equation?	colebrook_friction_factor
+What is the explicit turbulent friction approximation?	haaland_friction_factor
+What is the friction factor across all regimes?	churchill_friction_factor
+How do I fit a pump from a single duty point?	pump_curve_one_point
+How do I fit three measured pump points?	pump_curve_three_points
+What head will a variable speed pump add?	pump_gain
+What discharge will a pump deliver at this pressure?	pump_flow_at_head
+How much water comes out of a sprinkler?	emitter_flow
+What supply reaches a user at low pressure?	pressure_demand
+What is the water surface area of a round tank?	tank_area
+How much water is stored in a cylindrical tank?	tank_volume
+What level follows ten seconds of round tank filling?	tank_step
+How long until a round tank empties?	tank_fill_time
+What volume corresponds to this irregular tank level?	curve_tank_volume
+What depth corresponds to this irregular tank volume?	curve_tank_level
+Which multiplier applies in a repeating demand schedule?	pattern_factor
+When will a cylindrical tank reach a target depth?	tank_event_time_lin
+When will an irregular tank reach its target depth?	curve_tank_event_time_lin
+How do I shorten a time step to the next event?	event_step
+What are the steady pressures throughout a water distribution network?	gga_solve
+How does a water distribution network change over time?	eps_run
+How can I simulate an irregular tank network with explicit steps?	eps_run_curve_euler
+How can I simulate tank levels with trapezoidal steps?	eps_run_curve_trap
+How big must my solver workspace be?	work_len
+Are my solver output buffers large enough?	check_slices
+How can I solve a dense symmetric matrix?	ldlt_solve
+How can I solve a sparse positive definite matrix?	sparse_pcg_solve
+How many junctions and pipes are in this network file?	inp_counts
+How can I load a pipe network from text?	inp_read
+How do I convert gallons per minute to cubic metres per second?	flow_unit_factor
+How do I convert pipe lengths from feet to metres?	inp_length_factor
+How can I read pump data from a network file?	inp_pump_read
+How do I save network records as text?	inp_write
+How much chlorine remains after reaction in water?	bulk_decay
+What is the reaction rate at the pipe wall?	wall_rate_first_order
+What concentration results when streams mix at a junction?	node_mix
+How long does water take to travel through a pipe?	pipe_travel_time
+What concentration exits after a delayed inlet change?	pipe_step_outlet_lag
+What concentration leaves a tank when oldest water exits first?	tank_fifo_outflow
+What concentration leaves a tank when newest water exits first?	tank_lifo_outflow
+What concentration remains in a fully stirred tank?	tank_cmix_step
+How do scheduled valve operations change links?	controls_apply_time
+How do pressure switches change valve states?	controls_apply_pressure
+How do conditional rules change links?	controls_apply_rules
