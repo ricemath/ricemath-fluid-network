@@ -34,8 +34,8 @@ fn exact(r: RmRatio, name: &'static str) -> Result<Fraction, Error> {
 
 fn ratio_of(x: f64) -> Result<RmRatio, Error> {
     let no = Error::NoValue { reason: "the exact result does not fit in an rm_ratio" };
-    let f = Fraction::from_float_exact(x).ok_or(no.clone())?;
-    let num = i64::try_from(f.numer()).map_err(|_| no.clone())?;
+    let f = Fraction::from_float_exact(x).ok_or(no)?;
+    let num = i64::try_from(f.numer()).map_err(|_| no)?;
     let den = i64::try_from(f.denom()).map_err(|_| no)?;
     Ok(RmRatio { num, den })
 }
