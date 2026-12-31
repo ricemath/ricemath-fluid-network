@@ -55,8 +55,34 @@ export function ratioInput(value, input) {
   while (b !== 0n) [a, b] = [b, a % b];
   num /= a;
   den /= a;
-  if (BigInt(Number(num)) !== num || BigInt(Number(den)) !== den) {
-    return invalid(input, 'ratio parts cannot be represented exactly as numbers');
+  if (den < 0n) { num = -num; den = -den; }
+  if (den === 1n && BigInt(Number(num)) !== num) {
+    return invalid(input, 'integer cannot be represented exactly as a number');
   }
-  return Number(num) / Number(den);
+  return nearest(num, den);
+}
+
+/**
+ * Round an exact signed 64-bit ratio once, with ties to an even significand.
+ * @param {bigint} num
+ * @param {bigint} den Positive denominator.
+ * @returns {number}
+ */
+function nearest(num, den) {
+  if (num === 0n) return 0;
+  const sign = num < 0n ? -1 : 1;
+  const magnitude = num < 0n ? -num : num;
+  let exponent = magnitude.toString(2).length - den.toString(2).length;
+  const below = exponent >= 0
+    ? magnitude < (den << BigInt(exponent))
+    : (magnitude << BigInt(-exponent)) < den;
+  if (below) exponent -= 1;
+  const shift = 52 - exponent;
+  const numerator = shift >= 0 ? magnitude << BigInt(shift) : magnitude;
+  const denominator = shift >= 0 ? den : den << BigInt(-shift);
+  let quotient = numerator / denominator;
+  const remainder = numerator % denominator;
+  if (2n * remainder > denominator ||
+      (2n * remainder === denominator && quotient % 2n !== 0n)) quotient += 1n;
+  return sign * Number(quotient) * 2 ** (exponent - 52);
 }
