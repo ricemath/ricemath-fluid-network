@@ -5,6 +5,8 @@ PACKAGE is the Python package. --write puts the results of the examples and the 
 """
 
 import copy
+import ctypes as ct
+import dataclasses
 import importlib
 import inspect
 import json
@@ -13,6 +15,8 @@ import re
 import sys
 import typing
 from collections.abc import Callable
+from functools import partial
+from importlib.resources import files
 from pathlib import Path
 from types import ModuleType
 
@@ -53,13 +57,23 @@ def words(value: object) -> list[str]:
 
 def public(package: ModuleType) -> dict[str, Function]:
     """Return the plain public functions of the Python package."""
-    every = {n: f for n, f in vars(package).items() if inspect.isfunction(f) and n[0] != "_"}
+    every = {n: f for n, f in vars(package).items() if (inspect.isroutine(f) or isinstance(f, partial)) and n[0] != "_"}
     bases = {n: next((n.removesuffix(e) for e in FORMS if n.endswith(e)), "") for n in every}
     return {n: f for n, f in every.items() if bases[n] not in every}
 
 
 def build(kind: object, value: object) -> object:
     """Make the argument: an object of names is a record of the package."""
+    if kind is bytearray and isinstance(value, list):
+        return bytearray(value)
+    if isinstance(kind, type) and issubclass(kind, ct.Structure):
+        fields = dict(kind._fields_)
+        if isinstance(value, list):
+            element = fields["data"]._type_
+            array = (element * max(1, len(value)))(*(build(element, x) for x in value))
+            return kind(array, len(value))
+        if isinstance(value, dict):
+            return kind(**{k: build(fields[k], v) for k, v in value.items()})
     if isinstance(value, dict) and isinstance(kind, type):
         return kind(**value)
     if isinstance(value, list) and typing.get_args(kind):
@@ -69,6 +83,8 @@ def build(kind: object, value: object) -> object:
 
 def simple(value: object) -> object:
     """Return a result as JSON data: a record is an object of names."""
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return simple(dataclasses.asdict(value))
     if hasattr(value, "_asdict"):
         return {k: simple(v) for k, v in value._asdict().items()}
     if isinstance(value, list | tuple):
@@ -89,9 +105,38 @@ def same(a: object, b: object) -> bool:
 
 def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
+    package = importlib.import_module("pyrmathfluidnetwork")
+    native = importlib.import_module("pyrmathfluidnetwork._native")
+    records = {
+        "tank": "Tank", "pipe": "Pipe", "law": "Law", "net": "Network",
+        "options": "Options", "model": "EpsModel", "buffers": "EpsBuffers",
+        "results": "EpsResults", "tables": "InpTables", "t": "InpTables",
+    }
     kinds = typing.get_type_hints(function)
-    arguments = entry["example"]["arguments"]
-    return simple(function(**{k: build(kinds.get(k), v) for k, v in arguments.items()}))
+    arguments = copy.deepcopy(entry["example"]["arguments"])
+    for name, record in records.items():
+        if name in arguments:
+            kinds[name] = native.TYPES[record]
+    if entry["function"].startswith("eps_run_curve"):
+        kinds["curves"] = native.TYPES["EpsCurves"]
+    if entry["function"] == "inp_write":
+        kinds["out"] = bytearray
+        kinds["options"] = native.TYPES["InpOptions"]
+    if "loss" in arguments:
+        pipe = build(native.TYPES["Pipe"], arguments.pop("loss")["pipe"])
+
+        def loss(index: int, flow: float) -> object:
+            del index
+            return package.hazen_williams_loss(flow, pipe.length, pipe.diameter, pipe.roughness)
+
+        arguments["loss"] = loss
+    values = {k: build(kinds.get(k), v) for k, v in arguments.items()}
+    if "extra" in values:
+        extra = values.pop("extra")
+        return simple(function(*values.values(), *extra))
+    if "index" in values:
+        return simple(function(values["text"], values["index"]))
+    return simple(function(**values))
 
 
 def search(entries: list[Entry], question: str) -> list[str]:
@@ -186,12 +231,15 @@ def main() -> None:
     if mode == "--write":
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
-        text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+        text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
     errors = (self_test if mode == "--self-test" else check)(data, questions, functions)
     if not target.is_file() or target.read_bytes() != source.read_bytes():
         errors.append(f"{target.name} in the package differs from {DATA}: run --write")
+    resource = files(package).joinpath("assistant.json")
+    if not resource.is_file() or resource.read_bytes() != source.read_bytes():
+        errors.append("installed assistant.json differs from docs/assistant/functions.json")
     if errors:
         sys.exit("\n".join(errors))
     print(f"assistant: good, {len(functions)} functions, {len(questions)} questions")
