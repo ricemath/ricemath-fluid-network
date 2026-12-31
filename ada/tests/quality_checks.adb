@@ -16,6 +16,10 @@ is
    package E is new Model.Tank_Event;
 
    Checked : Natural := 0;
+   function Twice (X : Real) return Real
+   is (X + X);
+   Inf     : constant Real := Twice (Real'Last);
+   Nan     : constant Real := Inf - Inf;
 
    procedure Near (Item : Scalar_Result; Want : Real);
    procedure Near (Item : Scalar_Result; Want : Real) is
