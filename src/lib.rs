@@ -34,6 +34,8 @@
 //! The results are only as correct as the network model and the data that the caller
 //! gives. An engineer checks the model and every result that is used for a real system.
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! ```
 //! use ricemath_fluid_network::headloss::hazen_williams_loss;
 //! // Test numbers: 0.1 m^3/s in 1000 m of 0.3 m pipe, C = 130.
@@ -46,6 +48,7 @@
 
 mod error;
 mod float;
+mod number;
 mod uncertain_friction;
 
 #[cfg(feature = "simd")]
@@ -76,6 +79,7 @@ pub mod uncertain;
 
 pub use error::Error;
 pub use float::Float;
+pub use number::{ExactNumber, Fraction};
 pub use model::{
     FixedHead, GRAVITY, Junction, Network, Options, Pipe, Stats, Tank, check_slices, work_len,
 };
