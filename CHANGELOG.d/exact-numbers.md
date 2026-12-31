@@ -1,0 +1,2 @@
+- Add an exact-decimal Rust lexer check with in-memory self-tests and a gate step.
+- Check 29 existing hand-written Rust files without changing library numbers; document 9 deferred files with 75 refused literals and the exact-number marks.
