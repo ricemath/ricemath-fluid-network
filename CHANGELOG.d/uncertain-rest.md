@@ -1,0 +1,1 @@
+- Add measured-record uncertainty forms for pipe loss, cylindrical tank volume, step and fill time, event time and event step. Document caller Monte Carlo for the eight variable-list functions.

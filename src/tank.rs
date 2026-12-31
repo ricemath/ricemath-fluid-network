@@ -550,7 +550,7 @@ pub(crate) fn tank_fields<T>([elevation, init_level, min_level, max_level, diame
 /// Same formula as `tank_volume`; guarded central differences implement independent first-order propagation.
 pub fn tank_volume_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>) -> Result<Uncertain<T>, UncertainError> {
     let [elevation, init_level, min_level, max_level, diameter] = measured_tank(tank);
-    let plain = tank_fields(measured_tank(tank).map(Measured::value));
+    let plain = tank_fields(measured_tank(tank).map(|m| m.value()));
     let nominal = tank_volume(&plain, level.value())?;
     let [out] = crate::numeric_slope::evaluate([nominal],
         [elevation, init_level, min_level, max_level, diameter, level], ["elevation", "init_level", "min_level", "max_level", "diameter", "level"],
@@ -587,7 +587,7 @@ pub fn tank_volume_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>) -> 
 /// Same formula as `tank_step`; guarded central differences implement independent first-order propagation.
 pub fn tank_step_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>, inflow: Measured<T>, dt: Measured<T>) -> Result<Uncertain<T>, UncertainError> {
     let [elevation, init_level, min_level, max_level, diameter] = measured_tank(tank);
-    let plain = tank_fields(measured_tank(tank).map(Measured::value));
+    let plain = tank_fields(measured_tank(tank).map(|m| m.value()));
     let nominal = tank_step(&plain, level.value(), inflow.value(), dt.value())?;
     let [out] = crate::numeric_slope::evaluate([nominal],
         [elevation, init_level, min_level, max_level, diameter, level, inflow, dt], ["elevation", "init_level", "min_level", "max_level", "diameter", "level", "inflow", "dt"],
@@ -624,7 +624,7 @@ pub fn tank_step_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>, inflo
 /// Same formula as `tank_fill_time`; guarded central differences implement independent first-order propagation.
 pub fn tank_fill_time_u<T: Float>(tank: &Tank<Measured<T>>, level: Measured<T>, inflow: Measured<T>) -> Result<Uncertain<T>, UncertainError> {
     let [elevation, init_level, min_level, max_level, diameter] = measured_tank(tank);
-    let plain = tank_fields(measured_tank(tank).map(Measured::value));
+    let plain = tank_fields(measured_tank(tank).map(|m| m.value()));
     let nominal = tank_fill_time(&plain, level.value(), inflow.value())?;
     let [out] = crate::numeric_slope::evaluate([nominal],
         [elevation, init_level, min_level, max_level, diameter, level, inflow], ["elevation", "init_level", "min_level", "max_level", "diameter", "level", "inflow"],

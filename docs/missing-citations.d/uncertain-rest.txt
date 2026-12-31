@@ -1,0 +1,6 @@
+pipe_loss_u	Same plain formula; guarded central differences and independent first-order uncertainty are specified by the owner task, with no outside source read.
+tank_volume_u	Same plain formula; guarded central differences and independent first-order uncertainty are specified by the owner task, with no outside source read.
+tank_step_u	Same plain formula; guarded central differences and independent first-order uncertainty are specified by the owner task, with no outside source read.
+tank_fill_time_u	Same plain formula; guarded central differences and independent first-order uncertainty are specified by the owner task, with no outside source read.
+tank_event_time_lin_u	Same plain formula; guarded central differences and independent first-order uncertainty are specified by the owner task, with no outside source read.
+event_step_u	Same plain formula; guarded central differences and independent first-order uncertainty are specified by the owner task, with no outside source read.

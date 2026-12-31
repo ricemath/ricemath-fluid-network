@@ -27,7 +27,7 @@ inp_sections	inp_length_factor	yes	native	-	-	-			no real parameter
 inp_sections	inp_diameter_factor	yes	native	-	-	-			no real parameter
 inp_sections	inp_convert_si	yes	native	-	-	-			ratio: the inputs are tables, not numbers; uncertain: to do
 inp_sections	inp_write	yes	native	-	-	-			ratio: the inputs are tables and bytes, not numbers; uncertain: to do
-law	pipe_loss	yes	native	-	rounded	yes		Law::HazenWilliams, &Pipe { start: 0, end: 1, length: 100.0_f64, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }, 0.01	uncertain: to do
+law	pipe_loss	yes	native	yes	rounded	yes		Law::HazenWilliams, &Pipe { start: 0, end: 1, length: 100.0_f64, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }, 0.01	
 law_variants	hazen_williams_loss_rhw	yes	native	yes	rounded	yes		0.1_f64, 1000.0, 0.3, 130.0	
 law_variants	darcy_weisbach_loss_cw	yes	native	yes	rounded	yes		0.1_f64, 500.0, 0.3, 1e-4, 1e-6	
 linalg	ldlt_solve	-	native	-	-	-			no real number
@@ -45,19 +45,19 @@ quality	node_mix	yes	native	-	rounded	yes		&[1.0_f64, 3.0], &[10.0, 20.0]	uncert
 quality	pipe_step_outlet_lag	yes	native	yes	rounded	yes		0.0_f64, 1.0, 0.0, 100.0, 100.0	
 quality	pipe_travel_time	yes	native	yes	rounded	yes		100.0_f64, 2.0, 1.0	
 quality	tank_cmix_step	yes	native	yes	rounded	yes		100.0_f64, 0.0, 1.0, 1.0, 1.0, 100.0	
-quality	tank_fifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: to do
-quality	tank_lifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: to do
+quality	tank_fifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: list input, use Monte Carlo of the caller
+quality	tank_lifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: list input, use Monte Carlo of the caller
 simd/mod	force_scalar_kernel	-	-	-	-	-			no real number
 sparse	sparse_pcg_solve	yes	native	-	-	-			ratio: the generated form does not compile (two work buffers); uncertain: the result is not a real number
 tank	tank_area	yes	native	-	-	-			ratio: the input is a tank record; uncertain: to do
-tank	tank_volume	yes	native	-	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 2.0	uncertain: to do
-tank	tank_step	yes	native	-	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 0.02, 10.0	uncertain: to do
-tank	pattern_factor	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 3.0], 3600.0, 4000.0	uncertain: to do
-tank	curve_tank_volume	yes	native	-	rounded	yes		&[[1.0_f64, 2.0], [3.0, 8.0]], 2.0	uncertain: to do
-tank	curve_tank_level	yes	native	-	rounded	yes		&[[1.0_f64, 2.0], [3.0, 8.0]], 5.0	uncertain: to do
-tank	tank_fill_time	yes	native	-	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 0.02	uncertain: to do
-tank	curve_tank_fill_time	yes	native	-	rounded	yes		&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0	uncertain: to do
-tank	curve_tank_step	yes	native	-	rounded	yes		&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0, 10.0	uncertain: to do
-tank_event	tank_event_time_lin	yes	native	-	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 3.0, 0.02	uncertain: to do
-tank_event	curve_tank_event_time_lin	yes	native	-	rounded	yes		&[[0.0_f64, 0.0], [4.0, 8.0]], 1.0, 3.0, 0.02	uncertain: to do
-tank_event	event_step	yes	native	-	rounded	yes		10.0, Some(3.0)	uncertain: to do
+tank	tank_volume	yes	native	yes	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 2.0	
+tank	tank_step	yes	native	yes	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 0.02, 10.0	
+tank	pattern_factor	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 3.0], 3600.0, 4000.0	uncertain: list input, use Monte Carlo of the caller
+tank	curve_tank_volume	yes	native	-	rounded	yes		&[[1.0_f64, 2.0], [3.0, 8.0]], 2.0	uncertain: list input, use Monte Carlo of the caller
+tank	curve_tank_level	yes	native	-	rounded	yes		&[[1.0_f64, 2.0], [3.0, 8.0]], 5.0	uncertain: list input, use Monte Carlo of the caller
+tank	tank_fill_time	yes	native	yes	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 0.02	
+tank	curve_tank_fill_time	yes	native	-	rounded	yes		&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0	uncertain: list input, use Monte Carlo of the caller
+tank	curve_tank_step	yes	native	-	rounded	yes		&[[0.0, 0.0], [4.0, 8.0]], 1.0, 2.0, 10.0	uncertain: list input, use Monte Carlo of the caller
+tank_event	tank_event_time_lin	yes	native	yes	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 3.0, 0.02	
+tank_event	curve_tank_event_time_lin	yes	native	-	rounded	yes		&[[0.0_f64, 0.0], [4.0, 8.0]], 1.0, 3.0, 0.02	uncertain: list input, use Monte Carlo of the caller
+tank_event	event_step	yes	native	yes	rounded	yes		10.0, Some(3.0)	

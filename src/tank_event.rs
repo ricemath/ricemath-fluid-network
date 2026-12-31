@@ -168,7 +168,7 @@ pub fn tank_event_time_lin_u<T: Float>(
 ) -> Result<Option<Uncertain<T>>, UncertainError> {
     use crate::tank::{measured_tank, tank_fields};
     let [elevation, init_level, min_level, max_level, diameter] = measured_tank(tank);
-    let plain = tank_fields(measured_tank(tank).map(Measured::value));
+    let plain = tank_fields(measured_tank(tank).map(|m| m.value()));
     let Some(nominal) = tank_event_time_lin(&plain, level.value(), target.value(), inflow.value())? else { return Ok(None); };
     let [out] = crate::numeric_slope::evaluate([nominal],
         [elevation, init_level, min_level, max_level, diameter, level, target, inflow],
@@ -202,7 +202,7 @@ pub fn tank_event_time_lin_u<T: Float>(
 /// # References
 /// Same formula as `event_step`; guarded central differences implement independent first-order propagation.
 pub fn event_step_u<T: Float>(dt: Measured<T>, event: Option<Measured<T>>) -> Result<Uncertain<T>, UncertainError> {
-    let nominal = event_step(dt.value(), event.map(Measured::value))?;
+    let nominal = event_step(dt.value(), event.map(|m| m.value()))?;
     let [out] = crate::numeric_slope::evaluate([nominal], [dt, event.unwrap_or(Measured::exact(T::ZERO))], ["dt", "event"],
         |&[dt, time]: &[f64; 2]| event_step(dt, event.map(|_| time)).ok().map(|v| [v]),
     )?;

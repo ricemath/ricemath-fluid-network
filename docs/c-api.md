@@ -1215,3 +1215,12 @@ The gate builds `capi/examples/measured.c` and compares its output with the Numb
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### Measured record forms reserved for a separate C task
+
+- `pipe_loss_u`: not exported, the C form comes with its own task.
+- `tank_volume_u`: not exported, the C form comes with its own task.
+- `tank_step_u`: not exported, the C form comes with its own task.
+- `tank_fill_time_u`: not exported, the C form comes with its own task.
+- `tank_event_time_lin_u`: not exported, the C form comes with its own task.
+- `event_step_u`: not exported, the C form comes with its own task.
