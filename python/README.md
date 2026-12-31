@@ -1231,8 +1231,9 @@ All integer or `fractions.Fraction` arguments select the ratio form. For example
 The formulas in this release have rounded ratio forms. Their Fraction results
 hold the exact bits of the rounded double result, rather than an exact solution
 of the hydraulic formula. Python can hold that Fraction even when the C output
-pair is too small. Input numerators and denominators must fit signed 64-bit
-integers. A zero denominator is an error; Fraction itself refuses to create one.
+pair is too small. Large input pairs also use the checked plain calculation.
+The explicit `_i64` form takes signed 64-bit integers. A zero denominator is an
+error; Fraction itself refuses to create one.
 An integer such as `2**53 + 1` that double precision cannot hold exactly is an
 error. When a float appears beside an integer or Fraction, the plain form is
 used after checking integers for exact representation. A bool is refused.

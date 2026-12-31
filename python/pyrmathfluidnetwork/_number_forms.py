@@ -38,6 +38,12 @@ def _pair(value):
     return Ratio(ratio.numerator, ratio.denominator)
 
 
+def _fractions(result):
+    values = result if isinstance(result, tuple) else (result,)
+    fractions = tuple(Fraction.from_float(v) for v in values)
+    return fractions if isinstance(result, tuple) else fractions[0]
+
+
 def _exact_factory(name, parameters, count, plain, integer=False):
     signature = inspect.Signature([
         inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in parameters
@@ -53,7 +59,12 @@ def _exact_factory(name, parameters, count, plain, integer=False):
         values = tuple(signature.bind(*args, **kwargs).arguments.values())
         if integer and any(type(v) is not int for v in values):
             raise TypeError("integer arguments must be int")
-        pairs = [_pair(v) for v in values]
+        try:
+            pairs = [_pair(v) for v in values]
+        except OverflowError:
+            if integer:
+                raise
+            return _fractions(plain(*map(_checked_float, values)))
         if integer and any(p.den != 1 for p in pairs):
             raise TypeError("integer arguments must be int")
         inputs = [p.num for p in pairs] if integer else pairs
@@ -65,9 +76,7 @@ def _exact_factory(name, parameters, count, plain, integer=False):
                 raise
             # Python can carry the exact bits when the C output pair is too small.
             rounded = plain(*(_checked_float(Fraction(p.num, p.den)) for p in pairs))
-            results = rounded if isinstance(rounded, tuple) else (rounded,)
-            fractions = tuple(Fraction.from_float(v) for v in results)
-            return fractions[0] if count == 1 else fractions
+            return _fractions(rounded)
         results = [output] if count == 1 else output
         fractions = tuple(Fraction(v.num, v.den) for v in results)
         return fractions[0] if count == 1 else fractions
