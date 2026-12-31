@@ -1,7 +1,7 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
 batch	batch_kernel	-	-	-	-	-			no real number
-batch	reynolds_batch	yes	native	-	rounded	yes		&[0.01_f64], &[0.3], &[1e-6], &mut out	Uses the same inputs and one-time conversion as `reynolds` for each lane.
-batch	minor_loss_batch	yes	native	-	rounded	yes		&[0.01_f32], &[0.3], &[2.0], &mut out	Uses the same inputs and one-time conversion as `minor_loss` for each lane.
+batch	reynolds_batch	-	-	-	-	-			Batch slices are not scalar number inputs.
+batch	minor_loss_batch	-	-	-	-	-			Batch slices are not scalar number inputs.
 darcy	reynolds	yes	native	yes	rounded	yes		0.01_f64, 0.2, 1e-6	
 darcy	darcy_friction_factor	yes	native	yes	rounded	yes		1000.0_f64, 0.0	
 darcy	darcy_weisbach_loss	yes	native	yes	rounded	yes		1e-5_f64, 80.0, 0.2, 1e-4, 1e-6	
@@ -47,7 +47,7 @@ quality	pipe_travel_time	yes	native	yes	rounded	yes		100.0_f64, 2.0, 1.0
 quality	tank_cmix_step	yes	native	yes	rounded	yes		100.0_f64, 0.0, 1.0, 1.0, 1.0, 100.0	
 quality	tank_fifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: to do
 quality	tank_lifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: to do
-simd/mod	force_scalar_kernel	-	-	-	-	-		true	no real number
+simd/mod	force_scalar_kernel	-	-	-	-	-			no real number
 sparse	sparse_pcg_solve	yes	native	-	-	-			ratio: the generated form does not compile (two work buffers); uncertain: the result is not a real number
 tank	tank_area	yes	native	-	-	-			ratio: the input is a tank record; uncertain: to do
 tank	tank_volume	yes	native	-	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 2.0	uncertain: to do

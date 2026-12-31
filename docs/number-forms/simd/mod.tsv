@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-force_scalar_kernel	-	-	-	-	-		true	no real number
+force_scalar_kernel	-	-	-	-	-			no real number
