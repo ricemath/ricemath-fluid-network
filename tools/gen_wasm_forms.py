@@ -54,8 +54,12 @@ def generate() -> dict[str, str]:
             continue
         if name not in known or name not in scalars:
             reason = (
-                "no named JavaScript binding" if name not in known else
-                "the slot binding carries a list, record, array, text or enum; it has no typed real-input layout"
+                "no named JavaScript binding"
+                if name not in known
+                else (
+                    "the slot binding carries a list, record, array, text or enum; "
+                    "it has no typed real-input layout"
+                )
             )
             omitted.append(f"- `{name}` ({', '.join(forms)}): {reason}.")
             continue
@@ -66,8 +70,9 @@ def generate() -> dict[str, str]:
                 message = f"Exact form needs an exact backend: {name}"
                 raise ValueError(message)
             suffix, converter, target = (
-                ("F32", "singleInput", "single") if form == "f32" else
-                ("Ratio", "ratioInput", "wide")
+                ("F32", "singleInput", "single")
+                if form == "f32"
+                else ("Ratio", "ratioInput", "wide")
             )
             args = ", ".join(params)
             converted = ", ".join(f"{converter}({p}, '{p}')" for p in params)
@@ -75,8 +80,9 @@ def generate() -> dict[str, str]:
             type_ = "number" if form == "f32" else "RatioArg"
             signature = ", ".join(f"{p}: {type_}" for p in params)
             declarations.append(f"  {member}{suffix}({signature}): {result};")
-        example = [part.strip().replace("_f64", "").replace("_", "")
-                   for part in row["example"].split(",")]
+        example = [
+            part.strip().replace("_f64", "").replace("_", "") for part in row["example"].split(",")
+        ]
         cases.append({"name": name, "member": member, "forms": forms, "example": example})
     js = HEADER + "import { ratioInput, singleInput } from './number-inputs.js';\n\n"
     js += "/**\n * Add generated forms to one precision object.\n"
@@ -90,21 +96,27 @@ def generate() -> dict[str, str]:
     types = HEADER + "import type * as Base from './fluid-network.js';\n"
     types += "export type Ratio = Readonly<{ num: bigint; den: bigint }>;\n"
     types += "export type RatioArg = bigint | Ratio;\nexport interface NumberForms {\n"
-    types += "\n".join(re.sub(r": (\w+);$", r": Base.\1;", line)
-                       if not line.endswith(": number;") else line for line in declarations)
+    types += "\n".join(
+        re.sub(r": (\w+);$", r": Base.\1;", line) if not line.endswith(": number;") else line
+        for line in declarations
+    )
     types += "\n}\n"
     page_path = "wasm/js/README.md"
     page = (ROOT / page_path).read_text(encoding="utf-8")
-    block = BEGIN + "\nSuffix forms omitted from this package:\n\n" + "\n".join(omitted) + "\n" + END
+    block = (
+        BEGIN + "\nSuffix forms omitted from this package:\n\n" + "\n".join(omitted) + "\n" + END
+    )
     if BEGIN in page:
-        page = page[:page.index(BEGIN)] + block + page[page.index(END) + len(END):]
+        page = page[: page.index(BEGIN)] + block + page[page.index(END) + len(END) :]
     else:
         page = page.replace("\n## Accuracy", "\n" + block + "\n\n## Accuracy")
     return {
         "wasm/js/number-forms.js": js,
         "wasm/js/number-forms.d.ts": types,
-        "wasm/tests/number-form-cases.mjs": HEADER + "export const cases = " +
-            json.dumps(cases, indent=2) + ";\n",
+        "wasm/tests/number-form-cases.mjs": HEADER
+        + "export const cases = "
+        + json.dumps(cases, indent=2)
+        + ";\n",
         page_path: page,
     }
 
