@@ -1,5 +1,6 @@
 """Generate Python scalar number forms, type declarations and unavailable-form notes."""
 
+import ast
 import re
 import runpy
 import sys
@@ -105,9 +106,12 @@ def build() -> dict[Path, str]:
     _, after = rest.split(end, 1)
     names = sorted(name + suffix for _, name, _, _ in done for suffix in ("_ratio", "_i64"))
     assignments = "".join(f'{name} = globals()["{name}"]\n' for name in names)
-    exports = "".join(f'    "{name}",\n' for name in names)
-    binding_text = (before + start + "\n" + assignments + "\n__all__.extend([\n"
-                    + exports + "])\n" + end + after)
+    binding_text = before + start + "\n" + assignments + end + after
+    all_start = binding_text.index("__all__ = [") + len("__all__ = ")
+    all_end = binding_text.index("\n]", all_start) + 2
+    exports = sorted(set(ast.literal_eval(binding_text[all_start:all_end])) | set(names))
+    literal = "[\n" + "".join(f'    "{name}",\n' for name in exports) + "]"
+    binding_text = binding_text[:all_start] + literal + binding_text[all_end:]
     return {
         binding: binding_text,
         ROOT / "python/pyrmathfluidnetwork/_number_forms_data.py": "".join(data),
