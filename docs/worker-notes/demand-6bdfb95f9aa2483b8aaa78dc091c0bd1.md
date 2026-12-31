@@ -10,3 +10,5 @@ Generated scalar forms and declarations; TypeScript is clean. Building wasm for 
 Fixed generator argument classification to exclude C output pointers. Generated methods now cover all scalar real-input exports.
 
 43 focused number-form tests pass in under a second. Added package files, Number types examples, and coverage at the existing wasm type-check gate step.
+
+Baseline wrapper reproduced the missing F32 assertion. Native fixture results are ready; replay, uncertainty, package/page tests, clippy and lint checks are running.
