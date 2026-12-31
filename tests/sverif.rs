@@ -2220,7 +2220,11 @@ fn cmix_tiny_net<T: Float>() {
         .unwrap()
         .to_f64();
     assert!(!zero.is_nan() && !tiny.is_nan());
-    let tol = if T::EPSILON.to_f64() > 1e-10 { 1e-6 } else { 1e-9 };
+    let tol = if T::EPSILON.to_f64() > 1e-10 {
+        1e-6
+    } else {
+        1e-9
+    };
     assert!((zero - tiny).abs() <= tol * zero.abs(), "{zero} {tiny}");
 }
 
