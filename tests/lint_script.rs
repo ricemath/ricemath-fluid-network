@@ -5,7 +5,7 @@
 //! The crate file has no `tools/` folder: then the tests print a message and pass.
 
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
+use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -51,10 +51,7 @@ impl Work {
             symlink(find_tool(tool), bin.join(tool)).expect("link");
         }
         if with_node {
-            write_exec(
-                &bin.join("node"),
-                "#!/bin/sh\n! grep -q FINDING \"$2\"\n",
-            );
+            write_exec(&bin.join("node"), "#!/bin/sh\n! grep -q FINDING \"$2\"\n");
         }
         for fake in ["gofmt", "go", "golangci-lint", "tsc"] {
             write_exec(&bin.join(fake), "#!/bin/sh\nexit 0\n");
@@ -70,7 +67,14 @@ impl Work {
         work.git(&["init", "-q"]);
         work.git(&["add", "-A"]);
         work.git(&[
-            "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "x",
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-q",
+            "-m",
+            "x",
         ]);
         work.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
         work
