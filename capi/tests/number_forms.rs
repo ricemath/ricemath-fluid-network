@@ -172,8 +172,12 @@ fn the_largest_integer_that_f64_holds_is_not_refused() {
     for case in cases() {
         let mut ints = vec![1_i64; example(case.name).len()];
         ints[0] = 1 << 53;
+        let floats: Vec<f64> = ints.iter().map(|i| *i as f64).collect();
+        let mut expected = vec![0.0; case.outputs];
+        let plain = (case.plain)(&floats, &mut expected);
         let mut out = vec![NONE; case.outputs];
-        assert_ne!(kind((case.integer)(&ints, &mut out)), INVALID, "{}: 2^53 is a number of f64", case.name);
+        let status = (case.integer)(&ints, &mut out);
+        assert!(status == plain || kind(status) == NO_VALUE, "{}: 2^53 is a number of f64", case.name);
     }
 }
 
