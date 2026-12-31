@@ -1443,7 +1443,7 @@ See [src/error.rs](https://github.com/ricemath/ricemath-fluid-network/blob/main/
 
 Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds the result one time. Its `name_u` form takes measured numbers. Its `name_ratio` form takes integers and exact ratios. A ratio result is exact when the function has an exact ratio formula; otherwise it rounds once to `f64`. A 64-bit integer that `f64` cannot hold exactly is an error. The complete list is in [`docs/number-forms.tsv`](docs/number-forms.tsv).
 
-For example, `hazen_williams_resistance(1000.0_f64, 0.3, 130.0)` returns about `457.338`; `hazen_williams_resistance_f32(1000.0_f32, 0.3, 130.0)` returns about `457.338_f32`; `hazen_williams_resistance_ratio(1000_i64, (3, 10), 130_i64)` returns about `457.338` after one rounding because this function has no exact ratio formula. An uncertain call is `hazen_williams_resistance_u(Measured::new(1000.0, 1.0)?, Measured::new(0.3, 0.01)?, Measured::new(130.0, 1.0)?)`.
+For example, `hazen_williams_resistance(1000.0_f64, 0.3, 130.0)` returns about `457.338`; `hazen_williams_resistance_f32(1000.0_f32, 0.3, 130.0)` returns about `457.338_f32`; `hazen_williams_resistance_ratio(1000_i64, (3, 10), 130_i64)` returns about `457.338` after one rounding because this function has no exact ratio formula. With measured inputs, call `hazen_williams_resistance_u(Measured::new(1000.0, 1.0)?, Measured::new(0.3, 0.01)?, Measured::new(130.0, 1.0)?)`.
 
 ## Accuracy
 
