@@ -143,4 +143,3 @@ pub fn minor_loss_batch<T: Float>(
         (Op::Minor, |a, b| [a, b]),
     )
 }
-
