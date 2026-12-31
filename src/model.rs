@@ -435,11 +435,6 @@ pub(crate) fn area<T: Float>(d: T) -> T {
     T::PI * d * d / T::from_f64(4.0)
 }
 
-#[rustfmt::skip]
-#[path = "generated/model.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::{FixedHead, Junction, Network, Options, Pipe, Tank, area, check_slices, work_len};

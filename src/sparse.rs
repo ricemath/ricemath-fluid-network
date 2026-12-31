@@ -161,8 +161,3 @@ pub fn sparse_pcg_solve<T: Float>(
         iterations: max_iter,
     })
 }
-
-#[rustfmt::skip]
-#[path = "generated/sparse.rs"]
-mod forms;
-pub use forms::*;
