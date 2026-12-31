@@ -834,12 +834,15 @@ The following Rust forms accept independent measured real fields and return numb
 - `law::pipe_loss_u`: see `src/law.rs` for a runnable example and `docs/methods/law.md#pipe_loss_u` for the propagation method.
 - `tank::tank_volume_u`: see `src/tank.rs` for a runnable example and `docs/methods/tank.md#tank_volume_u` for the propagation method.
 - `tank::tank_step_u`: see `src/tank.rs` for a runnable example and `docs/methods/tank.md#tank_step_u` for the propagation method.
+
 ### `tank_fill_time_u`
 
 - [`tank_fill_time_u`](#tank_fill_time_u): Time to the cylindrical tank limit with independent input uncertainty; inputs Tank dimensions and level m, net inflow m^3/s, each with a standard deviation; result and standard deviation s. See `src/tank.rs` for a runnable example and [the propagation method](../methods/tank.md#tank_fill_time_u).
+
 ### `tank_event_time_lin_u`
 
 - [`tank_event_time_lin_u`](#tank_event_time_lin_u): Time to a target tank level with independent input uncertainty; inputs Tank dimensions, current and target levels m, net inflow m^3/s, each with a standard deviation; optional result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](../methods/tank_event.md#tank_event_time_lin_u).
+
 ### `event_step_u`
 
 - [`event_step_u`](#event_step_u): Step ending at the selected event with independent input uncertainty; inputs Requested duration and optional event time s, each with a standard deviation; result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](../methods/tank_event.md#event_step_u).
