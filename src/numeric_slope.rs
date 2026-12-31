@@ -142,7 +142,7 @@ mod tests {
             assert!(
                 a.is_some_and(|s| (s - b).abs() <= 1e-8 * b.abs().max(1.0)),
                 "{a:?} {b}"
-            )
+            );
         };
         near(slope(&|x| Some(libm::sin(x)), 1.2, 0.01), libm::cos(1.2));
         near(slope(&|x| Some(x * x), 0.0, 0.5), 0.0);
