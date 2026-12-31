@@ -3,6 +3,7 @@
 
 import ctypes as ct
 import importlib
+import inspect
 import runpy
 import struct
 import sys
@@ -57,6 +58,10 @@ def examples():
     """Given each scalar example, check plain bits, fractions and explicit forms."""
     for name, (parameters, count, example) in forms.items():
         plain = getattr(api, name)
+        for suffix in ("", "_ratio", "_i64", "_f32"):
+            call = getattr(api, name + suffix)
+            assert name + suffix in api.__all__, (name, suffix)
+            assert tuple(inspect.signature(call).parameters) == parameters, (name, suffix)
         expected = plain(*example)
         assert bits(expected) == bits(plain.__wrapped__(*example)), name
         assert bits(plain(**dict(zip(parameters, example)))) == bits(expected), name
