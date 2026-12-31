@@ -137,6 +137,9 @@ pub fn event_step<T: Float>(dt: T, event: Option<T>) -> Result<T, Error> {
     })
 }
 
+mod uncertain_u;
+pub use uncertain_u::*;
+
 #[rustfmt::skip]
 #[path = "generated/tank_event.rs"]
 mod forms;

@@ -138,6 +138,9 @@ pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], 
     }
 }
 
+mod uncertain_u;
+pub use uncertain_u::*;
+
 #[rustfmt::skip]
 #[path = "generated/law.rs"]
 mod forms;
