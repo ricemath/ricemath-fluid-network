@@ -340,3 +340,39 @@ fn measured_geometry_and_limits_contribute_independently() {
     near(loss.std_dev, loss.value.abs() * relative);
     near(gradient.std_dev, gradient.value.abs() * relative);
 }
+
+#[test]
+fn named_list_inputs_have_the_prescribed_monte_carlo_reason() {
+    // Given the eight list-input functions, when reading their number-form rows, then each records caller Monte Carlo instead of an unsupported independent-element form.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gen_number_forms.py").is_file() {
+        return;
+    }
+    for (module, names) in [
+        ("quality", &["tank_fifo_outflow", "tank_lifo_outflow"][..]),
+        (
+            "tank",
+            &[
+                "pattern_factor",
+                "curve_tank_volume",
+                "curve_tank_level",
+                "curve_tank_fill_time",
+                "curve_tank_step",
+            ][..],
+        ),
+        ("tank_event", &["curve_tank_event_time_lin"][..]),
+    ] {
+        let text =
+            std::fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
+        for name in names {
+            let row = text
+                .lines()
+                .find(|row| row.split('\t').next() == Some(name))
+                .unwrap();
+            assert!(
+                row.ends_with("uncertain: list input, use Monte Carlo of the caller"),
+                "{name}: {row}"
+            );
+        }
+    }
+}

@@ -87,6 +87,10 @@ pub use number::{ExactNumber, Fraction};
 pub use uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, Warning};
 
 // Root-level re-exports of the functions and types of the function modules.
+pub use law::pipe_loss_u;
+pub use tank::{tank_fill_time_u, tank_step_u, tank_volume_u};
+pub use tank_event::{event_step_u, tank_event_time_lin_u};
+
 pub use batch::{BatchError, batch_kernel, minor_loss_batch, reynolds_batch};
 pub use controls::{
     Cmp, Condition, ControlBuffers, Controls, Join, LinkAction, LinkCommand, LinkState, Premise,
