@@ -13,9 +13,13 @@ const tools = [
   'mkoctfile', 'nm', 'node', 'octave', 'perl', 'perlcritic', 'perltidy',
   'prove', 'ruff', 'rustup', 'staticcheck', 'tsc', 'wine',
   'x86_64-w64-mingw32-gcc', 'eslint', 'prettier', 'maturin', 'R', 'Rscript',
+  'python3', 'gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove',
+  'qemu-aarch64', 'aarch64-linux-gnu-gcc', 'fpm', 'gfortran', 'cobc',
+  'npm', 'java', 'javac', 'javadoc', 'jar', 'dotnet', 'kotlinc', 'php', 'swift',
+  'gofmt', 'podchecker', 'readelf',
 ];
-const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
-const optionalAdaTools = ['gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit'];
+const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu', 'aarch64-unknown-linux-gnu'];
+const adaTools = ['gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit'];
 
 function runGate(options = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gate-prerequisites-'));
@@ -26,8 +30,10 @@ function runGate(options = {}) {
     mkdirSync(join(root, '.github/workflows'), { recursive: true });
     copyFileSync(gate, join(root, 'tools/gate.sh'));
     symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
-    for (const tool of [...tools, 'python3']) {
-      if (tool === options.missingTool) continue;
+    mkdirSync(join(root, 'gpr'));
+    if (!options.missingAunit) writeFileSync(join(root, 'gpr/aunit.gpr'), '');
+    for (const tool of tools) {
+      if (tool === options.missingTool || options.missingTools?.includes(tool)) continue;
       let body = 'exit 0';
       if (tool === 'cargo') {
         body = `if [[ "$*" = 'fmt --version' || "$*" = 'clippy --version' ]]; then
@@ -38,6 +44,10 @@ exit 73`;
       } else if (tool === 'rustup') {
         body = options.rustupFails ? 'exit 9' :
           `printf '%s\\n' ${targets.filter((target) => target !== options.missingTarget).map((target) => `'${target}'`).join(' ')}`;
+      } else if (tool === 'python3' && options.missingPythonModule) {
+        body = `[[ "$*" != *'import ${options.missingPythonModule}'* ]]`;
+      } else if (tool === 'Rscript' && options.missingRModule) {
+        body = `[[ "$*" != *'library(${options.missingRModule})'* ]]`;
       } else if (tool === 'perl' && options.missingModule) {
         body = `[[ "$1" != '-M${options.missingModule}' ]]`;
       }
@@ -55,7 +65,8 @@ exit 73`;
     }
     return spawnSync('/bin/bash', ['tools/gate.sh'], {
       cwd: root,
-      env: { HOME: root, PATH: bin, RICEMATH_JS_TOOLS: join(root, 'js') },
+      env: { HOME: root, PATH: bin, RICEMATH_JS_TOOLS: join(root, 'js'),
+        GPR_PROJECT_PATH: join(root, 'gpr'), SKYBUILD_REVIEW_BASE: options.reviewBase ?? '' },
       encoding: 'utf8', timeout: 5000,
     });
   } finally {
@@ -66,37 +77,37 @@ exit 73`;
 function failedBeforeBuild(result, message) {
   assert.equal(result.error, undefined);
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.ok(result.stderr.includes(`gate: ERROR: ${message}`), result.stderr);
+  assert.ok(result.stderr.includes(message), result.stderr);
   assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN|unexpected cargo invocation/);
 }
 
 for (const tool of tools) {
   test(`Given no ${tool}, when the gate runs, then it fails before builds`, () => {
-    failedBeforeBuild(runGate({ missingTool: tool }), `required tool ${tool} is not installed`);
+    failedBeforeBuild(runGate({ missingTool: tool }), `MISSING TOOL: ${tool}`);
   });
 }
 for (const target of targets) {
   test(`Given no ${target}, when the gate runs, then it reports the missing target`, () => {
     failedBeforeBuild(runGate({ missingTarget: target }),
-      `required Rust target ${target} is not installed (rustup target add ${target})`);
+      `MISSING TOOL: Rust target ${target}`);
   });
 }
 test('Given failing rustup, when the gate runs, then it reports target listing failure', () => {
-  failedBeforeBuild(runGate({ rustupFails: true }), 'cannot list installed Rust targets');
+  failedBeforeBuild(runGate({ rustupFails: true }), 'MISSING TOOL: rustup target list --installed');
 });
 for (const module of ['FFI::Platypus', 'Test2::V0']) {
   test(`Given no ${module}, when the gate runs, then it reports the missing Perl module`, () => {
-    failedBeforeBuild(runGate({ missingModule: module }), `required Perl module ${module} is missing`);
+    failedBeforeBuild(runGate({ missingModule: module }), `MISSING TOOL: Perl module ${module}`);
   });
 }
 for (const [component, name] of [['fmt', 'rustfmt'], ['clippy', 'clippy']]) {
   test(`Given no ${name}, when the gate runs, then it reports the missing component`, () => {
-    failedBeforeBuild(runGate({ missingComponent: component }), `required Rust component ${name} is not installed`);
+    failedBeforeBuild(runGate({ missingComponent: component }), `MISSING TOOL: Rust component ${name}`);
   });
 }
 for (const name of ['@types/node', 'typescript-eslint']) {
   test(`Given no ${name}, when the gate runs, then it reports the missing package`, () => {
-    failedBeforeBuild(runGate({ missingPackage: name }), `required JavaScript package ${name} is missing`);
+    failedBeforeBuild(runGate({ missingPackage: name }), `MISSING TOOL: JavaScript package ${name}`);
   });
 }
 for (const line of [
@@ -129,47 +140,41 @@ function adaSteps(source) {
   return source.slice(start, end);
 }
 
-test('Given the gate steps, when inspected, then only approved skip paths remain', () => {
+test('Given the gate scripts, when inspected, then no missing prerequisite can skip', () => {
   const source = readFileSync(gate, 'utf8');
-  const ada = adaSteps(source);
-  assert.deepEqual([...ada.matchAll(/^ada_step (\S+)/gm)].map((match) => match[1]),
-    optionalAdaTools.slice(0, -1));
-  assert.deepEqual(ada.split('\n').filter((line) => line.includes('SKIPPED:')).map((line) => line.trim()),
-    ['echo "SKIPPED: $1"']);
-  const required = source.replace(ada, '');
-  const skips = required.split('\n').filter((line) => line.includes('SKIPPED:'));
-  assert.equal(skips.length, 7);
-  for (const line of skips) {
-    assert.match(line, /SKIPPED: (no C files|no JavaScript files|qemu-aarch64 or aarch64-linux-gnu-gcc is not installed|Rust target aarch64-unknown-linux-gnu is not installed|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
+  assert.doesNotMatch(source, /SKIPPED/);
+  assert.deepEqual([...adaSteps(source).matchAll(/^ada_step (\S+)/gm)].map((match) => match[1]),
+    adaTools.slice(0, -1));
+  for (const language of ['kotlin', 'php', 'swift', 'vb']) {
+    const script = readFileSync(new URL(`../../${language}/gate.sh`, import.meta.url), 'utf8');
+    assert.doesNotMatch(script, /SKIPPED|exit 0/);
+    assert.match(script, /MISSING TOOL:/);
   }
-  assert.doesNotMatch(required, /\bif (?:have(?:_go)?\b|xll_ready\b)|^(?:have(?:_go)?|xll_ready)\(\)|^(?!.*aarch64).*if.*(?:command -v|rustup target list)/m);
+  assert.match(source, /export RICEMATH_REPO_TESTS=1/);
   assert.doesNotMatch(source, /CGO_ENABLED=0 go test/);
 });
 
-test('Given no gprbuild, when the Ada gate steps run, then the four optional tools skip, the AUnit step fails and names the tool, and sources stay clean', () => {
-  const root = mkdtempSync(join(tmpdir(), 'gate-ada-'));
-  try {
-    mkdirSync(join(root, 'bin'));
-    mkdirSync(join(root, 'ada'));
-    for (const tool of ['find', 'sha256sum', 'sort', 'mkdir']) {
-      symlinkSync(`/usr/bin/${tool}`, join(root, 'bin', tool));
-    }
-    writeFileSync(join(root, 'ada/source.ads'), '-- caller source\n');
-    const result = spawnSync('/bin/bash', ['-euc',
-      'step() { :; }; fail() { echo "$*" >&2; exit 1; };'
-      + adaSteps(readFileSync(gate, 'utf8')) + '\nprintf "GATE GREEN\\n"'], {
-      cwd: root, env: { PATH: join(root, 'bin') }, encoding: 'utf8', timeout: 5000,
-    });
-    assert.equal(result.error, undefined);
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.equal(result.stdout,
-      optionalAdaTools.slice(0, 4).map((tool) => `SKIPPED: ${tool}\n`).join(''));
-    assert.match(result.stderr, /gprbuild is not installed/);
-    assert.doesNotMatch(result.stdout, /SKIPPED: AUnit|GATE GREEN/);
-    assert.equal(readFileSync(join(root, 'ada/source.ads'), 'utf8'), '-- caller source\n');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
+test('Given several missing tools, when starting a review gate, then all are named before any work', () => {
+  const result = runGate({ missingTools: ['cargo', 'perl', 'python3', 'gcc'], reviewBase: 'a'.repeat(40) });
+  for (const tool of ['cargo', 'perl', 'python3', 'gcc']) {
+    failedBeforeBuild(result, `MISSING TOOL: ${tool}`);
   }
+  assert.equal(result.stdout, '');
+  assert.doesNotMatch(result.stderr, /command not found/);
+});
+
+for (const module of ['pip', 'pytest', 'yaml', 'venv']) {
+  test(`Given no Python ${module}, when starting, then it fails before builds`, () => {
+    failedBeforeBuild(runGate({ missingPythonModule: module }), `MISSING TOOL: Python module ${module}`);
+  });
+}
+for (const module of ['testthat', 'codetools']) {
+  test(`Given no R ${module}, when starting, then it fails before builds`, () => {
+    failedBeforeBuild(runGate({ missingRModule: module }), `MISSING TOOL: R package ${module}`);
+  });
+}
+test('Given no AUnit project, when starting, then it fails before builds', () => {
+  failedBeforeBuild(runGate({ missingAunit: true }), 'MISSING TOOL: Ada project AUnit (aunit.gpr)');
 });
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));

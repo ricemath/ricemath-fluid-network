@@ -12,6 +12,7 @@ const section = source.slice(start, end);
 function run({ target = true, emulator = true, compiler = true, failure = '' } = {}) {
   return spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', `
 step() { :; }
+missing_tool() { printf 'MISSING TOOL: %s\\n' "$*" >&2; exit 1; }
 rustup() { ${target ? "echo aarch64-unknown-linux-gnu" : "echo x86_64-unknown-linux-gnu"}; }
 command() {
   case "$*" in
@@ -35,14 +36,13 @@ echo GATE GREEN
 }
 
 for (const options of [{ emulator: false }, { compiler: false }, { target: false }]) {
-  test(`Given missing ARM64 tools ${JSON.stringify(options)}, when gated, then skip once and continue`, () => {
+  test(`Given missing ARM64 tools ${JSON.stringify(options)}, when gated, then fail and name the missing prerequisite`, () => {
     const result = run(options);
     assert.equal(result.error, undefined);
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout.match(/SKIPPED:/g)?.length, 1);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /MISSING TOOL:/);
     assert.doesNotMatch(result.stdout, /cargo test/);
-    assert.match(result.stdout, /GATE GREEN\n$/);
-    assert.equal(result.stdout.includes('cargo clippy'), options.target !== false);
+    assert.doesNotMatch(result.stdout, /GATE GREEN|SKIPPED/);
   });
 }
 
