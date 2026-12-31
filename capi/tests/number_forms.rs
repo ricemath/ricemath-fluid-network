@@ -22,7 +22,15 @@ fn rows() -> Vec<(String, String, String, String)> {
         .skip(1)
         .filter_map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
-            (f.len() >= 9).then(|| (f[1].into(), f[3].into(), f[5].into(), f[8].into()))
+            match f.as_slice() {
+                [_, name, _, single, _, ratio, _, _, example, ..] => Some((
+                    (*name).into(),
+                    (*single).into(),
+                    (*ratio).into(),
+                    (*example).into(),
+                )),
+                _ => None,
+            }
         })
         .collect()
 }
@@ -61,8 +69,13 @@ fn example(name: &str) -> Vec<String> {
     text.split(',').map(|s| s.trim().to_string()).collect()
 }
 
+/// The `f64` of an integer, rounded one time.
+fn real(n: i64) -> f64 {
+    n.to_string().parse().unwrap_or(f64::NAN)
+}
+
 fn value(r: RmRatio) -> f64 {
-    r.num as f64 / r.den as f64
+    real(r.num) / real(r.den)
 }
 
 fn near(a: f64, b: f64, tolerance: f64) -> bool {
@@ -119,9 +132,9 @@ fn integer_form_agrees_with_the_plain_function() {
     for case in &CASES {
         let ints: Vec<i64> = example(case.name)
             .iter()
-            .map(|t| value(decimal(t)).round().max(1.0) as i64)
+            .map(|t| (decimal(t).num / decimal(t).den).max(1))
             .collect();
-        let floats: Vec<f64> = ints.iter().map(|i| *i as f64).collect();
+        let floats: Vec<f64> = ints.iter().map(|i| real(*i)).collect();
         let mut expected = vec![0.0; case.outputs];
         let plain = (case.plain)(&floats, &mut expected);
         let mut got = vec![NONE; case.outputs];
@@ -149,7 +162,10 @@ fn f32_form_agrees_with_the_plain_function() {
             .iter()
             .map(|t| t.trim_end_matches("_f64").parse().unwrap())
             .collect();
-        let single_in: Vec<f32> = plain_in.iter().map(|x| *x as f32).collect();
+        let single_in: Vec<f32> = example(case.name)
+            .iter()
+            .map(|t| t.trim_end_matches("_f64").parse().unwrap())
+            .collect();
         let mut expected = vec![0.0; case.outputs];
         assert_eq!((case.plain)(&plain_in, &mut expected), 0, "{}", case.name);
         let mut got = vec![0.0_f32; case.outputs];
@@ -206,13 +222,17 @@ fn a_denominator_of_0_is_an_error() {
 
 #[test]
 fn a_value_above_the_range_of_f32_is_an_error() {
-    let big = 1e39_f64 as f32;
+    let big: f32 = "1e39".parse().unwrap();
     assert!(big.is_infinite());
     for case in &CASES {
         let mut out = vec![0.5_f32; case.outputs];
         let status = (case.single)(&vec![big; example(case.name).len()], &mut out);
         assert_ne!(status, 0, "{}", case.name);
-        assert!(out.iter().all(|g| *g == 0.5), "{}", case.name);
+        assert!(
+            out.iter().all(|g| g.to_bits() == 0.5_f32.to_bits()),
+            "{}",
+            case.name
+        );
     }
 }
 
@@ -220,8 +240,8 @@ fn a_value_above_the_range_of_f32_is_an_error() {
 fn the_largest_integer_that_f64_holds_is_not_refused() {
     for case in &CASES {
         let mut ints = vec![1_i64; example(case.name).len()];
-        ints[0] = 1 << 53;
-        let floats: Vec<f64> = ints.iter().map(|i| *i as f64).collect();
+        ints.iter_mut().take(1).for_each(|i| *i = 1 << 53);
+        let floats: Vec<f64> = ints.iter().map(|i| real(*i)).collect();
         let mut expected = vec![0.0; case.outputs];
         let plain = (case.plain)(&floats, &mut expected);
         let mut out = vec![NONE; case.outputs];
