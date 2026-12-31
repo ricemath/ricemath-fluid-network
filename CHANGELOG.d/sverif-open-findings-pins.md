@@ -1,0 +1,1 @@
+- Regenerated the plain API pins after the `tank_cmix_step` near-zero net-flow repair. Normal-point results move by one representable step: f64 point 1 increases, f64 point 3 decreases, and f32 point 3 increases. The pin check continues to require exact bits and signatures; regeneration also records the additional public declarations already present.
