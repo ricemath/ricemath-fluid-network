@@ -57,6 +57,8 @@ Speed depends on the function and batch size. See the [measured timings](docs/be
 
 ## Quick start
 
+See [Worked examples](docs/pages/examples.md) for pipe loss, pump gain and demand pattern calculations.
+
 This program gets a result. The inputs are test values: flow in m^3/s, length and inner diameter in m. C has no unit.
 Head loss follows the sign of the flow.
 

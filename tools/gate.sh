@@ -752,6 +752,33 @@ PY_WHEEL_LICENCES
 # A fresh virtual environment for every run: only the wheel provides pyrmathfluidnetwork.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "${wheels[0]}"
+step "Python: run the Rust and Python blocks of docs/pages/examples.md"
+target/wheel-venv/bin/python - docs/pages/examples.md <<'PY_WORKED_EXAMPLES'
+import contextlib
+import io
+import re
+import sys
+from pathlib import Path
+
+page_path = Path(sys.argv[1])
+page = page_path.read_text(encoding="utf-8")
+sections = re.split(r"^## .+$", page, flags=re.MULTILINE)[1:]
+if len(sections) < 3:
+    raise SystemExit("worked examples page needs at least three examples")
+for number, section in enumerate(sections, 1):
+    blocks = {}
+    for language in ("python", "text"):
+        match = re.search(rf"```{language}\n(.*?)```", section, re.DOTALL)
+        if match is None:
+            raise SystemExit(f"example {number} has no {language} block")
+        blocks[language] = match.group(1)
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        exec(compile(blocks["python"], f"{page_path}:example-{number}", "exec"), {})
+    if output.getvalue() != blocks["text"]:
+        raise SystemExit(f"example {number} printed output does not match its text block")
+print(f"Python documentation examples: {len(sections)} passed")
+PY_WORKED_EXAMPLES
 cargo run --offline --locked $J --quiet -p ricemath-fluid-network-wasm --example fixture_results > target/wheel-replay/fixture_results.tsv
 # From a folder outside python/, with no library override and no PYTHONPATH: the installed wheel is used.
 (cd target/wheel-replay && env -u RICEMATH_FLUID_NETWORK_LIB -u PYTHONPATH \
