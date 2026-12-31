@@ -138,6 +138,8 @@ def main() -> int:
     """Check every Rust source file recursively and fail on any missing section."""
     faults = []
     for path in sorted((ROOT / "src").rglob("*.rs")):
+        if path.parent.name == "generated":
+            continue  # the tool of the number forms writes their documentation
         name = path.relative_to(ROOT).as_posix()
         faults.extend(check_source(path.read_text(encoding="utf-8"), name))
     if faults:

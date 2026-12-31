@@ -65,6 +65,8 @@ def scan_public(root: Path) -> dict[str, Path]:
     """Return each public function of src/ as `name` or `Type::method`, with its file."""
     found: dict[str, Path] = {}
     for path in sorted((root / "src").rglob("*.rs")):
+        if path.parent.name == "generated":
+            continue  # the tool of the number forms writes their documentation
         for name, _ in walk(path):
             found.setdefault(name, path)
     return found
