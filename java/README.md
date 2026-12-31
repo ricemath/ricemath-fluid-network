@@ -6,21 +6,6 @@ This library calculates how water moves in a network of pipes. Think of the wate
 
 ## Install
 
-You need Java 22 or later. The package calls the C library through the Foreign Function and Memory API. It has no other part and no third-party package.
-
-Until then, build it from the source. Run these commands in a copy of the repository:
-
-```
-cargo build --release -p ricemath-fluid-network-capi
-javac --release 22 -d classes $(find java/src/main/java -name '*.java')
-jar --create --file ricemath-fluid-network.jar -C classes .
-java --enable-native-access=ALL-UNNAMED -Dricemath.fluid-network.lib=<path of the copy>/target/release/libricemath_fluid_network_capi.so -cp ricemath-fluid-network.jar:<your classes> <your main class>
-```
-
-The system property `ricemath.fluid-network.lib` names the C library file. On macOS, the file ends in `.dylib`. On Windows, the file is `ricemath_fluid_network_capi.dll`.
-
-The package is not on Maven Central today. When the package is on Maven Central, this command installs it:
-
 Add this dependency with Maven:
 
 ```xml
@@ -36,6 +21,19 @@ Or with Gradle:
 ```groovy
 implementation 'com.ricemath:ricemath-fluid-network:0.1.2'
 ```
+
+You need Java 22 or later. The package calls the C library through the Foreign Function and Memory API. It has no other part and no third-party package.
+
+If the registry does not have this version, build it from the source:
+
+```
+cargo build --release -p ricemath-fluid-network-capi
+javac --release 22 -d classes $(find java/src/main/java -name '*.java')
+jar --create --file ricemath-fluid-network.jar -C classes .
+java --enable-native-access=ALL-UNNAMED -Dricemath.fluid-network.lib=<path of the copy>/target/release/libricemath_fluid_network_capi.so -cp ricemath-fluid-network.jar:<your classes> <your main class>
+```
+
+The system property `ricemath.fluid-network.lib` names the C library file. On macOS, the file ends in `.dylib`. On Windows, the file is `ricemath_fluid_network_capi.dll`.
 
 The jar includes the C library for Linux (x86_64 and aarch64, glibc), macOS (x86_64 and aarch64),
 and Windows (x86_64). No separate C installation is needed on these platforms. Windows ARM64 is
