@@ -1,0 +1,1 @@
+- Format the Excel curve reader and coverage test, update add-in registration checks for its 71 functions, and retain the Excel and Excel XLL coverage reasons after merging.

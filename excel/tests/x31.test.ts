@@ -74,6 +74,15 @@ await test("Given input text, when the readers and the writer run, then rows and
   const written = functions.inp_write(net);
   assert.equal(functions.inp_write(written), written);
 });
+await test("Given curve text, when inp_curve_read runs, then it gives the points as rows", (): void => {
+  const text = "[CURVES]\nC1 0 10\nC1 5 8\nC2 1 1";
+  assert.deepEqual(functions.inp_curve_read(text, "C1", 4), [
+    [0, 10],
+    [5, 8],
+  ]);
+  assert.deepEqual(functions.inp_curve_read(text, "C2", 4), [[1, 1]]);
+  assert.deepEqual(functions.inp_curve_read(text, "C9", 4), []);
+});
 await test("Given the C header, when a function is missing in excel/, then the coverage test names it", async (): Promise<void> => {
   const header = await readFile(
     new URL("../../capi/include/ricemath_fluidnetwork.h", import.meta.url),
@@ -87,11 +96,11 @@ await test("Given the C header, when a function is missing in excel/, then the c
     error_kind: "reads an error code; Excel shows the error in the cell",
     error_kind_name: "reads an error code; Excel shows the error in the cell",
     version: "reads the library version; no cell use",
-    controls_apply_pressure: "OPEN: needs caller buffers for the rule table",
-    controls_apply_rules: "OPEN: needs caller buffers for the rule table",
-    controls_apply_time: "OPEN: needs caller buffers for the rule table",
-    inp_convert_si: "OPEN: converts tables in place; no range form is designed",
-    inp_curve_read: "OPEN: no range form is designed",
+    controls_apply_pressure:
+      "writes link states into caller buffers; a cell function has no buffer",
+    controls_apply_rules: "writes link states into caller buffers; a cell function has no buffer",
+    controls_apply_time: "writes link states into caller buffers; a cell function has no buffer",
+    inp_convert_si: "converts the tables of a network in place; a cell cannot change another cell",
   };
   const names = [
     ...new Set(

@@ -1252,6 +1252,35 @@
       }
     },
     {
+      "id": "INP_CURVE_READ",
+      "name": "INP_CURVE_READ",
+      "description": "Read the points of one curve of input text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Input text in file units; the curves section.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "id",
+          "description": "Curve name.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "capacity",
+          "description": "Whole number of points that the result can hold, dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "INP_PUMP_READ",
       "name": "INP_PUMP_READ",
       "description": "Read one pump of input text.",

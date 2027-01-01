@@ -474,6 +474,23 @@ export const inp_pattern_read = (text: string, id: string, capacity: number): Ra
     ).values;
     return v.slice(1, 1 + (v[0] ?? 0)).map((m): number[] => [m]);
   });
+/** Read the points of one curve of input text.
+ * @customfunction INP_CURVE_READ
+ * @param text Input text in file units; the curves section.
+ * @param id Curve name.
+ * @param capacity Whole number of points that the result can hold, dimensionless.
+ * @returns Rows [x, y] of the points, in file units. */
+export const inp_curve_read = (text: string, id: string, capacity: number): Range =>
+  call(() => {
+    const v = engine().f64.inpCurveRead(
+      bytesOf(text),
+      bytesOf(id),
+      count(capacity, "capacity"),
+    ).values;
+    const rows: Range = [];
+    for (let k = 0; k < (v[0] ?? 0); k += 1) rows.push([v[1 + 2 * k] ?? 0, v[2 + 2 * k] ?? 0]);
+    return rows;
+  });
 /** Read one pump of input text.
  * @customfunction INP_PUMP_READ
  * @param text Input text in file units; the pumps section.
