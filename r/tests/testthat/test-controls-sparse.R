@@ -47,7 +47,7 @@ test_that("sparse PCG solves, accepts a solved start and rejects bad input", {
 test_that("controls and sparse solver replay generated tank data", {
   root <- Sys.getenv("RICEMATH_FLUIDNETWORK_ROOT")
   skip_if(root == "", "needs RICEMATH_FLUIDNETWORK_ROOT (the repository)")
-  events <- read.delim(file.path(root, "tests/data/tank_time.tsv"), comment.char = "#")
+  events <- read.delim(file.path(root, "tests/data/tank_time.tsv"), comment.char = "#", check.names = FALSE)
   times <- as.numeric(events$o[events$error == "-"])
   times <- times[is.finite(times) & times > 0]
   expect_gt(length(times), 0)
@@ -56,7 +56,7 @@ test_that("controls and sparse solver replay generated tank data", {
     expect_false(controls_apply_time(0, 50, simple, numeric(), time / 2, c(1, 1))$changed)
     expect_equal(controls_apply_time(0, 50, simple, numeric(), time, c(1, 1))$links, c(0, 1))
   }
-  curves <- read.delim(file.path(root, "tests/data/tank_curve.tsv"), comment.char = "#")
+  curves <- read.delim(file.path(root, "tests/data/tank_curve.tsv"), comment.char = "#", check.names = FALSE)
   curves <- curves[curves[["function"]] == "curve_tank_level" & curves$error == "-", ]
   expect_gt(nrow(curves), 0)
   for (i in seq_len(nrow(curves))) {
