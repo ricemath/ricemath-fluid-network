@@ -48,6 +48,32 @@ impl Random {
     }
 }
 
+fn close_control(node: usize, trigger: Trigger<f64>) -> SimpleControl<f64> {
+    SimpleControl {
+        action: LinkAction {
+            link: node,
+            command: LinkCommand::Close,
+        },
+        trigger,
+    }
+}
+
+fn path_pipe(start: usize, end: usize, diameter: f64) -> Pipe<f64> {
+    Pipe {
+        start,
+        end,
+        length: 1.0,
+        diameter,
+        roughness: 1.0,
+        minor_loss: 0.0,
+        open: true,
+    }
+}
+
+fn checked<T>(result: Result<T, ricemath_fluid_network::Error>, input: &str) -> T {
+    result.unwrap_or_else(|error| panic!("{input}: {error:?}"))
+}
+
 // Tolerance source: docs/methods/controls.md defines commands as exact assignments
 // and strict comparisons, so these identities require exact states, with no tolerance.
 #[test]
@@ -77,33 +103,31 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
         let pressure: Vec<_> = limits
             .iter()
             .enumerate()
-            .map(|(node, &value)| SimpleControl {
-                action: LinkAction {
-                    link: node,
-                    command: LinkCommand::Close,
-                },
-                trigger: Trigger::Pressure {
+            .map(|(node, &value)| {
+                close_control(
                     node,
-                    cmp: Cmp::Above,
-                    value,
-                },
+                    Trigger::Pressure {
+                        node,
+                        cmp: Cmp::Above,
+                        value,
+                    },
+                )
             })
             .collect();
+        // Head controls at zero elevation compare the same pressure values,
+        // without rounding a translated threshold at a strict boundary.
         let total: Vec<_> = limits
             .iter()
             .enumerate()
-            .map(|(node, &value)| SimpleControl {
-                action: LinkAction {
-                    link: node,
-                    command: LinkCommand::Close,
-                },
-                // Compare the same pressure values through Head at zero elevation,
-                // avoiding rounding a translated threshold at a strict boundary.
-                trigger: Trigger::Head {
+            .map(|(node, &value)| {
+                close_control(
                     node,
-                    cmp: Cmp::Above,
-                    value,
-                },
+                    Trigger::Head {
+                        node,
+                        cmp: Cmp::Above,
+                        value,
+                    },
+                )
             })
             .collect();
         let pressures: Vec<_> = heads
@@ -118,8 +142,10 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
             };
             n
         ];
-        let a = Controls::new(&junctions, &[], n, &pressure, &[]).unwrap();
-        let b = Controls::new(&flat, &[], n, &total, &[]).unwrap();
+        let context =
+            format!("case={case}, junctions={junctions:?}, heads={heads:?}, limits={limits:?}");
+        let a = checked(Controls::new(&junctions, &[], n, &pressure, &[]), &context);
+        let b = checked(Controls::new(&flat, &[], n, &total, &[]), &context);
         let mut actual = vec![
             LinkState {
                 open: true,
@@ -128,10 +154,10 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
             n
         ];
         let mut expected = actual.clone();
-        let changed = a.apply_pressure(&heads, &mut actual).unwrap();
+        let changed = checked(a.apply_pressure(&heads, &mut actual), &context);
         assert_eq!(
             changed,
-            b.apply_pressure(&pressures, &mut expected).unwrap(),
+            checked(b.apply_pressure(&pressures, &mut expected), &context),
             "case={case}, junctions={junctions:?}, heads={heads:?}, limits={limits:?}"
         );
         assert_eq!(
@@ -142,7 +168,7 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
             assert_eq!(state.open, p <= limit, "case={case}, p={p}, limit={limit}");
         }
         assert!(
-            !a.apply_pressure(&heads, &mut actual).unwrap(),
+            !checked(a.apply_pressure(&heads, &mut actual), &context),
             "case={case}, heads={heads:?}, limits={limits:?}"
         );
     }
@@ -181,7 +207,8 @@ fn controls_time_interval_partition_preserves_state() {
             };
             time(a).total_cmp(&time(b))
         });
-        let c = Controls::new(&[], &[], n, &controls, &[]).unwrap();
+        let context = format!("case={case}, end={end}, middle={middle}, controls={controls:?}");
+        let c = checked(Controls::new(&[], &[], n, &controls, &[]), &context);
         let mut whole = vec![
             LinkState {
                 open: true,
@@ -190,15 +217,15 @@ fn controls_time_interval_partition_preserves_state() {
             n
         ];
         let mut split = whole.clone();
-        c.apply_time(None, end, &mut whole).unwrap();
-        c.apply_time(None, middle, &mut split).unwrap();
-        c.apply_time(Some(middle), end, &mut split).unwrap();
+        checked(c.apply_time(None, end, &mut whole), &context);
+        checked(c.apply_time(None, middle, &mut split), &context);
+        checked(c.apply_time(Some(middle), end, &mut split), &context);
         assert_eq!(
             whole, split,
             "case={case}, end={end}, middle={middle}, controls={controls:?}"
         );
         assert!(
-            !c.apply_time(Some(end), end, &mut split).unwrap(),
+            !checked(c.apply_time(Some(end), end, &mut split), &context),
             "case={case}, end={end}, controls={controls:?}"
         );
     }
@@ -242,22 +269,25 @@ fn controls_distinct_priorities_are_invariant_under_rule_reversal() {
             setting: 0.0,
         }];
         let mut forward = old;
-        Controls::new(&[], &[], 1, &[], &rules)
-            .unwrap()
-            .apply_rules(&[], time, &old, &mut forward)
-            .unwrap();
+        let context = format!("case={case}, time={time}, actions={actions:?}");
+        let controls = checked(Controls::new(&[], &[], 1, &[], &rules), &context);
+        checked(
+            controls.apply_rules(&[], time, &old, &mut forward),
+            &context,
+        );
         rules.reverse();
         let mut backward = old;
-        Controls::new(&[], &[], 1, &[], &rules)
-            .unwrap()
-            .apply_rules(&[], time, &old, &mut backward)
-            .unwrap();
+        let controls = checked(Controls::new(&[], &[], 1, &[], &rules), &context);
+        checked(
+            controls.apply_rules(&[], time, &old, &mut backward),
+            &context,
+        );
         assert_eq!(
             forward, backward,
             "case={case}, time={time}, actions={actions:?}"
         );
         let LinkCommand::Setting(winner) = actions.last().unwrap()[0].command else {
-            continue;
+            panic!("case={case}, expected setting command: {actions:?}");
         };
         assert_eq!(
             forward[0].setting.to_bits(),
@@ -293,15 +323,7 @@ fn gga_tree_has_closed_form_flows_and_heads() {
                 } else {
                     (i, upstream)
                 };
-                Pipe {
-                    start,
-                    end,
-                    length: 1.0,
-                    diameter: random.number(0.1, 1.0),
-                    roughness: 1.0,
-                    minor_loss: 0.0,
-                    open: true,
-                }
+                path_pipe(start, end, random.number(0.1, 1.0))
             })
             .collect();
         let net = Network {
@@ -437,11 +459,10 @@ fn tank_event_cylinder_time_round_trips_to_target() {
             (high, low, -random.number(0.01, 2.0))
         };
         let context = format!("case={case}, tank={tank:?}, level={level}, target={target}, q={q}");
-        let event = tank_event_time_lin(&tank, level, target, q)
-            .unwrap()
-            .unwrap();
-        let dt = event_step(event * 2.0, Some(event)).unwrap();
-        let got = tank_step(&tank, level, q, dt).unwrap();
+        let event = checked(tank_event_time_lin(&tank, level, target, q), &context)
+            .unwrap_or_else(|| panic!("{context}: missing event"));
+        let dt = checked(event_step(event * 2.0, Some(event)), &context);
+        let got = checked(tank_step(&tank, level, q, dt), &context);
         assert!(
             (got - target).abs() <= 16.0 * f64::EPSILON * tank.max_level,
             "{context}, got={got}"
@@ -498,11 +519,13 @@ fn tank_event_curve_time_round_trips_across_segments() {
         };
         let context =
             format!("case={case}, curve={curve:?}, start={start}, target={target}, q={inflow}");
-        let event = curve_tank_event_time_lin(&curve, start, target, inflow)
-            .unwrap()
-            .unwrap();
-        let dt = event_step(event * 2.0, Some(event)).unwrap();
-        let got = curve_tank_step(&curve, start, inflow, dt).unwrap();
+        let event = checked(
+            curve_tank_event_time_lin(&curve, start, target, inflow),
+            &context,
+        )
+        .unwrap_or_else(|| panic!("{context}: missing event"));
+        let dt = checked(event_step(event * 2.0, Some(event)), &context);
+        let got = checked(curve_tank_step(&curve, start, inflow, dt), &context);
         assert!(
             (got - target).abs() <= 16.0 * f64::EPSILON * level,
             "{context}, got={got}"
