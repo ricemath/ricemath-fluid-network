@@ -9,6 +9,12 @@ type Input = number | string | number[][];
 type Binding = (...args: Input[]) => number | number[][] | boolean;
 const bindings = functions as unknown as Record<string, Binding>;
 const refs = await references();
+// Number forms have their own worksheet task. Keep the suffix reasons separate
+// from ordinary members so an unknown plain wrapper member still fails coverage.
+const numberFormReasons: Record<string, string> = {
+  F32: "Excel cells carry doubles; an explicit single-precision custom function is not provided",
+  Ratio: "Excel cells cannot pass bigint or records with bigint numerator and denominator",
+};
 // X33: sparse_pcg_solve has no Excel function; the two new laws have no replay fixture yet; the XLL harness covers the first 34 functions only.
 const x33Members = new Set([
   "eps_run_curve_euler",
@@ -81,6 +87,18 @@ await test("Given wrapper members, when checked, then each non-callback member h
   const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
   for (const member of Object.keys(loaded.f64)) {
     if (member === "call" || member === "ggaSolve") continue;
+    const form = /^(.*)(F32|Ratio)$/.exec(member);
+    if (form) {
+      const base = form[1] ?? "";
+      const suffix = form[2] ?? "";
+      assert.ok(numberFormReasons[suffix], `no worksheet omission reason for ${member}`);
+      for (const api of [loaded.f64, loaded.f32]) {
+        const members = api as unknown as Record<string, unknown>;
+        assert.equal(typeof members[base], "function", `missing plain function for ${member}`);
+        assert.equal(typeof members[member], "function", `missing number form ${member}`);
+      }
+      continue;
+    }
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
     if (name.startsWith("controls_apply_")) continue;
     if (x31Members.has(name) || x32Members.has(name) || x33Members.has(name)) continue;
