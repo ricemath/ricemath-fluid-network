@@ -8,3 +8,5 @@ Inspection found Go Controls methods and existing Perl technical exceptions; imp
 Added failing R control and PCG tests, documented eight existing mappings/restrictions, and wrote R wrappers with call-owned native storage. Next: compile and replay.
 
 Native C lint and language checker pass; the generated lists lost exactly the twelve task entries. R package install and focused Rust coverage tests are running.
+
+R suite passes: 177 assertions, no failures, warnings or skips (3.4 s). Perl coverage passes all seven assertions; Go controls and Rust clippy are being checked.
