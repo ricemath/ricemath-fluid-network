@@ -1,4 +1,4 @@
-function test_coverage()
+function test_coverage(page)
     % TEST_COVERAGE Check the technical exclusions against the generated catalogue.
     % Copyright (c) 2026 Kevin J. Rice
     [status, skipped] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
@@ -9,7 +9,9 @@ function test_coverage()
     exact = rows(~cellfun(@(row) any(row{1} == '*'), rows));
     documented = cellfun(@(row) strtrim(row{1}), exact, 'UniformOutput', false);
     assert(sort(documented), sort(names));
-    page = fileread(fullfile('docs', 'matlab.md'));
+    if nargin == 0
+        page = fileread(fullfile('docs', 'matlab.md'));
+    end
     declarations = regexp(page, '^Not in this language:([^\n]*)', ...
                           'tokens', 'lineanchors');
     excluded = regexp(strjoin([declarations{:}], ','), '[a-z_0-9]+', 'match');
@@ -31,3 +33,8 @@ end
 %!test
 %! % Given skipped C functions, when coverage is checked, then each has a technical reason.
 %! test_coverage();
+
+%!test
+%! % Given an unrelated page declaration, when checked, then missing exclusions fail.
+%! fail("test_coverage('Not in this language: no_such_function')", ...
+%!      'The MATLAB page must declare every gateway exclusion');
