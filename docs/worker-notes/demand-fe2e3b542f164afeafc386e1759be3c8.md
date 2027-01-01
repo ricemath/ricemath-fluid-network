@@ -6,3 +6,4 @@ Reproduced all three page-check failures; retained both MATLAB and Perl conflict
 Page self-tests and all 35 page checks pass; MATLAB generator and every gate-listed gen_*.py check pass without regeneration. MATLAB lint and the coverage regression are running.
 MATLAB coverage passes 2/2 including rejection of missing page declarations. mw-test cannot collect .m tests, so Octave runs them directly; building the C library for native replay and documentation tests.
 Verified exactly the seven assigned MATLAB gap names were removed from the declared base, with no additions. The native library built; full MATLAB replay/docs checks and focused Rust parity tests are running directly because mw-test collected zero tests.
+All six focused Rust parity tests pass. MATLAB documentation and early replay tests pass; broader basics check found a missing generated bibliography page, so I will generate it using the gate's normal command before rechecking.
