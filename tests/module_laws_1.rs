@@ -114,7 +114,7 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
                 )
             })
             .collect();
-        // Head controls at zero elevation compare the same pressure values,
+        // Head controls applied to pressure-valued heads compare the same values,
         // without rounding a translated threshold at a strict boundary.
         let total: Vec<_> = limits
             .iter()
@@ -135,17 +135,10 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
             .zip(&junctions)
             .map(|(h, j)| h - j.elevation)
             .collect();
-        let flat = vec![
-            Junction {
-                elevation: 0.0,
-                demand: 0.0
-            };
-            n
-        ];
         let context =
             format!("case={case}, junctions={junctions:?}, heads={heads:?}, limits={limits:?}");
         let a = checked(Controls::new(&junctions, &[], n, &pressure, &[]), &context);
-        let b = checked(Controls::new(&flat, &[], n, &total, &[]), &context);
+        let b = checked(Controls::new(&junctions, &[], n, &total, &[]), &context);
         let mut actual = vec![
             LinkState {
                 open: true,
@@ -158,18 +151,15 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
         assert_eq!(
             changed,
             checked(b.apply_pressure(&pressures, &mut expected), &context),
-            "case={case}, junctions={junctions:?}, heads={heads:?}, limits={limits:?}"
+            "{context}"
         );
-        assert_eq!(
-            actual, expected,
-            "case={case}, heads={heads:?}, limits={limits:?}"
-        );
+        assert_eq!(actual, expected, "{context}");
         for ((state, &p), &limit) in actual.iter().zip(&pressures).zip(&limits) {
-            assert_eq!(state.open, p <= limit, "case={case}, p={p}, limit={limit}");
+            assert_eq!(state.open, p <= limit, "{context}, p={p}, limit={limit}");
         }
         assert!(
             !checked(a.apply_pressure(&heads, &mut actual), &context),
-            "case={case}, heads={heads:?}, limits={limits:?}"
+            "{context}"
         );
     }
 }
