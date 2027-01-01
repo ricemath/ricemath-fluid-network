@@ -147,3 +147,116 @@ fn pump_curve_matches_fixed_seed_monte_carlo_for_each_measured_coordinate() {
         .is_err()
     );
 }
+
+#[test]
+fn all_forms_preserve_f32_nominal_bits_and_exact_inputs_have_zero_uncertainty() {
+    // Given native f32 measured inputs, when evaluating each form, then nominal bits match and exact inputs contribute zero.
+    let p = Tank {
+        elevation: 0.0_f32,
+        init_level: 1.0,
+        min_level: 0.0,
+        max_level: 4.0,
+        diameter: 2.0,
+    };
+    let t = Tank {
+        elevation: Measured::exact(p.elevation),
+        init_level: Measured::exact(p.init_level),
+        min_level: Measured::exact(p.min_level),
+        max_level: Measured::exact(p.max_level),
+        diameter: Measured::new(p.diameter, 0.01).unwrap(),
+    };
+    let out = tank::tank_area_u(&t).unwrap();
+    assert_eq!(out.value.to_bits(), tank::tank_area(&p).unwrap().to_bits());
+    near(
+        f64::from(out.std_dev),
+        core::f64::consts::PI * f64::from(0.01_f32),
+    );
+    let exact = tank::tank_area_u(&Tank {
+        diameter: Measured::exact(p.diameter),
+        ..t
+    })
+    .unwrap();
+    assert_eq!(exact.std_dev, 0.0);
+    let points = [[0.0_f32, 60.0], [1.0, 50.0], [2.0, 20.0]];
+    let inputs = points.map(|row| row.map(Measured::exact));
+    let exact = pump::pump_curve_three_points_u(inputs).unwrap();
+    for (o, v) in exact
+        .iter()
+        .zip(pump::pump_curve_three_points(points).unwrap())
+    {
+        assert_eq!(o.value.to_bits(), v.to_bits());
+        assert_eq!(o.std_dev, 0.0);
+    }
+    let mut varied = inputs;
+    varied[0][1] = Measured::new(60.0, 0.01).unwrap();
+    let varied = pump::pump_curve_three_points_u(varied).unwrap();
+    for (o, v) in varied.iter().zip(exact) {
+        assert_eq!(o.value.to_bits(), v.value.to_bits());
+    }
+    near(f64::from(varied[0].std_dev), f64::from(0.01_f32));
+    let flows = [1.0_f32, 3.0];
+    let concs = [10.0_f32, 20.0];
+    let mut work = [0.0_f32; 7];
+    let exact = quality::node_mix_u(
+        &flows.map(Measured::exact),
+        &concs.map(Measured::exact),
+        &mut work,
+    )
+    .unwrap();
+    assert_eq!(
+        exact.value.to_bits(),
+        quality::node_mix(&flows, &concs).unwrap().to_bits()
+    );
+    assert_eq!(exact.std_dev, 0.0);
+    let out = quality::node_mix_u(
+        &flows.map(Measured::exact),
+        &concs.map(|v| Measured::new(v, 0.1).unwrap()),
+        &mut work,
+    )
+    .unwrap();
+    assert_eq!(out.value.to_bits(), exact.value.to_bits());
+    near(
+        f64::from(out.std_dev),
+        libm::hypot(0.25, 0.75) * f64::from(0.1_f32),
+    );
+}
+
+#[test]
+fn nominal_errors_and_nonfinite_uncertainties_are_reported() {
+    // Given invalid nominal data or unrepresentable propagated deviations, when evaluating, then no finite uncertainty is invented.
+    let t = Tank {
+        elevation: Measured::exact(0.0_f32),
+        init_level: Measured::exact(1.0),
+        min_level: Measured::exact(0.0),
+        max_level: Measured::exact(4.0),
+        diameter: Measured::new(2.0, f32::MAX).unwrap(),
+    };
+    assert!(tank::tank_area_u(&t).is_err());
+    let invalid = Tank {
+        elevation: Measured::exact(f32::NAN),
+        ..t
+    };
+    assert!(tank::tank_area_u(&invalid).is_err());
+    let p = [[0.0_f64, 60.0], [1.0, 50.0], [1.0, 20.0]].map(|row| row.map(Measured::exact));
+    assert!(pump::pump_curve_three_points_u(p).is_err());
+    let mut work = [0.0_f32; 4];
+    assert!(
+        quality::node_mix_u(
+            &[Measured::exact(f32::NAN)],
+            &[Measured::exact(1.0)],
+            &mut work
+        )
+        .is_err()
+    );
+    assert!(
+        quality::node_mix_u(&[Measured::exact(1.0)], &[Measured::exact(-1.0)], &mut work).is_err()
+    );
+    assert!(
+        quality::node_mix_u(
+            &[Measured::new(0.0, f32::MAX).unwrap(), Measured::exact(1.0)],
+            &[Measured::exact(100.0), Measured::exact(0.0)],
+            &mut work
+        )
+        .is_err()
+    );
+}

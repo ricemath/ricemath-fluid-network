@@ -236,8 +236,8 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 // does not have yet. The Go row for uncertain numbers empties this list.
 var pendingGo = map[string]bool{
 	// Measured record forms: the Go forms come with their own task.
-	"tank_area_u": true,
-	"pump_curve_three_points_u": true,
+	"tank_area_u":                         true,
+	"pump_curve_three_points_u":           true,
 	"pipe_loss_u":                         true,
 	"tank_volume_u":                       true,
 	"tank_step_u":                         true,
