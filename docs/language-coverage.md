@@ -13,6 +13,22 @@ lines of finished functions.
 
 | language | function | reason |
 | --- | --- | --- |
+| ada | controls_apply_pressure | the name is Controls.Apply_Pressure |
+| ada | controls_apply_rules | the name is Controls.Apply_Rules |
+| ada | controls_apply_time | the name is Controls.Apply_Time |
+| ada | eps_run | the name is Eps.Run |
+| ada | eps_run_curve_euler | the name is Eps.Run_Curve_Euler |
+| ada | eps_run_curve_trap | the name is Eps.Run_Curve_Trap |
+| ada | inp_convert_si | the name is Inp.Convert_Si |
+| ada | inp_curve_read | the name is Inp.Curve_Read |
+| ada | inp_diameter_factor | the name is Inp.Diameter_Factor |
+| ada | inp_length_factor | the name is Inp.Length_Factor |
+| ada | inp_pattern_read | the name is Inp.Pattern_Read |
+| ada | inp_pump_read | the name is Inp.Pump_Read |
+| ada | inp_read | the name is Inp.Read |
+| ada | inp_times_read | the name is Inp.Times_Read |
+| ada | inp_valve_read | the name is Inp.Valve_Read |
+| ada | inp_write | the name is Inp.Write |
 | ada | *_ratio | the forms of this language come with its own task |
 | ada | *_i64 | the forms of this language come with its own task |
 | cobol | *_ratio | the forms of this language come with its own task |

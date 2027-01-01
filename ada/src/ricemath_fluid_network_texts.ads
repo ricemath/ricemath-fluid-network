@@ -42,6 +42,8 @@ is
    Max_Level_Name      : aliased constant String := "max_level";
    Length_Name         : aliased constant String := "length";
    C_Name              : aliased constant String := "c";
+   Law_Name            : aliased constant String := "law";
+   Pipe_Name           : aliased constant String := "pipe";
    Q_Name              : aliased constant String := "q";
    N_Name              : aliased constant String := "n";
    K_Name              : aliased constant String := "k";
