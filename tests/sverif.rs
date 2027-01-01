@@ -858,6 +858,35 @@ fn latest_recheck_grade_matches_open_findings() {
     assert_eq!(last[1], grade);
     assert_eq!(last[3], "2959f1f21a4469969b18a7fda53d20448adc6b6d");
     assert!(!current.contains("not checked in this row"));
+    let definitions = include_str!("../docs/sverif/dod.md");
+    let ids = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|line| line.starts_with("| D"))
+            .map(|line| line.split('|').nth(1).unwrap().trim().to_owned())
+            .collect()
+    };
+    let mut expected = ids(definitions);
+    let mut observed = ids(current);
+    expected.sort();
+    observed.sort();
+    assert_eq!(
+        observed, expected,
+        "each statement needs a current disposition"
+    );
+    let count = |status: &str| {
+        current
+            .lines()
+            .filter(|line| line.starts_with("| D"))
+            .filter(|line| line.split('|').nth(2).unwrap().trim() == status)
+            .count()
+    };
+    assert!(current.contains(&format!(
+        "Counts: {} yes, {} no, {} SKIPPED; {} statements.",
+        count("yes"),
+        count("no"),
+        count("SKIPPED"),
+        observed.len()
+    )));
 }
 
 #[test]

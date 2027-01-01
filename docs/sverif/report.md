@@ -830,7 +830,8 @@ Commands run from the repository root unless a directory is named. Cargo command
 
 - `cargo test --test sverif --test plain_api_unchanged --test quality --test uncertain_quality`:
   base suites pass 44, 5, 6 and 5 tests respectively, no ignored tests. The added current-grade
-  regression first failed on the base report with `current recheck`; final results are recorded below.
+  regression first failed on the base report with `current recheck`; the final verification suite
+  passes 45 tests, zero failed/ignored. `cargo test --test sverif -- --ignored` runs zero tests.
 - `cargo test -p ricemath-fluid-network-capi --test replay --test mutants_1_fault_of`:
   5 and 13 passed; structural exclusions remain, but C NoConvergence and output-preservation witnesses pass.
 - `cargo test --test controls --test inp_sections --test eps_curve --test tank_event
@@ -863,6 +864,49 @@ The source-derived public-item crosswalk still agrees with the report and record
 The bibliography checker validates entries/methods and reading-status declarations; it does not turn
 read: none into an independent literature check. Upstream inventory is a provenance limit, not a
 follow-up asking another task to read forbidden material.
+
+### Reproduce the Python exception check
+
+After the debug C-library build named above, this command checks mappings directly without pytest.
+It covers mapping behavior, not eight distinct failures triggered by native public calls.
+
+```sh
+python3 -I - <<'PYCODE'
+import os
+import subprocess
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path("python").resolve()))
+os.environ["RICEMATH_FLUID_NETWORK_LIB"] = str(
+    Path("target/debug/libricemath_fluid_network_capi.so").resolve()
+)
+from pyrmathfluidnetwork import _errors, _native
+Detail = _native.TYPES["FluidnetworkErrorDetail"]
+names = ["invalid_input", "singular", "no_convergence", "no_value",
+         "parse", "null_pointer", "panic", "unknown"]
+for kind in range(1, 9):
+    for status, position in [(kind, None), (kind + 3 * 256, 2)]:
+        try:
+            _errors.check(status, Detail())
+        except _errors.FluidNetworkError as error:
+            assert type(error) is _errors.ERRORS[kind - 1]
+            assert isinstance(error, (ValueError, ArithmeticError, RuntimeError))
+            assert (error.status, error.kind, error.position) == (status, kind, position)
+            assert error.kind_name == names[kind - 1]
+        else:
+            raise AssertionError("missing exception")
+env = dict(os.environ, RICEMATH_FLUID_NETWORK_LIB="/nonexistent/sverif-library.so")
+code = "import sys; sys.path.insert(0, 'python'); import pyrmathfluidnetwork"
+result = subprocess.run([sys.executable, "-I", "-c", code], env=env,
+                        capture_output=True, text=True, check=False)
+assert result.returncode != 0
+assert "LibraryNotFoundError" in result.stderr
+assert "RICEMATH_FLUID_NETWORK_LIB" in result.stderr
+print("Python error mapping: 16 cases passed; missing-library case passed")
+PYCODE
+```
+
+Observed output: `Python error mapping: 16 cases passed; missing-library case passed`.
 
 ### Current statement table
 
