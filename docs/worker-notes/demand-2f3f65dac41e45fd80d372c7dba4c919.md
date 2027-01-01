@@ -1,0 +1,4 @@
+I will inspect the twelve reported language gaps and the existing language coverage tests.
+I will reuse existing APIs under alternate names and document technical restrictions where appropriate.
+I will implement any remaining functions within the task paths and run focused checks.
+The complete project gate is deferred to the factory as required by this run.
