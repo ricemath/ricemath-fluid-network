@@ -178,3 +178,11 @@ An output that has no standard deviation (for example the slope at a flow of 0) 
 `Err` and NaN in `Value` and `StdDev`. The Rust functions of the same names give the same errors,
 warnings and unavailable outputs. The table `tests/data/uncertain_reference.tsv` is replayed by
 `go/uncertain_reference_test.go`; the module keeps a byte-identical copy in `go/testdata/data/`.
+
+## Forms with uncertainty that are not in this language yet
+
+| Function | Reason |
+| --- | --- |
+| `tank_area_u` | Not exported; the Go form comes with its own task. |
+| `pump_curve_three_points_u` | Not exported; the Go form comes with its own task. |
+| `node_mix_u` | Not exported; the Go form comes with its own task. |

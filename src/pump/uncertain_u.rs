@@ -378,3 +378,44 @@ pub fn pump_flow_at_head_propagate<T: Float>(
 ) -> Result<[Output<Propagated<T, 5>>; 2], UncertainError> {
     inverse_core(x, std_dev, corr, true)
 }
+
+/// Three-point pump curve with independent uncertainty of its measured coordinates.
+///
+/// # Usage
+/// Supply one measured value per coordinate; the shutoff flow must be exactly zero,
+/// including its standard deviation. The result contains shutoff head, coefficient and exponent.
+/// Precision: central differences in f64 require agreement of two sides and two widths;
+/// standard deviations are rounded once. Nominal values retain the native plain bits.
+///
+/// # Errors
+/// The nominal error, or no output when an uncertain coordinate has no finite slope.
+/// A warning marks a nominal input within two standard deviations of the domain boundary.
+///
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::{Measured, pump::pump_curve_three_points_u};
+/// let p = [[0.0_f64, 60.0], [1.0, 50.0], [2.0, 20.0]]
+///     .map(|row| row.map(Measured::exact));
+/// let out = pump_curve_three_points_u(p).unwrap();
+/// assert_eq!(out[0].value, 60.0);
+/// ```
+///
+/// # See also
+/// [`super::pump_curve_three_points`]: the plain curve fit.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/pump.md#pump_curve_three_points_u`
+pub fn pump_curve_three_points_u<T: Float>(
+    points: [[Measured<T>; 2]; 3],
+) -> Result<[num_core::measured::Uncertain<T>; 3], UncertainError> {
+    let nominal = super::pump_curve_three_points(points.map(|row| row.map(|m| m.value())))?;
+    let [[q0, h0], [q1, h1], [q2, h2]] = points;
+    crate::numeric_slope::evaluate(
+        nominal,
+        [q0, h0, q1, h1, q2, h2],
+        ["q0", "h0", "q1", "h1", "q2", "h2"],
+        |&[q0, h0, q1, h1, q2, h2]: &[f64; 6]| {
+            super::pump_curve_three_points([[q0, h0], [q1, h1], [q2, h2]]).ok()
+        },
+    )
+}

@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-eps_run	yes	native	-	-	-			ratio: the inputs are models and buffers, not numbers; uncertain: to do
+eps_run	yes	native	-	-	-			ratio: the inputs are models and buffers, not numbers; uncertain: a state where one number for each element without the correlations is misleading

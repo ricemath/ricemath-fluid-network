@@ -1,5 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-tank_area	yes	native	-	-	-			ratio: the input is a tank record; uncertain: to do
+tank_area	yes	native	yes	-	-			ratio: the input is a tank record
 tank_volume	yes	native	yes	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 2.0	
 tank_step	yes	native	yes	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 0.02, 10.0	
 pattern_factor	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 3.0], 3600.0, 4000.0	uncertain: list input, use Monte Carlo of the caller

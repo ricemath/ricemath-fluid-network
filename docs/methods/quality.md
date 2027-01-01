@@ -31,3 +31,11 @@ The segments (volume, concentration) are ordered from oldest to newest. The outf
 ## tank_lifo_outflow
 
 As `tank_fifo_outflow` with the segments taken from the newest on. A definition of the LIFO rule.
+
+## node_mix_u
+
+Write the flow-weighted mean as C = sum(q_i c_i) / Q, Q = sum(q_i). Differentiation gives dC/dq_i = (c_i - C) / Q and dC/dc_i = q_i / Q. For independent measured flows and concentrations, accumulate the standard deviation as hypot of each derivative times its input standard deviation. Caller storage holds the nominal arrays for the original node_mix call; no allocation is required. The original call validates inputs and provides the exact native result bits.
+
+Precision: propagation is evaluated in f64 and rounded once for f32. Nominal values are retained bit for bit. A non-finite standard deviation is an error.
+
+Validation: `tests/uncertain_rest_2.rs` checks native bits, analytic derivatives or fixed-seed Monte Carlo with 4000 samples and a five percent bound, and invalid domains.

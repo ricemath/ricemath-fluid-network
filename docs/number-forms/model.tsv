@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 work_len	-	-	-	-	-			no real number
-check_slices	yes	native	-	-	-			ratio: the generated form does not compile (the work buffer and the network example); uncertain: to do
+check_slices	yes	native	-	-	-			ratio: the generated form does not compile (the work buffer and the network example); uncertain: a yes/no validation as result, no real parameter is evaluated

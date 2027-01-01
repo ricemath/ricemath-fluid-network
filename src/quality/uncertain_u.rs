@@ -642,3 +642,88 @@ pub fn tank_cmix_step_propagate<T: Float>(
 ) -> Result<Propagated<T, 6>, UncertainError> {
     core_tank_cmix_step(x, std_dev, corr, true)
 }
+
+/// Flow-weighted mixing with independent uncertainty in each flow and concentration.
+///
+/// # Usage
+/// Provide caller storage `work` for at least `2 * flows.len()` plain values.
+/// The storage is overwritten with nominal inputs. No allocation is used.
+/// Precision: derivatives `(c_i - mix) / total` and `q_i / total` are evaluated in f64;
+/// their independent contributions are accumulated with hypot and rounded once.
+/// The nominal result is the native plain call, bit for bit.
+///
+/// # Errors
+/// The plain input errors, insufficient work storage, or an unavailable non-finite uncertainty.
+/// A warning marks a measured input whose two-standard-deviation interval reaches zero.
+///
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::{Measured, quality::node_mix_u};
+/// let mut work = [0.0_f64; 2];
+/// let out = node_mix_u(&[Measured::exact(1.0)],
+///     &[Measured::new(10.0, 0.1).unwrap()], &mut work).unwrap();
+/// assert_eq!(out.value, 10.0);
+/// assert_eq!(out.std_dev, 0.1);
+/// ```
+///
+/// # See also
+/// [`super::node_mix`]: the plain mixing function.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/quality.md#node_mix_u`
+pub fn node_mix_u<T: Float>(
+    flows: &[Measured<T>],
+    concs: &[Measured<T>],
+    work: &mut [T],
+) -> Result<Uncertain<T>, UncertainError> {
+    if flows.is_empty() || flows.len() != concs.len() {
+        return Err(crate::error::invalid("flows", "length differs from concs or is zero").into());
+    }
+    if work.len() / 2 < flows.len() {
+        return Err(crate::error::invalid("work", "must hold two values per inflow").into());
+    }
+    let (q, rest) = work.split_at_mut(flows.len());
+    let c = rest
+        .get_mut(..concs.len())
+        .ok_or_else(|| crate::error::invalid("work", "too short"))?;
+    for ((qv, cv), (qm, cm)) in q.iter_mut().zip(c.iter_mut()).zip(flows.iter().zip(concs)) {
+        *qv = qm.value();
+        *cv = cm.value();
+    }
+    let value = super::node_mix(q, c)?;
+    let total = q.iter().fold(0.0, |sum, v| sum + v.to_f64());
+    let mass = q
+        .iter()
+        .zip(c.iter())
+        .fold(0.0, |sum, (qv, cv)| sum + qv.to_f64() * cv.to_f64());
+    let mix = mass / total;
+    let mut sd = 0.0;
+    let mut warning = None;
+    for (qm, cm) in flows.iter().zip(concs) {
+        let qu = qm.std_dev().to_f64();
+        let cu = cm.std_dev().to_f64();
+        if qu > 0.0 {
+            sd = libm::hypot(sd, (cm.value().to_f64() - mix) / total * qu);
+        }
+        if cu > 0.0 {
+            sd = libm::hypot(sd, qm.value().to_f64() / total * cu);
+        }
+        if warning.is_none() && qu > 0.0 && qm.value().to_f64() - 2.0 * qu <= 0.0 {
+            warning = Some(Warning::NearLimit { input: "flow" });
+        }
+        if warning.is_none() && cu > 0.0 && cm.value().to_f64() - 2.0 * cu <= 0.0 {
+            warning = Some(Warning::NearLimit { input: "conc" });
+        }
+    }
+    let std_dev = T::from_f64(sd);
+    if !std_dev.is_finite() {
+        return Err(UncertainError::NoOutput {
+            reason: "the standard deviation is not finite",
+        });
+    }
+    Ok(Uncertain {
+        value,
+        std_dev,
+        warning,
+    })
+}
