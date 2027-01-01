@@ -47,8 +47,13 @@ func EventStep[T Float](dt, event T, ok bool) (T, error) {
 	if err := checkPositive("dt", dt); err != nil {
 		return 0, err
 	}
-	if ok && event < dt {
-		return event, nil
+	if ok {
+		if err := checkNonNegative("event", event); err != nil {
+			return 0, err
+		}
+		if event < dt {
+			return event, nil
+		}
 	}
 	return dt, nil
 }

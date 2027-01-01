@@ -3,7 +3,6 @@ bulk_decay_f32
 bulk_decay_f32_u
 bulk_decay_propagate_f32
 bulk_decay_u
-check_slices
 check_slices_f32
 churchill_friction_factor_f32
 churchill_friction_factor_f32_u
@@ -37,14 +36,10 @@ emitter_flow_f32
 emitter_flow_f32_u
 emitter_flow_propagate_f32
 emitter_flow_u
-eps_run
-eps_run_curve_euler
 eps_run_curve_euler_f32
-eps_run_curve_trap
 eps_run_curve_trap_f32
 eps_run_f32
 event_step_f32
-gga_solve
 gga_solve_f32
 haaland_friction_factor_f32
 haaland_friction_factor_f32_u
@@ -62,13 +57,9 @@ hazen_williams_resistance_f32
 hazen_williams_resistance_f32_u
 hazen_williams_resistance_propagate_f32
 hazen_williams_resistance_u
-inp_convert_si
 inp_convert_si_f32
-inp_read
 inp_read_f32
-inp_write
 inp_write_f32
-ldlt_solve
 ldlt_solve_f32
 manning_loss_f32
 manning_loss_f32_u
