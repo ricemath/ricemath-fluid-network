@@ -1,0 +1,1 @@
+- The C# list of missing functions is shorter by 9: each has a row with its technical reason in docs/language-coverage.md.

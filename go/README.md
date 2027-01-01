@@ -1287,3 +1287,8 @@ To report a fault or ask a question, open an issue: [issues page](https://github
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+The C control operations are methods of `Controls[T]`: `Controls.ApplyTime`,
+`Controls.ApplyPressure` and `Controls.ApplyRules`. Create a checked control set with
+`NewControls`; the methods report whether any link changed. `ApplyRules` reads the
+current links and writes the result to the separate next-state slice.

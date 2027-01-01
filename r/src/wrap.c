@@ -566,6 +566,8 @@ static SEXP w_inp_curve_read(SEXP text, SEXP id) {
     UNPROTECT(1);
     return out;
 }
+#include "controls_sparse.h"
+
 static SEXP w_version(void) { return Rf_mkString(rm_fluidnetwork_version()); }
 
 #define E(f, n) {"w_" #f, (DL_FUNC)(void (*)(void))&w_##f, n}
@@ -579,7 +581,7 @@ static const R_CallMethodDef calls[] = {
     E(curve_tank_fill_time, 3), E(curve_tank_step, 4), E(check_slices, 6), E(ldlt_solve, 2), E(gga_solve, 8),
     E(bulk_decay, 3), E(wall_rate_first_order, 3), E(pipe_travel_time, 3), E(hazen_williams_loss_rhw, 4), E(darcy_weisbach_loss_cw, 5), E(pipe_step_outlet_lag, 5), E(tank_cmix_step, 6), E(node_mix, 2), E(tank_fifo_outflow, 3), E(tank_lifo_outflow, 3), E(event_step, 3), E(tank_event_time_lin, 4), E(curve_tank_event_time_lin, 4), E(inp_diameter_factor, 1), E(inp_length_factor, 1), E(inp_times_read, 1),
     E(inp_pump_read, 2), E(inp_valve_read, 2), E(inp_pattern_read, 2), E(inp_curve_read, 2),
-    E(inp_convert_si, 1), E(inp_write, 10),
+    E(inp_convert_si, 1), E(inp_write, 10), E(controls, 9), E(sparse_pcg_solve, 7),
     E(eps_run, 12), E(eps_run_curve_euler, 14), E(eps_run_curve_trap, 14), E(inp_counts, 1), E(inp_read, 1), E(propagate, 4), E(version, 0), {NULL, NULL, 0}};
 void R_init_ricemathfluidnetwork(DllInfo *dll) {
     R_registerRoutines(dll, NULL, calls, NULL, NULL);

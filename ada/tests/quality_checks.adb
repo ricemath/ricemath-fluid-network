@@ -16,6 +16,10 @@ is
    package E is new Model.Tank_Event;
 
    Checked : Natural := 0;
+   function Twice (X : Real) return Real
+   is (X + X);
+   Inf     : constant Real := Twice (Real'Last);
+   Nan     : constant Real := Inf - Inf;
 
    procedure Near (Item : Scalar_Result; Want : Real);
    procedure Near (Item : Scalar_Result; Want : Real) is
@@ -90,6 +94,21 @@ is
       Event (E.Tank_Event_Time_Lin (Item, 1.0, 3.0, -2.0), False, 0.0);
       Event (E.Curve_Tank_Event_Time_Lin (Curve, 1.0, 3.0, 2.0), True, 3.0);
       Near (E.Event_Step (5.0, (True, 2.0)), 2.0);
+      declare
+         Bad_Times : constant Real_Array := [-1.0, Nan, Inf, -Inf];
+      begin
+         for Bad_Time of Bad_Times loop
+            declare
+               Result : constant Scalar_Result :=
+                 E.Event_Step (5.0, (True, Bad_Time));
+            begin
+               Assert
+                 (Result.Kind = Invalid_Input
+                  and then Result.Error.Name.all = "event",
+                  "bad event time names event");
+            end;
+         end loop;
+      end;
    end Events;
 
    procedure Run is
