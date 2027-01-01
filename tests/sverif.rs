@@ -831,14 +831,20 @@ fn latest_recheck_grade_matches_open_findings() {
     // Given the current finding register, when its open grades are reduced,
     // then the report trailer records the lowest grade and the assigned base.
     let report = include_str!("../docs/sverif/report.md");
-    let current = report.split("## Recheck 6\n").nth(1).expect("current recheck");
+    let current = report
+        .split("## Recheck 6\n")
+        .nth(1)
+        .expect("current recheck");
     let mut grade = "A";
     let ranks = ["A", "B", "C", "D", "F"];
     for line in current.lines().filter(|line| line.starts_with("| F")) {
         let fields: Vec<_> = line.split('|').map(str::trim).collect();
         if fields[2] == "open" || fields[2] == "limit" {
             let candidate = fields[3];
-            let rank = ranks.iter().position(|g| *g == candidate).expect("finding grade");
+            let rank = ranks
+                .iter()
+                .position(|g| *g == candidate)
+                .expect("finding grade");
             let lowest = ranks.iter().position(|g| *g == grade).unwrap();
             if rank > lowest {
                 grade = candidate;
