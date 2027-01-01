@@ -1,0 +1,1 @@
+- Record the seven existing MATLAB gateway exclusions in language coverage, document their C layout limitations, and test agreement with the generated skipped list.

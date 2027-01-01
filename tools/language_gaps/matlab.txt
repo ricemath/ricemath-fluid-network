@@ -43,10 +43,7 @@ emitter_flow_f32_u
 emitter_flow_propagate
 emitter_flow_propagate_f32
 emitter_flow_u
-eps_run
-eps_run_curve_euler
 eps_run_curve_euler_f32
-eps_run_curve_trap
 eps_run_curve_trap_f32
 eps_run_f32
 event_step_f32
@@ -73,18 +70,15 @@ hazen_williams_resistance_propagate
 hazen_williams_resistance_propagate_f32
 hazen_williams_resistance_u
 inp_convert_si_f32
-inp_counts
 inp_counts_f32
 inp_curve_read_f32
 inp_diameter_factor_f32
 inp_length_factor_f32
 inp_pattern_read_f32
 inp_pump_read_f32
-inp_read
 inp_read_f32
 inp_times_read_f32
 inp_valve_read_f32
-inp_write
 inp_write_f32
 ldlt_solve_f32
 manning_loss_f32
@@ -136,7 +130,6 @@ reynolds_f32_u
 reynolds_propagate
 reynolds_propagate_f32
 reynolds_u
-sparse_pcg_solve
 sparse_pcg_solve_f32
 tank_area_f32
 tank_cmix_step_f32
