@@ -54,13 +54,17 @@ fn twelve_plain_functions_are_resolved_without_new_gaps() {
             );
             if language == "r" {
                 let namespace = fs::read_to_string(root.join("r/NAMESPACE")).expect("R exports");
-                assert!(namespace
-                    .lines()
-                    .any(|line| line == format!("export({name})")));
+                assert!(
+                    namespace
+                        .lines()
+                        .any(|line| line == format!("export({name})"))
+                );
             } else {
-                assert!(table
-                    .lines()
-                    .any(|line| line.starts_with(&format!("| {language} | {name} | "))));
+                assert!(
+                    table
+                        .lines()
+                        .any(|line| line.starts_with(&format!("| {language} | {name} | ")))
+                );
             }
         }
     }
