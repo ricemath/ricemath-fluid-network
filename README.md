@@ -1578,6 +1578,6 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 Measured forms added to the module API:
 
-- [`tank_area_u`](https://docs.rs/ricemath-fluid-network/latest/ricemath_fluid_network/tank/fn.tank_area_u.html); inputs tank fields in m; output m^2; independent first-order standard deviation.
-- [`pump_curve_three_points_u`](https://docs.rs/ricemath-fluid-network/latest/ricemath_fluid_network/pump/fn.pump_curve_three_points_u.html); inputs points in m^3/s and m; outputs head in m, coefficient and exponent; independent first-order standard deviation.
-- [`node_mix_u`](https://docs.rs/ricemath-fluid-network/latest/ricemath_fluid_network/quality/fn.node_mix_u.html); inputs flows in m^3/s and concentrations in caller units; output in those concentration units; independent first-order standard deviation.
+- [`tank_area_u`](docs/methods/tank.md#tank_area_u); inputs tank fields in m; output m^2; independent first-order standard deviation.
+- [`pump_curve_three_points_u`](docs/methods/pump.md#pump_curve_three_points_u); inputs points in m^3/s and m; outputs head in m, coefficient and exponent; independent first-order standard deviation.
+- [`node_mix_u`](docs/methods/quality.md#node_mix_u); inputs flows in m^3/s and concentrations in caller units; output in those concentration units; independent first-order standard deviation.
