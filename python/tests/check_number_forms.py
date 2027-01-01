@@ -7,9 +7,11 @@ import inspect
 import runpy
 import struct
 import sys
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 from types import ModuleType
+from typing import Self
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "python"))
@@ -19,26 +21,27 @@ native = importlib.import_module("pyrmathfluidnetwork._native")
 runtime = importlib.import_module("pyrmathfluidnetwork._number_forms")
 
 
-def values(result):
+def values(result: float | Fraction | tuple[float | Fraction, ...]) -> tuple[float | Fraction, ...]:
     """Normalize the scalar or tuple return shape."""
     return result if isinstance(result, tuple) else (result,)
 
 
-def bits(result):
+def bits(result: float | Fraction | tuple[float | Fraction, ...]) -> tuple[bytes, ...]:
     """Retain signed zero and every f64 bit."""
     return tuple(struct.pack("d", v) for v in values(result))
 
 
-def rejects(call, *args):
-    """An invalid number must raise without returning a numeric result."""
+def rejects(call: Callable[..., object], *args: object) -> None:
+    """Require invalid numbers to raise without returning a numeric result."""
     try:
         call(*args)
     except (ValueError, TypeError, ArithmeticError, api.FluidNetworkError):
         return
-    raise AssertionError(f"accepted invalid argument: {call.__name__}")
+    message = f"accepted invalid argument: {call.__name__}"
+    raise AssertionError(message)
 
 
-def coverage():
+def coverage() -> None:
     """Given each manifest form, require its export or the page's explanation."""
     generator = runpy.run_path(str(ROOT / "tools/gen_capi_forms.py"))
     rows = generator["table"](ROOT)
@@ -50,12 +53,13 @@ def coverage():
                              ("ratio", "_ratio"), ("integer", "_i64")):
             if row[form] != "-":
                 assert hasattr(api, name + suffix) or (
-                    f"| `{name}` |" in page and form in page.split(f"| `{name}` |")[1].split("\n")[0]
+                    f"| `{name}` |" in page
+                    and form in page.split(f"| `{name}` |")[1].split("\n")[0]
                 ), (name, form)
     assert "numpy" not in sys.modules, "importing the package loaded numpy"
 
 
-def examples():
+def examples() -> None:
     """Given each scalar example, check plain bits, fractions and explicit forms."""
     for name, (parameters, count, example) in forms.items():
         plain = getattr(api, name)
@@ -65,7 +69,7 @@ def examples():
             assert tuple(inspect.signature(call).parameters) == parameters, (name, suffix)
         expected = plain(*example)
         assert bits(expected) == bits(plain.__wrapped__(*example)), name
-        assert bits(plain(**dict(zip(parameters, example)))) == bits(expected), name
+        assert bits(plain(**dict(zip(parameters, example, strict=True)))) == bits(expected), name
         ratios = [Fraction(str(v)) for v in example]
         exact = getattr(api, name + "_ratio")(*ratios)
         assert all(isinstance(v, Fraction) for v in values(exact)), name
@@ -88,7 +92,8 @@ def examples():
             except api.FluidNetworkError:
                 pass
             else:
-                raise AssertionError(f"integer example failed: {name}") from error
+                message = f"integer example failed: {name}"
+                raise AssertionError(message) from error
         else:
             assert integer == getattr(api, name + "_ratio")(*integers), name
         for suffix in ("", "_ratio", "_i64", "_f32"):
@@ -106,7 +111,7 @@ def examples():
         assert len(values(expected)) == count
 
 
-def edges():
+def edges() -> None:
     """Given edge inputs, reject invalid ratios and preserve f32 selection."""
     rejects(Fraction, 1, 0)
     native_ratio = native.LIB.rm_fluidnetwork_reynolds_ratio
@@ -118,7 +123,7 @@ def edges():
     assert (output.num, output.den) == (7, 9)
     rejects(api.reynolds, 2**53 + 1, 1.0, 1.0)
     rejects(api.reynolds_i64, 2**53 + 1, 1, 1)
-    rejects(api.reynolds_i64, True, 1, 1)
+    rejects(api.reynolds_i64, *[True, 1, 1])
     rejects(api.reynolds_i64, Fraction(1, 2), 1, 1)
     rejects(api.reynolds_i64, Fraction(1, 1), 1, 1)
     wide = [Fraction(0.01), Fraction(0.2), Fraction(1e-6)]
@@ -132,7 +137,7 @@ def edges():
     except ModuleNotFoundError:
         # Test the caller-imported scalar type contract without adding a dependency.
         class Single(float):
-            def __new__(cls, value):
+            def __new__(cls, value: float) -> Self:
                 return super().__new__(cls, struct.unpack("f", struct.pack("f", value))[0])
         numpy = ModuleType("numpy")
         numpy.__dict__["float32"] = Single
@@ -145,7 +150,7 @@ def edges():
         for name, (parameters, _, example) in forms.items():
             if hasattr(backend, name) and hasattr(backend, name + "_f32"):
                 plain = getattr(backend, name)
-                dispatch = runtime._dispatch(plain, getattr(backend, name + "_f32"),
+                dispatch = vars(runtime)["_dispatch"](plain, getattr(backend, name + "_f32"),
                                              getattr(api, name + "_ratio"), parameters)
                 assert bits(dispatch(*example)) == bits(plain(*example))
                 assert dispatch(*map(Fraction, example)) == getattr(api, name + "_ratio")(
