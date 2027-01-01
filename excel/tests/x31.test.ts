@@ -96,7 +96,8 @@ await test("Given the C header, when a function is missing in excel/, then the c
     error_kind: "reads an error code; Excel shows the error in the cell",
     error_kind_name: "reads an error code; Excel shows the error in the cell",
     version: "reads the library version; no cell use",
-    controls_apply_pressure: "writes link states into caller buffers; a cell function has no buffer",
+    controls_apply_pressure:
+      "writes link states into caller buffers; a cell function has no buffer",
     controls_apply_rules: "writes link states into caller buffers; a cell function has no buffer",
     controls_apply_time: "writes link states into caller buffers; a cell function has no buffer",
     inp_convert_si: "converts the tables of a network in place; a cell cannot change another cell",

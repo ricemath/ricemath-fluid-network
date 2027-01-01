@@ -1,0 +1,1 @@
+- Keep the Excel curve reader and its coverage test formatted, and retain the Excel and Excel XLL technical coverage reasons after merging.
