@@ -17,6 +17,15 @@ lines of finished functions.
 | ada | *_i64 | the forms of this language come with its own task |
 | cobol | *_ratio | the forms of this language come with its own task |
 | cobol | *_i64 | the forms of this language come with its own task |
+| csharp | check_slices | it needs a network table and a scratch buffer of a size that the C library does not give |
+| csharp | eps_run | it needs a model with nested tables and a scratch buffer of a size that the C library does not give |
+| csharp | eps_run_curve_euler | it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give |
+| csharp | eps_run_curve_trap | it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give |
+| csharp | gga_solve | it needs a network table, a callback and a scratch buffer of a size that the C library does not give |
+| csharp | inp_convert_si | it changes caller tables with a scratch buffer of a size that the C library does not give |
+| csharp | inp_read | it fills caller tables with a scratch buffer of a size that the C library does not give |
+| csharp | inp_write | it reads caller tables with a scratch buffer of a size that the C library does not give |
+| csharp | sparse_pcg_solve | it needs sparse tables and a scratch buffer of a size that the C library does not give |
 | csharp | *_ratio | the forms of this language come with its own task |
 | csharp | *_i64 | the forms of this language come with its own task |
 | excel | *_ratio | the forms of this language come with its own task |
