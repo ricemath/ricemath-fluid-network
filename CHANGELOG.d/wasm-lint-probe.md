@@ -1,0 +1,1 @@
+- Resolve the generated number forms import from the checkout when the JavaScript lint test checks its temporary wrapper copy; retain per-language coverage gaps after the merge.
