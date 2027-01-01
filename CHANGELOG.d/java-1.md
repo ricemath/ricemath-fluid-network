@@ -1,0 +1,1 @@
+- Register the nine documented Java table and scratch-buffer omissions in language coverage, remove their gap entries, and check the reasons in the Java coverage test.

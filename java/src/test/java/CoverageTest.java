@@ -46,6 +46,30 @@ public final class CoverageTest {
         return names;
     }
 
+    private static void documentedGaps() throws Exception {
+        // Given the nine documented omissions, when coverage is checked, then each has the same
+        // technical reason in the shared table and README and none remains in the Java gap list.
+        String readme = Files.readString(Path.of("java/README.md"));
+        String coverage = Files.readString(Path.of("docs/language-coverage.md"));
+        Set<String> gaps = new HashSet<>(Files.readAllLines(Path.of("tools/language_gaps/java.txt")));
+        for (String name : List.of("check_slices", "eps_run", "eps_run_curve_euler",
+                "eps_run_curve_trap", "gga_solve", "inp_convert_si", "inp_read", "inp_write",
+                "ldlt_solve")) {
+            Matcher reason = Pattern.compile("(?m)^- `" + name + "`: (.+)$").matcher(readme);
+            if (!reason.find()) {
+                throw new AssertionError("no Java technical reason for " + name);
+            }
+            String row = "| java | " + name + " | " + reason.group(1) + " |";
+            if (coverage.lines().filter(row::equals).count() != 1) {
+                throw new AssertionError("expected one shared coverage row: " + row);
+            }
+            if (gaps.contains(name)) {
+                throw new AssertionError("documented function remains in Java gap list: " + name);
+            }
+        }
+        System.out.println("DocumentedGapsTest ok: 9 functions");
+    }
+
     private static boolean hasMethod(String name, boolean wantFloat) {
         for (Method method : FluidNetwork.class.getMethods()) {
             if (!method.getName().equals(name)) {
@@ -114,6 +138,7 @@ public final class CoverageTest {
     }
 
     public static void main(String[] args) throws Exception {
+        documentedGaps();
         mavenMetadata();
         MeasuredTest.run();
         String header = Files.readString(Path.of("capi/include/ricemath_fluidnetwork.h"));

@@ -77,6 +77,21 @@ is
             Error =>
               (Errors.Invalid_Input, Positive_Reason'Access, Dt_Name'Access));
       end if;
+      if Item.Found and then not Is_Finite (Item.Time) then
+         return
+           (Kind  => Errors.Invalid_Input,
+            Error =>
+              (Errors.Invalid_Input,
+               Non_Negative_Reason'Access,
+               Event_Name'Access));
+      elsif Item.Found and then Item.Time < Zero then
+         return
+           (Kind  => Errors.Invalid_Input,
+            Error =>
+              (Errors.Invalid_Input,
+               Non_Negative_Reason'Access,
+               Event_Name'Access));
+      end if;
       return
         (Kind  => Errors.Success,
          Value =>

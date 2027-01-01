@@ -81,6 +81,7 @@ is
    Volume_Name         : aliased constant String := "volume";
    Inflow_Name         : aliased constant String := "inflow";
    Dt_Name             : aliased constant String := "dt";
+   Event_Name          : aliased constant String := "event";
    Factors_Name        : aliased constant String := "factors";
    Step_Name           : aliased constant String := "step";
    Time_Name           : aliased constant String := "time";
