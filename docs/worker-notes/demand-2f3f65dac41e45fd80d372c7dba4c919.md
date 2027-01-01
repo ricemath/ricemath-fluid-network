@@ -4,3 +4,5 @@ I will implement any remaining functions within the task paths and run focused c
 The complete project gate is deferred to the factory as required by this run.
 
 Inspection found Go Controls methods and existing Perl technical exceptions; implementing the four R wrappers and checking XLL representation restrictions next.
+
+Added failing R control and PCG tests, documented eight existing mappings/restrictions, and wrote R wrappers with call-owned native storage. Next: compile and replay.

@@ -48,7 +48,6 @@ eps_run_curve_trap_f32
 eps_run_f32
 event_step_f32
 flow_unit_factor_f32
-gga_solve
 gga_solve_f32
 haaland_friction_factor_f32
 haaland_friction_factor_f32_u
@@ -131,7 +130,6 @@ reynolds_f32_u
 reynolds_propagate
 reynolds_propagate_f32
 reynolds_u
-sparse_pcg_solve
 sparse_pcg_solve_f32
 tank_area_f32
 tank_cmix_step_f32
@@ -145,7 +143,6 @@ tank_fill_time_f32
 tank_lifo_outflow_f32
 tank_step_f32
 tank_volume_f32
-version
 wall_rate_first_order_f32
 wall_rate_first_order_f32_u
 wall_rate_first_order_propagate
