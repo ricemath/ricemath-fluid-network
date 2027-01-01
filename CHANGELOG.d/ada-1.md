@@ -1,0 +1,1 @@
+- Keep the Ada `Pipe_Loss` documentation with the function sections, before the technical notes and licence footer, and include its shared plain-language description.
