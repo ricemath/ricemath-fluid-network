@@ -67,7 +67,7 @@ fn node_mix_matches_analytic_independent_terms_and_rejects_bad_inputs() {
                 + (0.75_f64 * 0.2).powi(2),
         ),
     );
-    assert!(quality::node_mix_u(&[], &[], &mut []).is_err());
+    assert!(quality::node_mix_u::<f64>(&[], &[], &mut []).is_err());
     assert!(quality::node_mix_u(&[m(1.0, 0.0)], &[], &mut work).is_err());
     assert!(quality::node_mix_u(&[m(1.0, 0.0)], &[m(1.0, 0.0)], &mut []).is_err());
     assert!(quality::node_mix_u(&[m(0.0, 0.01)], &[m(1.0, 0.0)], &mut work).is_err());
