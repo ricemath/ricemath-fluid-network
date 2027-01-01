@@ -1257,6 +1257,9 @@ The gate builds `capi/examples/measured.c` and compares its output with the Numb
 - `tank_fill_time_u`: not exported, the C form comes with its own task.
 - `tank_event_time_lin_u`: not exported, the C form comes with its own task.
 - `event_step_u`: not exported, the C form comes with its own task.
+- `tank_area_u`: not exported, the C form comes with its own task.
+- `pump_curve_three_points_u`: not exported, the C form comes with its own task.
+- `node_mix_u`: not exported, the C form comes with its own task.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
@@ -1264,6 +1267,3 @@ The gate builds `capi/examples/measured.c` and compares its output with the Numb
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-- `tank_area_u`: not exported, the C form comes with its own task.
-- `pump_curve_three_points_u`: not exported, the C form comes with its own task.
-- `node_mix_u`: not exported, the C form comes with its own task.
