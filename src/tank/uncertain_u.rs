@@ -181,3 +181,47 @@ pub fn tank_fill_time_u<T: Float>(
     )?;
     Ok(out)
 }
+
+/// Horizontal tank area with independent first-order uncertainty in diameter.
+///
+/// # Usage
+/// All tank fields are measured and nominally validated; only diameter affects area.
+/// Precision: the analytic slope is evaluated in f64 and rounded once to the output type.
+///
+/// # Errors
+/// The nominal tank error, or an unavailable non-finite standard deviation.
+///
+/// # Examples
+/// ```
+/// use ricemath_fluid_network::{Measured, Tank, tank::tank_area_u};
+/// let tank = Tank { elevation: Measured::exact(0.0_f64), init_level: Measured::exact(1.0),
+///     min_level: Measured::exact(0.0), max_level: Measured::exact(4.0),
+///     diameter: Measured::new(2.0, 0.01).unwrap() };
+/// assert!(tank_area_u(&tank).unwrap().std_dev > 0.0);
+/// ```
+///
+/// # See also
+/// [`super::tank_area`]: the plain value, retained bit for bit.
+/// # References
+/// - No outside source: defined or derived in the method section.
+/// - Method: `docs/methods/tank.md#tank_area_u`
+pub fn tank_area_u<T: Float>(tank: &Tank<Measured<T>>) -> Result<Uncertain<T>, UncertainError> {
+    let plain = tank_fields(measured_tank(tank).map(|m| m.value()));
+    let value = super::tank_area(&plain)?;
+    let diameter = tank.diameter.value().to_f64();
+    let sd = tank.diameter.std_dev().to_f64();
+    let std_dev = T::from_f64(core::f64::consts::PI / 2.0 * diameter * sd);
+    if !std_dev.is_finite() {
+        return Err(UncertainError::NoOutput {
+            reason: "the standard deviation is not finite",
+        });
+    }
+    Ok(Uncertain {
+        value,
+        std_dev,
+        warning: (sd > 0.0 && diameter - 2.0 * sd <= 0.0).then_some(num_core::measured::Warning {
+            kind: num_core::measured::WarningKind::NearLimit,
+            input: "diameter",
+        }),
+    })
+}

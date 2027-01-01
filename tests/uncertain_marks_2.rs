@@ -21,12 +21,21 @@ fn named_functions_have_no_unfinished_uncertainty_reason() {
         ("quality", "node_mix"),
         ("tank", "tank_area"),
     ] {
-        let text = std::fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv")))
-            .unwrap();
+        let text =
+            std::fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
         let mut rows = text.lines();
-        let reason = rows.next().unwrap().split('\t').position(|c| c == "reason").unwrap();
-        let row = rows.find(|row| row.split('\t').next() == Some(name))
+        let reason = rows
+            .next()
+            .unwrap()
+            .split('\t')
+            .position(|c| c == "reason")
+            .unwrap();
+        let row = rows
+            .find(|row| row.split('\t').next() == Some(name))
             .unwrap_or_else(|| panic!("{module}::{name}: missing row"));
-        assert!(!row.split('\t').nth(reason).unwrap().contains("to do"), "{module}::{name}: {row}");
+        assert!(
+            !row.split('\t').nth(reason).unwrap().contains("to do"),
+            "{module}::{name}: {row}"
+        );
     }
 }
