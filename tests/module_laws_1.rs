@@ -88,15 +88,18 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
             })
             .collect();
         let heads: Vec<_> = (0..n).map(|_| random.number(-100.0, 100.0)).collect();
-        let limits: Vec<_> = heads
+        let pressures: Vec<_> = heads
             .iter()
             .zip(&junctions)
-            .enumerate()
-            .map(|(i, (head, j))| {
+            .map(|(h, j)| h - j.elevation)
+            .collect();
+        let limits: Vec<_> = pressures
+            .iter()
+            .map(|&pressure| {
                 if case % 4 == 0 {
-                    head - j.elevation
+                    pressure
                 } else {
-                    random.number(-100.0, 100.0) + f64::from(u32::try_from(i).unwrap())
+                    random.number(-100.0, 100.0)
                 }
             })
             .collect();
@@ -129,11 +132,6 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
                     },
                 )
             })
-            .collect();
-        let pressures: Vec<_> = heads
-            .iter()
-            .zip(&junctions)
-            .map(|(h, j)| h - j.elevation)
             .collect();
         let context =
             format!("case={case}, junctions={junctions:?}, heads={heads:?}, limits={limits:?}");
