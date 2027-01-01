@@ -41,3 +41,35 @@ test_that("sparse PCG solves, accepts a solved start and rejects bad input", {
   expect_error(sparse_pcg_solve(rp, col, val[-1], b))
   expect_error(sparse_pcg_solve(rp, col, val, b, x = 0))
 })
+
+# Given generated tank events and interpolation rows, when replayed through controls
+# and a one-row CSR system, then event boundaries and levels match those inputs.
+test_that("controls and sparse solver replay generated tank data", {
+  root <- Sys.getenv("RICEMATH_FLUIDNETWORK_ROOT")
+  skip_if(root == "", "needs RICEMATH_FLUIDNETWORK_ROOT (the repository)")
+  events <- read.delim(file.path(root, "tests/data/tank_time.tsv"), comment.char = "#")
+  times <- as.numeric(events$o[events$error == "-"])
+  times <- times[is.finite(times) & times > 0]
+  expect_gt(length(times), 0)
+  for (time in times) {
+    simple <- c(0, 1, 0, 2, 0, 0, time)
+    expect_false(controls_apply_time(0, 50, simple, numeric(), time / 2, c(1, 1))$changed)
+    expect_equal(controls_apply_time(0, 50, simple, numeric(), time, c(1, 1))$links, c(0, 1))
+  }
+  curves <- read.delim(file.path(root, "tests/data/tank_curve.tsv"), comment.char = "#")
+  curves <- curves[curves[["function"]] == "curve_tank_level" & curves$error == "-", ]
+  expect_gt(nrow(curves), 0)
+  for (i in seq_len(nrow(curves))) {
+    a <- as.numeric(strsplit(curves$args[i], ",", fixed = TRUE)[[1]])
+    n <- a[1]
+    points <- matrix(a[1 + seq_len(2 * n)], ncol = 2, byrow = TRUE)
+    volume <- a[2 * n + 2]
+    segment <- min(n - 1, max(1, findInterval(volume, points[, 2])))
+    low <- points[segment, ]
+    high <- points[segment + 1, ]
+    slope <- (high[2] - low[2]) / (high[1] - low[1])
+    rhs <- volume - low[2] + slope * low[1]
+    solution <- sparse_pcg_solve(c(0, 1), 0, slope, rhs)$x
+    expect_equal(solution, as.numeric(curves$o[i]), tolerance = 1e-10)
+  }
+})
