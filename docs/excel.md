@@ -146,6 +146,7 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
 | `FLUIDNETWORK.TANK_FIFO_OUTFLOW` | volumes, concs, out_volume | [TANK_FIFO_OUTFLOW](#tank_fifo_outflow) |
 | `FLUIDNETWORK.TANK_LIFO_OUTFLOW` | volumes, concs, out_volume | [TANK_LIFO_OUTFLOW](#tank_lifo_outflow) |
 | `FLUIDNETWORK.EVENT_STEP` | dt, event, has_event | [EVENT_STEP](#event_step) |
+| `FLUIDNETWORK.INP_CURVE_READ` | text, id, capacity | [INP_CURVE_READ](#inp_curve_read) |
 | `FLUIDNETWORK.INP_PATTERN_READ` | text, id, capacity | [INP_PATTERN_READ](#inp_pattern_read) |
 | `FLUIDNETWORK.INP_PUMP_READ` | text, index | [INP_PUMP_READ](#inp_pump_read) |
 | `FLUIDNETWORK.INP_VALVE_READ` | text, index | [INP_VALVE_READ](#inp_valve_read) |
@@ -638,6 +639,18 @@ Type the formula in a cell. Click a name to go to its section. All calculations 
   This page shows no printed result for this function. The formula above is the one to type.
 
 - **Method:** The same Rust function as in `docs/expansion/x31-water-quality-tank-events-in.md` and `docs/expansion/x32-remaining-inp-sections-pumps.md`.
+
+### `INP_CURVE_READ`
+
+- **In plain words:** Reads the points of one curve from the text of a network file.
+
+- **Call:** `=FLUIDNETWORK.INP_CURVE_READ(text, id, capacity)`
+- **Result:** Rows [x, y], one for each point, that spill into the neighbour cells.
+- **Errors:** The cell shows `#NUM!` when an input is not valid or no finite result exists. It shows `#VALUE!` for other failures. Correct the input.
+- **Example:**
+  This page shows no printed result for this function. The formula above is the one to type.
+
+- **Method:** The same Rust function as in `docs/expansion/x32-remaining-inp-sections-pumps.md`.
 
 ### `INP_PATTERN_READ`
 

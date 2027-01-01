@@ -21,6 +21,12 @@ lines of finished functions.
 | csharp | *_i64 | the forms of this language come with its own task |
 | excel | *_ratio | the forms of this language come with its own task |
 | excel | *_i64 | the forms of this language come with its own task |
+| excel | controls_apply_pressure | writes link states into caller buffers; a cell function has no buffer |
+| excel | controls_apply_rules | writes link states into caller buffers; a cell function has no buffer |
+| excel | controls_apply_time | writes link states into caller buffers; a cell function has no buffer |
+| excel | gga_solve | takes a loss callback; a worksheet formula cannot give a callback |
+| excel | inp_convert_si | converts the tables of a network in place; a cell cannot change another cell |
+| excel | sparse_pcg_solve | needs index arrays and work buffers that a worksheet range does not hold |
 | excel-xll | *_ratio | the forms of this language come with its own task |
 | excel-xll | *_i64 | the forms of this language come with its own task |
 | fortran | *_ratio | the forms of this language come with its own task |

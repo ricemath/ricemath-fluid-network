@@ -13,11 +13,8 @@ colebrook_friction_factor_f32
 colebrook_friction_factor_f32_u
 colebrook_friction_factor_propagate
 colebrook_friction_factor_propagate_f32
-controls_apply_pressure
 controls_apply_pressure_f32
-controls_apply_rules
 controls_apply_rules_f32
-controls_apply_time
 controls_apply_time_f32
 curve_tank_event_time_lin_f32
 curve_tank_fill_time_f32
@@ -45,7 +42,6 @@ eps_run_curve_trap_f32
 eps_run_f32
 event_step_f32
 flow_unit_factor_f32
-gga_solve
 gga_solve_f32
 haaland_friction_factor_f32
 haaland_friction_factor_f32_u
@@ -63,10 +59,8 @@ hazen_williams_resistance_f32
 hazen_williams_resistance_f32_u
 hazen_williams_resistance_propagate
 hazen_williams_resistance_propagate_f32
-inp_convert_si
 inp_convert_si_f32
 inp_counts_f32
-inp_curve_read
 inp_curve_read_f32
 inp_diameter_factor_f32
 inp_length_factor_f32
@@ -121,7 +115,6 @@ reynolds_f32
 reynolds_f32_u
 reynolds_propagate
 reynolds_propagate_f32
-sparse_pcg_solve
 sparse_pcg_solve_f32
 tank_area_f32
 tank_cmix_step_f32
