@@ -91,9 +91,8 @@ fn controls_pressure_is_head_minus_elevation_and_is_idempotent() {
             .collect();
         let total: Vec<_> = limits
             .iter()
-            .zip(&junctions)
             .enumerate()
-            .map(|(node, (&value, j))| SimpleControl {
+            .map(|(node, &value)| SimpleControl {
                 action: LinkAction {
                     link: node,
                     command: LinkCommand::Close,

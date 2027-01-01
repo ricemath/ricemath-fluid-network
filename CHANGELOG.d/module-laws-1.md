@@ -1,0 +1,1 @@
+- Add fixed-seed laws for control identities, gradient tree solutions, sparse system round trips and tank event times, with 2000 random cases per law and a module coverage check.
