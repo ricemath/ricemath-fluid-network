@@ -1,6 +1,7 @@
 package fluidnetwork
 
 import (
+	"errors"
 	"math"
 	"testing"
 )
@@ -30,4 +31,12 @@ func TestEventStepCuts(t *testing.T) {
 	epsRequire(t, err == nil && v == 3, "cut")
 	_, err = EventStep(0.0, 1, true)
 	epsRequire(t, err != nil, "bad dt")
+}
+
+func TestEventStepRejectsBadEventTimes(t *testing.T) {
+	for _, event := range []float64{-1, math.NaN(), math.Inf(1), math.Inf(-1)} {
+		_, err := EventStep(10, event, true)
+		var input *InvalidInputError
+		epsRequire(t, errors.Is(err, ErrInvalidInput) && errors.As(err, &input) && input.Name == "event", "bad event must name event")
+	}
 }

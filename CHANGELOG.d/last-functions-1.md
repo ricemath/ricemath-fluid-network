@@ -1,0 +1,1 @@
+- Close twelve language coverage gaps with documented API names, existing binding restrictions, and R control and sparse solver bindings.

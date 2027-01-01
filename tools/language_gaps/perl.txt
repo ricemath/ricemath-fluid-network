@@ -43,9 +43,7 @@ hazen_williams_resistance_f32_u
 hazen_williams_resistance_propagate
 hazen_williams_resistance_propagate_f32
 hazen_williams_resistance_u
-inp_convert_si
 inp_convert_si_f32
-inp_write
 inp_write_f32
 manning_loss_f32_u
 manning_loss_propagate

@@ -462,3 +462,24 @@ The [source folder](https://github.com/ricemath/ricemath-fluid-network/tree/main
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### Controls and sparse systems
+
+`controls_apply_time(elevations, fixed, simple, rules, time, links, previous = NULL)`
+applies time controls. `previous = NULL` selects the first step.
+`controls_apply_pressure(elevations, fixed, simple, rules, heads, links)` applies
+pressure and head controls. `controls_apply_rules(elevations, fixed, simple, rules,
+heads, time, links)` evaluates rules against the input link states.
+All three return `list(changed = TRUE/FALSE, links = numeric_vector)` and keep inputs
+unchanged. Heads and elevations are in m; time is in s. Links are flat open (0 or 1),
+setting pairs. Simple controls and rules use the C flat record encoding described in
+[the controls method](../docs/expansion/x30-pumps-and-valves-in-the-solv.md#flat-encoding-of-controls),
+including zero-based node and link indices. Invalid records or lengths raise
+`ricemath_error`. Work storage is allocated for each call.
+
+`sparse_pcg_solve(row_ptr, col, val, b, x = numeric(length(b)), tolerance = 1e-10,
+max_iterations = 100)` solves a symmetric positive definite system in CSR form.
+`row_ptr` and `col` are zero-based whole-number indices; both matrix triangles must
+be present. `x` is the initial guess. The result is `list(x = solution, iterations = count)`.
+The input guess is unchanged, including on failure. Invalid systems raise
+`ricemath_error`; fractional indices are rejected before native conversion.

@@ -251,6 +251,8 @@ Not in this language: check_slices batch_kernel minor_loss_batch reynolds_batch 
 ## Functions that cannot be called
 
 These functions of the C library have no Java method in this release. Each line gives the reason.
+The nine table and scratch-buffer omissions are also recorded in
+[Language coverage](../docs/language-coverage.md); the Java coverage test checks that the reasons agree.
 
 - `check_slices`: it needs a scratch buffer of a size that the C library does not give
 - `ldlt_solve`: it needs a scratch buffer of a size that the C library does not give
