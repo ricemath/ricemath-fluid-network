@@ -1426,6 +1426,12 @@ error: invalid input flows: must hold one value per pipe
 
 **Other items.** These items are not listed above: the types `Junction`, `FixedHead`, `Pipe`, `Tank`, `Network`, `Options`, `Stats`, `Law`, `EpsModel`, `EpsBuffers`, `EpsResults`, `FlowUnits`, `HeadlossFormula`, `InpCounts`, `InpOptions`, `InpTables`, `Float` and `Error`, and the constant `GRAVITY` in m/s^2. `Network::check`, `Tank::check` and `Options::check` check input data. `Network::nodes` counts nodes. `Options::standard` gives the solver defaults. The module function [`linalg::ldlt_solve`](https://github.com/ricemath/ricemath-fluid-network/blob/main/src/linalg.rs) solves a dense symmetric positive definite system in place. Its units follow the matrix and the right-hand side of the caller.
 
+Measured forms added to the module API:
+
+- [`tank_area_u`](docs/methods/tank.md#tank_area_u); inputs tank fields in m; output m^2; independent first-order standard deviation.
+- [`pump_curve_three_points_u`](docs/methods/pump.md#pump_curve_three_points_u); inputs points in m^3/s and m; outputs head in m, coefficient and exponent; independent first-order standard deviation.
+- [`node_mix_u`](docs/methods/quality.md#node_mix_u); inputs flows in m^3/s and concentrations in caller units; output in those concentration units; independent first-order standard deviation.
+
 ## Errors
 
 Functions return `Result` when validation or calculation can fail.
@@ -1575,9 +1581,3 @@ Ask a question or report a problem on the [issues page](https://github.com/ricem
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Measured forms added to the module API:
-
-- [`tank_area_u`](docs/methods/tank.md#tank_area_u); inputs tank fields in m; output m^2; independent first-order standard deviation.
-- [`pump_curve_three_points_u`](docs/methods/pump.md#pump_curve_three_points_u); inputs points in m^3/s and m; outputs head in m, coefficient and exponent; independent first-order standard deviation.
-- [`node_mix_u`](docs/methods/quality.md#node_mix_u); inputs flows in m^3/s and concentrations in caller units; output in those concentration units; independent first-order standard deviation.
