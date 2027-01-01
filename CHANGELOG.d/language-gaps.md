@@ -1,0 +1,1 @@
+- Store missing language functions in separate files so independent languages can merge their completed functions without a shared-list conflict; retain strict coverage checks and document conflict recovery.

@@ -246,11 +246,10 @@ pub fn tank_cmix_step<T: Float>(
     let net = inflow - outflow;
     let end = volume + net * dt;
     check_positive("end volume", end)?;
-    let ratio = if net == T::ZERO {
-        (-(inflow * dt / volume)).exp()
-    } else {
-        (volume / end).powf(inflow / net)
-    };
+    // ratio = (V/end)^(Q/net) = exp(-(Q dt / V) ln(1 + x) / x), x = net dt / V: no division by net.
+    let x = net * dt / volume;
+    let shape = if x == T::ZERO { T::ONE } else { x.ln_1p() / x };
+    let ratio = (-(inflow * dt / volume) * shape).exp();
     let [c] = values([c_in + (conc - c_in) * ratio])?;
     Ok(c)
 }

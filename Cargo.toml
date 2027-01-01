@@ -25,7 +25,7 @@ include = [
     "!/tests/xll_plain_coverage.rs",
     "!/tests/sverif/", "!/tests/tool_present/", "!/tests/features/", "!/tests/data/plain_api.txt",
     "!/tests/gate_simd.mjs", "!/tests/test_bdd_fluidnetwork_python.py",
-    "!/tests/notice_copies.rs", "!/tests/install_texts_true.rs",
+    "!/tests/uncertain_rest.rs", "!/tests/notice_copies.rs", "!/tests/install_texts_true.rs",
 ]
 
 [lib]

@@ -826,3 +826,29 @@ A COBOL program can call each function of the C library with `CALL`, with these 
 Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds the result one time. Its `name_u` form takes measured numbers. Its `name_ratio` form takes integers and exact ratios. A ratio result is exact when the function has an exact ratio formula; otherwise it rounds once to `f64`. A 64-bit integer that `f64` cannot hold exactly is an error. The complete list is in [`docs/number-forms.tsv`](../number-forms.tsv).
 
 For example, `hazen_williams_resistance(1000.0_f64, 0.3, 130.0)` returns about `457.338`; `hazen_williams_resistance_f32(1000.0_f32, 0.3, 130.0)` returns about `457.338_f32`; `hazen_williams_resistance_ratio(1000_i64, (3, 10), 130_i64)` returns about `457.338` after one rounding because this function has no exact ratio formula. An uncertain call is `hazen_williams_resistance_u(Measured::new(1000.0, 1.0)?, Measured::new(0.3, 0.01)?, Measured::new(130.0, 1.0)?)`.
+
+## Measured pipe, tank and event forms
+
+The following Rust forms accept independent measured real fields and return number core uncertainty results. Each retains the plain result bits.
+
+- `law::pipe_loss_u`: see `src/law.rs` for a runnable example and `docs/methods/law.md#pipe_loss_u` for the propagation method.
+- `tank::tank_volume_u`: see `src/tank.rs` for a runnable example and `docs/methods/tank.md#tank_volume_u` for the propagation method.
+- `tank::tank_step_u`: see `src/tank.rs` for a runnable example and `docs/methods/tank.md#tank_step_u` for the propagation method.
+
+### `tank_fill_time_u`
+
+**In plain words:** Gives the time until a cylindrical tank fills or empties, with a standard deviation for independent measured inputs.
+
+- [`tank_fill_time_u`](#tank_fill_time_u): Time to the cylindrical tank limit with independent input uncertainty; inputs Tank dimensions and level m, net inflow m^3/s, each with a standard deviation; result and standard deviation s. See `src/tank.rs` for a runnable example and [the propagation method](../methods/tank.md#tank_fill_time_u).
+
+### `tank_event_time_lin_u`
+
+**In plain words:** Gives the time until a cylindrical tank reaches a target level, with a standard deviation for independent measured inputs. It gives no event when the target is not reached.
+
+- [`tank_event_time_lin_u`](#tank_event_time_lin_u): Time to a target tank level with independent input uncertainty; inputs Tank dimensions, current and target levels m, net inflow m^3/s, each with a standard deviation; optional result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](../methods/tank_event.md#tank_event_time_lin_u).
+
+### `event_step_u`
+
+**In plain words:** Ends a time step at the first event and gives its standard deviation for independent measured inputs.
+
+- [`event_step_u`](#event_step_u): Step ending at the selected event with independent input uncertainty; inputs Requested duration and optional event time s, each with a standard deviation; result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](../methods/tank_event.md#event_step_u).

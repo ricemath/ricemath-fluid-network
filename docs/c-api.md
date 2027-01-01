@@ -1249,6 +1249,15 @@ The gate builds `capi/examples/example.c` against the static and the shared libr
 
 The gate builds `capi/examples/measured.c` and compares its output with the Numbers with an uncertainty block.
 
+### Measured record forms reserved for a separate C task
+
+- `pipe_loss_u`: not exported, the C form comes with its own task.
+- `tank_volume_u`: not exported, the C form comes with its own task.
+- `tank_step_u`: not exported, the C form comes with its own task.
+- `tank_fill_time_u`: not exported, the C form comes with its own task.
+- `tank_event_time_lin_u`: not exported, the C form comes with its own task.
+- `event_step_u`: not exported, the C form comes with its own task.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
