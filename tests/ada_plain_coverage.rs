@@ -97,7 +97,10 @@ fn real_inputs() -> (BTreeSet<String>, BTreeSet<String>) {
 /// Given the header and the Ada specs, when the test runs, then each function is covered.
 #[test]
 fn coverage_passes() {
-    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("ada/src").is_dir() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("ada/src")
+        .is_dir()
+    {
         println!("Ada repository sources absent; skipping coverage check");
         return;
     }
@@ -113,7 +116,10 @@ fn coverage_passes() {
 /// Given a copy of the Ada names without one new function, when the test runs, then it names it.
 #[test]
 fn coverage_fails_on_removal() {
-    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("ada/src").is_dir() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("ada/src")
+        .is_dir()
+    {
         println!("Ada repository sources absent; skipping coverage check");
         return;
     }
@@ -161,7 +167,10 @@ fn coverage_reads_f32_and_prefix() {
 /// subprogram and is named on the Ada page.
 #[test]
 fn reasons_required() {
-    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("ada/src").is_dir() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("ada/src")
+        .is_dir()
+    {
         println!("Ada repository sources absent; skipping coverage check");
         return;
     }

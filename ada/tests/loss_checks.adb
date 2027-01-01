@@ -13,6 +13,7 @@ is
    use Support;
    use Support.Model;
    use Support.Model.Errors;
+   use type Support.Model.Pairs.Result;
    use AUnit.Assertions;
    package Losses is new Support.Model.Loss;
    package Hw is new Support.Model.Headloss;
@@ -52,8 +53,10 @@ is
    begin
       return
         (case Item.Kind is
-           when Success => (Success, Item.Value (Natural (V (1)))),
-           when others  => (Item.Kind, Item.Error));
+           when Success       => (Success, Item.Value (Natural (V (1)))),
+           when Invalid_Input => (Invalid_Input, Item.Error),
+           when No_Value      => (No_Value, Item.Error),
+           when others        => raise Program_Error);
    end Evaluate;
    procedure Invalid (Item : Pair_Result; Name : String);
    procedure Invalid (Item : Pair_Result; Name : String) is
