@@ -852,6 +852,15 @@ The following Rust forms accept independent measured real fields and return numb
 **In plain words:** Ends a time step at the first event and gives its standard deviation for independent measured inputs.
 
 - [`event_step_u`](#event_step_u): Step ending at the selected event with independent input uncertainty; inputs Requested duration and optional event time s, each with a standard deviation; result and standard deviation s. See `src/tank_event.rs` for a runnable example and [the propagation method](../methods/tank_event.md#event_step_u).
+<<<<<<< HEAD
 - `tank::tank_area_u`: see `src/tank/uncertain_u.rs` for a runnable example and `docs/methods/tank.md#tank_area_u` for the propagation method.
 - `pump::pump_curve_three_points_u`: see `src/pump/uncertain_u.rs` for a runnable example and `docs/methods/pump.md#pump_curve_three_points_u` for the propagation method.
 - `quality::node_mix_u`: see `src/quality/uncertain_u.rs` for a runnable example and `docs/methods/quality.md#node_mix_u` for the propagation method.
+=======
+
+R exposes `controls_apply_time`, `controls_apply_pressure`, `controls_apply_rules`
+and `sparse_pcg_solve`. Each call returns its result in a new list and keeps inputs
+unchanged. See [the R package page](../../r/README.md#controls-and-sparse-systems)
+for the flat control record and CSR index conventions. In Go the three control
+operations are `Controls.ApplyTime`, `Controls.ApplyPressure` and `Controls.ApplyRules`.
+>>>>>>> 0c5cc9e16a94deca12157367a629cbe9112a7780
