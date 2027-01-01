@@ -10,3 +10,5 @@ Added failing R control and PCG tests, documented eight existing mappings/restri
 Native C lint and language checker pass; the generated lists lost exactly the twelve task entries. R package install and focused Rust coverage tests are running.
 
 R suite passes: 177 assertions, no failures, warnings or skips (3.4 s). Perl coverage passes all seven assertions; Go controls and Rust clippy are being checked.
+
+Go control tests pass; Rust clippy and checker self-tests pass; base comparison confirms removals 3/3/2/4 with zero additions. mw-test selected no Rust tests, so its run failed; direct focused cargo tests passed. Added initial-step, inactive-rule and malformed-argument cases before final R replay.
