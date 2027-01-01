@@ -14,6 +14,9 @@ controls_apply_rules <- function(elevations, fixed, simple, rules, heads, time, 
 }
 sparse_pcg_solve <- function(row_ptr, col, val, b, x = numeric(length(b)), tolerance = 1e-10,
                              max_iterations = 100) {
+  if (!is.numeric(max_iterations) || length(max_iterations) != 1L ||
+      !is.finite(max_iterations) || max_iterations < 1 || max_iterations >= 1e9 ||
+      max_iterations != floor(max_iterations)) stop("max_iterations must be a positive whole number below 1e9")
   check(.Call(w_sparse_pcg_solve, nums(row_ptr), nums(col), nums(val), nums(b), nums(x, length(b)),
               num(tolerance), num(max_iterations)))
 }
