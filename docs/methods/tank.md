@@ -61,3 +61,11 @@ Uses the defining formula of `tank_fill_time` with independent measured inputs. 
 For a differentiable function, its first-order expansion is dy = sum(g_i dx_i). Independence gives var(y) = sum((g_i s_i)^2). The implementation evaluates one input at a time, accumulating the standard deviation with hypot. Slopes use Richardson central differences with step h = 0.001 max(abs(x), s), up to eight widths divided by four. Second-order left and right slopes and the two widths must agree within the supplied curvature and rounding tolerances. Domain edges use a one-sided estimate; a corner, jump or nonfinite slope returns NoOutput. Exact inputs are not varied. A two-standard-deviation excursion outside the domain yields a NearLimit warning. The original nominal error remains Plain. No allocation or correlations are introduced.
 
 Validation: `tests/uncertain_rest.rs` compares uncertainties to analytic derivatives, retains native result bits, and checks domains and corners. The slope unit tests cover smooth functions, one-sided domains, corners, steps and infinite slopes. This is a derivation from the first-order expansion and independent variances; no outside source was read.
+
+## tank_area_u
+
+For A = pi d^2 / 4 the only nonzero derivative is dA/dd = pi d / 2. Thus the independent standard deviation is |pi d / 2| s_d. All nominal tank fields are validated by the plain function; the other fields have zero derivative. The result uses the shared measured result type, as the other measured tank forms do.
+
+Precision: propagation is evaluated in f64 and rounded once for f32. Nominal values are retained bit for bit. A non-finite standard deviation is an error.
+
+Validation: `tests/uncertain_rest_2.rs` checks native bits, analytic derivatives or fixed-seed Monte Carlo with 4000 samples and a five percent bound, and invalid domains.

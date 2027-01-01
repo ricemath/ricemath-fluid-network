@@ -6,5 +6,5 @@ inp_valve_read	yes	native	-	-	-			no real parameter
 inp_times_read	yes	native	-	-	-			no real parameter
 inp_length_factor	yes	native	-	-	-			no real parameter
 inp_diameter_factor	yes	native	-	-	-			no real parameter
-inp_convert_si	yes	native	-	-	-			ratio: the inputs are tables, not numbers; uncertain: a bulk form over tables; convert measured fields with the exact unit factors
+inp_convert_si	yes	native	-	-	-			ratio: the inputs are tables, not numbers; uncertain: a state where one number for each element without the correlations is misleading
 inp_write	yes	native	-	-	-			ratio: the inputs are tables and bytes, not numbers; uncertain: a text as result

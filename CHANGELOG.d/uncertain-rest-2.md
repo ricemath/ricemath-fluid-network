@@ -1,0 +1,4 @@
+- Add `tank_area_u` with analytic diameter propagation.
+- Add `pump_curve_three_points_u` with checked numerical slopes for measured coordinates.
+- Add `node_mix_u` with analytic independent flow and concentration propagation and caller storage.
+- Resolve the remaining eight uncertainty marks with text, validation and correlated-state reasons.

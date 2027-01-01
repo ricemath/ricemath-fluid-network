@@ -26,7 +26,7 @@ inp_sections	inp_valve_read	yes	native	-	-	-			no real parameter
 inp_sections	inp_times_read	yes	native	-	-	-			no real parameter
 inp_sections	inp_length_factor	yes	native	-	-	-			no real parameter
 inp_sections	inp_diameter_factor	yes	native	-	-	-			no real parameter
-inp_sections	inp_convert_si	yes	native	-	-	-			ratio: the inputs are tables, not numbers; uncertain: a bulk form over tables; convert measured fields with the exact unit factors
+inp_sections	inp_convert_si	yes	native	-	-	-			ratio: the inputs are tables, not numbers; uncertain: a state where one number for each element without the correlations is misleading
 inp_sections	inp_write	yes	native	-	-	-			ratio: the inputs are tables and bytes, not numbers; uncertain: a text as result
 law	pipe_loss	yes	native	yes	rounded	yes		Law::HazenWilliams, &Pipe { start: 0, end: 1, length: 100.0_f64, diameter: 0.2, roughness: 120.0, minor_loss: 0.0, open: true }, 0.01	
 law_variants	hazen_williams_loss_rhw	yes	native	yes	rounded	yes		0.1_f64, 1000.0, 0.3, 130.0	

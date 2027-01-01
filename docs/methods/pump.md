@@ -15,3 +15,11 @@ Derivation. Affinity rule. At a constant pump shape and a negligible effect of v
 ## pump_flow_at_head
 
 Derivation. Start from the curve of `pump_gain`: H = s^2 h0 - r s^(2-c) q^c. Then q^c = (s^2 h0 - H)/(r s^(2-c)); with d = s^2 h0 - H, q = (d/(r s^(2-c)))^(1/c). Differentiate q^c with respect to H: c q^(c-1) dq/dH = -1/(r s^(2-c)), so dq/dH = -q/(c d), using q^c = d/(r s^(2-c)). The code does the same: it returns `NoValue` when d <= 0 (head at or above shutoff). Range: h0 > 0, r > 0, c > 0, s > 0, head >= 0.
+
+## pump_curve_three_points_u
+
+Each measured coordinate enters the original three-point fit. The shutoff flow is constrained to zero and must have zero standard deviation. The nominal native result is retained; numeric_slope evaluates independent first-order propagation in f64, accepting a slope only when both sides and two widths agree. No result is returned for an uncertain coordinate with no finite slope. The three returned standard deviations do not represent correlations between fitted coefficients; pass the original measured points to caller Monte Carlo when those correlations are required.
+
+Precision: propagation is evaluated in f64 and rounded once for f32. Nominal values are retained bit for bit. A non-finite standard deviation is an error.
+
+Validation: `tests/uncertain_rest_2.rs` checks native bits, analytic derivatives or fixed-seed Monte Carlo with 4000 samples and a five percent bound, and invalid domains.

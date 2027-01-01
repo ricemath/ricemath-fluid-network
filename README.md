@@ -1575,3 +1575,9 @@ Ask a question or report a problem on the [issues page](https://github.com/ricem
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+Measured forms added to the module API:
+
+- [`tank_area_u`](https://docs.rs/ricemath-fluid-network/latest/ricemath_fluid_network/tank/fn.tank_area_u.html); inputs tank fields in m; output m^2; independent first-order standard deviation.
+- [`pump_curve_three_points_u`](https://docs.rs/ricemath-fluid-network/latest/ricemath_fluid_network/pump/fn.pump_curve_three_points_u.html); inputs points in m^3/s and m; outputs head in m, coefficient and exponent; independent first-order standard deviation.
+- [`node_mix_u`](https://docs.rs/ricemath-fluid-network/latest/ricemath_fluid_network/quality/fn.node_mix_u.html); inputs flows in m^3/s and concentrations in caller units; output in those concentration units; independent first-order standard deviation.
