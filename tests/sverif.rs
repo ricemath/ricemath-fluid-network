@@ -827,6 +827,69 @@ fn recheck_report_and_followups_are_consistent() {
 }
 
 #[test]
+fn latest_recheck_grade_matches_open_findings() {
+    // Given the current finding register, when its open grades are reduced,
+    // then the report trailer records the lowest grade and the assigned base.
+    let report = include_str!("../docs/sverif/report.md");
+    let current = report
+        .split("## Recheck 6\n")
+        .nth(1)
+        .expect("current recheck");
+    let mut grade = "A";
+    let ranks = ["A", "B", "C", "D", "F"];
+    for line in current.lines().filter(|line| line.starts_with("| F")) {
+        let fields: Vec<_> = line.split('|').map(str::trim).collect();
+        if fields[2] == "open" || fields[2] == "limit" {
+            let candidate = fields[3];
+            let rank = ranks
+                .iter()
+                .position(|g| *g == candidate)
+                .expect("finding grade");
+            let lowest = ranks.iter().position(|g| *g == grade).unwrap();
+            if rank > lowest {
+                grade = candidate;
+            }
+        }
+    }
+    assert!(current.contains("| F1 | limit | B |"));
+    assert!(current.contains("| F3 | closed | A |"));
+    assert!(current.contains("| F4 | open | B |"));
+    let last: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
+    assert_eq!(last[1], grade);
+    assert_eq!(last[3], "2959f1f21a4469969b18a7fda53d20448adc6b6d");
+    assert!(!current.contains("not checked in this row"));
+    let definitions = include_str!("../docs/sverif/dod.md");
+    let ids = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|line| line.starts_with("| D"))
+            .map(|line| line.split('|').nth(1).unwrap().trim().to_owned())
+            .collect()
+    };
+    let mut expected = ids(definitions);
+    let mut observed = ids(current);
+    expected.sort();
+    observed.sort();
+    assert_eq!(
+        observed, expected,
+        "each statement needs a current disposition"
+    );
+    let count = |status: &str| {
+        current
+            .lines()
+            .filter(|line| line.starts_with("| D"))
+            .filter(|line| line.split('|').nth(2).unwrap().trim() == status)
+            .count()
+    };
+    assert!(current.contains(&format!(
+        "Counts: {} yes, {} no, {} SKIPPED; {} statements.",
+        count("yes"),
+        count("no"),
+        count("SKIPPED"),
+        observed.len()
+    )));
+}
+
+#[test]
 fn public_item_inventory_matches_report() {
     // Given the sources, when pub fn, Errors and Examples lines are counted, then report rows agree.
     let report = include_str!("../docs/sverif/report.md");

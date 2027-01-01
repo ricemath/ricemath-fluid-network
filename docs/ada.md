@@ -694,7 +694,7 @@ function Run_Curve_Trap (Model : Eps_Model; Points : Curve_Points; Counts : Coun
 E : constant Fluid.Error_Status := Run_Curve_Trap (Model, Points, Counts, Nets.Standard, Buffers, Results);
 ```
 
-Not in this language: gga_solve, pipe_loss, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
+Not in this language: gga_solve, batch_kernel, minor_loss_batch, reynolds_batch, force_scalar_kernel
 
 The functions in the line above are in the other languages. They are not in the Ada package yet.
 
@@ -990,6 +990,26 @@ function Haaland_Friction_Factor (Re, Rel_Roughness : Real) return Scalar_Result
 ```ada
 F : constant Fluid.Scalar_Result := Fric.Haaland_Friction_Factor (1.0E5, 1.0E-4);
 ```
+
+### Pipe_Loss
+
+**In plain words:** Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
+
+`Ricemath_Fluid_Network.Loss.Pipe_Loss` combines the selected major head loss
+with the pipe's minor loss. Instantiate `Fluid.Loss` after the root generic package.
+
+```ada
+function Pipe_Loss
+  (Loss_Law : Law; Item : Pipe; Q : Real) return Pair_Result;
+```
+
+`Q` is in m^3/s; pipe lengths and head loss are in m. The result is
+`[h, dh/dq]`. Roughness means C, absolute roughness or Manning n according
+to `Loss_Law`. Length, diameter and roughness must be finite and positive;
+minor loss must be finite and nonnegative. Darcy viscosity must be finite
+and positive. Validation checks law, pipe, then flow. Invalid inputs return
+`Invalid_Input`; a nonfinite component or sum returns `No_Value`. Endpoints
+and open status do not affect the loss. Both `Float` and `Long_Float` are supported.
 
 ## Uncertain forms
 

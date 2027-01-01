@@ -250,6 +250,9 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 ### pipe_loss
 
+**Ada:** `Ricemath_Fluid_Network.Loss.Pipe_Loss (Loss_Law, Item, Q)` returns
+`Pair_Result`; instantiate the root package with `Float` or `Long_Float`.
+
 **In plain words:** Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
 
 **More detail:** This function gives the total loss of one pipe in one call. The type `Law` picks the main law: `HazenWilliams`, `DarcyWeisbach { viscosity }` or `ChezyManning`. The field `roughness` of the pipe means C, the wall roughness in m, or the Manning n, as the law needs. When the pipe has a `minor_loss` above 0, the loss of the fittings is added to the head and to the slope. The node numbers and the open flag of the pipe are not read.
@@ -815,7 +818,7 @@ The full table of limits and seams is in `docs/uncertainty-scope.md`.
 
 ## Excel XLL and COBOL
 
-Go, Ada, WebAssembly and Excel have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap) too. R, Fortran and the Excel XLL have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap). MATLAB does not have them: its gateway passes only numeric arrays, and each function needs C structures by value.
+Go, Ada, WebAssembly and Excel have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap) too. R, Fortran and the Excel XLL have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap). MATLAB does not expose them: its MEX gateway has no adapter for the nested EPS model, curve, buffer and result slices. The [MATLAB package README](../../matlab/README.md) lists all seven gateway exclusions and their technical reasons.
 
 The Excel XLL has a worksheet function for each function of the C library, with these exceptions. `gga_solve` needs a C callback. `sparse_pcg_solve` needs index arrays and work buffers that a worksheet range does not hold. `error_kind`, `error_kind_name` and `version` give library information and are not calculations. The five water quality functions with an uncertainty form are in the XLL as `_U` functions. The page [docs/excel-xll.md](../excel-xll.md) lists each function and the layout of its ranges.
 

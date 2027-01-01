@@ -1,0 +1,1 @@
+- Group Python `_ratio` and `_i64` aliases with their plain functions in the assistant catalog checker; add a regression that preserves detection of unrelated missing functions.

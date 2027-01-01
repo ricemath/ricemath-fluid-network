@@ -42,6 +42,7 @@ const registrations = {
   TANK_LIFO_OUTFLOW: functions.tank_lifo_outflow,
   EVENT_STEP: functions.event_step,
   INP_PATTERN_READ: functions.inp_pattern_read,
+  INP_CURVE_READ: functions.inp_curve_read,
   INP_PUMP_READ: functions.inp_pump_read,
   INP_VALVE_READ: functions.inp_valve_read,
   INP_WRITE: functions.inp_write,

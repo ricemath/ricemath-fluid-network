@@ -1,0 +1,1 @@
+- Recheck verification findings after the latest repairs: close the mixing and retained API-pin findings with fresh tests, retain grade B for source limits and coverage gaps, and replace the follow-up list with the remaining work.
