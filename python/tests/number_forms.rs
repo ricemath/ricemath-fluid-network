@@ -32,6 +32,18 @@ assert set(public(package)) == {'reynolds', 'unlisted', 'standalone_ratio'}
 }
 
 #[test]
+fn assistant_catalog_covers_installed_number_forms() {
+    // Given the actual Python exports, when checked, then every plain function has a catalog entry.
+    let output = Command::new("python3")
+        .args(["tools/check_assistant.py", "pyrmathfluidnetwork"])
+        .env("PYTHONPATH", "python")
+        .output()
+        .expect("check actual assistant catalog coverage");
+    assert!(output.status.success(), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stdout).contains("assistant: good"));
+}
+
+#[test]
 fn python_number_forms() {
     let output = Command::new("python3")
         .args(["python/tests/check_number_forms.py"])
