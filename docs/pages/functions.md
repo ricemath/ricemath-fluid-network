@@ -818,7 +818,7 @@ The full table of limits and seams is in `docs/uncertainty-scope.md`.
 
 ## Excel XLL and COBOL
 
-Go, Ada, WebAssembly and Excel have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap) too. R, Fortran and the Excel XLL have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap). MATLAB does not have them: its gateway passes only numeric arrays, and each function needs C structures by value.
+Go, Ada, WebAssembly and Excel have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap) too. R, Fortran and the Excel XLL have [eps_run_curve_euler](#eps_run_curve_euler) and [eps_run_curve_trap](#eps_run_curve_trap). MATLAB does not expose them: its MEX gateway has no adapter for the nested EPS model, curve, buffer and result slices. The [MATLAB package README](../../matlab/README.md) lists all seven gateway exclusions and their technical reasons.
 
 The Excel XLL has a worksheet function for each function of the C library, with these exceptions. `gga_solve` needs a C callback. `sparse_pcg_solve` needs index arrays and work buffers that a worksheet range does not hold. `error_kind`, `error_kind_name` and `version` give library information and are not calculations. The five water quality functions with an uncertainty form are in the XLL as `_U` functions. The page [docs/excel-xll.md](../excel-xll.md) lists each function and the layout of its ranges.
 

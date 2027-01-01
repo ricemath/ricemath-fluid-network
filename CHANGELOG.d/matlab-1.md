@@ -1,0 +1,2 @@
+- Record the seven existing MATLAB gateway exclusions in language coverage, document their C layout limitations, and test agreement with the generated skipped list.
+- Keep every MATLAB gateway exclusion in the guide declaration checked by the page validator and coverage test.

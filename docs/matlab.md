@@ -1068,7 +1068,11 @@ fprintf('%.12g\n', result);
 
 - **Method:** The function returns the version text of the core library.
 
-Not in this language: eps_run eps_run_curve_euler eps_run_curve_trap inp_counts inp_read inp_write
+Not in this language: eps_run, eps_run_curve_euler, eps_run_curve_trap, inp_counts, inp_read, inp_write, sparse_pcg_solve
+
+Gateway exclusions: `eps_run`, `eps_run_curve_euler`, `eps_run_curve_trap`, `inp_counts`,
+`inp_read`, `inp_write` and `sparse_pcg_solve`. See [language coverage](language-coverage.md)
+and the [package README](../matlab/README.md) for the C layouts that have no gateway adapter.
 
 ### `bulk_decay`
 
@@ -1248,7 +1252,11 @@ Not in this language: eps_run eps_run_curve_euler eps_run_curve_trap inp_counts 
 
 ### `inp_write`
 
-This function is not in MATLAB. It writes text into a byte buffer from tables with ids. The MATLAB gateway has no marshalling for the id tables of an `.inp` file. The same holds for `inp_read` and `inp_counts`. Use the Rust or C library for these.
+This function is not exposed by the MATLAB gateway. It writes UTF-8 bytes from
+`RmInpTables`, including text ID slices that the gateway does not marshal.
+`inp_read` needs the same table adapter. `inp_counts` instead returns an
+`RmInpCounts` record of four `size_t` counts, which has no gateway output adapter.
+Use the Rust or C library for these calls.
 
 ## Errors
 
@@ -1315,8 +1323,15 @@ is a function handle `[h, slope] = loss(pipe_index, q)` with a zero-based pipe i
 identifier. `ldlt_solve` takes a flattened row-major coefficient buffer `a` and vector `b`; the lower triangle is used. The result contains their updated
 copies.
 
-`eps_run`, `eps_run_curve_euler`, `eps_run_curve_trap`, `inp_counts`, `inp_read`, `inp_write`, `error_kind`, and `error_kind_name` are not exposed as namespace functions. `eps_run_curve_euler` and `eps_run_curve_trap` take five C structures by value and a table of tank curves; the MEX gateway passes only numeric arrays, so MATLAB cannot offer them. The first three are listed by the generator's
-`--list-skipped`; error helpers are used inside the gateway. See the [C API](c-api.md) for the complete C surface.
+The seven excluded numerical and input functions are listed in the
+[package README](../matlab/README.md) and [language coverage](language-coverage.md).
+The EPS calls require nested model, buffer and result slices; the curve variants
+also require `RmEpsCurves` count and point slices. The gateway has no adapters for
+these layouts. `sparse_pcg_solve` requires CSR `size_t` index arrays and mutable
+solution and work buffers; MATLAB sparse matrices cannot be passed directly as
+those C arrays. The generator's `--list-skipped` lists all seven exclusions.
+The `error_kind` and `error_kind_name` helpers are used inside the gateway rather
+than exposed as namespace functions. See the [C API](c-api.md) for the C surface.
 
 With one output, `result = ricemath.fluidnetwork.reynolds(q, diameter, viscosity)` throws on failure. The identifier is `ricemath:fluidnetwork:<kind_name>`:
 kinds include `invalid_input`, `singular`, `no_convergence`, `no_value`, `parse`, `null_pointer`, `panic`, and `unknown_error`. Wrapper validation also throws
