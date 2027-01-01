@@ -1,1 +1,1 @@
-- Ada: document the package names of 16 existing C-header functions and add `Loss.Pipe_Loss` with fixture replay for both precisions.
+- Keep the Ada `Pipe_Loss` documentation with the function sections, before the technical notes and licence footer, and include its shared plain-language description.

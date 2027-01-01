@@ -991,6 +991,26 @@ function Haaland_Friction_Factor (Re, Rel_Roughness : Real) return Scalar_Result
 F : constant Fluid.Scalar_Result := Fric.Haaland_Friction_Factor (1.0E5, 1.0E-4);
 ```
 
+### Pipe_Loss
+
+**In plain words:** Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
+
+`Ricemath_Fluid_Network.Loss.Pipe_Loss` combines the selected major head loss
+with the pipe's minor loss. Instantiate `Fluid.Loss` after the root generic package.
+
+```ada
+function Pipe_Loss
+  (Loss_Law : Law; Item : Pipe; Q : Real) return Pair_Result;
+```
+
+`Q` is in m^3/s; pipe lengths and head loss are in m. The result is
+`[h, dh/dq]`. Roughness means C, absolute roughness or Manning n according
+to `Loss_Law`. Length, diameter and roughness must be finite and positive;
+minor loss must be finite and nonnegative. Darcy viscosity must be finite
+and positive. Validation checks law, pipe, then flow. Invalid inputs return
+`Invalid_Input`; a nonfinite component or sum returns `No_Value`. Endpoints
+and open status do not affect the loss. Both `Float` and `Long_Float` are supported.
+
 ## Uncertain forms
 
 The generic package `Ricemath_Fluid_Network.Uncertain` has a same-name overload with a `Measured` (value and standard deviation) for each input, and an optional correlation matrix, for these functions: minor_loss, emitter_flow, pressure_demand, hazen_williams_resistance, hazen_williams_loss, hazen_williams_loss_rhw, manning_loss, bulk_decay, wall_rate_first_order, pipe_travel_time, pipe_step_outlet_lag, pump_curve_one_point, pump_gain, pump_flow_at_head, tank_cmix_step.
@@ -1086,21 +1106,3 @@ The coverage test `tests/ada_uncertain_coverage.rs` (run by `tools/gate.sh`) rea
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fluid-network/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-### Pipe_Loss
-
-`Ricemath_Fluid_Network.Loss.Pipe_Loss` combines the selected major head loss
-with the pipe's minor loss. Instantiate `Fluid.Loss` after the root generic package.
-
-```ada
-function Pipe_Loss
-  (Loss_Law : Law; Item : Pipe; Q : Real) return Pair_Result;
-```
-
-`Q` is in m^3/s; pipe lengths and head loss are in m. The result is
-`[h, dh/dq]`. Roughness means C, absolute roughness or Manning n according
-to `Loss_Law`. Length, diameter and roughness must be finite and positive;
-minor loss must be finite and nonnegative. Darcy viscosity must be finite
-and positive. Validation checks law, pipe, then flow. Invalid inputs return
-`Invalid_Input`; a nonfinite component or sum returns `No_Value`. Endpoints
-and open status do not affect the loss. Both `Float` and `Long_Float` are supported.
