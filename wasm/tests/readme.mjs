@@ -97,7 +97,7 @@ test('the first Node example prints the output of its comments on the built pack
 
   // Each example of a function section runs on the built package; its output must equal its comment.
   const functions = section(readme, '## Functions');
-  const blocks = [...functions.matchAll(/^```js\n([^]*?)^```$/gm)].map(match => match[1]).filter(code => code.includes('// Output: '));
+  const blocks = [...(functions + section(readme, '## Number types')).matchAll(/^```js\n([^]*?)^```$/gm)].map(match => match[1]).filter(code => code.includes('// Output: '));
   assert.ok(blocks.length >= 25, `only ${blocks.length} function examples`);
   for (const code of blocks) {
     const wanted = [...code.matchAll(/^\s*\/\/ Output: (.*)$/gm)].map(match => match[1]);

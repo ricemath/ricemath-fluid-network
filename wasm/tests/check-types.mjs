@@ -12,7 +12,8 @@ assert.deepEqual(names(declarations, values), Object.keys(exports).sort());
 const m = await exports.load(await readFile(process.argv[2] ?? "target/wasm/ricemath_fluid_network_wasm.wasm"));
 const body = declarations.match(/export interface Functions\s*\{([^}]+)\}/s);
 assert.ok(body, "Functions interface missing");
-const members = names(body[1], /^\s*(\w+)\(/gm);
+const forms = await readFile(new URL("../js/number-forms.d.ts", import.meta.url), "utf8");
+const members = names(body[1] + forms, /^\s*(\w+)\(/gm);
 assert.deepEqual(members, Object.keys(m.f64).sort());
 assert.deepEqual(members, Object.keys(m.f32).sort());
 const pkg = JSON.parse(await readFile(new URL("../js/package.json", import.meta.url), "utf8"));
@@ -20,3 +21,6 @@ assert.equal("private" in pkg, false);
 for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"])
   assert.equal(Object.keys(pkg[key] ?? {}).length, 0, key);
 console.log(`types check: ${Object.keys(exports).length} value exports, ${members.length} Functions members`);
+
+// Run number-form coverage at the existing wasm gate step, after the module is built.
+await import('./number-forms.mjs');

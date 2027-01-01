@@ -4,7 +4,8 @@
 
 This library calculates how water moves in a network of pipes. Think of the water pipes of a town, a factory or a building. The library tells you how much water flows in each pipe. It also tells you how much pressure is left at each tap. It gives heads, flows, losses and levels of a hydraulic model. It never says that a network is adequate.
 
-The package is a JavaScript wrapper of a WebAssembly module. Every number comes from the packaged `.wasm` file. The wrapper computes nothing.
+The package wraps a WebAssembly module. Hydraulic results come from the packaged `.wasm` file.
+JavaScript checks and converts inputs for the number forms.
 
 ## Install
 
@@ -1093,6 +1094,36 @@ A panic in the module is different. It throws `WebAssembly.RuntimeError`.
 
 ## Number types
 
+Plain methods take JavaScript numbers. Scalar methods also have `F32` and `Ratio`
+endings on both `m.f64` and `m.f32`. The declarations give each argument and result type.
+`F32` rounds each input with `Math.fround`, calculates with the existing single
+precision binding, and returns single precision numbers, including each field of an object.
+An input or result outside the finite single precision range is an error.
+
+`Ratio` takes a signed 64-bit `bigint` or `{ num, den }` with signed 64-bit `bigint`
+parts for each real argument. You can mix these in one call. An integer that a
+JavaScript number cannot hold exactly is an error, including `2^53 + 1`.
+A zero denominator or a part outside the signed 64-bit range is an error.
+Fractions are rounded once to double precision before the calculation.
+All ratio forms currently in the list are rounded forms: their results use the
+plain double precision result shape. There are no exact result forms in this version.
+`Ratio` uses double precision even on `m.f32`; `F32` always uses single precision.
+
+```js
+console.log(m.f64.darcyFrictionFactor(1000, 0));
+// Output: 0.064
+console.log(m.f64.darcyFrictionFactorF32(1000, 0));
+// Output: 0.06400000303983688
+console.log(m.f64.darcyFrictionFactorRatio(1000n, 0n));
+// Output: 0.064
+console.log(m.f64.darcyFrictionFactorRatio({ num: 2000n, den: 2n }, 0n));
+// Output: 0.064
+```
+
+The existing `m.f32` methods remain available for compound slot inputs. Suffix
+forms cover scalar real inputs. The generated list below gives the omissions;
+a `-` in the source number-form list does not create a suffix method.
+
 - Units are SI: lengths, heads and levels in m, flows in m^3/s, time in s.
 - Pressure arguments are pressure heads in m, not pressures in Pa.
 - `inpRead` keeps the values and units of the input file.
@@ -1107,6 +1138,48 @@ A panic in the module is different. It throws `WebAssembly.RuntimeError`.
 
 Use one module instance for each thread. Calls are synchronous.
 A callback must not call the same instance again. Load a second instance for that.
+
+<!-- number-forms:begin -->
+Suffix forms omitted from this package:
+
+- `eps_run` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `eps_run_curve_euler` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `eps_run_curve_trap` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `gga_solve` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `flow_unit_factor` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_pattern_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_curve_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_pump_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_valve_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_times_read` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_length_factor` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_diameter_factor` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_convert_si` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `inp_write` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pipe_loss` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `ldlt_solve` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `check_slices` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pump_curve_three_points` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pump_gain` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pump_flow_at_head` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `node_mix` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_fifo_outflow` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_lifo_outflow` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `sparse_pcg_solve` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_area` (f32): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_volume` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_step` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `pattern_factor` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_volume` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_level` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_fill_time` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_fill_time` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_step` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `tank_event_time_lin` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `curve_tank_event_time_lin` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+- `event_step` (f32, ratio): the slot binding carries a list, record, array, text or enum; it has no typed real-input layout.
+<!-- number-forms:end -->
 
 ## Accuracy
 

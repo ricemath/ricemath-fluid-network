@@ -1,0 +1,2 @@
+- Resolve the generated number forms import from the checkout when the JavaScript lint test checks its temporary wrapper copy; retain per-language coverage gaps after the merge.
+- Generate the declaration of the existing number forms factory export so TypeScript can resolve it when checking the wrapper implementation.

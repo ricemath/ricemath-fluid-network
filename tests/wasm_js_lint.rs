@@ -82,9 +82,14 @@ fn fluid_network_js_has_no_listed_tsc_findings() {
     // uses import.meta, which only an ES module allows.
     let implementation = config.with_extension("mjs");
     let declaration = json_path(&repo.join("wasm/js/fluid-network.js"));
+    // The probe lives outside the package, so resolve its runtime dependency from
+    // the checkout as well as its declaration imports.
+    let number_forms = json_path(&repo.join("wasm/js/number-forms.js"));
     let checked_source = format!(
         "{}\n/** @type {{typeof import('{declaration}').load}} */\nconst checkedLoad = load;\nvoid checkedLoad;\n",
-        source.replace("'./fluid-network.js'", &format!("'{declaration}'")),
+        source
+            .replace("'./fluid-network.js'", &format!("'{declaration}'"))
+            .replace("'./number-forms.js'", &format!("'{number_forms}'")),
     );
     fs::write(&implementation, checked_source).expect("write implementation type probe");
     let body = format!(
