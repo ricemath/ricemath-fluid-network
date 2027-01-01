@@ -840,6 +840,7 @@ Commands run from the repository root unless a directory is named. Cargo command
   --test doc_examples`: respectively 11, 7, 3, 5, 6, 7, 2, 13, 4, 0, 5, 5, 12, 7 and 21 passed.
   The default-feature batch_simd run has zero tests and is not SIMD evidence.
 - `cargo test --features simd --test batch_simd`: 1 passed, both types, including forced scalar.
+- `cargo test --no-default-features --test sverif`: 45 passed, zero failed/ignored.
 - `cargo test --doc`: 140 passed, zero failed/ignored; doctest execution and compilation each below two seconds.
 - In go/: `nice -n 10 go test -count=1 -timeout=55s ./...`: package passes (3.971 s).
 - `python3 -I tools/check_fixtures.py`: 13 files match MANIFEST.
