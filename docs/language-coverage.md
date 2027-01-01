@@ -29,6 +29,15 @@ lines of finished functions.
 | go | *_i64 | the forms of this language come with its own task |
 | java | *_ratio | the forms of this language come with its own task |
 | java | *_i64 | the forms of this language come with its own task |
+| java | check_slices | it needs a scratch buffer of a size that the C library does not give |
+| java | eps_run | it needs a model with nested tables and a scratch buffer of a size that the C library does not give |
+| java | eps_run_curve_euler | it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give |
+| java | eps_run_curve_trap | it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give |
+| java | gga_solve | it needs a network table and a scratch buffer of a size that the C library does not give |
+| java | inp_convert_si | it changes caller tables with a scratch buffer of a size that the C library does not give |
+| java | inp_read | it fills caller tables with a scratch buffer of a size that the C library does not give |
+| java | inp_write | it reads caller tables with a scratch buffer of a size that the C library does not give |
+| java | ldlt_solve | it needs a scratch buffer of a size that the C library does not give |
 | matlab | *_ratio | the forms of this language come with its own task |
 | matlab | *_i64 | the forms of this language come with its own task |
 | perl | *_ratio | the forms of this language come with its own task |
