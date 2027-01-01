@@ -1,5 +1,9 @@
 # SVERIF report
 
+Current assessment: **B**, recheck 6 at base `2959f1f21a4469969b18a7fda53d20448adc6b6d`.
+The sections before recheck 6 are historical evidence, including their counts, grades and gate results.
+The recheck 6 register and statement table supersede earlier statuses; no historical gate result is a new gate run.
+
 Base commit: 508ef5b8a39acb594a2598f190af99f6244c39e1 (recheck 3); earlier rechecks: f38dd0d8256aff76567c6f532683be8292e4a7c4
 
 Fresh calls for 31 functions replay in both types (`tests/sverif.rs`). Each has six
@@ -798,4 +802,287 @@ Counts: 115 yes, 6 no, 40 SKIPPED over 106 old and 55 new statements.
 
 Grade: the lowest grade of the open findings F1 (B), F3 (C) and F4 (B) is C.
 
-SVERIF: C 2026-12-26 dd69f3dcd445822fec1487e9ebea4a14310b664f
+## Recheck 6
+
+Base commit: 2959f1f21a4469969b18a7fda53d20448adc6b6d. Assessment date: 2026-12-31.
+This task changes verification evidence only. Every previously negative or skipped statement was
+revisited using the commands or source comparisons below. A passing existing test is not evidence
+for an output, precision, edge case or independent route it never checks.
+
+### Current finding register
+
+| Finding | State | Grade | Evidence and remaining limit |
+|---|---|---|---|
+| F1 | limit | B | D1.10 cannot be closed from the supplied permitted sources: solver material remains not read and standards remain forbidden. This limit retains B. Other F1 coverage work stays open: D1.11 scope text, D5.1/D5.17 C/Go replay and D6.1/D6.3/D6.4 item documentation. |
+| F2 | closed | A | Compared matlab/tests/test_pkg.m outside_temp_dir with the reported failure: canonical checkout paths are rejected before selecting an external writable temporary folder. build_pkg still rejects checkout output. Runtime package/gate confirmation is left to factory tests; no new full-gate pass is claimed. |
+| F3 | closed | A | Both near-zero-net regression tests and the zero-versus-tiny-net test pass in tests/sverif.rs. Independent regenerated mpmath rows retain these cases. quality, uncertain_quality and plain_api_unchanged also pass. |
+| F4 | open | B | The table names the remaining fresh, independent and both-type checks. Existing finite-difference, fixture and f64-only tests do not establish the missing claims. mpmath imports here, so unavailable mpmath is no longer a reason to defer this work. |
+| API-pin | closed | A | plain_api_unchanged: 5 passed, including pinned_lines_are_all_present_and_unchanged; no pin data was regenerated in this recheck. |
+
+The lowest open/limit grade is B. No remaining numerical failure was observed in the focused runs.
+The F4 rows marked no describe insufficient proof, rather than demonstrated wrong values.
+D1.11 is an obsolete scope statement, not a request to remove implemented APIs or rewrite the plan.
+
+### Fresh execution evidence
+
+Commands run from the repository root unless a directory is named. Cargo commands use
+`nice -n 10 cargo`, `--offline --locked -j 2`; no dependency was installed.
+
+- `cargo test --test sverif --test plain_api_unchanged --test quality --test uncertain_quality`:
+  base suites pass 44, 5, 6 and 5 tests respectively, no ignored tests. The added current-grade
+  regression first failed on the base report with `current recheck`; the final verification suite
+  passes 45 tests, zero failed/ignored. `cargo test --test sverif -- --ignored` runs zero tests.
+- `cargo test -p ricemath-fluid-network-capi --test replay --test mutants_1_fault_of`:
+  5 and 13 passed; structural exclusions remain, but C NoConvergence and output-preservation witnesses pass.
+- `cargo test --test controls --test inp_sections --test eps_curve --test tank_event
+  --test uncertain_darcy --test uncertain_rest --test uncertain_pump --test uncertain
+  --test batch --test batch_simd --test gga --test inp --test bibliography --test fn_docs
+  --test doc_examples`: respectively 11, 7, 3, 5, 6, 7, 2, 13, 4, 0, 5, 5, 12, 7 and 21 passed.
+  The default-feature batch_simd run has zero tests and is not SIMD evidence.
+- `cargo test --features simd --test batch_simd`: 1 passed, both types, including forced scalar.
+- `cargo test --no-default-features --test sverif`: 45 passed, zero failed/ignored.
+- `cargo test --doc`: 140 passed, zero failed/ignored; doctest execution and compilation each below two seconds.
+- In go/: `nice -n 10 go test -count=1 -timeout=55s ./...`: package passes (3.971 s).
+- `python3 -I tools/check_fixtures.py`: 13 files match MANIFEST.
+- `python3 -I tools/check_specs.py`: 16 specs, 31 functions, 31 implemented, all consistent.
+- `python3 -I tools/bibliography.py --check`: bibliography: ok.
+- `python3 -I tools/check_basics.py`: basics: ok; `python3 -I tools/lint/check_fn_docs.py`:
+  public function docs: ok. `cargo fmt --all --check` and focused `cargo clippy --test sverif -- -D warnings` pass.
+
+### Regeneration and source comparisons
+
+`python3 -I -c 'import mpmath'` succeeds, so the fallback interpreter is unnecessary.
+`python3 -I tools/sverif/fresh_points.py --out /tmp/sverif-recheck-fresh.tsv` exits zero.
+Installed versions are Python 3.14.6, mpmath 1.3.0, numpy 2.3.5 and scipy 1.16.3;
+these differ from the retained header versions. The 402 lines differ in two metadata lines and
+one pattern_factor decimal rendering, whose last displayed digit differs by 1e-16.
+All input tuples, output counts, other scalar/network values, high-precision S rows and new-family
+rows are unchanged. The rendering difference is within the declared bound; byte identity is not claimed.
+The UTC generator date is 2027-01-01; the assessment uses the local session date above.
+No generated file was replaced. fluids is absent, and no fresh fluids X check is claimed.
+
+Source inspections: capi/tests/replay.rs EXCLUDED retains the four structural omissions;
+go/replay_test.go errorMatches lacks NoConvergence; go/gga_test.go uses default options.
+The source-derived public-item crosswalk still agrees with the report and records its actual gaps.
+The bibliography checker validates entries/methods and reading-status declarations; it does not turn
+read: none into an independent literature check. Upstream inventory is a provenance limit, not a
+follow-up asking another task to read forbidden material.
+
+### Reproduce the Python exception check
+
+After the debug C-library build named above, this command checks mappings directly without pytest.
+It covers mapping behavior, not eight distinct failures triggered by native public calls.
+
+```sh
+python3 -I - <<'PYCODE'
+import os
+import subprocess
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path("python").resolve()))
+os.environ["RICEMATH_FLUID_NETWORK_LIB"] = str(
+    Path("target/debug/libricemath_fluid_network_capi.so").resolve()
+)
+from pyrmathfluidnetwork import _errors, _native
+Detail = _native.TYPES["FluidnetworkErrorDetail"]
+names = ["invalid_input", "singular", "no_convergence", "no_value",
+         "parse", "null_pointer", "panic", "unknown"]
+for kind in range(1, 9):
+    for status, position in [(kind, None), (kind + 3 * 256, 2)]:
+        try:
+            _errors.check(status, Detail())
+        except _errors.FluidNetworkError as error:
+            assert type(error) is _errors.ERRORS[kind - 1]
+            assert isinstance(error, (ValueError, ArithmeticError, RuntimeError))
+            assert (error.status, error.kind, error.position) == (status, kind, position)
+            assert error.kind_name == names[kind - 1]
+        else:
+            raise AssertionError("missing exception")
+env = dict(os.environ, RICEMATH_FLUID_NETWORK_LIB="/nonexistent/sverif-library.so")
+code = "import sys; sys.path.insert(0, 'python'); import pyrmathfluidnetwork"
+result = subprocess.run([sys.executable, "-I", "-c", code], env=env,
+                        capture_output=True, text=True, check=False)
+assert result.returncode != 0
+assert "LibraryNotFoundError" in result.stderr
+assert "RICEMATH_FLUID_NETWORK_LIB" in result.stderr
+print("Python error mapping: 16 cases passed; missing-library case passed")
+PYCODE
+```
+
+Observed output: `Python error mapping: 16 cases passed; missing-library case passed`.
+
+### Current statement table
+
+Earlier yes evidence is retained explicitly where this recheck did not rerun its entire binding surface.
+The table revisits all previous no and SKIPPED rows and records the narrower result of each check.
+
+Counts: 124 yes, 35 no, 2 SKIPPED; 161 statements.
+
+| Id | Result | Evidence or remaining gap |
+|---|---|---|
+| D1.1 | yes | Retained recheck-5 evidence; tests/sverif.rs compiles both Float types and model/result structures; src/model.rs and src/error.rs declarati... |
+| D1.2 | yes | Retained recheck-5 evidence; src/linalg.rs unit tests exercise LDLT in both types; model checks and tests/sverif.rs compile the promised ca... |
+| D1.3 | yes | Retained recheck-5 evidence; tests/sverif.rs oracle_call compiles the seven spec interfaces for both types; all fresh_points_both_types cal... |
+| D1.4 | yes | Retained recheck-5 evidence; tests/sverif.rs oracle_call compiles pump/demand interfaces for both types; fresh replay passes.... |
+| D1.5 | yes | Retained recheck-5 evidence; tests/sverif.rs oracle_call compiles tank/pattern interfaces for both types; fresh replay passes.... |
+| D1.6 | yes | Retained recheck-5 evidence; tests/sverif.rs solve_network/solve_eps compile Law, GGA and EPS caller buffers for both types; fresh replay p... |
+| D1.7 | yes | Retained recheck-5 evidence; tests/inp.rs replay_f64/f32 and exact_unit_definitions exercise the public reader types and functions; workspa... |
+| D1.8 | yes | Retained recheck-5 evidence; tests/sverif.rs imports later friction/pump functions through their modules; all both-type calls compile and r... |
+| D1.9 | yes | Retained recheck-5 evidence; tests/sverif.rs imports all five tank additions through tank; both-type calls compile and replay.... |
+| D1.10 | SKIPPED | F1 limit: PROVENANCE.md still marks solver manuals/source not read, standards never. No permitted upstream inventory is supplied. No prohibited source was read; this limit retains B. |
+| D1.11 | no | F1 scope-document mismatch: README.md now advertises controls, quality, sparse solving and section writing; PLAN.md still calls these scope cuts. These APIs exist. The old exclusion statement is not a current release inventory; no implementation failure is inferred. |
+| D1.12 | yes | Retained recheck-5 evidence; grep of todo!/unimplemented!/panic! in src/ found none; tools/check_specs.py ran (see gate); public-function d... |
+| D1.13 | yes | Retained recheck-5 evidence; Cargo.toml has libm only; src/lib.rs forbids unsafe and selects no_std; gate checks std/no_std, clippy and the... |
+| D2.1 | yes | Retained recheck-5 evidence; tests/sverif.rs fresh_points_both_types: hazen_williams_resistance and loss, 6 and 12 values vs route O... |
+| D2.2 | yes | Retained recheck-5 evidence; tests/sverif.rs fresh_points_both_types: reynolds, 6 points vs route O... |
+| D2.3 | yes | Retained recheck-5 evidence; tests/sverif.rs fresh_points_both_types: darcy_friction_factor, 6 points at both knots and main range... |
+| D2.4 | yes | Retained recheck-5 evidence; tests/sverif.rs fresh_points_both_types: darcy_weisbach_loss loss and slope, 12 values... |
+| D2.5 | yes | Retained recheck-5 evidence; tests/sverif.rs: Colebrook: six calls, factor by 60-digit implicit root and slope by mpmath.diff; fresh_points... |
+| D2.6 | yes | Retained recheck-5 evidence; tests/sverif.rs: Churchill and Haaland: six calls each against their own 60-digit defining expressions; fresh_... |
+| D2.7 | yes | Retained recheck-5 evidence; tests/sverif.rs fresh_points_both_types: manning_loss loss and slope, 12 values... |
+| D2.8 | yes | Retained recheck-5 evidence; tests/sverif.rs fresh_points_both_types: minor_loss loss and slope, 12 values... |
+| D2.9 | yes | Retained recheck-5 evidence; tests/sverif.rs fresh_points_both_types: pump_curve_one_point, 18 values... |
+| D2.10 | yes | Retained recheck-5 evidence; tests/sverif.rs: Three-point fit: six calls including three near-equal flow pairs; all coefficients replayed a... |
+| D2.11 | yes | Retained recheck-5 evidence; tests/sverif.rs: Gain and slope: six curves/speeds with c below, equal to and above one; zero-flow finite-slop... |
+| D2.12 | yes | Retained recheck-5 evidence; tests/sverif.rs: Inverse flow and slope: six fresh calls at heads below shutoff, including zero head and near-... |
+| D2.13 | yes | Retained recheck-5 evidence; tests/sverif.rs: pressure_demand: six fresh calls below, at and inside pressure branches; emitter_flow retains... |
+| D2.14 | yes | Retained recheck-5 evidence; tests/sverif.rs: tank_area, tank_volume, tank_step: six calls each; area, volume, interior steps and both clam... |
+| D2.15 | yes | Retained recheck-5 evidence; tests/sverif.rs: pattern_factor: six fresh factor/time calls including nonbinary step and long time; independe... |
+| D2.16 | yes | Retained recheck-5 evidence; tests/sverif.rs: curve_tank_volume and curve_tank_level: six fresh monotone curves each, including knots and f... |
+| D2.17 | yes | Retained recheck-5 evidence; tests/sverif.rs: tank_fill_time, curve_tank_fill_time and curve_tank_step: six calls each, signed inflows, dir... |
+| D2.18 | yes | Retained recheck-5 evidence; tests/sverif.rs: pipe_loss: six signed-flow calls covering every Law with positive minor coefficients; both ou... |
+| D2.19 | yes | Retained recheck-5 evidence; tests/sverif.rs: gga_solve: six fresh two-junction loop networks, all heads and flows replayed against the 60-... |
+| D2.20 | yes | Inspected src/gga.rs gga_solve and slopes: open initial flow is area(diameter), slope floor is max(sqrt(eps)*largest, MIN_POSITIVE), stopping checks current and preceding change. tests/gga.rs: 5 pass. Standard options remain sqrt(eps), 100. |
+| D2.21 | yes | Retained recheck-5 evidence; tests/sverif.rs: eps_run: six fresh reservoir/tank/junction models, three hydraulic steps with changing demand... |
+| D2.22 | yes | Retained recheck-5 evidence; tests/sverif.rs: inp_counts and inp_read: six fresh ASCII texts encoded in TSV, all six supported sections; ev... |
+| D2.23 | yes | Retained recheck-5 evidence; tests/inp.rs: flow_unit_factor: fixture replay checks all ten fixed unit variants against the exact-definition... |
+| D2.24 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. work_len_matches_checked... |
+| D3.1 | yes | Retained recheck-5 evidence; tests/sverif.rs: every_nonfinite_argument_f64/f32 checks each scalar and nested float field; eps_properties_bo... |
+| D3.2 | yes | Retained recheck-5 evidence; tests/sverif.rs: finite_edge_matrix_both_types: each argument alone at signed zero, -1, signed smallest subnor... |
+| D3.3 | yes | Retained recheck-5 evidence; tests/sverif.rs: first_invalid_argument_across_the_matrix; tests/law.rs: invalid_inputs_and_check_order.... |
+| D3.4 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. per_function_result_over... |
+| D3.5 | yes | Retained recheck-5 evidence; tests/sverif.rs: representable_loss_survives_resistance_overflow: independent velocity-form loss for a tiny pi... |
+| D3.6 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. one_sided_knot_slopes_an... |
+| D3.7 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. colebrook_endpoint_domai... |
+| D3.8 | yes | Retained recheck-5 evidence; tests/sverif.rs: finite_edge_matrix_both_types; tests/friction_explicit.rs: replay_and_properties_f64/f32 chec... |
+| D3.9 | yes | Retained recheck-5 evidence; tests/sverif.rs: finite_edge_matrix_both_types; fresh_loss_properties_both_types: zero K, positive-only parame... |
+| D3.10 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. near_equal_head_fits (R2... |
+| D3.11 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. one_sided_knot_slopes_an... |
+| D3.12 | yes | Retained recheck-5 evidence; tests/pump_inverse.rs: fixture_rows_f64/f32 checks shutoff errors; tests/sverif.rs matrices validate inverse p... |
+| D3.13 | yes | Retained recheck-5 evidence; tests/demand.rs: demand_is_continuous_at_both_limits and emitter_flow_and_slope_are_zero_at_and_below_zero; ex... |
+| D3.14 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks inward/outward and crossing steps at both... |
+| D3.15 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks period repetition; tests/tank.rs replays ... |
+| D3.16 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. curve_errors_come_before... |
+| D3.17 | yes | Retained recheck-5 evidence; tests/sverif.rs: finite_edge_matrix_both_types covers zero inflow and fresh_storage_and_pump_properties_both_t... |
+| D3.18 | yes | Retained recheck-5 evidence; tests/gga.rs: errors_and_slice_names checks the closed-pipe island and fixture_networks_conserve_flow_and_head... |
+| D3.19 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. topology_validation_name... |
+| D3.20 | yes | Retained recheck-5 evidence; tests/gga.rs: errors_and_slice_names checks NoConvergence { iterations: 1 } and callback error propagation.... |
+| D3.21 | yes | Retained recheck-5 evidence; tests/sverif.rs: eps_properties_both_types checks full tank clamping with continuing flow and rejects invalid ... |
+| D3.22 | yes | Retained recheck-5 evidence; Recheck 3: `cargo test --offline --test sverif` gives 28 passed, 0 failed, 0 ignored. reader_lexical_and_error... |
+| D3.23 | yes | Retained recheck-5 evidence; tests/sverif.rs matrices and representable_loss_survives_resistance_overflow cover InvalidInput/NoValue; tests... |
+| D4.1 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_loss_properties_both_types: signed sweep for all four loss laws; bitwise oddness and nu... |
+| D4.2 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_loss_properties_both_types: length scaling, resistance form, n*h/q slope, diameter and ... |
+| D4.3 | yes | Retained recheck-5 evidence; tests/darcy.rs: laminar_loss_linear_in_flow and turbulent_friction_monotonic use independent caller inputs.... |
+| D4.4 | yes | Retained recheck-5 evidence; tests/colebrook.rs: close_to_swamee_jain_and_falling and slope_matches_central_difference exercise fresh f64 i... |
+| D4.5 | yes | Retained recheck-5 evidence; tests/friction_explicit.rs: replay_and_properties_f64/f32 checks fresh low-Re Churchill and roughness sweeps.... |
+| D4.6 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_loss_properties_both_types: Manning quadratic scaling, minor K scaling, 2*h/q slopes an... |
+| D4.7 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks fitted three-point values, falling gain a... |
+| D4.8 | yes | Retained recheck-5 evidence; tests/pump_inverse.rs: inverse_properties_f64/f32 checks independently authored inputs for inverse round trips... |
+| D4.9 | yes | Retained recheck-5 evidence; tests/demand.rs: demand_rises_with_pressure_and_stays_in_range, demand_is_continuous_at_both_limits and emitte... |
+| D4.10 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_storage_and_pump_properties_both_types: independent volume balance, zero inflow and pat... |
+| D4.11 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_storage_and_pump_properties_both_types checks monotonic volumes and inverse round trips... |
+| D4.12 | yes | Retained recheck-5 evidence; tests/sverif.rs: fresh_storage_and_pump_properties_both_types: equivalent constant-area curves give matching s... |
+| D4.13 | yes | Retained recheck-5 evidence; tests/law.rs: zero_minor_loss_is_the_major_law and positive_minor_loss_is_the_sum_of_parts check fresh f64 inp... |
+| D4.14 | yes | Retained recheck-5 evidence; tests/sverif.rs: call_network and eps_properties_both_types use solve, which checks independent continuity and... |
+| D4.15 | yes | Retained recheck-5 evidence; tests/sverif.rs: eps_properties_both_types checks step zero against a separate solve and signed volume balance... |
+| D4.16 | yes | Retained recheck-5 evidence; tests/inp.rs: replay_f64/f32 also runs round_trip on independently authored TEXT, including values, units and ... |
+| D5.1 | no | F1: C replay suite passes 5 tests; EXCLUDED still contains inp_counts, inp_read, gga_solve, eps_run. Six additional functions refer to smoke.c, and controls have a separate test. Passing inventory checks do not replay the four structural fixture families. |
+| D5.2 | yes | Retained recheck-5 evidence; capi/tests/mutants_1_fault_of.rs every_kind_name_keeps_its_numeric_kind_with_position_bits checks kinds 0-8 an... |
+| D5.3 | yes | Retained recheck-5 evidence; F1, recheck 3 fix: capi/tests/mutants_1_fault_of.rs checks Singular, Parse, zeroed success detail and null det... |
+| D5.4 | yes | Retained recheck-5 evidence; F1, recheck 3 fix: capi/tests/mutants_1_fault_of.rs checks sentinels and zeroed detail for gain/pipe, law, ldl... |
+| D5.5 | yes | Retained recheck-5 evidence; wasm workspace given_catalogue_when_checked_then_matches_c_exports and both given_all_functions_when_called_th... |
+| D5.6 | yes | Retained recheck-5 evidence; wasm both-precision all-functions Rust tests pass; Node replay compares native core bits for every fixture fun... |
+| D5.7 | yes | Retained recheck-5 evidence; wasm all-functions tests and Node replay include structural functions and both precisions; check-types.mjs com... |
+| D5.8 | yes | Retained recheck-5 evidence; wasm both-precision all-functions tests and Node replay cover the remaining catalogue; fixture stream requires... |
+| D5.9 | yes | Retained recheck-5 evidence; F1, fix R3-2: wasm/tests/replay.mjs checks FluidNetworkError (status, code, input, reason, message) in f64 and... |
+| D5.10 | yes | Retained recheck-5 evidence; Go headloss replay test covers the eleven numerical functions in both precisions; gate go test -race exercises... |
+| D5.11 | yes | Retained recheck-5 evidence; Go demand_test.go, pump_test.go and tank_test.go replays cover both precisions; gate go test -race exercises t... |
+| D5.12 | yes | Retained recheck-5 evidence; Go model/linalg/gga/eps/inp tests exercise structural APIs and both-type fixture replays; gate go test -race e... |
+| D5.13 | yes | Retained recheck-5 evidence; Go model_test.go checks nodes, validation and defaults; inp_part5_test.go checks law dispatch; gate go test -r... |
+| D5.14 | yes | Retained recheck-5 evidence; Go TestErrors checks every typed error field, text, errors.Is and errors.As; solver/parser tests exercise retu... |
+| D5.15 | yes | Retained recheck-5 evidence; F1, recheck 3 (R3-3): python/tests/test_replay.py ran with both environment variables set (command in "Recheck... |
+| D5.16 | yes | Fresh direct Python exception check: all eight kinds at unpositioned and positioned statuses preserve class, base, kind, name, status and position; missing library raises LibraryNotFoundError. Synthetic mapping is distinguished from public-call failure coverage. |
+| D5.17 | no | F1: Go package tests pass, but inspected go/replay_test.go errorMatches has no NoConvergence branch; go/gga_test.go has only default-options replay. Four structural C exclusions also remain. No all-error replay closure is claimed. |
+| D6.1 | no | F1: public_item_inventory_matches_report and public_types_fields_constants_and_examples_crosswalk_matches_report pass, confirming the retained crosswalk: 71 items lack units, 69 lack range and 3 methods/functions lack Errors. |
+| D6.2 | yes | bibliography --check prints bibliography: ok; its 12 Rust tests pass, including fabricated direct locators and missing headings rejection. Spec citation blocks and PROVENANCE.md retain read none and missing locators; no new outside source is claimed. |
+| D6.3 | no | F1: source crosswalk regression passes; all 39 older functions/methods lack per-item precision statements, although binding-level and trait-level rules exist. |
+| D6.4 | no | F1: 140 core doctests pass, but the crosswalk still records 14 older types/fields/constants without a naming example and 30 of 34 functions without a C or Node example. Passing all existing doctests does not fill those gaps. |
+| D6.5 | yes | Inspected README.md: caller-owned buffers/data, dense small/medium solve, fixed clamped EPS and reader values kept in input units; explicit statement that the library does not assess adequacy. Obsolete PLAN.md exclusions are recorded at D1.11. |
+| D7.1 | yes | check_fixtures: 13 files match MANIFEST. Fresh generator imports only oracle math and independent packages; fixture_inputs excludes fixture/data tuples. Generator rerun succeeds; see regeneration comparison below. No generated input was edited. |
+| D7.2 | yes | Retained recheck-5 evidence; R2-6: per-function bound, scale class and measured headroom are recorded in "Bound audit (R2-6)" (tests/sverif... |
+| D7.3 | yes | Retained recheck-5 evidence; F1, fix R3-5: the scalar S retry (16 functions, 96 fresh calls) is now generator output (`#S` rows of tests/sv... |
+| D7.4 | yes | Read Route coverage (R2-6) and the spec X declarations: reader/EPS lack offline package X, composite pipe laws use component X, tank step/pattern lack X. Fresh fluids import is unavailable and remains explicitly excluded. |
+| D7.5 | yes | Retained recheck-5 evidence; R2-6: no ignored test exists (scanned by route_coverage_and_ignored_tests_are_recorded); each function has rou... |
+| D7.6 | yes | Retained recheck-5 evidence; R2-6: tests/sverif.rs isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms rejects wrong si... |
+| D7.7 | yes | Fresh generator rerun exits 0; fixture/data duplicates excluded in fixture_inputs/new_rows. All argument tuples match retained tuples; one decimal formatting difference is bounded below. Package versions are recorded below; no crate call supplies expected values. |
+| D7.8 | SKIPPED | Full gate execution is reserved for factory merge tests by the session rules. Historical green output is not fresh evidence for this head. Focused verification passes; exit zero and final GATE GREEN remain pending. |
+| D1.14 | yes | Retained recheck-5 evidence; tests/sverif.rs quality_edges_and_properties_both_types and new_points_match_mpmath_* call the eight functions in f64 and f32 |
+| D1.15 | no | F4 coverage gap: uncertain_quality: 5 pass; _u and _propagate calls exist, but the complete both-type typed-client inventory is absent. |
+| D1.16 | no | F4 coverage gap: uncertain_darcy: 6 pass; functions are called, but no complete both-type typed-client inventory proves every form. |
+| D1.17 | no | F4 coverage gap: uncertain: 13 pass and uncertain_rest: 7 pass; the complete both-type inventory of headloss, Manning and minor forms is not asserted. |
+| D1.18 | no | F4 coverage gap: uncertain and uncertain_pump pass; no complete both-type demand/pump client crosswalk exists. |
+| D1.19 | no | F4 coverage gap: uncertain and uncertain_darcy exercise RHW/CW forms; fresh both-type coverage of all uncertainty forms is absent. |
+| D1.20 | yes | 140 doctests include Output::available, Output::is_available and Output::into_uncertain; all compile and pass. The implementation distinguishes Available and Unavailable without an invented numeric result. |
+| D1.21 | no | F4 coverage gap: tank_event: 5 and eps_curve: 3 pass; their curve/EPS cases use f64, so the complete both-type compile/behavior inventory remains unproved. |
+| D1.22 | no | F4 coverage gap: controls: 11 pass; Controls clients in that file use f64, leaving the stated both-type verification incomplete. |
+| D1.23 | no | F4 coverage gap: inp_sections: 7 pass; readers/writer are called, but the complete both-type client inventory remains absent. |
+| D1.24 | no | F4 coverage gap: SIMD both-type test passes, and sparse doctest passes in f64; no complete both-type sparse client crosswalk exists. |
+| D2.25 | yes | Retained recheck-5 evidence; new_points_match_mpmath_f64 and _f32: 10 fresh points, mpmath 50 digits |
+| D2.26 | yes | Retained recheck-5 evidence; new_points_match_mpmath_*; quality_edges: kw = kf gives kf/r |
+| D2.27 | yes | Retained recheck-5 evidence; quality_edges_and_properties_both_types (exact weighted mean) |
+| D2.28 | yes | Retained recheck-5 evidence; new_points_match_mpmath_* |
+| D2.29 | yes | Retained recheck-5 evidence; new_points_match_mpmath_*; points at time = travel_time (1 +- 1e-6..1e-2); quality_edges: before and at the front |
+| D2.30 | yes | F3 closed: tank_cmix_step_near_zero_net_flow_f64, tank_cmix_step_near_zero_net_flow_f32 and tank_cmix_step_net_zero_and_tiny_net_agree all pass without ignores and without widening 256*(eps*scale+tiny). quality 6, uncertain_quality 5 and retained API pins 5 also pass. |
+| D2.31 | yes | Retained recheck-5 evidence; quality_edges_and_properties_both_types (whole, partial and oldest/newest draws) |
+| D2.32 | yes | Retained recheck-5 evidence; new_points_match_mpmath_* (round tank, both flow directions) |
+| D2.33 | no | F4 coverage gap: tank_event::variable_area_time_to_target_level and shortened_step_ends_at_event_level pass in f64; independent fresh numpy and f32 comparisons remain absent. |
+| D2.34 | yes | Retained recheck-5 evidence; new_points_match_mpmath_* (h and dh/dq) |
+| D2.35 | yes | Retained recheck-5 evidence; new_points_match_mpmath_*: value h only, on each side of Re 2000 and 4000 (the derivative is not compared: it is not stated whether it holds f fixed) |
+| D2.36 | no | F4 coverage gap: eps_curve::one_step_matches_mpmath_reference passes four retained f64 rows; this is not fresh both-type independent step verification. |
+| D2.37 | no | F4 coverage gap: sparse_pcg_solve doctest passes an f64 residual check. No fresh both-type exact-fraction dense-solve comparison is present; tests/sparse.rs mentioned in edge_inputs.rs is absent. |
+| D2.38 | yes | Retained recheck-5 evidence; batch_matches_scalar_in_both_types_and_kernels (bit equality, 9 elements, both types) |
+| D2.39 | no | F4 coverage gap: inp_sections::unit_factors_and_conversion passes; the test uses f64 and retained caller values, leaving the fresh both-type independent factor crosswalk incomplete. |
+| D2.40 | no | F4 coverage gap: uncertain, uncertain_darcy, uncertain_pump and uncertain_quality suites pass. Most gradients use central differences of the plain crate function; no fresh independent mpmath derivative inventory covers every form/output in both types. |
+| D2.41 | no | F4 coverage gap: controls: 11 pass for f64 time/pressure/rules/solve; no independent fresh state-machine model in both types is present. |
+| D2.42 | no | F4 coverage gap: inp_sections: 7 pass for section values and write/read; no fresh both-type independent text inventory covers all functions. |
+| D3.24 | yes | Retained recheck-5 evidence; quality_edges_and_properties_both_types (0, negative, NaN, infinity); subnormal and largest finite value are not tested |
+| D3.25 | yes | Retained recheck-5 evidence; quality_edges_and_properties_both_types |
+| D3.26 | yes | Retained recheck-5 evidence; quality_edges_and_properties_both_types |
+| D3.27 | no | F4 coverage gap: tank_event::no_event_for_zero_or_away_flow and invalid_inputs_are_errors pass, but the curve target-equals-level/outside-curve matrix in both types is missing. |
+| D3.28 | yes | Retained recheck-5 evidence; law_variant_edges_both_types: odd in q, continuity at Re 2000 and 4000 within 1 percent for a relative Re step of 2e-4 |
+| D3.29 | no | F4 coverage gap: uncertainty suites pass corner/warning, InvalidStdDev and Plain tests; no complete per-module matrix in both types meets the statement. |
+| D3.30 | yes | Retained recheck-5 evidence; batch_matches_scalar_in_both_types_and_kernels (short slice, one bad element) |
+| D3.31 | no | F4 coverage gap: sparse solver inspected; its f64 success doctest passes. The zero RHS, singular, short work and one-iteration matrix in both types is missing. |
+| D3.32 | no | F4 coverage gap: controls time trigger test passes in f64; exact pressure/rule trigger sides in both types are not covered completely. |
+| D3.33 | no | F4 coverage gap: inp_sections tests pass missing-field/capacity/record cases, but no complete per-reader empty/missing/unit/NaN matrix with Parse line assertions in both types exists. |
+| D3.34 | no | F4 coverage gap: eps_curve limit-coverage rejection test passes in f64; both-type zero/negative/nonfinite step and end-clamp matrix remains missing. |
+| D4.17 | yes | Retained recheck-5 evidence; quality_edges_and_properties_both_types |
+| D4.18 | yes | Retained recheck-5 evidence; quality_edges_and_properties_both_types |
+| D4.19 | yes | Retained recheck-5 evidence; quality_edges_and_properties_both_types |
+| D4.20 | no | F4 coverage gap: uncertain::value_has_the_plain_bits_and_exact_inputs_give_zero and uncertain_rest::f32_forms_keep_native_plain_bits pass; no all-form/all-output both-type zero-standard-deviation inventory exists. |
+| D4.21 | yes | With --features simd, tests/batch_simd.rs::vector_and_forced_scalar_kernels_have_scalar_bits passes, both types and default/forced scalar paths; default-feature batch tests pass 4. This execution does not claim a different CPU architecture. |
+| D4.22 | no | F4 coverage gap: tank_event::shortened_step_ends_at_event_level passes both round and curve representations in f64; f32 and fresh independent event-cut checks remain missing. |
+| D4.23 | yes | Retained recheck-5 evidence; law_variant_edges_both_types (within 0.2 percent) |
+| D4.24 | no | F4 coverage gap: inp_sections::write_then_read_round_trips passes for f64 caller text; complete fresh both-type coverage remains missing. |
+| D4.25 | no | F4 coverage gap: No sparse/dense both-type comparison test is present. The sparse doctest checks an f64 residual only. |
+| D4.26 | no | F4 coverage gap: controls::later_control_wins_and_a_repeat_changes_nothing passes for simple pressure controls; it does not prove apply_rules idempotence in both types. |
+| D5.18 | no | F4 coverage gap: Inspected C declarations and wasm catalogue: added curve/event/sparse APIs exist, and Go has section/quality/control modules. No 81-name, four-binding replay crosswalk exists. Missing bindings are not graded as defects; missing verification is F4. |
+| D6.6 | yes | Retained recheck-5 evidence; each of the 81 added names occurs in docs/bibliography/functions.toml or docs/missing-citations.txt (grep); generic names such as new and solve match by name only |
+| D6.7 | no | F4 coverage gap: fn_docs 7 and core doctests 140 pass. Section headings and compiling examples do not prove units/ranges for every added item; no added-item semantic crosswalk exists. |
+| D7.9 | yes | Retained recheck-5 evidence; new_points_cover_every_new_family_with_ten_fresh_points; tools/sverif/fresh_points.py new_rows skips any pair of tests/fixtures/ and tests/data/; no new family has a fixture |
+| D7.10 | yes | Verification suite has no ignored tests. cargo test --test sverif -- --ignored runs zero tests; both former F3 regressions run in the normal suite and pass. |
+
+Full gate: not run under this task’s explicit session restriction. The factory must run tools/gate.sh
+and verify exit zero and final line GATE GREEN; this report does not attest to that pending result.
+
+SVERIF: B 2026-12-31 2959f1f21a4469969b18a7fda53d20448adc6b6d
