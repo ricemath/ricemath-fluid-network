@@ -1068,6 +1068,8 @@ fprintf('%.12g\n', result);
 
 - **Method:** The function returns the version text of the core library.
 
+Not in this language: eps_run, eps_run_curve_euler, eps_run_curve_trap, inp_counts, inp_read, inp_write, sparse_pcg_solve
+
 Gateway exclusions: `eps_run`, `eps_run_curve_euler`, `eps_run_curve_trap`, `inp_counts`,
 `inp_read`, `inp_write` and `sparse_pcg_solve`. See [language coverage](language-coverage.md)
 and the [package README](../matlab/README.md) for the C layouts that have no gateway adapter.

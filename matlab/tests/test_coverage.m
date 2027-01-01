@@ -9,6 +9,12 @@ function test_coverage()
     exact = rows(~cellfun(@(row) any(row{1} == '*'), rows));
     documented = cellfun(@(row) strtrim(row{1}), exact, 'UniformOutput', false);
     assert(sort(documented), sort(names));
+    page = fileread(fullfile('docs', 'matlab.md'));
+    declarations = regexp(page, '^Not in this language:([^\n]*)', ...
+                          'tokens', 'lineanchors');
+    excluded = regexp(strjoin([declarations{:}], ','), '[a-z_0-9]+', 'match');
+    assert(all(ismember(names, excluded)), ...
+           'The MATLAB page must declare every gateway exclusion');
     guide = fileread(fullfile('matlab', 'README.md'));
     gaps = fileread(fullfile('tools', 'language_gaps', 'matlab.txt'));
     gaps = strsplit(strtrim(gaps), char(10));

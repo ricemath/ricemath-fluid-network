@@ -55,7 +55,6 @@ lines of finished functions.
 | java | ldlt_solve | it needs a scratch buffer of a size that the C library does not give |
 | matlab | *_ratio | the forms of this language come with its own task |
 | matlab | *_i64 | the forms of this language come with its own task |
-<<<<<<< HEAD
 | matlab | eps_run | The MEX gateway has no adapter for the nested RmEpsModel, RmEpsBuffers and RmEpsResults slices and their scratch storage. |
 | matlab | eps_run_curve_euler | The MEX gateway has no adapter for the EPS model, buffers and results, or the RmEpsCurves counts and point slices passed by value. |
 | matlab | eps_run_curve_trap | The MEX gateway has no adapter for the EPS model, buffers and results, or the RmEpsCurves counts and point slices passed by value. |
@@ -63,10 +62,8 @@ lines of finished functions.
 | matlab | inp_read | The MEX gateway has no adapter for RmInpTables, whose RmText ID slices refer into the caller's UTF-8 text alongside numeric record slices and scratch storage. |
 | matlab | inp_write | The MEX gateway has no adapter for the RmInpTables ID slices and caller-owned UTF-8 output buffer required by the writer. |
 | matlab | sparse_pcg_solve | The MEX gateway has no adapter for the CSR size_t row and column index arrays together with mutable solution and work buffers; MATLAB sparse matrices are not this C buffer layout. |
-=======
 | perl | inp_convert_si | works in place on C table records; Perl passes tables only through inp_read |
 | perl | inp_write | writes from C table records into a caller buffer; Perl has no table record writer |
->>>>>>> e90619ad162773dd69bdfe90204a7d1b483b14d4
 | perl | *_ratio | the forms of this language come with its own task |
 | perl | *_i64 | the forms of this language come with its own task |
 | r | *_ratio | the forms of this language come with its own task |
