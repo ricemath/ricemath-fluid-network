@@ -36,6 +36,10 @@ sig inp_sections.rs [] pub fn inp_write<T: Float>( options: InpOptions, tables: 
 sig law.rs [] pub fn pipe_loss<T: Float>(law: Law<T>, pipe: &Pipe<T>, q: T) -> Result<[T; 2], Error>
 sig law_variants.rs [] pub fn hazen_williams_loss_rhw<T: Float>( q: T, length: T, diameter: T, c: T, ) -> Result<[T; 2], Error>
 sig law_variants.rs [] pub fn darcy_weisbach_loss_cw<T: Float>( q: T, length: T, diameter: T, roughness: T, viscosity: T, ) -> Result<[T; 2], Error>
+sig law_variants.rs [] pub fn hazen_williams_loss_rhw_u<T: Float>( q: Measured<T>, length: Measured<T>, diameter: Measured<T>, c: Measured<T>, ) -> Result<[Output<Uncertain<T>>; 2], UncertainError>
+sig law_variants.rs [] pub fn hazen_williams_loss_rhw_propagate<T: Float>( x: [T; 4], std_dev: [T; 4], corr: Option<&[[T; 4]; 4]>, ) -> Result<[Output<Propagated<T, 4>>; 2], UncertainError>
+sig law_variants.rs [] pub fn darcy_weisbach_loss_cw_u<T: Float>( q: Measured<T>, length: Measured<T>, diameter: Measured<T>, roughness: Measured<T>, viscosity: Measured<T>, ) -> Result<[Output<Uncertain<T>>; 2], UncertainError>
+sig law_variants.rs [] pub fn darcy_weisbach_loss_cw_propagate<T: Float>( x: [T; 5], std_dev: [T; 5], corr: Option<&[[T; 5]; 5]>, ) -> Result<[Output<Propagated<T, 5>>; 2], UncertainError>
 sig linalg.rs [] pub fn ldlt_solve<T: Float>(a: &mut [T], b: &mut [T]) -> Result<(), Error>
 sig manning.rs [] pub fn manning_loss<T: Float>(q: T, length: T, diameter: T, n: T) -> Result<[T; 2], Error>
 sig minor.rs [] pub fn minor_loss<T: Float>(q: T, diameter: T, k: T) -> Result<[T; 2], Error>
@@ -71,6 +75,9 @@ sig tank.rs [] pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, infl
 sig tank_event.rs [] pub fn tank_event_time_lin<T: Float>( tank: &Tank<T>, level: T, target: T, inflow: T, ) -> Result<Option<T>, Error>
 sig tank_event.rs [] pub fn curve_tank_event_time_lin<T: Float>( curve: &[[T; 2]], level: T, target: T, inflow: T, ) -> Result<Option<T>, Error>
 sig tank_event.rs [] pub fn event_step<T: Float>(dt: T, event: Option<T>) -> Result<T, Error>
+sig uncertain.rs [impl<R> Output<R>] pub fn available(self) -> Option<R>
+sig uncertain.rs [impl<R> Output<R>] pub fn is_available(&self) -> bool
+sig uncertain.rs [impl<T: Float, const N: usize> Output<Propagated<T, N>>] pub fn into_uncertain(self) -> Output<Uncertain<T>>
 capi int32_t rm_fluidnetwork_emitter_flow(double coefficient, double exponent, double pressure, double (*out)[2], RmFluidnetworkErrorDetail *detail)
 capi int32_t rm_fluidnetwork_emitter_flow_f32(float coefficient, float exponent, float pressure, float (*out)[2], RmFluidnetworkErrorDetail *detail)
 capi int32_t rm_fluidnetwork_pressure_demand(double required, double p_min, double p_required, double pressure, double exponent, double (*out)[2], RmFluidnetworkErrorDetail *detail)
@@ -139,6 +146,10 @@ capi int32_t rm_fluidnetwork_curve_tank_step(const double (*curve)[2], size_t cu
 capi int32_t rm_fluidnetwork_curve_tank_step_f32(const float (*curve)[2], size_t curve_len, float level, float inflow, float dt, float *out, RmFluidnetworkErrorDetail *detail)
 capi int32_t rm_fluidnetwork_eps_run(RmEpsModel model, RmOptions options, RmEpsBuffers buffers, RmEpsResults results, RmFluidnetworkErrorDetail *detail)
 capi int32_t rm_fluidnetwork_eps_run_f32(RmEpsModel_f32 model, RmOptions_f32 options, RmEpsBuffers_f32 buffers, RmEpsResults_f32 results, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_eps_run_curve_euler(RmEpsModel model, RmEpsCurves curves, RmOptions options, RmEpsBuffers buffers, RmEpsResults results, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_eps_run_curve_euler_f32(RmEpsModel_f32 model, RmEpsCurves_f32 curves, RmOptions_f32 options, RmEpsBuffers_f32 buffers, RmEpsResults_f32 results, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_eps_run_curve_trap(RmEpsModel model, RmEpsCurves curves, RmOptions options, RmEpsBuffers buffers, RmEpsResults results, RmFluidnetworkErrorDetail *detail)
+capi int32_t rm_fluidnetwork_eps_run_curve_trap_f32(RmEpsModel_f32 model, RmEpsCurves_f32 curves, RmOptions_f32 options, RmEpsBuffers_f32 buffers, RmEpsResults_f32 results, RmFluidnetworkErrorDetail *detail)
 capi int32_t rm_fluidnetwork_controls_apply_time(const double *elevations, size_t elevations_len, const double *fixed, size_t fixed_len, const double *simple, size_t simple_len, const double *rules, size_t rules_len, double previous, int32_t has_previous, double time, double *links, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
 capi int32_t rm_fluidnetwork_controls_apply_time_f32(const float *elevations, size_t elevations_len, const float *fixed, size_t fixed_len, const float *simple, size_t simple_len, const float *rules, size_t rules_len, float previous, int32_t has_previous, float time, float *links, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
 capi int32_t rm_fluidnetwork_controls_apply_pressure(const double *elevations, size_t elevations_len, const double *fixed, size_t fixed_len, const double *simple, size_t simple_len, const double *rules, size_t rules_len, const double *heads, size_t heads_len, double *links, size_t links_len, RmSlice_u8 scratch, size_t *out, RmFluidnetworkErrorDetail *detail)
@@ -215,7 +226,7 @@ bits bulk_decay f64 1 3fefae7cfd2b9cfe
 bits wall_rate_first_order f64 1 3ed96b86b570bd43
 bits pipe_travel_time f64 1 407616dde50feba2
 bits pipe_step_outlet_lag f64 1 3feffb161611fb3b
-bits tank_cmix_step f64 1 3fe030b690a4daa5
+bits tank_cmix_step f64 1 3fe030b690a4daa6
 bits reynolds f64 2 412d6fbed34a8d0a
 bits darcy_friction_factor f64 2 3f9d10a3d1e25ded
 bits darcy_weisbach_loss f64 2 3ff114d51b863b04,4010badd25a244dd
@@ -259,7 +270,7 @@ bits bulk_decay f64 3 3fefdf4c2599306a
 bits wall_rate_first_order f64 3 3ef310a508148df1
 bits pipe_travel_time f64 3 405a2e1077c7044e
 bits pipe_step_outlet_lag f64 3 3fdff7cfe56f1a9e
-bits tank_cmix_step f64 3 3fe0075ce44df508
+bits tank_cmix_step f64 3 3fe0075ce44df507
 bits reynolds f32 1 47a5c951
 bits darcy_friction_factor f32 1 3d2ec33e
 bits darcy_weisbach_loss f32 1 3ce09b00,4021d6db
@@ -325,4 +336,4 @@ bits bulk_decay f32 3 3f7efa61
 bits wall_rate_first_order f32 3 37988528
 bits pipe_travel_time f32 3 42d17084
 bits pipe_step_outlet_lag f32 3 3effbe7f
-bits tank_cmix_step f32 3 3f003ae6
+bits tank_cmix_step f32 3 3f003ae7

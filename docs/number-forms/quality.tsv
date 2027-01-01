@@ -5,5 +5,5 @@ node_mix	yes	native	-	rounded	yes		&[1.0_f64, 3.0], &[10.0, 20.0]	uncertain: to 
 pipe_step_outlet_lag	yes	native	yes	rounded	yes		0.0_f64, 1.0, 0.0, 100.0, 100.0	
 pipe_travel_time	yes	native	yes	rounded	yes		100.0_f64, 2.0, 1.0	
 tank_cmix_step	yes	native	yes	rounded	yes		100.0_f64, 0.0, 1.0, 1.0, 1.0, 100.0	
-tank_fifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: to do
-tank_lifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: to do
+tank_fifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: list input, use Monte Carlo of the caller
+tank_lifo_outflow	yes	native	-	rounded	yes		&[1.0_f64, 1.0], &[2.0, 4.0], 1.5	uncertain: list input, use Monte Carlo of the caller

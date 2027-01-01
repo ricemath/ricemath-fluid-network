@@ -511,6 +511,33 @@ pub fn curve_tank_step<T: Float>(curve: &[[T; 2]], level: T, inflow: T, dt: T) -
     Ok(new)
 }
 
+/// The measured tank fields in their record order.
+pub(crate) fn measured_tank<T: Float>(tank: &Tank<crate::Measured<T>>) -> [crate::Measured<T>; 5] {
+    [
+        tank.elevation,
+        tank.init_level,
+        tank.min_level,
+        tank.max_level,
+        tank.diameter,
+    ]
+}
+
+/// Construct a tank from its real fields.
+pub(crate) fn tank_fields<T>(
+    [elevation, init_level, min_level, max_level, diameter]: [T; 5],
+) -> Tank<T> {
+    Tank {
+        elevation,
+        init_level,
+        min_level,
+        max_level,
+        diameter,
+    }
+}
+
+mod uncertain_u;
+pub use uncertain_u::*;
+
 #[rustfmt::skip]
 #[path = "generated/tank.rs"]
 mod forms;

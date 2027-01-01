@@ -708,6 +708,7 @@ fn given_readme_when_counting_printed_results_then_each_example_has_a_tested_cop
 #[test]
 fn given_root_exports_when_reading_index_then_every_function_has_units() {
     let readme = include_str!("../README.md");
+    let functions = include_str!("../docs/pages/functions.md");
     let root = include_str!("../src/lib.rs");
     for export in root.split("pub use ").skip(1) {
         let declaration = export.split_once(';').unwrap().0;
@@ -720,7 +721,11 @@ fn given_root_exports_when_reading_index_then_every_function_has_units() {
             });
             if !uncertain_form && name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
                 let needle = format!("[`{name}`](#{name})");
-                let row = readme.lines().find(|line| line.contains(&needle)).unwrap();
+                let row = readme
+                    .lines()
+                    .chain(functions.lines())
+                    .find(|line| line.contains(&needle))
+                    .unwrap_or_else(|| panic!("{name} needs a function index entry"));
                 assert!(row.starts_with("- "), "{name}");
                 assert!(row.contains("; inputs "), "{name} needs units and method");
             }

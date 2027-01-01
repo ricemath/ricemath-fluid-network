@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-tank_event_time_lin	yes	native	-	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 3.0, 0.02	uncertain: to do
-curve_tank_event_time_lin	yes	native	-	rounded	yes		&[[0.0_f64, 0.0], [4.0, 8.0]], 1.0, 3.0, 0.02	uncertain: to do
-event_step	yes	native	-	rounded	yes		10.0, Some(3.0)	uncertain: to do
+tank_event_time_lin	yes	native	yes	rounded	yes		&Tank { elevation: 0.0_f64, init_level: 1.0, min_level: 0.0, max_level: 4.0, diameter: 2.0 }, 1.0, 3.0, 0.02	
+curve_tank_event_time_lin	yes	native	-	rounded	yes		&[[0.0_f64, 0.0], [4.0, 8.0]], 1.0, 3.0, 0.02	uncertain: list input, use Monte Carlo of the caller
+event_step	yes	native	yes	rounded	yes		10.0, Some(3.0)	

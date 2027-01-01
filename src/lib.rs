@@ -49,6 +49,7 @@
 mod error;
 mod float;
 mod number;
+mod numeric_slope;
 mod uncertain_friction;
 
 #[cfg(feature = "simd")]
@@ -86,6 +87,9 @@ pub use number::{ExactNumber, Fraction};
 pub use uncertain::{Measured, Output, Propagated, Uncertain, UncertainError, Warning};
 
 // Root-level re-exports of the functions and types of the function modules.
+pub use law::pipe_loss_u;
+pub use tank::{tank_step_u, tank_volume_u};
+
 pub use batch::{BatchError, batch_kernel, minor_loss_batch, reynolds_batch};
 pub use controls::{
     Cmp, Condition, ControlBuffers, Controls, Join, LinkAction, LinkCommand, LinkState, Premise,

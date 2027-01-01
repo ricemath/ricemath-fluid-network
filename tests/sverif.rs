@@ -2200,17 +2200,38 @@ fn new_points_match_mpmath_f64() {
 
 // F3 (grade C): tank_cmix_step loses digits when the net flow is far below the inflow.
 #[test]
-#[ignore = "F3"]
 fn tank_cmix_step_near_zero_net_flow_f64() {
     let bad = new_points_replay::<f64>(true);
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
 #[test]
-#[ignore = "F3"]
 fn tank_cmix_step_near_zero_net_flow_f32() {
     let bad = new_points_replay::<f32>(true);
     assert!(bad.is_empty(), "{bad:#?}");
+}
+
+fn cmix_tiny_net<T: Float>() {
+    use ricemath_fluid_network::quality::tank_cmix_step;
+    let t = T::from_f64;
+    let (v, c0, ci, q, dt) = (t(50.0), t(1.0), t(3.0), t(0.1), t(200.0));
+    let zero = tank_cmix_step(v, c0, ci, q, q, dt).unwrap().to_f64();
+    let tiny = tank_cmix_step(v, c0, ci, q, q - q * t(1e-12), dt)
+        .unwrap()
+        .to_f64();
+    assert!(!zero.is_nan() && !tiny.is_nan());
+    let tol = if T::EPSILON.to_f64() > 1e-10 {
+        1e-6
+    } else {
+        1e-9
+    };
+    assert!((zero - tiny).abs() <= tol * zero.abs(), "{zero} {tiny}");
+}
+
+#[test]
+fn tank_cmix_step_net_zero_and_tiny_net_agree() {
+    cmix_tiny_net::<f64>();
+    cmix_tiny_net::<f32>();
 }
 
 #[test]

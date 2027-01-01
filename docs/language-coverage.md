@@ -2,8 +2,14 @@
 
 Each language package gives the same functions as the C header. When a function is not in a
 language, this page says why. A function that is not written yet is not here: it is in the list
-`tools/language_gaps.txt`, and that list only becomes shorter. The table is empty when each
+`tools/language_gaps/LANGUAGE.txt`, and each list only becomes shorter. The table is empty when each
 function that is absent has no technical reason.
+
+`tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
+`python3 -I tools/check_language_functions.py --write`. After a merge conflict in
+`tools/language_gaps.txt` or in this folder: take the version of the base (when the base does not
+have the file, `git rm` it), then run the same command. Never join both sides: this brings back
+lines of finished functions.
 
 | language | function | reason |
 | --- | --- | --- |
@@ -11,6 +17,15 @@ function that is absent has no technical reason.
 | ada | *_i64 | the forms of this language come with its own task |
 | cobol | *_ratio | the forms of this language come with its own task |
 | cobol | *_i64 | the forms of this language come with its own task |
+| csharp | check_slices | it needs a network table and a scratch buffer of a size that the C library does not give |
+| csharp | eps_run | it needs a model with nested tables and a scratch buffer of a size that the C library does not give |
+| csharp | eps_run_curve_euler | it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give |
+| csharp | eps_run_curve_trap | it needs a model with nested tables, tank curves and a scratch buffer of a size that the C library does not give |
+| csharp | gga_solve | it needs a network table, a callback and a scratch buffer of a size that the C library does not give |
+| csharp | inp_convert_si | it changes caller tables with a scratch buffer of a size that the C library does not give |
+| csharp | inp_read | it fills caller tables with a scratch buffer of a size that the C library does not give |
+| csharp | inp_write | it reads caller tables with a scratch buffer of a size that the C library does not give |
+| csharp | sparse_pcg_solve | it needs sparse tables and a scratch buffer of a size that the C library does not give |
 | csharp | *_ratio | the forms of this language come with its own task |
 | csharp | *_i64 | the forms of this language come with its own task |
 | excel | *_ratio | the forms of this language come with its own task |
