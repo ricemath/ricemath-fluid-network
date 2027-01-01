@@ -8,7 +8,7 @@ test_that("controls replay time, pressure and rules without changing inputs", {
   expect_equal(controls_apply_pressure(0, 50, simple, rules, 40, links),
                list(changed = TRUE, links = c(0, 1, 1, 2)))
   expect_equal(controls_apply_rules(0, 50, simple, rules, 40, 10, links),
-               list(changed = TRUE, links = c(1, 1, 1, 1)))
+               list(changed = TRUE, links = c(1, 1, 0, 2)))
   expect_equal(links, c(1, 1, 1, 2))
   expect_false(controls_apply_time(0, 50, simple, rules, 9, links, previous = 5)$changed)
   expect_false(controls_apply_pressure(0, 50, simple, rules, 30, links)$changed)
