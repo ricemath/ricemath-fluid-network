@@ -845,6 +845,8 @@ Commands run from the repository root unless a directory is named. Cargo command
 - `python3 -I tools/check_fixtures.py`: 13 files match MANIFEST.
 - `python3 -I tools/check_specs.py`: 16 specs, 31 functions, 31 implemented, all consistent.
 - `python3 -I tools/bibliography.py --check`: bibliography: ok.
+- `python3 -I tools/check_basics.py`: basics: ok; `python3 -I tools/lint/check_fn_docs.py`:
+  public function docs: ok. `cargo fmt --all --check` and focused `cargo clippy --test sverif -- -D warnings` pass.
 
 ### Regeneration and source comparisons
 
