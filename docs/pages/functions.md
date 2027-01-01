@@ -250,6 +250,9 @@ A pipe loses head when water flows in it. Each function here gives the loss `h` 
 
 ### pipe_loss
 
+**Ada:** `Ricemath_Fluid_Network.Loss.Pipe_Loss (Loss_Law, Item, Q)` returns
+`Pair_Result`; instantiate the root package with `Float` or `Long_Float`.
+
 **In plain words:** Tells you the total head loss of one pipe, with its fittings, by the law that you choose. Use it as the loss rule of a network solve.
 
 **More detail:** This function gives the total loss of one pipe in one call. The type `Law` picks the main law: `HazenWilliams`, `DarcyWeisbach { viscosity }` or `ChezyManning`. The field `roughness` of the pipe means C, the wall roughness in m, or the Manning n, as the law needs. When the pipe has a `minor_loss` above 0, the loss of the fittings is added to the head and to the slope. The node numbers and the open flag of the pipe are not read.

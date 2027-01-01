@@ -17,13 +17,13 @@ is
    package Losses is new Support.Model.Loss;
    package Hw is new Support.Model.Headloss;
    package Min is new Support.Model.Minor;
-   Path : constant String :=
+   Path  : constant String :=
      (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv");
    Table : constant Fixture_Table := Read ("tests/fixtures/" & Path);
    function Twice (X : Real) return Real
    is (X + X);
-   Inf : constant Real := Twice (Real'Last);
-   Nan : constant Real := Inf - Inf;
+   Inf   : constant Real := Twice (Real'Last);
+   Nan   : constant Real := Inf - Inf;
    function Value (Text : String; Line : Positive) return Real;
    function Value (Text : String; Line : Positive) return Real is
       Item : constant Numeric := Number (Text, Line);
@@ -38,16 +38,17 @@ is
    end Value;
    function Evaluate (Row : Fixture_Row) return Scalar_Result;
    function Evaluate (Row : Fixture_Row) return Scalar_Result is
-      A : constant Fields.Vector := Split (Row.Data (2), ',');
+      A        : constant Fields.Vector := Split (Row.Data (2), ',');
       function V (I : Positive) return Real
       is (Value (A (I), Row.Line));
-      Kind : constant Headloss_Formula :=
+      Kind     : constant Headloss_Formula :=
         Headloss_Formula'Val (Natural (V (2)));
       Selected : constant Law :=
-        (if Kind = Darcy_Weisbach then (Darcy_Weisbach, V (3))
+        (if Kind = Darcy_Weisbach
+         then (Darcy_Weisbach, V (3))
          else (Kind => Kind));
-      P : constant Pipe := (0, 1, V (5), V (6), V (7), V (8), True);
-      Item : constant Pair_Result := Losses.Pipe_Loss (Selected, P, V (4));
+      P        : constant Pipe := (0, 1, V (5), V (6), V (7), V (8), True);
+      Item     : constant Pair_Result := Losses.Pipe_Loss (Selected, P, V (4));
    begin
       return
         (case Item.Kind is
@@ -63,7 +64,8 @@ is
    end Invalid;
    procedure Properties;
    procedure Properties is
-      P : Pipe := (0, 1, 100.0, 0.3, 120.0, 0.0, True);
+      P                                     : Pipe :=
+        (0, 1, 100.0, 0.3, 120.0, 0.0, True);
       Forward, Reverse_Flow, Major, Fitting : Pair_Result;
    begin
       --  Given no fittings, when evaluated, then the major law is unchanged.
@@ -75,8 +77,10 @@ is
       Forward := Losses.Pipe_Loss ((Kind => Hazen_Williams), P, 0.03);
       Fitting := Min.Minor_Loss (0.03, P.Diameter, P.Minor_Loss);
       Assert
-        (Forward.Value = [Major.Value (0) + Fitting.Value (0),
-                          Major.Value (1) + Fitting.Value (1)], "sum");
+        (Forward.Value
+         = [Major.Value (0) + Fitting.Value (0),
+            Major.Value (1) + Fitting.Value (1)],
+         "sum");
       --  Given reverse flow, when evaluated, then loss is odd and slope even.
       Reverse_Flow := Losses.Pipe_Loss ((Kind => Hazen_Williams), P, -0.03);
       Assert
@@ -92,7 +96,7 @@ is
    end Properties;
    procedure Errors_Check;
    procedure Errors_Check is
-      P : Pipe := (0, 1, 100.0, 0.3, 120.0, 0.0, True);
+      P    : Pipe := (0, 1, 100.0, 0.3, 120.0, 0.0, True);
       Item : Pair_Result;
    begin
       --  Given several invalid fields, then validation keeps law/pipe/q order.
@@ -119,7 +123,7 @@ is
    begin
       --  Given generated rows, when replayed, then bounds and errors match.
       Count := Replay (Table, "pipe_loss", Evaluate'Access);
-      Assert (Count > 0, "pipe_loss replay rows");
+      Assert (Count = 63, "pipe_loss replay rows");
       Properties;
       Errors_Check;
    end Run;

@@ -44,9 +44,12 @@ is
                (Q, Item.Length, Item.Diameter, Item.Roughness),
            when Darcy_Weisbach =>
              Dar.Darcy_Weisbach_Loss
-               (Q, Item.Length, Item.Diameter, Item.Roughness,
+               (Q,
+                Item.Length,
+                Item.Diameter,
+                Item.Roughness,
                 Loss_Law.Viscosity),
-           when Chezy_Manning =>
+           when Chezy_Manning  =>
              Man.Manning_Loss (Q, Item.Length, Item.Diameter, Item.Roughness));
       if Major.Kind /= Errors.Success or else Item.Minor_Loss = Zero then
          return Major;
