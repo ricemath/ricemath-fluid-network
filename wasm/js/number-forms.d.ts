@@ -44,3 +44,6 @@ export interface NumberForms {
   tankCmixStepF32(volume: number, conc: number, cIn: number, inflow: number, outflow: number, dt: number): number;
   tankCmixStepRatio(volume: RatioArg, conc: RatioArg, cIn: RatioArg, inflow: RatioArg, outflow: RatioArg, dt: RatioArg): number;
 }
+export function withNumberForms(
+  api: Base.Functions, wide: Base.Functions, single: Base.Functions,
+): Base.Precision;

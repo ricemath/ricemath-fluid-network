@@ -105,6 +105,11 @@ def generate() -> dict[str, str]:
         for line in declarations
     )
     types += "\n}\n"
+    types += (
+        "export function withNumberForms(\n"
+        "  api: Base.Functions, wide: Base.Functions, single: Base.Functions,\n"
+        "): Base.Precision;\n"
+    )
     page_path = "wasm/js/README.md"
     page = (ROOT / page_path).read_text(encoding="utf-8")
     block = (
