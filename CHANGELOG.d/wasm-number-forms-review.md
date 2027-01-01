@@ -1,0 +1,1 @@
+- Account for JavaScript F32 and Ratio forms in Excel wrapper coverage with explicit worksheet omission reasons, and verify their plain functions and both precision APIs.

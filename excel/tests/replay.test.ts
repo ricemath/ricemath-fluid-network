@@ -83,7 +83,7 @@ function inputs(name: string, a: number[]): Input[] {
   if (name.startsWith("tank_")) return [take(5), ...a.slice(pos)];
   return a;
 }
-await test("Given wrapper members, when checked, then each non-callback member has a custom function", async (): Promise<void> => {
+await test("Given wrapper members, when checked, then each has a custom function or a number-form reason", async (): Promise<void> => {
   const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
   for (const member of Object.keys(loaded.f64)) {
     if (member === "call" || member === "ggaSolve") continue;
