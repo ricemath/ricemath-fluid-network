@@ -97,7 +97,7 @@ The guide [Numbers with an uncertainty](https://github.com/ricemath/ricemath-flu
 
 ## Functions
 
-Each function has an `_f32` form (for example `reynolds_f32`). It takes the same arguments and uses single precision. A function without the suffix uses double precision. Both forms return Python `float` values. Click a name to go to its section.
+Each function has an `_f32` form (for example `reynolds_f32`). It takes the same arguments and uses single precision. A scalar function without the suffix selects its number type as described above. Floating forms return Python `float` values. Click a name to go to its section.
 
 - Head loss of a pipe: [`hazen_williams_resistance`](#hazen_williams_resistance), [`hazen_williams_loss`](#hazen_williams_loss), [`hazen_williams_loss_rhw`](#hazen_williams_loss_rhw), [`darcy_weisbach_loss`](#darcy_weisbach_loss), [`darcy_weisbach_loss_cw`](#darcy_weisbach_loss_cw), [`manning_loss`](#manning_loss), [`minor_loss`](#minor_loss), [`pipe_loss`](#pipe_loss).
 - Friction factor and flow regime: [`reynolds`](#reynolds), [`darcy_friction_factor`](#darcy_friction_factor), [`colebrook_friction_factor`](#colebrook_friction_factor), [`churchill_friction_factor`](#churchill_friction_factor), [`haaland_friction_factor`](#haaland_friction_factor).
@@ -1185,10 +1185,66 @@ Each exception has these attributes: `status`, `kind`, `kind_name`, `name` (the 
 
 ## Number types
 
-- Scalar arguments and results are Python `float` values. Counts are `int`.
-- A function without a suffix uses double precision (`f64`).
-- An `_f32` function rounds in single precision (`f32`) and returns the value as a Python `float`.
-- Python sequences take the place of arrays. The functions return values in place of output pointers.
+For scalar calls, Python selects the form from the real arguments. All `float`
+arguments use the same double-precision calculation and return the same bits as
+before. For example, `pump_curve_one_point(1.0, 3.0)` returns `(4.0, 1.0, 2.0)`.
+
+All integer or `fractions.Fraction` arguments select the ratio form. For example,
+`pump_curve_one_point(1, 3)` and
+`pump_curve_one_point(Fraction(1, 1), Fraction(3, 1))` both return
+`(Fraction(4, 1), Fraction(1, 1), Fraction(2, 1))` after
+`from fractions import Fraction`. You can also call the explicit `_ratio` or
+`_i64` name. `_i64` accepts integers only.
+
+The formulas in this release have rounded ratio forms. Their Fraction results
+hold the exact bits of the rounded double result, rather than an exact solution
+of the hydraulic formula. Python can hold that Fraction even when the C output
+pair is too small. Large input pairs also use the checked plain calculation.
+The explicit `_i64` form takes signed 64-bit integers. A zero denominator is an
+error; Fraction itself refuses to create one.
+An integer such as `2**53 + 1` that double precision cannot hold exactly is an
+error. When a float appears beside an integer or Fraction, the plain form is
+used after checking integers for exact representation. A bool is refused.
+
+After `import numpy as np`, all `np.float32` arguments select single precision:
+`pump_curve_one_point(np.float32(1), np.float32(3))` returns
+`(4.0, 1.0, 2.0)`. The existing `pump_curve_one_point_f32(1.0, 3.0)` has the
+same output without NumPy. Importing this package does not import NumPy.
+Values outside the finite f32 range are errors. Results remain Python floats.
+
+<!-- number-forms:start -->
+
+Forms unavailable through this binding:
+
+| Functions | Missing forms | Reason |
+| --- | --- | --- |
+| `reynolds_batch` | f64 | The present Python binding has no export for this function. |
+| `minor_loss_batch` | f64 | The present Python binding has no export for this function. |
+| `pipe_loss` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `pump_gain` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `pump_flow_at_head` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `node_mix` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_fifo_outflow` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_lifo_outflow` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_volume` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_step` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `pattern_factor` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_volume` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_level` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_fill_time` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_fill_time` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_step` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `tank_event_time_lin` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `curve_tank_event_time_lin` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+| `event_step` | ratio, integer | The C ABI has no scalar ratio export for this list, array or record. |
+
+A dash in the manifest means that the form is not defined. Existing `_f32` names
+for records and buffers remain available; these require caller-owned C storage.
+
+<!-- number-forms:end -->
+
+Python sequences take the place of arrays. Counts are `int`. Functions return
+values in place of output pointers.
 
 ## Accuracy
 

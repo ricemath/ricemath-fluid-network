@@ -179,12 +179,18 @@ __all__ = [
     "__version__",
     "bulk_decay",
     "bulk_decay_f32",
+    "bulk_decay_i64",
+    "bulk_decay_ratio",
     "check_slices",
     "check_slices_f32",
     "churchill_friction_factor",
     "churchill_friction_factor_f32",
+    "churchill_friction_factor_i64",
+    "churchill_friction_factor_ratio",
     "colebrook_friction_factor",
     "colebrook_friction_factor_f32",
+    "colebrook_friction_factor_i64",
+    "colebrook_friction_factor_ratio",
     "controls_apply_pressure",
     "controls_apply_pressure_f32",
     "controls_apply_rules",
@@ -203,12 +209,20 @@ __all__ = [
     "curve_tank_volume_f32",
     "darcy_friction_factor",
     "darcy_friction_factor_f32",
+    "darcy_friction_factor_i64",
+    "darcy_friction_factor_ratio",
     "darcy_weisbach_loss",
     "darcy_weisbach_loss_cw",
     "darcy_weisbach_loss_cw_f32",
+    "darcy_weisbach_loss_cw_i64",
+    "darcy_weisbach_loss_cw_ratio",
     "darcy_weisbach_loss_f32",
+    "darcy_weisbach_loss_i64",
+    "darcy_weisbach_loss_ratio",
     "emitter_flow",
     "emitter_flow_f32",
+    "emitter_flow_i64",
+    "emitter_flow_ratio",
     "eps_run",
     "eps_run_curve_euler",
     "eps_run_curve_euler_f32",
@@ -223,12 +237,20 @@ __all__ = [
     "gga_solve_f32",
     "haaland_friction_factor",
     "haaland_friction_factor_f32",
+    "haaland_friction_factor_i64",
+    "haaland_friction_factor_ratio",
     "hazen_williams_loss",
     "hazen_williams_loss_f32",
+    "hazen_williams_loss_i64",
+    "hazen_williams_loss_ratio",
     "hazen_williams_loss_rhw",
     "hazen_williams_loss_rhw_f32",
+    "hazen_williams_loss_rhw_i64",
+    "hazen_williams_loss_rhw_ratio",
     "hazen_williams_resistance",
     "hazen_williams_resistance_f32",
+    "hazen_williams_resistance_i64",
+    "hazen_williams_resistance_ratio",
     "inp_convert_si",
     "inp_convert_si_f32",
     "inp_counts",
@@ -255,8 +277,12 @@ __all__ = [
     "ldlt_solve_f32",
     "manning_loss",
     "manning_loss_f32",
+    "manning_loss_i64",
+    "manning_loss_ratio",
     "minor_loss",
     "minor_loss_f32",
+    "minor_loss_i64",
+    "minor_loss_ratio",
     "node_mix",
     "node_mix_f32",
     "pattern_factor",
@@ -265,12 +291,20 @@ __all__ = [
     "pipe_loss_f32",
     "pipe_step_outlet_lag",
     "pipe_step_outlet_lag_f32",
+    "pipe_step_outlet_lag_i64",
+    "pipe_step_outlet_lag_ratio",
     "pipe_travel_time",
     "pipe_travel_time_f32",
+    "pipe_travel_time_i64",
+    "pipe_travel_time_ratio",
     "pressure_demand",
     "pressure_demand_f32",
+    "pressure_demand_i64",
+    "pressure_demand_ratio",
     "pump_curve_one_point",
     "pump_curve_one_point_f32",
+    "pump_curve_one_point_i64",
+    "pump_curve_one_point_ratio",
     "pump_curve_three_points",
     "pump_curve_three_points_f32",
     "pump_flow_at_head",
@@ -279,12 +313,16 @@ __all__ = [
     "pump_gain_f32",
     "reynolds",
     "reynolds_f32",
+    "reynolds_i64",
+    "reynolds_ratio",
     "sparse_pcg_solve",
     "sparse_pcg_solve_f32",
     "tank_area",
     "tank_area_f32",
     "tank_cmix_step",
     "tank_cmix_step_f32",
+    "tank_cmix_step_i64",
+    "tank_cmix_step_ratio",
     "tank_event_time_lin",
     "tank_event_time_lin_f32",
     "tank_fifo_outflow",
@@ -299,6 +337,56 @@ __all__ = [
     "tank_volume_f32",
     "wall_rate_first_order",
     "wall_rate_first_order_f32",
+    "wall_rate_first_order_i64",
+    "wall_rate_first_order_ratio",
     "work_len",
     "work_len_f32",
 ]
+
+# Wrap the chosen backend once; float-only calls retain its bit patterns.
+from ._number_forms import install as _install_number_forms
+
+_install_number_forms(globals())
+
+# number-forms:exports:start
+bulk_decay_i64 = globals()["bulk_decay_i64"]
+bulk_decay_ratio = globals()["bulk_decay_ratio"]
+churchill_friction_factor_i64 = globals()["churchill_friction_factor_i64"]
+churchill_friction_factor_ratio = globals()["churchill_friction_factor_ratio"]
+colebrook_friction_factor_i64 = globals()["colebrook_friction_factor_i64"]
+colebrook_friction_factor_ratio = globals()["colebrook_friction_factor_ratio"]
+darcy_friction_factor_i64 = globals()["darcy_friction_factor_i64"]
+darcy_friction_factor_ratio = globals()["darcy_friction_factor_ratio"]
+darcy_weisbach_loss_cw_i64 = globals()["darcy_weisbach_loss_cw_i64"]
+darcy_weisbach_loss_cw_ratio = globals()["darcy_weisbach_loss_cw_ratio"]
+darcy_weisbach_loss_i64 = globals()["darcy_weisbach_loss_i64"]
+darcy_weisbach_loss_ratio = globals()["darcy_weisbach_loss_ratio"]
+emitter_flow_i64 = globals()["emitter_flow_i64"]
+emitter_flow_ratio = globals()["emitter_flow_ratio"]
+haaland_friction_factor_i64 = globals()["haaland_friction_factor_i64"]
+haaland_friction_factor_ratio = globals()["haaland_friction_factor_ratio"]
+hazen_williams_loss_i64 = globals()["hazen_williams_loss_i64"]
+hazen_williams_loss_ratio = globals()["hazen_williams_loss_ratio"]
+hazen_williams_loss_rhw_i64 = globals()["hazen_williams_loss_rhw_i64"]
+hazen_williams_loss_rhw_ratio = globals()["hazen_williams_loss_rhw_ratio"]
+hazen_williams_resistance_i64 = globals()["hazen_williams_resistance_i64"]
+hazen_williams_resistance_ratio = globals()["hazen_williams_resistance_ratio"]
+manning_loss_i64 = globals()["manning_loss_i64"]
+manning_loss_ratio = globals()["manning_loss_ratio"]
+minor_loss_i64 = globals()["minor_loss_i64"]
+minor_loss_ratio = globals()["minor_loss_ratio"]
+pipe_step_outlet_lag_i64 = globals()["pipe_step_outlet_lag_i64"]
+pipe_step_outlet_lag_ratio = globals()["pipe_step_outlet_lag_ratio"]
+pipe_travel_time_i64 = globals()["pipe_travel_time_i64"]
+pipe_travel_time_ratio = globals()["pipe_travel_time_ratio"]
+pressure_demand_i64 = globals()["pressure_demand_i64"]
+pressure_demand_ratio = globals()["pressure_demand_ratio"]
+pump_curve_one_point_i64 = globals()["pump_curve_one_point_i64"]
+pump_curve_one_point_ratio = globals()["pump_curve_one_point_ratio"]
+reynolds_i64 = globals()["reynolds_i64"]
+reynolds_ratio = globals()["reynolds_ratio"]
+tank_cmix_step_i64 = globals()["tank_cmix_step_i64"]
+tank_cmix_step_ratio = globals()["tank_cmix_step_ratio"]
+wall_rate_first_order_i64 = globals()["wall_rate_first_order_i64"]
+wall_rate_first_order_ratio = globals()["wall_rate_first_order_ratio"]
+# number-forms:exports:end
