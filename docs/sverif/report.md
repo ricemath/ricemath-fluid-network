@@ -869,7 +869,7 @@ follow-up asking another task to read forbidden material.
 Earlier yes evidence is retained explicitly where this recheck did not rerun its entire binding surface.
 The table revisits all previous no and SKIPPED rows and records the narrower result of each check.
 
-Counts: 125 yes, 35 no, 1 SKIPPED; 161 statements.
+Counts: 124 yes, 35 no, 2 SKIPPED; 161 statements.
 
 | Id | Result | Evidence or remaining gap |
 |---|---|---|
@@ -978,7 +978,7 @@ Counts: 125 yes, 35 no, 1 SKIPPED; 161 statements.
 | D7.5 | yes | Retained recheck-5 evidence; R2-6: no ignored test exists (scanned by route_coverage_and_ignored_tests_are_recorded); each function has rou... |
 | D7.6 | yes | Retained recheck-5 evidence; R2-6: tests/sverif.rs isolated_harness_rejects_wrong_signs_slopes_branches_and_unstable_forms rejects wrong si... |
 | D7.7 | yes | Fresh generator rerun exits 0; fixture/data duplicates excluded in fixture_inputs/new_rows. All argument tuples match retained tuples; one decimal formatting difference is bounded below. Package versions are recorded below; no crate call supplies expected values. |
-| D7.8 | yes | Retained recheck-5 evidence; F2 closed by R2-6: matlab/tests/test_pkg.m packages into the first writable temporary folder outside the check... |
+| D7.8 | SKIPPED | Full gate execution is reserved for factory merge tests by the session rules. Historical green output is not fresh evidence for this head. Focused verification passes; exit zero and final GATE GREEN remain pending. |
 | D1.14 | yes | Retained recheck-5 evidence; tests/sverif.rs quality_edges_and_properties_both_types and new_points_match_mpmath_* call the eight functions in f64 and f32 |
 | D1.15 | no | F4 coverage gap: uncertain_quality: 5 pass; _u and _propagate calls exist, but the complete both-type typed-client inventory is absent. |
 | D1.16 | no | F4 coverage gap: uncertain_darcy: 6 pass; functions are called, but no complete both-type typed-client inventory proves every form. |
